@@ -193,7 +193,7 @@ func (hub *Hub) Join(ctx context.Context, secret, name string, signedIn *SignedI
 		hub.lastID++
 		taking = &member{
 			id: hub.lastID, name: name, hostNote: used.hostNote, placeID: used.placeID,
-			person: person, fromDevice: deviceID, devices: map[int64]*device{},
+			person: person, fromDevices: devicesOf(deviceID), devices: map[int64]*device{},
 		}
 		joined.admit(taking, used.joinOrder)
 	}
@@ -220,7 +220,7 @@ func (hub *Hub) Join(ctx context.Context, secret, name string, signedIn *SignedI
 func (each *member) moveTo(name string, person *Person, fromDevice int64) {
 	each.cutOff("")
 	each.name, each.person, each.deviceName, each.rights = name, person, "", Rights{}
-	each.fromDevice = fromDevice
+	each.fromDevices = devicesOf(fromDevice)
 }
 
 // cutOff tells every device the member is on that their place moved away, to the device named

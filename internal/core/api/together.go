@@ -616,7 +616,9 @@ func (server *Server) endTogether(ctx context.Context, input *TogetherInput) (*s
 }
 
 // hostTogetherHere moves the session the signed-in person hosts to the device that asks, and is its
-// new credential (D442 §2); a cast of theirs ends (the owner, 2026-11-25).
+// new credential (D442 §2); a cast of theirs ends (the owner, 2026-11-25). Into their device's own
+// session opened it admits the asking device instead, and its casts come along (D842 §1), each
+// handed its part.
 func (server *Server) hostTogetherHere(ctx context.Context, input *TogetherInput) (*OpenTogetherOutput, error) {
 	dependencies, principal, err := server.requireSignedIn(ctx, input.Authorization)
 	if err != nil {
@@ -627,16 +629,20 @@ func (server *Server) hostTogetherHere(ctx context.Context, input *TogetherInput
 	if err != nil {
 		return nil, err
 	}
-	credential, ended, err := dependencies.Together.HostHere(ctx, input.SessionID, principal.UserID, toDevice)
+	hosted, err := dependencies.Together.HostHere(ctx,
+		input.SessionID, principal.UserID, principal.DeviceID, toDevice)
 	if err != nil {
 		return nil, server.togetherError(ctx, "move a session here", err)
 	}
-	server.logCastsOfSeatMoved(ctx, ended)
+	server.logCastsOfSeatMoved(ctx, hosted.Ended)
+	if len(hosted.CastsMoved) > 0 {
+		server.castsTakePart(ctx, dependencies, principal.UserID, input.SessionID)
+	}
 	server.logger.InfoContext(ctx, "watch together: the host moved the session to another device",
 		slogx.EventKey, "togetherSessionMoved",
 		"sessionId", input.SessionID, "hostUserId", principal.UserID, "deviceId", principal.DeviceID)
 	output := &OpenTogetherOutput{}
-	output.Body.SessionID, output.Body.MembershipCredential = input.SessionID, credential
+	output.Body.SessionID, output.Body.MembershipCredential = input.SessionID, hosted.Credential
 	return output, nil
 }
 

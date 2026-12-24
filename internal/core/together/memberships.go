@@ -233,28 +233,31 @@ func (each *member) signedInDevices() []int64 {
 // roster from now (none: the next hello names it), and is told to the old devices as they are cut
 // off, so each says where the session is hosted now, and to every guest, who stays, as where the host
 // moved (D740 §4). It returns the credential and the casts it ended, for their casters' pages to be
-// told.
-func (hub *Hub) HostHere(ctx context.Context, sessionID, hostUserID int64, toDevice string) (
-	string, []EndedCast, error,
+// told. In a device's own session opened to others it moves nothing: the asking device, deviceID, is
+// admitted beside the others (admitHere, D842 §1), and it returns the casts that came along.
+func (hub *Hub) HostHere(ctx context.Context, sessionID, hostUserID, deviceID int64, toDevice string) (
+	HostedHere, error,
 ) {
 	made, err := newCredential(hub.random)
 	if err != nil {
-		return "", nil, err
+		return HostedHere{}, err
 	}
 	hub.mutex.Lock()
 	defer hub.unlockTelling(ctx)
 	hosted, err := hub.hostedSession(sessionID, hostUserID)
 	if err != nil {
-		return "", nil, err
+		return HostedHere{}, err
 	}
-	for _, host := range hosted.members {
-		if host.isHost {
-			// no locator; one into an own session opened is taken back as it closes (own_close.go)
-			ended := hub.partHere(hosted, host, madeCredential{credential: made.credential, opened: true}, toDevice)
-			return made.credential, ended, nil
-		}
+	// no locator; one into an own session opened is taken back as it closes (own_close.go)
+	given := madeCredential{credential: made.credential, opened: true}
+	host := hosted.hostMember()
+	if host == nil {
+		return HostedHere{}, ErrNoSession
 	}
-	return "", nil, ErrNoSession
+	if hosted.ownDevice != 0 {
+		return HostedHere{Credential: made.credential, CastsMoved: hub.admitHere(hosted, host, given, deviceID)}, nil
+	}
+	return HostedHere{Credential: made.credential, Ended: hub.partHere(hosted, host, given, toDevice)}, nil
 }
 
 // GuestHere moves the part userID, signed in, has as a guest in the session sessionID to the device
@@ -279,7 +282,7 @@ func (hub *Hub) GuestHere(ctx context.Context, sessionID, userID, deviceID int64
 			continue
 		}
 		ended := hub.partHere(joined, guest, made, "")
-		guest.fromDevice = deviceID
+		guest.fromDevices = devicesOf(deviceID)
 		hub.linksChanged()
 		return Joined{
 			SessionID: joined.id, MemberID: guest.id, MembershipCredential: made.credential, Locator: made.locator,

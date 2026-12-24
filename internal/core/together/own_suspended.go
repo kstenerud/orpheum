@@ -12,7 +12,7 @@ import (
 // it, its own suspended meanwhile (D842 §2): not ended by its idle end, and not handed to the
 // device's tabs, whose film plays alone until it is back. Nothing records the suspension: an own
 // session is suspended while a Watch Together session holds a member that joined from its device
-// (member.fromDevice), so every way a part ends (a leave, an eject, a session's end or close, a place
+// (member.fromDevices), so every way a part ends (a leave, an eject, a session's end or close, a place
 // taken over) clears it with the member. The device's casts at home go along with it at the join
 // (castsGoAlong), and come home as its part ends (castsLeave). Showing its film paused where it stood
 // as the device comes back is D771's step 4.
@@ -32,7 +32,7 @@ func (hub *Hub) isSuspended(own *session) bool {
 			continue
 		}
 		for _, candidate := range each.members {
-			if candidate.fromDevice == own.ownDevice {
+			if slices.Contains(candidate.fromDevices, own.ownDevice) {
 				return true
 			}
 		}
@@ -46,7 +46,7 @@ func (current *session) isFrom(candidate *member, deviceID int64) bool {
 	if deviceID == 0 {
 		return false
 	}
-	return (candidate.isHost && current.ownDevice == deviceID) || candidate.fromDevice == deviceID
+	return (candidate.isHost && current.ownDevice == deviceID) || slices.Contains(candidate.fromDevices, deviceID)
 }
 
 // partOfCast is the part the cast is to play in: for a guest's page, the part the membership it
@@ -96,6 +96,14 @@ func (hub *Hub) castsGoAlong(deviceID int64) []int64 {
 	})
 	slices.Sort(moved)
 	return moved
+}
+
+// devicesOf is the one device deviceID as a member's fromDevices; none for 0, no registered device.
+func devicesOf(deviceID int64) []int64 {
+	if deviceID == 0 {
+		return nil
+	}
+	return []int64{deviceID}
 }
 
 // personAndDevice is the person signed in and their device; nil and 0 for no sign-in.

@@ -256,7 +256,7 @@
 //     TestCast_AGuestsNextMovesTheHostsCastAlongWithTheSession, TestHub_AFilmPutOnStartsWhereItIsPutOn
 //     and, through the API, TestCast_AGuestsNextTakesTheHostsCastAlong in internal/core/api.
 //   - A device takes part in one session at a time (D771 §2, D842 §2): its own, or another's it
-//     joined from it (member.fromDevice). A join takes along only the casts at home sent from that
+//     joined from it (member.fromDevices). A join takes along only the casts at home sent from that
 //     device (castsGoAlong), and a cast plays in the part its sender device takes (partOfCast). The
 //     device's own session is suspended meanwhile, by nothing but that member: OpenOwn refuses it
 //     (ErrOwnSuspended) and its idle end keeps it, and the part's end in any way clears it. Enforced
@@ -359,10 +359,14 @@
 //     which devices it is on and given no credential; moved to one (HostHere), that device is the
 //     host's one, every other told it moved away, to that device by its sign-in's name, and cut off,
 //     and every guest staying, told the host moved there (MessageHostMoved) (D442, amending D267 §2;
-//     D740 §4). Enforced by TestMine_TheHostsSessionStaysOnTheDeviceThatStartedIt,
+//     D740 §4). Into a device's own session opened to others, though, Host here moves nothing: the
+//     asking device is admitted beside the others (admitHere), its casts at home come along and its
+//     own session is suspended until End closes the opened one (D842 §1). Enforced by
+//     TestMine_TheHostsSessionStaysOnTheDeviceThatStartedIt,
 //     TestHostHere_MakesTheAskingDeviceTheHostsOne,
-//     TestHostHere_TellsTheGuestsAndTheOldDeviceWhereTheHostMoved and, through the API,
-//     TestTogether_TheHostsOtherDeviceIsToldWhereTheSessionIsAndMovesItHere.
+//     TestHostHere_TellsTheGuestsAndTheOldDeviceWhereTheHostMoved,
+//     TestOwnHostHere_AdmitsTheDeviceIntoTheOpenSessionAndMovesNothing and, through the API,
+//     TestTogether_TheHostsOtherDeviceIsToldWhereTheSessionIsAndJoinsItHere.
 //   - The host puts on only a film their role reaches (D243 §4), and a viewer plays only what is on,
 //     while they are in. Enforced by TestHub_TheHostChangesWhatPlaysOnlyToAFilmTheyMayPlay,
 //     TestHub_AViewerPlaysWhatTheSessionPlaysWhileTheyAreIn and, through the API,

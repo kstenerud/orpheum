@@ -86,7 +86,7 @@ func TestOnPartChanged_TellsEachPersonWhosePartChangedByAnyPath(t *testing.T) {
 		t.Fatal(err)
 	}
 	heard.expect(t, "the partner's leave", partner.UserID)
-	phone, _, err := hub.HostHere(t.Context(), opened.SessionID, owner.UserID, "")
+	phone, err := hub.HostHere(t.Context(), opened.SessionID, owner.UserID, 0, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +94,7 @@ func TestOnPartChanged_TellsEachPersonWhosePartChangedByAnyPath(t *testing.T) {
 	hub.Detach(t.Context(), laptop, GoneClosed)
 	heard.expect(t, "the laptop, cut off, closing")
 	attached, err := hub.Attach(t.Context(),
-		Inbound{Credential: phone, Role: RoleBoth, CanSetRate: false},
+		Inbound{Credential: phone.Credential, Role: RoleBoth, CanSetRate: false},
 		&SignedIn{Person: owner, DeviceID: 11}, testTuning, (&inbox{}).send)
 	if err != nil {
 		t.Fatal(err)

@@ -275,9 +275,11 @@ type member struct {
 	// and what the host gives them since (GiveRights; R24, D752 §7). The host may do anything.
 	rights Rights
 	person *Person
-	// fromDevice is the person's device a signed-in guest joined from, or took the part to, whose own
-	// session is suspended while they are here (own_suspended.go, D842 §2); 0 for the host.
-	fromDevice int64
+	// fromDevices are the person's devices that take part here other than the session's own: the one a
+	// signed-in guest joined from, or took the part to, and each the host admitted by Host here into
+	// their own session opened (D842 §1). Each one's own session is suspended while it is here
+	// (own_suspended.go, D842 §2).
+	fromDevices []int64
 	// deviceName is the name of the device they joined on, as its hello said it, one line of at most
 	// deviceNameMost characters; empty until a device that names itself attaches. Every device tells
 	// two people of one name apart by it (D742 §3).

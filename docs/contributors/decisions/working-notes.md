@@ -27008,7 +27008,8 @@ it"*, surviving a reload there; the person's other devices do not host it. Amend
 
 **Proven by:** `TestMine_TheHostsSessionStaysOnTheDeviceThatStartedIt`,
 `TestHostHere_MakesTheAskingDeviceTheHostsOne`,
-`TestTogether_TheHostsOtherDeviceIsToldWhereTheSessionIsAndMovesItHere`, and the web's
+`TestTogether_TheHostsOtherDeviceIsToldWhereTheSessionIsAndJoinsItHere` (its move, in an own session
+opened, an admission since D842 §1), and the web's
 `together-mine.test.ts`, `together-over-the-film.test.tsx` and `together-voice.test.tsx`.
 
 **Status:** decided.

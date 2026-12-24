@@ -197,9 +197,9 @@ func TestTogether_ADeviceWhoseSignInCannotBeCheckedIsClosed(t *testing.T) {
 }
 
 // The session a person hosts stays on the device that started it: their other device asking is told
-// it is on, on that device by name, with no credential, and moves it here; the device it was on is
-// told it moved away. Only its host moves it (D442 §1, §2).
-func TestTogether_TheHostsOtherDeviceIsToldWhereTheSessionIsAndMovesItHere(t *testing.T) {
+// it is on, on that device by name, with no credential, and Host here admits it into it beside that
+// device, which plays on, told nothing (D442 §1, D842 §1). Only its host does (D442 §2).
+func TestTogether_TheHostsOtherDeviceIsToldWhereTheSessionIsAndJoinsItHere(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
@@ -220,16 +220,16 @@ func TestTogether_TheHostsOtherDeviceIsToldWhereTheSessionIsAndMovesItHere(t *te
 	if refused := harness.do(t, http.MethodPost, path, partner, nil); refused.status != http.StatusForbidden {
 		t.Errorf("someone else moving the session = %d %s; want 403", refused.status, refused.body)
 	}
-	moved := harness.do(t, http.MethodPost, path, admin, nil)
+	phone := harness.signIn(t, "owner", "owner-password") // the host's other device
+	moved := harness.do(t, http.MethodPost, path, phone, nil)
 	var here api.OpenTogetherOutput
 	if err := json.Unmarshal([]byte(moved.body), &here.Body); err != nil || moved.status != http.StatusOK ||
 		here.Body.SessionID != opened.Body.SessionID || here.Body.MembershipCredential == "" {
 		t.Fatalf("POST %s = %d %s; want the session and a credential for this device", path, moved.status, moved.body)
 	}
-	// Told where it moved, by the asking device's sign-in, to say so (D740 §4).
-	if ended := laptop.awaitEndedMessage(); ended.Reason != "movedAway" || ended.Device != testDevice.Name {
-		t.Errorf("the device the session was on was told %+v; want movedAway, to %q", ended, testDevice.Name)
-	}
+	harness.dialTogetherSignedIn(t, here.Body.MembershipCredential, phone).awaitWelcome()
+	laptop.send(together.Inbound{Type: together.MessagePing, Channel: "together"})
+	laptop.awaitPong() // still in, never told it moved away
 }
 
 // A signed-in guest's other device asking is told their part is on, on that device by name, with no

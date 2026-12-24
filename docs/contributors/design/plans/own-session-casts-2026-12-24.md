@@ -135,9 +135,14 @@ commit names them in `Test-Weakened:` (the owner, 2026-12-24).
   minimal and records nothing: an own session is suspended while another session holds a member
   from its device, so `OpenOwn` refuses it (`ErrOwnSuspended`, the live socket hands nothing) and
   `EndStale` keeps it; every way a part ends clears it. A party opened from no device (the API with
-  no registered device, and the tests' stage) still takes its host's casts by person. Not built:
-  D842 §1's "Host here on B admits B into A's open session and moves nothing": `HostHere` still
-  goes through `partHere` and cuts the other devices off. VQ558.
+  no registered device, and the tests' stage) still takes its host's casts by person. VQ558.
+- D842 §1's Host here, after commit 7: into a device's own session opened, `HostHere` admits the
+  asking device beside the others (`admitHere`, `own_host_here.go`) and moves nothing: no device cut
+  off, no cast ended, no guest told the host moved. The device is listed in the host's
+  `member.fromDevices` (the guest's one `fromDevice` became that list), so its own session is
+  suspended and its casts at home come along, as at a join; End sends them home and ends the
+  suspension (`admittedGoHome`). A cast is at home only in its sender device's own session, not in
+  one its device was admitted into. A party from no device still moves by `partHere`.
 - Commit 8: not built, for the owner. §6 has `castMoved` and its tracking go, but a join and a leave
   still move a cast between sessions (commit 7's `castsGoAlong`, and `moveCastHome` as a part
   ends), and `castMoved` is the one thing that tells its receiver and its remote to read their cast

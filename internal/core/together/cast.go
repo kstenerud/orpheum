@@ -226,7 +226,8 @@ func (hub *Hub) castIntoPart(into *casting) bool {
 		return false
 	}
 	into.sessionID, into.memberID = taken.in.id, taken.as.id
-	into.isHome = taken.in.isFrom(taken.as, into.senderDevice) && taken.as.isHost
+	// home is its sender device's own session; one Host here admitted it into is another's (D842 §1)
+	into.isHome = taken.as.isHost && into.senderDevice != 0 && taken.in.ownDevice == into.senderDevice
 	return true
 }
 

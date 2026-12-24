@@ -197,14 +197,14 @@ func TestHostHere_MakesTheAskingDeviceTheHostsOne(t *testing.T) {
 	_, laptop := stage.attach(t, stage.opened.MembershipCredential, RoleBoth)
 	guest := stage.join(t)
 	_, guestsBox := stage.attach(t, guest.MembershipCredential, RoleVideo)
-	if _, _, err := stage.hub.HostHere(t.Context(), stage.opened.SessionID, 99, ""); !errors.Is(err, ErrNotHost) {
+	if _, err := stage.hub.HostHere(t.Context(), stage.opened.SessionID, 99, 0, ""); !errors.Is(err, ErrNotHost) {
 		t.Errorf("someone else moving the session = %v; want ErrNotHost", err)
 	}
-	phone, _, err := stage.hub.HostHere(t.Context(), stage.opened.SessionID, stage.owner.UserID, "")
+	phone, err := stage.hub.HostHere(t.Context(), stage.opened.SessionID, stage.owner.UserID, 0, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, memberID, isMember := stage.hub.MemberOf(phone); !isMember || memberID != hostID {
+	if _, memberID, isMember := stage.hub.MemberOf(phone.Credential); !isMember || memberID != hostID {
 		t.Errorf("the phone's credential is member %d (%v); want the host", memberID, isMember)
 	}
 	if ended := laptop.last(MessageEnded); ended.Reason != "movedAway" {
@@ -228,8 +228,8 @@ func TestHostHere_TellsTheGuestsAndTheOldDeviceWhereTheHostMoved(t *testing.T) {
 	_, laptop := stage.attach(t, stage.opened.MembershipCredential, RoleBoth)
 	guest := stage.join(t)
 	_, guestsBox := stage.attach(t, guest.MembershipCredential, RoleVideo)
-	television, _, err := stage.hub.HostHere(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, "  Living\nroom TV ")
+	television, err := stage.hub.HostHere(t.Context(),
+		stage.opened.SessionID, stage.owner.UserID, 0, "  Living\nroom TV ")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -252,7 +252,7 @@ func TestHostHere_TellsTheGuestsAndTheOldDeviceWhereTheHostMoved(t *testing.T) {
 		t.Errorf("the guest was told %v; want the host's move before the roster without them", kinds)
 	}
 	if _, err = stage.hub.Attach(t.Context(), Inbound{
-		Credential: television, Role: RoleBoth, CanSetRate: true,
+		Credential: television.Credential, Role: RoleBoth, CanSetRate: true,
 		DeviceName: "Chrome on Android",
 	}, nil, testTuning, (&inbox{}).send); err != nil {
 		t.Fatal(err)
@@ -277,12 +277,12 @@ func TestHostHere_EndsTheHostsCast(t *testing.T) {
 	}
 	_, castee := stage.attach(t, cast.ReceiverCredential, RoleVideo)
 	_, laptop := stage.attach(t, stage.opened.MembershipCredential, RoleBoth)
-	_, ended, err := stage.hub.HostHere(t.Context(), stage.opened.SessionID, stage.owner.UserID, "")
+	hosted, err := stage.hub.HostHere(t.Context(), stage.opened.SessionID, stage.owner.UserID, 0, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []EndedCast{{CastID: cast.CastID, UserID: stage.owner.UserID}}; !slices.Equal(ended, want) {
-		t.Errorf("moving the session ended the casts %+v; want %+v", ended, want)
+	if want := []EndedCast{{CastID: cast.CastID, UserID: stage.owner.UserID}}; !slices.Equal(hosted.Ended, want) {
+		t.Errorf("moving the session ended the casts %+v; want %+v", hosted.Ended, want)
 	}
 	if ended := laptop.last(MessageEnded); ended.Reason != "movedAway" {
 		t.Errorf("the laptop was told %+v; want ended, movedAway", ended)
