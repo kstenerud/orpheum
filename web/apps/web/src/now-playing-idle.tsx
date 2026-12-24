@@ -2,7 +2,7 @@
 
 /**
  * The bar while nothing plays (D752, D766): ×, the film this device played (D787 §1), where it
- * stopped, ▶, then the pill (now-playing-chips.tsx); on that film's Play page its way back (P1–P3);
+ * stopped, ▶, then the pill (now-playing-chips.tsx); on a Play page the page's way back (P1–P3);
  * the pill alone with nothing to show; on a television the same (D777 §2). In the first page's code,
  * as every page draws it; the playing form's code loads once something is on (now-playing-code.tsx).
  */
@@ -23,13 +23,14 @@ import { NowPlayingPill } from "./now-playing-chips.tsx";
 import {
   posterOf,
   resumeOf,
+  usePageWayBack,
   useShownDeviceFilm,
   useTitleName,
   useVideoTimes,
   type ShownDeviceFilm,
+  type ShownPageWayBack,
 } from "./now-playing-device-film.ts";
 import { IconButton } from "./icon-button.tsx";
-import type { PlayWayBack } from "./play-way-back.ts";
 import { BackArrow } from "./player-back.tsx";
 import { CloseIcon, PlayIcon } from "./player-icons.tsx";
 import { Poster } from "./poster.tsx";
@@ -90,7 +91,8 @@ export const barCoversThePagesFoot: Readonly<Record<typeof coversBottomAttribute
 /**
  * The idle bar: the film this device played where hasFilm (none for a guest by link, who has no
  * history to read; D787 §1), in the bar's four parts (D766 §B1), on a television too (D777 §2); on
- * that film's own Play page its way back and the pill (P1–P3); else the pill alone (B13). Talk, given
+ * a Play page its way back and the pill (P1–P3), whatever the server says of the film; else the
+ * pill alone (B13). Talk, given
  * in a session before its first film, stands before the pill in either: it is there the whole
  * session, not only while a film plays (the owner, 2026-12-20).
  */
@@ -102,47 +104,59 @@ export function IdleBar(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const isGuest = useCompany().kind === "guest";
-  const shown = useShownDeviceFilm(props.hasFilm && !isGuest);
+  const isWanted = props.hasFilm && !isGuest;
+  const shown = useShownDeviceFilm(isWanted);
+  const onItsPage = usePageWayBack(isWanted);
   const pill = (
     <div className="now-playing__end">
       {props.talk}
       <NowPlayingPill isCompact={props.form === "tabs"} />
     </div>
   );
+  let rows = <div className="now-playing__control-row">{pill}</div>;
+  if (onItsPage !== undefined) {
+    rows = <PageWayBackRows onItsPage={onItsPage} pill={pill} />;
+  } else if (shown !== undefined) {
+    rows = <DeviceFilmRows shown={shown} pill={pill} />;
+  }
   return (
     <section
-      className={barClassOf(props.form, shown === undefined ? "pill" : "lastPlayed")}
+      className={barClassOf(
+        props.form,
+        shown === undefined && onItsPage === undefined ? "pill" : "lastPlayed",
+      )}
       aria-label={t("nowPlaying.bar")}
       {...barCoversThePagesFoot}
     >
-      {shown === undefined ? (
-        <div className="now-playing__control-row">{pill}</div>
-      ) : (
-        <DeviceFilmRows shown={shown} pill={pill} />
-      )}
+      {rows}
     </section>
   );
 }
 
 /**
- * The film's two rows: × first in every form (P11), the film and ▶; on its own Play page the way
- * back where × stands elsewhere (P3), and no transport, the player's above being it (P1).
+ * On a Play page its two rows: the way back where × stands elsewhere (P3), and no transport, the
+ * player's above being it (P1).
  */
+function PageWayBackRows(props: {
+  readonly onItsPage: ShownPageWayBack;
+  readonly pill: ReactNode;
+}): JSX.Element {
+  return (
+    <>
+      <div className="now-playing__film-row">
+        <PageWayBack onItsPage={props.onItsPage} />
+      </div>
+      <div className="now-playing__control-row">{props.pill}</div>
+    </>
+  );
+}
+
+/** The film's two rows: × first in every form (P11), the film and ▶. */
 function DeviceFilmRows(props: {
   readonly shown: ShownDeviceFilm;
   readonly pill: ReactNode;
 }): JSX.Element {
   const { shown, pill } = props;
-  if (shown.wayBack !== undefined) {
-    return (
-      <>
-        <div className="now-playing__film-row">
-          <DeviceFilmWayBack shown={shown} wayBack={shown.wayBack} />
-        </div>
-        <div className="now-playing__control-row">{pill}</div>
-      </>
-    );
-  }
   return (
     <>
       <div className="now-playing__film-row">
@@ -198,20 +212,20 @@ function DeviceFilmOpener(props: { readonly shown: ShownDeviceFilm }): JSX.Eleme
 }
 
 /**
- * On the film's own Play page, the way back (P1–P3): ‹ up to the page's parent, as ← did (P2); poster,
- * title and the player's own times, live (P5), the title's page (D789).
+ * On a Play page, the way back (P1–P3): ‹ up to the page's parent, as ← did (P2); poster, title and
+ * the player's own times, live (P5), the title's page (D789); ‹ alone while the title is unread.
  */
-function DeviceFilmWayBack(props: {
-  readonly shown: ShownDeviceFilm;
-  readonly wayBack: PlayWayBack;
-}): JSX.Element {
+function PageWayBack(props: { readonly onItsPage: ShownPageWayBack }): JSX.Element {
   const nameOf = useTitleName();
-  const times = useVideoTimes(props.wayBack.video);
-  const { title } = props.shown;
+  const { wayBack, title } = props.onItsPage;
+  const times = useVideoTimes(wayBack.video);
+  if (title === undefined) {
+    return <BackArrow parent={wayBack.parent} />;
+  }
   return (
     <BackArrow
-      parent={props.wayBack.parent}
-      info={props.wayBack.info}
+      parent={wayBack.parent}
+      info={wayBack.info}
       film={{
         posterSha256: posterOf(title),
         title: nameOf(title),

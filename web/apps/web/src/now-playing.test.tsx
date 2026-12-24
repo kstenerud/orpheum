@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { tabStorage } from "./browser-storage.ts";
 import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
-import { thisDeviceKey, putDeviceFilm, readDeviceFilm } from "./device-film.ts";
+import { deviceFilmReported, thisDeviceKey, putDeviceFilm, readDeviceFilm } from "./device-film.ts";
 import { hostedDetailsKey } from "./hosted-details.ts";
 import type { NavigationForm } from "./navigation-places.ts";
 import { currentNotice } from "./notice.ts";
@@ -24,6 +24,7 @@ import {
   click,
   refusal,
   settleUntil,
+  type Answer,
   type Answers,
   type Mounted,
 } from "./test-dom.tsx";
@@ -303,6 +304,37 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
     expect(wordsOf(info ?? document.body, ".player-back__title")).toBe("Metropolis");
     expect(playOfIdle()).toBeNull();
     expect(buttonNamed(within(), "Close")).toBeUndefined();
+  });
+
+  // The owner, 2026-12-24: the server reloading under the Play page took the bar's film, and the
+  // page's one way back with it. A core just started says every node is away until it reconnects.
+  it("keeps its way back on the Play page, ‹, poster and title, as a server just restarted says the film's node is away (D787 §12)", async () => {
+    playedHere();
+    const restarted = titleServed({ unavailable: { nodeName: "nas", reason: "nodeAway" } });
+    await place(restarted, "rail", { hasFilm: true, page: <PlayPageOfFile3 /> });
+    await settleUntil(() => readDeviceFilm() === undefined);
+    await settleUntil(() => within().querySelector(".player-back--film") !== null);
+    const wayBack = within().querySelector(".now-playing__film-row > .player-back--film");
+    expect(wayBack?.querySelector(".player-back__back")?.getAttribute("href")).toBe("/");
+    expect(wordsOf(wayBack ?? document.body, ".player-back__title")).toBe("Metropolis");
+    expect(buttonNamed(within(), "Close")).toBeUndefined();
+  });
+
+  it("keeps ‹ on the Play page while the server cannot be reached for the title, and its poster and title come back with the next read that answers (D787 §12)", async () => {
+    playedHere();
+    const answered = titleServed()["GET /items/10"] as Answer;
+    await place({ "GET /items/10": [refusal(503, "unavailable"), answered] }, "rail", {
+      hasFilm: true,
+      page: <PlayPageOfFile3 />,
+    });
+    await settleUntil(() => within().querySelector(".player-back") !== null);
+    const back = within().querySelector(".now-playing__film-row > .player-back");
+    expect(back?.getAttribute("href")).toBe("/");
+    expect(within().querySelector(".player-back__title")).toBeNull();
+    act(deviceFilmReported);
+    await settleUntil(() => within().querySelector(".player-back__title") !== null);
+    expect(wordsOf(within(), ".player-back__title")).toBe("Metropolis");
+    expect(readDeviceFilm()?.fileId).toBe(3);
   });
 
   /** The film row's parts in order: "×" for the bar's ×, "film" for what plays. */

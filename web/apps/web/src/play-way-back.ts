@@ -17,6 +17,8 @@ import { parentOf, type Crumb, type Upward } from "./upward.ts";
 /** The Play page's way back, as the bar draws it. */
 export interface PlayWayBack {
   readonly fileId: number;
+  /** The title it plays as, whose name and poster the bar draws; undefined where unknown. */
+  readonly itemId: number | undefined;
   readonly parent: Crumb | undefined;
   /** The title's page, which the poster and name open (D789); undefined where the title is unknown. */
   readonly info: Route | undefined;
@@ -70,7 +72,7 @@ function useWayBackForTheBar(
   const video = shown ?? undefined;
   useEffect(() => {
     const info = titlePageOf(itemId);
-    const mine: PlayWayBack = { fileId, parent, info, video };
+    const mine: PlayWayBack = { fileId, itemId, parent, info, video };
     set(mine);
     return () => {
       if (current === mine) {
@@ -95,12 +97,17 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
-/** The Play page's way back where a Play page playing fileId is open; undefined where none is. */
-export function usePlayWayBack(fileId: number | undefined): PlayWayBack | undefined {
-  const held = useSyncExternalStore(
+/** The open Play page's way back, whatever it plays; undefined where no Play page is open. */
+export function useOpenPlayWayBack(): PlayWayBack | undefined {
+  return useSyncExternalStore(
     subscribe,
     () => current,
     () => undefined,
   );
+}
+
+/** The Play page's way back where a Play page playing fileId is open; undefined where none is. */
+export function usePlayWayBack(fileId: number | undefined): PlayWayBack | undefined {
+  const held = useOpenPlayWayBack();
   return held !== undefined && held.fileId === fileId ? held : undefined;
 }

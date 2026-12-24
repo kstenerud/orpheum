@@ -6752,3 +6752,13 @@ item, and the owner is given only the steps that table says the lead cannot do (
   3. On the Fire TV in Silk, then the TCL in TV Bro, play a widescreen film: report whether the
      picture fills the screen to its edges, with no rounded corners and no margin round it.
   (`web/apps/web/src/play.css`)
+- [ ] **VQ553** — A film playing while the server restarts keeps the bar's way back on its Play page,
+  ‹ with its poster and title, and the page is never left with no way out (D787 §12; the owner,
+  2026-12-24). The test stands in for the core's answers as it restarts; only a real restart shows
+  the order they come in. Verify: the owner, on staging, from a computer's Chrome:
+  1. Play a film from its title's page and let it play a minute.
+  2. Restart the staging server while the film plays.
+  3. Report whether the bar under the film keeps ‹ throughout, at least ‹ alone while the server is
+     down, and whether its poster and title are there once the film plays again.
+  4. Press ‹: report whether it goes back to the title's page.
+  (`web/apps/web/src/now-playing-idle.tsx`, `web/apps/web/src/now-playing-device-film.ts`)

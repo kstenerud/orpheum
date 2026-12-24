@@ -3,8 +3,9 @@
 /**
  * The idle bar's film: the one this device played (device-film.ts, D787 §1–§2), with its title as
  * the server reads it. Dropped when drawn once the server says it was finished, here or elsewhere,
- * or that it can no longer play (D787 §1); kept after a failed start, × emptying it (D787 §5). On its
- * own Play page the bar's way back (P1–P3), elsewhere ×, the film and ▶.
+ * or that it can no longer play (D787 §1); kept after a failed start, × emptying it (D787 §5). On a
+ * Play page the page's way back stands in its place (P1–P3), whatever the server says of the film
+ * (usePageWayBack); elsewhere ×, the film and ▶.
  */
 
 import { useEffect, useState } from "react";
@@ -13,19 +14,42 @@ import { useTranslation } from "react-i18next";
 import { emptyDeviceFilm, useDeviceFilm, type DeviceFilm } from "./device-film.ts";
 import { readTitle, titleKey } from "./item-detail.ts";
 import "./now-playing-words.ts";
-import { usePlayWayBack, type PlayWayBack } from "./play-way-back.ts";
+import { useOpenPlayWayBack, type PlayWayBack } from "./play-way-back.ts";
 import { ApiProblem } from "./problem.ts";
 import type { Resource } from "./resource.ts";
 import { useServices } from "./services.ts";
 import { useTitleReadIfAny, type TitleDetail } from "./title-read.ts";
 import { readAgain } from "./use-resource.ts";
 
-/** The film this device played, as the bar draws it, with its Play page's way back where open. */
+/** The film this device played, as the bar draws it. */
 export interface ShownDeviceFilm {
   readonly film: DeviceFilm;
   readonly title: TitleDetail;
-  /** The Play page's way back where the page of this film is open (play-way-back.ts). */
-  readonly wayBack: PlayWayBack | undefined;
+}
+
+/** The open Play page's way back, as the bar draws it, with the title it plays as where read. */
+export interface ShownPageWayBack {
+  readonly wayBack: PlayWayBack;
+  /** The title as the server last answered, playable or not; undefined while unread or unreadable. */
+  readonly title: TitleDetail | undefined;
+}
+
+/**
+ * The open Play page's way back, where isWanted: drawn whatever the server says of the film or the
+ * bar's film, so no state of the player is left without one (D787 §12, "Who has no ‹ in the bar").
+ * The owner, 2026-12-24: a server restarting under a playing film said its node was away, the bar
+ * dropped the film (D787 §1) and took the page's one way back with it. The title's poster and name
+ * are drawn once it is read, and come back with the read that answers after a failed one.
+ */
+export function usePageWayBack(isWanted: boolean): ShownPageWayBack | undefined {
+  const open = useOpenPlayWayBack();
+  const wayBack = isWanted ? open : undefined;
+  const title = useTitleReadIfAny(wayBack?.itemId);
+  if (wayBack === undefined) {
+    return undefined;
+  }
+  const isRead = title.state === "loaded" && title.value?.id === wayBack.itemId;
+  return { wayBack, title: isRead ? title.value : undefined };
 }
 
 /** Whether the server's answer on film's title says the bar drops it: finished, or unplayable. */
@@ -45,7 +69,6 @@ export function useShownDeviceFilm(isWanted: boolean): ShownDeviceFilm | undefin
   const itemId = isWanted ? film?.itemId : undefined;
   const title = useTitleReadIfAny(itemId);
   useReadAgainAsReportsLand(itemId, reportsLanded);
-  const wayBack = usePlayWayBack(film?.fileId);
   const verdict = film === undefined ? "unread" : verdictOn(film, title);
   const droppedFileId = isWanted && verdict === "dropped" ? film?.fileId : undefined;
   useEffect(() => {
@@ -56,7 +79,7 @@ export function useShownDeviceFilm(isWanted: boolean): ShownDeviceFilm | undefin
   if (film === undefined || typeof verdict === "string") {
     return undefined;
   }
-  return { film, title: verdict, wayBack };
+  return { film, title: verdict };
 }
 
 /**
