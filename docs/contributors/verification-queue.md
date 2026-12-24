@@ -6762,8 +6762,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
   3. On the Fire TV in Silk, then the TCL in TV Bro, play a widescreen film: report whether the
      picture fills the screen to its edges, with no rounded corners and no margin round it.
   (`web/apps/web/src/play.css`)
-  **Partly walked 2026-12-24** by the lead, on staging (a lead-tests account), measured from each
-  page's script, the client v0.9.1-8. Step 1, the iPhone upright in Safari (a 4:3 film; 414×718 points
+  **Partly walked 2026-12-24** by the lead, on staging (the iPhone as admin, the Fire TV as
+  lead-tests), measured from each page's script, the client v0.9.1-8. Step 1, the iPhone upright in Safari (a 4:3 film; 414×718 points
   of page): the picture's box runs from the top and sides, 414×425, its border radius, margin and
   padding 0 up to the page; the grey controls below it, 414 wide from 0, square; the page 718 high,
   nothing scrolled. Step 3, the Fire TV's Silk (a 1800×1080 film): the picture fills the 960×480 page
@@ -6790,8 +6790,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
   2. Report whether the bar under it shows its poster.
   3. Open that film's title page: report whether its poster shows.
   (`internal/core/artwork/serve.go`, `internal/core/api/art.go`, `web/apps/web/src/kept-images.ts`)
-  **Verified 2026-12-24** by the lead, on the test iPhone's Safari (staging, a lead-tests account,
-  over USB from the NUC7). Item 19637 is the title page, `/titles/19637`; its film plays at its own play
+  **Verified 2026-12-24** by the lead, on the test iPhone's Safari (staging, over USB from the NUC7;
+  signed in, it turned out after, as the admin account, not lead-tests). Item 19637 is the title page, `/titles/19637`; its film plays at its own play
   link. Steps 1–2: the bar's poster loaded, 54 pixels wide: the portrait-s stand-in. The page's own
   fetches, with credentials: portrait-m.webp and portrait-l.jpeg answered 200 `no-store` with no
   redirect, and portrait-s.webp 200 `immutable`. Step 3: on the title page its poster loaded, 240 pixels
