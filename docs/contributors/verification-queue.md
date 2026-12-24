@@ -6912,3 +6912,33 @@ item, and the owner is given only the steps that table says the lead cannot do (
   2. On the Pixel, leave the session. Report whether the TV keeps playing, at home again, the bar
      still commanding it, and whether the Pixel's own page shows its own session, not a new one.
   (`internal/core/together/own_suspended.go`, `internal/core/together/links.go`)
+- [ ] **VQ559** — Network says each of its rare states on a device as the gallery draws them (slice 3,
+  D834). The tests stand in for the browser's layout and focus; only a device shows the folds and
+  the disabled switch. Verify: the lead, on staging, an admin lead-tests account, the Pixel's Chrome
+  and a laptop's Chrome:
+  1. On the Pixel, off the home Wi-Fi, open Settings, Server, Network. Report whether "Administering
+     from away" is shown disabled, with a line saying why, and whether the page fits the phone's width.
+  2. On staging before a certificate is made, report whether the certificate line says "none yet".
+  3. With the router refusing the port mapping, report whether the warning names it, with its action,
+     and whether its raw text folds and unfolds by touch on the Pixel.
+  (`web/apps/web/src/network.tsx`, `web/apps/web/src/network-admin-away.tsx`,
+  `web/apps/web/src/network-warnings.tsx`)
+- [ ] **VQ560** — Updates and backups works by remote and on a phone (slice 4, D835). The tests stand
+  in for the layout and the focus order; only a device shows them. Verify: the lead, on staging, an
+  admin lead-tests account, the stick's TV browser and the Pixel's Chrome:
+  1. On the TV, open Updates and backups. Report whether the remote's arrows reach Back up now and
+     whether its focus ring is seen.
+  2. On the Pixel, open the Move to another machine dialog. Report whether it fits the width, and on
+     the TV whether Left from its action reaches Cancel.
+  3. On the Pixel held upright, report whether the page's heading wraps whole words and nothing
+     overflows.
+  (`web/apps/web/src/update-backups.tsx`)
+- [ ] **VQ561** — Libraries shows what waits on its folders on a phone and a TV (slice 5, D832). The
+  tests stand in for the layout; only a device shows the wrapping and the fold. Verify: the lead, on
+  staging, an admin lead-tests account, the Pixel's Chrome and the stick's TV browser:
+  1. With a scan held back on a folder, open Libraries on the Pixel. Report whether the files it
+     would remove are listed by name, long names wrapping, none cut off.
+  2. On the TV, report whether the filing reports' fold opens and closes by remote, and whether its
+     rows take focus in order.
+  (`web/apps/web/src/libraries.tsx`, `web/apps/web/src/libraries-to-fix.tsx`,
+  `web/apps/web/src/library-root-states.tsx`)

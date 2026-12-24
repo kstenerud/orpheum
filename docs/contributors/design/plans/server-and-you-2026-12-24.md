@@ -461,13 +461,13 @@ needs you".
 | --- | --- |
 | 1 Cut | on main, gated, on staging (2026-12-24) |
 | 2 Settings | on main, gated, on staging (2026-12-24) |
-| 3 Network | not started |
-| 4 Updates and backups | not started |
-| 5 Libraries | not started |
+| 3 Network | on main, gated (2026-12-24); device checks VQ559 |
+| 4 Updates and backups | on main, gated (2026-12-24); device checks VQ560 |
+| 5 Libraries | on main, gated (2026-12-24); device checks VQ561 |
 | 6a Overview and Diagnostics, server | not started |
 | 6b Overview and Diagnostics, client | not started |
 | 7 People | on main, gated, on staging (2026-12-24) |
-| 8 You | not started |
+| 8 You | being built |
 
 ### Slice reports
 
