@@ -823,6 +823,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D815](working-notes.md#d815--a-phone-held-upright-has-d787-p12p14s-panel-which-replaces-d774-10) A phone held upright has D787 P12–P14's panel, which replaces D774 §10
 - [D816](working-notes.md#d816--a-guest-by-links-player-fills-the-window-above-the-bar-as-d774-9-has-the-others) A guest by link's player fills the window above the bar, as D774 §9 has the others'
 - [D817](working-notes.md#d817--a-screen-is-renamed-from-its-casts--rename-this-screen-nothing-asks-for-a-name-as-a-cast-starts) A screen is renamed from its cast's ⚙, Rename this screen; nothing asks for a name as a cast starts
+- [D818](working-notes.md#d818--a-page-whose-watch-together-membership-ended-leaves-the-screen-it-was-on-and-a-poster-stops-asking-once-nothing-on-the-page-may-see-it) A page whose Watch Together membership ended leaves the screen it was on, and a poster stops asking once nothing on the page may see it
 
 ## Archived
 

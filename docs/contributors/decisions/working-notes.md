@@ -43148,3 +43148,25 @@ the owner (2026-12-24): *"go with option 1."*
    nothing once the question is gone; the reads go, the column stays (migrations are append-only).
 
 **Status:** not built.
+
+## D818 — A page whose Watch Together membership ended leaves the screen it was on, and a poster stops asking once nothing on the page may see it
+
+**Date:** 2026-12-24.
+
+Staging's log of 2026-12-14 showed one page asking for the same poster every 30 seconds for over two
+hours, each answered 401, with no account's connection open from it (the plan file's "Next batch: a
+signed-out page asks for one poster every 30 seconds"). Read, not reproduced: a poster whose image
+failed is asked for again on the background changes' schedule (`art-shown.ts`), which cannot see a
+401; a page signed in to an account goes to sign in within a minute of its session ending, but a
+Watch Together membership ends with its session and signs nothing out. Offered either a poster that
+reads the answer's status (a `fetch`, needing CORS on the discovery's origin) or a page that leaves
+as its membership ends, the owner (2026-12-24): *"go with a"*, the latter.
+
+1. **A page whose membership ended leaves the screen it was on** for the page D774 §4 gives a guest
+   who leaves, saying the session ended. Which page asked is found first, by ending a session under
+   an open guest's page and an open receiver's tab on staging.
+2. **A poster stops asking again once the page has neither a live sign-in nor a live membership**,
+   read from the one place that says who is here, not checked again by the poster.
+3. **No poster reads its answer's status**: no `fetch` of art, no CORS for it.
+
+**Status:** not built; after the release, with the next batch, unless the owner asks for it before.
