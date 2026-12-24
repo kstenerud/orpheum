@@ -41602,7 +41602,7 @@ I'm in Berlin.").
 - 6: not a behaviour; the check waits as VQ504
 
 **Status:** §1 built (2026-12-21); §5 built (2026-12-23, by the batch's guest work, checked against
-R26 then); §4 built (2026-12-23): the name a receiver keeps is its device's own, the one Your devices
+R26 then); §4 built (2026-12-23), its question replaced by the cast's ⚙ (D817): the name a receiver keeps is its device's own, the one Your devices
 renames, as an Orpheum receiver is one of its person's devices, not a `receivers` table as the plan's
 row 2 supposed; a device says whether its person chose its name (`device.name_chosen_at_ms`, migration
 0128), and the sender asks once while they have not; §2 not built (the later redesign).
@@ -43123,5 +43123,28 @@ margins: *"go with (a)"*, (a) being that it should.
 1. **On a computer, a guest by link's player fills the space above the bar** as the own Play page's
    does: the picture and its controls together, with no frame round it and no band between it and
    the bar. What the page draws after the film stands past the screen's foot, as on the own page.
+
+**Status:** not built.
+
+## D817 — A screen is renamed from its cast's ⚙, Rename this screen; nothing asks for a name as a cast starts
+
+**Date:** 2026-12-24. **Amends:** D773 §4.
+
+D773 §4 built Name this screen as a question the sender asks once, as a cast is taken by a screen of
+the person's own whose name they never chose. Four points were left open by its build: every screen
+that existed before migration 0128 counts as unnamed, so each is asked about once after the update;
+a television signed in by a typed code counts as unnamed; the question opened over the session sheet,
+which the interface standard forbids (D538 §5, dialogs never stack). Asked whether an item in the
+cast page's ⚙ could rename the screen instead, the lead recommended it in place of the question, and
+the owner (2026-12-24): *"go with option 1."*
+
+1. **The cast's remote's ⚙ offers Rename this screen…** where the screen taking the cast is one of
+   the person's own devices: the dialog D773 §4 built, its name filled in, Save renaming the device as
+   Your devices does (D752 §6). A Chromecast, which keeps its own name, a guest's receiver and a
+   guest's cast of the group's film offer none.
+2. **Nothing asks for a name as a cast starts.** D773 §4's question once per unnamed screen is gone,
+   and with it the three open points above.
+3. **Whether a person chose a device's name** (`device.name_chosen_at_ms`, migration 0128) is read by
+   nothing once the question is gone; the reads go, the column stays (migrations are append-only).
 
 **Status:** not built.
