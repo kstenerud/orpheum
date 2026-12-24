@@ -685,6 +685,9 @@ describe("the host's session in the session sheet, live (D364 §11; D752 §4)", 
     // In the sheet's Playing on, above the session's Watching with (D752 §4).
     expect(mounted.container.textContent).toContain("Ready on Fire TV.");
     await click(buttonWithText(mounted.container, "Stop casting"));
+    // Asked first (D822): its confirm's Stop casting ends it.
+    const question = document.querySelector<HTMLElement>('[role="alertdialog"]') ?? document.body;
+    await click(buttonWithText(question, "Stop casting"));
     expect(heard.find((each) => each.methodAndPath === "POST /me/casts/9/end")?.body).toEqual({
       reason: "stopped",
     });

@@ -17,7 +17,8 @@ import { isPausedHere, isTheGroupsFilmShown, positionPlayedHere } from "./playin
 import { useRoute, useServices } from "./services.ts";
 import { useWhoIsHere } from "./who-is-here.ts";
 import { StatusNote } from "./status-note.tsx";
-import { useCastEnding } from "./cast-ending.ts";
+import { stopCastingQuestion, useCastEnding } from "./cast-ending.ts";
+import { ConfirmButton } from "./confirm-button.tsx";
 import { useLive } from "./page-live.ts";
 import { LinkGuestsCastContext, type LinkGuestsCast } from "./play-guest.ts";
 
@@ -133,7 +134,10 @@ function ThisDevice(props: {
   );
 }
 
-/** The sheet's taken cast: where it plays, its Stop casting under it, the sheet staying open. */
+/**
+ * The sheet's taken cast: where it plays, its Stop casting under it, asked first (D822), the sheet
+ * staying open.
+ */
 function CastOnHere(props: {
   readonly sent: CastSending;
   readonly isOnItsPage: boolean;
@@ -148,9 +152,13 @@ function CastOnHere(props: {
       problem={problem}
       onClose={props.onClose}
     >
-      <button type="button" disabled={isBusy} onClick={end}>
-        {t("cast.stop")}
-      </button>
+      <ConfirmButton
+        label={t("cast.stop")}
+        {...stopCastingQuestion(t, props.sent.receiverName)}
+        confirmLabel={t("cast.stop")}
+        isDisabled={isBusy}
+        onConfirm={end}
+      />
     </CastOnSection>
   );
 }
@@ -231,7 +239,10 @@ function LinkGuestsPlayingOn(
   );
 }
 
-/** A guest by link's cast a Chromecast has taken: which it is, and Stop casting (LinkGuestsPlayingOn). */
+/**
+ * A guest by link's cast a Chromecast has taken: which it is, and Stop casting, asked first (D822;
+ * LinkGuestsPlayingOn).
+ */
 function LinkGuestsCastOn(props: LinkGuestsCast & { readonly name: string }): JSX.Element {
   const { t } = useTranslation();
   const { name } = props;
@@ -241,9 +252,12 @@ function LinkGuestsCastOn(props: LinkGuestsCast & { readonly name: string }): JS
       <h3 id="cast-on-heading">
         {isPlaying ? t("cast.playingOn", { name }) : t("cast.castingTo", { name })}
       </h3>
-      <button type="button" onClick={props.cast.stop}>
-        {t("cast.stop")}
-      </button>
+      <ConfirmButton
+        label={t("cast.stop")}
+        {...stopCastingQuestion(t, name)}
+        confirmLabel={t("cast.stop")}
+        onConfirm={props.cast.stop}
+      />
     </section>
   );
 }

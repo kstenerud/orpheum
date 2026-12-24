@@ -6669,6 +6669,21 @@ item, and the owner is given only the steps that table says the lead cannot do (
   `web/apps/web/src/calibrate-display.tsx`) — done 2026-12-24 by the owner, on
   the Fire TV against staging: "I've tested the calibrate display on the fire tv and verified it
   works as I want it to."
+- [ ] **VQ547** — Every press that ends a running cast asks first, and the asking works by a
+  television's remote and a phone's touch (D822). Verify: the owner, on staging, casting a film from
+  the iPhone to the Fire TV in Silk, then to a Chromecast:
+  1. On the iPhone, press the × at the left of the bar: report whether "Stop casting?" asks, naming
+     the screen and saying it disconnects, and whether Keep casting leaves the film playing there.
+  2. Press the × again and Stop casting: report whether the film stops on the screen and it
+     disconnects.
+  3. Cast again, open the cast sheet and press Stop casting: report the same as steps 1 and 2.
+  4. On the Fire TV, press Stop casting here (the player's overlay, then the ready page with nothing
+     playing): report whether "Stop casting here?" asks with focus on Cancel, whether the remote's
+     Back and Cancel close it with the cast still running, and whether the overlay stays shown
+     while it asks.
+  5. Press Stop casting here on its question: report whether the film goes back to the iPhone.
+  (`web/apps/web/src/now-playing-close.tsx`, `web/apps/web/src/cast-dialog.tsx`,
+  `web/apps/web/src/stop-casting-here.tsx`)
 - [x] **VQ548** — A Chromecast cast to with nothing playing shows Orpheum's wordmark and "Waiting
   for something to play", not black (D821; a beta tester, 2026-12-24). Verify: the owner, on staging,
   from a computer's Chrome to the Chromecast:

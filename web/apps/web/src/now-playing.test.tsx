@@ -494,6 +494,10 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
     expect(dialog.textContent).toContain("Playing on Fire TV");
     expect(services.navigation.route()).toEqual({ screen: "home" });
     await click(buttonWithText(dialog, "Stop casting"));
+    // Asked first (D822), the confirm in the sheet's place.
+    await settleUntil(() => document.querySelector('[role="alertdialog"]') !== null);
+    const question = document.querySelector<HTMLElement>('[role="alertdialog"]') ?? document.body;
+    await click(buttonWithText(question, "Stop casting"));
     await settleUntil(() => heard.some((each) => each.methodAndPath === "POST /me/casts/9/end"));
     expect(heard.find((each) => each.methodAndPath === "POST /me/casts/9/end")?.body).toEqual({
       reason: "stopped",
@@ -703,12 +707,23 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
     expect(pillSays()).toBe("On This device · Alone");
   });
 
-  it("stops a cast alone by the ×, its receiver too, and takes its film out of the device's bar, asking nothing (D766 §B11, D787 §3)", async () => {
+  it("stops a cast alone by the ×, asked first, its receiver too, and takes its film out of the device's bar (D766 §B11, D787 §3, D822)", async () => {
     putDeviceFilm({ fileId: 4, itemId: 2 });
     const { heard } = await casting({
       "POST /me/casts/9/end": [200, { positionMs: 61_000, isPlaying: false }],
     });
     await click(closer());
+    const question = (): HTMLElement | null => document.querySelector('[role="alertdialog"]');
+    await settleUntil(() => question() !== null);
+    expect(question()?.textContent).toContain("Stop casting?");
+    expect(question()?.textContent).toContain("The film stops playing on Fire TV");
+    expect(document.activeElement?.textContent).toBe("Keep casting");
+    await click(buttonWithText(question() ?? document.body, "Keep casting"));
+    await settleUntil(() => question() === null);
+    expect(asked(heard, "POST /me/casts/9/end")).toBe(false);
+    await click(closer());
+    await settleUntil(() => question() !== null);
+    await click(buttonWithText(question() ?? document.body, "Stop casting"));
     await settleUntil(() => asked(heard, "POST /me/casts/9/end"));
     expect(heard.find((each) => each.methodAndPath === "POST /me/casts/9/end")?.body).toEqual({
       reason: "stopped",

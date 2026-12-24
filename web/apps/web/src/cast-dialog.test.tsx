@@ -25,6 +25,7 @@ import {
 import { withServices } from "./test-services.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
 import { useLive } from "./page-live.ts";
+import { LinkGuestsCastContext } from "./play-guest.ts";
 
 /** The cast this device sends, as the live connection says it, its receiver having said Use. */
 const sending = {
@@ -239,7 +240,7 @@ describe("the session sheet's Playing on (D752 §4)", () => {
       [refusal(503, "unavailable"), [200, { positionMs: 0, isPlaying: false }]],
       heard,
     );
-    await click(buttonWithText(document.body, "Stop casting"));
+    await stopConfirmed();
     expect(heard.filter((each) => each.methodAndPath === "POST /me/casts/9/end")).toHaveLength(2);
     expect([onClose.mock.calls.length, document.querySelector("[role=alert]")]).toEqual([0, null]);
   });
@@ -249,11 +250,59 @@ describe("the session sheet's Playing on (D752 §4)", () => {
       [refusal(503, "unavailable"), refusal(503, "unavailable")],
       [],
     );
-    await click(buttonWithText(document.body, "Stop casting"));
+    await stopConfirmed();
     expect(onClose).not.toHaveBeenCalled();
     expect(document.querySelector("[role=alert]")).not.toBeNull();
   });
+
+  it('asks before Stop casting ends the cast, "Stop casting?", naming the screen, focus on Keep casting, which ends nothing (D822)', async () => {
+    const heard: Heard[] = [];
+    await drawnWhileCasting([200, { positionMs: 0, isPlaying: false }], heard);
+    await click(buttonWithText(document.body, "Stop casting"));
+    expect(confirm()?.textContent).toContain("Stop casting?");
+    expect(confirm()?.textContent).toContain(
+      "The film stops playing on Fire TV, and Fire TV disconnects.",
+    );
+    expect(document.activeElement?.textContent).toBe("Keep casting");
+    await click(buttonWithText(confirm() ?? document.body, "Keep casting"));
+    expect(confirm()).toBeNull();
+    expect(heard.some((each) => each.methodAndPath === "POST /me/casts/9/end")).toBe(false);
+  });
+
+  it("asks before a guest by link's Stop casting lets go of their Chromecast, which only its confirm does (D822)", async () => {
+    const stop = vi.fn();
+    const cast = {
+      isOffered: true,
+      castingTo: "Living room",
+      isBusy: false,
+      problem: undefined,
+      start: () => undefined,
+      stop,
+      airPlayGrants: undefined,
+    };
+    await drawn(
+      <LinkGuestsCastContext value={{ cast, snapshot: undefined }}>
+        <PlayingOn onClose={vi.fn()} />
+      </LinkGuestsCastContext>,
+    );
+    await click(buttonWithText(document.body, "Stop casting"));
+    expect(confirm()?.textContent).toContain("The film stops playing on Living room");
+    expect(stop).not.toHaveBeenCalled();
+    await click(buttonWithText(confirm() ?? document.body, "Stop casting"));
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
 });
+
+/** The confirm open now, if any. */
+function confirm(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('[role="alertdialog"]');
+}
+
+/** Stop casting pressed in the sheet, then in its confirm (D822). */
+async function stopConfirmed(): Promise<void> {
+  await click(buttonWithText(document.body, "Stop casting"));
+  await click(buttonWithText(confirm() ?? document.body, "Stop casting"));
+}
 
 describe("an old address of the casting page (D384 §2)", () => {
   let mounted: Mounted | undefined;

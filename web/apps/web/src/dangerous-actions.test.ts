@@ -25,6 +25,9 @@ const sources: Record<string, string> = import.meta.glob(
  */
 const dangerousActions: readonly (readonly [file: string, confirmKey: string])[] = [
   ["./app-shell.tsx", "nav.signOut"],
+  // A cast's end, the sender's (the sheet's, a guest's) and the receiver's (D822).
+  ["./cast-dialog.tsx", "cast.stop"],
+  ["./cast-dialog.tsx", "cast.stop"],
   ["./cast-end-button.tsx", "cast.endConfirm"],
   ["./change-confirm.tsx", "libraries.changeConfirm"],
   ["./client-failed.tsx", "nav.signOut"],
@@ -37,6 +40,7 @@ const dangerousActions: readonly (readonly [file: string, confirmKey: string])[]
   ["./loader-at-loader-origin.tsx", "loader.households.forgetConfirm"],
   ["./navigation-television.tsx", "nav.leave"],
   ["./node-unconfined.tsx", "system.unconfined.allowConfirm"],
+  ["./now-playing-close.tsx", "cast.stop"],
   ["./now-playing-close.tsx", "nowPlaying.stopConfirm"],
   ["./own-relay.tsx", "system.ownRelay.unpairConfirm"],
   ["./rescan-action.tsx", "libraries.rescanConfirm"],
@@ -44,6 +48,7 @@ const dangerousActions: readonly (readonly [file: string, confirmKey: string])[]
   ["./server-settings.tsx", "settings.useDefault"],
   ["./settings-keys.tsx", "settings.removeConfirm"],
   ["./settings-unread.tsx", "settings.unread.confirm"],
+  ["./stop-casting-here.tsx", "cast.stopHere"],
   ["./system-discovery.tsx", "system.discovery.leaveConfirm"],
   ["./system-network.tsx", "system.network.restartConfirm"],
   ["./system-problem-reports.tsx", "system.problemReports.deleteConfirm"],

@@ -319,7 +319,8 @@ export function OverlayRows({
     <OverlayRowsOf
       top={
         <>
-          <StopCastingHere isSenderNamed />
+          {/* Its question holds the overlay shown, as a guest's question to leave does (D822). */}
+          <StopCastingHere isSenderNamed onAskingChange={onMenuOpenChange} />
           <div className="player-overlay__heading">
             {isFullScreen ? null : <UpByBack />}
             {note}

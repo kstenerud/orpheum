@@ -42,6 +42,11 @@ function press(key: string): void {
   });
 }
 
+/** Stop casting here's confirm, while it is open (D822). */
+function stopQuestion(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('[role="alertdialog"]');
+}
+
 describe("a cast's receiver between videos (D364 §5, §9, §10)", () => {
   let mounted: Mounted | undefined;
   afterEach(() => {
@@ -198,10 +203,27 @@ describe("a cast's receiver between videos (D364 §5, §9, §10)", () => {
     const heard: Heard[] = [];
     const { services, sockets } = await readyPage(heard);
     await click(buttonWithText(document.body, "Stop casting here"));
+    // Asked first (D822): its confirm's Stop casting here ends it.
+    await click(buttonWithText(stopQuestion() ?? document.body, "Stop casting here"));
     const ended = heard.filter((each) => each.methodAndPath === "POST /me/casts/5/end");
     expect(ended.map((each) => each.body)).toEqual([{ reason: "takenBack" }]);
     await sockets.session.say({ type: "ended", reason: "takenBack" });
     expect(services.navigation.route()).toEqual({ screen: "home" });
+  });
+
+  it("asks before Stop casting here ends the cast, focus on Cancel, which ends nothing (D822)", async () => {
+    const heard: Heard[] = [];
+    await readyPage(heard);
+    await click(buttonWithText(document.body, "Stop casting here"));
+    expect(stopQuestion()?.textContent).toContain("Stop casting here?");
+    expect(stopQuestion()?.textContent).toContain(
+      "The film stops playing here, and goes back to the device that cast it, where it stood.",
+    );
+    expect(document.activeElement?.textContent).toBe("Cancel");
+    // Back and Escape close every confirm alike: confirm-button.browser.test.tsx backs out by each.
+    await click(buttonWithText(stopQuestion() ?? document.body, "Cancel"));
+    expect(stopQuestion()).toBeNull();
+    expect(heard.some((each) => each.methodAndPath === "POST /me/casts/5/end")).toBe(false);
   });
 
   it("has focus arrive on its ⤢, never on Stop casting here at its top (D446 §3)", async () => {

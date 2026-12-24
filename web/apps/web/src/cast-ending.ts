@@ -6,6 +6,9 @@
  * The views that end a cast by a press hold no server client of their own (D647).
  */
 
+import "./cast-words.ts";
+
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import { endCastRetrying, type CastEnd } from "./cast.ts";
@@ -42,5 +45,28 @@ export function useCastEnding(castId: number, reason: CastEnd, onEnded?: () => v
         onEnded?.();
       });
     },
+  };
+}
+
+/**
+ * What Stop casting asks before it ends a cast that plays, on receiverName (D822; the owner,
+ * 2026-12-24: "Anything that would cause a cast to end should have a confirmation"), said once for
+ * each that asks it: the bar's ×, the sheet's Stop casting and a guest's. Plain, for its end is
+ * disruptive and loses nothing; the confirm's focus starts on Keep casting all the same.
+ */
+export function stopCastingQuestion(
+  t: TFunction,
+  receiverName: string,
+): {
+  readonly question: string;
+  readonly consequence: string;
+  readonly cancelLabel: string;
+  readonly isHarmless: true;
+} {
+  return {
+    question: t("cast.stopQuestion"),
+    consequence: t("cast.stopConsequence", { name: receiverName }),
+    cancelLabel: t("cast.keepCasting"),
+    isHarmless: true,
   };
 }

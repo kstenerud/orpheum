@@ -73,6 +73,12 @@ export const enCast = {
     readyOn: "Ready on {{name}}. What you play now plays there.",
     stop: "Stop casting",
     stopHere: "Stop casting here",
+    /** Stop casting's confirm, the sender's and the receiver's (D822). */
+    stopQuestion: "Stop casting?",
+    stopConsequence: "The film stops playing on {{name}}, and {{name}} disconnects.",
+    stopHereQuestion: "Stop casting here?",
+    stopHereConsequence:
+      "The film stops playing here, and goes back to the device that cast it, where it stood.",
     /** The castee page's ending of the cast, in full screen's place, and its confirm (D803). */
     end: "End the cast",
     endQuestion: "End the cast?",
