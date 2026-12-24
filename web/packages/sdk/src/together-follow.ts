@@ -12,6 +12,7 @@ import {
   isFollowerOf,
   LeaderAwaited,
   isLeaderOf,
+  otherPlayersOf,
 } from "./together-roster.ts";
 import { GroupJumpsTold, type ChunkLoaded } from "./together-player-events.ts";
 import {
@@ -369,7 +370,8 @@ export class GroupFollower {
   /**
    * Whether event, not the follower's own, is its person's (D630 §1): a seek or any other event is,
    * as before; a pause or a play is where a command of the page's marked it (personsMovesOf, its mark
-   * used up), or where the film is shown where the page's controls are not, which cannot mark it.
+   * used up), where the film is shown where the page's controls are not, which cannot mark it, or
+   * where the device is alone in its own session (D840 §1).
    */
   #isPersonsMove(event: string): boolean {
     // The pause a film's end makes is the film's, which pauses a group from its host (the owner, 2026-11-27).
@@ -377,7 +379,15 @@ export class GroupFollower {
       return true;
     }
     const isMarked = personsMovesOf(this.#media).heard(event, this.#options.monotonicMs());
-    return isMarked || this.#hasControlsBeyondThePage();
+    return isMarked || this.#hasControlsBeyondThePage() || this.#isAloneInOwnSession();
+  }
+
+  /** Whether the session is the device's own and its roster names no other player (D840 §1). */
+  #isAloneInOwnSession(): boolean {
+    return (
+      this.#options.isOwnSession === true &&
+      otherPlayersOf(this.#connection.snapshot()).length === 0
+    );
   }
 
   /** Whether the film is shown now where the page's controls are not (FollowOptions). */

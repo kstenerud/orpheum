@@ -47,6 +47,11 @@ export interface LeadingPlayer {
   readonly readPicture?: (() => PlaybackPicture | undefined) | undefined;
   /** The playback the film plays by, which the session is told for a cast's remote's report (E6). */
   readonly playbackId?: number | undefined;
+  /**
+   * Whether the session is the device's own (D829): while no other player is in it, its device's
+   * unmarked pause and play are its person's (D840 §1). Absent for Watch Together and a receiver.
+   */
+  readonly isOwnSession?: true | undefined;
 }
 
 /**
@@ -59,7 +64,7 @@ export interface LeadingPlayer {
 export function useLeadingPlayer(leading: LeadingPlayer): void {
   const { connection, isWelcomed, fileId, video, startPositionMs, putOnPositionMs, delivery } =
     leading;
-  const { readSound, readPicture, isPutOnPaused, playbackId } = leading;
+  const { readSound, readPicture, isPutOnPaused, playbackId, isOwnSession } = leading;
   // The title the film plays as, which the session is told it plays as too (B0 question 20).
   const itemId = use(OpenedAsContext);
   // The session it put its film on for: each it comes to lead, once (a cast's receiver taking its
@@ -102,8 +107,9 @@ export function useLeadingPlayer(leading: LeadingPlayer): void {
             readSound,
             readPicture,
             playbackId,
+            isOwnSession,
           }),
-    [connection, fileId, video, delivery, readSound, readPicture, playbackId],
+    [connection, fileId, video, delivery, readSound, readPicture, playbackId, isOwnSession],
   );
 }
 

@@ -254,7 +254,9 @@ events, streams and `WebSocket`.
   would have been the group's command is its device's, on a follower and a leader alike: sent to
   nobody, the player put back where its group is at once (a leader's undone, unless its page is
   hidden), and noted `devicesMove` with the page's hidden, focus and activation. Seeks are as before.
-  `src/together-devices-move.test.ts`.
+  A device alone in its own session (`FollowOptions.isOwnSession`, no other player in its roster, a
+  panel no player) takes an unmarked one for its person's too (D840).
+  `src/together-devices-move.test.ts`, `src/together-own-alone.test.ts`.
 - **After a stall a following player is ready again only with `refillAheadMs` loaded ahead, and after
   a seek once what it loaded outlasts its next chunk's expected load by `readyAheadOfNextChunkPercent`**
   (`readyAheadOf`, `src/ready-ahead.ts`: the one rule every player starts by, its player telling the

@@ -6860,3 +6860,15 @@ item, and the owner is given only the steps that table says the lead cannot do (
   now undone (D630 §2), where before D829 it stuck. Android's pause when headphones are unplugged, or
   when another app takes the sound, would be undone as well. To propose: while a device is alone in
   its own session, its device's moves count as the person's, which widens §9 to every device pause.
+- [ ] **VQ556** — A device alone in its own session keeps a pause or play it made itself (D840 §1),
+  and undoes one once another player is in the session (§2). The tests stand in for the video and the
+  roster; only a device shows that its own pauses (a script's, headphones unplugged, another app
+  taking the sound) now stick on a film played alone. Verify: the lead, on staging, signed in as
+  lead-tests, on the Pixel's Chrome:
+  1. Play a film from its title's page. Pause it by script (`video.pause()`) and, with headphones in,
+     by unplugging them: report whether each pause sticks, and whether staging's core log shows a
+     group `paused` and no `devicesMove`.
+  2. Play it again by script (`video.play()`): report whether it plays and the log shows `played`.
+  3. Host a Watch Together session on the same film from the Pixel, no one else joined, and pause it
+     by script: report whether the pause is undone and logged `devicesMove` (§3).
+  (`web/packages/sdk/src/together-follow.ts`, `web/apps/web/src/together-leading.ts`, `web/apps/web/src/together-own.tsx`)

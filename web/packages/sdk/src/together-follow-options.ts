@@ -122,6 +122,12 @@ export interface FollowOptions {
    */
   readonly hasControlsBeyondThePage?: (() => boolean) | undefined;
   /**
+   * Whether the session is the device's own (D829), not Watch Together's. While its roster names no
+   * other player, a pause or play nothing marked is its person's, the device alone (D840 §1). Absent
+   * in Watch Together, where it is the device's (D630 §2).
+   */
+  readonly isOwnSession?: boolean | undefined;
+  /**
    * Where the player's start began, at the place the core answered, where it asked a point ahead of
    * its playing group (D628 §4): it waits there, paused and loading, for the group to arrive, as a
    * catch-up seek's jump does. Absent where its start asked no point ahead.

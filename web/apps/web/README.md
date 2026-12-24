@@ -810,8 +810,9 @@ The web client: the browser and phone interface, served embedded by the core. MP
   session the live connection was handed (`OwnPlays` in `src/together-own.tsx`; `useLive().ownSession`,
   kept by its first credential in `src/page-live.ts`), playing as it would alone. With none handed,
   signed out or with no registered device, it does nothing. A tab whose film another tab of the
-  device replaces pauses and lets the session go (D829 §3). `src/together-own.test.tsx`; on devices,
-  VQ555.
+  device replaces pauses and lets the session go (D829 §3). Its video leads as the session's own
+  (`isOwnSession`), so while alone there a pause or play its device made is its person's (D840).
+  `src/together-own.test.tsx`; on devices, VQ555 and VQ556.
 - **On a discovery's origin the page reaches its core through the discovery** (webrtc-transport.md
   W4c): the discovery names its client API in the page (`<meta name="orpheum-discovery-client-api">`;
   the client reads no environment, D204); a link is spent by its click, never the page's loading; the

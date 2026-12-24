@@ -128,4 +128,23 @@ describe("the Play page's film played alone through the device's own session (D8
     );
     unmount();
   });
+
+  it("takes a pause nothing marked for its person's, the device alone in its session, and pauses its group (D840 §1)", async () => {
+    const video = playingVideo();
+    Object.defineProperty(video, "readyState", { get: () => HTMLMediaElement.HAVE_ENOUGH_DATA });
+    const { server, unmount } = await playedAlone(video);
+    // Its session names it the leader, the one player in it.
+    await server.say({
+      ...welcome(5),
+      roster: [
+        { id: 1, name: "Karl", isHost: true, devices: [{ id: 9, role: "video", isLeader: true }] },
+      ],
+    });
+    video.dispatchEvent(new Event("seeked")); // its own seek to the group's position
+    await act(() => new Promise((resolve) => setTimeout(resolve, 350)));
+    video.pause();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 600)));
+    expect(server.heard).toContainEqual(expect.objectContaining({ command: "pause" }));
+    unmount();
+  });
 });

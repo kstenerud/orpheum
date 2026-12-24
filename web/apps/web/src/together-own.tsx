@@ -72,6 +72,7 @@ function OwnLeading(
     delivery,
     playbackId,
     isPutOnPaused: "asAsked",
+    isOwnSession: true,
   });
   useLetsGoAsAnotherTabReplacesIt({ snapshot, fileId, onLetGo: props.onLetGo });
   return null;
