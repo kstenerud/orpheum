@@ -30,6 +30,7 @@ import { SystemNetwork } from "./system-network.tsx";
 import { SystemReachability } from "./system-reachability.tsx";
 import { NodeDevices, NodeWorkView, QueueHealth } from "./system-work.tsx";
 import { DownDestinations, OutsideServices } from "./system-outside.tsx";
+import { Findings } from "./system-findings.tsx";
 import { byteSizeText, tenthsText } from "./number-text.ts";
 import { Link } from "./link.tsx";
 import { problemText } from "./problem.ts";
@@ -47,13 +48,15 @@ export type SystemNode = components["schemas"]["SystemNodeBody"];
 type Disk = components["schemas"]["DiskBody"];
 type Hardware = components["schemas"]["HardwareBody"];
 type Trial = components["schemas"]["EncoderTrialBody"];
-type Finding = components["schemas"]["FindingBody"];
 type Build = components["schemas"]["BuildBody"];
 type Host = components["schemas"]["HostBody"];
 type Offline = components["schemas"]["OfflineBody"];
 
-/** The System page, loaded from the server, and retiring a machine from it. */
-export function System(): JSX.Element {
+/**
+ * The System page, loaded from the server, and retiring a machine from it; arrived at one of
+ * doctor's checks, by its slug, where check names one.
+ */
+export function System(props: { readonly check?: string | undefined }): JSX.Element {
   const { t } = useTranslation();
   const { sections: read, report, reload } = useSystemPageRead();
   const retiring = useNodeRetiring((cause) => problemText(t, cause));
@@ -69,7 +72,12 @@ export function System(): JSX.Element {
         <Loaded
           resource={report}
           render={(value) => (
-            <SystemView report={value} onRetireNode={retireNode} onChanged={reload} />
+            <SystemView
+              report={value}
+              check={props.check}
+              onRetireNode={retireNode}
+              onChanged={reload}
+            />
           )}
         />
       </BusyGroup>
@@ -93,6 +101,8 @@ export function System(): JSX.Element {
  */
 export function SystemView(props: {
   readonly report: SystemReport;
+  /** The slug of the check to open and focus as the page is drawn, if any. */
+  readonly check?: string | undefined;
   readonly onRetireNode: (nodeName: string) => void;
   /** Something the admin did here changed the report: read it again. */
   readonly onChanged?: () => void;
@@ -102,29 +112,8 @@ export function SystemView(props: {
   const nodes = props.report.nodes ?? [];
   return (
     <Page heading={t("system.heading")}>
-      <section aria-labelledby="system-server">
-        <h2 id="system-server">{t("system.server")}</h2>
-        <dl>
-          <BuildFacts build={server.build} />
-          <dt>{t("system.goVersion")}</dt>
-          <dd>{server.goVersion}</dd>
-          <HostFacts host={server.host} />
-          <dt>{t("system.startedAt")}</dt>
-          <dd>{dateTimeText(server.startedAtMs, i18n.language)}</dd>
-          {/* Each a guess, or a link that expired or was withdrawn: the server cannot tell (D778 §2). */}
-          <dt>{t("system.wrongLinkSecrets")}</dt>
-          <dd>{tenthsText(server.wrongLinkSecretsLastHour, i18n.language)}</dd>
-          {server.certificate === undefined ? null : (
-            <CertificateFacts certificate={server.certificate} />
-          )}
-          {(server.databases ?? []).map((database) => (
-            <DatabaseSize key={database.name} name={database.name} bytes={database.sizeBytes} />
-          ))}
-        </dl>
-        <Disks disks={server.disks ?? []} />
-        <SystemAddressAtHome addressAtHome={server.addressAtHome} onChanged={props.onChanged} />
-      </section>
-      <Findings findings={props.report.findings ?? []} />
+      <ServerFacts server={server} onChanged={props.onChanged} />
+      <Findings findings={props.report.findings ?? []} arrival={props.check} />
       <QueueHealth queue={props.report.queue ?? []} />
       <DownDestinations destinations={props.report.destinations ?? []} />
       <OutsideServices providers={props.report.providers ?? []} />
@@ -134,6 +123,7 @@ export function SystemView(props: {
         <NodeFacts
           key={node.name}
           node={node}
+          serverHost={nodes.length === 1 ? server.host : undefined}
           onChanged={props.onChanged}
           onRetire={() => {
             props.onRetireNode(node.name);
@@ -141,6 +131,45 @@ export function SystemView(props: {
         />
       ))}
     </Page>
+  );
+}
+
+/** The server's own section: its build, its machine, its certificate, databases and disks. */
+function ServerFacts(props: {
+  readonly server: SystemReport["server"];
+  /** Something the admin did here changed the report: read it again. */
+  readonly onChanged?: (() => void) | undefined;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const { server } = props;
+  return (
+    <section aria-labelledby="system-server">
+      <h2 id="system-server">{t("system.server")}</h2>
+      <dl>
+        <BuildFacts build={server.build} />
+        <dt>{t("system.goVersion")}</dt>
+        <dd>{server.goVersion}</dd>
+        <HostFacts host={server.host} />
+        <dt>{t("system.startedAt")}</dt>
+        <dd>{dateTimeText(server.startedAtMs, i18n.language)}</dd>
+        {/* Each a guess, or a link that expired or was withdrawn: the server cannot tell (D778 §2);
+            none says nothing (the plan's answer 1.4). */}
+        {server.wrongLinkSecretsLastHour === 0 ? null : (
+          <>
+            <dt>{t("system.wrongLinkSecrets")}</dt>
+            <dd>{tenthsText(server.wrongLinkSecretsLastHour, i18n.language)}</dd>
+          </>
+        )}
+        {server.certificate === undefined ? null : (
+          <CertificateFacts certificate={server.certificate} />
+        )}
+        {(server.databases ?? []).map((database) => (
+          <DatabaseSize key={database.name} name={database.name} bytes={database.sizeBytes} />
+        ))}
+      </dl>
+      <Disks disks={server.disks ?? []} />
+      <SystemAddressAtHome addressAtHome={server.addressAtHome} onChanged={props.onChanged} />
+    </section>
   );
 }
 
@@ -160,10 +189,22 @@ function notConnectedText(t: TFunction, node: SystemNode, language: string): str
   return t("system.awaitingHello");
 }
 
-/** A connected machine's build, system, FFmpeg and user, and whether its build is the server's. */
-function NodeSoftware(props: { readonly node: SystemNode }): JSX.Element {
+/**
+ * A connected machine's build, system, FFmpeg and user, and whether its build is the server's. Its
+ * system is left out where the server's is the same and the machine is the only one, on the
+ * server's build: the server's section has said it already (ruling K3, D831).
+ */
+function NodeSoftware(props: {
+  readonly node: SystemNode;
+  /** The server's system, while this machine is the only one; else undefined. */
+  readonly serverHost: Host | undefined;
+}): JSX.Element {
   const { t } = useTranslation();
   const { node } = props;
+  const isHostSaid =
+    node.isServersBuild &&
+    props.serverHost !== undefined &&
+    isSameHost(node.host, props.serverHost);
   return (
     <>
       {node.isServersBuild ? null : (
@@ -173,7 +214,7 @@ function NodeSoftware(props: { readonly node: SystemNode }): JSX.Element {
       )}
       <dl>
         {node.build === undefined ? null : <BuildFacts build={node.build} />}
-        {node.host === undefined ? null : <HostFacts host={node.host} />}
+        {node.host === undefined || isHostSaid ? null : <HostFacts host={node.host} />}
         <dt>{t("system.ffmpeg")}</dt>
         <dd>
           {node.ffmpegVersion} <code>{(node.ffmpegSha256 ?? "").slice(0, 12)}</code>
@@ -233,7 +274,31 @@ function BuildFacts(props: { readonly build: Build }): JSX.Element {
   );
 }
 
-/** A machine's operating system, as lsb_release -a shows it, with its kernel and platform. */
+/** Whether a machine's system is the same as another's, in every fact of it. */
+function isSameHost(host: Host | undefined, other: Host): boolean {
+  return (
+    host !== undefined &&
+    host.distribution === other.distribution &&
+    host.description === other.description &&
+    host.release === other.release &&
+    host.codename === other.codename &&
+    host.kernel === other.kernel &&
+    host.platform === other.platform
+  );
+}
+
+/** A machine's operating system in one line: its distribution and release, and its platform. */
+function hostLine(host: Host): string {
+  const named =
+    host.description ??
+    [host.distribution, host.release].filter((part) => part !== undefined).join(" ");
+  return [named, host.platform].filter((part) => part !== "").join(", ");
+}
+
+/**
+ * A machine's operating system in one line, and in full, as lsb_release -a shows it with its kernel
+ * and platform, folded beneath it (ruling K3, D831; slice 6 moves the full facts on).
+ */
 function HostFacts(props: { readonly host: Host }): JSX.Element {
   const { t } = useTranslation();
   const { host } = props;
@@ -247,11 +312,20 @@ function HostFacts(props: { readonly host: Host }): JSX.Element {
   ];
   return (
     <>
-      {rows
-        .filter((row) => row[1] !== undefined && row[1] !== "")
-        .map(([label, value]) => (
-          <HostFact key={label} label={label} value={value ?? ""} />
-        ))}
+      <dt>{t("system.operatingSystem")}</dt>
+      <dd>
+        {hostLine(host)}
+        <details className="system__fold">
+          <summary>{t("system.operatingSystemInFull")}</summary>
+          <dl>
+            {rows
+              .filter((row) => row[1] !== undefined && row[1] !== "")
+              .map(([label, value]) => (
+                <HostFact key={label} label={label} value={value ?? ""} />
+              ))}
+          </dl>
+        </details>
+      </dd>
     </>
   );
 }
@@ -298,26 +372,6 @@ function Disks(props: { readonly disks: readonly Disk[] }): JSX.Element | null {
   );
 }
 
-function Findings(props: { readonly findings: readonly Finding[] }): JSX.Element {
-  const { t } = useTranslation();
-  return (
-    <section aria-labelledby="system-findings">
-      <h2 id="system-findings">{t("system.findings")}</h2>
-      <ul className="system__findings">
-        {props.findings.map((finding) => (
-          <li key={finding.check} className={`system__finding system__finding--${finding.verdict}`}>
-            <strong>{t(`system.verdict.${finding.verdict}`)}</strong> {finding.check}:{" "}
-            {finding.detail}
-            {finding.action === undefined ? null : (
-              <p>{t("system.action", { action: finding.action })}</p>
-            )}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 /**
  * The folders and disks scans have found missing, each since the first scan that did: nothing
  * of theirs is removed until an admin retires them or a scan finds them (D41, D231 §7).
@@ -355,6 +409,8 @@ function OfflineStorage(props: { readonly offline: readonly Offline[] }): JSX.El
 /** A machine's facts, and retiring it for good, confirmed first (D231 §7). */
 function NodeFacts(props: {
   readonly node: SystemNode;
+  /** The server's system, while this machine is the only one; else undefined. */
+  readonly serverHost: Host | undefined;
   readonly onRetire: () => void;
   readonly onChanged?: (() => void) | undefined;
 }): JSX.Element {
@@ -366,7 +422,7 @@ function NodeFacts(props: {
       <h2 id={headingId}>{t("system.node", { node: node.name })}</h2>
       {node.isConnected ? (
         <>
-          <NodeSoftware node={node} />
+          <NodeSoftware node={node} serverHost={props.serverHost} />
           <NodeWorkView work={node.work} />
           <NodeConfinementView node={node} />
           {node.hardware === undefined ? null : (
@@ -483,12 +539,15 @@ function HardwareEncoding(props: {
   );
 }
 
-/** Each encoder a node tried as it started, on which card, and whether it worked (D225 §3, D599 §1). */
+/**
+ * Each encoder a node tried as it started, on which card, and whether it worked (D225 §3, D599 §1),
+ * folded under its heading: the verdict above says what came of them (ruling K3, D831).
+ */
 function EncoderTrials(props: { readonly trials: readonly Trial[] }): JSX.Element {
   const { t } = useTranslation();
   return (
-    <>
-      <h4>{t("system.trials")}</h4>
+    <details className="system__fold">
+      <summary>{t("system.trials")}</summary>
       <ul>
         {props.trials.map((trial) => (
           <li key={`${trial.encoder} ${trial.card ?? ""}`}>
@@ -506,6 +565,6 @@ function EncoderTrials(props: { readonly trials: readonly Trial[] }): JSX.Elemen
           </li>
         ))}
       </ul>
-    </>
+    </details>
   );
 }

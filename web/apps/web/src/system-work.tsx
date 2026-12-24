@@ -20,21 +20,25 @@ type NodeDevice = components["schemas"]["NodeDeviceBody"];
 
 /**
  * How the work queue is doing, by kind of job (D233 §8): how many wait, since when the oldest
- * has, and how many failed in the last day. Nothing while the queue is empty.
+ * has, and how many failed in the last day. Only the kinds with work waiting or failed, and nothing
+ * when none has: what works says nothing (ruling K3, D831).
  */
 export function QueueHealth(props: { readonly queue: readonly QueueKind[] }): JSX.Element | null {
   const { t } = useTranslation();
-  if (props.queue.length === 0) {
+  const telling = props.queue.filter((kind) => kind.queuedCount > 0 || kind.failedLastDayCount > 0);
+  if (telling.length === 0) {
     return null;
   }
   return (
     <section aria-labelledby="system-queue">
       <h2 id="system-queue">{t("system.queue.heading")}</h2>
       <ul>
-        {props.queue.map((kind) => (
+        {telling.map((kind) => (
           <li key={kind.kind}>
-            <strong>{t(`jobs.kind.${camelKey(kind.kind)}`)}</strong>{" "}
-            {t("system.queue.waiting", { count: kind.queuedCount })}
+            <strong>{t(`jobs.kind.${camelKey(kind.kind)}`)}</strong>
+            {kind.queuedCount === 0
+              ? null
+              : ` ${t("system.queue.waiting", { count: kind.queuedCount })}`}
             {kind.oldestQueuedAtMs === undefined
               ? null
               : ` ${t("system.queue.oldest", { at: dateTimeText(kind.oldestQueuedAtMs, i18n.language) })}`}
@@ -49,8 +53,8 @@ export function QueueHealth(props: { readonly queue: readonly QueueKind[] }): JS
 }
 
 /**
- * What a machine is doing (D233 §8): its slots running work, the work waiting for one, when what
- * runs last moved, the faults the server saw in what it holds (D234 §4), and the jobs given up
+ * What a machine is doing (D233 §8): its slots running work, the work waiting for one where any
+ * does (the plan's answer 1.4), when what runs last moved, the faults the server saw in what it holds (D234 §4), and the jobs given up
  * after it lost their work five times in a row (D640).
  */
 export function NodeWorkView(props: { readonly work: NodeWork | undefined }): JSX.Element | null {
@@ -61,8 +65,10 @@ export function NodeWorkView(props: { readonly work: NodeWork | undefined }): JS
   }
   return (
     <p>
-      {t("system.work.running", { running: work.runningCount, slots: work.slotCount })}{" "}
-      {t("system.work.waiting", { count: work.waitingCount })}
+      {t("system.work.running", { running: work.runningCount, slots: work.slotCount })}
+      {work.waitingCount === 0
+        ? null
+        : ` ${t("system.work.waiting", { count: work.waitingCount })}`}
       {work.lastMovedAtMs === undefined
         ? null
         : ` ${t("system.work.lastMoved", { at: dateTimeText(work.lastMovedAtMs, i18n.language) })}`}

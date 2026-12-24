@@ -11,6 +11,7 @@ import {
   startAt,
   startAtOrResume,
   startPositionMsOf,
+  systemCheckSlug,
   type PlayStart,
   type Route,
 } from "./router.ts";
@@ -91,6 +92,17 @@ describe("parseRoute and routeHref", () => {
       page: "remoteAccess",
     });
     expect(parseRoute("/settings/elsewhere", "")).toEqual({ screen: "not-found" });
+  });
+
+  it("gives the System page an address for each of doctor's checks, by its slug (ruling K3, D831)", () => {
+    expect(systemCheckSlug("Hardware encoding on node local")).toBe(
+      "hardware-encoding-on-node-local",
+    );
+    expect(systemCheckSlug(" disk: /srv ")).toBe("disk-srv");
+    const route = { screen: "system", check: "disk-srv" } as const;
+    expect(routeHref(route)).toBe("/system?check=disk-srv");
+    expect(parseRoute("/system", "?check=disk-srv")).toEqual(route);
+    expect(parseRoute("/system/", "?check=")).toEqual({ screen: "system" });
   });
 
   it("routes a link's one letter in either case, as an upper-case QR opens it (D776 §1, §3)", () => {

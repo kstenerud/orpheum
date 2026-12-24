@@ -557,7 +557,7 @@ function adminScreen(route: Route): JSX.Element | undefined {
     return <Settings page={route.page} setting={route.setting} />;
   }
   if (route.screen === "system") {
-    return <System />;
+    return <System check={route.check} />;
   }
   if (route.screen === "network") {
     return <Network />;

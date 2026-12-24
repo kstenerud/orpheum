@@ -48,6 +48,39 @@ it("shows how many of each kind of job wait, since when, and what failed in the 
   expect(text).not.toContain("0 failed");
 });
 
+it("draws only the kinds of job with work waiting or failed, and nothing when none has (ruling K3, D831)", async () => {
+  mounted = await mount(
+    withServices(
+      <QueueHealth
+        queue={[
+          { kind: "readThrough", queuedCount: 0, failedLastDayCount: 0 },
+          { kind: "makeChunks", queuedCount: 0, failedLastDayCount: 2 },
+        ]}
+      />,
+      servedBy({}),
+    ),
+  );
+  const rows = [...mounted.container.querySelectorAll("li")].map((each) => each.textContent);
+  expect(rows).toEqual([expect.stringContaining("2 failed in the last day")]);
+  expect(mounted.container.textContent).not.toMatch(/\d waiting/);
+  mounted.unmount();
+  mounted = await mount(
+    withServices(
+      <QueueHealth queue={[{ kind: "readThrough", queuedCount: 0, failedLastDayCount: 0 }]} />,
+      servedBy({}),
+    ),
+  );
+  expect(mounted.container.innerHTML).toBe("");
+});
+
+it("leaves out a machine's waiting work when none waits (the plan's answer 1.4)", async () => {
+  const work = { runningCount: 0, slotCount: 6, brokenInvariantCount: 0, givenUpForLossesCount: 0 };
+  mounted = await mount(
+    withServices(<NodeWorkView work={{ ...work, waitingCount: 0 }} />, servedBy({})),
+  );
+  expect(mounted.container.textContent).toBe("0 of 6 jobs it runs at once are running.");
+});
+
 it("shows what a machine is doing, and the faults the server saw in what it holds (D234 §4)", async () => {
   mounted = await mount(
     withServices(
@@ -65,7 +98,7 @@ it("shows what a machine is doing, and the faults the server saw in what it hold
     ),
   );
   expect(mounted.container.textContent).toContain(
-    "2 of 6 jobs it runs at once are running; 1 waiting.",
+    "2 of 6 jobs it runs at once are running. 1 waiting.",
   );
   expect(mounted.container.querySelector("output.needs-fixing")?.textContent).toContain(
     "1 times it held work",

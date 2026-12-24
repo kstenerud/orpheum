@@ -16,6 +16,8 @@ export const enSystem = {
     otherBuild:
       "This machine runs a different Orpheum build from the server's. They may not work together as they should: install the same build on both.",
     goVersion: "Go",
+    operatingSystem: "Operating system",
+    operatingSystemInFull: "In full",
     distribution: "Distributor",
     description: "Description",
     release: "Release",
@@ -70,6 +72,9 @@ export const enSystem = {
       node: "The scan",
     },
     findings: "What doctor finds",
+    // The checks that passed, folded under how many (ruling K3, D831).
+    checksPassed: "{{count}} checks passed",
+    checksPassedOne: "1 check passed",
     verdict: {
       ok: "OK",
       warn: "Check",
@@ -105,7 +110,7 @@ export const enSystem = {
       failed: "{{count}} failed in the last day",
     },
     work: {
-      running: "{{running}} of {{slots}} jobs it runs at once are running;",
+      running: "{{running}} of {{slots}} jobs it runs at once are running.",
       waiting: "{{count}} waiting.",
       lastMoved: "Last made progress {{at}}.",
       broken:

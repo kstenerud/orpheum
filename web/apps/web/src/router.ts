@@ -164,7 +164,11 @@ export type Route =
     }
   /** The jobs, or arrived at the ended ones with State set to Failed (pages-spec-3). */
   | { readonly screen: "jobs"; readonly isFailedOnly?: true }
-  | { readonly screen: "system" }
+  /**
+   * The System page, arrived at one of doctor's checks, opened and focused, where one is named by
+   * its slug (systemCheckSlug), as a Needs attention line leads to it (D831).
+   */
+  | { readonly screen: "system"; readonly check?: string }
   /**
    * How devices reach the server, at home and from away, linking it to a discovery (D528 §1): named
    * Network (D538 §11), and reached at its old address too (moves).
@@ -276,7 +280,13 @@ const shapes: readonly Shape[] = [
         : { screen: "jobs" },
   },
   { pattern: /^\/failed-files\/?$/u, toRoute: () => ({ screen: "failed-files" }) },
-  { pattern: /^\/system\/?$/u, toRoute: () => ({ screen: "system" }) },
+  {
+    pattern: /^\/system\/?$/u,
+    toRoute: (_: number, search: URLSearchParams): Route => {
+      const check = search.get("check") ?? "";
+      return check === "" ? { screen: "system" } : { screen: "system", check };
+    },
+  },
   { pattern: /^\/network\/?$/u, toRoute: () => ({ screen: "network" }) },
   { pattern: /^\/developer\/?$/u, toRoute: () => ({ screen: "developer" }) },
   { pattern: /^\/update\/?$/u, toRoute: () => ({ screen: "update" }) },
@@ -547,15 +557,34 @@ function failedJobsHref(route: Route): string | undefined {
   return route.screen === "jobs" && route.isFailedOnly === true ? "/jobs?state=failed" : undefined;
 }
 
+/** The address of the System page at one of its checks, or undefined for another route or none. */
+function systemCheckHref(route: Route): string | undefined {
+  return route.screen === "system" && route.check !== undefined
+    ? `/system?${new URLSearchParams({ check: route.check }).toString()}`
+    : undefined;
+}
+
 /**
- * The address of a first-time page, of Settings', of the failed jobs or of a page under This
- * device, or undefined for another.
+ * The name of one of doctor's checks as an address and an element's id carry it: its words in
+ * lower case, each run of anything else one hyphen.
+ */
+export function systemCheckSlug(check: string): string {
+  return check
+    .toLowerCase()
+    .replaceAll(/[^\p{L}\p{N}]+/gu, "-")
+    .replaceAll(/^-|-$/gu, "");
+}
+
+/**
+ * The address of a first-time page, of Settings', of the failed jobs, of the System page at a check
+ * or of a page under This device, or undefined for another.
  */
 function pageRouteHref(route: Route): string | undefined {
   return (
     welcomeRouteHref(route) ??
     settingsRouteHref(route) ??
     failedJobsHref(route) ??
+    systemCheckHref(route) ??
     thisDevicePageHref(route)
   );
 }

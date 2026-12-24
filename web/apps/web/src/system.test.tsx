@@ -125,11 +125,20 @@ async function shown(
   node: SystemNode,
   network: readonly [number, object] = noNetworkSettings,
 ): Promise<string> {
+  return await shownOf(report(node), undefined, network);
+}
+
+/** The System page drawn from a report, arrived at the check whose slug check is, if any. */
+async function shownOf(
+  answer: SystemReport,
+  check?: string,
+  network: readonly [number, object] = noNetworkSettings,
+): Promise<string> {
   mounted = await mount(
     withServices(
-      <System />,
+      <System check={check} />,
       servedBy({
-        "GET /system": [200, report(node)],
+        "GET /system": [200, answer],
         "GET /backups": noBackups,
         "GET /problem-reports": [200, { reports: [] }],
         "GET /system/resource-use": noResourceUse,
@@ -166,6 +175,116 @@ it("the System page says how many links did not work in the last hour (D778 §2)
   const terms = [...mounted.container.querySelectorAll("dt")];
   const term = terms.find((each) => each.textContent === "Links that didn't work in the last hour");
   expect(term?.nextElementSibling?.textContent).toBe("7");
+});
+
+/** The element the selector names on the page drawn, which must be there. */
+function drawn(selector: string): HTMLElement {
+  const found = mounted?.container.querySelector<HTMLElement>(selector);
+  if (found === null || found === undefined) {
+    throw new Error(`nothing drawn matches ${selector}`);
+  }
+  return found;
+}
+
+/** The fold the selector names on the page drawn, which must be one. */
+function drawnFold(selector: string): HTMLDetailsElement {
+  const found = drawn(selector);
+  if (!(found instanceof HTMLDetailsElement)) {
+    throw new Error(`${selector} is not a fold`);
+  }
+  return found;
+}
+
+it("the System page says nothing of what works: no empty queue, no zero, each passing check folded (ruling K3, D831)", async () => {
+  const quiet = report(connected);
+  const text = await shownOf({
+    ...quiet,
+    findings: [
+      { check: "database", verdict: "ok", detail: "the schema is current" },
+      { check: "hardware encoding on node local", verdict: "ok", detail: "encodes use h264_vaapi" },
+    ],
+    queue: [{ kind: "readThrough", queuedCount: 0, failedLastDayCount: 0 }],
+  });
+  expect(text).not.toContain("Work waiting");
+  expect(text).not.toContain("0 waiting");
+  expect(text).not.toContain("Links that didn't work in the last hour");
+  const fold = drawnFold("#system-findings ~ details.system__fold");
+  expect(fold.open).toBe(false);
+  expect(fold.querySelector("summary")?.textContent).toBe("2 checks passed");
+  const checks = [...fold.querySelectorAll("li > details")];
+  expect(checks.map((each) => each.querySelector("summary")?.textContent)).toEqual([
+    "OK database",
+    "OK hardware encoding on node local",
+  ]);
+  expect(checks.every((each) => !(each as HTMLDetailsElement).open)).toBe(true);
+  expect(drawn("#system-check-database").textContent).toContain("the schema is current");
+});
+
+it("the System page draws a check that warns open and before those that passed (ruling K3, D831)", async () => {
+  await shownOf({
+    ...report(connected),
+    findings: [
+      { check: "database", verdict: "ok", detail: "the schema is current" },
+      {
+        check: "disk space",
+        verdict: "warn",
+        detail: "the disk is nearly full",
+        action: "free some space",
+      },
+    ],
+  });
+  const section = drawn("section[aria-labelledby='system-findings']");
+  const checks = [...section.querySelectorAll<HTMLDetailsElement>("li > details")];
+  expect(checks.map((each) => each.id)).toEqual([
+    "system-check-disk-space",
+    "system-check-database",
+  ]);
+  expect(checks[0]?.open).toBe(true);
+  expect(checks[0]?.closest(".system__fold")).toBeNull();
+  expect(checks[0]?.textContent).toContain("What to do: free some space");
+  expect(drawn("#system-findings ~ details.system__fold > summary").textContent).toBe(
+    "1 check passed",
+  );
+});
+
+it("the System page arrived at a check opens it, its fold too, and gives it the focus (ruling K3, D831)", async () => {
+  await shownOf(report(connected), "hardware-encoding-on-node-local");
+  const check = drawnFold("#system-check-hardware-encoding-on-node-local");
+  expect(check.open).toBe(true);
+  expect(check.getAttribute("data-focus-start")).toBe("arrival");
+  expect(check.closest<HTMLDetailsElement>(".system__fold")?.open).toBe(true);
+  mounted?.unmount();
+  await shownOf(report(connected));
+  expect(mounted?.container.querySelector("[data-focus-start='arrival']")).toBeNull();
+});
+
+it("the System page says the operating system in one line, and a sole machine's same system not again (ruling K3, D831)", async () => {
+  const sole = report(connected);
+  const host = connected.host ?? sole.server.host;
+  const text = await shownOf({ ...sole, server: { ...sole.server, host } });
+  expect(text.split("Debian GNU/Linux 13 (trixie), linux/amd64").length - 1).toBe(1);
+  expect(drawnFold("dd > details.system__fold").open).toBe(false);
+  mounted?.unmount();
+  const two = await shownOf({
+    ...sole,
+    server: { ...sole.server, host },
+    nodes: [connected, { ...connected, name: "garage" }],
+  });
+  expect(two.split("Debian GNU/Linux 13 (trixie), linux/amd64").length - 1).toBe(3);
+});
+
+it("the System page folds a machine's encoder trials and keeps its verdict open (ruling K3, D831)", async () => {
+  await shownOf(report(connected));
+  const trials = [
+    ...(mounted?.container.querySelectorAll<HTMLDetailsElement>("details") ?? []),
+  ].find(
+    (each) => each.querySelector("summary")?.textContent.startsWith("What worked when") === true,
+  );
+  expect(trials?.open).toBe(false);
+  expect(trials?.textContent).toContain("NVIDIA NVENC: did not work: Cannot load libcuda.so.1");
+  const verdict = trials?.parentElement?.querySelector("p");
+  expect(verdict?.closest("details")).toBeNull();
+  expect(verdict?.textContent).toContain("Video is encoded on the GPU");
 });
 
 it("the System page has a section of what the server and each node used of their machines", async () => {
