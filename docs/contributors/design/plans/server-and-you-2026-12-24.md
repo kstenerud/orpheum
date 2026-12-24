@@ -294,7 +294,7 @@ Not yet taken.
 
 | # | Ruling | Found | Recommendation | Answer |
 | --- | --- | --- | --- | --- |
-| 1.1 | K3, D432 §4 | "A title is said once" against D432 §4's "how many more are said after them" | Up to 5 titles named with no count line; above that the count line alone, "And N more" gone, D432 §4 amended | The recommendation (the owner, 2026-12-24: "Go with your recommendations") |
+| 1.1 | K3, D432 §5 | "A title is said once" against D432 §5's "how many more are said after them" | Up to 5 titles named with no count line; above that the count line alone, "And N more" gone, D432 §5 amended | The recommendation (the owner, 2026-12-24: "Go with your recommendations") |
 | 1.2 | K15 | The folder and disk lines still hold their paths; the brief limits slice 1 to findings | Slice 6 takes them, as it rewrites the lines | The recommendation (the owner, 2026-12-24: "Go with your recommendations") |
 | 1.3 | Brief 1 "Done when" | Under a third of System's height is out of reach while Network, backups, reports and resource use stay on it until slices 3–6 | Slice 1: what it draws drops by two thirds; the page's third at slice 6's end | The recommendation (the owner, 2026-12-24: "Go with your recommendations") |
 | 1.4 | K3 | Zeros outside the queues: "links that didn't work" at 0, a node's "0 waiting" | Hidden at zero now | The recommendation (the owner, 2026-12-24: "Go with your recommendations") |
