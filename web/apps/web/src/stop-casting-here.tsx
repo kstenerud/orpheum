@@ -53,7 +53,6 @@ function StopCastingPill(props: {
           question={t("cast.stopHereQuestion")}
           consequence={t("cast.stopHereConsequence")}
           confirmLabel={t("cast.stopHere")}
-          isHarmless
           onConfirm={ending.end}
           onClose={() => {
             setIsAsking(false);

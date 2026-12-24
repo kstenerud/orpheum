@@ -6703,6 +6703,12 @@ item, and the owner is given only the steps that table says the lead cannot do (
      wordmark and the words come back.
   (`web/apps/cast-receiver/src/idle-screen.ts`, `web/apps/cast-receiver/index.html`) — done 2026-12-24
   by the owner, on staging: "Chromecast idle screen looks good."
+- [ ] **VQ552** — A Chromecast's idle screen starts in the centre of the TV, then drifts (D821; the
+  owner, 2026-12-24: "Make the logo start in the center on the chromecast waiting page"). Verify:
+  the owner, on staging, from a computer's Chrome to the Chromecast: connect to it from Orpheum's
+  cast button without playing anything, and report whether the wordmark and "Waiting for something
+  to play" appear in the centre of the screen, then move slowly away from it.
+  (`web/apps/cast-receiver/index.html`)
 - [ ] **VQ549** — A Chromecast that loses its connection while it plays a cast takes its film off
   and shows its idle screen, and one back within 20 s plays on (D823; a beta tester, 2026-12-24).
   Verify: the owner, on staging, from a computer's Chrome to the Chromecast, a film with subtitles

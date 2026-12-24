@@ -269,6 +269,14 @@ describe("the session sheet's Playing on (D752 §4)", () => {
     expect(heard.some((each) => each.methodAndPath === "POST /me/casts/9/end")).toBe(false);
   });
 
+  it("confirms Stop casting by a button in the irreversible red, Keep casting plain (D822; the owner, 2026-12-24)", async () => {
+    await drawnWhileCasting([200, { positionMs: 0, isPlaying: false }], []);
+    await click(buttonWithText(document.body, "Stop casting"));
+    const asked = confirm() ?? document.body;
+    expect(buttonWithText(asked, "Stop casting")?.className).toBe("irreversible");
+    expect(buttonWithText(asked, "Keep casting")?.className).toBe("");
+  });
+
   it("asks before a guest by link's Stop casting lets go of their Chromecast, which only its confirm does (D822)", async () => {
     const stop = vi.fn();
     const cast = {

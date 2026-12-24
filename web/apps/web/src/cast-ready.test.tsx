@@ -211,6 +211,13 @@ describe("a cast's receiver between videos (D364 §5, §9, §10)", () => {
     expect(services.navigation.route()).toEqual({ screen: "home" });
   });
 
+  it("confirms Stop casting here by a button in the irreversible red (D822; the owner, 2026-12-24)", async () => {
+    await readyPage([]);
+    await click(buttonWithText(document.body, "Stop casting here"));
+    const asked = stopQuestion() ?? document.body;
+    expect(buttonWithText(asked, "Stop casting here")?.className).toBe("irreversible");
+  });
+
   it("asks before Stop casting here ends the cast, focus on Cancel, which ends nothing (D822)", async () => {
     const heard: Heard[] = [];
     await readyPage(heard);

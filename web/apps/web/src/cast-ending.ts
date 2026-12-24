@@ -51,8 +51,9 @@ export function useCastEnding(castId: number, reason: CastEnd, onEnded?: () => v
 /**
  * What Stop casting asks before it ends a cast that plays, on receiverName (D822; the owner,
  * 2026-12-24: "Anything that would cause a cast to end should have a confirmation"), said once for
- * each that asks it: the bar's ×, the sheet's Stop casting and a guest's. Plain, for its end is
- * disruptive and loses nothing; the confirm's focus starts on Keep casting all the same.
+ * each that asks it: the bar's ×, the sheet's Stop casting and a guest's. Its Stop casting in the
+ * irreversible red, as a confirm's action is (the owner, 2026-12-24: "the stop casting should be red
+ * because it's destructive"); the confirm's focus starts on Keep casting.
  */
 export function stopCastingQuestion(
   t: TFunction,
@@ -61,12 +62,10 @@ export function stopCastingQuestion(
   readonly question: string;
   readonly consequence: string;
   readonly cancelLabel: string;
-  readonly isHarmless: true;
 } {
   return {
     question: t("cast.stopQuestion"),
     consequence: t("cast.stopConsequence", { name: receiverName }),
     cancelLabel: t("cast.keepCasting"),
-    isHarmless: true,
   };
 }

@@ -10,8 +10,8 @@ export const waitingWords = "Waiting for something to play";
 /**
  * The receiver's idle screen (D821): Orpheum's wordmark and waitingWords, shown while nothing is on
  * video, as before any film or once one is taken off at its end, so that a TV cast to with nothing
- * playing does not look switched off; hidden while a film is on it, playing or paused. It drifts
- * slowly about the screen (index.html's receiver__idle), so that nothing stands still on a TV for
+ * playing does not look switched off; hidden while a film is on it, playing or paused. It starts in
+ * the centre and drifts slowly about the screen (index.html's receiver__idle), so that nothing stands still on a TV for
  * the 20 minutes before the receiver closes itself (idle.ts). Returns the screen, put before video's
  * caption and panels by its caller.
  */
