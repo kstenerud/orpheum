@@ -1,0 +1,310 @@
+# Plan: Server and You, one job for each page
+
+Status: PLANNED (the owner's answers to the fit report, 2026-12-24: "take your recommendations").
+Recorded as D830–D839, one for each area (§5's table). Where it stands: §7.
+
+Depends on: [ui-revamp-2026-12-19.md](ui-revamp-2026-12-19.md), whose rail, Server entry and You
+menu (D755) these pages hang from.
+
+Blocks: nothing recorded.
+
+Source: a design package the owner made with a design agent on 2026-12-24, kept in
+[`design/research/server-and-you-2026-12-24/`](../research/server-and-you-2026-12-24/README.md): the
+rulings (K1–K76), the inventory of what each page shows and where it goes, what needs the admin
+(`problems.md`), the addresses, what is out of scope, the independent audit, the playbook and the
+eight slice briefs. The mockups are in the operations repository at
+`orpheum-ops/design/server-and-you-2026-12-24/` (`overview.png`, `overview-trouble.png`,
+`phone-overview.png`, `libraries.png`, `people.png`, `network.png`, `network-unlinked.png`,
+`updates.png`, `settings.png`, `settings-warning.png`, `settings-advanced.png`, `diagnostics.png`,
+`phone-server.png`, `account.png`, `devices.png`, `this-device.png`, `phone-you.png`,
+`phone-devices.png`, `posters.png`), because their invented names are refused by the media-name
+gate. The rulings are the specification; D830–D839 hold where the owner changed them against the
+code or an earlier decision, and win over a brief where they differ.
+
+## 1. The owner's answers to the fit report (2026-12-24)
+
+The fit report (`/yoloai/files/server-you-fit-report-2026-12-24.md`, outside the repository) read
+the package against `main` on 2026-12-24, since the package's base commit is not in the repository.
+The owner took every recommendation.
+
+1. **The five server pieces the package does not name** go in their slices' server steps: a disk id
+   and role for each folder (K13) in 6a; a backup-failure attention kind (K47) in 4; an at-home flag
+   on `/me` (K43) in 3; a route answering the scrubbed details text (K61) in 6a, by making and then
+   deleting a problem report as brief 6 proposes; a route for one machine (K17) in 6a.
+2. **Attention kinds that change group change both ends** of `AttentionPagesBody`, with no shim
+   (D85; API breaks are fine in beta): `certificateMissing` to Network, the Trakt kinds to Settings,
+   and `failedFiles` to `librarySetup` if it is not there.
+3. **Every decision the package overrides is amended**, the report's additions with INTEGRATE's:
+   D184 §2, D277 §2–3, D278, D450 §1–2, D595 §8, D231 §12, D778 §2, D528 §1, D138, page-state.md's
+   Show advanced key, and D292 §6 kept (answer 4). K51's wall is a `ConfirmDialog` with a plain main
+   button, so ui.md rule 8 stands. An unread setting is never a problem (K57), so it leaves Needs
+   you, and ui.md rule 13 is amended to say so.
+4. **D292 §6 stands:** everyone sees the core's home address, sessions signed in by code included.
+   K72 and K73 are narrowed to match (D838 §3).
+5. **The settings K50 leaves out:** `inProgressAfterPercent` in Household; `backupAgeWarningHours`
+   beside the backup frequency on Updates and backups; the TURN and own-relay secrets shown
+   read-only under Services as "made by this server".
+6. **What the code shows and the inventory does not** is kept as it is now (§3's list). On Network a
+   warning goes outside Connection details (K42) and everything else inside it.
+7. **Test-Weakened is approved once**, for §4's table. Each commit names the tests it changes in its
+   trailer, citing this answer.
+8. **The posters are the owner's, dedicated to the public domain (CC0),** with a NOTICE beside them
+   where they land (§6).
+
+Settled already: `account.test.tsx:268` says the away switch is "off by default" while serving
+`adminAway: "never"`; the server follows D606. Only the test's name is stale; slice 3 renames it.
+
+The owner's changes to the package, the same day:
+
+- The owner's own poster pictures replace the package's drawn ones (§6).
+- Slice 6 is two: 6a the server, 6b the client.
+- Test-Weakened is collected once (answer 7).
+- **The owner looks once, at the end**, not at each slice. Each slice still passes `make check` and
+  commits.
+- The decisions are one for each area (§5).
+
+## 2. How it is built
+
+By [PLAYBOOK.md](../research/server-and-you-2026-12-24/PLAYBOOK.md), which runs the 2026-12-19
+playbook's stages and gates with `K` for `R`. Each slice starts by reading its brief against the
+code and this plan; its plan gate puts to the owner what it would delete and any conflict found. The
+look gate runs once, over the whole batch, before the owner's look.
+
+**Server work goes in a worktree** and lands before the client that reads it: the at-home flag
+before slice 3's client, the backup-failure kind before slice 4's, all of 6a before 6b.
+
+**The inventory is the safety net.** A slice deletes a component only when every row it holds, and
+every part §3 places, is done.
+
+**Readable states only a device shows** are VQ items: the repository has no screenshot tests.
+
+**Citations to chase as each slice lands.** The web client's README, ui.md's catalogue and rule 13,
+`docs/users/` and the architecture map describe System, Needs attention, Settings' sections and the
+Account page as built, and cite D225, D277, D450, D509, D538 and D725; each is changed with the
+slice that changes the code it describes, never ahead of it.
+
+## 3. Build order
+
+Each slice's brief is in the research folder; what follows is what the answers change in it.
+
+**Slice 1. Cut** ([brief](../research/server-and-you-2026-12-24/briefs/slice-1-cut.md)). As the
+brief: the links across System's top, the MPTCP note (D831 §6), outside services' rates, the copy of
+Update and the pointer to Network go; passing checks fold.
+
+**Slice 2. Settings** ([brief](../research/server-and-you-2026-12-24/briefs/slice-2-settings.md)).
+K50–K57 as D836 has them: the wall a `ConfirmDialog`; `inProgressAfterPercent` in Household; the
+TURN and own-relay secrets read-only under Services; unread settings at Advanced settings' foot, out
+of Needs you; the Show advanced key deleted and the "Ask me each time" key added (page-state.md).
+Upload speed, the router port, the backup frequency and the update check stay on the short page
+until slices 3 and 4 take them.
+
+**Slice 3. Network** ([brief](../research/server-and-you-2026-12-24/briefs/slice-3-network.md)).
+*Server:* the at-home flag on `/me`, so the away switch can say it is changed only from home (K43).
+*Client:* both states (K40), the one sentence (K41), the warnings outside Connection details (K42),
+the away switch from the account page (D834 §4), upload speed and the router port (K44), the address
+at home and the house's network from System. `account.test.tsx:268`'s name is corrected.
+
+**Slice 4. Updates and backups**
+([brief](../research/server-and-you-2026-12-24/briefs/slice-4-updates-and-backups.md)). *Server:*
+`lastCopyFailure` becomes an attention kind, in the `update` group until 6a. *Client:* `/update`
+whole (its check switch exists already), Backups from System, `backupAgeWarningHours` beside the
+frequency, "Backups stay on this server" as advice (K48).
+
+**Slice 5. Libraries**
+([brief](../research/server-and-you-2026-12-24/briefs/slice-5-libraries.md)). *Server:* only
+`failedFiles`'s group, if it is not in `librarySetup` (`scansLimited` and `scansUnmatched` are);
+`needs_attention_pages_test.go` changes only then. *Client:* as the brief.
+
+**Slice 6a. Overview and Diagnostics, the server**
+([brief](../research/server-and-you-2026-12-24/briefs/slice-6-overview-and-diagnostics.md), "Server
+work"). The checks' sentences; the disk id and role for each folder (K13); the attention groups
+become the entries' (`problems.md`), both ends; the new kinds (a new problem report, stuck work, too
+slow to convert, many wrong links over the owner's threshold); the route for one machine (K17); Copy
+details by making and then deleting a problem report (K61); the routes in `routes.go` and
+`client-routes.json`. The plan gate asks the threshold, the checks' sentences and what Overview's
+count counts.
+
+**Slice 6b. Overview and Diagnostics, the client** (the same brief, "Build"). Overview (K10–K14),
+Diagnostics' index and pages (K60–K66), the locked machine (K17); System, Needs attention's sections
+and Developer's page go.
+
+**Slice 7. People** ([brief](../research/server-and-you-2026-12-24/briefs/slice-7-people.md)). As
+the brief (D833).
+
+**Slice 8. You** ([brief](../research/server-and-you-2026-12-24/briefs/slice-8-you.md)). As the
+brief, with K72 narrowed (D838 §3) and the posters of §6.
+
+**Stage F. Final.** As the playbook, then the whole audit checklist (AGENTS.md rule 17), then the
+owner's one look.
+
+### Where the parts the inventory leaves out land
+
+Kept as they are now (answer 6), in the slice that moves their page:
+
+- **System's parts (slices 1, 3–6):** a disk not measured and each node's disks, This machine; a
+  provider not answering, beside its key in Settings; an unread path's owner, group, mode and text
+  and the unknown-node and damaged-file fixes, the library's page; held-back removals' "more" count,
+  explanation and removal problem, the library's page; retiring a node's problem and busy state, the
+  card's states, the readers' limit control, an unconfined node and a kernel too old, This machine;
+  the certificate's "none yet", Connection details; resource use's "none", Resource use; the
+  reachability check's time and failure detail, Connection details; backups' asked, none yet, the
+  Make dialog and `includeKey`'s warning, Updates and backups; problem reports' reporter removed,
+  the sound offset's readings and "copied", Problem reports; the videos' Rebuild, the Debug drawer;
+  the encoding verdict, the card list and the guide, This machine.
+- **Update's page (slice 4):** Check now and its two answers, the digest and route steps, the
+  compose steps for each NAS, a newer compose file and the update's standing, all on Updates and
+  backups.
+- **Network's page (slice 3), which has no rows:** the problems among them, outside Connection
+  details: connecting, needing an invitation, a stale or damaged document, removed, a copy refused,
+  stood aside with Ask again, a key changed elsewhere, a deprecated protocol, a home port exposed,
+  the relay's failed test, the house network's refusals, a guess that may be wrong, an address
+  refused. The rest inside: the opening line, Connect and Link another way whole (K40), the
+  name-and-password form, from anywhere, the account link, trust and fingerprint, the realm, the
+  heartbeat, identity, Change key, Leave with its confirm, reach, published names, dead ends, the
+  home address, port mapping, WebRTC paths, the house networks, the relay paired and its pairing,
+  the house network section with its restart, the address at home set by a removed admin.
+- **Needs attention and its per-page sections (slices 1, 6):** arrival on the first line and Back,
+  on Overview; each page's own Needs you (Settings, keys, Jobs) stays on that page; the "more" and
+  unplaced counts, said once.
+- **Settings (slice 2):** search results naming their heading and "none found", on Advanced
+  settings; the keys' warning, on Services; the link to Network; arrival on an advanced setting
+  skips the wall (K55).
+- **Jobs, Files with problems, Needs a match, Unexplained failures (slices 5, 6):** every state
+  listed, kept on its page.
+- **Libraries and People (slices 5, 7):** a folder inside another library's, rescan help and its
+  count, none yet, "Scanning", the watch summaries; a person's away key dropped, rename with
+  password, own link revoked, reset links; roles as now.
+- **You (slice 8):** every Trakt state on Account; every activation state on Devices, and Home after
+  a cast starts; Switch household on Account; Library order's states; This device's explanatory line
+  and its link to the timing page.
+
+## 4. Tests a slice deletes or changes (approved once, answer 7)
+
+Each commit names the tests it deletes or changes in its `Test-Weakened:` trailer, citing answer 7
+and the ruling that removes what they tested. Paths are under `web/apps/web/src/`.
+
+| Slice | Tests |
+| --- | --- |
+| 1 | `system.test.tsx:573-599`, `:472`, `:602`, `:610`, `:436`; `security-update-note.test.tsx:317` |
+| 2 | `settings.test.tsx:366-404`, `:438`, `:497-534`; `settings-index.test.tsx:29,62`; `settings-pages.browser.test.tsx:197`; `renamed-keys.test.ts:49-56` |
+| 3 | `system.test.tsx:184`, `:541`; `account.test.tsx:111`, `:267-321`; the system-network, address-at-home and reachability tests |
+| 4 | `system-backups.test.tsx`'s placement; `settings.test.tsx:366` |
+| 5 | `system-waiting.test.tsx:55,86,97`; `filing-report.test.tsx:49`; `navigation-places.test.ts:210,219`; `system.test.tsx:119`; `needs_attention_pages_test.go` only if a kind moves |
+| 6a, 6b | `system.test.tsx`, 24 cases; `unknown-failures.test.tsx:118,207`; `attention-lines.test.ts:59,71,80,95`; `account.test.tsx:104`; the home-imports and cast-start-sign tests that import `developer.tsx` |
+| 7 | none expected; check `people-dialogs`, `people-invitations` and `admin-dialogs.browser` |
+| 8 | the switch-user tests, in many files; `account.test.tsx:104,111,209,231` |
+
+Line numbers are the fit report's, against `main` on 2026-12-24; a slice's plan names them afresh.
+
+## 5. Decisions
+
+| Area | D-number |
+| --- | --- |
+| The two lists, and what every page follows (K1–K7) | D830 |
+| Overview (K10–K17) | D831 |
+| Libraries (K20–K25) | D832 |
+| People (K30–K33) | D833 |
+| Network (K40–K44) | D834 |
+| Updates and backups (K45–K48) | D835 |
+| Settings (K50–K57) | D836 |
+| Diagnostics (K60–K66) | D837 |
+| You (K70–K76) | D838 |
+| The build | D839 |
+
+## 6. The example posters (K76, slice 8)
+
+The owner's own pictures replace the package's drawn ones (the owner, 2026-12-24). They are in the
+cache at `/yoloai/cache/design-server-you-2026-12-24/posters/fake_movies_package/`: twenty folders,
+each a poster picture with an NFO file beside it.
+
+- **Fourteen ship**, the most a row holds (`postersARowOf`): slice 8's plan gate picks them and
+  their order, varying the names' length.
+- **Each is resized to about 400 × 600 and kept as WebP**, in the web client beside the This device
+  page (slice 8 names the folder), never fetched from the server.
+- **The name and the year are separate fields**, in a locale file, so a translator may change them.
+  The NFO files are an optional source for a caption; nothing else of them ships.
+- **They are dedicated to the public domain (CC0),** said in a NOTICE beside them.
+- **The owner has checked that no name is a real film's.** Should the media-name gate refuse one,
+  its line in `scripts/media_names.allow` is the owner's to add, a gate file with `Gate-Changed:`.
+
+The twenty, as name and year:
+
+| Name | Year |
+| --- | --- |
+| Midnight Protocol | 1982 |
+| Stratosphere Three | 1976 |
+| The Abyssal Reach | 1998 |
+| The Amber Mercenary | 1987 |
+| The Clockmaker of Vienna | 1951 |
+| The Cold Confines | 1996 |
+| The Concrete Canyon | 1972 |
+| The Crimson Horizon | 1955 |
+| The Cusp of Midnight | 2001 |
+| The Echo of Stone | 2019 |
+| The Frequency of Ashes | 2024 |
+| The Glass Labyrinth | 1961 |
+| The Mercury Initiative | 2008 |
+| The Protocol Suite | 1993 |
+| The Recursion Protocol | 2012 |
+| The Seven Keys of Tangier | 1966 |
+| The Static Room | 2014 |
+| The Weight of the Wind | 2017 |
+| The Weightless Hour | 2023 |
+| The Winter Archive | 2004 |
+
+## 7. Progress
+
+Kept current at every gate of the playbook; the session's own state is the lead's handoff.
+
+### Now
+
+- **Stage (2026-12-24):** the package filed and the decisions recorded. Next: preflight, then slice
+  1.
+
+### Decisions recorded
+
+| Area | D-number | Proven by filled for |
+| --- | --- | --- |
+| The two lists | D830 | none yet |
+| Overview | D831 | none yet |
+| Libraries | D832 | none yet |
+| People | D833 | none yet |
+| Network | D834 | none yet |
+| Updates and backups | D835 | none yet |
+| Settings | D836 | none yet |
+| Diagnostics | D837 | none yet |
+| You | D838 | none yet |
+| The build | D839 | not a behaviour |
+
+### Preflight
+
+| Check | Result |
+| --- | --- |
+| The playbook's checks | not yet run |
+
+### Baseline
+
+Not yet taken.
+
+### Waiting on the owner
+
+| # | Ruling | Found | Recommendation | Answer |
+| --- | --- | --- | --- | --- |
+
+### Slices
+
+| Slice | State |
+| --- | --- |
+| 1 Cut | not started |
+| 2 Settings | not started |
+| 3 Network | not started |
+| 4 Updates and backups | not started |
+| 5 Libraries | not started |
+| 6a Overview and Diagnostics, server | not started |
+| 6b Overview and Diagnostics, client | not started |
+| 7 People | not started |
+| 8 You | not started |
+
+### Slice reports
+
+None yet.

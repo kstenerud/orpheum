@@ -157,6 +157,7 @@ All of it was gathered **2026-09-17** unless a document says otherwise.
 | [layout-sweep-2026-12-14.md](layout-sweep-2026-12-14.md) | (2026-12-14) The web client's hand-set rows and columns of controls, swept onto the layout parts `Stack` and `Cluster` where nothing moves a pixel: one moved, 46 left with their reasons, and a proposed check refusing a new hand-set gap. |
 | [ui-form-differences-audit-2026-12-16.md](ui-form-differences-audit-2026-12-16.md) | (2026-12-16) Where a television, a browser and a phone still behave differently in the navigation, the posters and the other pages without the device demanding it, where their code repeats, and why: four causes, some thirty differences, sixteen repetitions and six proposals. Research for the owner; nothing built |
 | [libreelec-appliance-2026-12-19.md](libreelec-appliance-2026-12-19.md) | (2026-12-19) A whole OS for a dedicated Orpheum server, LibreELEC as the model: how it is built and updated, what an Orpheum server asks of a box, what building the appliance would take, and the devices people might use, each assessed honestly. A distant idea, after native clients, perhaps never; not ordered. |
+| [server-and-you-2026-12-24/](server-and-you-2026-12-24/README.md) | (2026-12-24) The owner's package for Server and You: rulings K1–K76, the inventory of what each page shows and where it goes, what needs the admin, the addresses, the audit and eight slice briefs. Built by [its plan](../plans/server-and-you-2026-12-24.md). |
 
 ## Method and its limits
 
