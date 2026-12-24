@@ -6623,6 +6623,24 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
   "Support @parcel/watcher" (open), which calls chokidar "slow and known to have issues with file descriptor
   limits"; [server.watch](https://vite.dev/config/server-options) offers `usePolling` at a CPU cost.
 
+### Vite refuses a `?worker&url` import from a linked `node_modules` outside `server.fs.allow`: "Denied ID"
+
+- **Symptom:** in a revert-red worktree, whose `node_modules` links to the main checkout's, a test
+  loading the player failed before any test ran with `Error: Denied ID …/jassub/dist/worker/worker.js?worker&url`,
+  and every test waiting on the player timed out, so eight files "failed with nothing reverted too". The main
+  checkout passed.
+- **Cause:** Vite checks `server.fs.allow` for a transform only where the id is a `?raw`, `?url`, `?inline`,
+  SVG or wasm import (`isServerAccessDeniedForTransform` in Vite's `node.js` chunk, v7); a plain import
+  through the link is never checked, so only the worker's `?worker&url` import (fix(player): JASSUB's worker
+  starts from a Trusted Types address) met it.
+- **What we do:** `web/vitest.config.ts` and the browser-mode config allow every folder a worktree's linked
+  packages resolve to (`e2e/served-folders.ts`; fix(gate): Vite serves a revert-red worktree the packages its
+  node_modules links to).
+- **Evidence:** the check-pr run of 2026-12-23 and Vite's source read the same day. **[web]** no report of
+  the exact text (searched 2026-12-24); the nearest is a [Sanity answer](https://www.sanity.io/answers/issue-with-initializing-a-new-sanity-studio-instance-in-a-monorepo-using-pnpm)
+  on pnpm's symlinked `node_modules` refused as outside the allowed folder, fixed the same way, and
+  [GHSA-fx2h-pf6j-xcff](https://github.com/advisories/GHSA-fx2h-pf6j-xcff) on `?worker` requests and `server.fs.allow`.
+
 
 ### Python's bytecode cache is keyed on size and an mtime with one-second resolution
 
