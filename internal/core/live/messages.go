@@ -58,6 +58,11 @@ const (
 	// the receiver's own word over the Cast session, whichever comes first, since Chrome on a Mac
 	// joined to a receiver already running withheld the receiver's (VQ482).
 	MessageGuestReady MessageType = "guestReady"
+	// MessageOwnSession hands a signed-in device, as its connection opens, its own play session, the
+	// one it plays alone through (D771 §1, D829 §1): the session's id and a credential of its own for
+	// it, found again by the device's id on every connection (D771 §8). A Google Cast guest receiver
+	// has none (D829 §2).
+	MessageOwnSession MessageType = "ownSession"
 )
 
 // IsKnown is whether the core knows a message of kind, a device's or its own: a message of a kind
@@ -66,7 +71,7 @@ func (kind MessageType) IsKnown() bool {
 	switch kind {
 	case MessageHello, MessagePing, MessageFront,
 		MessageDevices, MessageReceive, MessageSending, MessagePong, MessageSignedOut, MessageTogether,
-		MessageDevicesChanged, MessageError, MessageWelcome, MessageGuestReady:
+		MessageDevicesChanged, MessageError, MessageWelcome, MessageGuestReady, MessageOwnSession:
 		return true
 	default:
 		return false
@@ -149,6 +154,8 @@ type Outbound struct {
 	TMono int64 `json:"tMono,omitempty"`
 	// GuestReady is a guestReady message's guest receiver.
 	GuestReady *GuestReady `json:"guestReady,omitempty"`
+	// OwnSession is an ownSession message's session.
+	OwnSession *OwnSession `json:"ownSession,omitempty"`
 	// An error's (D675 §8), in the Watch Together socket's shape: the error, whether the connection
 	// ends with it, said whether true or false, and for an unknown key, the key (D673).
 	Error          *together.SocketError `json:"error,omitempty"`
@@ -162,6 +169,14 @@ func (message Outbound) ErrorCode() string {
 		return ""
 	}
 	return message.Error.Code
+}
+
+// OwnSession is a device's own play session as it is handed it (MessageOwnSession).
+type OwnSession struct {
+	SessionID int64 `json:"sessionId"`
+	// MembershipCredential attaches the device's pages to it on the session socket, signed in as the
+	// device: a new one at each connection, kept in the page's memory alone. A secret: never logged.
+	MembershipCredential string `json:"membershipCredential"`
 }
 
 // Receive is a cast as its receiver is handed it: the session of one it leads, by a credential of

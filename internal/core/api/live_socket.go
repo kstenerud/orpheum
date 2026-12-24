@@ -17,6 +17,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/core/live"
+	"github.com/kstenerud/orpheum/internal/core/together"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/pkg/guard"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
@@ -109,6 +110,7 @@ func (server *Server) serveLiveSocket(
 		logKeyUserID, principal.UserID, logKeyDeviceID, principal.DeviceID, "clientScript", claimOf(hello.ClientScript),
 		nameKey, claimOf(hello.Name), releaseKey, claimOf(hello.Release),
 	}
+	server.handOwnSession(ctx, dependencies, principal, send)
 	server.logger.DebugContext(ctx, "live: a device connected",
 		append([]any{slogx.EventKey, "liveDeviceConnected"}, append(device, slogx.UserAgent(request))...)...)
 	written := make(chan struct{})
@@ -283,4 +285,26 @@ func writeLive(ctx context.Context, connection togetherSocket, outbox <-chan liv
 			cancel()
 		}
 	}
+}
+
+// handOwnSession opens the signed-in device's own play session, or finds it again by its id, and
+// hands the connection a credential for it (D771 §1, §8; D829 §1); a Google Cast guest receiver has
+// none (D829 §2). One that cannot be opened is logged, and the connection goes on without it.
+func (server *Server) handOwnSession(
+	ctx context.Context, dependencies *Dependencies, principal auth.Principal, send func(live.Outbound),
+) {
+	if principal.IsGuestReceiver() {
+		return
+	}
+	opened, err := dependencies.Together.OpenOwn(ctx,
+		together.Person{UserID: principal.UserID, Name: principal.Name}, principal.DeviceID)
+	if err != nil {
+		server.logger.ErrorContext(ctx, "live: a device's own session could not be opened",
+			slogx.EventKey, "ownSessionOpenFailed", logKeyUserID, principal.UserID,
+			logKeyDeviceID, principal.DeviceID, "err", err)
+		return
+	}
+	send(live.Outbound{Type: live.MessageOwnSession, OwnSession: &live.OwnSession{
+		SessionID: opened.SessionID, MembershipCredential: opened.MembershipCredential,
+	}})
 }
