@@ -13,6 +13,7 @@ import {
   type GuestReady,
   type LiveConnection,
   type LiveSnapshot,
+  type OwnSession,
 } from "@orpheum/sdk/live-connection";
 import {
   createContext,
@@ -111,6 +112,12 @@ export interface Live {
    * nothing.
    */
   readonly hearGuestReady: (listener: (ready: GuestReady) => void) => () => void;
+  /**
+   * This device's own session (D829 §1), which its Play page plays alone through: one object while
+   * the session lasts, by the credential it was first handed, which a socket opened again does not
+   * take back; undefined until handed, and with no live connection.
+   */
+  readonly ownSession: OwnSession | undefined;
 }
 
 /** Hears nothing: no live connection says a guest receiver is ready. */
@@ -130,6 +137,7 @@ const nothingLive: Live = {
   leaveReceiving: () => undefined,
   isReceivingInDoubt: false,
   hearGuestReady: hearNoGuestReady,
+  ownSession: undefined,
 };
 
 export const LiveContext: Context<Live> = createContext<Live>(nothingLive);
@@ -173,7 +181,11 @@ export function usePageLive(): {
   const isInDoubt = useLeavesACastNoOneControls(snapshot?.isReceiveKnown === true, received);
   const listed = useLiveOf(snapshot, received, isInDoubt);
   const hearGuestReady = connection?.hearGuestReady ?? hearNoGuestReady;
-  const live = useMemo((): Live => ({ ...listed, hearGuestReady }), [listed, hearGuestReady]);
+  const ownSession = useOwnSessionKept(snapshot);
+  const live = useMemo(
+    (): Live => ({ ...listed, hearGuestReady, ownSession }),
+    [listed, hearGuestReady, ownSession],
+  );
   return { live, received };
 }
 
@@ -239,13 +251,13 @@ function useLiveOf(
   snapshot: LiveSnapshot | undefined,
   received: Received,
   isReceivingInDoubt: boolean,
-): Omit<Live, "hearGuestReady"> {
+): Omit<Live, "hearGuestReady" | "ownSession"> {
   const { receiving, answer, leaveReceiving } = received;
   const isConnected = snapshot?.isConnected ?? true;
   const isSendingToldNow = snapshot?.isConnected === true && snapshot.isSendingToldOnSocket;
   const castStoppedWithItsReceiver = castStoppedWithItsReceiverOf(snapshot);
   return useMemo(
-    (): Omit<Live, "hearGuestReady"> => ({
+    (): Omit<Live, "hearGuestReady" | "ownSession"> => ({
       isConnected,
       connectedDeviceIds: snapshot?.deviceIds ?? noDevices,
       inFrontDeviceIds: snapshot?.inFrontDeviceIds ?? noDevices,
@@ -274,6 +286,21 @@ function useLiveOf(
       isReceivingInDoubt,
     ],
   );
+}
+
+/**
+ * The device's own session as first handed, kept while handed the same session again: each socket
+ * opened again hands it by a new credential, and the first still attaches while the session lasts
+ * (OpenOwn), so its player is not attached again at each.
+ */
+function useOwnSessionKept(snapshot: LiveSnapshot | undefined): OwnSession | undefined {
+  const handed = snapshot?.ownSession;
+  const [kept, setKept] = useState(handed);
+  // Undefined again only with a new connection, signed out or in as another: none kept then.
+  if (handed?.sessionId !== kept?.sessionId) {
+    setKept(handed);
+  }
+  return kept;
 }
 
 /**

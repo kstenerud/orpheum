@@ -1,0 +1,131 @@
+// @vitest-environment happy-dom
+// SPDX-License-Identifier: MPL-2.0
+
+import type { OwnSession } from "@orpheum/sdk/live-connection";
+import { noRight, startingTuning } from "@orpheum/sdk/together";
+import "./i18n.ts";
+
+import { act, useMemo, type JSX } from "react";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { PlaysAlong } from "./cast-receiver.tsx";
+import { LiveContext, useLive } from "./page-live.ts";
+import { mount, servedBy } from "./test-dom.tsx";
+import { withServices } from "./test-services.tsx";
+import { fakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
+
+beforeEach(() => {
+  window.sessionStorage.clear();
+  window.localStorage.clear();
+});
+
+const own: OwnSession = { sessionId: 4, membershipCredential: "own-credential" };
+
+/** The page's live connection as it is, saying it was handed the device's own session. */
+function HandedItsOwn(props: { readonly children: JSX.Element }): JSX.Element {
+  const live = useLive();
+  const handed = useMemo(() => ({ ...live, ownSession: own }), [live]);
+  return <LiveContext value={handed}>{props.children}</LiveContext>;
+}
+
+/** A video playing, which pauses as told, saying so as a browser's does. */
+function playingVideo(): HTMLVideoElement {
+  const video = document.createElement("video");
+  let isPaused = false;
+  Object.defineProperty(video, "paused", { get: () => isPaused });
+  video.pause = (): void => {
+    isPaused = true;
+    video.dispatchEvent(new Event("pause"));
+  };
+  return video;
+}
+
+/** File 5's Play page's companion, signed in, handed the device's own session; its session server. */
+async function playedAlone(video: HTMLVideoElement): Promise<{
+  readonly server: ReturnType<typeof fakeTogetherServer>;
+  readonly unmount: () => void;
+}> {
+  const server = fakeTogetherServer();
+  const mounted = await mount(
+    withServices(
+      <HandedItsOwn>
+        <PlaysAlong
+          receiving={undefined}
+          fileId={5}
+          video={video}
+          startPositionMs={0}
+          cannotKeepUp={undefined}
+          hasNext={false}
+        />
+      </HandedItsOwn>,
+      { ...servedBy({ ...iceOfSessionOne }, [], "token"), openTogetherSocket: server.openSocket },
+    ),
+  );
+  await server.accept();
+  return { server, unmount: mounted.unmount };
+}
+
+/** The own session's welcome, its group as given. */
+function welcome(fileId: number): Record<string, unknown> {
+  return {
+    type: "welcome",
+    deviceId: 9,
+    rights: noRight,
+    tuning: startingTuning,
+    seq: 1,
+    sessionId: own.sessionId,
+    memberId: 1,
+    isHost: true,
+    group: { state: fileId === 0 ? "idle" : "playing", positionMs: 0, rate: 1, fileId },
+    roster: [{ id: 1, name: "Karl", isHost: true, devices: [{ id: 9, role: "video" }] }],
+  };
+}
+
+describe("the Play page's film played alone through the device's own session (D829)", () => {
+  it("attaches its video by the credential the live connection was handed and puts its film on (D829 §1)", async () => {
+    const { server, unmount } = await playedAlone(playingVideo());
+    await server.say(welcome(0));
+    expect(server.heard).toContainEqual(
+      expect.objectContaining({
+        type: "hello",
+        credential: own.membershipCredential,
+        role: "video",
+      }),
+    );
+    expect(server.heard).toContainEqual(
+      expect.objectContaining({ command: "changeItem", fileId: 5 }),
+    );
+    unmount();
+  });
+
+  it("leaves the own session unused while the tab hosts Watch Together, whose session its video leads (D829 §11)", async () => {
+    window.sessionStorage.setItem(
+      "orpheum.together.host",
+      JSON.stringify({ sessionId: 3, credential: "host-credential" }),
+    );
+    const { server, unmount } = await playedAlone(playingVideo());
+    expect(server.openedCount()).toBe(1);
+    expect(server.heard).not.toContainEqual(
+      expect.objectContaining({ credential: own.membershipCredential }),
+    );
+    unmount();
+  });
+
+  it("pauses and lets the session go once another tab of the device puts another film on in its place, telling it nothing (D829 §3)", async () => {
+    const video = playingVideo();
+    const { server, unmount } = await playedAlone(video);
+    await server.say(welcome(5));
+    const heardBefore = server.heard.length;
+    await server.say({
+      type: "group",
+      seq: 2,
+      group: { state: "playing", positionMs: 0, rate: 1, fileId: 6 },
+    });
+    await act(() => Promise.resolve());
+    expect(video.paused).toBe(true);
+    expect(server.heard.slice(heardBefore)).not.toContainEqual(
+      expect.objectContaining({ command: "pause" }),
+    );
+    unmount();
+  });
+});

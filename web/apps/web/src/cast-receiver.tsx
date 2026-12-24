@@ -20,6 +20,9 @@ import {
 import { useNotesPlaybackHere } from "./playing-here.ts";
 import { useServices, useToken } from "./services.ts";
 import { HostPlaysTogether } from "./together-host.tsx";
+import { OwnPlays } from "./together-own.tsx";
+import { useMembership } from "./together-membership.ts";
+import { tabStorage } from "./browser-storage.ts";
 import { OnTheFilmsStage } from "./together-over-the-film.tsx";
 import { SoundPanelContext } from "./sound-panel.ts";
 import { usePictureWorkedByTheRemote } from "./cast-receiver-picture.ts";
@@ -52,8 +55,10 @@ export function useReceiving(fileId: number): Receiving | undefined {
 }
 
 /**
- * What plays along with the Play page's video: the host's Watch Together session while this tab
- * hosts one, or the cast this device receives (D88: either is a session the video leads).
+ * What plays along with the Play page's video: the cast this device receives, else the host's Watch
+ * Together session while this tab hosts one, else the device's own session (D829), which waits
+ * unused meanwhile (D829 §11); a guest's film played away from their session's is played through it
+ * too (D829 §7). Each is a session the video leads (D88).
  */
 export function PlaysAlong(props: {
   readonly receiving: Receiving | undefined;
@@ -71,8 +76,12 @@ export function PlaysAlong(props: {
   const { receiving, hasNext, playbackId, ...player } = props;
   // The playback this device plays its own film by, which the page's freezes name (E6).
   useNotesPlaybackHere(receiving === undefined ? playbackId : undefined);
+  const isHosting = useMembership(tabStorage, "host") !== undefined;
   return receiving === undefined ? (
-    <HostPlaysTogether {...player} />
+    <>
+      <HostPlaysTogether {...player} />
+      {isHosting ? null : <OwnPlays {...player} playbackId={playbackId} />}
+    </>
   ) : (
     <CastReceiver
       key={receiving.cast.castId}

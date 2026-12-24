@@ -6822,3 +6822,18 @@ item, and the owner is given only the steps that table says the lead cannot do (
   fetches, with credentials: portrait-m.webp and portrait-l.jpeg answered 200 `no-store` with no
   redirect, and portrait-s.webp 200 `immutable`. Step 3: on the title page its poster loaded, 240 pixels
   wide, and the bar's, 54. Staging's core logged no 401 in the minutes after the deploy.
+- [ ] **VQ555** — A film on the Play page plays alone through its device's own session as it did
+  before, and the session hears each play, pause and seek (D771 §1, D829). The tests stand in for a
+  browser's video and the session socket; only a real device shows that the film still plays, pauses
+  and seeks as before, and that two tabs and a reload behave as D829 §3 says. Verify: the lead, on
+  staging, signed in as lead-tests, on the Pixel's Chrome, then the iPhone's Safari, then the Fire TV
+  stick .150's Silk:
+  1. Play a film from its title's page. Pause, play, and seek forward a minute.
+  2. Report whether it played, paused and sought as before, and whether staging's core log shows the
+     device's own session opened and its film put on, under the own sessions' prefix (D829 §10).
+  3. Reload the page: report whether the film plays again and the log shows the same session.
+  4. On the Pixel, open a second tab and play another film there: report whether the first tab's film
+     pauses and stays paused, and whether the second plays on.
+  5. Leave a film paused for a minute with no tab open: report that the log ends no session (D829 §5).
+  The iPhone's lock pause (D829 §9) is not built and is not part of this item.
+  (`web/apps/web/src/together-own.tsx`, `web/apps/web/src/cast-receiver.tsx`, `web/apps/web/src/page-live.ts`)
