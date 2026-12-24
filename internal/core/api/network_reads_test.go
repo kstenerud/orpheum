@@ -20,9 +20,9 @@ func withPublicName(harness testHarness, publicName string, certificate api.Cert
 	harness.server.Dependencies().Store(&changed)
 }
 
-// The Network page reads the public name's certificate and the address at home (D834 §5): the
-// certificate on GET /system/discovery's answer, the address at home at GET /system/address-at-home,
-// an admin's alone.
+// The Network page holds the public name's certificate and the address at home, and System's read
+// carries neither (D834 §5): the certificate is on GET /system/discovery's answer, the address at home
+// at GET /system/address-at-home, an admin's alone.
 func TestNetwork_TheCertificateAndTheAddressAtHomeAreReadForTheNetworkPage(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
@@ -45,6 +45,53 @@ func TestNetwork_TheCertificateAndTheAddressAtHomeAreReadForTheNetworkPage(t *te
 	partner := harness.signInPartner(t)
 	wantError(t, harness.do(t, http.MethodGet, "/system/address-at-home", partner, nil), http.StatusForbidden,
 		api.CodeForbidden)
+	system := harness.do(t, http.MethodGet, "/system", admin, nil)
+	if system.status != http.StatusOK || strings.Contains(system.body, `"certificate"`) ||
+		strings.Contains(system.body, `"addressAtHome"`) {
+		t.Errorf("GET /system = %d %s; want neither the certificate nor the address at home", system.status,
+			system.body)
+	}
+}
+
+// A public name with no certificate yet is a problem on the Network page, not System's (D834 §5);
+// once one is held, or with no public name, it is none.
+func TestNeedsAttention_TheCertificateWaitingIsNetworksProblem(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	withPublicName(harness, "media.example", expiringAt{})
+	pages := attentionPages(t, harness, admin)
+	want := api.AttentionItemBody{Kind: "certificateMissing", IsProblem: true, Name: "media.example"}
+	if pages.Network == nil || !pages.Network.IsProblem || !hasItem(pages.Network, want) {
+		t.Errorf("Network = %+v; want the certificate not yet obtained, a problem", pages.Network)
+	}
+	if pages.System != nil && hasKind(pages.System, "certificateMissing") {
+		t.Errorf("System = %+v; want the certificate on Network alone", pages.System)
+	}
+	withPublicName(harness, "", nil)
+	if network := attentionPages(t, harness, admin).Network; network != nil && hasKind(network, "certificateMissing") {
+		t.Errorf("with no public name, Network = %+v; want no certificate problem", network)
+	}
+}
+
+// hasItem is whether page lists want.
+func hasItem(page *api.AttentionPageBody, want api.AttentionItemBody) bool {
+	for _, item := range page.Items {
+		if item.Kind == want.Kind && item.IsProblem == want.IsProblem && item.Name == want.Name {
+			return true
+		}
+	}
+	return false
+}
+
+// hasKind is whether page lists an item of kind.
+func hasKind(page *api.AttentionPageBody, kind string) bool {
+	for _, item := range page.Items {
+		if item.Kind == kind {
+			return true
+		}
+	}
+	return false
 }
 
 // /me tells an admin whether the request came from home, so Network says before it is asked that the

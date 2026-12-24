@@ -29,8 +29,8 @@ type AttentionPagesBody struct {
 	LibrarySetup *AttentionPageBody `json:"librarySetup,omitempty"`
 	// TitlesToCheck: films and series waiting for a match, series read wrongly, films without sound.
 	TitlesToCheck *AttentionPageBody `json:"titlesToCheck,omitempty"`
-	// System: a doctor's problem or check, work failing, a destination not answering, the
-	// certificate not obtained, failures of unknown cause, a machine locked, outdated or silent.
+	// System: a doctor's problem or check, work failing, a destination not answering, failures of
+	// unknown cause, a machine locked, outdated or silent.
 	System *AttentionPageBody `json:"system,omitempty"`
 	// Settings: an outside service refusing its key or missing it, a secret to enter again, Trakt
 	// refusing this server's app, not answering or its clock far from this server's (D836).
@@ -39,7 +39,8 @@ type AttentionPagesBody struct {
 	// newer compose file.
 	Update *AttentionPageBody `json:"update,omitempty"`
 	// Network: this server stood aside as a copy or a copy of it refused, the addresses expired,
-	// another server enrolled in its place, dead ends in the last week, the protocol ending.
+	// another server enrolled in its place, dead ends in the last week, the protocol ending, the
+	// house's HTTPS port open to the internet, the public name's certificate not obtained (D834 §5).
 	Network *AttentionPageBody `json:"network,omitempty"`
 }
 
@@ -187,9 +188,11 @@ func (server *Server) attentionPages(
 		return nil
 	}
 	pages.Update = updateAttention(dependencies).body()
+	var network attentionPage
 	if dependencies.Discovery != nil {
-		pages.Network = append(networkAttention(dependencies.Discovery.Status()), server.homePortAttention()...).body()
+		network = append(networkAttention(dependencies.Discovery.Status()), server.homePortAttention()...)
 	}
+	pages.Network = append(network, certificateAttention(dependencies.System)...).body()
 	return pages
 }
 
@@ -279,8 +282,7 @@ func titlesAttention(body *NeedsAttentionBody) attentionPage {
 
 // systemAttention is System's items: the doctor's findings not ok, the jobs failed within the job
 // health window, each destination down, each machine whose disk is too full to prepare videos, the
-// certificate not obtained, the failures of unknown cause
-// alerting, and each machine locked, outdated or silent.
+// failures of unknown cause alerting, and each machine locked, outdated or silent.
 func (server *Server) systemAttention(
 	ctx context.Context, dependencies *Dependencies, body *NeedsAttentionBody,
 ) (attentionPage, error) {
@@ -325,13 +327,6 @@ func (server *Server) systemAttention(
 			Kind: attentionDestinationDown, IsProblem: true, ProblemBeganAtMs: down.DownAtMs,
 			Destination: &down,
 		})
-	}
-	if system := dependencies.System; system.PublicName != "" && system.Certificate != nil {
-		if _, isObtained := system.Certificate.ExpiresAt(); !isObtained {
-			page = append(page, AttentionItemBody{
-				Kind: attentionCertificateMissing, IsProblem: true, Name: system.PublicName,
-			})
-		}
 	}
 	page = append(page, failureItems(body)...)
 	machines, err := machinesAttention(ctx, dependencies)
@@ -530,6 +525,15 @@ func networkAttention(status discovery.Status) attentionPage {
 		page = append(page, AttentionItemBody{Kind: attentionProtocolEnding, Until: status.DeprecatedUntil})
 	}
 	return page
+}
+
+// certificateAttention is the Network page's problem while the public name has no certificate yet
+// (D243 §6, D834 §5); nothing otherwise, and nothing for a server with no public name.
+func certificateAttention(system System) attentionPage {
+	if certificate := certificateBody(system); certificate == nil || certificate.ExpiresAtMs != nil {
+		return nil
+	}
+	return attentionPage{{Kind: attentionCertificateMissing, IsProblem: true, Name: system.PublicName}}
 }
 
 // homePortAttention is the Network page's problem while the house's HTTPS port answers the internet,

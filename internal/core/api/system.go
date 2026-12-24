@@ -146,13 +146,9 @@ type ServerBody struct {
 	StartedAtMs int64          `doc:"Unix milliseconds" json:"startedAtMs"`
 	Disks       []DiskBody     `json:"disks"`
 	Databases   []DatabaseBody `json:"databases"`
-	// Certificate is the public name's HTTPS certificate; absent for a server with no public name.
-	Certificate *CertificateBody `json:"certificate,omitempty"`
 	// IsMultipathTCPOn says the machine's kernel has MPTCP on. Orpheum opens no MPTCP socket, so it is
 	// a note on what the machine's other programs may open, not a fault of the server's (D454 §4).
 	IsMultipathTCPOn bool `json:"isMultipathTcpOn"`
-	// AddressAtHome is the server's address in the house, which devices at home reach it at (D452 §3).
-	AddressAtHome AddressAtHomeBody `json:"addressAtHome"`
 	// WrongLinkSecretsLastHour is how many wrong secrets for the server's links, from anywhere, came
 	// in the last hour (D778 §2).
 	WrongLinkSecretsLastHour int64 `json:"wrongLinkSecretsLastHour"`
@@ -436,7 +432,6 @@ func (server *Server) getSystem(ctx context.Context, input *SystemInput) (*Syste
 	if err != nil {
 		return nil, server.logInternalError(ctx, "measure the databases", err)
 	}
-	output.Body.Server.AddressAtHome = server.addressAtHomeBody()
 	output.Body.Server.WrongLinkSecretsLastHour = dependencies.Auth.LinkFailures().AtTheCore()
 	output.Body.Findings, err = server.collectFindings(ctx, dependencies)
 	if err != nil {
@@ -558,7 +553,6 @@ func serverFacts(ctx context.Context, system System) (ServerBody, error) {
 	if system.MultipathTCPSetting != "" {
 		facts.IsMultipathTCPOn = host.IsMultipathTCPOn(system.MultipathTCPSetting)
 	}
-	facts.Certificate = certificateBody(system)
 	for _, database := range []struct {
 		name     string
 		measurer Sized

@@ -245,9 +245,11 @@
 //     TestHomeAddress_TheSystemPageIsToldTheGuessMayBeWrong.
 //
 //   - The Network page reads the address at home at GET /system/address-at-home and the public
-//     name's certificate on GET /system/discovery's answer (D834 §5).
+//     name's certificate on GET /system/discovery's answer, and /system carries neither; a
+//     certificate not yet obtained is Network's problem (D834 §5).
 //     TestNetwork_TheCertificateAndTheAddressAtHomeAreReadForTheNetworkPage,
-//     TestNetwork_ShowsWhenThePublicNamesCertificateExpires.
+//     TestNetwork_ShowsWhenThePublicNamesCertificateExpires,
+//     TestNeedsAttention_TheCertificateWaitingIsNetworksProblem.
 //
 //   - /me tells an admin, and nobody else, whether the request came from home, so the admin-away
 //     switch says before it is pressed that it is changed at home alone (D834 §4).

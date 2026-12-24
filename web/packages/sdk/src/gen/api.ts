@@ -6286,9 +6286,7 @@ export interface components {
             unplacedCount: number;
         };
         ServerBody: {
-            addressAtHome: components["schemas"]["AddressAtHomeBody"];
             build: components["schemas"]["BuildBody"];
-            certificate?: components["schemas"]["CertificateBody"];
             databases: components["schemas"]["DatabaseBody"][] | null;
             disks: components["schemas"]["DiskBody"][] | null;
             goVersion: string;
@@ -6408,7 +6406,6 @@ export interface components {
             isSetupCodeInLogAlone?: boolean;
         };
         ShellBody: {
-            adminAccountOrigin?: string;
             /**
              * Format: int64
              * @description How many things need the admin, as the navigation says it

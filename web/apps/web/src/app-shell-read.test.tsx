@@ -23,7 +23,6 @@ const shell = {
   libraries: [{ id: 1, name: "Films", kind: "film" }],
   attentionCount: 0,
   update: { isAvailable: false },
-  adminAccountOrigin: "",
 };
 
 /** An admin, as GET /me?shell=true answers, the shell's parts with it. */

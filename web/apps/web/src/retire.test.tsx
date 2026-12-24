@@ -60,7 +60,6 @@ const report: SystemReport = {
     startedAtMs: 1_790_000_000_000,
     wrongLinkSecretsLastHour: 0,
     isMultipathTcpOn: false,
-    addressAtHome: { address: "", origin: "", isGuessDoubted: false },
     disks: [],
     databases: [],
   },

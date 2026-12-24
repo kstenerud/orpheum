@@ -39,7 +39,6 @@ const admin = {
     libraries: [{ id: 1, name: "Films", kind: "film" }],
     attentionCount: 0,
     update: { isAvailable: false },
-    adminAccountOrigin: "",
   },
 };
 

@@ -8922,14 +8922,8 @@
       },
       "ServerBody": {
         "properties": {
-          "addressAtHome": {
-            "$ref": "#/components/schemas/AddressAtHomeBody"
-          },
           "build": {
             "$ref": "#/components/schemas/BuildBody"
-          },
-          "certificate": {
-            "$ref": "#/components/schemas/CertificateBody"
           },
           "databases": {
             "items": {
@@ -8976,7 +8970,6 @@
           "disks",
           "databases",
           "isMultipathTcpOn",
-          "addressAtHome",
           "wrongLinkSecretsLastHour"
         ],
         "type": "object"
@@ -9316,9 +9309,6 @@
       },
       "ShellBody": {
         "properties": {
-          "adminAccountOrigin": {
-            "type": "string"
-          },
           "attentionCount": {
             "description": "How many things need the admin, as the navigation says it",
             "format": "int64",

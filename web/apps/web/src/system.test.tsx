@@ -100,7 +100,6 @@ function report(node: SystemNode): SystemReport {
       startedAtMs: 1_790_000_000_000,
       wrongLinkSecretsLastHour: 0,
       isMultipathTcpOn: false,
-      addressAtHome: { address: "", origin: "", isGuessDoubted: false },
       disks: [
         { path: "/var/lib/orpheum", totalBytes: 500_000_000_000, availableBytes: 250_000_000_000 },
       ],

@@ -91,10 +91,6 @@ type ShellBody struct {
 	// refuse anyone else.
 	AttentionCount *int        `doc:"How many things need the admin, as the navigation says it" json:"attentionCount,omitempty"` //nolint:lll // one struct tag
 	Update         *UpdateBody `json:"update,omitempty"`
-	// AdminAccountOrigin is GET /system/discovery's accountOrigin, also only where the person administers:
-	// where the household's admin keeps their account at the discovery, which the menu links to (the
-	// owner, 2026-11-20), or "" when the server is connected to no discovery that has one.
-	AdminAccountOrigin *string `json:"adminAccountOrigin,omitempty"`
 	// Household is GET /system/discovery's realm, for everyone signed in: what the household is found
 	// by, which the navigation says beside who is signed in whichever way the page was reached (the
 	// owner, 2026-12-16); absent where the server has none.
@@ -521,11 +517,6 @@ func (server *Server) readShell(
 	}
 	count := attentionCountOf(&attention.Body)
 	shell.AttentionCount, shell.Update = &count, &knownUpdateOutput(dependencies).Body
-	accountOrigin := ""
-	if dependencies.Discovery != nil {
-		accountOrigin = dependencies.Discovery.Status().AccountOrigin
-	}
-	shell.AdminAccountOrigin = &accountOrigin
 	return shell, nil
 }
 
