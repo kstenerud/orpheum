@@ -125,3 +125,7 @@ commit names them in `Test-Weakened:` (the owner, 2026-12-24).
   takes home casts too, as an opened home's guests may put a film on; and a receiver's going holds a
   home cast paused, as any session's last player (commit 6's hold, in part). VQ557 is the device
   check.
+- Commit 6: nothing left to build. `leaderGone` already held a session only with no contender, and
+  commit 5's dropping `isCast` made a home cast's receiver one; `EndStale`'s attached rule came with
+  commit 5. A test pins it: the device's player going, the cast plays on, and with every player gone
+  the home is held paused.

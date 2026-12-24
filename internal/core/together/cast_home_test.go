@@ -63,3 +63,36 @@ func TestCast_FromNoDeviceAndNoPartIsRefused(t *testing.T) {
 		t.Errorf("a cast from no device = %v; want ErrNoOwnDevice", err)
 	}
 }
+
+// A home cast's receiver is a contender like any player of the session's film: the device's own
+// player going hands it the lead and the cast plays on, where with no contender left the session is
+// held paused (D841 §2).
+func TestCast_AtHomePlaysOnAsTheDevicesOwnPlayerGoes(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	own := ownOf(t, stage.hub, alone, castingFrom(alone))
+	tab, err := stage.hub.Attach(t.Context(), Inbound{Credential: own.MembershipCredential, Role: RoleVideo},
+		&SignedIn{Person: alone, DeviceID: castingFrom(alone)}, testTuning, (&inbox{}).send)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stage.command(t, tab, CommandChangeItem, 7)
+	stage.ready(t, tab, false)
+	cast, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	receiver, _ := stage.attach(t, cast.ReceiverCredential, RoleVideo)
+	if err = stage.hub.CastReady(cast.CastID, alone.UserID); err != nil {
+		t.Fatal(err)
+	}
+	stage.ready(t, receiver, false)
+	stage.hub.Detach(t.Context(), tab, GoneClosed)
+	if state := stage.groupStateOf(own.SessionID); state != GroupPlaying {
+		t.Errorf("the device's own player gone, the home is %q; want the cast playing on", state)
+	}
+	stage.hub.Detach(t.Context(), receiver, GoneClosed)
+	if state := stage.groupStateOf(own.SessionID); state != GroupPaused {
+		t.Errorf("every player gone, the home is %q; want it held paused", state)
+	}
+}
