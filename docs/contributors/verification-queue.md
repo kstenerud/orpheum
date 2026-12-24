@@ -6646,7 +6646,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   5. On another screen never named, press Skip, or outside the dialog: report whether it keeps its
      name and is not asked at the next cast.
   (`web/apps/web/src/name-this-screen-code.tsx`, `web/apps/web/src/screen-naming.ts`)
-- [ ] **VQ546** — On the Fire TV in Silk, the remote reaches every button of Calibrate display and
+- [x] **VQ546** — On the Fire TV in Silk, the remote reaches every button of Calibrate display and
   leaves each one, and a focus ring never covers the button beside it (D814 C7, C10; the owner,
   2026-12-24). Before this, You's list of pages stood unseen under the page and took Left. Verify: the
   owner, on staging, on the Fire TV in Silk, at You → This device → Calibrate display:
@@ -6660,4 +6660,6 @@ item, and the owner is given only the steps that table says the lead cannot do (
      each works.
   4. Report whether the outline round one edge button stays clear of the button paired with it.
   (`web/apps/web/src/app-shell.tsx`, `web/apps/web/src/calibrate-display.css`,
-  `web/apps/web/src/calibrate-display.tsx`)
+  `web/apps/web/src/calibrate-display.tsx`) — done 2026-12-24 by the owner, on
+  the Fire TV against staging: "I've tested the calibrate display on the fire tv and verified it
+  works as I want it to."
