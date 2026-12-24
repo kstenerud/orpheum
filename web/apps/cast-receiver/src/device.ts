@@ -21,6 +21,7 @@ import { dataOrThrow, reportFailure, failureText } from "@orpheum/sdk/problem";
 import { workedByTheRemote } from "@orpheum/sdk/receiver-panels";
 import { everyRight } from "@orpheum/sdk/together";
 import {
+  castReceiverPingEveryMs,
   castReportEveryMs,
   createTogetherConnection,
   type GroupCommand,
@@ -472,6 +473,7 @@ export class CastDevice {
       }),
       monotonicMs: () => performance.now(),
       stateEveryMs: castReportEveryMs, // its silence ends the cast (D555 §3)
+      pingEveryMs: castReceiverPingEveryMs, // a drop noticed within that silence (D826 §2)
     });
     together.subscribe(() => {
       this.follow(together);

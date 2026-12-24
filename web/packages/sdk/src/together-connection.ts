@@ -85,6 +85,14 @@ export const castReportEveryMs = 5_000;
 export const pingEveryMs = 15_000;
 
 /**
+ * How often a cast receiver pings (TogetherConnectionOptions.pingEveryMs): its two unanswered pings
+ * (deadAfterUnansweredPings) notice a dropped connection within some 10 s, inside the 20 s after
+ * which the core ends its cast and the receiver takes its film off (D823 §1, D826 §2). The core's
+ * silence limit stays three of pingEveryMs, which a ping this often only keeps clear of.
+ */
+export const castReceiverPingEveryMs = 5_000;
+
+/**
  * How many pings a device sends a second apart once a new timeline arrives, so a short round trip
  * places it early (D268 §1, as Jellyfin pings each second three times before it pings each minute).
  */
@@ -618,7 +626,7 @@ class SessionConnection
     this.#stopTimers();
     this.#stateTimer = setInterval(this.reportState, this.#stateEveryMs ?? stateEveryMs);
     this.#timers = [
-      setInterval(this.#ping, pingEveryMs),
+      setInterval(this.#ping, this.#options.pingEveryMs ?? pingEveryMs),
       setInterval(this.#pingYoung, youngPingEveryMs),
       this.#stateTimer,
       setInterval(this.#reportLeading, leaderStateEveryMs),

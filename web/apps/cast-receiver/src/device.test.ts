@@ -8,7 +8,11 @@ import {
   noRight,
   startingTuning,
 } from "@orpheum/sdk/together";
-import { castReportEveryMs } from "@orpheum/sdk/together-connection";
+import {
+  castReceiverPingEveryMs,
+  castReportEveryMs,
+  pingEveryMs,
+} from "@orpheum/sdk/together-connection";
 import { putOnCommands } from "@orpheum/sdk/together-put-on";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -256,6 +260,79 @@ describe("a Chromecast's casts, one after another", () => {
   });
 });
 
+/**
+ * A Chromecast cast to, its cast's session welcomed with nothing to play: what it sent on that
+ * session, which the test answers on, and its stop. Its timers must be faked first.
+ */
+function castSessionWelcomed(): {
+  sent: () => string[];
+  castSession: Parameters<OpenTogetherSocket>[0] | undefined;
+  stop: () => void;
+} {
+  const api = createApi({
+    origin: "https://core.example",
+    getToken: () => "token",
+    fetch: () => Promise.resolve(new Response("{}", { status: 503 })),
+  });
+  const sockets: Parameters<OpenTogetherSocket>[0][] = [];
+  const sent: string[][] = [];
+  const video = {
+    addEventListener: () => undefined,
+    currentTime: 0,
+    paused: true,
+    seeking: false,
+    readyState: 0,
+  } as unknown as HTMLVideoElement;
+  const device = new CastDevice({
+    api,
+    token: "token",
+    reached: {
+      fetch: () => Promise.reject(new Error("no film's bytes in this test")),
+      openSocket: (listeners) => {
+        const heard: string[] = [];
+        sockets.push(listeners);
+        sent.push(heard);
+        return { send: (text: string) => heard.push(text), close: () => undefined };
+      },
+      close: () => undefined,
+    },
+    video,
+    note: () => undefined,
+    onRefused: () => undefined,
+  });
+  const stop = device.start();
+  sockets[0]?.onOpen();
+  sockets[0]?.onMessage(
+    JSON.stringify({
+      type: "receive",
+      receive: {
+        castId: 1,
+        membershipCredential: "cast-1",
+        fileId: 0,
+        itemName: "",
+        fromDeviceId: 2,
+        fromDeviceName: "Chrome on Mac",
+      },
+    }),
+  );
+  const castSession = sockets[1];
+  castSession?.onOpen();
+  castSession?.onMessage(
+    JSON.stringify({
+      type: "welcome",
+      rights: noRight,
+      tuning: startingTuning,
+      seq: 1,
+      sessionId: 1,
+      memberId: 2,
+      deviceId: 12,
+      group: { state: "idle", positionMs: 0, rate: 1, fileId: 0 },
+      roster: [],
+    }),
+  );
+  return { sent: () => sent[1] ?? [], castSession, stop };
+}
+
 describe("a Chromecast's castee says where it is each 5 s, its silence ending the cast (D555 §3)", () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -263,78 +340,38 @@ describe("a Chromecast's castee says where it is each 5 s, its silence ending th
 
   it("reports its state to the cast's session each castReportEveryMs", () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
-    const api = createApi({
-      origin: "https://core.example",
-      getToken: () => "token",
-      fetch: () => Promise.resolve(new Response("{}", { status: 503 })),
-    });
-    const sockets: Parameters<OpenTogetherSocket>[0][] = [];
-    const sent: string[][] = [];
-    const video = {
-      addEventListener: () => undefined,
-      currentTime: 0,
-      paused: true,
-      seeking: false,
-      readyState: 0,
-    } as unknown as HTMLVideoElement;
-    const device = new CastDevice({
-      api,
-      token: "token",
-      reached: {
-        fetch: () => Promise.reject(new Error("no film's bytes in this test")),
-        openSocket: (listeners) => {
-          const heard: string[] = [];
-          sockets.push(listeners);
-          sent.push(heard);
-          return { send: (text: string) => heard.push(text), close: () => undefined };
-        },
-        close: () => undefined,
-      },
-      video,
-      note: () => undefined,
-      onRefused: () => undefined,
-    });
-    const stop = device.start();
-    sockets[0]?.onOpen();
-    sockets[0]?.onMessage(
-      JSON.stringify({
-        type: "receive",
-        receive: {
-          castId: 1,
-          membershipCredential: "cast-1",
-          fileId: 0,
-          itemName: "",
-          fromDeviceId: 2,
-          fromDeviceName: "Chrome on Mac",
-        },
-      }),
-    );
-    const castSession = sockets[1];
-    castSession?.onOpen();
-    castSession?.onMessage(
-      JSON.stringify({
-        type: "welcome",
-        rights: noRight,
-        tuning: startingTuning,
-        seq: 1,
-        sessionId: 1,
-        memberId: 2,
-        deviceId: 12,
-        group: { state: "idle", positionMs: 0, rate: 1, fileId: 0 },
-        roster: [],
-      }),
-    );
+    const { sent, castSession, stop } = castSessionWelcomed();
     // Nothing to play, it is ready at once: its remote is told the cast runs (D555 §4).
-    expect((sent[1] ?? []).filter((text) => text.includes('"type":"castState"'))).toEqual([
+    expect(sent().filter((text) => text.includes('"type":"castState"'))).toEqual([
       expect.stringContaining('"castState":"running"'),
     ]);
-    const states = (): number =>
-      (sent[1] ?? []).filter((text) => text.includes('"type":"state"')).length;
+    const states = (): number => sent().filter((text) => text.includes('"type":"state"')).length;
     const before = states();
     for (let report = 1; report <= 3; report += 1) {
       vi.advanceTimersByTime(castReportEveryMs);
       expect(states() - before).toBeGreaterThanOrEqual(report);
       castSession?.onMessage(JSON.stringify({ type: "pong", tMono: 0 }));
+    }
+    stop();
+  });
+});
+
+describe("a Chromecast's castee pings each 5 s, a drop noticed within the 20 s its cast ends after (D826 §2)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("pings its cast's session each castReceiverPingEveryMs, not each pingEveryMs", () => {
+    expect(castReceiverPingEveryMs).toBeLessThan(pingEveryMs);
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const { sent, castSession, stop } = castSessionWelcomed();
+    const pings = (): number => sent().filter((text) => text.includes('"type":"ping"')).length;
+    vi.advanceTimersByTime(castReceiverPingEveryMs); // past its first pings, a second apart
+    for (let ping = 1; ping <= 3; ping += 1) {
+      castSession?.onMessage(JSON.stringify({ type: "pong", tMono: 0 }));
+      const before = pings();
+      vi.advanceTimersByTime(castReceiverPingEveryMs);
+      expect(pings() - before).toBe(1);
     }
     stop();
   });

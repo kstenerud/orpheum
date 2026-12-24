@@ -133,6 +133,12 @@ export interface TogetherConnectionOptions {
    * castee says it each castReportEveryMs, its silence ending its cast (D555 §3).
    */
   readonly stateEveryMs?: number | undefined;
+  /**
+   * How often it pings, in ms: pingEveryMs when not given; a cast receiver pings each
+   * castReceiverPingEveryMs, so a dropped connection is noticed within the span its cast ends after
+   * (D826 §2).
+   */
+  readonly pingEveryMs?: number | undefined;
   readonly openSocket: OpenTogetherSocket;
   /** A monotonic clock in ms (performance.now): no clock is shared with the server (D66). */
   readonly monotonicMs: () => number;

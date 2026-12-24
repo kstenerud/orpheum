@@ -6716,7 +6716,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
   choosing Up next on the computer then plays the next episode (D821 §5).
   (`web/apps/cast-receiver/index.html`, `web/apps/cast-receiver/src/idle-screen.ts`)
 - [ ] **VQ549** — A Chromecast that loses its connection while it plays a cast takes its film off
-  and shows its idle screen, and one back within 20 s plays on (D823; a beta tester, 2026-12-24).
+  and shows its idle screen, and one back within 20 s plays on (D823, D826; a beta tester,
+  2026-12-24).
   Verify: the owner, on staging, from a computer's Chrome to the Chromecast, a film with subtitles
   on:
   1. Cast a film and let it play a minute, then unplug the Chromecast's network (or its router's
@@ -6730,7 +6731,14 @@ item, and the owner is given only the steps that table says the lead cannot do (
      or the staging core's firewall), keeping its connection: report whether the film freezes (with
      a spinner or without) and, 20 minutes after it froze, the receiver closes and the TV goes back
      to its own screen.
-  (`web/apps/cast-receiver/src/lost-cast.ts`, `web/apps/cast-receiver/src/idle.ts`)
+  4. Cast again and leave it playing ten minutes untouched: report whether it plays on throughout,
+     the receiver now pinging each 5 s (D826 §2), and, unplugging its network once more, whether the
+     TV still takes the film off about 20 s after the unplugging.
+  5. Cast again, and press "Stop casting" in Chrome's own Cast menu (not Orpheum's): report whether
+     the computer goes back to "On this device" at once, with no "Connecting to" the TV between,
+     the film paused where the TV left it (D826 §1).
+  (`web/apps/cast-receiver/src/lost-cast.ts`, `web/apps/cast-receiver/src/idle.ts`,
+  `web/packages/sdk/src/together-connection.ts`, `internal/core/api/together_socket.go`)
 - [ ] **VQ550** — Orpheum's Cast button still works after Chrome's own Stop casting ends a cast
   (D824; a beta tester, 2026-12-24). Verify: the owner, on staging, from a computer's Chrome to the
   Chromecast:

@@ -14,6 +14,7 @@ import { failureText, reportFailure } from "@orpheum/sdk/problem";
 import { workedByTheRemote } from "@orpheum/sdk/receiver-panels";
 import type { TogetherEndReason } from "@orpheum/sdk/together";
 import {
+  castReceiverPingEveryMs,
   castReportEveryMs,
   createTogetherConnection,
   type TogetherConnection,
@@ -146,6 +147,7 @@ export class GuestPart {
       openSocket: reached.openSocket,
       monotonicMs: () => performance.now(),
       stateEveryMs: castReportEveryMs, // its silence ends the cast (D555 §3)
+      pingEveryMs: castReceiverPingEveryMs, // a drop noticed within that silence (D826 §2)
     });
     this.together = together;
     this.stopHearingSound = together.subscribeToSoundChoices((choice) => {
