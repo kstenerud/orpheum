@@ -180,7 +180,9 @@ async function reachesUpdate(page: Page, entry: Entry, link: string): Promise<vo
   await entry(page);
   // Loaded again at the Update page's address: the loader finds the core by the session it keeps.
   await page.goto(`${new URL(link).origin}/update`);
-  await expect(page.getByRole("heading", { name: "How to update" })).toBeVisible({
+  // A released client heads the page How to update, this source's Updates and backups (D835 §3).
+  const heading = /^(How to update|Updates and backups)$/u;
+  await expect(page.getByRole("heading", { name: heading })).toBeVisible({
     timeout: 60_000,
   });
   await expect(page.getByText(/This server runs/u)).toBeVisible();
