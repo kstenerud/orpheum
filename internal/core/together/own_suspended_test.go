@@ -90,3 +90,53 @@ func TestCast_AJoinTakesAlongTheCastsOfItsDeviceAlone(t *testing.T) {
 			joinedCast.TogetherSessionID, stage.opened.SessionID)
 	}
 }
+
+// A device whose own session is open to others closes it before joining another (D771 §9): the join
+// is refused, asking, until the person says to leave it; then the session closes, never ending, its
+// guest removed, told the host ended it, and it stays the device's own, suspended while the device
+// is in the other.
+func TestOwn_AJoinFromAnOpenOwnSessionClosesItFirst(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	device := castingFrom(alone)
+	started := startOn(t, stage.hub, alone, device)
+	theirs, err := stage.hub.AddLink(t.Context(), started.SessionID, alone.UserID, "a friend", testOrigin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	guest, err := stage.hub.Join(t.Context(), theirs.Secret, "Kim", nil, Leaving{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, guestBox := stage.attach(t, guest.MembershipCredential, RoleVideo)
+	made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "a friend", testOrigin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var asked *InAnotherSessionError
+	if _, err = stage.hub.Join(t.Context(), made.Secret, "Friend", joiningFrom(alone), Leaving{}); !errors.As(err,
+		&asked) || !asked.IsHost {
+		t.Fatalf("a join from the device with its session open = %v; want asked to leave their own", err)
+	}
+	joined, err := stage.hub.Join(t.Context(), made.Secret, "Friend", joiningFrom(alone), Leaving{ShouldLeave: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ended := guestBox.last(MessageEnded); ended.Reason != "hostEnded" {
+		t.Errorf("the closed session's guest was told %+v; want the host ended it", ended)
+	}
+	if _, err = stage.hub.OpenOwn(t.Context(), alone, device); !errors.Is(err, ErrOwnSuspended) {
+		t.Errorf("the joined device's own session asked for = %v; want ErrOwnSuspended, closed and kept", err)
+	}
+	mine, err := stage.hub.Mine(t.Context(), alone.UserID)
+	if err != nil || len(mine) != 1 || mine[0].SessionID != stage.opened.SessionID {
+		t.Errorf("Mine after the join = %+v, %v; want the joined session alone, %d", mine, err, stage.opened.SessionID)
+	}
+	if err = stage.hub.Leave(t.Context(), joined.MembershipCredential); err != nil {
+		t.Fatal(err)
+	}
+	if again := ownOf(t, stage.hub, alone, device); again.SessionID != started.SessionID {
+		t.Errorf("after the leave the device's own session is %d; want the closed one kept, %d",
+			again.SessionID, started.SessionID)
+	}
+}
