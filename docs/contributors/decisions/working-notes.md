@@ -43893,3 +43893,19 @@ session would be left behind at Start unless the moves stayed.
 paused while a cast plays in it; and D829 §11, whose separate Watch Together session goes.
 
 **Status:** decided.
+
+## D842 — One open session per person, a minimal suspension at a join, and the moves' tests replaced, settling D841's build
+
+**Decided by the owner** (2026-12-24), taking the lead's recommendation on three questions the build
+plan left (`design/plans/own-session-casts-2026-12-24.md`).
+
+1. **One session open to others per person at a time.** Start on one device closes any other device
+   of theirs whose own session is open (D841 §1's close), and that device plays on alone. Host here
+   on another device admits it into the open session and moves nothing.
+2. **A device joining another's session suspends its own minimally:** marked suspended, not ended by
+   its idle end and not handed to the device's tabs; leaving clears it. Showing its film paused where
+   it stood is still D771's step 4.
+3. **The tests of the moves and of the cast's session of one are deleted or rewritten** as the code
+   goes, each replaced by a test of what replaces it, each commit naming them in `Test-Weakened:`.
+
+**Status:** decided.

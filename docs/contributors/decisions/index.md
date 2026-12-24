@@ -846,7 +846,8 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D838](working-notes.md#d838--each-page-under-you-has-one-job-amending-d725-2-d726-2-and-d288-2) Each page under You has one job, amending D725 §2, D726 §2 and D288 §2
 - [D839](working-notes.md#d839--server-and-you-is-built-in-nine-slices-its-weakened-tests-approved-once-and-its-look-taken-once-at-the-end) Server and You is built in nine slices, its weakened tests approved once and its look taken once at the end
 - [D840](working-notes.md#d840--a-device-alone-in-its-own-session-pauses-and-plays-as-its-person-amending-d630-2-and-d829-9) A device alone in its own session pauses and plays as its person, amending D630 §2 and D829 §9
-- [D841](working-notes.md#d841--a-cast-joins-its-controllers-own-session-and-watch-together-opens-and-closes-that-session-built-as-one-step-amending-d771s-order-and-d829-5-and-11) A cast joins its controller's own session, and Watch Together opens and closes that session, built as one step, amending D771's order and D829 §5 and §11
+- [D841](working-notes.md#d841--a-cast-joins-its-controllers-own-session-and-watch-together-opens-and-closes-that-session-built-as-one-step-amending-d771s-order-and-d829-5-and-11) A cast joins its controller's own session, and Watch Together opens and closes that session, built as one step, amending D771's order and D829 §5 and §11 — *revisited by D842*
+- [D842](working-notes.md#d842--one-open-session-per-person-a-minimal-suspension-at-a-join-and-the-moves-tests-replaced-settling-d841s-build) One open session per person, a minimal suspension at a join, and the moves' tests replaced, settling D841's build
 
 ## Archived
 

@@ -1,0 +1,113 @@
+# Plan: casts in the device's own session, and Watch Together as opening it
+
+Status: PLANNED (the owner, 2026-12-24). Recorded as D841 and D842. It builds D771's steps 2 and 3 as
+one batch, with the part of step 4 that a join needs.
+
+Depends on: D829 (each device's own session, built).
+
+Blocks: D771's step 4, the rest of the suspended session.
+
+Source: the proposal in
+[`design/research/session-model-2026-12-21.md`](../research/session-model-2026-12-21.md), and a
+reading of the code on 2026-12-24 (a plan agent's). Line numbers are from that day.
+
+## 1. A cast's receiver attaches to the casting device's own session
+
+- `casting` records `senderDevice`. Its `isOwn` flag (the cast's session of one) goes: a cast is home
+  when its session is its sender device's own.
+- `OpenCast` takes the sender's device id (`api/casts.go` passes `principal.DeviceID`; a sign-in with
+  none is already refused there). A guest by link keeps `castIntoPart`, so its cast stays in the Watch
+  Together part.
+- Otherwise it finds or opens `ownSessionOf(person, senderDevice)` and adds the cast's credentials to
+  that session's host member.
+- **Goes:** `castAlone`, `openAlone`, the session's `isCast`, and its checks in `lifetimes.go`,
+  `leader.go` and `playback.go`. `relayToOwnPlayers` relies on the receiver's playing role.
+- **The casting tab is the cast's remote,** a panel, as today. Its Play page does not contend as a
+  video player.
+- `CastReady` takes the film off the session only while no other player of it plays the film.
+  Otherwise the receiver just stands ready.
+- **A cast's end** takes the cast out (`letCastGo`), and the own session lives on.
+
+## 2. Start opens the own session; End closes it
+
+**Start** (`own_open.go`):
+- `Hub.Open` with a device id finds or opens the device's own session and sets `isOpen`. It adds
+  Start's host credential beside the tabs' own credential, which stays valid.
+- `isParty()` becomes "no own device, or open". Links, `placesOf`, `Mine` and the parts told follow
+  from that.
+- Guests reach the session by its unchanged id.
+- **One open session per person** (D842 §1): Start on device B closes any open session of A's, and A
+  plays on alone. Host here on B admits B into A's open session and moves nothing.
+
+**End** (`own_close.go`) closes rather than ends:
+- every member who is not the host's person is removed, sent `ended`/`hostEnded`, and their
+  credentials refused;
+- their casts are released;
+- every link and invite is voided, and `isOpen` is cleared;
+- the parts are told;
+- the host's credentials, devices and casts are untouched.
+
+`endSession` stays for parties and idle ends. An architecture test, to be written, holds
+`own_close.go` to never calling it.
+
+The receiver learns it is now in Watch Together, or no longer, through `Live.PartChanged`. Its hand
+carries `IsPart` and `IsHost` (from `isOpen`), and the receivers apply them on a hand to the same
+session with no reconnect.
+
+## 3. Joining another's session takes the device and its cast along
+
+- `Join` takes the device id. An open own session of that device is closed first, on the person's
+  confirmation (D771 §9).
+- `castsGoAlong(deviceID, into)` replaces `castsIntoPart(userID)`. It moves only the casts sent from
+  that device, with the session's film put on (`castsFollowIn` shrinks to that).
+- Leave, eject and the joined session's end call `castsComeHome(deviceID)`, which replaces
+  `moveCastAlone`. The cast goes back into its sender's own session, and the hand gives the receiver
+  that session's credential.
+- The receiver's `join`/`moveOn` reconnects stay, now for join and leave only.
+- **Suspension, minimal** (D842 §2): the own session is marked suspended while its device is in
+  another's. It is not ended idle and not handed to tabs. Leaving clears the mark. The film shown
+  paused on return is step 4's.
+
+## 4. Hold paused and idle end (D841 §2)
+
+- `leaderGone` holds the session paused only when no contender is left. A receiver contends, so a
+  cast plays on as its tab goes.
+- `EndStale` touches an own session while any device of any role is attached.
+
+## 5. D840 once the session is open (D841 §3)
+
+- The together welcome and roster carry `isOpen`, and the SDK's snapshot keeps it.
+- `#isAloneInOwnSession` also asks `isOpen !== true`, so the device's other tabs in the opened session
+  have D630 again.
+
+## 6. What goes
+
+| Goes | Stays, smaller |
+| --- | --- |
+| `openAlone`, `castAlone`, `isCast`, `letMovedGo`, `moveCastAlone` (replaced by `castsComeHome`) | `moveIntoPart`'s core, as `castsGoAlong` |
+| `OnCastMoved` and its hook, `tellMovedDevices`, `movedDevices`, `movedToTell`, `forgetMoved` | `castsFollowIn`'s putting the film on |
+| The `castMoved` end reason, both ends (SDK, web, receiver) | The receiver's `join`/`moveOn` |
+| `handed`'s `anchor` and `leave` | `handed`'s `follow`, and `castsMoveAlong` |
+
+The tests of what goes are deleted or rewritten, each with a test of what replaces it, and each
+commit names them in `Test-Weakened:` (the owner, 2026-12-24).
+
+## 7. Commits
+
+1. A cast records the device it was sent from, and a session carries `isOpen` (no behaviour change).
+2. Start opens the device's own session (and D842 §1).
+3. End closes an own session, and the host's devices play on.
+4. The roster says whether a session is open, and D840 follows it.
+5. A cast plays in its sender device's own session (VQ: a Chromecast cast from a phone plays, pauses
+   and seeks from its remote, through Start and End).
+6. Hold paused and idle end.
+7. Join takes the device and its cast, and an open own session closes first (VQ: the Chromecast
+   follows its phone into a joined session and back).
+8. `castMoved` and its tracking go.
+9. `doc.go` invariants and READMEs.
+
+`make spot` runs at each commit, and `make check-pr` once at the end, before the staging walk.
+
+## 8. Where it stands
+
+Nothing built yet (2026-12-24).
