@@ -138,3 +138,13 @@ commit names them in `Test-Weakened:` (the owner, 2026-12-24).
   no registered device, and the tests' stage) still takes its host's casts by person. Not built:
   D842 §1's "Host here on B admits B into A's open session and moves nothing": `HostHere` still
   goes through `partHere` and cuts the other devices off. VQ558.
+- Commit 8: not built, for the owner. §6 has `castMoved` and its tracking go, but a join and a leave
+  still move a cast between sessions (commit 7's `castsGoAlong`, and `moveCastHome` as a part
+  ends), and `castMoved` is the one thing that tells its receiver and its remote to read their cast
+  anew (`cast-receiver-session.ts`, `castee-cast-end.ts`, the receiver's `device.ts`); `OnCastMoved`
+  also weighs, at a leave, whether the film is the caster's without the session. Removing them
+  would leave a moved cast's devices holding a session it left. The proposal: keep `castMoved` for
+  the join and the leave, the two moves left, and drop §6's row.
+- Commit 9: `doc.go` has an invariant for a device's one session at a time and its suspension, and
+  one for End closing an own session, never ending it, pinned by
+  `TestArch_ClosingAnOwnSessionNeverEndsIt`.
