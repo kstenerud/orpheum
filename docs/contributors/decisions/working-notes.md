@@ -41509,7 +41509,7 @@ another device and ending a cast first, now a delegated control role (§10).
 
 Its build, in the proposal's order (solo playback through the session
 first; then casts as delegates, the moves removed; then open and close; then suspended sessions), comes
-after the UI revamp and its release (the owner, 2026-12-21). Until then the code is D372 §8–9's, D442's and D555 §2's, and the plans and
+now, before the Server and You revamp (the owner, 2026-12-24; D829 sets its first step). Until then the code is D372 §8–9's, D442's and D555 §2's, and the plans and
 verification items citing them describe the code; each is chased as the build changes it.
 
 ## D772 — A film kept in its window has ⏮ and ⏭ in the bar and its window follows them, Firefox's Document picture-in-picture is used, and Decline with no site goes to Google, amending D764 §1 and D766 §2
@@ -43506,5 +43506,39 @@ browser makes on its own terms, and nothing needs it.
 **Proven by:**
 - 1: internal/core/artwork/serve_test.go (TestServe_ASizeNotMadeIsAnsweredByTheNearestAndOnlyAnOnRequestSizeIsQueued), internal/core/api/art_test.go (TestArt_ServesAStoredSizeAndTheNearestInPlaceOfOneNotMade)
 - 2: web/apps/web/src/sw.test.ts ("keeps no nearest size in a size's place, no redirect to it, no answer a redirect brought, no failure and no image its address does not name")
+
+**Status:** decided.
+
+## D829 — A device's own session opens as it connects, one per registered device, ended by its idle end alone, and the Play page plays alone through it, amending D771
+
+**Decided by the owner** (2026-12-24), taking the lead's recommendation on each question of D771's
+first step ("go with your recommendations"). It sets what D771 §1 and §8 leave open for that step:
+playing alone through the device's own session, before casts, Watch Together and suspension move
+onto it (D771's steps 2 to 4).
+
+1. **It opens as the device connects,** on any page: the live connection finds or opens the
+   device's own session and tells the page its credential. The Play page does not open it.
+2. **A signed-in device with a registered id has one.** A guest by link and a cast receiver have
+   none yet.
+3. **Two tabs of one browser are one device and share its session.** A tab whose film another tab
+   replaces pauses and lets the session go; it does not follow to the other film.
+4. **It ends by the idle end Watch Together's sessions have** (D346), and by nothing else.
+5. **Its device gone mid-film, the session holds paused** where it stood, so a device that comes
+   back does not jump ahead.
+6. **A film played to its end is not stopped by the server;** the Play page's own end and Up next
+   act, as before.
+7. **A signed-in guest who wanders to another film plays it through their own session** (until
+   D771 §7's restricted interface is built).
+8. **Opening it needs no right beyond a signed-in device;** each film is still checked as any play
+   is (`mayPlay`).
+9. **The iPhone's pause as its screen locks is sent as a pause while the device is alone in its
+   session,** so the session does not play on and jump ahead at unlock; confirmed on the iPhone
+   before it is built.
+10. **Its log lines have a prefix of their own,** not Watch Together's.
+11. **While a tab hosts or joins Watch Together, its own session waits unused for its idle end,**
+    not ended; D771's steps 3 and 4 fold the two together.
+
+**Amends** D771's status: its build comes now, before the Server and You revamp (the owner,
+2026-12-24: "D771 can come next").
 
 **Status:** decided.
