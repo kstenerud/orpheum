@@ -9234,6 +9234,8 @@ wait for `make spot`, which outlived the agent by two hours; the stopped-agent s
 its `sleep` each time, not the loop. The hook is to refuse a command that waits on `pgrep -f`,
 naming Monitor, or a wait on a pid the command itself started, as the route.
 
+**Built** (2026-12-24): "build(hooks): the pre-bash hook refuses a loop that waits on pgrep -f".
+
 ### Next batch: a server restart starts a paused film playing again (the owner, 2026-12-24)
 
 Found walking VQ553 on staging: the owner had a film's Play page open in Chrome, and the lead

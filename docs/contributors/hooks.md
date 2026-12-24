@@ -72,7 +72,8 @@
   whose wait for the lock would use more than half its timeout is refused, naming the holder and the
   queue: run it in the background, or with the longer timeout it names.
 - **Before a shell command**, `.claude/hooks/pre_bash.py` refuses commands that add a
-  dependency, `--no-verify` or repointing `core.hooksPath`, force-pushes, and shell writes whose
+  dependency, `--no-verify` or repointing `core.hooksPath`, a loop that waits on `pgrep -f` (its
+  pattern is in the loop's own command line, so it never ends), force-pushes, and shell writes whose
   target — a redirect, `tee`, `cp`/`mv`'s destination, `sed -i`, `rm` — is a gate file in this
   project. Mentioning a gate, reading one, or writing a scratch copy outside the project is fine.
 

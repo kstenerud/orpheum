@@ -34,6 +34,9 @@ NO_VERIFY = re.compile(r"--no-verify\b")
 # `git tag` making a tag: an operand that is no option, with none of the flags that only read or delete.
 MAKES_TAG = re.compile(r"\bgit\s+tag\b(?![^;&|\n]*\s(?:-l|--list|-d|--delete|-v|--verify|-n\d*|--contains|"
                        r"--points-at|--merged|--no-merged|--sort\S*|--format\S*)\b)[^;&|\n]*\s[^-\s;&|][^\s;&|]*")
+# A loop whose condition or body asks `pgrep -f` (or `-af`, `-fl`, ...): the pattern is in the loop's
+# own shell's command line, so pgrep finds that shell and the loop never ends (2026-12-23, twice).
+PGREP_F_LOOP = re.compile(r"\b(?:while|until)\b.*\bpgrep\b[^;&|\n]*\s-[a-zA-Z]*f", re.S)
 FORCE_PUSH = re.compile(r"\bgit\s+push\b.*(?:\s--force\b|\s-f\b|\s--force-with-lease\b)")
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?\n\s*\2\s*(?:\n|$)", re.S)
 QUOTED = re.compile(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"")
@@ -543,6 +546,15 @@ def main() -> None:
         refusals.append(
             "Git's hooks are not installed in this clone (core.hooksPath is not .githooks), so this "
             "commit would not run the gate. Run `make setup` first, then commit."
+        )
+    elif PGREP_F_LOOP.search(HEREDOC.sub(" ", command)):
+        # Twice on 2026-12-23 such a loop outlived its purpose, one by two hours past its agent
+        # (the owner, 2026-12-23: "ok sounds good").
+        refusals.append(
+            "This loop waits on `pgrep -f`, whose pattern is in the loop's own command line: pgrep "
+            "finds the loop's shell and the loop never ends. Wait with Monitor, run the awaited command "
+            "in the background (you are told when it exits), or wait on a pid this command started "
+            "itself (`cmd & p=$!; while kill -0 $p; ...`)."
         )
     elif FORCE_PUSH.search(shell_text(command)):
         refusals.append("No force-pushes. Add a commit that fixes the problem instead.")

@@ -469,6 +469,17 @@ class PreBash(unittest.TestCase):
         self.assertEqual(self.bash("git commit --no-verify -m x"), "deny")
         self.assertEqual(self.bash("git push --force origin main"), "deny")
 
+    def test_a_loop_waiting_on_pgrep_f_is_refused(self):
+        """Its pattern is in its own shell's command line, so it waits forever (2026-12-23)."""
+        for loop in ('while kill -0 $(pgrep -f "make spot"); do sleep 5; done',
+                     "until ! pgrep -f gate_lock >/dev/null; do sleep 5; done",
+                     "while true; do pgrep -af 'npm test' || break; sleep 5; done",
+                     "bash -c 'while pgrep -fl check_pr; do sleep 9; done'"):
+            self.assertEqual(self.bash(loop), "deny", loop)
+        for fine in ("pgrep -f check_pr", "pgrep -c ffmpeg", "while kill -0 $p; do sleep 5; done",
+                     "while pgrep ffmpeg; do sleep 5; done", "ps aux | grep '[c]heck_pr_snapshot'"):
+            self.assertEqual(self.bash(fine), "", fine)
+
     def test_a_tag_is_made_by_the_release_tag_target_alone(self):
         for made in ("git tag -a v1.2.3 -m release", "git tag v1.2.3", "cd x && git tag -a v1.2.3 -F msg",
                      "git tag -f v1.2.3 HEAD"):
