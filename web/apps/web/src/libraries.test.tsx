@@ -52,6 +52,7 @@ describe("libraries", () => {
                 lastScanOutcome: "withheld",
                 withheldReason: "a third of the files went",
                 missingMountPaths: ["/media/films/disk1"],
+                waiting: { waitingAtMs: 1, fileCount: 3, firstPaths: ["/media/films/a.mkv"] },
               },
             ],
           }}
@@ -60,7 +61,7 @@ describe("libraries", () => {
     );
     expect(markup).toContain("local: /media/films");
     expect(markup).toContain("removals wait for you");
-    expect(markup).toContain("Remove what the last scan did not find");
+    expect(markup).toContain("Remove these 3 files");
     expect(markup).toContain(
       "Nothing is mounted any more at <code>/media/films/disk1</code> <button",
     );
@@ -303,7 +304,7 @@ describe("libraries", () => {
       ),
     );
     expect(markup.match(/What was mounted here is gone for good/gu)).toHaveLength(2);
-    expect(markup).not.toContain("Remove what the last scan did not find");
+    expect(markup).not.toContain("Remove these");
   });
 
   it("asks the three questions with every answer explained, read-only by default (D184)", () => {

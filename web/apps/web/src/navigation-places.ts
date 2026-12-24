@@ -219,11 +219,9 @@ export function isAdminScreen(screen: Route["screen"], hasAdmin: boolean): boole
 /** The screens Admin's list names, each a page of its own. */
 const listedScreens: readonly Route["screen"][] = [
   "needs-attention",
-  "identify",
   "libraries",
   "users",
   "jobs",
-  "failed-files",
   "system",
   "network",
   "update",

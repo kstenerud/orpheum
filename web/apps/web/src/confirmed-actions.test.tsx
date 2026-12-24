@@ -371,6 +371,7 @@ it("removes what a scan did not find, and a gone disk's files, only when asked a
         lastScanOutcome: "withheld",
         withheldReason: "The scan would remove 7 files.",
         missingMountPaths: ["/media/films/disk1"],
+        waiting: { waitingAtMs: 1, fileCount: 7, firstPaths: ["/media/films/a.mkv"] },
       },
     ],
   } as unknown as components["schemas"]["LibraryBody"];
@@ -379,6 +380,7 @@ it("removes what a scan did not find, and a gone disk's files, only when asked a
       <LibraryPage libraryId={3} />,
       servedBy(
         {
+          "GET /needs-attention": [200, { pages: {} }],
           "GET /libraries": [200, { libraries: [withheld] }],
           "GET /nodes": [200, { nodes: [] }],
           "POST /libraries/3/roots/removals": [202, null],
@@ -389,7 +391,7 @@ it("removes what a scan did not find, and a gone disk's files, only when asked a
     ),
   );
   await pressAndConfirm(heard, {
-    label: "Remove what the last scan did not find",
+    label: "Remove these 7 files",
     confirmLabel: "Remove them",
     methodAndPath: "POST /libraries/3/roots/removals",
   });

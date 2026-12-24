@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
-/* The files that failed (D583): one card of lines for each, as the jobs are (jobs.css). */
+/* Files with problems (D583, D832 §3): one card of lines for each, as the jobs are (jobs.css). */
 .failed-files {
   display: grid;
   gap: var(--space-2);

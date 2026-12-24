@@ -79,7 +79,6 @@ describe("the server's own videos on the System page (D435 §7)", () => {
           "GET /problem-reports": [200, { reports: [] }],
           "GET /system/resource-use": [500, { title: "down" }],
           "GET /config/unused": [200, { unusedSettings: [] }],
-          "GET /filing-reports": [200, { reports: [] }],
           "GET /system/discovery": [500, { title: "down" }],
           "GET /system/update": [200, { version: "dev", checkedAtMs: 0 }],
           "GET /system/network": [

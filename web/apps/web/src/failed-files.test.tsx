@@ -88,19 +88,32 @@ describe("the files that failed", () => {
   it("lists each file with what failed, when, how often and on which version, the new ones marked", async () => {
     mounted = await mountList([played, pictures]);
     const [first, second] = rows(mounted);
-    expect(first).toContain("File 7 (new)");
+    // Headed by the file's name; its id is only in what Copy gives (D832 §7).
+    expect(first).toContain("a.mkv (new)");
+    expect(first).not.toContain("File 7");
     expect(first).toContain("/m/a.mkv");
     expect(first).toContain("Playing (Making a film's chunks)");
     expect(first).toContain("3 times.");
     expect(first).toContain("First failed");
     expect(first).toContain("Orpheum v0.9.0.");
     expect(first).toContain("ffmpeg: /m/a.mkv: Invalid data found");
-    expect(second).toContain("File 8");
+    expect(second).toContain("b.mkv");
     expect(second).not.toContain("(new)");
     expect(second).toContain("Scrub-bar pictures");
     expect(second).toContain("The time it failed was not kept.");
     expect(second).toContain("Once.");
     expect(second).toContain("The version was not kept.");
+  });
+
+  // A file that cannot be played, or scanned, comes before one whose pictures failed later (D832 §7).
+  it("lists a play failure before a newer pictures one", async () => {
+    mounted = await mountList([
+      { ...pictures, lastFailedAtMs: Date.UTC(2026, 10, 30, 8, 0) },
+      { ...played, isUnseen: false },
+    ]);
+    const [first, second] = rows(mounted);
+    expect(first).toContain("a.mkv");
+    expect(second).toContain("b.mkv");
   });
 
   // D583 §2: pictures that failed since the server keeps their time and version show both.
@@ -231,7 +244,7 @@ describe("a file's error, summed up in its row and whole in a dialog", () => {
     show.focus();
     await click(show);
     const dialog = openDialog();
-    expect(dialog?.getAttribute("aria-label")).toBe("File 7's error");
+    expect(dialog?.getAttribute("aria-label")).toBe("a.mkv: the error");
     const error = dialog?.querySelector<HTMLElement>(".failed-files__error");
     expect(error?.textContent).toBe(longError);
     expect(error?.tagName).toBe("SECTION");

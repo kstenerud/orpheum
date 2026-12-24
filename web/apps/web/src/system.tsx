@@ -10,7 +10,6 @@ import { useTranslation } from "react-i18next";
 
 import { BusyGroup } from "./busy-group.tsx";
 import { InDebugDrawer } from "./debug-tools.tsx";
-import { WarningIcon } from "./icons.tsx";
 import { SystemVideos } from "./system-videos.tsx";
 import { camelKey } from "./catalogue-key.ts";
 import { ConfirmButton } from "./confirm-button.tsx";
@@ -25,17 +24,14 @@ import { SystemAddressAtHome } from "./system-address-at-home.tsx";
 import { SystemBackups } from "./system-backups.tsx";
 import { SystemProblemReports } from "./system-problem-reports.tsx";
 import { SystemResourceUse } from "./system-resource-use.tsx";
-import { SystemFilingReports } from "./filing-report.tsx";
 import { SystemNetwork } from "./system-network.tsx";
 import { SystemReachability } from "./system-reachability.tsx";
 import { NodeDevices, NodeWorkView, QueueHealth } from "./system-work.tsx";
 import { DownDestinations } from "./system-outside.tsx";
 import { Findings } from "./system-findings.tsx";
 import { byteSizeText, tenthsText } from "./number-text.ts";
-import { Link } from "./link.tsx";
 import { problemText } from "./problem.ts";
 import { useNodeRetiring, useSystemPageRead } from "./system-report.ts";
-import { WhatWaits } from "./system-waiting.tsx";
 import { Loaded } from "./loaded.tsx";
 import { SystemSectionsContext } from "./page-sections.ts";
 import { StatusNote } from "./status-note.tsx";
@@ -50,7 +46,6 @@ type Hardware = components["schemas"]["HardwareBody"];
 type Trial = components["schemas"]["EncoderTrialBody"];
 type Build = components["schemas"]["BuildBody"];
 type Host = components["schemas"]["HostBody"];
-type Offline = components["schemas"]["OfflineBody"];
 
 /**
  * The System page, loaded from the server, and retiring a machine from it; arrived at one of
@@ -85,7 +80,6 @@ export function System(props: { readonly check?: string | undefined }): JSX.Elem
       <SystemResourceUse />
       <SystemBackups />
       <SystemProblemReports />
-      <SystemFilingReports />
       <SystemReachability />
       <InDebugDrawer>
         <SystemVideos />
@@ -116,8 +110,6 @@ export function SystemView(props: {
       <Findings findings={props.report.findings ?? []} arrival={props.check} />
       <QueueHealth queue={props.report.queue ?? []} />
       <DownDestinations destinations={props.report.destinations ?? []} />
-      <OfflineStorage offline={props.report.offline ?? []} />
-      <WhatWaits report={props.report} onChanged={props.onChanged} />
       {nodes.map((node) => (
         <NodeFacts
           key={node.name}
@@ -368,40 +360,6 @@ function Disks(props: { readonly disks: readonly Disk[] }): JSX.Element | null {
         </li>
       ))}
     </ul>
-  );
-}
-
-/**
- * The folders and disks scans have found missing, each since the first scan that did: nothing
- * of theirs is removed until an admin retires them or a scan finds them (D41, D231 §7).
- */
-function OfflineStorage(props: { readonly offline: readonly Offline[] }): JSX.Element | null {
-  const { t } = useTranslation();
-  if (props.offline.length === 0) {
-    return null;
-  }
-  return (
-    <section aria-labelledby="system-offline">
-      <h2 id="system-offline">{t("system.offline")}</h2>
-      <ul>
-        {props.offline.map((missing) => {
-          const since = dateTimeText(missing.offlineAtMs, i18n.language);
-          const place = { library: missing.libraryName, node: missing.nodeName, since };
-          return (
-            <li key={`${missing.nodeName}:${missing.rootPath}:${missing.mountPath ?? ""}`}>
-              <WarningIcon />
-              {missing.mountPath === undefined
-                ? t("system.offlineRoot", { ...place, path: missing.rootPath })
-                : t("system.offlineDisk", { ...place, path: missing.mountPath })}
-            </li>
-          );
-        })}
-      </ul>
-      <p>
-        {t("system.offlineHelp")}{" "}
-        <Link to={{ screen: "libraries" }}>{t("system.offlineWhere")}</Link>
-      </p>
-    </section>
   );
 }
 

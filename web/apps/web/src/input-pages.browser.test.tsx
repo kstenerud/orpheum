@@ -419,7 +419,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     const answers: Record<string, unknown> = {
       ...anAdmin,
       "GET /needs-attention": {
-        pages: { system: pageOf("failedFiles", { count: 3 }), update },
+        pages: { librarySetup: pageOf("failedFiles", { count: 3 }), update },
       },
       "GET /failed-files": {
         files: [

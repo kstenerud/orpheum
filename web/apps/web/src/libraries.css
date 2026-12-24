@@ -2,30 +2,37 @@
 
 /* The admin's Libraries pages (D361): the list, one library's page, and creating one. */
 
-/* Each library a card of lines, as the jobs are: its name, at a glance, its folders, the way in. */
+/* Each library a row (D832 §1): its name, which leads to its page, its titles, how it notices
+   changes; wrapping onto lines of their own where the row is narrow. */
 .libraries__list {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-1);
   padding: 0;
   list-style: none;
 }
 
 .libraries__library {
-  padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-card);
   background: var(--color-surface);
   overflow-wrap: anywhere;
 }
 
-.libraries__library h2 {
-  margin-block-start: 0;
+.libraries__name {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-control);
+  font-weight: var(--font-weight-strong);
 }
 
 .libraries__summary {
   color: var(--color-muted);
 }
 
-.libraries__folders,
 .library__folders {
   display: grid;
   gap: var(--space-1);
@@ -33,8 +40,7 @@
   list-style: none;
 }
 
-/* A link that leads on, drawn as a button is: the way into a library, and to create one. */
-.libraries__manage,
+/* A link that leads on, drawn as a button is: the way to create a library. */
 .libraries__create {
   display: inline-flex;
   align-items: center;

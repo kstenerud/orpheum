@@ -57,14 +57,13 @@ function listed(mounted: Mounted): (string | null)[] {
 }
 
 // What needs attention is the list's first row, and the page Server opens (the owner, 2026-12-16).
+// Needs a match and Files with problems are beneath Libraries, not in the list (D832 §2).
 const everyPage = [
   "/needs-attention",
-  "/identify",
   "/libraries",
   "/users",
   "/settings",
   "/jobs",
-  "/failed-files",
   "/system",
   "/network",
   "/update",

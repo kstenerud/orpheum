@@ -321,7 +321,7 @@ describe("a page's arrival", () => {
     await page.viewport(1280, 800);
     walking = await mountAfterTheOpening(walkServices(anAdmin, "/libraries"));
     await arrivesIn(".libraries__list");
-    expect(focusedName()).toBe("Manage this library");
+    expect(focusedName()).toBe("Films");
   });
 
   it("is the People page's first person", async () => {

@@ -51,6 +51,8 @@ it("rescans every library, or one of any kind, in full, and offers no other resc
   const heard: Heard[] = [];
   const services = servedBy(
     {
+      "GET /needs-attention": [200, { pages: {} }],
+      "GET /filing-reports": [200, { reports: [] }],
       "GET /libraries": [
         [200, { libraries: [others] }],
         [
@@ -224,6 +226,8 @@ it("asks before a rescan, sends nothing on Cancel, and discards what was made wh
   const heard: Heard[] = [];
   const services = servedBy(
     {
+      "GET /needs-attention": [200, { pages: {} }],
+      "GET /filing-reports": [200, { reports: [] }],
       "GET /libraries": [200, { libraries: [others] }],
       "GET /nodes": [200, { nodes: [] }],
       "POST /libraries/rescan": [202, { startedCount: 1 }],

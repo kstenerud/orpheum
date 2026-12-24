@@ -456,33 +456,6 @@ export const enSystem = {
       },
       detail: "The cause: {{detail}}",
     },
-    offline: "Offline",
-    offlineRoot: "{{node}}: {{path}}, in {{library}}: offline since {{since}}",
-    offlineDisk: "What was mounted at {{node}}: {{path}}, in {{library}}: missing since {{since}}",
-    offlineHelp:
-      "Nothing of theirs is removed until they come back or you say they are gone for good.",
-    offlineWhere: "Libraries",
-    waiting: "Waiting for you",
-    waitingExplain:
-      "A scan found files gone and holds back removing them until you say they are: a disk that is not mounted looks the same. Everything else in the folder plays meanwhile. If the files should be there, put them back and scan again.",
-    waitingRoot:
-      "{{node}}: {{path}}, in {{library}}: its scan of {{since}} would remove {{count}} files, because {{reason}}.",
-    waitingMore: "and {{count}} more",
-    waitingRemove: "Remove these {{count}} files",
-    waitingRemoveQuestion: "Remove these {{count}} files?",
-    waitingRemoveConsequence: "They leave the library; a scan finds them again if they come back.",
-    waitingRemoveConfirm: "Remove them",
-    unread: "Could not be read",
-    unreadWhere: "in {{library}}, on {{node}}:",
-    unreadWhy: "{{text}}. It belongs to user {{owner}} and group {{group}}, with mode {{mode}}.",
-    unreadFix:
-      "The node reads as user {{uid}} and group {{gid}}. On the machine that holds it, give it to that user (chown -R {{uid}}:{{gid}}) or let everyone read it (chmod -R a+rX), then scan the library again.",
-    unreadDamaged:
-      "The node could open it, but FFmpeg could not read what is in it: the file looks damaged, or is in a format FFmpeg cannot read. Replace it, or take it out of the folder, then scan the library again.",
-    unreadOther:
-      "Check that the disk or share it is on is connected and working, then scan the library again.",
-    unreadFixUnknownNode:
-      "Make it readable to the user the node runs as, which its System entry shows once it connects, then scan the library again.",
     silentSince: "Not answering. Last heard from at {{at}}.",
     ffmpeg: "FFmpeg",
     runsAs: "Runs as",

@@ -116,9 +116,6 @@ function report(node: SystemNode): SystemReport {
     destinations: [],
     providers: [],
     queue: [],
-    offline: [],
-    waiting: [],
-    unread: [],
   };
 }
 
@@ -144,7 +141,6 @@ async function shownOf(
         "GET /problem-reports": [200, { reports: [] }],
         "GET /system/resource-use": noResourceUse,
         "GET /config/unused": [200, { unusedSettings: [] }],
-        "GET /filing-reports": [200, { reports: [] }],
         "GET /system/discovery": noDiscovery,
         "GET /system/network": network,
       }),
@@ -167,7 +163,6 @@ it("the System page says how many links did not work in the last hour (D778 §2)
         "GET /problem-reports": [200, { reports: [] }],
         "GET /system/resource-use": noResourceUse,
         "GET /config/unused": [200, { unusedSettings: [] }],
-        "GET /filing-reports": [200, { reports: [] }],
         "GET /system/discovery": noDiscovery,
         "GET /system/network": noNetworkSettings,
       }),
@@ -269,7 +264,6 @@ it("the app opens System at a check's address with that check open (ruling K3, D
         "GET /problem-reports": [200, { reports: [] }],
         "GET /system/resource-use": noResourceUse,
         "GET /config/unused": [200, { unusedSettings: [] }],
-        "GET /filing-reports": [200, { reports: [] }],
         "GET /system/discovery": noDiscovery,
         "GET /system/network": noNetworkSettings,
       }),
@@ -606,7 +600,6 @@ it("the System page says what is not answering, each outside service's limits an
         "GET /problem-reports": [200, { reports: [] }],
         "GET /system/resource-use": noResourceUse,
         "GET /config/unused": [200, { unusedSettings: [] }],
-        "GET /filing-reports": [200, { reports: [] }],
         "GET /system/discovery": noDiscovery,
         "GET /system/network": noNetworkSettings,
         "GET /system": [
@@ -666,7 +659,6 @@ it("the System page says when the public name's certificate expires, or that the
           "GET /problem-reports": [200, { reports: [] }],
           "GET /system/resource-use": noResourceUse,
           "GET /config/unused": [200, { unusedSettings: [] }],
-          "GET /filing-reports": [200, { reports: [] }],
           "GET /system/discovery": noDiscovery,
           "GET /system/network": noNetworkSettings,
         }),
@@ -718,7 +710,6 @@ function systemPage(query: URLSearchParams): Answer {
             resourceUse: noResourceUse[1],
             backups: { directory: "/srv/orpheum/kept-backups", backups: [] },
             unusedSettings: { unusedSettings: [] },
-            filingReports: { reports: [] },
             problemReports: { reports: [] },
             network: {
               kept: home,

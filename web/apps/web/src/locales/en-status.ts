@@ -40,11 +40,10 @@ export const enStatus = {
     copyRefused: "This browser wouldn't copy it: select the report below instead.",
   },
   failedFiles: {
-    heading: "Files that failed",
+    heading: "Files with problems",
     about:
       "Each video file the server could not play, scan or prepare, with what it said. Copy for the report takes a file's id, the error and the version, without its name or where it is.",
     none: "No file has failed.",
-    file: "File {{id}}",
     new: "(new)",
     what: {
       play: "Playing",
@@ -62,7 +61,7 @@ export const enStatus = {
     version: "Orpheum {{version}}.",
     noVersion: "The version was not kept.",
     showError: "Show the whole error",
-    errorHeading: "File {{id}}'s error",
+    errorHeading: "{{name}}: the error",
     errorText: "The whole error",
     copy: "Copy for the report",
     copied: "Copied.",

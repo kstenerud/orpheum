@@ -30,14 +30,17 @@ interface ListedPageTold {
 }
 
 /**
- * The page of Needs attention's a place is, where things can need the admin on it (D538 §12): only
- * an admin's.
+ * The pages of Needs attention's a place marks, where things can need the admin on it (D538 §12):
+ * only an admin's. Libraries marks Titles to check's too, Needs a match being beneath it (D832).
  */
-function attentionPageOf(route: Route, isAdmins: boolean): AttentionPageKey | undefined {
+function attentionPagesOf(route: Route, isAdmins: boolean): readonly AttentionPageKey[] {
   if (!isAdmins) {
-    return undefined;
+    return [];
   }
-  return attentionPageOrder.find((page) => attentionPageRoute[page].screen === route.screen);
+  if (route.screen === "libraries") {
+    return ["titlesToCheck", "librarySetup"];
+  }
+  return attentionPageOrder.filter((page) => attentionPageRoute[page].screen === route.screen);
 }
 
 /**
@@ -53,11 +56,11 @@ export function ListedPage(props: ListedPageTold): JSX.Element {
   if (props.isAdmins && route.screen === "needs-attention") {
     return <AttentionPlace route={route} name={name} isCurrent={isCurrent} />;
   }
-  const page = attentionPageOf(route, props.isAdmins);
-  return page === undefined ? (
+  const pages = attentionPagesOf(route, props.isAdmins);
+  return pages.length === 0 ? (
     <ListedPageRow does={{ to: route, isCurrent }} name={name} />
   ) : (
-    <MarkedPlace route={route} name={name} isCurrent={isCurrent} page={page} />
+    <MarkedPlace route={route} name={name} isCurrent={isCurrent} pages={pages} />
   );
 }
 
@@ -135,11 +138,13 @@ export function ListedPageRow(props: {
  * not by page (D723 §5).
  */
 function MarkedPlace(
-  props: Omit<ListedPageTold, "isAdmins"> & { readonly page: AttentionPageKey },
+  props: Omit<ListedPageTold, "isAdmins"> & { readonly pages: readonly AttentionPageKey[] },
 ): JSX.Element {
   const { t } = useTranslation();
   const [counts] = useNeedsAttention();
-  const isNeeded = counts.state === "loaded" && itemCountOf(counts.value.pages, props.page) > 0;
+  const isNeeded =
+    counts.state === "loaded" &&
+    props.pages.some((page) => itemCountOf(counts.value.pages, page) > 0);
   return (
     <ListedPageRow
       does={{ to: props.route, isCurrent: props.isCurrent }}

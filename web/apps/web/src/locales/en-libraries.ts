@@ -35,7 +35,7 @@ export const enLibraries = {
       "{{path}} holds both film and series folders. One library of the whole folder takes one kind, so make a library of each folder above instead.",
     heading: "Libraries",
     none: "No libraries yet.",
-    manage: "Manage this library",
+    toFix: "To fix",
     notFound: "There is no library at this address: it may have been deleted.",
     summaryMovies: "Films",
     summaryShows: "Series",
@@ -92,10 +92,28 @@ export const enLibraries = {
     watchCauseNodeHasNotSaid:
       "Not watched yet: {{node}} has not said whether it can watch this folder.",
     watchFallback: "Its periodic scan finds what changes.",
-    approveRemovals: "Remove what the last scan did not find",
-    approveRemovalsQuestion: "Remove what the last scan did not find?",
-    approveRemovalsConsequence: "Each file it did not find leaves the library.",
-    approveRemovalsConfirm: "Remove them",
+    // What waits for the admin in a folder (D208 §3, D277, D832 §4–5).
+    offline: "Offline since {{since}}.",
+    offlineDisk: "What was mounted at {{path}} is missing since {{since}}.",
+    offlineHelp: "Nothing of it is removed until it comes back or you say it is gone for good.",
+    waitingExplain:
+      "A scan found files gone and holds back removing them until you say they are: a disk that is not mounted looks the same. Everything else in the folder plays meanwhile. If the files should be there, put them back and scan again.",
+    waitingRoot: "Its scan of {{since}} would remove {{count}} files, because {{reason}}.",
+    waitingMore: "and {{count}} more",
+    waitingRemove: "Remove these {{count}} files",
+    waitingRemoveQuestion: "Remove these {{count}} files?",
+    waitingRemoveConsequence: "They leave the library; a scan finds them again if they come back.",
+    waitingRemoveConfirm: "Remove them",
+    unread: "Could not be read",
+    unreadWhy: "{{text}}. It belongs to user {{owner}} and group {{group}}, with mode {{mode}}.",
+    unreadFix:
+      "The node reads as user {{uid}} and group {{gid}}. On the machine that holds it, give it to that user (chown -R {{uid}}:{{gid}}) or let everyone read it (chmod -R a+rX), then scan the library again.",
+    unreadDamaged:
+      "The node could open it, but FFmpeg could not read what is in it: the file looks damaged, or is in a format FFmpeg cannot read. Replace it, or take it out of the folder, then scan the library again.",
+    unreadOther:
+      "Check that the disk or share it is on is connected and working, then scan the library again.",
+    unreadFixUnknownNode:
+      "Make it readable to the user the node runs as, which its System entry shows once it connects, then scan the library again.",
     diskMissing: "Nothing is mounted any more at",
     diskGone: "What was mounted here is gone for good",
     diskGoneQuestion: "Is the disk gone for good?",
@@ -195,7 +213,6 @@ export const enLibraries = {
     create: "Create and scan",
     rootTaken: "Not added: {{path}} is already a folder of {{library}}.",
     rootWithin: "It is inside {{path}}, a folder of {{library}}.",
-    rootWithinLibrary: "It is inside a folder of {{library}}; what is under it is this library's.",
     rootHolds: "Inside it, {{path}} is a folder of {{library}}, which lists what is under that.",
     watchingWithAbove: "Watched for changes, with {{folder}} of {{library}} above it.",
     giveRoot: "Give this folder to another library",

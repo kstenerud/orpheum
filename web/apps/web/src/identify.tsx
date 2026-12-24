@@ -11,6 +11,7 @@ import { i18n } from "./i18n.ts";
 import { Link } from "./link.tsx";
 import { itemRoute } from "./router.ts";
 import { Loaded } from "./loaded.tsx";
+import { adminLibrariesCrumb } from "./upward.ts";
 import { CandidateChooser, identifyProblemText } from "./candidate-chooser.tsx";
 import {
   useItemLookAgain,
@@ -155,34 +156,52 @@ export function shownFilter(chosen: WaitingFilter | undefined, lists: WaitingLis
     : "ambiguous";
 }
 
-/** The tabs, each with how many it holds, and the list of the one shown. */
+/**
+ * The tabs, each with how many it holds, and the list of the one shown; the tabs only while both
+ * kinds hold something, there being nothing to choose between otherwise (K21, D832 §2).
+ */
 export function WaitingTabs(props: {
   readonly lists: WaitingLists;
   readonly chosen: WaitingFilter | undefined;
   readonly onChoose: (filter: WaitingFilter) => void;
   readonly onChanged: () => void;
 }): JSX.Element {
-  const { t } = useTranslation();
   const shown = shownFilter(props.chosen, props.lists);
+  const isEachHeld = props.lists.ambiguous.length > 0 && props.lists.unidentified.length > 0;
   return (
     <>
-      <fieldset>
-        <legend>{t("common.show")}</legend>
-        {(["ambiguous", "unidentified"] as const).map((choice) => (
-          <button
-            key={choice}
-            type="button"
-            aria-pressed={shown === choice}
-            onClick={() => {
-              props.onChoose(choice);
-            }}
-          >
-            {t(`identify.${choice}`, { count: props.lists[choice].length })}
-          </button>
-        ))}
-      </fieldset>
+      {isEachHeld ? (
+        <WaitingChoice lists={props.lists} shown={shown} onChoose={props.onChoose} />
+      ) : null}
       <WaitingList items={props.lists[shown]} waitingFilter={shown} onChanged={props.onChanged} />
     </>
+  );
+}
+
+/** The filter between the two kinds, each with how many it holds. */
+function WaitingChoice(props: {
+  readonly lists: WaitingLists;
+  readonly shown: WaitingFilter;
+  readonly onChoose: (filter: WaitingFilter) => void;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const { shown } = props;
+  return (
+    <fieldset>
+      <legend>{t("common.show")}</legend>
+      {(["ambiguous", "unidentified"] as const).map((choice) => (
+        <button
+          key={choice}
+          type="button"
+          aria-pressed={shown === choice}
+          onClick={() => {
+            props.onChoose(choice);
+          }}
+        >
+          {t(`identify.${choice}`, { count: props.lists[choice].length })}
+        </button>
+      ))}
+    </fieldset>
   );
 }
 
@@ -192,7 +211,10 @@ export function Identify(): JSX.Element {
   const [chosen, setChosen] = useState<WaitingFilter | undefined>(undefined);
   const [lists, reload] = useWaitingLists();
   return (
-    <Page heading={t("identify.heading")}>
+    <Page
+      heading={t("identify.heading")}
+      upward={{ crumbs: [adminLibrariesCrumb(t)], here: t("identify.heading") }}
+    >
       <Loaded
         resource={lists}
         render={(value) => (

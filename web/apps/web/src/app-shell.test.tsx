@@ -114,7 +114,8 @@ describe("AppShell", () => {
       </AppShell>,
     );
     expect(markup).toContain('href="/libraries"');
-    expect(markup).toContain('href="/identify"');
+    // Needs a match is beneath Libraries, not among the destinations (D832 §2).
+    expect(markup).not.toContain('href="/identify"');
     expect(markup).toContain('href="/settings"');
     expect(markup).toContain('href="/jobs"');
     expect(markup).toContain('href="/system"');

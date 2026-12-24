@@ -3,10 +3,11 @@
 
 import "./i18n.ts";
 
-import { act } from "react";
+import { act, type JSX } from "react";
 import { afterEach, expect, it } from "vitest";
 
-import { FilingReportButton, SystemFilingReports } from "./filing-report.tsx";
+import { FilingReportButton, FilingReportsToFix } from "./filing-report.tsx";
+import { useFilingReports } from "./filing-reports.ts";
 import { buttonWithText, click, mount, servedBy, type Heard, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { IsAdminContext } from "./is-admin.ts";
@@ -46,11 +47,21 @@ it("offers no report to someone who is not an admin", async () => {
   expect(mounted.container.textContent).toBe("");
 });
 
-it("lists the System page's reports, and reads one when it is opened", async () => {
+// Libraries' To fix row of them (D832 §6).
+function Reports(): JSX.Element {
+  const [reports, readAgain] = useFilingReports();
+  return (
+    <ul>
+      <FilingReportsToFix reports={reports} onDeleted={readAgain} />
+    </ul>
+  );
+}
+
+it("lists Libraries' reports in a fold, and reads one when it is opened", async () => {
   const heard: Heard[] = [];
   mounted = await mount(
     withServices(
-      <SystemFilingReports />,
+      <Reports />,
       servedBy(
         {
           "GET /filing-reports": [
@@ -67,9 +78,9 @@ it("lists the System page's reports, and reads one when it is opened", async () 
     ),
   );
   expect(mounted.container.textContent).toContain(report.name);
-  const details = mounted.container.querySelector("details");
+  const details = mounted.container.querySelectorAll("details")[1];
   await act(async () => {
-    if (details !== null) {
+    if (details !== undefined) {
       details.open = true;
       details.dispatchEvent(new Event("toggle"));
     }
@@ -77,4 +88,33 @@ it("lists the System page's reports, and reads one when it is opened", async () 
   });
   expect(heard.map((each) => each.methodAndPath)).toContain(`GET /filing-reports/${report.name}`);
   expect(mounted.container.querySelector("textarea")?.value).toBe(report.markdown);
+});
+
+it("deletes a report once the admin confirms, and its row goes with the last (D832 §6)", async () => {
+  const heard: Heard[] = [];
+  mounted = await mount(
+    withServices(
+      <Reports />,
+      servedBy(
+        {
+          "GET /filing-reports": [
+            [
+              200,
+              { reports: [{ name: report.name, sizeBytes: 30, writtenAtMs: 1_792_190_000_000 }] },
+            ],
+            [200, { reports: [] }],
+          ],
+          [`DELETE /filing-reports/${report.name}`]: [204, undefined],
+        },
+        heard,
+      ),
+    ),
+  );
+  expect(mounted.container.textContent).toContain("Reports of what was filed wrongly: 1");
+  await click(buttonWithText(mounted.container, "Delete"));
+  await click(buttonWithText(mounted.container, "Delete the report"));
+  expect(heard.map((each) => each.methodAndPath)).toContain(
+    `DELETE /filing-reports/${report.name}`,
+  );
+  expect(mounted.container.textContent).toBe("");
 });

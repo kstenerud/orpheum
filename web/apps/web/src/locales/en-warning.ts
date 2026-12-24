@@ -17,7 +17,7 @@ export const enWarning = {
     diskMissing: "Something mounted inside this folder is missing",
     roleWithoutLibrary: "This role reaches no library",
     goToLibraries: "The Libraries page says more, and has what fixes it.",
-    goToSystem: "The System page lists it, with what fixes it.",
+    goToFolder: "Its library\u2019s page says why beneath the folder, with what fixes it.",
     uncertainMatch: "This may be identified incorrectly",
     uncertainMatchForAdmin:
       "Several works have this name, and the likeliest was taken. Its page's … has Identified incorrectly if it is the wrong one, and Identified correctly if it is right.",

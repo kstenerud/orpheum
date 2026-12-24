@@ -43,6 +43,7 @@ const library: components["schemas"]["LibraryBody"] = {
       lastScanOutcome: "withheld",
       withheldReason: "gone",
       missingMountPaths: [],
+      waiting: { waitingAtMs: 1, fileCount: 2, firstPaths: ["/media/films/a.mkv"] },
     },
   ],
 };
@@ -110,6 +111,8 @@ function expectSays(text: string): void {
 describe("a screen the server refuses tells the viewer in their words (cut-a §5.2)", () => {
   it("creating a library", async () => {
     const services = servedBy({
+      "GET /needs-attention": [200, { pages: {} }],
+      "GET /filing-reports": [200, { reports: [] }],
       "GET /libraries": [200, { libraries: [] }],
       "GET /nodes": [200, { nodes: [] }],
       "GET /config": [200, { settings: [libraryCheck] }],
@@ -123,6 +126,8 @@ describe("a screen the server refuses tells the viewer in their words (cut-a §5
 
   it("scanning a library, and answering its removals", async () => {
     const services = servedBy({
+      "GET /needs-attention": [200, { pages: {} }],
+      "GET /filing-reports": [200, { reports: [] }],
       "GET /libraries": [200, { libraries: [library] }],
       "GET /nodes": [200, { nodes: [] }],
       "GET /config": [200, { settings: [libraryCheck] }],
@@ -132,7 +137,7 @@ describe("a screen the server refuses tells the viewer in their words (cut-a §5
     mounted = await mount(withServices(<LibraryPage libraryId={3} />, services));
     await click(buttonWithText(mounted.container, "Scan now"));
     expectSays(notFound);
-    await click(buttonWithText(mounted.container, "Remove what the last scan did not find"));
+    await click(buttonWithText(mounted.container, "Remove these 2 files"));
     await click(buttonWithText(mounted.container, "Remove them"));
     expectSays(conflict);
   });
@@ -234,6 +239,8 @@ describe("a request that never reaches the server says so, rather than nothing",
 
   it("scanning a library", async () => {
     const services = servedBy({
+      "GET /needs-attention": [200, { pages: {} }],
+      "GET /filing-reports": [200, { reports: [] }],
       "GET /libraries": [200, { libraries: [library] }],
       "GET /nodes": [200, { nodes: [] }],
       "GET /config": [200, { settings: [libraryCheck] }],
@@ -246,6 +253,8 @@ describe("a request that never reaches the server says so, rather than nothing",
 
   it("creating a library", async () => {
     const services = servedBy({
+      "GET /needs-attention": [200, { pages: {} }],
+      "GET /filing-reports": [200, { reports: [] }],
       "GET /libraries": [200, { libraries: [] }],
       "GET /nodes": [200, { nodes: [] }],
       "GET /config": [200, { settings: [libraryCheck] }],

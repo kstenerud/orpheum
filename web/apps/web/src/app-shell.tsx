@@ -53,12 +53,10 @@ interface Destination {
   readonly route: Route;
   /** The key of the destination's name in the catalogue, under nav. */
   readonly labelKey:
-    | "identify"
     | "libraries"
     | "users"
     | "settings"
     | "jobs"
-    | "failedFiles"
     | "system"
     | "needsAttention"
     | "network"
@@ -89,23 +87,17 @@ const destinations: readonly Destination[] = [
     audience: "admin",
     group: "admin",
   },
-  { route: { screen: "identify" }, labelKey: "identify", audience: "admin", group: "admin" },
   {
     route: { screen: "libraries" },
     labelKey: "libraries",
     audience: "admin",
     group: "admin",
-    beneath: ["library", "new-library", "files"],
+    // Needs a match and Files with problems too, beneath it with its crumb (D832).
+    beneath: ["library", "new-library", "files", "identify", "failed-files"],
   },
   { route: { screen: "users" }, labelKey: "users", audience: "admin", group: "admin" },
   { route: { screen: "settings" }, labelKey: "settings", audience: "admin", group: "admin" },
   { route: { screen: "jobs" }, labelKey: "jobs", audience: "admin", group: "admin" },
-  {
-    route: { screen: "failed-files" },
-    labelKey: "failedFiles",
-    audience: "admin",
-    group: "admin",
-  },
   { route: { screen: "system" }, labelKey: "system", audience: "admin", group: "admin" },
   {
     route: { screen: "network" },

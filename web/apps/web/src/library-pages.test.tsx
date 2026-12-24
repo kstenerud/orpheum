@@ -128,6 +128,8 @@ const scanSetting = [
 describe("the admin's Libraries pages (D361)", () => {
   it("a library just made is in the banner's Libraries menu at once, not after a reload", async () => {
     const services = servedBy({
+      "GET /needs-attention": [200, { pages: {} }],
+      "GET /filing-reports": [200, { reports: [] }],
       "GET /libraries": [
         [200, { libraries: [films] }],
         [200, { libraries: [films, { ...films, id: 7, name: "Shows" }] }],
@@ -206,6 +208,8 @@ describe("the admin's Libraries pages (D361)", () => {
   it("a library deleted leaves the banner's Libraries menu at once, not after a reload", async () => {
     const services = servedBy({
       // The page's reading with its counts and the shell's are read once each, then both again.
+      "GET /needs-attention": [200, { pages: {} }],
+      "GET /filing-reports": [200, { reports: [] }],
       "GET /libraries": [
         [200, { libraries: [films] }],
         [200, { libraries: [films] }],
@@ -236,15 +240,18 @@ describe("the admin's Libraries pages (D361)", () => {
   it("lists the libraries with their titles counted in a reading of its own, the shell's reading counting none (D723 §5)", async () => {
     const heard: Heard[] = [];
     const services = servedBy(
-      { "GET /libraries": [200, { libraries: [{ ...films, titleCount: 7 }] }] },
+      {
+        "GET /needs-attention": [200, { pages: {} }],
+        "GET /filing-reports": [200, { reports: [] }],
+        "GET /libraries": [200, { libraries: [{ ...films, titleCount: 7 }] }],
+      },
       heard,
     );
     mounted = await mount(withServices(<UnderTheShellsReading />, services));
     await settleAnswers();
-    expect(mounted.container.querySelector("li.libraries__library h2")?.textContent).toBe("Films");
-    expect(mounted.container.querySelector(".libraries__summary")?.textContent).toContain(
-      "Titles: 7",
-    );
+    const row = mounted.container.querySelector("li.libraries__library");
+    expect(row?.querySelector(".libraries__name")?.textContent).toBe("Films");
+    expect(row?.textContent).toContain("Titles: 7");
     expect(
       heard
         .filter((each) => each.methodAndPath === "GET /libraries")
@@ -256,7 +263,12 @@ describe("the admin's Libraries pages (D361)", () => {
   it("shows a library's page from the Libraries page's reading of them, the shell's counting none (D723 §5)", async () => {
     const heard: Heard[] = [];
     const services = servedBy(
-      { "GET /libraries": [200, { libraries: [films] }], "GET /nodes": [200, { nodes: [] }] },
+      {
+        "GET /needs-attention": [200, { pages: {} }],
+        "GET /filing-reports": [200, { reports: [] }],
+        "GET /libraries": [200, { libraries: [films] }],
+        "GET /nodes": [200, { nodes: [] }],
+      },
       heard,
     );
     mounted = await mount(
@@ -277,18 +289,21 @@ describe("the admin's Libraries pages (D361)", () => {
     ).toEqual(["", "?titleCounts=true"]);
   });
 
+  // A row of its name, its titles and how it notices changes; its folders and their filing are on
+  // its own page (D832 §1).
   it("lists each library at a glance, leading to its own page to manage it", async () => {
-    const services = servedBy({ "GET /libraries": [200, { libraries: [films] }] });
+    const services = servedBy({
+      "GET /needs-attention": [200, { pages: {} }],
+      "GET /filing-reports": [200, { reports: [] }],
+      "GET /libraries": [200, { libraries: [films] }],
+    });
     mounted = await mount(withServices(<Libraries />, services));
     const page = mounted.container;
     const row = page.querySelector("li.libraries__library");
-    expect(row?.querySelector("h2")?.textContent).toBe("Films");
-    expect(row?.textContent).toContain("Films · Folders: 2 · checked every 6 hours · scanning now");
-    expect(row?.textContent).toContain("nas: /tank/media/films");
-    expect(row?.textContent).toContain("nas: /tank/media/more-films");
-    // The folder that could not be read carries its warning sign, the other none.
-    expect(row?.querySelectorAll(".warning-sign")).toHaveLength(1);
-    expect(row?.textContent).toContain("Listed: 40");
+    expect(row?.querySelector(".libraries__name")?.textContent).toBe("Films");
+    expect(row?.textContent).toContain("checked every 6 hours");
+    expect(row?.textContent).not.toContain("/tank/media/films");
+    expect(row?.textContent).not.toContain("Listed: 40");
     expect(row?.textContent).toContain("Rescanning… 12 of 40 films and series matched again.");
     // What changes a library is on its own page, not in the list.
     expect(buttonWithText(page, "Delete the library…")).toBeUndefined();
@@ -296,33 +311,7 @@ describe("the admin's Libraries pages (D361)", () => {
     expect(buttonWithText(page, "Rescan everything")).toBeDefined();
   });
 
-  it("says on the list of a folder inside another library's folder which library's it is inside (D671 §11)", async () => {
-    const outer = {
-      ...films,
-      id: 9,
-      name: "Everything",
-      roots: [{ nodeName: "nas", rootPath: "/tank/media", lastScanOutcome: "complete" }],
-    } as const;
-    const services = servedBy({ "GET /libraries": [200, { libraries: [films, outer] }] });
-    mounted = await mount(withServices(<Libraries />, services));
-    const page = mounted.container;
-    const folderLines = (name: string): (string | null)[][] => {
-      const row = [...page.querySelectorAll("li.libraries__library")].find(
-        (each) => each.querySelector("h2")?.textContent === name,
-      );
-      return [...(row?.querySelectorAll(".libraries__folders > li") ?? [])].map((folder) =>
-        [...folder.querySelectorAll("p")].map((line) => line.textContent),
-      );
-    };
-    // Each of Films' folders lies inside Everything's; Everything's lies inside none.
-    expect(folderLines("Films")).toEqual([
-      ["It is inside a folder of Everything; what is under it is this library's."],
-      ["It is inside a folder of Everything; what is under it is this library's."],
-    ]);
-    expect(folderLines("Everything")).toEqual([[]]);
-  });
-
-  it("says on its row when a folder is not available to its media node", async () => {
+  it("says on its library's page when a folder is not available to its media node", async () => {
     // A library can keep a folder no root of its node holds, on purpose (the owner, 2026-11-13).
     const notGiven = {
       ...films,
@@ -337,10 +326,15 @@ describe("the admin's Libraries pages (D361)", () => {
         { nodeName: "nas", rootPath: "/tank/media/more-films", lastScanOutcome: "complete" },
       ],
     };
-    const services = servedBy({ "GET /libraries": [200, { libraries: [notGiven] }] });
-    mounted = await mount(withServices(<Libraries />, services));
-    const row = mounted.container.querySelector("li.libraries__library");
-    const signs = row?.querySelectorAll(".warning-sign") ?? [];
+    const services = servedBy({
+      "GET /needs-attention": [200, { pages: {} }],
+      "GET /filing-reports": [200, { reports: [] }],
+      "GET /libraries": [200, { libraries: [notGiven] }],
+      "GET /nodes": [200, { nodes: [] }],
+    });
+    mounted = await mount(withServices(<LibraryPage libraryId={3} />, services));
+    await settleAnswers();
+    const signs = mounted.container.querySelectorAll(".library__folder .warning-sign");
     expect(signs).toHaveLength(1);
     const folder = signs[0]?.closest("li");
     expect(folder?.textContent).toContain("nas: /srv/elsewhere");
@@ -356,6 +350,8 @@ describe("the admin's Libraries pages (D361)", () => {
     // The server skips a folder its node was not given, which the node could only refuse, and says
     // how many (the owner, 2026-12-07).
     const services = servedBy({
+      "GET /needs-attention": [200, { pages: {} }],
+      "GET /filing-reports": [200, { reports: [] }],
       "GET /libraries": [200, { libraries: [{ ...films, roots: [] }] }],
       "GET /nodes": [200, { nodes: [] }],
       "POST /libraries/3/scan": [202, { askedRootCount: 1, notGivenRootCount: 1 }],
@@ -369,23 +365,29 @@ describe("the admin's Libraries pages (D361)", () => {
   });
 
   it("leads to creating a library, and to each library's own page", async () => {
-    const services = servedBy({ "GET /libraries": [200, { libraries: [films] }] });
+    const services = servedBy({
+      "GET /needs-attention": [200, { pages: {} }],
+      "GET /filing-reports": [200, { reports: [] }],
+      "GET /libraries": [200, { libraries: [films] }],
+    });
     mounted = await mount(withServices(<Libraries />, services));
     const page = mounted.container;
     const create = [...page.querySelectorAll("a")].find(
       (link) => link.textContent === "Create a library",
     );
     expect(create?.getAttribute("href")).toBe("/libraries/new");
-    const manage = [...page.querySelectorAll("a")].find(
-      (link) => link.textContent === "Manage this library",
-    );
+    const manage = page.querySelector(".libraries__name");
     expect(manage?.getAttribute("href")).toBe("/libraries/3");
     await click(manage);
     expect(services.navigation.route()).toEqual({ screen: "library", libraryId: 3 });
   });
 
   it("says so when there is no library yet", async () => {
-    const services = servedBy({ "GET /libraries": [200, { libraries: [] }] });
+    const services = servedBy({
+      "GET /needs-attention": [200, { pages: {} }],
+      "GET /filing-reports": [200, { reports: [] }],
+      "GET /libraries": [200, { libraries: [] }],
+    });
     mounted = await mount(withServices(<Libraries />, services));
     expect(mounted.container.textContent).toContain("No libraries yet.");
   });
@@ -544,6 +546,8 @@ describe("the admin's Libraries pages (D361)", () => {
       { path, state: "readable", folders },
     ];
     const services = servedBy({
+      "GET /needs-attention": [200, { pages: {} }],
+      "GET /filing-reports": [200, { reports: [] }],
       "GET /libraries": [200, { libraries: [films] }],
       "GET /nodes": nodesOfOne,
       "GET /nodes/nas/folders": [
@@ -583,6 +587,8 @@ describe("the admin's Libraries pages (D361)", () => {
 
   it("names the library that has a folder already, when the server refuses it there (D671 §2)", async () => {
     const services = servedBy({
+      "GET /needs-attention": [200, { pages: {} }],
+      "GET /filing-reports": [200, { reports: [] }],
       "GET /libraries": [200, { libraries: [films, shows] }],
       "GET /nodes": nodesOfOne,
       "GET /nodes/nas/folders": [
@@ -611,6 +617,8 @@ describe("the admin's Libraries pages (D361)", () => {
     const heard: Heard[] = [];
     const services = servedBy(
       {
+        "GET /needs-attention": [200, { pages: {} }],
+        "GET /filing-reports": [200, { reports: [] }],
         "GET /libraries": [200, { libraries: [films, shows] }],
         "GET /nodes": [200, { nodes: [] }],
         "POST /libraries/3/roots/give/preview": [200, nothingMoves],
@@ -646,6 +654,8 @@ describe("the admin's Libraries pages (D361)", () => {
       roots: [{ nodeName: "nas", rootPath: "/tank/media", lastScanOutcome: "complete" }],
     } as const;
     const services = servedBy({
+      "GET /needs-attention": [200, { pages: {} }],
+      "GET /filing-reports": [200, { reports: [] }],
       "GET /libraries": [200, { libraries: [films, outer] }],
       "GET /nodes": [200, { nodes: [] }],
     });

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import "./system-words.ts";
+import "./libraries-words.ts";
 
 import type { components } from "@orpheum/sdk/gen/api";
 import type { TFunction } from "i18next";
@@ -8,120 +8,143 @@ import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ConfirmButton } from "./confirm-button.tsx";
-import { BusyGroup } from "./busy-group.tsx";
 import { dateTimeText } from "./date-time-text.ts";
 import { WarningIcon } from "./icons.tsx";
-import { problemText } from "./problem.ts";
-import { useRootAnswerSending } from "./root-answers.ts";
-import { useRequest } from "./use-request.ts";
-import { StatusNote } from "./status-note.tsx";
 
-type Waiting = components["schemas"]["WaitingBody"];
+type Root = components["schemas"]["RootBody"];
 type Unread = components["schemas"]["UnreadBody"];
-type SystemNode = components["schemas"]["SystemNodeBody"];
-type SystemReport = components["schemas"]["SystemOutputBody"];
 
-/** What a report that cannot be read again does when something changed. */
-const noChange = (): void => undefined;
+/** The user and group a folder's node reads as, when it has said them. */
+interface NodeAccount {
+  readonly uid: number;
+  readonly gid: number;
+}
 
-/** What waits for the admin on the System page: removals a scan holds back, and what it could not read. */
-export function WhatWaits(props: {
-  readonly report: SystemReport;
-  /** Reads the report again once a removal is asked for; nothing when the report cannot be. */
-  readonly onChanged?: (() => void) | undefined;
+/**
+ * What waits for the admin in one library folder, beneath it on its library's page (D832 §4–5): since
+ * when it and each disk inside it have been offline, the removals its scan holds back with the first
+ * of their names before the one button that removes them, and what its scans could not read.
+ */
+export function RootStates(props: {
+  readonly root: Root;
+  /** Removes what the held-back scan would remove; the folder's scan then runs again. */
+  readonly onApproveRemovals: () => void;
 }): JSX.Element {
+  const { root } = props;
   return (
     <>
-      <WaitingRemovals
-        waiting={props.report.waiting ?? []}
-        onChanged={props.onChanged ?? noChange}
-      />
-      <UnreadPaths unread={props.report.unread ?? []} nodes={props.report.nodes ?? []} />
+      <RootOffline root={root} />
+      {root.lastScanOutcome === "withheld" && root.waiting !== undefined ? (
+        <WaitingRemovals root={root} waiting={root.waiting} onRemove={props.onApproveRemovals} />
+      ) : null}
+      <UnreadPaths root={root} />
     </>
   );
 }
 
 /**
- * The library folders whose scans wait for the admin before removing files (D208 §3, D277 §2): for
- * each, why, since when, how many files and the first of them, and the button that removes them,
- * which scans the folder again. What the scan saw plays meanwhile.
+ * Since when the folder, and each disk mounted inside it, scans have found missing: nothing of theirs
+ * is removed until an admin says they are gone or a scan finds them (D41, D231 §7).
  */
-function WaitingRemovals(props: {
-  readonly waiting: readonly Waiting[];
-  readonly onChanged: () => void;
-}): JSX.Element | null {
-  const { t } = useTranslation();
-  const sendAnswer = useRootAnswerSending();
-  const removing = useRequest((cause) => problemText(t, cause));
-  if (props.waiting.length === 0) {
+function RootOffline(props: { readonly root: Root }): JSX.Element | null {
+  const { t, i18n } = useTranslation();
+  const offline = props.root.offline ?? [];
+  if (offline.length === 0) {
     return null;
   }
-  const remove = (root: Waiting): void => {
-    removing.runRequest(async (idempotencyKey) => {
-      await sendAnswer(
-        {
-          libraryId: root.libraryId,
-          request: {
-            endpoint: "/libraries/{id}/roots/removals",
-            body: { nodeName: root.nodeName, path: root.rootPath },
-          },
-        },
-        idempotencyKey,
-      );
-      props.onChanged();
-    });
-  };
   return (
-    <section aria-labelledby="system-waiting">
-      <h2 id="system-waiting">{t("system.waiting")}</h2>
-      <p>{t("system.waitingExplain")}</p>
-      {removing.problem === undefined ? null : (
-        <StatusNote told={{ kind: "problem", text: removing.problem }} />
-      )}
-      <BusyGroup isBusy={removing.isBusy}>
-        <ul>
-          {props.waiting.map((root) => (
-            <WaitingRoot
-              key={`${root.nodeName}:${root.rootPath}`}
-              root={root}
-              onRemove={() => {
-                remove(root);
-              }}
-            />
-          ))}
-        </ul>
-      </BusyGroup>
-    </section>
+    <div className="root-states__offline">
+      <ul>
+        {offline.map((missing) => {
+          const since = dateTimeText(missing.offlineAtMs, i18n.language);
+          return (
+            <li key={missing.mountPath ?? ""}>
+              <WarningIcon />
+              {missing.mountPath === undefined
+                ? t("libraries.offline", { since })
+                : t("libraries.offlineDisk", { path: missing.mountPath, since })}
+            </li>
+          );
+        })}
+      </ul>
+      <p>{t("libraries.offlineHelp")}</p>
+    </div>
   );
 }
 
 /**
- * What scans could not read (D163 §8, D277 §3): each with its library, the platform's error, its
- * owner, group and mode, and the user and group its node reads as, so the admin can make it
- * readable to them.
+ * The removals a folder's scan holds back for the admin (D208 §3, D277 §2): why, since when, how many
+ * and the first of their names, then the button that removes them, so what it removes is read before
+ * it is pressed. What the scan saw plays meanwhile.
  */
-function UnreadPaths(props: {
-  readonly unread: readonly Unread[];
-  readonly nodes: readonly SystemNode[];
-}): JSX.Element | null {
+function WaitingRemovals(props: {
+  readonly root: Root;
+  readonly waiting: NonNullable<Root["waiting"]>;
+  readonly onRemove: () => void;
+}): JSX.Element {
+  const { t, i18n } = useTranslation();
+  const { waiting } = props;
+  const named = waiting.firstPaths ?? [];
+  return (
+    <div className="root-states__waiting">
+      <p>
+        <WarningIcon />
+        {t("libraries.waitingRoot", {
+          count: waiting.fileCount,
+          since: dateTimeText(waiting.waitingAtMs, i18n.language),
+          reason: props.root.withheldReason ?? "",
+        })}
+      </p>
+      <p>{t("libraries.waitingExplain")}</p>
+      <ul>
+        {named.map((path) => (
+          <li key={path}>
+            <code dir="auto">{path}</code>
+          </li>
+        ))}
+      </ul>
+      {waiting.fileCount > named.length ? (
+        <p>{t("libraries.waitingMore", { count: waiting.fileCount - named.length })}</p>
+      ) : null}
+      <ConfirmButton
+        label={t("libraries.waitingRemove", { count: waiting.fileCount })}
+        question={t("libraries.waitingRemoveQuestion", { count: waiting.fileCount })}
+        consequence={t("libraries.waitingRemoveConsequence", { count: waiting.fileCount })}
+        confirmLabel={t("libraries.waitingRemoveConfirm")}
+        onConfirm={props.onRemove}
+      />
+    </div>
+  );
+}
+
+/**
+ * What the folder's scans could not read (D163 §8, D277 §3): each with the platform's error, its
+ * owner, group and mode, and the user and group its node reads as, so the admin can make it readable
+ * to them.
+ */
+function UnreadPaths(props: { readonly root: Root }): JSX.Element | null {
   const { t } = useTranslation();
-  if (props.unread.length === 0) {
+  const { root } = props;
+  const unread = root.unread ?? [];
+  if (unread.length === 0) {
     return null;
   }
+  const node =
+    root.nodeUid === undefined || root.nodeGid === undefined
+      ? undefined
+      : { uid: root.nodeUid, gid: root.nodeGid };
   return (
-    <section aria-labelledby="system-unread">
-      <h2 id="system-unread">{t("system.unread")}</h2>
+    <div className="root-states__unread">
+      <h4>{t("libraries.unread")}</h4>
       <ul>
-        {props.unread.map((path) => {
-          const node = props.nodes.find((each) => each.name === path.nodeName);
+        {unread.map((path) => {
           const detail = path.errorDetail;
           return (
-            <li key={`${path.nodeName}:${path.path}`}>
+            <li key={path.path}>
               <p>
                 <WarningIcon />
-                <code>{path.path}</code>{" "}
-                {t("system.unreadWhere", { library: path.libraryName, node: path.nodeName })}{" "}
-                {t("system.unreadWhy", {
+                <code dir="auto">{path.path}</code>{" "}
+                {t("libraries.unreadWhy", {
                   text: detail.text,
                   owner: detail.ownerUid,
                   group: detail.groupGid,
@@ -133,7 +156,7 @@ function UnreadPaths(props: {
           );
         })}
       </ul>
-    </section>
+    </div>
   );
 }
 
@@ -143,20 +166,20 @@ function UnreadPaths(props: {
  * could not read looks damaged, and any other failure is the disk's or share's (the first beta
  * install, 2026-11-19, #19b: a world-readable file FFmpeg could not read was told to chown).
  */
-function unreadFixText(t: TFunction, path: Unread, node: SystemNode | undefined): string {
+function unreadFixText(t: TFunction, path: Unread, node: NodeAccount | undefined): string {
   if (path.code === "permissionDenied" || (node !== undefined && !isReadableTo(path, node))) {
     return node === undefined
-      ? t("system.unreadFixUnknownNode")
-      : t("system.unreadFix", { uid: node.uid, gid: node.gid });
+      ? t("libraries.unreadFixUnknownNode")
+      : t("libraries.unreadFix", { uid: node.uid, gid: node.gid });
   }
-  return path.code === "probeFailed" ? t("system.unreadDamaged") : t("system.unreadOther");
+  return path.code === "probeFailed" ? t("libraries.unreadDamaged") : t("libraries.unreadOther");
 }
 
 /**
  * Whether the path's owner, group and mode ("-rw-r-----") let the node's user and group read it;
  * true when they are not known, the node's other groups not being known either.
  */
-function isReadableTo(path: Unread, node: SystemNode): boolean {
+function isReadableTo(path: Unread, node: NodeAccount): boolean {
   const { modeText, ownerUid, groupGid } = path.errorDetail;
   if (modeText.length < 10 || ownerUid < 0 || node.uid === 0) {
     return true;
@@ -166,46 +189,4 @@ function isReadableTo(path: Unread, node: SystemNode): boolean {
     return modeText[1] === "r";
   }
   return modeText[groupGid === node.gid ? 4 : 7] === "r";
-}
-
-/** One folder whose removals wait: why, since when, the first of the files, and removing them. */
-function WaitingRoot(props: {
-  readonly root: Waiting;
-  readonly onRemove: () => void;
-}): JSX.Element {
-  const { t, i18n } = useTranslation();
-  const { root } = props;
-  const named = root.firstPaths ?? [];
-  return (
-    <li>
-      <p>
-        <WarningIcon />
-        {t("system.waitingRoot", {
-          node: root.nodeName,
-          path: root.rootPath,
-          library: root.libraryName,
-          count: root.fileCount,
-          since: dateTimeText(root.waitingAtMs, i18n.language),
-          reason: root.reason,
-        })}
-      </p>
-      <ul>
-        {named.map((path) => (
-          <li key={path}>
-            <code>{path}</code>
-          </li>
-        ))}
-      </ul>
-      {root.fileCount > named.length ? (
-        <p>{t("system.waitingMore", { count: root.fileCount - named.length })}</p>
-      ) : null}
-      <ConfirmButton
-        label={t("system.waitingRemove", { count: root.fileCount })}
-        question={t("system.waitingRemoveQuestion", { count: root.fileCount })}
-        consequence={t("system.waitingRemoveConsequence", { count: root.fileCount })}
-        confirmLabel={t("system.waitingRemoveConfirm")}
-        onConfirm={props.onRemove}
-      />
-    </li>
-  );
 }

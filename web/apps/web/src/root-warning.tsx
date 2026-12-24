@@ -20,24 +20,24 @@ export function RootWarning(props: { readonly root: Root }): JSX.Element | null 
   const { root } = props;
   const missing = root.missingMountPaths ?? [];
   if (root.isNotGivenToNode === true) {
-    return <WarningSign summary={t("warning.folderNotGiven")} forAdmin={t("warning.goToSystem")} />;
+    return <WarningSign summary={t("warning.folderNotGiven")} forAdmin={t("warning.goToFolder")} />;
   }
   if (root.lastScanOutcome === "withheld") {
     return (
       <WarningSign
         summary={t("warning.folderWaiting")}
-        forAdmin={`${root.withheldReason ?? ""} ${t("libraries.approveRemovals")}.`}
+        forAdmin={`${root.withheldReason ?? ""} ${t("warning.goToFolder")}`}
       />
     );
   }
   if (root.lastScanOutcome === "unreadable") {
-    return <WarningSign summary={t("warning.folderOffline")} forAdmin={t("warning.goToSystem")} />;
+    return <WarningSign summary={t("warning.folderOffline")} forAdmin={t("warning.goToFolder")} />;
   }
   if (missing.length > 0) {
     return (
       <WarningSign
         summary={t("warning.diskMissing")}
-        forAdmin={`${missing.join(", ")}. ${t("warning.goToSystem")}`}
+        forAdmin={`${missing.join(", ")}. ${t("warning.goToFolder")}`}
       />
     );
   }

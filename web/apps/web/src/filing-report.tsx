@@ -4,17 +4,20 @@ import { use, useRef, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { selectToCopy } from "./clipboard.ts";
+import { ConfirmButton } from "./confirm-button.tsx";
 import { CopyButton } from "./copy-button.tsx";
 import { dateTimeText } from "./date-time-text.ts";
 import {
+  useFilingReportDeleting,
   useFilingReportRead,
-  useFilingReports,
   useFilingReportWrite,
   type FilingReport as Report,
   type FilingReportEntry as ReportEntry,
 } from "./filing-reports.ts";
 import { i18n } from "./i18n.ts";
+import { WarningIcon } from "./icons.tsx";
 import { problemText } from "./problem.ts";
+import type { Resource } from "./resource.ts";
 import { StatusNote } from "./status-note.tsx";
 import { IsAdminContext } from "./is-admin.ts";
 
@@ -76,44 +79,54 @@ function ReportText(props: { readonly report: Report }): JSX.Element {
   );
 }
 
-/** The System page's reports of works filed wrongly, newest first, each read when opened. */
-export function SystemFilingReports(): JSX.Element {
+/**
+ * Libraries' To fix row of reports of works filed wrongly, while there are any (D832 §6): how many,
+ * opening to the list, newest first, each read when opened and deleted once dealt with.
+ */
+export function FilingReportsToFix(props: {
+  readonly reports: Resource<readonly ReportEntry[]>;
+  /** Reads the list again, once a report is deleted. */
+  readonly onDeleted: () => void;
+}): JSX.Element | null {
   const { t } = useTranslation();
-  const reports = useFilingReports();
-  return (
-    <section aria-labelledby="system-filing-reports">
-      <h2 id="system-filing-reports">{t("filingReport.heading")}</h2>
-      <p>{t("filingReport.what")}</p>
-      {reports.state === "loaded" ? <ReportList reports={reports.value} /> : null}
-      {reports.state === "failed" ? (
+  const { reports } = props;
+  if (reports.state === "failed") {
+    return (
+      <li>
         <StatusNote told={{ kind: "problem", text: problemText(t, reports.cause) }} />
-      ) : null}
-    </section>
+      </li>
+    );
+  }
+  if (reports.state !== "loaded" || reports.value.length === 0) {
+    return null;
+  }
+  return (
+    <li>
+      <details className="filing-report__fold">
+        <summary>
+          <WarningIcon /> {t("filingReport.count", { count: reports.value.length })}
+        </summary>
+        <p>{t("filingReport.what")}</p>
+        <ul>
+          {reports.value.map((report) => (
+            <ReportEntryView key={report.name} entry={report} onDeleted={props.onDeleted} />
+          ))}
+        </ul>
+      </details>
+    </li>
   );
 }
 
-/** The reports, newest first, or that there is none. */
-function ReportList(props: { readonly reports: readonly ReportEntry[] }): JSX.Element {
+/** One report in Libraries' list, read from the server when opened, and its delete. */
+function ReportEntryView(props: {
+  readonly entry: ReportEntry;
+  /** Reads the list again once the report is deleted. */
+  readonly onDeleted: () => void;
+}): JSX.Element {
   const { t } = useTranslation();
-  return props.reports.length === 0 ? (
-    <p>{t("filingReport.none")}</p>
-  ) : (
-    <ul>
-      {props.reports.map((report) => (
-        <ReportEntryView key={report.name} entry={report} />
-      ))}
-    </ul>
-  );
-}
-
-/** One report in the System page's list, read from the server when opened. */
-function ReportEntryView(props: { readonly entry: ReportEntry }): JSX.Element {
-  const { t } = useTranslation();
-  const {
-    report,
-    ask: open,
-    problem,
-  } = useFilingReportRead(props.entry.name, (cause) => problemText(t, cause));
+  const describe = (cause: unknown): string => problemText(t, cause);
+  const { report, ask: open, problem } = useFilingReportRead(props.entry.name, describe);
+  const deleting = useFilingReportDeleting(describe);
   return (
     <li>
       <details onToggle={open}>
@@ -123,6 +136,20 @@ function ReportEntryView(props: { readonly entry: ReportEntry }): JSX.Element {
         {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
         {report === undefined ? null : <ReportText report={report} />}
       </details>
+      <ConfirmButton
+        label={t("filingReport.delete")}
+        labelForReader={t("filingReport.deleteFor", { name: props.entry.name })}
+        question={t("filingReport.deleteQuestion")}
+        consequence={t("filingReport.deleteConsequence")}
+        confirmLabel={t("filingReport.deleteConfirm")}
+        isDisabled={deleting.isBusy}
+        onConfirm={() => {
+          deleting.deleteReport(props.entry.name, props.onDeleted);
+        }}
+      />
+      {deleting.problem === undefined ? null : (
+        <StatusNote told={{ kind: "problem", text: deleting.problem }} />
+      )}
     </li>
   );
 }

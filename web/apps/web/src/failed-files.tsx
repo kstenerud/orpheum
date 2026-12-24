@@ -14,21 +14,26 @@ import { useFailedFiles, useLooksAtFailuresShown, type FailedFile } from "./fail
 import { arrivalMark, readThroughMark } from "./focus-navigation.ts";
 import { Loaded } from "./loaded.tsx";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
+import { adminLibrariesCrumb } from "./upward.ts";
 
 /**
- * The admin's list of files that failed (D583), beside Jobs: each file with what failed of it, when,
- * how many times and on which version, the error's first line, a button that shows the whole error in
- * a dialog, and Copy for the report, which copies the server's text of it: the file's id, never where it is. Opening the list is looking at it: once it
- * shows a file that failed since the admin last looked, the server is told, and what needs the admin
- * is read again, so its line of files that failed goes. The rows seen for the first time stay marked
- * New for this visit.
+ * Files with problems (D583, D832 §3), beneath Libraries: each file by its name, with where it is,
+ * what failed of it, when, how many times and on which version, the error's first line, a button
+ * that shows the whole error in a dialog, and Copy for the report, which copies the server's text of
+ * it: the file's id, never where it is. Those that failed to play or scan come first. Opening the
+ * list is looking at it, never opening Libraries: once it shows a file that failed since the admin
+ * last looked, the server is told, and what needs the admin is read again, so its line goes. The
+ * rows seen for the first time stay marked New for this visit.
  */
 export function FailedFiles(): JSX.Element {
   const { t } = useTranslation();
   const { files, lookAt } = useFailedFiles();
   useLooksAtFailuresShown(files, lookAt);
   return (
-    <Page heading={t("failedFiles.heading")}>
+    <Page
+      heading={t("failedFiles.heading")}
+      upward={{ crumbs: [adminLibrariesCrumb(t)], here: t("failedFiles.heading") }}
+    >
       <p>{t("failedFiles.about")}</p>
       <Loaded resource={files} render={(value) => <FailedFileList files={value} />} />
     </Page>
@@ -56,6 +61,26 @@ function whenText(t: TFunction, file: FailedFile, language: string): string {
     : t("failedFiles.fromTo", { first: dateTimeText(file.firstFailedAtMs, language), last });
 }
 
+/** What failed of a file that comes first: the file did not play or scan, not only work beside it. */
+const firstWhats: ReadonlySet<FailedFile["what"]> = new Set(["play", "scan"]);
+
+/**
+ * The files, those that failed to play or scan first, each part in the server's order (D832 §3):
+ * a file that will not play matters more than one missing only its pictures, however newer.
+ */
+function inProblemOrder(files: readonly FailedFile[]): readonly FailedFile[] {
+  return [
+    ...files.filter((file) => firstWhats.has(file.what)),
+    ...files.filter((file) => !firstWhats.has(file.what)),
+  ];
+}
+
+/** The last part of a file's path, its name, which heads its row. */
+function fileName(path: string): string {
+  const parts = path.split(/[/\\]/u).filter((part) => part !== "");
+  return parts.at(-1) ?? path;
+}
+
 /** The rows, or that no file has failed. */
 export function FailedFileList(props: { readonly files: readonly FailedFile[] }): JSX.Element {
   const { t } = useTranslation();
@@ -64,7 +89,7 @@ export function FailedFileList(props: { readonly files: readonly FailedFile[] })
   }
   return (
     <ul className="failed-files">
-      {props.files.map((file) => (
+      {inProblemOrder(props.files).map((file) => (
         <FailedFileRow key={`${String(file.fileId)}/${file.what}/${file.kind}`} file={file} />
       ))}
     </ul>
@@ -90,7 +115,7 @@ function isWholeInRow(error: string): boolean {
 }
 
 /**
- * One file that failed: which, where it is, what failed, when, how often and on which version, the
+ * One file with a problem: its name, where it is, what failed, when, how often and on which version, the
  * error's first line, "Show the whole error" where the row does not show it whole, which opens it in a dialog (FFmpeg's account of
  * a file runs to thousands of characters, which a remote walked past line by line; the owner,
  * 2026-11-30: "a short summary per line and a button to pop up the details"), and Copy for the
@@ -103,11 +128,11 @@ function FailedFileRow(props: { readonly file: FailedFile }): JSX.Element {
   const isWhole = isWholeInRow(file.error);
   return (
     <li className="failed-files__file">
-      <strong>
-        {t("failedFiles.file", { id: file.fileId })}
+      <strong dir="auto">
+        {fileName(file.path)}
         {file.isUnseen ? ` ${t("failedFiles.new")}` : null}
       </strong>
-      <span>{file.path}</span>
+      <span dir="auto">{file.path}</span>
       <span>{whatText(t, file)}</span>
       <span>
         {whenText(t, file, i18n.language)}{" "}
@@ -164,7 +189,7 @@ function ErrorDialog(props: {
   readonly onClose: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const heading = t("failedFiles.errorHeading", { id: props.file.fileId });
+  const heading = t("failedFiles.errorHeading", { name: fileName(props.file.path) });
   return (
     <ModalDialog
       label={heading}

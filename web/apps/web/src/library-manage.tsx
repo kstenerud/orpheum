@@ -7,6 +7,8 @@ import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AddRoot } from "./add-root.tsx";
+import { attentionLine } from "./attention-lines.ts";
+import { usePageAttention } from "./attention-list.tsx";
 import { BusyGroup } from "./busy-group.tsx";
 import { ChangeConfirm } from "./change-confirm.tsx";
 import type { WarnedChange } from "./change-preview.ts";
@@ -16,6 +18,7 @@ import { ConfirmButton, ConfirmDialog } from "./confirm-button.tsx";
 import { arrivalMark } from "./focus-navigation.ts";
 import { FilingCounts, LibrarySummary, RescanProgress, type Library } from "./libraries.tsx";
 import { HoursStepper } from "./hours-stepper.tsx";
+import { WarningIcon } from "./icons.tsx";
 import { boundedHours } from "./library-draft.ts";
 import { Link } from "./link.tsx";
 import { Loaded } from "./loaded.tsx";
@@ -24,6 +27,7 @@ import type { ChangeDetection } from "./library-requests.ts";
 import { MoreActions, type MoreAction } from "./more-actions.tsx";
 import { RepointDialog } from "./repoint-root.tsx";
 import { RescanQuestion } from "./rescan-action.tsx";
+import { RootStates } from "./library-root-states.tsx";
 import { RootWarning } from "./root-warning.tsx";
 import { useLibrariesManagedRead } from "./libraries-reached.ts";
 import { Page } from "./page.tsx";
@@ -242,18 +246,15 @@ function RootAnswers(props: {
   const { root } = props;
   return (
     <>
-      {root.withheldReason === undefined ? null : <p>{root.withheldReason}</p>}
-      {root.lastScanOutcome === "withheld" ? (
-        <ConfirmButton
-          label={t("libraries.approveRemovals")}
-          question={t("libraries.approveRemovalsQuestion")}
-          consequence={t("libraries.approveRemovalsConsequence")}
-          confirmLabel={t("libraries.approveRemovalsConfirm")}
-          onConfirm={() => {
-            props.onAnswer(root, { kind: "approveRemovals" });
-          }}
-        />
-      ) : null}
+      {root.withheldReason === undefined || root.waiting !== undefined ? null : (
+        <p>{root.withheldReason}</p>
+      )}
+      <RootStates
+        root={root}
+        onApproveRemovals={() => {
+          props.onAnswer(root, { kind: "approveRemovals" });
+        }}
+      />
       {(root.missingMountPaths ?? []).map((mountPath) => (
         <div key={mountPath}>
           {t("libraries.diskMissing")} <code>{mountPath}</code>{" "}
@@ -487,6 +488,8 @@ export function LibraryManagement(props: {
   readonly libraries?: readonly Library[];
   /** Giving one of its folders to another library (D671 §8). */
   readonly onGive?: FolderGive["onGive"];
+  /** What needs the admin of its rescans, each line's words: one that gave up (D832 §1). */
+  readonly rescanLines?: readonly string[];
 }): JSX.Element {
   const { t } = useTranslation();
   const { library } = props;
@@ -498,6 +501,11 @@ export function LibraryManagement(props: {
         onScan={props.onScan}
         {...(props.onRescan === undefined ? {} : { onRescan: props.onRescan })}
       />
+      {(props.rescanLines ?? []).map((line) => (
+        <p key={line}>
+          <WarningIcon /> {line}
+        </p>
+      ))}
       {props.note === "" ? null : <output>{props.note}</output>}
       <h2>{t("libraries.foldersHeading")}</h2>
       <LibraryFolders {...props} />
@@ -586,6 +594,17 @@ function placesOf(nodes: readonly LibraryNode[]): Place[] {
 }
 
 /**
+ * The lines of a library's rescan that gave up, which lead here and so are said beside its Rescan
+ * (D832 §1), in the words Needs attention says them in.
+ */
+function useRescanGaveUpLines(libraryId: number): readonly string[] {
+  const { t, i18n } = useTranslation();
+  return usePageAttention("librarySetup")
+    .filter((item) => item.kind === "rescanGaveUp" && item.libraryId === libraryId)
+    .map((item) => attentionLine(t, item, i18n.language)?.text ?? "");
+}
+
+/**
  * One library's own page, where the admin manages it (D361 §2), at `/libraries/<id>`: its trail up
  * to the list (D367 §8), and the library, from the Libraries page's reading of the list and kept up to date as
  * it is; an id no library has says so.
@@ -598,6 +617,7 @@ export function LibraryPage(props: { readonly libraryId: number }): JSX.Element 
   // The one read of the nodes, the create-library page's too (useNodesRead).
   const nodes = useNodesRead();
   const placeList = nodes.state === "loaded" ? placesOf(nodes.value) : [];
+  const rescanLines = useRescanGaveUpLines(props.libraryId);
   const render = (library: Library): JSX.Element => (
     <LibraryManagement
       library={library}
@@ -614,6 +634,7 @@ export function LibraryPage(props: { readonly libraryId: number }): JSX.Element 
       onChangeDetection={actions.setChangeDetection}
       libraries={libraries.state === "loaded" ? libraries.value : [library]}
       onGive={actions.giveRoot}
+      rescanLines={rescanLines}
     />
   );
   const name =

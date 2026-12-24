@@ -82,31 +82,14 @@ const report: SystemReport = {
   destinations: [],
   providers: [],
   queue: [],
-  offline: [
-    {
-      libraryId: 3,
-      libraryName: "Films",
-      nodeName: "local",
-      rootPath: "/media/films",
-      offlineAtMs: 1_790_000_000_000,
-    },
-    {
-      libraryId: 3,
-      libraryName: "Films",
-      nodeName: "local",
-      rootPath: "/media/films",
-      mountPath: "/media/films/disk1",
-      offlineAtMs: 1_790_000_000_000,
-    },
-  ],
-  waiting: [],
-  unread: [],
 };
 
 it("retires a root only once the admin confirms its preview, asked once, and Cancel sends nothing (D231 §7)", async () => {
   const heard: Heard[] = [];
   const services = servedBy(
     {
+      "GET /needs-attention": [200, { pages: {} }],
+      "GET /filing-reports": [200, { reports: [] }],
       "GET /libraries": [
         [200, { libraries: [films] }],
         [200, { libraries: [{ ...films, roots: [] }] }],
@@ -171,6 +154,8 @@ it("retires a root only once the admin confirms its preview, asked once, and Can
 // under their "…".
 it("puts Scan now first on a library's page, focus arriving on it, its folders' repairs under a \"…\"", async () => {
   const services = servedBy({
+    "GET /needs-attention": [200, { pages: {} }],
+    "GET /filing-reports": [200, { reports: [] }],
     "GET /libraries": [200, { libraries: [films] }],
     "GET /nodes": [200, { nodes: [] }],
   });
@@ -189,6 +174,8 @@ it("deletes a library only once the admin confirms (D231 §7)", async () => {
   const heard: Heard[] = [];
   const services = servedBy(
     {
+      "GET /needs-attention": [200, { pages: {} }],
+      "GET /filing-reports": [200, { reports: [] }],
       "GET /libraries": [
         [200, { libraries: [films] }],
         [200, { libraries: [] }],
@@ -232,6 +219,8 @@ it("retiring a folder whose videos would go to another library says so in its on
   const heard: Heard[] = [];
   const services = servedBy(
     {
+      "GET /needs-attention": [200, { pages: {} }],
+      "GET /filing-reports": [200, { reports: [] }],
       "GET /libraries": [200, { libraries: [films] }],
       "GET /nodes": [200, { nodes: [] }],
       "POST /libraries/3/roots/retire/preview": [200, joinsEverything(40, true)],
@@ -277,6 +266,8 @@ it("deleting a library whose videos would join another says so plainly, and goes
   const heard: Heard[] = [];
   const services = servedBy(
     {
+      "GET /needs-attention": [200, { pages: {} }],
+      "GET /filing-reports": [200, { reports: [] }],
       "GET /libraries": [
         [200, { libraries: [films] }],
         [200, { libraries: [] }],
@@ -300,7 +291,37 @@ it("deleting a library whose videos would join another says so plainly, and goes
   expect(heard.map((each) => each.methodAndPath)).toContain("DELETE /libraries/3");
 });
 
-it("the System page says since when each folder and disk is offline, and retires a machine once confirmed (D41, D231 §7)", async () => {
+// Beneath the folder, on its library's page, never on System (D41, D832 §5).
+it("the library's page says since when each folder and disk is offline", async () => {
+  const offline = {
+    ...films,
+    roots: [
+      {
+        ...films.roots[0],
+        offline: [
+          { mountPath: "/media/films/disk1", offlineAtMs: 1_790_000_000_000 },
+          { offlineAtMs: 1_790_000_000_000 },
+        ],
+      },
+    ],
+  };
+  mounted = await mount(
+    withServices(
+      <LibraryPage libraryId={3} />,
+      servedBy({
+        "GET /needs-attention": [200, { pages: {} }],
+        "GET /filing-reports": [200, { reports: [] }],
+        "GET /libraries": [200, { libraries: [offline] }],
+        "GET /nodes": [200, { nodes: [] }],
+      }),
+    ),
+  );
+  const text = mounted.container.textContent;
+  expect(text).toContain("Offline since");
+  expect(text).toContain("What was mounted at /media/films/disk1 is missing since");
+});
+
+it("the System page retires a machine once confirmed, and says nothing of what is offline (D231 §7, D832 §5)", async () => {
   const heard: Heard[] = [];
   const services = servedBy(
     {
@@ -311,7 +332,6 @@ it("the System page says since when each folder and disk is offline, and retires
       "GET /system/discovery": noDiscovery,
       "GET /system/update": [200, { version: "dev", checkedAtMs: 0 }],
       "GET /system/network": [409, { error: { code: "conflict", message: "no network settings" } }],
-      "GET /filing-reports": [200, { reports: [] }],
       "GET /system": [
         [200, report],
         [200, { ...report, nodes: [] }],
@@ -321,9 +341,7 @@ it("the System page says since when each folder and disk is offline, and retires
     heard,
   );
   mounted = await mount(withServices(<System />, services));
-  const text = mounted.container.textContent;
-  expect(text).toContain("local: /media/films, in Films: offline since");
-  expect(text).toContain("What was mounted at local: /media/films/disk1, in Films: missing since");
+  expect(mounted.container.textContent).not.toContain("ffline since");
   await click(buttonWithText(mounted.container, "This machine is gone for good…"));
   await click(buttonWithText(mounted.container, "Retire the machine"));
   expect(heard.filter((each) => each.methodAndPath.startsWith("POST"))).toEqual([

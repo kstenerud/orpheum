@@ -76,19 +76,27 @@ describe("identify", () => {
     expect(shownFilter("ambiguous", { ambiguous: [], unidentified: one })).toBe("ambiguous");
   });
 
-  it("says on each tab how many it holds, and opens on one that holds any", () => {
-    const markup = renderToStaticMarkup(
-      withServices(
-        <WaitingTabs
-          lists={{ ambiguous: [], unidentified: [waiting, { ...waiting, id: 8 }] }}
-          chosen={undefined}
-          onChoose={ignore}
-          onChanged={ignore}
-        />,
-      ),
-    );
-    expect(markup).toContain('aria-pressed="false">Several matches (0)</button>');
-    expect(markup).toContain('aria-pressed="true">No match (2)</button>');
+  // The filter shows only while both kinds hold items (K21, D832 §3).
+  it("says on each tab how many it holds, and shows no tabs while one kind holds none", () => {
+    const tabs = (ambiguous: readonly { readonly id: number }[]): string =>
+      renderToStaticMarkup(
+        withServices(
+          <WaitingTabs
+            lists={{
+              ambiguous: ambiguous.map(({ id }) => ({ ...waiting, id })),
+              unidentified: [waiting, { ...waiting, id: 8 }],
+            }}
+            chosen={undefined}
+            onChoose={ignore}
+            onChanged={ignore}
+          />,
+        ),
+      );
+    expect(tabs([])).not.toContain("Several matches");
+    expect(tabs([])).not.toContain("No match (2)");
+    const both = tabs([{ id: 9 }]);
+    expect(both).toContain('aria-pressed="true">Several matches (1)</button>');
+    expect(both).toContain('aria-pressed="false">No match (2)</button>');
   });
 
   // ui-audit-2026-11-04.md §3, Needs a match: arrival focuses the first item's main action.
