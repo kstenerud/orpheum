@@ -58,11 +58,16 @@ class RunForwarding(unittest.TestCase):
     def test_a_terminate_sent_to_it_is_passed_on(self):
         started = Path(tempfile.mkdtemp()) / "started"
         run = ["sh", "-c", f"trap 'exit 7' TERM; touch {started}; while :; do sleep 0.05; done"]
+        # A daemon, giving up after 10 s: where the run never starts (run_forwarding gone), a thread
+        # that waited on forever kept the tests from ending, and revert-red's probe ran out its 900 s
+        # unable to tell (check-pr, 2026-12-23).
         def terminate():
-            while not started.exists():
+            for _ in range(1000):
+                if started.exists():
+                    os.kill(os.getpid(), signal.SIGTERM)
+                    return
                 threading.Event().wait(0.01)
-            os.kill(os.getpid(), signal.SIGTERM)
-        threading.Thread(target=terminate).start()
+        threading.Thread(target=terminate, daemon=True).start()
         self.assertEqual(in_dev_image.run_forwarding(run), 7)
 
 
