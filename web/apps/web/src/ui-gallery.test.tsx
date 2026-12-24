@@ -271,12 +271,12 @@ it("draws Settings' pages by their own views: the short page, the warning, Advan
     markup.indexOf('id="gallery-settings"'),
     markup.indexOf('id="gallery-overlays"'),
   );
-  // The short page: Household, the sign-in lapse in days, an upload speed unanswered, the services
-  // with a provider's count and TMDB's own key, and a secret the server made.
+  // The short page: Household, the sign-in lapse in days, the services with a provider's count and
+  // TMDB's own key, and a secret the server made; the upload speed is Network's (D834 §5).
   expect(settings).toContain(">Household</h2>");
   expect(settings).toContain("A sign-in lapses unused after (days)");
   expect(settings).toContain('value="90"');
-  expect(settings).toContain("Not answered yet.");
+  expect(settings).not.toContain("The server&#x27;s upload speed");
   expect(settings).toContain("12 of 20 left today.");
   expect(settings).toContain("Without a key of yours, Orpheum&#x27;s own is used.");
   expect(settings).toContain("made by this server");
@@ -317,4 +317,16 @@ it("shows a number with wide bounds as a stepper alone, as Settings draws it, ne
   expect(numbers).toContain('aria-label="Most titles in Continue watching: one more"');
   expect(numbers).not.toContain('type="number"');
   expect(markup).not.toContain('type="number"');
+});
+
+it("draws Network's rare states by its own views: every warning at once, unfolded, the switch seen away from home, and the upload speed unanswered (K42, plan answer 3.3)", () => {
+  const markup = renderToStaticMarkup(withServices(<UiGallery />));
+  const network = markup.slice(
+    markup.indexOf('id="gallery-network"'),
+    markup.indexOf('id="gallery-player"'),
+  );
+  expect(network.split('class="needs-fixing"').length - 1).toBe(12);
+  expect(network).toContain("Change this at home, on the server&#x27;s own network.");
+  expect(network).toContain('href="https://192-168-1-250.k7xq2.home.example:8443"');
+  expect(network).toContain("Not answered yet.");
 });

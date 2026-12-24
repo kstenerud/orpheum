@@ -96,7 +96,7 @@ describe("Admin in a window with room (D722 §9)", () => {
     expect(frame?.querySelector("nav.listed-pages__list")?.getAttribute("aria-label")).toBe(
       "Server",
     );
-    expect(listed(mounted)).toEqual([...everyPage, "https://account.example"]);
+    expect(listed(mounted)).toEqual(everyPage);
     const current = mounted.container.querySelectorAll('.listed-pages__list [aria-current="page"]');
     expect(Array.from(current, (row) => row.getAttribute("href"))).toEqual(["/system"]);
     expect(current[0]?.classList.contains("listed-pages__row--current")).toBe(true);
@@ -108,15 +108,11 @@ describe("Admin in a window with room (D722 §9)", () => {
     mounted.unmount();
   });
 
-  it("ends its list with the admin's account at the discovery, then the UI gallery for the developer audience", async () => {
+  it("ends its list with Developer, then the UI gallery for the developer audience", async () => {
     const mounted = await mount(
       shellAt("/ui-gallery", "ui-gallery", { showsDeveloperPages: true }).tree,
     );
-    expect(listed(mounted).slice(-3)).toEqual([
-      "/developer",
-      "https://account.example",
-      "/ui-gallery",
-    ]);
+    expect(listed(mounted).slice(-3)).toEqual(["/update", "/developer", "/ui-gallery"]);
     // The gallery is one of Admin's pages for whoever has Admin: framed, and marked.
     expect(
       mounted.container
@@ -208,11 +204,11 @@ describe("Admin on a phone (D722 §9)", () => {
     expect(services.navigation.route()).toEqual({ screen: "admin" });
     const frame = mounted.container.querySelector("main .listed-pages--alone");
     expect(frame?.querySelector("h1.listed-pages__name")?.textContent).toBe("Server");
-    expect(listed(mounted)).toEqual([...everyPage, "https://account.example"]);
+    expect(listed(mounted)).toEqual(everyPage);
     const arrows = mounted.container.querySelectorAll(
       ".listed-pages__list .listed-pages__row .listed-pages__row-arrow svg",
     );
-    expect(arrows).toHaveLength(everyPage.length + 1);
+    expect(arrows).toHaveLength(everyPage.length);
     expect(mounted.container.querySelector('.listed-pages__list [aria-current="page"]')).toBeNull();
     expect(mounted.container.querySelector("main .screen")).toBeNull();
     expect(mounted.container.querySelector(".navigation__tab--current")?.getAttribute("href")).toBe(

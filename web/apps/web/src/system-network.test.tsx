@@ -5,7 +5,10 @@ import "./i18n.ts";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { SystemNetwork } from "./system-network.tsx";
+import type { JSX } from "react";
+
+import { useNetworkSettingsRead } from "./network-settings.ts";
+import { HouseNetworkSection, NetworkSettingsWarnings } from "./system-network.tsx";
 import {
   bodyField,
   buttonWithText,
@@ -20,6 +23,20 @@ import {
 import { withServices } from "./test-services.tsx";
 
 let mounted: Mounted | undefined;
+
+/** Both parts as Network shows them from one read: the warnings, then the section. */
+function SystemNetwork(): JSX.Element | null {
+  const [state, reload] = useNetworkSettingsRead();
+  if (state.state !== "loaded" || state.value === undefined) {
+    return null;
+  }
+  return (
+    <>
+      <NetworkSettingsWarnings state={state.value} />
+      <HouseNetworkSection state={state.value} onChanged={reload} />
+    </>
+  );
+}
 
 afterEach(() => {
   mounted?.unmount();

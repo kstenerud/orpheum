@@ -26,8 +26,7 @@ import { YourDevices } from "./your-devices.tsx";
  * A person's own account, in the order of how often each is used (ui-audit-2026-11-04.md §3, Your
  * account): under its heading, who is signed in (the owner, 2026-10-30: "nothing anywhere to tell me
  * who I'm logged in as"); then activating a device by the code it shows (D288), its code, name and
- * Activate in one row; how their episodes play on (plans/up-next.md); their password (D218, D221) and,
- * for an admin, administering from away (D302); the server's home address (D292 §6) and the link they
+ * Activate in one row; how their episodes play on (plans/up-next.md); their password (D218, D221); the server's home address (D292 §6) and the link they
  * registered by; their devices, the most recent five, with signing out everywhere else; and, last,
  * whether their pages show debug tools. A person whose role may link Trakt has its card (D610) after their link. A device activated joins the list. A session that may not
  * change the account's security (a device a code activated, D292 §4) is told so at the top, where
@@ -42,7 +41,7 @@ function TraktCardIfAllowed(): JSX.Element | null {
 export function Account(): JSX.Element {
   const { t } = useTranslation();
   const [devices, reload] = useMyDevices();
-  const { me, readMeAgain: reloadMe } = useMe();
+  const { me } = useMe();
   const canManage = me.state === "loaded" && me.value.canManageAccount;
   return (
     <Page heading={t("account.heading")}>
@@ -51,9 +50,6 @@ export function Account(): JSX.Element {
       {canManage ? <ActivateHere onActivated={reload} /> : null}
       <AutoplaySetting />
       {canManage ? <ChangePassword /> : null}
-      {me.state === "loaded" && me.value.adminAway !== undefined ? (
-        <AdminAway adminAway={me.value.adminAway} onChanged={reloadMe} />
-      ) : null}
       <YourServerAtHome
         addresses={me.state === "loaded" ? (me.value.homeAddresses ?? undefined) : undefined}
       />
@@ -104,48 +100,6 @@ function SignedInAs(props: {
 function NotOnThisDevice(props: { readonly isShown: boolean }): JSX.Element | null {
   const { t } = useTranslation();
   return props.isShown ? <p>{t("account.notOnThisDevice")}</p> : null;
-}
-
-/**
- * An admin's own setting: whether they administer from away from home too (D302), which is off
- * unless they turn it on, from home, and said with what it risks.
- */
-function AdminAway(props: {
-  readonly adminAway: "never" | "always";
-  readonly onChanged: () => void;
-}): JSX.Element {
-  const { t } = useTranslation();
-  const { setAdminAway } = useOwnAccountChanges();
-  const [problem, setProblem] = useState<string | undefined>(undefined);
-  const isAlways = props.adminAway === "always";
-  return (
-    <section aria-labelledby="admin-away-heading">
-      <h2 id="admin-away-heading">{t("account.adminAway")}</h2>
-      <p>{t("account.adminAwayText")}</p>
-      <label>
-        <input
-          type="checkbox"
-          checked={isAlways}
-          onChange={(event) => {
-            setProblem(undefined);
-            setAdminAway(event.target.checked ? "always" : "never").then(
-              props.onChanged,
-              (cause: unknown) => {
-                setProblem(
-                  fieldProblemText(t, cause, {
-                    fields: {},
-                    overrides: { forbidden: t("account.adminAwayAtHome") },
-                  }),
-                );
-              },
-            );
-          }}
-        />{" "}
-        {t("account.adminAwayAlways")}
-      </label>
-      {problem === undefined ? null : <output>{problem}</output>}
-    </section>
-  );
 }
 
 /** The server's home address, told every household (D292 §6); nothing until it has one. */

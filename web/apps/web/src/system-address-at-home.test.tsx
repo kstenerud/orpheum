@@ -5,7 +5,8 @@ import "./i18n.ts";
 
 import { afterEach, expect, it } from "vitest";
 
-import { SystemAddressAtHome, type AddressAtHome } from "./system-address-at-home.tsx";
+import type { AddressAtHome } from "./address-at-home.ts";
+import { SystemAddressAtHome } from "./system-address-at-home.tsx";
 import {
   bodyField,
   enter,

@@ -3,25 +3,22 @@
 import "./system-words.ts";
 
 import type { TFunction } from "i18next";
-import type { components } from "@orpheum/sdk/gen/api";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { dateTimeText } from "./date-time-text.ts";
 import { i18n } from "./i18n.ts";
-import { useAddressAtHomeSetting } from "./address-at-home.ts";
+import { useAddressAtHomeSetting, type AddressAtHome } from "./address-at-home.ts";
 import { problemText } from "./problem.ts";
 import { StatusNote } from "./status-note.tsx";
 import { TextField } from "./field.tsx";
 import { missingText, useFormFields } from "./form-fields.ts";
 import { SubmitButton } from "./submit-button.tsx";
 
-export type AddressAtHome = components["schemas"]["AddressAtHomeBody"];
-
 /**
- * The server's address in the house, which devices at home reach it at (D452 §3, §4): the address,
- * how the server came to know it, and, unless the configuration names it, a form for the admin to
- * set it.
+ * The server's address in the house, which devices at home reach it at (D452 §3, §4), at the top of
+ * Network (D834 §5): the address, every way it came to be known beside it, and a form for the admin
+ * to change it.
  */
 export function SystemAddressAtHome(props: {
   readonly addressAtHome: AddressAtHome;
@@ -31,9 +28,12 @@ export function SystemAddressAtHome(props: {
   const { t } = useTranslation();
   return (
     <section aria-labelledby="system-address-at-home">
-      <h3 id="system-address-at-home">{t("system.addressAtHome.heading")}</h3>
+      <h2 id="system-address-at-home">{t("system.addressAtHome.heading")}</h2>
       <AddressFacts addressAtHome={props.addressAtHome} />
-      <AddressForm onChanged={props.onChanged} />
+      <details className="system__fold" open={props.addressAtHome.address === ""}>
+        <summary>{t("system.addressAtHome.change")}</summary>
+        <AddressForm onChanged={props.onChanged} />
+      </details>
     </section>
   );
 }

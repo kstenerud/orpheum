@@ -17,6 +17,7 @@ import { page } from "vitest/browser";
 
 import { Network } from "./network.tsx";
 import { mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
+import { networkPageReads } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
 
 /** A phone's width, the one the walk found the page wider than. */
@@ -72,6 +73,7 @@ describe("the Network page at a phone's width", () => {
         servedBy({
           "GET /system/discovery": [200, linked],
           "GET /system/own-relay": [200, paired],
+          ...networkPageReads,
         }),
       ),
     );
@@ -81,6 +83,10 @@ describe("the Network page at a phone's width", () => {
         shown.container.textContent.includes("Its key's fingerprint is") &&
         shown.container.textContent.includes("Trusted by the discovery's keys"),
     );
+    // The keys are Connection details (D834 §5): opened, as an admin comparing them opens them.
+    for (const fold of shown.container.querySelectorAll("details")) {
+      fold.open = true;
+    }
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(phoneWidthPx);
   });
 

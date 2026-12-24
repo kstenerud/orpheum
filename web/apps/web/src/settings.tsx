@@ -32,12 +32,7 @@ const householdKeys = [
  * The settings that stay on the short page beneath their own heading until their homes are built
  * (the plan's slice 2), in its order.
  */
-const interimKeys = [
-  "serverUploadMbps",
-  "shouldMapPorts",
-  "backupEveryHours",
-  "shouldCheckForUpdates",
-] as const;
+const interimKeys = ["backupEveryHours", "shouldCheckForUpdates"] as const;
 
 /** The settings the short page shows; an address naming another leads to Advanced settings. */
 const shortPageKeys: ReadonlySet<string> = new Set([

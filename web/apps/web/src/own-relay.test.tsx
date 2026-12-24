@@ -18,6 +18,7 @@ import {
   type Heard,
   type Mounted,
 } from "./test-dom.tsx";
+import { networkPageReads } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
 
 let mounted: Mounted | undefined;
@@ -229,6 +230,7 @@ describe("Your own relay", () => {
           {
             "GET /system/own-relay": [200, none],
             "GET /system/discovery": [200, noDiscovery],
+            ...networkPageReads,
           },
           heard,
         ),

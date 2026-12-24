@@ -75,7 +75,7 @@ const kindLines: Readonly<Record<AttentionItem["kind"], KindLine>> = {
     }),
   },
   diskFull: { place: "system", values: (t, item) => ({ room: diskRoomText(t, item) }) },
-  certificateMissing: { place: "system" },
+  certificateMissing: { place: "network" },
   unknownFailures: { place: "system", isCounted: true },
   failedFiles: { place: "failed-files", isCounted: true },
   machineLocked: { place: "system" },

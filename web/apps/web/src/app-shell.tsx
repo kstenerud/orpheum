@@ -11,7 +11,7 @@ import { ProblemReportDialog } from "./problem-report.tsx";
 import { ConfirmDialog } from "./confirm-button.tsx";
 import { useDeviceForm } from "./device-on-root.ts";
 import { ListedPagesFrame } from "./listed-pages-frame.tsx";
-import { ListedPage, ListedPageRow } from "./listed-page.tsx";
+import { ListedPage } from "./listed-page.tsx";
 import { OwnFrame } from "./own-frame.tsx";
 import { firstPageOf, useOpensFirstPage } from "./listed-pages-start.ts";
 import {
@@ -546,33 +546,16 @@ function useHousehold(signedInBy: string | undefined): string | undefined {
 }
 
 /**
- * The admin's way to their account at the discovery, in Admin's list, opened in a tab of its own:
- * where the server is connected to a discovery that keeps its households' admin accounts, and
- * nothing otherwise (the owner, 2026-11-20). Where it is comes in the shell's first read alone: a
- * read that carried none offers none, and the System page still links to Network.
- */
-function AdminAccountPlace(): JSX.Element | null {
-  const { t } = useTranslation();
-  const fromShell = useShellPart((shell) => shell.adminAccountOrigin);
-  const accountOrigin = fromShell === undefined || fromShell === "waiting" ? "" : fromShell.value;
-  if (accountOrigin === "") {
-    return null;
-  }
-  return <ListedPageRow does={{ outside: accountOrigin }} name={t("nav.adminAccount")} />;
-}
-
-/**
- * Admin's places: the admin's, their account at the discovery last, or for an admin away from home
- * where they administer instead.
+ * Admin's places: the admin's, or for an admin away from home where they administer instead. The way
+ * to their account at the discovery is on Network (D834 §5).
  */
 function adminPlaces(
-  shell: Pick<AppShellProps, "isAdmin" | "administersFromHomeAt">,
+  shell: Pick<AppShellProps, "administersFromHomeAt">,
   places: JSX.Element[],
 ): JSX.Element[] {
-  if (shell.administersFromHomeAt !== undefined) {
-    return [<AdministerFromHome key="home" address={shell.administersFromHomeAt} />];
-  }
-  return shell.isAdmin ? [...places, <AdminAccountPlace key="admin-account" />] : places;
+  return shell.administersFromHomeAt === undefined
+    ? places
+    : [<AdministerFromHome key="home" address={shell.administersFromHomeAt} />];
 }
 
 /**

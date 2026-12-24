@@ -27,6 +27,13 @@ export const enSystem = {
     startedAt: "Started",
     // A link opened with a secret the server has no live link for, counted by the server (D778 §2).
     wrongLinkSecrets: "Links that didn't work in the last hour",
+    adminAway: {
+      heading: "Administering from away from home",
+      text: "Your own choice, for you alone, on unless you turn it off. On, anyone with your name and password can administer this server from anywhere, so use a strong password. Off, away from home you see this server as anyone else does.",
+      always: "Let me administer from away from home",
+      atHome: "Change this at home, on the server's own network.",
+      atHomeAt: "Change this at home, at",
+    },
     addressAtHome: {
       heading: "Address in your home",
       none: "The server does not know its address in your home yet. Open it from a device at home by its address, or set it here.",
@@ -38,6 +45,7 @@ export const enSystem = {
         "Guessed from the machine's own network until a device at home opens the server by its address.",
       guessMayBeWrong:
         "This may not be this machine's address: Docker may run in a VM. Set it here.",
+      change: "Change",
       field: "Address",
       save: "Set address",
       refusedNotKept: "This server keeps no address at home, so none can be set here.",
@@ -47,7 +55,8 @@ export const enSystem = {
     certificate: {
       heading: "The certificate for {{name}}",
       expires: "Expires {{at}}; it is renewed a month before.",
-      none: "Not obtained yet: the jobs list shows its renewal, and why it failed if it did.",
+      none: "The certificate for {{name}} is not obtained yet, so browsers away from home can't open the server by that name.",
+      toJobs: "See its renewal, and why it failed if it did, in the jobs",
     },
     disks: "Disks",
     disk: "{{available}} free of {{total}}",
@@ -296,9 +305,11 @@ export const enSystem = {
       },
       published: "Published as {{names}}.",
       homePortExposed:
-        "Your router forwards the internet to this server's home port, so the server can't tell the house's devices from the internet's, and treats none as at home. Point the router's forward at port {{port}} instead, or remove it.",
-      deadEnds:
-        "Times in the last week a device found no way to reach this server: {{count}}. Most often the device was on a VPN or a travel eSIM, which can't reach a home server. Giving this machine a public IPv6 address helps the most: devices with IPv6 then reach it directly. Turning on UPnP, NAT-PMP or PCP on the home router helps devices without.",
+        "Your router forwards the internet to this server's home port, so the server can't tell the house's devices from the internet's, and treats none as at home. Point the router's forward at port {{port}} instead, or remove it. Until then, nobody is at home here, so administering from away can't be changed.",
+      deadEnds: "Times in the last week a device found no way to reach this server: {{count}}.",
+      deadEndsWhatHelps: "What helps",
+      deadEndsHelp:
+        "Most often the device was on a VPN or a travel eSIM, which can't reach a home server. Giving this machine a public IPv6 address helps the most: devices with IPv6 then reach it directly. Turning on UPnP, NAT-PMP or PCP on the home router helps devices without.",
       deadEndCauses: "Why, as each device judged it: {{causes}}.",
       deadEndCause: {
         noIpv6:
@@ -317,7 +328,9 @@ export const enSystem = {
       rekeyEquivocated:
         "This server's key was changed twice from the same old key. One of the changes was not made here: the old key may have been copied.",
       askAgain: "Ask again",
-      problem: "The last call to the discovery failed: {{problem}}",
+      problem: "The last call to the discovery failed. The server tries again by itself.",
+      whatItSaid: "What it said",
+      connectionDetails: "Connection details",
       clientOrigin: "Links to this server open at {{origin}}.",
       homeAddressWaiting:
         "This server's home address is being set up: its certificate usually comes within a few minutes of the claim. Until it does, the discovery's page at home reaches the server the long way, and you can't administer through it; this server's own page, at its address on your home network, works meanwhile.",
@@ -330,6 +343,8 @@ export const enSystem = {
         none: "The home router did not open the server's port. Turn on UPnP, NAT-PMP or PCP on it, or forward the port by hand.",
         mapping: "{{external}} reaches {{internal}}, by {{method}}.",
         method: { pcp: "PCP", natpmp: "NAT-PMP", upnp: "UPnP" },
+        refused:
+          "The home router refused to open the server's port. Turn on UPnP, NAT-PMP or PCP on it, or forward the port by hand.",
         problems: "What the router said",
       },
       paths: {

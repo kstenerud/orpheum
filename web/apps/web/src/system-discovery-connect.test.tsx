@@ -165,7 +165,10 @@ it("connects a server already waiting at its discovery without naming one, and o
   expect(mounted.container.textContent).toContain("Claimed: clients can find this server.");
   expect(mounted.container.textContent).toContain("Enrolled with the account karl@example.com.");
   expect(buttonWithText(mounted.container, "Connect")).toBeUndefined();
-  expect(mounted.container.querySelector("details")).toBeNull();
+  // No other way to link, folded: the one fold is the standing's facts (D834 §5).
+  expect(
+    [...mounted.container.querySelectorAll("details summary")].map((each) => each.textContent),
+  ).toEqual(["Connection details"]);
 });
 
 it("asks the admin's password only when the server asks for it, and says when it isn't theirs (D527 §2.2)", async () => {

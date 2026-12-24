@@ -56,10 +56,7 @@ function galleryNumber(key: string, value: number | null, maximum: number): Sett
   });
 }
 
-/**
- * The short page's settings: Household's, the upload speed and the update check unanswered, and
- * Trakt's switch.
- */
+/** The short page's settings: Household's, the update check unanswered, and Trakt's switch. */
 const shortPageSettings: readonly Setting[] = [
   gallerySetting({ key: "timeZone", kind: "string", value: "Europe/Berlin", isModified: true }),
   gallerySetting({ key: "sortLocale", kind: "string", value: "en" }),
@@ -67,8 +64,6 @@ const shortPageSettings: readonly Setting[] = [
   galleryNumber("inProgressAfterPercent", 5, 100),
   galleryNumber("sessionIdleExpiryHours", 2160, 87_600),
   galleryNumber("artworkCacheCeilingGib", 20, 1000),
-  gallerySetting({ key: "serverUploadMbps", kind: "integer", value: null, startingValue: null }),
-  gallerySetting({ key: "shouldMapPorts", kind: "bool", value: true, startingValue: true }),
   galleryNumber("backupEveryHours", 6, 168),
   gallerySetting({ key: "shouldCheckForUpdates", kind: "bool", value: null, startingValue: null }),
   gallerySetting({ key: "shouldUseTrakt", kind: "bool", value: false, startingValue: false }),
@@ -224,7 +219,7 @@ function GallerySection(props: {
 }
 
 /** One state of Settings' pages, under its heading. */
-function GalleryState(props: {
+export function GalleryState(props: {
   readonly heading: string;
   readonly children: JSX.Element;
 }): JSX.Element {

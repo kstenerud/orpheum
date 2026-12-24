@@ -27,6 +27,7 @@ import {
   type Connecting,
 } from "./discovery-connecting.ts";
 import { ConfirmIdentity } from "./system-discovery-connecting.tsx";
+import { NetworkWarnings } from "./network-warnings.tsx";
 import { useRequest } from "./use-request.ts";
 import { StatusNote } from "./status-note.tsx";
 import { ChangeKey } from "./system-rekey.tsx";
@@ -39,18 +40,33 @@ type Standing = DiscoveryStanding;
 type PortMapping = components["schemas"]["PortMappingBody"];
 type WebRTCPath = components["schemas"]["WebRTCPathBody"];
 type HouseNetwork = components["schemas"]["HouseNetworkBody"];
+type Certificate = components["schemas"]["CertificateBody"];
 
 /**
- * The core's discovery, the Network page (D273, D528 §1, D538 §11): at its top Connect, which links the server to an
- * account at the discovery by one press (D527 §2.1, §2.3), with where the server stands; behind
- * "Link another way", connecting by its issuer, the suggested discovery the core names or the
- * owner's own, with the admin's password (D391 §3), and the key the account made; for any but the
- * suggested one, first showing the identity its issuer shows, for the admin to compare with what its
- * operator shows (the root key audit's §3.8); once claimed where clients can reach it from, as the
- * discovery's probe found; and leaving it. The suggestion is the core's, never this page's own
- * (D391 §7).
+ * What Network puts on the page around the discovery's own parts (D834 §5): the warnings of its other
+ * reads, which stand first (K42); the address at home, at the top (plan answer 3.4); the admin's
+ * choices, which stand outside Connection details (K43, K44); and the parts that belong in them
+ * (K41).
  */
-export function SystemDiscovery(): JSX.Element {
+export interface NetworkParts {
+  readonly warnings?: ReactNode;
+  readonly addressAtHome?: ReactNode;
+  readonly settings?: ReactNode;
+  readonly details?: ReactNode;
+}
+
+/**
+ * The core's discovery, the Network page (D273, D528 §1, D538 §11, D834 §5): first what is wrong,
+ * each with its action (K42), and the address at home; then Connect, which links the server to an
+ * account at the discovery by one press (D527 §2.1, §2.3), and, linked, the one sentence of how the
+ * server is reached (K41); behind "Link another way", connecting by its issuer, the suggested
+ * discovery the core names or the owner's own, with the admin's password (D391 §3), and the key the
+ * account made; for any but the suggested one, first showing the identity its issuer shows, for the
+ * admin to compare with what its operator shows (the root key audit's §3.8); then the admin's
+ * choices; and last, closed, Connection details, with leaving it. The suggestion is the core's, never
+ * this page's own (D391 §7).
+ */
+export function SystemDiscovery(props: NetworkParts = {}): JSX.Element {
   const { t } = useTranslation();
   const { askAgain: sendAskAgain, leave: sendLeave } = useDiscoveryRequests();
   const [standing, reload] = useDiscoveryStanding(true);
@@ -71,25 +87,29 @@ export function SystemDiscovery(): JSX.Element {
   };
   return (
     <Page heading={t("system.discovery.heading")}>
-      <p>{t("system.discovery.what")}</p>
-      {connecting.problem === undefined ? null : (
-        <StatusNote told={{ kind: "problem", text: connecting.problem }} />
-      )}
+      {props.warnings}
       <Loaded
         resource={standing}
         render={(value) => (
           <>
+            <NetworkWarnings
+              standing={value}
+              isBusy={connecting.isBusy}
+              onAskAgain={askAgain}
+              onKeyChanged={reload}
+            />
+            {props.addressAtHome}
+            <p>{t("system.discovery.what")}</p>
+            {connecting.problem === undefined ? null : (
+              <StatusNote told={{ kind: "problem", text: connecting.problem }} />
+            )}
             <ConnectSection standing={value} linking={linking} />
             <AnotherWay standing={value} connecting={connecting} claiming={claiming} />
-            {value.issuer === "" ? null : (
-              <StandingView
-                standing={value}
-                isBusy={connecting.isBusy}
-                onAskAgain={askAgain}
-                onLeave={leave}
-                onKeyChanged={reload}
-              />
-            )}
+            {value.issuer === "" ? null : <Linked standing={value} />}
+            {props.settings}
+            <ConnectionDetails standing={value} onLeave={leave} onKeyChanged={reload}>
+              {props.details}
+            </ConnectionDetails>
           </>
         )}
       />
@@ -261,28 +281,72 @@ function NameAndPasswordForm(props: {
 }
 
 /**
- * Where the core stands with its discovery beyond Connect's: whom it trusts it by, its household,
- * whether another server took its place, how it is reached; and leaving it.
+ * Where a linked server stands, outside Connection details: the way to it from anywhere, to the
+ * household's account, its household, and the one sentence of how it is reached (K41).
  */
-function StandingView(props: {
-  readonly standing: Standing;
-  readonly isBusy: boolean;
-  readonly onAskAgain: () => void;
-  readonly onLeave: () => void;
-  readonly onKeyChanged: () => void;
-}): JSX.Element {
+function Linked(props: { readonly standing: Standing }): JSX.Element {
   const { t } = useTranslation();
   const { standing } = props;
   return (
     <>
       <FromAnywhereLink standing={standing} />
       <AccountLink standing={standing} />
-      <Trusted standing={standing} />
       {standing.realm === undefined ? null : (
         <p>{t("system.discovery.realm", { realm: standing.realm })}</p>
       )}
-      <Removed standing={standing} />
-      <Reach standing={standing} />
+      {standing.reachableFrom === undefined ? null : (
+        <p>{t(`system.discovery.reachable.${camelKey(standing.reachableFrom)}`)}</p>
+      )}
+    </>
+  );
+}
+
+/**
+ * Connection details, closed until opened (K41): for a linked server whom it trusts the discovery by,
+ * when it last heard from it, the names it is published by, why devices found no way in, its home
+ * address, its identity and Change key, what the router opened, the WebRTC paths and the house's
+ * networks; the certificate's expiry; Network's own details (children); and leaving the discovery.
+ * Nothing that needs fixing stands here (K42).
+ */
+function ConnectionDetails(props: {
+  readonly standing: Standing;
+  readonly onLeave: () => void;
+  readonly onKeyChanged: () => void;
+  readonly children?: ReactNode;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const { standing } = props;
+  const isLinked = standing.issuer !== "";
+  return (
+    <details className="system__fold">
+      <summary>{t("system.discovery.connectionDetails")}</summary>
+      {isLinked ? <StandingDetails standing={standing} onKeyChanged={props.onKeyChanged} /> : null}
+      <CertificateExpiry certificate={standing.certificate} />
+      {props.children}
+      {isLinked ? (
+        <ConfirmButton
+          label={t("system.discovery.leave")}
+          question={t("system.discovery.leaveQuestion")}
+          consequence={t("system.discovery.leaveConsequence")}
+          confirmLabel={t("system.discovery.leaveConfirm")}
+          onConfirm={props.onLeave}
+        />
+      ) : null}
+    </details>
+  );
+}
+
+/** A linked server's standing as Connection details tell it. */
+function StandingDetails(props: {
+  readonly standing: Standing;
+  readonly onKeyChanged: () => void;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const { standing } = props;
+  const published = standing.published ?? [];
+  return (
+    <>
+      <Trusted standing={standing} />
       {standing.lastHeartbeatAtMs === 0 ? null : (
         <p>
           {t("system.discovery.heartbeat", {
@@ -290,29 +354,41 @@ function StandingView(props: {
           })}
         </p>
       )}
-      <OneCopy standing={standing} isBusy={props.isBusy} onAskAgain={props.onAskAgain} />
-      <KeyChangedElsewhere standing={standing} />
-      <Identity standing={standing} />
-      <ChangeKey onChanged={props.onKeyChanged} />
-      {standing.problem === undefined ? null : (
-        <p>{t("system.discovery.problem", { problem: standing.problem })}</p>
+      {published.length === 0 ? null : (
+        <p>{t("system.discovery.published", { names: published.join(", ") })}</p>
       )}
+      <DeadEndCauses causes={standing.deadEndCauses ?? []} />
+      <HomeAddressOf standing={standing} />
+      <Identity standing={standing} />
+      {/* A key changed elsewhere has Change key beside its warning instead (K42). */}
+      {standing.rekeyEquivocatedAtMs > 0 ? null : <ChangeKey onChanged={props.onKeyChanged} />}
       <PortMappingView mapping={standing.portMapping} />
       <WebRTCPaths paths={standing.webrtcPaths ?? []} />
       <HouseNetworks networks={standing.houseNetworks ?? []} />
-      {standing.deprecatedUntil === undefined ? null : (
-        <p className="needs-fixing">
-          <output>{t("system.discovery.deprecated", { date: standing.deprecatedUntil })}</output>
-        </p>
-      )}
-      <ConfirmButton
-        label={t("system.discovery.leave")}
-        question={t("system.discovery.leaveQuestion")}
-        consequence={t("system.discovery.leaveConsequence")}
-        confirmLabel={t("system.discovery.leaveConfirm")}
-        onConfirm={props.onLeave}
-      />
     </>
+  );
+}
+
+/** When the public name's certificate expires (D243 §6); nothing before it has one, or with no name. */
+function CertificateExpiry(props: {
+  readonly certificate: Certificate | undefined;
+}): JSX.Element | null {
+  const { t } = useTranslation();
+  const { certificate } = props;
+  if (certificate?.expiresAtMs === undefined) {
+    return null;
+  }
+  return (
+    <section aria-labelledby="network-certificate">
+      <h3 id="network-certificate">
+        {t("system.certificate.heading", { name: certificate.name })}
+      </h3>
+      <p>
+        {t("system.certificate.expires", {
+          at: dateTimeText(certificate.expiresAtMs, i18n.language),
+        })}
+      </p>
+    </section>
   );
 }
 
@@ -359,77 +435,6 @@ function AccountLink(props: { readonly standing: Standing }): JSX.Element | null
       </a>
     </p>
   );
-}
-
-/**
- * One copy of the server serves (D437 §3, §4): this serving copy refused another that tried to start,
- * from where and when; or this copy, refused as a copy of another that serves, stopped asking, with
- * the button that has it ask again. A server older than these fields sends none: missing is neither.
- */
-function OneCopy(props: {
-  readonly standing: Standing;
-  readonly isBusy: boolean;
-  readonly onAskAgain: () => void;
-}): JSX.Element {
-  const { t } = useTranslation();
-  const { standing } = props;
-  return (
-    <>
-      {standing.copyRefusedAtMs > 0 ? (
-        <p className="needs-fixing">
-          <output>
-            {t("system.discovery.copyRefused", {
-              from: standing.copyRefusedFrom ?? "",
-              at: dateTimeText(standing.copyRefusedAtMs, i18n.language),
-            })}
-          </output>
-        </p>
-      ) : null}
-      {standing.stoodAsideAtMs > 0 ? (
-        <>
-          <p className="needs-fixing">
-            <output>
-              {t("system.discovery.stoodAside", {
-                at: dateTimeText(standing.stoodAsideAtMs, i18n.language),
-              })}
-            </output>
-          </p>
-          <button type="button" disabled={props.isBusy} onClick={props.onAskAgain}>
-            {t("system.discovery.askAgain")}
-          </button>
-        </>
-      ) : null}
-    </>
-  );
-}
-
-/**
- * That the server found its key changed twice from the same old key, one change not made here: the
- * old key is in other hands, and changing the key again, below, is the remedy (D618 §3).
- */
-function KeyChangedElsewhere(props: { readonly standing: Standing }): JSX.Element | null {
-  const { t } = useTranslation();
-  // A server older than rekeyEquivocatedAt sends none: missing is none found.
-  return props.standing.rekeyEquivocatedAtMs > 0 ? (
-    <p className="needs-fixing">
-      <output>{t("system.discovery.rekeyEquivocated")}</output>
-    </p>
-  ) : null;
-}
-
-/** That another server was enrolled with this server's account in its place (D312 §15). */
-function Removed(props: { readonly standing: Standing }): JSX.Element | null {
-  const { t } = useTranslation();
-  // A server older than removedAt sends none: missing is not removed.
-  return props.standing.removedAtMs > 0 ? (
-    <p className="needs-fixing">
-      <output>
-        {t("system.discovery.removed", {
-          at: dateTimeText(props.standing.removedAtMs, i18n.language),
-        })}
-      </output>
-    </p>
-  ) : null;
 }
 
 /**
@@ -488,39 +493,6 @@ function KeyForm(props: {
         {t(props.hasAccounts ? "system.discovery.keyHint" : "system.discovery.keyHintOfItsOwn")}
       </p>
     </NameAndPasswordForm>
-  );
-}
-
-/**
- * How the server is reached: whether the router forwards the internet to the house's own port, so
- * that nothing counts as at home (D593 §5), from where, by which names, and how often a client found
- * no way in.
- */
-function Reach(props: { readonly standing: Standing }): JSX.Element {
-  const { t } = useTranslation();
-  const { reachableFrom, deadEndsLastWeek, isHomePortExposed, awayPort } = props.standing;
-  const published = props.standing.published ?? [];
-  return (
-    <>
-      {isHomePortExposed !== true || awayPort === undefined ? null : (
-        <p className="needs-fixing">
-          <output>{t("system.discovery.homePortExposed", { port: awayPort })}</output>
-        </p>
-      )}
-      {reachableFrom === undefined ? null : (
-        <p>{t(`system.discovery.reachable.${camelKey(reachableFrom)}`)}</p>
-      )}
-      {published.length === 0 ? null : (
-        <p>{t("system.discovery.published", { names: published.join(", ") })}</p>
-      )}
-      {deadEndsLastWeek === 0 ? null : (
-        <p className="needs-fixing">
-          <output>{t("system.discovery.deadEnds", { count: deadEndsLastWeek })}</output>
-        </p>
-      )}
-      <DeadEndCauses causes={props.standing.deadEndCauses ?? []} />
-      <HomeAddressOf standing={props.standing} />
-    </>
   );
 }
 
@@ -604,11 +576,11 @@ function HomeAddressOf(props: { readonly standing: Standing }): JSX.Element | nu
 
 /**
  * The discovery's root keys whose signatures count, by their fingerprints, for the admin to compare
- * with the discovery's own (D391 §2), and why no newer address document holds, when none does.
+ * with the discovery's own (D391 §2); why no newer address document holds is a warning (K42).
  */
 function Trusted(props: { readonly standing: Standing }): JSX.Element {
   const { t } = useTranslation();
-  const { identity, rootKeys, rootVersion, documentProblem, documentStaleAtMs } = props.standing;
+  const { identity, rootKeys, rootVersion } = props.standing;
   return (
     <>
       {identity === undefined ? null : (
@@ -624,20 +596,6 @@ function Trusted(props: { readonly standing: Standing }): JSX.Element {
             values={{ version: rootVersion }}
             components={{ keys: <RootKeyList rootKeys={rootKeys ?? []} /> }}
           />
-        </p>
-      )}
-      {documentStaleAtMs === undefined ? null : (
-        <p className="needs-fixing">
-          <output>
-            {t("system.discovery.documentStale", {
-              at: dateTimeText(documentStaleAtMs, i18n.language),
-            })}
-          </output>
-        </p>
-      )}
-      {documentProblem === undefined ? null : (
-        <p className="needs-fixing">
-          <output>{t("system.discovery.documentProblem")}</output>
         </p>
       )}
     </>
@@ -685,8 +643,8 @@ function RootKeyList(props: { readonly rootKeys: readonly string[] }): JSX.Eleme
 }
 
 /**
- * What the home router opened for the core (D273 §7): each opening, and why each way that failed
- * failed; nothing while the core is not asking.
+ * What the home router opened for the core (D273 §7): each opening; nothing while the core is not
+ * asking. Its refusals are a warning (K42).
  */
 function PortMappingView(props: { readonly mapping: PortMapping }): JSX.Element | null {
   const { t } = useTranslation();
@@ -695,7 +653,6 @@ function PortMappingView(props: { readonly mapping: PortMapping }): JSX.Element 
     return null;
   }
   const mappings = mapping.mappings ?? [];
-  const problems = mapping.problems ?? [];
   return (
     <>
       <p>
@@ -714,16 +671,6 @@ function PortMappingView(props: { readonly mapping: PortMapping }): JSX.Element 
           </li>
         ))}
       </ul>
-      {problems.length === 0 ? null : (
-        <details>
-          <summary>{t("system.discovery.portMapping.problems")}</summary>
-          <ul>
-            {problems.map((problem) => (
-              <li key={problem}>{problem}</li>
-            ))}
-          </ul>
-        </details>
-      )}
     </>
   );
 }

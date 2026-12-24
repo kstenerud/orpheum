@@ -106,12 +106,12 @@ function rowOf(container: HTMLElement, key: string): HTMLElement {
   return row;
 }
 
-it("shows the upload speed and the update check unanswered, where they are answered (ruling K44)", async () => {
+it("shows the update check unanswered, where it is answered, and leaves the upload speed to Network (ruling K44, D834 §5)", async () => {
   const container = await mountShortPage([
     setting({ key: "serverUploadMbps", minimum: 0, maximum: 10000 }),
     setting({ key: "shouldCheckForUpdates", kind: "bool" }),
   ]);
-  expect(rowOf(container, "serverUploadMbps").textContent).toContain("Not answered yet.");
+  expect(container.querySelector("#setting-serverUploadMbps")).toBeNull();
   expect(rowOf(container, "shouldCheckForUpdates").textContent).toContain("unanswered");
 });
 

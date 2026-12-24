@@ -8,7 +8,6 @@ import { useTranslation } from "react-i18next";
 import { ConfirmButton } from "./confirm-button.tsx";
 import {
   useNetworkSaving,
-  useNetworkSettingsRead,
   useServerRestart,
   type Network,
   type NetworkState,
@@ -22,21 +21,11 @@ type Setting = keyof Network;
 
 /**
  * The house's network settings, which are the app's, not the compose file's (D462 §2): the ports
- * the server runs on, a form keeping new ones, which the server's next start takes, and what takes
- * them: this page's restart, or on the install script's way its next run. A port kept that would
- * not bind at the start is said with the default the server took instead, so no setting locks
- * anyone out (D462 §10.11). Nothing at all on a server that keeps no network settings.
+ * the server runs on and a form keeping new ones, which the server's next start takes. It stands in
+ * Network's Connection details (K41); what is wrong with them stands outside it, in
+ * NetworkSettingsWarnings (K42).
  */
-export function SystemNetwork(): JSX.Element | null {
-  const [state, reload] = useNetworkSettingsRead();
-  if (state.state !== "loaded" || state.value === undefined) {
-    return null;
-  }
-  return <SystemNetworkView state={state.value} onChanged={reload} />;
-}
-
-/** The section for state, read: what runs, what fell back, the form, and what takes it. */
-function SystemNetworkView(props: {
+export function HouseNetworkSection(props: {
   readonly state: NetworkState;
   readonly onChanged: () => void;
 }): JSX.Element {
@@ -52,6 +41,23 @@ function SystemNetworkView(props: {
           ? t("system.network.noRouter")
           : t("system.network.routerRunning", { router: state.running.router })}
       </p>
+      <NetworkForm kept={state.kept} onChanged={props.onChanged} />
+    </section>
+  );
+}
+
+/**
+ * What is wrong with the house's network settings, each with its action, on Network itself and never
+ * in its Connection details (K42): a port kept that would not bind at the start, said with the
+ * default the server took instead, so no setting locks anyone out (D462 §10.11); and settings kept
+ * that the server has yet to take, with what takes them: the restart, or the install script's next
+ * run.
+ */
+export function NetworkSettingsWarnings(props: { readonly state: NetworkState }): JSX.Element {
+  const { t } = useTranslation();
+  const { state } = props;
+  return (
+    <>
       {state.fellBack.map((setting) => (
         <p className="needs-fixing" key={setting}>
           <output>
@@ -64,9 +70,8 @@ function SystemNetworkView(props: {
           </output>
         </p>
       ))}
-      <NetworkForm kept={state.kept} onChanged={props.onChanged} />
       {state.pending || state.fellBack.length > 0 ? <Takes appliedBy={state.appliedBy} /> : null}
-    </section>
+    </>
   );
 }
 
@@ -88,7 +93,9 @@ function Takes(props: { readonly appliedBy: NetworkState["appliedBy"] }): JSX.El
   }
   return (
     <>
-      <p>{t("system.network.pendingRestart")}</p>
+      <p className="needs-fixing">
+        <output>{t("system.network.pendingRestart")}</output>
+      </p>
       <ConfirmButton
         label={t("system.network.restart")}
         isDisabled={isBusy || isRestarting}

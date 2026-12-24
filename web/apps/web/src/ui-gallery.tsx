@@ -93,6 +93,7 @@ import { RouteChooser } from "./route-chooser.tsx";
 import { StatusNotes, StatusTray, type CueSubject } from "./status-cues.tsx";
 import { GalleryFileBrowser } from "./ui-gallery-files.tsx";
 import { GalleryFolderStates } from "./ui-gallery-folders.tsx";
+import { GalleryNetwork } from "./ui-gallery-network.tsx";
 import { GallerySettings } from "./ui-gallery-settings.tsx";
 import { Stepper } from "./stepper.tsx";
 import { Timeline } from "./timeline.tsx";
@@ -177,6 +178,7 @@ export function UiGallery(): JSX.Element {
       <OverlayParts />
       <GalleryPeople />
       <GallerySessionParts />
+      <GalleryNetwork />
       <PlayerWidgets />
     </article>
   );

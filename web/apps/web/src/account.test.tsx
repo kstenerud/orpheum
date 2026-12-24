@@ -8,7 +8,6 @@ import { afterEach, describe, expect, it } from "vitest";
 import { Account } from "./account.tsx";
 import { MeContext } from "./signed-in-me.ts";
 import {
-  click,
   enter,
   mount,
   refusal,
@@ -108,7 +107,7 @@ describe("your account", () => {
     expect(headings).toEqual(["Activate a device", "Playing", "Change password", "Your devices"]);
   });
 
-  it("places the sections the audit left: from away after the password, the link after home (D419 §2)", async () => {
+  it("places the sections the audit left: the link after home (D419 §2), from away on Network (D834 §5)", async () => {
     mounted = await mount(
       withServices(
         <Account />,
@@ -139,7 +138,6 @@ describe("your account", () => {
       "Activate a device",
       "Playing",
       "Change password",
-      "Administering from away from home",
       "Your server at home",
       "Your link",
       "Your devices",
@@ -265,59 +263,6 @@ describe("your account", () => {
 });
 
 describe("an admin's administering from away (D302)", () => {
-  it("is offered to an admin alone, off by default, and turned on from home", async () => {
-    const heard: Heard[] = [];
-    mounted = await mount(
-      withServices(
-        <Account />,
-        servedBy(
-          {
-            "GET /me/devices": [200, { devices: [] }],
-            "GET /me": [
-              [
-                200,
-                {
-                  id: 1,
-                  name: "owner",
-                  role: "admin",
-                  isAdmin: true,
-                  canManageAccount: true,
-                  adminAway: "never",
-                },
-              ],
-              [
-                200,
-                {
-                  id: 1,
-                  name: "owner",
-                  role: "admin",
-                  isAdmin: true,
-                  canManageAccount: true,
-                  adminAway: "always",
-                },
-              ],
-            ],
-            "GET /me/own-link": refusal(404, "notFound"),
-            "GET /libraries": [200, { libraries: [] }],
-            "PUT /me/admin-away": [204, {}],
-          },
-          heard,
-        ),
-      ),
-    );
-    const box = mounted.container.querySelector<HTMLInputElement>('input[type="checkbox"]');
-    expect(box?.checked).toBe(false);
-    await click(box);
-    // The page reads /me again once the server kept it, and draws the setting anew from its answer.
-    const checkedNow = (): boolean | undefined =>
-      mounted?.container.querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked;
-    await settleUntil(() => checkedNow() === true);
-    expect(checkedNow()).toBe(true);
-    expect(heard.find((request) => request.methodAndPath === "PUT /me/admin-away")?.body).toEqual({
-      adminAway: "always",
-    });
-  });
-
   it("is not offered to a person who is no admin", async () => {
     const person = await accountOf(true);
     expect(person.textContent).not.toContain("Administering from away from home");

@@ -2,6 +2,7 @@
 
 import type { Device } from "./accounts.ts";
 import type { ChangePreview } from "./change-preview.ts";
+import type { Answers } from "./test-dom.tsx";
 import type { PlaybackDecision } from "./watching.ts";
 
 /** One of a decision's sounds. */
@@ -99,3 +100,26 @@ export function leavesLibrary(libraryId: number, name: string, count: number): C
     ],
   };
 }
+
+/**
+ * What the Network page reads beside its discovery and its own relay, for a test that asks after none
+ * of it: no network settings kept, no address at home yet, an admin at home who administers from away
+ * too, and no settings.
+ */
+export const networkPageReads: Answers = {
+  "GET /system/network": [409, { error: { code: "conflict", message: "no network settings" } }],
+  "GET /system/address-at-home": [200, { address: "", origin: "", isGuessDoubted: false }],
+  "GET /me": [
+    200,
+    {
+      id: 1,
+      name: "admin",
+      role: "admin",
+      isAdmin: true,
+      canManageAccount: true,
+      adminAway: "always",
+      isFromHome: true,
+    },
+  ],
+  "GET /config": [200, { settings: [] }],
+};

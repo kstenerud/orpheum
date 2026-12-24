@@ -314,16 +314,18 @@ it("the System page has a section of what the server and each node used of their
   expect(text).toContain("Nothing is measured yet");
 });
 
-it("the System page has the house's network, on a server that keeps its settings (D462 §2)", async () => {
+it("the System page leaves the house's network, the address at home and reaching it from outside to Network (D834 §5)", async () => {
   const home = { httpsPort: 8444, webrtcPort: 8444, router: "" };
   await shown(connected, [
     200,
     { kept: home, running: home, fellBack: [], pending: false, appliedBy: "restart" },
   ]);
   const headings = (): string[] =>
-    [...(mounted?.container.querySelectorAll("h2") ?? [])].map((each) => each.textContent);
-  await settleUntil(() => headings().includes("The house's network"));
-  expect(headings()).toContain("The house's network");
+    [...(mounted?.container.querySelectorAll("h2, h3") ?? [])].map((each) => each.textContent);
+  await settleUntil(() => headings().includes("Backups"));
+  expect(headings()).not.toContain("The house's network");
+  expect(headings()).not.toContain("Address in your home");
+  expect(headings()).not.toContain("Reached from outside");
 });
 
 it("the System page says whether each machine runs FFmpeg in its sandbox (D112)", async () => {
@@ -643,36 +645,6 @@ it("the System page says what is not answering, each outside service's limits an
   expect(text).not.toContain("left today");
 });
 
-it("the System page says when the public name's certificate expires, or that there is none yet (D243 §6)", async () => {
-  const withCertificate = async (expiresAtMs?: number): Promise<string> => {
-    const shownReport = report(connected);
-    shownReport.server.certificate =
-      expiresAtMs === undefined
-        ? { name: "media.orpheum-app.com" }
-        : { name: "media.orpheum-app.com", expiresAtMs };
-    mounted = await mount(
-      withServices(
-        <System />,
-        servedBy({
-          "GET /system": [200, shownReport],
-          "GET /backups": noBackups,
-          "GET /problem-reports": [200, { reports: [] }],
-          "GET /system/resource-use": noResourceUse,
-          "GET /config/unused": [200, { unusedSettings: [] }],
-          "GET /system/discovery": noDiscovery,
-          "GET /system/network": noNetworkSettings,
-        }),
-      ),
-    );
-    return mounted.container.textContent;
-  };
-  const obtained = await withCertificate(1_797_000_000_000);
-  expect(obtained).toContain("The certificate for media.orpheum-app.com");
-  expect(obtained).toContain("it is renewed a month before.");
-  mounted?.unmount();
-  expect(await withCertificate()).toContain("Not obtained yet");
-});
-
 it("the System page's first read carries what its sections read, so it asks for nothing more (the client-server audit's finding 10)", async () => {
   const heard: Heard[] = [];
   mounted = await mount(
@@ -689,7 +661,7 @@ it("the System page's first read carries what its sections read, so it asks for 
   );
   await settleUntil(() => mounted?.container.textContent.includes("kept-backups") === true);
   const headings = [...mounted.container.querySelectorAll("h2")].map((each) => each.textContent);
-  expect(headings).toContain("The house's network");
+  expect(headings).toContain("Backups");
   expect(headings).toContain("Resource use");
   // Nor does it show what anyone plays, nor read it (D643 §2).
   expect(headings).not.toContain("Now playing");

@@ -10,7 +10,6 @@ import { describe, expect, it, vi } from "vitest";
 import { AppShell } from "./app-shell.tsx";
 import { isNoteDismissedKey } from "./local-network-note.tsx";
 import { NowPlayingBarDrawnContext } from "./now-playing-bar-drawn.ts";
-import { ShellReadContext, type ShellBody } from "./shell-read.ts";
 import { buttonNamed, buttonWithText, click, mount, settleUntil } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
 
@@ -65,46 +64,6 @@ describe("AppShell", () => {
     await click(mounted.container.querySelector('.navigation__rail a[href="/"]'));
     expect(services.navigation.route()).toEqual({ screen: "home" });
     mounted.unmount();
-  });
-
-  // An admin who connected the server to a discovery with accounts reaches theirs from the menu
-  // (the owner, 2026-11-20).
-  it("links an admin to their account at the discovery, last under Admin, where the shell's read says one is", async () => {
-    const drawn = async (isAdmin: boolean, adminAccountOrigin: string): Promise<Document> => {
-      const shell = { adminAccountOrigin } as unknown as ShellBody;
-      const markup = await drawnOnAdmin(
-        <ShellReadContext value={{ state: "read", shell }}>
-          <AppShell
-            isAdmin={isAdmin}
-            currentScreen="system"
-            onSignOut={ignore}
-            signedInAs={undefined}
-          >
-            <p>screen</p>
-          </AppShell>
-        </ShellReadContext>,
-      );
-      return new DOMParser().parseFromString(markup, "text/html");
-    };
-    const linked = await drawn(true, "https://account.example");
-    const link = [...linked.querySelectorAll("a")].find(
-      (each) => each.textContent === "Go to your Orpheum account",
-    );
-    expect(link?.getAttribute("href")).toBe("https://account.example");
-    expect(link?.getAttribute("target")).toBe("_blank");
-    expect(link?.getAttribute("rel")).toBe("noreferrer noopener");
-    // Last under Admin: the entry before it is Developer, Admin's last place (R72).
-    expect(
-      link?.closest("li")?.previousElementSibling?.querySelector("a")?.getAttribute("href"),
-    ).toBe("/developer");
-    for (const [isAdmin, adminAccountOrigin] of [
-      [true, ""],
-      [false, "https://account.example"],
-    ] as const) {
-      expect((await drawn(isAdmin, adminAccountOrigin)).body.textContent).not.toContain(
-        "Go to your Orpheum account",
-      );
-    }
   });
 
   it("shows the admin's destinations to an admin", async () => {

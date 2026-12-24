@@ -20,12 +20,9 @@ import { NodeConfinementView } from "./node-confinement.tsx";
 import { NodeCardChoice, chosenEncoderText, namedCardThatFailed } from "./system-card.tsx";
 import { NodeStuckView } from "./node-stuck.tsx";
 import { NodeUnconfinedLeave } from "./node-unconfined.tsx";
-import { SystemAddressAtHome } from "./system-address-at-home.tsx";
 import { SystemBackups } from "./system-backups.tsx";
 import { SystemProblemReports } from "./system-problem-reports.tsx";
 import { SystemResourceUse } from "./system-resource-use.tsx";
-import { SystemNetwork } from "./system-network.tsx";
-import { SystemReachability } from "./system-reachability.tsx";
 import { NodeDevices, NodeWorkView, QueueHealth } from "./system-work.tsx";
 import { DownDestinations } from "./system-outside.tsx";
 import { Findings } from "./system-findings.tsx";
@@ -38,7 +35,6 @@ import { StatusNote } from "./status-note.tsx";
 
 /** Everything the server knows about itself and each machine, as the System page shows it (D225). */
 export type SystemReport = components["schemas"]["SystemOutputBody"];
-type Certificate = components["schemas"]["CertificateBody"];
 /** One machine that reads media and runs FFmpeg, as it last described itself. */
 export type SystemNode = components["schemas"]["SystemNodeBody"];
 type Disk = components["schemas"]["DiskBody"];
@@ -76,11 +72,9 @@ export function System(props: { readonly check?: string | undefined }): JSX.Elem
           )}
         />
       </BusyGroup>
-      <SystemNetwork />
       <SystemResourceUse />
       <SystemBackups />
       <SystemProblemReports />
-      <SystemReachability />
       <InDebugDrawer>
         <SystemVideos />
       </InDebugDrawer>
@@ -106,7 +100,7 @@ export function SystemView(props: {
   const nodes = props.report.nodes ?? [];
   return (
     <Page heading={t("system.heading")}>
-      <ServerFacts server={server} onChanged={props.onChanged} />
+      <ServerFacts server={server} />
       <Findings findings={props.report.findings ?? []} arrival={props.check} />
       <QueueHealth queue={props.report.queue ?? []} />
       <DownDestinations destinations={props.report.destinations ?? []} />
@@ -126,11 +120,7 @@ export function SystemView(props: {
 }
 
 /** The server's own section: its build, its machine, its certificate, databases and disks. */
-function ServerFacts(props: {
-  readonly server: SystemReport["server"];
-  /** Something the admin did here changed the report: read it again. */
-  readonly onChanged?: (() => void) | undefined;
-}): JSX.Element {
+function ServerFacts(props: { readonly server: SystemReport["server"] }): JSX.Element {
   const { t } = useTranslation();
   const { server } = props;
   return (
@@ -151,15 +141,11 @@ function ServerFacts(props: {
             <dd>{tenthsText(server.wrongLinkSecretsLastHour, i18n.language)}</dd>
           </>
         )}
-        {server.certificate === undefined ? null : (
-          <CertificateFacts certificate={server.certificate} />
-        )}
         {(server.databases ?? []).map((database) => (
           <DatabaseSize key={database.name} name={database.name} bytes={database.sizeBytes} />
         ))}
       </dl>
       <Disks disks={server.disks ?? []} />
-      <SystemAddressAtHome addressAtHome={server.addressAtHome} onChanged={props.onChanged} />
     </section>
   );
 }
@@ -219,24 +205,6 @@ function NodeSoftware(props: {
           </>
         )}
       </dl>
-    </>
-  );
-}
-
-/** The public name's HTTPS certificate: when it expires, or that there is none yet (D243 §6). */
-function CertificateFacts(props: { readonly certificate: Certificate }): JSX.Element {
-  const { t } = useTranslation();
-  const { certificate } = props;
-  return (
-    <>
-      <dt>{t("system.certificate.heading", { name: certificate.name })}</dt>
-      <dd>
-        {certificate.expiresAtMs === undefined
-          ? t("system.certificate.none")
-          : t("system.certificate.expires", {
-              at: dateTimeText(certificate.expiresAtMs, i18n.language),
-            })}
-      </dd>
     </>
   );
 }
