@@ -102,10 +102,15 @@ async function playingFilm7(): Promise<{
   await vi.waitFor(() => {
     expect(destroyed.started).toBe(1);
   });
+  // Welcomed under the test's fake timeouts, which time what it hears.
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   sockets[1]?.onOpen();
   sockets[1]?.onMessage(welcome);
   return { left, destroyed, sockets };
 }
+
+/** A ping's answer, the least the core says on the cast's session. */
+const pong = JSON.stringify({ type: "pong", tMono: 1000 });
 
 describe("a Chromecast whose cast's session's connection is lost (D823 §1)", () => {
   afterEach(() => {
@@ -114,11 +119,11 @@ describe("a Chromecast whose cast's session's connection is lost (D823 §1)", ()
   });
 
   // A beta tester, 2026-12-24: the core ended the cast after the TV's silence, which the TV never
-  // heard, and its film's last frame and subtitle stayed on the TV indefinitely.
-  it("takes its film off once the loss has lasted as long as the core ends a cast after, and not before", async () => {
+  // heard, and its film's last frame and subtitle stayed on the TV indefinitely. The core counts its
+  // 20 s from the receiver's last word, so the receiver counts from the last it heard, its
+  // connection's drop not yet noticed by its pings.
+  it("takes its film off once nothing has been heard on its cast's session for as long as the core ends a cast after, its drop unnoticed, and not before", async () => {
     const receiver = await playingFilm7();
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    receiver.sockets[1]?.onClose(1006, "");
     vi.advanceTimersByTime(castSilentAfterMs - 1);
     expect(receiver.destroyed.count).toBe(0);
     vi.advanceTimersByTime(1);
@@ -129,16 +134,25 @@ describe("a Chromecast whose cast's session's connection is lost (D823 §1)", ()
     });
   });
 
+  it("times that span again from each message it hears", async () => {
+    const receiver = await playingFilm7();
+    vi.advanceTimersByTime(castSilentAfterMs - 1);
+    receiver.sockets[1]?.onMessage(pong);
+    vi.advanceTimersByTime(castSilentAfterMs - 1);
+    expect(receiver.destroyed.count).toBe(0);
+    vi.advanceTimersByTime(1);
+    expect(receiver.destroyed.count).toBe(1);
+  });
+
   it("keeps its film where the connection comes back within that span", async () => {
     const receiver = await playingFilm7();
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     receiver.sockets[1]?.onClose(1006, "");
     vi.advanceTimersByTime(castSilentAfterMs / 2);
     const back = receiver.sockets.at(-1);
     expect(back).not.toBe(receiver.sockets[1]); // connecting again
     back?.onOpen();
     back?.onMessage(welcome);
-    vi.advanceTimersByTime(2 * castSilentAfterMs);
+    vi.advanceTimersByTime(castSilentAfterMs - 1);
     expect(receiver.destroyed.count).toBe(0);
     expect(receiver.left).toEqual([]);
   });

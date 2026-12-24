@@ -3,22 +3,38 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { closesWhenIdle, idleClosesAfterMs, pausedClosesAfterMs } from "./idle.ts";
+import {
+  closesWhenIdle,
+  idleClosesAfterMs,
+  pausedClosesAfterMs,
+  stallReadEveryMs,
+} from "./idle.ts";
 
 /**
- * A video whose state the test sets, telling its watchers by the event a browser would; its time
- * moved on by playTo, told by timeupdate.
+ * A video whose state the test sets, telling its watchers by the event a browser would; playing, its
+ * time moves on with the test's fake clock, until freeze stops it where it is (a decoder frozen,
+ * firing nothing) and thaw moves it on again.
  */
 function aVideo(): {
   readonly video: HTMLVideoElement;
   readonly stand: (state: { source: string; isPaused: boolean }, event: string) => void;
-  readonly playTo: (seconds: number) => void;
+  readonly freeze: () => void;
+  readonly thaw: () => void;
 } {
   const video = document.createElement("video");
   let source = "";
   let isPaused = true;
+  let isFrozen = false;
+  /** The film's time when it last stopped moving, or started to, and the clock's then. */
   let time = 0;
-  Object.defineProperty(video, "currentTime", { get: () => time });
+  let movingSinceMs: number | undefined;
+  const timeNow = (): number =>
+    time + (movingSinceMs === undefined ? 0 : (Date.now() - movingSinceMs) / 1000);
+  const moveIfPlaying = (): void => {
+    time = timeNow();
+    movingSinceMs = source !== "" && !isPaused && !isFrozen ? Date.now() : undefined;
+  };
+  Object.defineProperty(video, "currentTime", { get: timeNow });
   Object.defineProperty(video, "currentSrc", { get: () => source });
   Object.defineProperty(video, "readyState", { get: () => (source === "" ? 0 : 4) });
   Object.defineProperty(video, "paused", { get: () => isPaused });
@@ -28,11 +44,16 @@ function aVideo(): {
     stand: (state, event) => {
       source = state.source;
       isPaused = state.isPaused;
+      moveIfPlaying();
       video.dispatchEvent(new Event(event));
     },
-    playTo: (seconds) => {
-      time = seconds;
-      video.dispatchEvent(new Event("timeupdate"));
+    freeze: () => {
+      isFrozen = true;
+      moveIfPlaying();
+    },
+    thaw: () => {
+      isFrozen = false;
+      moveIfPlaying();
     },
   };
 }
@@ -104,30 +125,35 @@ describe("the receiver's own idle close", () => {
 
   // A beta tester, 2026-12-24: its stream stopped, the TV kept its film's last frame, playing, for
   // good (D823 §2).
-  it("closes 20 minutes after its playing film stalled, timed from the stall, as a paused one", () => {
+  // The Chromecast's Chromium 90 can freeze its decoder firing no waiting: the film's clock alone
+  // shows the stall.
+  it("closes 20 minutes after its playing film's time stopped moving on, timed from the reading it was first still since, with no event told", () => {
     const close = vi.fn();
-    const { video, stand, playTo } = aVideo();
+    const { video, stand, freeze } = aVideo();
     closesWhenIdle(video, close);
     stand({ source: film, isPaused: false }, "playing");
-    playTo(90);
-    stand({ source: film, isPaused: false }, "waiting");
-    playTo(90); // told again, its time where it stalled
+    vi.advanceTimersByTime(90_000);
+    freeze(); // just after the reading at 90 s, its time still from then on
     vi.advanceTimersByTime(pausedClosesAfterMs - 1);
     expect(close).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(close).toHaveBeenCalledOnce();
   });
 
-  it("stays once a stalled film's time moves on again", () => {
+  it("stays once a stalled film's time moves on again, and closes 20 minutes after its next stall", () => {
     const close = vi.fn();
-    const { video, stand, playTo } = aVideo();
+    const { video, stand, freeze, thaw } = aVideo();
     closesWhenIdle(video, close);
     stand({ source: film, isPaused: false }, "playing");
-    playTo(90);
-    stand({ source: film, isPaused: false }, "waiting");
-    vi.advanceTimersByTime(pausedClosesAfterMs - 1);
-    playTo(90.25);
+    vi.advanceTimersByTime(stallReadEveryMs);
+    freeze();
+    vi.advanceTimersByTime(pausedClosesAfterMs - stallReadEveryMs - 1);
+    thaw();
+    vi.advanceTimersByTime(stallReadEveryMs);
     vi.advanceTimersByTime(3 * pausedClosesAfterMs);
     expect(close).not.toHaveBeenCalled();
+    freeze();
+    vi.advanceTimersByTime(pausedClosesAfterMs + stallReadEveryMs);
+    expect(close).toHaveBeenCalledOnce();
   });
 });

@@ -43308,13 +43308,20 @@ release."*
 1. **A receiver whose connection to its cast's session is lost takes its film off once the lost
    connection has lasted the core's 20 s**, the span after which the core ends the cast
    (`CastSilentAfter`), and goes back to its idle screen (D821). A connection back within it changes
-   nothing.
+   nothing. The 20 s are counted as the core counts them, from the receiver's last word: from the
+   last message the receiver heard on the cast's session's connection, whether or not its pings
+   have noticed the drop yet (two unanswered pings, some 30 s), each message heard starting them
+   again (the owner, 2026-12-24).
 2. **A stalled film, playing but its time not moving on, counts toward the idle close as a paused
-   one does** (`pausedClosesAfterMs`, 20 minutes), timed from the stall.
+   one does** (`pausedClosesAfterMs`, 20 minutes), timed from the stall. The stall is read by the
+   film's clock, not the video's `waiting`, which a decoder that freezes need not fire (Chromium
+   90): every 5 s (`stallReadEveryMs`) the receiver reads its playing film's time, and a time
+   where it was at the reading before is a stall from that reading; time moving on ends it (the
+   owner, 2026-12-24).
 
 **Proven by:**
-- 1: web/apps/cast-receiver/src/device-lost.test.ts ("takes its film off once the loss has lasted as long as the core ends a cast after, and not before"); VQ549
-- 2: web/apps/cast-receiver/src/idle.test.ts ("closes 20 minutes after its playing film stalled, timed from the stall, as a paused one"); VQ549 step 3
+- 1: web/apps/cast-receiver/src/device-lost.test.ts ("takes its film off once nothing has been heard on its cast's session for as long as the core ends a cast after, its drop unnoticed, and not before"; "times that span again from each message it hears"); VQ549
+- 2: web/apps/cast-receiver/src/idle.test.ts ("closes 20 minutes after its playing film's time stopped moving on, timed from the reading it was first still since, with no event told"; "stays once a stalled film's time moves on again, and closes 20 minutes after its next stall"); VQ549 step 3
 
 **Status:** decided; **built** (2026-12-24).
 

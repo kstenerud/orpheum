@@ -43,7 +43,7 @@ import { browserPlayableFormats } from "@orpheum/sdk-web";
 
 import { systemVolumeOf } from "./caf.ts";
 import { reportPlayerFailed } from "./failure-reports.ts";
-import { LostCastWatch } from "./lost-cast.ts";
+import { LostCastWatch, hearingEachMessage } from "./lost-cast.ts";
 import { ReceiverPicturePanel } from "./picture-panel.ts";
 import type { Reached } from "./reach.ts";
 import { ReceiverSoundPanel, type SoundAudio } from "./sound-panel.ts";
@@ -215,9 +215,14 @@ export class CastDevice {
   private readonly upNext: UpNextCard;
   /** The next episode's decision, asked as its Up next shows, until it plays (warmUpNext). */
   private readonly nextWarm: NextWarmUp<PlaybackDecision>;
-  /** The wait after which a cast whose session's connection is lost is taken as ended (D823 §1). */
+  /**
+   * The wait after which a cast whose session's connection has brought nothing for as long as the
+   * core ends a cast after is taken as ended (D823 §1).
+   */
   private readonly lostCast = new LostCastWatch(() => {
-    this.options.note("the cast's session was lost as long as the core ends a cast: taking it off");
+    this.options.note(
+      "nothing heard on the cast's session for as long as the core ends a cast: taking it off",
+    );
     this.endCast("left");
   });
 
@@ -458,7 +463,13 @@ export class CastDevice {
       sessionToken: token,
       clientScript: "cast-receiver",
       ...receiverClaims(document),
-      openSocket: reached.openSocket,
+      // Each message heard on the session's connection times the lost cast's span again (D823 §1),
+      // its own session's alone: one left since is no longer this.together.
+      openSocket: hearingEachMessage(reached.openSocket, () => {
+        if (this.together === together) {
+          this.lostCast.heard();
+        }
+      }),
       monotonicMs: () => performance.now(),
       stateEveryMs: castReportEveryMs, // its silence ends the cast (D555 §3)
     });
@@ -530,7 +541,6 @@ export class CastDevice {
       this.endCast("left");
       return;
     }
-    this.lostCast.heard(snapshot.status);
     this.putOn();
     const expectedMs = expectedGroupPositionMs(snapshot, performance.now());
     const group = groupToFollow(snapshot.group, this.handedFileId);

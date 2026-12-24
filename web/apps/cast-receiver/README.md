@@ -23,13 +23,17 @@ answered is gone (D555 §12).
   only a device shows it: VQ58.
 - **Closes itself, by CAF's stop, after 20 minutes not playing, its film paused, ended or taken off
   at its end, or 5 with no film ever put on it** (the owner, 2026-11-17 and 2026-11-18), timed by its video from when it came to stand so; playing,
-  it stays, but a film stalled, playing with its time not moving on since the video's `waiting`,
-  counts as paused (D823 §2). `src/idle.test.ts`, `src/main.test.ts`; only a device shows the
+  it stays, but a film stalled counts as paused (D823 §2), read by its clock, not by the video's
+  `waiting`, which a frozen decoder need not fire: every 5 s (`stallReadEveryMs`) its playing
+  film's time is read, and a time where it was at the reading before is a stall from that reading,
+  ended by the time moving on. `src/idle.test.ts`, `src/main.test.ts`; only a device shows the
   whole: VQ359, VQ549.
-- **Takes its film off once its cast's session's connection has been lost as long as the core ends
-  a cast after** (`castSilentAfterMs`, the core's `CastSilentAfter`, D555 §3; D823 §1): the core has
-  ended the cast unheard, so the receiver ends it too and its idle screen shows; a connection back
-  within it changes nothing. `src/lost-cast.ts`, `src/device-lost.test.ts`, the SDK's
+- **Takes its film off once it has heard nothing on its cast's session's connection for as long as
+  the core ends a cast after** (`castSilentAfterMs`, the core's `CastSilentAfter`, D555 §3; D823
+  §1): timed from the last message heard, as the core times the receiver's silence from its last
+  word, not from its pings noticing the drop; the core has ended the cast unheard, so the receiver
+  ends it too and its idle screen shows; each message within it, a connection back's welcome among
+  them, times it again. `src/lost-cast.ts`, `src/device-lost.test.ts`, the SDK's
   `src/cast-state.test.ts`; only a device shows the whole: VQ549.
 - **Shows Orpheum's wordmark and "Waiting for something to play" while nothing is on its video**
   (D821): as it starts with no film, and once one is taken off at its end; drifting slowly, so that

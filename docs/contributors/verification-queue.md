@@ -6715,13 +6715,15 @@ item, and the owner is given only the steps that table says the lead cannot do (
   on:
   1. Cast a film and let it play a minute, then unplug the Chromecast's network (or its router's
      cable, or block it at the router) for 30 s, and plug it back: report whether the computer goes
-     back to "On this device" and whether, within about 40 s of the unplugging, the TV takes the
-     film and its subtitle off and shows the wordmark and "Waiting for something to play".
+     back to "On this device" and whether, about 20 s after the unplugging, at much the same time
+     as the computer, the TV takes the film and its subtitle off and shows the wordmark and
+     "Waiting for something to play".
   2. Cast again, and unplug the network for 10 s only: report whether the film plays on, on the TV
      and on the computer's remote.
   3. Cast again, and block only the TV's reach of the core's media for a few minutes (the router,
-     or the staging core's firewall), keeping its connection: report whether the film freezes and,
-     20 minutes after it froze, the receiver closes and the TV goes back to its own screen.
+     or the staging core's firewall), keeping its connection: report whether the film freezes (with
+     a spinner or without) and, 20 minutes after it froze, the receiver closes and the TV goes back
+     to its own screen.
   (`web/apps/cast-receiver/src/lost-cast.ts`, `web/apps/cast-receiver/src/idle.ts`)
 - [ ] **VQ550** — Orpheum's Cast button still works after Chrome's own Stop casting ends a cast
   (D824; a beta tester, 2026-12-24). Verify: the owner, on staging, from a computer's Chrome to the
