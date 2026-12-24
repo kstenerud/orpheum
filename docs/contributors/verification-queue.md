@@ -6760,7 +6760,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   3. On the Fire TV in Silk, then the TCL in TV Bro, play a widescreen film: report whether the
      picture fills the screen to its edges, with no rounded corners and no margin round it.
   (`web/apps/web/src/play.css`)
-- [ ] **VQ553** — A film playing while the server restarts keeps the bar's way back on its Play page,
+- [x] **VQ553** — A film playing while the server restarts keeps the bar's way back on its Play page,
   ‹ with its poster and title, and the page is never left with no way out (D787 §12; the owner,
   2026-12-24). The test stands in for the core's answers as it restarts; only a real restart shows
   the order they come in. Verify: the owner, on staging, from a computer's Chrome:
@@ -6771,5 +6771,6 @@ item, and the owner is given only the steps that table says the lead cannot do (
   4. Press ‹: report whether it goes back to the title's page.
   (`web/apps/web/src/now-playing-idle.tsx`, `web/apps/web/src/now-playing-device-film.ts`) — steps 1–3 walked 2026-12-24 by the owner, on staging, the film
   paused (core restarted 09:15:15 UTC): "The back button and poster stayed on this restart as they
-  should." Step 4 owed. The film started playing as the server came back: the plan file's "Next
+  should." Step 4 walked the same day after the next restart: "the back button after a relaunch
+  went to the film's info page, as expected." The film started playing as the server came back: the plan file's "Next
   batch: a server restart starts a paused film playing again".
