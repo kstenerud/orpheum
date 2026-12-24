@@ -367,7 +367,7 @@ describe("joining by a link while in another session (D372 §8)", () => {
     await enter(mounted.container.querySelector("input"), "Gran");
     await submit(mounted.container.querySelector("form"));
     expect(mounted.container.textContent).toContain("Leave your own session to join this one?");
-    expect(mounted.container.textContent).toContain("It ends for everyone in it.");
+    expect(mounted.container.textContent).toContain("It closes, and your guests are removed.");
     await click(buttonWithText(mounted.container, "Don't join"));
     expect(buttonWithText(mounted.container, "Join")).toBeDefined();
     expect(mounted.container.textContent).not.toContain("Leave your own session");
@@ -375,8 +375,8 @@ describe("joining by a link while in another session (D372 §8)", () => {
   });
 
   // The owner, 2026-12-24: "Make all destructive confirm dialogs the same component"; for a host,
-  // leaving ends their session for everyone in it (D822 §7).
-  it("asks in the one confirm, Don't join plain and first, Leave and join red, the host told their session ends for everyone (D822 §7)", async () => {
+  // leaving closes their session, its guests removed (D822 §7, D771 §9).
+  it("asks in the one confirm, Don't join plain and first, Leave and join red, the host told their session closes and their guests are removed (D822 §7, D771 §9)", async () => {
     const services = servedBy(
       {
         "POST /together/join/check": [204, undefined],
@@ -404,7 +404,7 @@ describe("joining by a link while in another session (D372 §8)", () => {
     const confirm = asked(mounted.container);
     expect(confirm?.getAttribute("aria-label")).toBe("Leave your own session to join this one?");
     expect(confirm?.querySelector(".irreversible-words")?.textContent).toBe(
-      "It ends for everyone in it.",
+      "It closes, and your guests are removed.",
     );
     const choices = [...(confirm?.querySelectorAll("button") ?? [])].map((button) => [
       button.textContent,

@@ -146,9 +146,9 @@ commit names them in `Test-Weakened:` (the owner, 2026-12-24).
 - D771 §9's close before a join was already built, by D372 §8's question: an own session opened is
   one its person hosts, so a join from any device of theirs is refused `inAnotherSession` (`IsHost`)
   until they say to leave it, and leaving it closes it (`hostEnds`, `closeOwn`); the device's own is
-  then suspended. `TestOwn_AJoinFromAnOpenOwnSessionClosesItFirst` pins it. The question's words
-  (D822 §7) still say the session "ends for everyone in it"; D771 §9 has them say it closes and its
-  guests are removed. That wording is the owner's to change.
+  then suspended. `TestOwn_AJoinFromAnOpenOwnSessionClosesItFirst` pins it. The question's words (D822 §7) said
+  the session "ends for everyone in it"; they now say it closes and the guests are removed, as D771 §9
+  has them (the owner, 2026-12-24: "Go ahead and change the wording").
 - Commit 8: not built, for the owner. §6 has `castMoved` and its tracking go, but a join and a leave
   still move a cast between sessions (commit 7's `castsGoAlong`, and `moveCastHome` as a part
   ends), and `castMoved` is the one thing that tells its receiver and its remote to read their cast

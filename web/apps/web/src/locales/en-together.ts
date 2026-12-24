@@ -37,7 +37,8 @@ export const enTogether = {
     leaveOtherToJoin: "Leave {{host}}'s session to join this one?",
     leaveOtherConsequence: "The others in it watch on without you.",
     leaveOwnToJoin: "Leave your own session to join this one?",
-    leaveOwnConsequence: "It ends for everyone in it.",
+    // Leaving one's own session open to others closes it, its guests removed (D771 §9).
+    leaveOwnConsequence: "It closes, and your guests are removed.",
     leaveAndJoin: "Leave and join",
     stayInOther: "Don't join",
     viewerHeading: "Watching together",
