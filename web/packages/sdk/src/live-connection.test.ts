@@ -287,6 +287,28 @@ describe("a page's live connection (D337 §2)", () => {
     expect(heard).toEqual([ready]);
   });
 
+  it("keeps the device's own session as handed, and refuses one with no credential (D829 §1)", () => {
+    const sockets = fakeSockets();
+    const connection = createLiveConnection({
+      sessionToken: "session",
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.open();
+    sockets.opened[0]!.onOpen();
+    expect(connection.snapshot().ownSession).toBeUndefined();
+    const own = { sessionId: 41, membershipCredential: "a-credential" };
+    sockets.opened[0]!.onMessage(JSON.stringify({ type: "ownSession", ownSession: own }));
+    expect(connection.snapshot().ownSession).toEqual(own);
+    sockets.opened[0]!.onMessage(
+      JSON.stringify({
+        type: "ownSession",
+        ownSession: { sessionId: 42, membershipCredential: "" },
+      }),
+    );
+    expect(connection.snapshot().ownSession).toEqual(own);
+  });
+
   it("keeps a cast handed to it until it is taken", () => {
     const sockets = fakeSockets();
     const connection = createLiveConnection({

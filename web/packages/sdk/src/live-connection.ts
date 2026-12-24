@@ -87,6 +87,17 @@ export interface CastSending {
   readonly isGuestReceiver: boolean;
 }
 
+/**
+ * The play session of this device's own, which it plays alone through (D771 §1, D829 §1): found
+ * again by the device's id, so each connection, each tab's among them (D829 §3), has the same session
+ * by a credential of its own, new at each socket. The credential is a secret: kept in memory, never
+ * stored or logged.
+ */
+export interface OwnSession {
+  readonly sessionId: number;
+  readonly membershipCredential: string;
+}
+
 /** What the live connection knows now. */
 export interface LiveSnapshot {
   /**
@@ -144,6 +155,11 @@ export interface LiveSnapshot {
    * (D752 §6).
    */
   readonly devicesChanges: number;
+  /**
+   * This device's own session, as last handed; undefined until handed, and for a device with none,
+   * a guest receiver's (D829 §2). A socket opened again hands it again, by a new credential.
+   */
+  readonly ownSession: OwnSession | undefined;
 }
 
 /**
@@ -220,6 +236,7 @@ const startingSnapshot: LiveSnapshot = {
   refusalReason: undefined,
   togetherChanges: 0,
   devicesChanges: 0,
+  ownSession: undefined,
 };
 
 /**
@@ -458,6 +475,13 @@ class PageLiveConnection implements LiveConnection {
       this.#change({ ...this.#snapshot, [counted]: this.#snapshot[counted] + 1 });
       return;
     }
+    this.#act(message);
+  }
+
+  /** Acts on a message that says more than a change counted (changesCounted). */
+  #act(
+    message: Exclude<LiveMessage, { readonly type: "error" | keyof typeof changesCounted }>,
+  ): void {
     switch (message.type) {
       case "welcome":
         // Its hello taken: connected, though the devices follow (live_socket.go sends them next).
@@ -489,6 +513,9 @@ class PageLiveConnection implements LiveConnection {
         return;
       case "guestReady":
         this.#tellGuestReady(message.guestReady);
+        return;
+      case "ownSession":
+        this.#change({ ...this.#snapshot, ownSession: message.ownSession });
         return;
     }
   }

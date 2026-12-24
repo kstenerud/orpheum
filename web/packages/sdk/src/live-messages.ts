@@ -18,7 +18,13 @@ import {
   type GenericSchema,
 } from "valibot";
 
-import type { CastSending, CastToReceive, GuestReady, LiveSnapshot } from "./live-connection.ts";
+import type {
+  CastSending,
+  CastToReceive,
+  GuestReady,
+  LiveSnapshot,
+  OwnSession,
+} from "./live-connection.ts";
 import { readSocketMessage, type MessageSchemas, type SocketRead } from "./socket-message.ts";
 import { socketErrorSchema, type SocketError } from "./together.ts";
 
@@ -108,6 +114,8 @@ export type LiveMessage =
   | { readonly type: "devicesChanged" }
   /** A guest receiver this device asked a grant for is ready (D684 §1). */
   | { readonly type: "guestReady"; readonly guestReady: GuestReady }
+  /** This device's own session, handed as the connection opens (D829 §1). */
+  | { readonly type: "ownSession"; readonly ownSession: OwnSession }
   /**
    * An error in the API's one shape (D675 §8): a message of this page's refused, nothing in it acted
    * on, or the connection ended, its close next, which decides what follows; for unknownKeyCode, the key the core does not
@@ -158,6 +166,16 @@ const liveSchemas: MessageSchemas<LiveMessage> = new Map<
     object({
       type: literal("guestReady"),
       guestReady: object({ receiverDeviceId: number(), receiverName: string() }),
+    }),
+  ],
+  [
+    "ownSession",
+    object({
+      type: literal("ownSession"),
+      ownSession: object({
+        sessionId: number(),
+        membershipCredential: pipe(string(), nonEmpty()),
+      }),
     }),
   ],
   // live.Outbound omits an empty key (omitempty).
