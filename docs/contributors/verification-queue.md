@@ -6776,10 +6776,16 @@ item, and the owner is given only the steps that table says the lead cannot do (
   should." Step 4 walked the same day after the next restart: "the back button after a relaunch
   went to the film's info page, as expected." The film started playing as the server came back: the plan file's "Next
   batch: a server restart starts a paused film playing again".
-- [ ] **VQ554** — On an iPhone, a poster whose size the image cannot make shows the nearest size in its
+- [x] **VQ554** — On an iPhone, a poster whose size the image cannot make shows the nearest size in its
   place, not a blank (D828; found 2026-12-24). Only Safari on an iPhone met the refused redirect. Verify:
   the owner, on staging, from the iPhone's Safari, signed in:
   1. Open Home and play the film whose bar poster was blank on 2026-12-24 (item 19637).
   2. Report whether the bar under it shows its poster.
   3. Open that film's title page: report whether its poster shows.
   (`internal/core/artwork/serve.go`, `internal/core/api/art.go`, `web/apps/web/src/kept-images.ts`)
+  **Verified 2026-12-24** by the lead, on the test iPhone's Safari (staging, a lead-tests account,
+  over USB from the NUC7). Item 19637 is the title page, `/titles/19637`; its film plays at its own play
+  link. Steps 1–2: the bar's poster loaded, 54 pixels wide: the portrait-s stand-in. The page's own
+  fetches, with credentials: portrait-m.webp and portrait-l.jpeg answered 200 `no-store` with no
+  redirect, and portrait-s.webp 200 `immutable`. Step 3: on the title page its poster loaded, 240 pixels
+  wide, and the bar's, 54. Staging's core logged no 401 in the minutes after the deploy.
