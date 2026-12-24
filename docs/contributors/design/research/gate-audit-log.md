@@ -38,6 +38,14 @@ leaves none and does not spend the day's mark.
 
 ## Entries
 
+### 2026-12-24: make check-browser
+
+- **Runs:** 4 in the day, median 145 s, none failed. The slowest, 396 s, is the cold run after the
+  sandbox was remade (2026-12-23 19:57), which 2026-12-23's entry already records under "Later that day".
+- **Needed, or tossed?** As recorded there: the remake threw away the pass record and the browser
+  map, not a verdict the gate held. The other runs were near the median. No new proposal; the
+  question already put to the owner (carry both over a remake) covers it.
+
 ### 2026-12-24: make check-turn
 
 - **Runs:** 4 in the day, median 122 s, none failed. The slowest, 258 s against a budget of 90 s
