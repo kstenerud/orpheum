@@ -18,6 +18,7 @@ import { page, userEvent } from "vitest/browser";
 import {
   filmDetail,
   films,
+  filmsLibrary,
   isDrawn,
   isFocusIn,
   mountAfterTheOpening,
@@ -55,10 +56,14 @@ const newestRows = {
   })),
 };
 
-/** Home with three films partway watched, over the newest films and series, twelve each. */
+/**
+ * Home with three films partway watched, over the newest films and series, twelve each, from a
+ * library the viewer reaches: with none, Home says so above its rows and pushes them down.
+ */
 const withContinueWatching: WalkAnswers = {
   "GET /me": viewer,
   "GET /client-settings": {},
+  "GET /libraries": { libraries: [filmsLibrary(1, "Films")] },
   "GET /home": {
     continueWatching: [
       partway(201, "Metropolis"),
