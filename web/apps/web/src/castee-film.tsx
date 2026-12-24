@@ -9,7 +9,7 @@
  */
 
 import type { components } from "@orpheum/sdk/gen/api";
-import type { CastSending } from "@orpheum/sdk/live-connection";
+import type { CastSending } from "@orpheum/sdk/live-messages";
 import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 
 import { tabStorage } from "./browser-storage.ts";

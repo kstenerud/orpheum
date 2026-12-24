@@ -4,7 +4,7 @@ import "./cast.css";
 import "./play-words.ts";
 import "./cast-words.ts";
 
-import type { CastToReceive } from "@orpheum/sdk/live-connection";
+import type { CastToReceive } from "@orpheum/sdk/live-messages";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 

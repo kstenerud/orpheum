@@ -5,7 +5,7 @@ import "./cast.css";
 import "./play-castee.css";
 import "./cast-words.ts";
 
-import type { CastSending } from "@orpheum/sdk/live-connection";
+import type { CastSending } from "@orpheum/sdk/live-messages";
 import { use, useMemo, type ComponentProps, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 

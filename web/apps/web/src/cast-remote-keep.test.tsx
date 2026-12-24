@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import type { CastSending } from "@orpheum/sdk/live-connection";
+import type { CastSending } from "@orpheum/sdk/live-messages";
 import type { PictureChoice } from "@orpheum/sdk/playback-picture";
 import type { SoundChoice } from "@orpheum/sdk/playback-sound";
 import { useEffect, type JSX } from "react";

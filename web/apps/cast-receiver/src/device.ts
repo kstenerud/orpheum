@@ -13,7 +13,8 @@ import {
 import { castPlaysNothing } from "@orpheum/sdk/cast-plays-nothing";
 import type { Api } from "@orpheum/sdk/client";
 import type { components } from "@orpheum/sdk/gen/api";
-import { createLiveConnection, type CastToReceive } from "@orpheum/sdk/live-connection";
+import { createLiveConnection } from "@orpheum/sdk/live-connection";
+import type { CastToReceive } from "@orpheum/sdk/live-messages";
 import type { PlayableFormats } from "@orpheum/sdk/playable-formats";
 import { leavePlayback, type LeftFor } from "@orpheum/sdk/playback-request";
 import type { PlayerSoundRangeMode } from "@orpheum/sdk/playback-sound";

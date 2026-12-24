@@ -8,7 +8,7 @@
  */
 
 import type { Api } from "@orpheum/sdk/client";
-import type { CastToReceive } from "@orpheum/sdk/live-connection";
+import type { CastToReceive } from "@orpheum/sdk/live-messages";
 import { useCallback, useEffect, useMemo } from "react";
 
 import { acceptCast, moveCastBack, moveCastOn, playNothingInCast, type Cast } from "./cast.ts";

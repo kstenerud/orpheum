@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { resumes } from "./router.ts";
 import { CastReceiver, ControlledMode } from "./cast-receiver.tsx";
 import { moveOnOrReady } from "./cast-receiver-moves.ts";
-import type { CastToReceive } from "@orpheum/sdk/live-connection";
+import type { CastToReceive } from "@orpheum/sdk/live-messages";
 import { startingTuning } from "@orpheum/sdk/together";
 import { playedMutedEvent } from "@orpheum/sdk/together-sound";
 import { fillsWindowClass, followFillsWindow } from "./film-fullscreen.ts";

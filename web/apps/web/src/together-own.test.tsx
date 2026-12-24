@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import type { OwnSession } from "@orpheum/sdk/live-connection";
+import type { OwnSession } from "@orpheum/sdk/live-messages";
 import { noRight, startingTuning } from "@orpheum/sdk/together";
 import "./i18n.ts";
 

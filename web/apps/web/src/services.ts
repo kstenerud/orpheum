@@ -2,7 +2,7 @@
 
 import type { Api } from "@orpheum/sdk/client";
 import type { components } from "@orpheum/sdk/gen/api";
-import type { CastSending } from "@orpheum/sdk/live-connection";
+import type { CastSending } from "@orpheum/sdk/live-messages";
 import type { PlayableFormats } from "@orpheum/sdk/playable-formats";
 import type { OpenTogetherSocket } from "@orpheum/sdk/together";
 import type { BrowserVoiceDevices } from "@orpheum/sdk-web";

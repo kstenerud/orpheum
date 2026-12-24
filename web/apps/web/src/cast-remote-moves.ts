@@ -7,7 +7,7 @@
  * page, loads neither (home-imports.test.ts).
  */
 
-import type { CastSending } from "@orpheum/sdk/live-connection";
+import type { CastSending } from "@orpheum/sdk/live-messages";
 
 import type { AroundFile, Previous } from "./around-file.ts";
 import { useCastRequests } from "./cast-requests.ts";

@@ -9,7 +9,8 @@
  * reader reads it, by useSyncExternalStore, rather than a copy of its own.
  */
 
-import type { CastSending, CastToReceive, LiveSnapshot } from "@orpheum/sdk/live-connection";
+import type { LiveSnapshot } from "@orpheum/sdk/live-connection";
+import type { CastSending, CastToReceive } from "@orpheum/sdk/live-messages";
 import {
   everyRight,
   type GroupEvent,

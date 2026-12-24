@@ -31,7 +31,7 @@ import {
 } from "valibot";
 
 import type { components } from "./gen/api.ts";
-import type { CastSending } from "./live-connection.ts";
+import type { CastSending } from "./live-messages.ts";
 import { sendingSchema } from "./live-messages.ts";
 import { faultOf } from "./socket-message.ts";
 

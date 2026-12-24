@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { Api } from "@orpheum/sdk/client";
-import type { CastSending } from "@orpheum/sdk/live-connection";
+import type { CastSending } from "@orpheum/sdk/live-messages";
 import type { PictureChoice } from "@orpheum/sdk/playback-picture";
 import type { PlayerSoundRangeMode, SoundChoice } from "@orpheum/sdk/playback-sound";
 import type {

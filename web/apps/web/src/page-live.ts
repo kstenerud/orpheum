@@ -8,13 +8,15 @@
 
 import {
   createLiveConnection,
-  type CastSending,
-  type CastToReceive,
-  type GuestReady,
   type LiveConnection,
   type LiveSnapshot,
-  type OwnSession,
 } from "@orpheum/sdk/live-connection";
+import type {
+  CastSending,
+  CastToReceive,
+  GuestReady,
+  OwnSession,
+} from "@orpheum/sdk/live-messages";
 import {
   createContext,
   use,

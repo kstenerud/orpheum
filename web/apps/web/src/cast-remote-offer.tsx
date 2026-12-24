@@ -10,7 +10,7 @@ import "./play-words.ts";
 import "./cast-words.ts";
 
 import type { components } from "@orpheum/sdk/gen/api";
-import type { CastSending } from "@orpheum/sdk/live-connection";
+import type { CastSending } from "@orpheum/sdk/live-messages";
 import { creditsStartOf } from "@orpheum/sdk/up-next-lead";
 import { use, type JSX } from "react";
 

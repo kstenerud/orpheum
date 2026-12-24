@@ -2,7 +2,7 @@
 
 import "./cast.css";
 
-import type { CastToReceive } from "@orpheum/sdk/live-connection";
+import type { CastToReceive } from "@orpheum/sdk/live-messages";
 import type { TFunction } from "i18next";
 import { useRef, type JSX } from "react";
 import { useTranslation } from "react-i18next";

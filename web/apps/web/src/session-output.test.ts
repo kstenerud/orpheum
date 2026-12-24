@@ -3,7 +3,8 @@
 // The session store's output and company, transition by transition (the state model, D752).
 // Transition 12, a device list open as devices come and go, is cast-devices-open.test.tsx's.
 
-import type { CastSending, LiveSnapshot } from "@orpheum/sdk/live-connection";
+import type { LiveSnapshot } from "@orpheum/sdk/live-connection";
+import type { CastSending } from "@orpheum/sdk/live-messages";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resetLazyScreensOnMount } from "./screen-code-load.ts";

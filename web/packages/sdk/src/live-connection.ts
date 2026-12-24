@@ -11,7 +11,11 @@ import {
   changesCounted,
   isChangeCounted,
   readLiveMessage,
+  type CastSending,
+  type CastToReceive,
+  type GuestReady,
   type LiveMessage,
+  type OwnSession,
 } from "./live-messages.ts";
 import { noteForTheLog } from "./problem.ts";
 import { refusalReporter } from "./socket-message.ts";
@@ -25,78 +29,6 @@ import {
   type TogetherSocket,
 } from "./together.ts";
 import { heardUnknownKey } from "./together-unknown-key.ts";
-
-/**
- * A cast handed to this device to receive: its session of one, what it plays, and who cast it; handed
- * again each time what it plays changes, the same cast while the session lasts (D364).
- */
-export interface CastToReceive {
-  readonly castId: number;
-  /** The cast session's credential, which the receiver's session socket says hello with (D88). */
-  readonly membershipCredential: string;
-  /** What it plays; 0 for nothing, the receiver ready for the next video (D364 §5). */
-  readonly fileId: number;
-  /** The film's name, which the receiver asks whether to play (D358 §1); empty for none. */
-  readonly itemName: string;
-  /**
-   * The title fileId plays as, the one it was opened from: one file filed both as a film and as an
-   * episode plays as the one opened (B0 question 20). Undefined for the title it is filed as first.
-   */
-  readonly itemId?: number | undefined;
-  /** Where the sender stood, in ms; undefined to start where the person left the film. */
-  readonly positionMs?: number | undefined;
-  /** Whether it opens the film paused at positionMs, as the sender had it (the owner, 2026-11-08). */
-  readonly isPaused?: boolean | undefined;
-  readonly fromDeviceId: number;
-  readonly fromDeviceName: string;
-  /**
-   * A credential for the Watch Together session the person is in, if any: one they host, which the
-   * receiver plays as their player, leading it, so what they play plays for the group (D364 §11), or,
-   * isTogetherFollower, one they joined as a guest, which the receiver follows as just another follower
-   * (D371 §4).
-   */
-  readonly togetherCredential?: string | undefined;
-  readonly isTogetherFollower?: boolean | undefined;
-  /**
-   * The core's session the cast is in now: its own, or the Watch Together session its person's part
-   * is in (D555 §2, §7). The credential is a new one at each hand, so the cast moved to another
-   * session is told by this; undefined from a core before it, whose receiver tells it by the credential.
-   */
-  readonly sessionId?: number | undefined;
-}
-
-/**
- * The cast this device sends, as every page of it is told (D364 §6, §7): to which device, what plays
- * there, and whether that device said Use to it.
- */
-export interface CastSending {
-  readonly castId: number;
-  readonly receiverDeviceId: number;
-  readonly receiverName: string;
-  /** What plays on the receiver; 0 for nothing, ready for the next video (D364 §5). */
-  readonly fileId: number;
-  readonly itemName: string;
-  /** How long it plays, in ms; 0 when unknown. */
-  readonly durationMs: number;
-  /** Whether the receiver said Use, asked once (D364 §2). */
-  readonly isAccepted: boolean;
-  /**
-   * Whether the receiver is a guest receiver (D465 §1): a Chromecast's, in no devices message, which
-   * its sender hears by the cast's session alone (D550 §2).
-   */
-  readonly isGuestReceiver: boolean;
-}
-
-/**
- * The play session of this device's own, which it plays alone through (D771 §1, D829 §1): found
- * again by the device's id, so each connection, each tab's among them (D829 §3), has the same session
- * by a credential of its own, new at each socket. The credential is a secret: kept in memory, never
- * stored or logged.
- */
-export interface OwnSession {
-  readonly sessionId: number;
-  readonly membershipCredential: string;
-}
 
 /** What the live connection knows now. */
 export interface LiveSnapshot {
@@ -160,16 +92,6 @@ export interface LiveSnapshot {
    * a guest receiver's (D829 §2). A socket opened again hands it again, by a new credential.
    */
   readonly ownSession: OwnSession | undefined;
-}
-
-/**
- * A guest receiver ready for its cast, as the core tells the device that sent its grant (D684 §1): the
- * device the core made of it, which the cast goes to, and its name as the Cast menu showed it, the
- * one its grant was asked under.
- */
-export interface GuestReady {
-  readonly receiverDeviceId: number;
-  readonly receiverName: string;
 }
 
 /** A page's live connection. */

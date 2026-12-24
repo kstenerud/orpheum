@@ -7,7 +7,7 @@
  * running withheld the receiver's (VQ482). google-cast.ts hands the grant and waits on this.
  */
 
-import type { GuestReady } from "@orpheum/sdk/live-connection";
+import type { GuestReady } from "@orpheum/sdk/live-messages";
 
 import { noteCastEvent } from "./cast-attempt-events.ts";
 import { at, type CastChannel } from "./cast-sdk.ts";

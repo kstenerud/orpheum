@@ -3,7 +3,7 @@
 import "./cast.css";
 import "./cast-words.ts";
 
-import type { CastToReceive } from "@orpheum/sdk/live-connection";
+import type { CastToReceive } from "@orpheum/sdk/live-messages";
 import type { CannotKeepUp, PlaybackReport } from "@orpheum/sdk/together";
 import { castReportEveryMs, type TogetherConnection } from "@orpheum/sdk/together-connection";
 import type { CarriesSoundChoices } from "@orpheum/sdk/together-connection-abilities";

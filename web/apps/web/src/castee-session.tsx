@@ -7,7 +7,7 @@
  * hosts are castee-film.tsx's, which the bar of what plays elsewhere reads too.
  */
 
-import type { CastSending } from "@orpheum/sdk/live-connection";
+import type { CastSending } from "@orpheum/sdk/live-messages";
 import { useMemo, useState, type JSX, type ReactNode } from "react";
 
 import { startAtOrResume } from "./router.ts";

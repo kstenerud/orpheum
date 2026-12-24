@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { CastToReceive } from "@orpheum/sdk/live-connection";
+import type { CastToReceive } from "@orpheum/sdk/live-messages";
 import type { GroupView } from "@orpheum/sdk/together";
 
 // What the receiver decides from what it is handed and what its session says, apart from the
