@@ -43396,7 +43396,8 @@ the video, so no margins or rounded corners."*
    (R42 unchanged), **and run from side to side with no rounded corners and no margin at their
    sides.** **Amends D787 P12**'s panel, whose corners were round and which stood 16 px in from the
    screen's sides. Its grey, its place 12 px above the bar and its last buttons 24 px clear of the
-   bar are P12's still. The remote's panel (the castee's page), which has no picture, keeps P12's.
+   bar are P12's still: the 12 px between the panel and the bar is kept, keeping the two apart, since
+   the picture could not use it (the owner, 2026-12-24: "OK keep it"). The remote's panel (the castee's page), which has no picture, keeps P12's.
 
 **Proven by:**
 - 1: web/apps/web/src/play-layout-controls-under.browser.test.tsx ("gives the picture all the room above the controls, edge to edge and square, the controls from side to side and square, on a phone held upright"); web/apps/web/src/play-layout-controls-under.browser.test.tsx ("gives the picture all the room above the controls, edge to edge and square, the controls from side to side and square, on a computer's window 420 px wide, under a mouse"); web/apps/web/src/play-layout-television.browser.test.tsx ("fills the window with the picture, edge to edge, its corners square, the film drawn whole"); VQ544; VQ551
