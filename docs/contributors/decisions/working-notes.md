@@ -43248,4 +43248,9 @@ release for sure"*.
 3. **The wordmark is the web app's own**, kept in `@orpheum/sdk-web` so that both apps draw the one
    file.
 
-**Status:** not built.
+**Proven by:**
+- 1: web/apps/cast-receiver/src/idle-screen.test.ts ("shows Orpheum's wordmark and that it waits while nothing is on the video, and hides while a film is"); VQ548
+- 2: VQ548 step 2
+- 3: web/apps/web/src/logo.test.tsx ("gives the sign-in page's wordmark its viewBox's size")
+
+**Status:** decided; **built** (2026-12-24).

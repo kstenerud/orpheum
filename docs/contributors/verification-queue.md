@@ -6669,3 +6669,14 @@ item, and the owner is given only the steps that table says the lead cannot do (
   `web/apps/web/src/calibrate-display.tsx`) — done 2026-12-24 by the owner, on
   the Fire TV against staging: "I've tested the calibrate display on the fire tv and verified it
   works as I want it to."
+- [ ] **VQ548** — A Chromecast cast to with nothing playing shows Orpheum's wordmark and "Waiting
+  for something to play", not black (D821; a beta tester, 2026-12-24). Verify: the owner, on staging,
+  from a computer's Chrome to the Chromecast:
+  1. Connect to the Chromecast from Orpheum's cast button without playing anything: report whether
+     the TV shows the wordmark and the words, legible and not glaring.
+  2. Leave it a few minutes: report whether it has moved about the screen, slowly and smoothly.
+  3. Play a film: report whether the screen goes and the film alone shows; pause it and report
+     whether the film stays, with no wordmark over it.
+  4. Play an episode to its end with nothing next, or a film's last minute: report whether the
+     wordmark and the words come back.
+  (`web/apps/cast-receiver/src/idle-screen.ts`, `web/apps/cast-receiver/index.html`)

@@ -8,6 +8,7 @@ import { reportUncaught } from "@orpheum/sdk/uncaught";
 import { startReceiver } from "./caf.ts";
 import { castNamespace } from "./guest.ts";
 import { closesWhenIdle } from "./idle.ts";
+import { idleScreen } from "./idle-screen.ts";
 import { memoryEveryMs, ReceiverLog } from "./log.ts";
 import { RegularCasts } from "./regular-cast.ts";
 import { SenderNotes } from "./sender-notes.ts";
@@ -16,14 +17,15 @@ import { SenderNotes } from "./sender-notes.ts";
  * The cast receiver's entry point: CAF's receiver, started never to close for being idle by CAF,
  * which cannot see our own player in place of CAF's, so it closes itself by its video (idle.ts),
  * listening on the cast's namespace for a regular cast under a grant (D465 §2, D555 §3), its log
- * kept from the start and shown once a sender asks (log.ts).
+ * kept from the start and shown once a sender asks (log.ts), its idle screen over the video while
+ * nothing is on it (idle-screen.ts, D821).
  */
 function start(): void {
   const video = document.createElement("video");
   video.className = "receiver__video";
   const screen = document.createElement("pre");
   screen.className = "receiver__log";
-  document.body.append(video, screen);
+  document.body.append(video, idleScreen(video), screen);
   const log = new ReceiverLog(screen, video);
   const casts = new RegularCasts(video, log);
   let receiver: ReturnType<typeof startReceiver>;

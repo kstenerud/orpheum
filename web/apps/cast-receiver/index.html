@@ -50,6 +50,46 @@
       .receiver__caption > * {
         display: block;
       }
+      /* The idle screen (idle-screen.ts, D821): the wordmark and its words, centred, drifting slowly
+         so that nothing stands still on a TV; transform's translate, Chromium 90 having no translate
+         property. */
+      .receiver__idle {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2rem;
+        color: #b8b0a3;
+        font-size: 1.75rem;
+        animation: receiver-idle-drift 240s ease-in-out infinite alternate;
+      }
+      .receiver__idle[hidden] {
+        display: none;
+      }
+      .receiver__idle p {
+        margin: 0;
+      }
+      .receiver__idle-wordmark {
+        width: 36vw;
+        height: auto;
+        opacity: 0.85;
+      }
+      @keyframes receiver-idle-drift {
+        0% {
+          transform: translate(-12vw, -14vh);
+        }
+        33% {
+          transform: translate(10vw, 8vh);
+        }
+        66% {
+          transform: translate(-6vw, 16vh);
+        }
+        100% {
+          transform: translate(12vw, -10vh);
+        }
+      }
       .receiver__up-next {
         position: fixed;
         right: 4rem;

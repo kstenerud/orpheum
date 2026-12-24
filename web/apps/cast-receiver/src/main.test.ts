@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { idleClosesAfterMs } from "./idle.ts";
+import { waitingWords } from "./idle-screen.ts";
 import mainSource from "./main.ts?raw";
 
 const ownToSorted = Reflect.getOwnPropertyDescriptor(Array.prototype, "toSorted");
@@ -63,6 +64,15 @@ describe("the receiver's entry point", () => {
     expect(stop).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(stop).toHaveBeenCalledOnce();
+  });
+  it("shows its idle screen, the TV not looking switched off, as it starts with nothing on it (D821)", async () => {
+    vi.resetModules();
+    vi.useFakeTimers();
+    document.body.replaceChildren();
+    await import("./main.ts");
+    const screen = document.querySelector<HTMLElement>(".receiver__idle");
+    expect(screen?.hidden).toBe(false);
+    expect(screen?.textContent).toBe(waitingWords);
   });
   it("reports what the receiver does not catch, as a page does (D590 §2, §4)", async () => {
     vi.resetModules();

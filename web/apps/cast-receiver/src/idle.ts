@@ -18,17 +18,24 @@ export const idleClosesAfterMs: number = 5 * 60_000;
  */
 export const pausedClosesAfterMs: number = 20 * 60_000;
 
-/** How the receiver's video stands, for its idle close. */
-type Standing = "playing" | "paused" | "idle";
+/** How the receiver's video stands, for its idle close and its idle screen (idle-screen.ts). */
+export type Standing = "playing" | "paused" | "idle";
 
 /** The video's events after which how it stands is read again. */
-const readAgainAfter = ["loadstart", "play", "playing", "pause", "ended", "emptied"] as const;
+export const readAgainAfter = [
+  "loadstart",
+  "play",
+  "playing",
+  "pause",
+  "ended",
+  "emptied",
+] as const;
 
 /**
  * How video stands: playing; paused, a film on it stopped or played to its end; or idle, nothing on
  * it, as before any film or once one is taken off.
  */
-function standingOf(video: HTMLVideoElement): Standing {
+export function standingOf(video: HTMLVideoElement): Standing {
   if (video.currentSrc === "" && video.readyState === 0) {
     return "idle";
   }

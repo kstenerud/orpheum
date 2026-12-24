@@ -24,6 +24,10 @@ answered is gone (D555 §12).
 - **Closes itself, by CAF's stop, after 20 minutes not playing, its film paused, ended or taken off
   at its end, or 5 with no film ever put on it** (the owner, 2026-11-17 and 2026-11-18), timed by its video from when it came to stand so; playing,
   it stays. `src/idle.test.ts`, `src/main.test.ts`; only a device shows the whole: VQ359.
+- **Shows Orpheum's wordmark and "Waiting for something to play" while nothing is on its video**
+  (D821): as it starts with no film, and once one is taken off at its end; drifting slowly, so that
+  nothing stands still on a TV. The wordmark is `@orpheum/sdk-web`'s, the web app's own.
+  `src/idle-screen.test.ts`, `src/main.test.ts`; only a device shows its look: VQ548.
 - **Has its cast play nothing at its film's end with nothing next**, as a browser receiver waits
   ready (D364 §5): its black screen shows, still connected, for the next video cast, until its idle
   close; a guest receiver too, the core taking that of it for its own cast alone. Where an episode
