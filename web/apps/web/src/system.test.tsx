@@ -619,7 +619,7 @@ it("the System page says what is not answering, each outside service's limits an
   );
   const text = mounted.container.textContent;
   expect(text).toMatch(/Not answering.*Waiting for TMDB: unreachable since .+, next check/u);
-  // Each service's limits, login and count are Settings' Services' now (the plan's answer 2.5).
+  // Each service's limits, login and count are Settings' Services' now (the plan's answer 2.4).
   expect(mounted.container.querySelector("#system-outside")).toBeNull();
   expect(text).not.toContain("times a second");
   expect(text).not.toContain("left today");

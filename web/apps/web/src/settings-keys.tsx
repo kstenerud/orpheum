@@ -106,7 +106,7 @@ function KeyField(props: {
 type HeadingLevel = "h2" | "h3";
 
 /**
- * A secret the server makes itself (D836, the plan's answer 2.2): whether it is set and that the
+ * A secret the server makes itself (D836, the plan's answer 2.5): whether it is set and that the
  * server made it, never its characters, and nothing to change.
  */
 function MadeByServerLines(props: {

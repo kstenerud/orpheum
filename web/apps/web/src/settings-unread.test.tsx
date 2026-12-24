@@ -114,6 +114,7 @@ it("lists the settings this release does not read with why, and deletes one only
     container.querySelector(':is(button, [role=button])[aria-label="Delete resumeMinPercent"]'),
   );
   expect(heard.some((each) => each.methodAndPath.startsWith("DELETE"))).toBe(false);
+  expect(document.querySelector("dialog[open]")?.textContent).toContain("Delete resumeMinPercent?");
   await click(buttonWithText(container, "Delete it"));
   expect(
     heard

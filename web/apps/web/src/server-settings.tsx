@@ -155,7 +155,7 @@ export function SettingControl(props: {
 
 /**
  * A setting shown in a larger unit than the one it is kept in, the short page's sign-in lapse in days
- * where it is kept in hours (the plan's answer 2.3, D836): its label's key, naming the unit, and how
+ * where it is kept in hours (the plan's answer 2.2, D836): its label's key, naming the unit, and how
  * many of the kept unit make one shown.
  */
 export interface SettingScale {

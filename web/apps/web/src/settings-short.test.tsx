@@ -106,7 +106,7 @@ function rowOf(container: HTMLElement, key: string): HTMLElement {
   return row;
 }
 
-it("shows the upload speed and the update check unanswered, where they are answered (the plan's answer 2.4)", async () => {
+it("shows the upload speed and the update check unanswered, where they are answered (ruling K44)", async () => {
   const container = await mountShortPage([
     setting({ key: "serverUploadMbps", minimum: 0, maximum: 10000 }),
     setting({ key: "shouldCheckForUpdates", kind: "bool" }),
@@ -141,7 +141,7 @@ it("shows what a service has left today and that TMDB has a key of Orpheum's own
   expect(container.textContent).toContain("Without a key of yours, Orpheum's own is used.");
 });
 
-it("shows a secret the server made as made by this server, never to be typed or removed (the plan's answer 2.3)", async () => {
+it("shows a secret the server made as made by this server, never to be typed or removed (the plan's answer 2.5)", async () => {
   const container = await mountShortPage([]);
   const row = container.querySelector<HTMLElement>("#secret-turnSecret");
   expect(row?.textContent).toContain("made by this server");
