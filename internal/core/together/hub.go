@@ -133,6 +133,9 @@ type Hub struct {
 	sessions  map[int64]*session // guarded by mutex
 	// casts are the casts in the hub, by id (cast.go, D555 §2); guarded by mutex.
 	casts map[int64]*casting
+	// own are the registered devices' own sessions, a session id by device id (own.go, D771 §8);
+	// guarded by mutex.
+	own map[int64]int64
 	// endedCasts are the credentials of the casts that ended within endedCastKept, the oldest
 	// first, each with why (cast.go); guarded by mutex.
 	endedCasts []endedCast
@@ -156,7 +159,7 @@ type Hub struct {
 func NewHub(clockSource clock.Clock, random io.Reader, mayPlay MayPlay, logger *slog.Logger) *Hub {
 	return &Hub{
 		clock: clockSource, random: random, mayPlay: mayPlay, logger: logger, sessions: map[int64]*session{},
-		casts: map[int64]*casting{}, lifetimes: startingLifetimes(),
+		casts: map[int64]*casting{}, own: map[int64]int64{}, lifetimes: startingLifetimes(),
 		keyframeAtOrBefore: snapToNoKeyframe, neighbour: findNoNeighbour, namesFilm: nameNoFilm,
 		onLinksChanged: tellNoLinksChanged,
 		onCastMoved:    tellNoCastMoved, onCastMovedAlong: tellNoCastMovedAlong,
@@ -170,7 +173,9 @@ type session struct {
 	hostUserID int64
 	// isCast is a cast's session of one (cast.go), which only the cast's own calls find.
 	isCast bool
-	group  group
+	// ownDevice is the registered device whose own session this is (own.go, D771 §1), 0 for none.
+	ownDevice int64
+	group     group
 	// leaderID is the device that leads the session, the screen that is the film (D371 §1): the
 	// host's device that plays, the newest attached or the one that put the film on, else the player
 	// present longest (D372 §1; leader.go); 0 while none.
@@ -210,10 +215,10 @@ type session struct {
 }
 
 // isParty is whether the session is one people take part in, Watch Together's: its places, parts,
-// memberships and host's management are found. A cast's session of one is none; it is reached only
-// through the cast's own calls (cast.go).
+// memberships and host's management are found. A cast's session of one is none, reached only through
+// the cast's own calls (cast.go), and neither is a device's own, reached by its device (own.go).
 func (current *session) isParty() bool {
-	return !current.isCast
+	return !current.isCast && current.ownDevice == 0
 }
 
 // group is the group's state: Position is where it was at At, moving at Rate while it plays.
@@ -601,6 +606,7 @@ func (hub *Hub) endSession(ended *session, reason string) {
 	hub.castsLeave(ended, nil, CastSessionEnded)
 	ended.broadcast(Outbound{Type: MessageEnded, Reason: reason})
 	delete(hub.sessions, ended.id)
+	hub.forgetOwn(ended)
 	hub.partsEnded = append(hub.partsEnded, ended.partsGone()...)
 }
 

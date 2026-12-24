@@ -55,6 +55,9 @@ func (current *session) parts() map[int64]part {
 // partsGone are the people whose part ends with the session: those in it now, and those last told
 // of it.
 func (current *session) partsGone() []int64 {
+	if !current.isParty() {
+		return nil // a cast's session and a device's own have no parts (partsChanged)
+	}
 	var gone []int64
 	for _, each := range current.parts() {
 		gone = append(gone, each.userID)
