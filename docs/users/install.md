@@ -79,8 +79,7 @@ and what to do when a step fails.
 At a terminal on the machine, as a user in the `docker` group or as root:
 
 ```sh
-docker pull ghcr.io/kstenerud/orpheum:latest
-docker run --rm ghcr.io/kstenerud/orpheum:latest install-script | sh -s -- --media /path/to/films
+curl -fsSL https://github.com/kstenerud/orpheum/releases/latest/download/orpheum-install.sh | sh -s -- --media /path/to/films
 ```
 
 It asks for the first admin at the terminal. The full steps, and how to read the script before you
@@ -1187,18 +1186,17 @@ the household works for them
 ## The install script
 
 The install script is the other way to install, from a terminal on the machine. Run it as a user in
-the `docker` group, or as root: that is the user you are signed in as at the terminal.
+the `docker` group, or as root: that is the user you are signed in as at the terminal. It needs
+`curl`, `ssh-keygen`, `docker` and `awk`, and says which is missing if one is.
 
-1. Download the latest image:
+Before it runs anything of Orpheum's, it checks that the release it installs is the one Orpheum's
+publisher signed, and pulls the image by that release's digest, so an image swapped on the way is
+refused.
+
+1. If you want to read the script before running it, download it and open it:
 
    ```sh
-   docker pull ghcr.io/kstenerud/orpheum:latest
-   ```
-
-2. If you want to read the script before running it, save it to a file and open it:
-
-   ```sh
-   docker run --rm ghcr.io/kstenerud/orpheum:latest install-script > orpheum-install.sh
+   curl -fsSLO https://github.com/kstenerud/orpheum/releases/latest/download/orpheum-install.sh
    less orpheum-install.sh
    ```
 
@@ -1208,16 +1206,22 @@ the `docker` group, or as root: that is the user you are signed in as at the ter
    sh orpheum-install.sh --media /path/to/films --media /path/to/shows
    ```
 
-3. Or run it straight from the image:
+2. Or run it straight from the download:
 
    ```sh
-   docker run --rm ghcr.io/kstenerud/orpheum:latest install-script \
+   curl -fsSL https://github.com/kstenerud/orpheum/releases/latest/download/orpheum-install.sh \
      | sh -s -- --media /path/to/films --media /path/to/shows
    ```
 
-To install one version instead of the latest, use its tag, such as `vX.Y.Z` from the
-[release list](https://github.com/kstenerud/orpheum/releases), in place of `latest` in both
-commands.
+It installs the latest release. To install one version instead, run that version's image's own
+script, using its tag, such as `vX.Y.Z` from the
+[release list](https://github.com/kstenerud/orpheum/releases); this skips the signature check,
+since you name the image yourself:
+
+```sh
+docker run --rm ghcr.io/kstenerud/orpheum:vX.Y.Z install-script \
+  | sh -s -- --media /path/to/films --media /path/to/shows
+```
 
 The script:
 
@@ -1228,5 +1232,5 @@ The script:
 - asks at the terminal for the first admin and, optionally, your account's key. With no terminal,
   it prints the setup code instead.
 
-Run again, with a newer image or tag, it updates, keeping everything. Media folders are seen inside
+Run again, it updates to the latest release, keeping everything. Media folders are seen inside
 the containers at their own paths, so a library names the same path the machine does.
