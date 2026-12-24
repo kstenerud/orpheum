@@ -9283,6 +9283,20 @@ A beta tester's four reports, with the owner's word on each:
    a cast receiver pings every 5 s, so a dropped connection is noticed inside its cast's 20 s". Owed:
    VQ549 and VQ550. Item 3 stays the owner's to say, not in this release.
 
+   **What his core's log showed (an excerpt he sent, 2026-12-23 15:01–15:02 UTC):** the Chromecast was
+   at his parents' home, not on his server's network (the owner, 2026-12-24), so it reached the core
+   over the internet, `path=punchedIpv4`, as expected. That link was failing: as the connection
+   ended after 31.6 min it had a round trip of 238 ms, 8805 packets lost, 6 retransmission timeouts and
+   a send window of 4.7 KB, and 222 MB had gone in all, about 0.9 Mbit/s. The data channel closed at
+   15:02:24, the core ended the cast `receiverGone` with it, removed the guest receiver 11 s later and
+   saw ICE fail at 15:02:38: the core's side in order. Three "Script error." reports from `/cast/` in
+   the half-minute before carry nothing: an error thrown in a script of another origin is hidden,
+   most likely the Cast framework's from gstatic, which sends no `Access-Control-Allow-Origin`, so
+   `crossorigin` cannot unhide it. The stall is the link's; what the sender showed after it is what
+   D823, D824 and D826 mend. Not read from the excerpt: which quality the receiver played over that
+   link, and whether it stepped down as the link failed; the lines of his log for that playback
+   would say.
+
 ### Next batch: a phone tab's current-tab bar at its foot, not its top (the owner, 2026-12-24)
 
 On a phone, the short accent bar marking the current tab stands at the tab's top
