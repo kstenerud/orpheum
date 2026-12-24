@@ -1412,7 +1412,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Whether you administer from away from home too: never (the default) or always; set from home */
+        /** Whether you administer from away too: always (as it starts, D606) or never; set from home */
         put: operations["setAdminAway"];
         post?: never;
         delete?: never;
@@ -2430,7 +2430,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** The server's address in the house, and how it came to be known (D452 §3, §4; D834 §5) */
+        get: operations["getAddressAtHome"];
         /** Set the server's address in the house, which devices at home reach it at (D452 §4) */
         put: operations["setAddressAtHome"];
         post?: never;
@@ -3816,6 +3817,7 @@ export interface components {
              * @description The HTTPS port meant for the internet alone, which the router forwards to; absent for none (D593 §1)
              */
             awayPort?: number;
+            certificate?: components["schemas"]["CertificateBody"];
             claimCode?: string;
             /**
              * Format: int64
@@ -7293,6 +7295,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             isAdmin: boolean;
+            isFromHome?: boolean;
             isGuestReceiver?: boolean;
             name: string;
             preferences?: components["schemas"]["MyPreferencesBody"];
@@ -13001,6 +13004,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemVideoBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getAddressAtHome: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddressAtHomeBody"];
                 };
             };
             /** @description Error */

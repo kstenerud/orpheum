@@ -30,6 +30,7 @@ const (
 
 var (
 	ByteCookie           = byteCookie
+	CertificateOf        = certificateBody
 	Codes                = codes
 	CompressedOperations = compressedOperations
 	FilmReadingFinding   = filmReadingFinding

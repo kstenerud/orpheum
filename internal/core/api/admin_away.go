@@ -11,7 +11,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/auth"
 )
 
-// AdminAwayInput sets whether the admin signed in administers from away from home too (D302).
+// AdminAwayInput sets whether the admin signed in administers from away from home too (D302, D606).
 type AdminAwayInput struct {
 	AuthorizationHeader
 	Body struct {
@@ -23,7 +23,7 @@ func (server *Server) registerAdminAway() {
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "setAdminAway", Method: http.MethodPut, Path: "/me/admin-away",
 		DefaultStatus: http.StatusNoContent, Tags: []string{tagUsers},
-		Summary:    "Whether you administer from away from home too: never (the default) or always; set from home",
+		Summary:    "Whether you administer from away too: always (as it starts, D606) or never; set from home",
 		Extensions: callableBy(capabilityAdmin),
 	}, server.setAdminAway)
 }

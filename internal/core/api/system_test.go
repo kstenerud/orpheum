@@ -387,32 +387,26 @@ func (certificate expiringAt) ExpiresAt() (time.Time, bool) {
 	return certificate.moment, certificate.isObtained
 }
 
-// The System page shows the public name's certificate and when it expires, says when there is none
-// yet, and shows nothing of one for a server with no public name (D243 §6).
-func TestSystem_ShowsWhenThePublicNamesCertificateExpires(t *testing.T) {
+// The Network page shows the public name's certificate and when it expires, says when there is none
+// yet, and shows nothing of one for a server with no public name (D243 §6, D834 §5).
+func TestNetwork_ShowsWhenThePublicNamesCertificateExpires(t *testing.T) {
 	t.Parallel()
 	expiry := time.Date(2026, 12, 31, 12, 0, 0, 0, time.UTC)
 	system := api.System{
-		PersistentDirectory: t.TempDir(), CacheDirectory: t.TempDir(),
-		PersistentDatabase: sizedAt(1), CacheDatabase: sizedAt(1),
 		PublicName: "media.orpheum-app.com", Certificate: expiringAt{moment: expiry, isObtained: true},
 	}
-	facts, err := api.ServerFacts(t.Context(), system)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if facts.Certificate == nil || facts.Certificate.Name != "media.orpheum-app.com" ||
-		facts.Certificate.ExpiresAtMs == nil || *facts.Certificate.ExpiresAtMs != expiry.UnixMilli() {
-		t.Errorf("an obtained certificate = %+v; want the name, expiring %v", facts.Certificate, expiry)
+	certificate := api.CertificateOf(system)
+	if certificate == nil || certificate.Name != "media.orpheum-app.com" ||
+		certificate.ExpiresAtMs == nil || *certificate.ExpiresAtMs != expiry.UnixMilli() {
+		t.Errorf("an obtained certificate = %+v; want the name, expiring %v", certificate, expiry)
 	}
 	system.Certificate = expiringAt{}
-	if facts, err = api.ServerFacts(t.Context(), system); err != nil || facts.Certificate == nil ||
-		facts.Certificate.ExpiresAtMs != nil {
-		t.Errorf("no certificate yet = %+v (%v); want the name with no expiry", facts.Certificate, err)
+	if certificate = api.CertificateOf(system); certificate == nil || certificate.ExpiresAtMs != nil {
+		t.Errorf("no certificate yet = %+v; want the name with no expiry", certificate)
 	}
 	system.PublicName, system.Certificate = "", nil
-	if facts, err = api.ServerFacts(t.Context(), system); err != nil || facts.Certificate != nil {
-		t.Errorf("no public name = %+v (%v); want no certificate shown", facts.Certificate, err)
+	if certificate = api.CertificateOf(system); certificate != nil {
+		t.Errorf("no public name = %+v; want no certificate shown", certificate)
 	}
 }
 

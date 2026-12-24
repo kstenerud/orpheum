@@ -240,11 +240,20 @@
 //     offered none. TestHomeAddress_TheSetupPageIsOfferedTheGuessFromHome,
 //     TestHomeAddress_TheSetupPageIsOfferedTheAddressTheBrowserReachedItAt.
 //
-//   - The System page is told a guessed address at home may be wrong once a direct request from home
+//   - The Network page is told a guessed address at home may be wrong once a direct request from home
 //     named the server by a private IPv4 address no interface of it holds (D588 §2).
 //     TestHomeAddress_TheSystemPageIsToldTheGuessMayBeWrong.
 //
-//   - The System page is told the house's IPv6 networks, how each was had, and for a learnt one by
+//   - The Network page reads the address at home at GET /system/address-at-home and the public
+//     name's certificate on GET /system/discovery's answer (D834 §5).
+//     TestNetwork_TheCertificateAndTheAddressAtHomeAreReadForTheNetworkPage,
+//     TestNetwork_ShowsWhenThePublicNamesCertificateExpires.
+//
+//   - /me tells an admin, and nobody else, whether the request came from home, so the admin-away
+//     switch says before it is pressed that it is changed at home alone (D834 §4).
+//     TestMe_TellsAnAdminWhetherTheyAreAtHome.
+//
+//   - The Network page is told the house's IPv6 networks, how each was had, and for a learnt one by
 //     which device and when (D356 §10). TestDiscoveryStatusBody_CarriesTheHouseNetworks.
 //
 //   - Doctor warns while devices reach the server through the provider and back, naming the UDP port

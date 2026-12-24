@@ -122,7 +122,7 @@ func (*Server) isLoopback(remote string) bool {
 	return err == nil && address.Unmap().IsLoopback()
 }
 
-// AddressAtHomeBody is the server's address at home, as the System page shows it (D452 §3, §4).
+// AddressAtHomeBody is the server's address at home, as the Network page shows it (D452 §3, §4).
 type AddressAtHomeBody struct {
 	// Address is the address; empty when none is known yet.
 	Address string `json:"address"`
@@ -140,7 +140,7 @@ type AddressAtHomeBody struct {
 	IsGuessDoubted bool `json:"isGuessDoubted"`
 }
 
-// addressAtHomeBody is the address at home as the System page shows it.
+// addressAtHomeBody is the address at home as the Network page shows it.
 func (server *Server) addressAtHomeBody() AddressAtHomeBody {
 	known := server.keeper().Known()
 	body := AddressAtHomeBody{
@@ -165,13 +165,33 @@ type SetAddressAtHomeInput struct {
 	}
 }
 
+// AddressAtHomeOutput is the server's address at home.
+type AddressAtHomeOutput struct {
+	Body AddressAtHomeBody
+}
+
 func (server *Server) registerAddressAtHome() {
+	huma.Register(server.humaAPI, huma.Operation{
+		OperationID: "getAddressAtHome", Method: http.MethodGet, Path: "/system/address-at-home",
+		Tags:       []string{tagRunningIt},
+		Summary:    "The server's address in the house, and how it came to be known (D452 §3, §4; D834 §5)",
+		Extensions: callableBy(capabilityAdmin),
+	}, server.getAddressAtHome)
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "setAddressAtHome", Method: http.MethodPut, Path: "/system/address-at-home",
 		Tags: []string{tagRunningIt}, DefaultStatus: http.StatusNoContent,
 		Summary:    "Set the server's address in the house, which devices at home reach it at (D452 §4)",
 		Extensions: callableBy(capabilityAdmin),
 	}, server.setAddressAtHome)
+}
+
+func (server *Server) getAddressAtHome(
+	ctx context.Context, input *AuthorizationHeader,
+) (*AddressAtHomeOutput, error) {
+	if _, _, err := server.requireAdmin(ctx, input.Authorization); err != nil {
+		return nil, err
+	}
+	return &AddressAtHomeOutput{Body: server.addressAtHomeBody()}, nil
 }
 
 func (server *Server) setAddressAtHome(ctx context.Context, input *SetAddressAtHomeInput) (*struct{}, error) {

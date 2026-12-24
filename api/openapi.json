@@ -1887,6 +1887,9 @@
             "format": "int64",
             "type": "integer"
           },
+          "certificate": {
+            "$ref": "#/components/schemas/CertificateBody"
+          },
           "claimCode": {
             "type": "string"
           },
@@ -11714,6 +11717,9 @@
           "isAdmin": {
             "type": "boolean"
           },
+          "isFromHome": {
+            "type": "boolean"
+          },
           "isGuestReceiver": {
             "type": "boolean"
           },
@@ -17723,7 +17729,7 @@
             "session": []
           }
         ],
-        "summary": "Whether you administer from away from home too: never (the default) or always; set from home",
+        "summary": "Whether you administer from away too: always (as it starts, D606) or never; set from home",
         "tags": [
           "Users"
         ],
@@ -21041,6 +21047,41 @@
       }
     },
     "/system/address-at-home": {
+      "get": {
+        "operationId": "getAddressAtHome",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddressAtHomeBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "The server's address in the house, and how it came to be known (D452 §3, §4; D834 §5)",
+        "tags": [
+          "Running it"
+        ],
+        "x-orpheum-capability": "admin"
+      },
       "put": {
         "operationId": "setAddressAtHome",
         "requestBody": {

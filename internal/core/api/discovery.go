@@ -87,6 +87,30 @@ type DiscoveryStatusBody struct {
 	// HouseNetworks are the house's public IPv6 networks the discovery recognises devices at home by
 	// (D356 §10).
 	HouseNetworks []HouseNetworkBody `json:"houseNetworks"`
+	// Certificate is the public name's HTTPS certificate, which the Network page shows (D834 §5);
+	// absent for a server with no public name.
+	Certificate *CertificateBody `json:"certificate,omitempty"`
+}
+
+// CertificateBody is the public name's HTTPS certificate.
+type CertificateBody struct {
+	Name string `json:"name"`
+	// ExpiresAtMs is when it expires, in Unix milliseconds; absent while none has been obtained. It is
+	// renewed a month before (D243 §6).
+	ExpiresAtMs *int64 `json:"expiresAtMs,omitempty"`
+}
+
+// certificateBody is the public name's certificate as the API sends it: nil for a server with no
+// public name, and no expiry while none has been obtained.
+func certificateBody(system System) *CertificateBody {
+	if system.PublicName == "" || system.Certificate == nil {
+		return nil
+	}
+	body := &CertificateBody{Name: system.PublicName}
+	if expiresAt, isObtained := system.Certificate.ExpiresAt(); isObtained {
+		body.ExpiresAtMs = new(expiresAt.UnixMilli())
+	}
+	return body
 }
 
 // HouseNetworkBody is one of the house's public IPv6 /64s, as the core tells its discovery: how it
@@ -265,13 +289,14 @@ func (server *Server) getDiscovery(ctx context.Context, input *AuthorizationHead
 }
 
 // standingBody is the Network page's report: the discovery's status, with what the core itself
-// knows beside it: the router's openings, the WebRTC paths, and whether the house's HTTPS port
-// answers the internet (D593 §5).
+// knows beside it: the router's openings, the WebRTC paths, whether the house's HTTPS port answers
+// the internet (D593 §5), and the public name's certificate (D834 §5).
 func (server *Server) standingBody(dependencies *Dependencies, status discovery.Status) DiscoveryStatusBody {
 	body := discoveryStatusBody(status)
 	body.PortMapping = portMappingBody(dependencies.PortMapping.Report())
 	body.WebRTCPaths = server.webrtcPathsBody()
 	body.IsHomePortExposed, body.AwayPort = server.homePortExposed.Load(), int(server.awayPort.Load())
+	body.Certificate = certificateBody(dependencies.System)
 	return body
 }
 

@@ -89,15 +89,6 @@ type CertificateExpiry interface {
 	ExpiresAt() (time.Time, bool)
 }
 
-// CertificateBody is the public name's HTTPS certificate: absent from the page when the server has
-// no public name.
-type CertificateBody struct {
-	Name string `json:"name"`
-	// ExpiresAtMs is when it expires, in Unix milliseconds; absent while none has been obtained. It is
-	// renewed a month before (D243 §6).
-	ExpiresAtMs *int64 `json:"expiresAtMs,omitempty"`
-}
-
 // SystemOutput is the System page: the server's facts, what doctor finds, and each node's facts
 // (D225).
 type SystemOutput struct {
@@ -567,12 +558,7 @@ func serverFacts(ctx context.Context, system System) (ServerBody, error) {
 	if system.MultipathTCPSetting != "" {
 		facts.IsMultipathTCPOn = host.IsMultipathTCPOn(system.MultipathTCPSetting)
 	}
-	if system.PublicName != "" && system.Certificate != nil {
-		facts.Certificate = &CertificateBody{Name: system.PublicName}
-		if expiresAt, isObtained := system.Certificate.ExpiresAt(); isObtained {
-			facts.Certificate.ExpiresAtMs = new(expiresAt.UnixMilli())
-		}
-	}
+	facts.Certificate = certificateBody(system)
 	for _, database := range []struct {
 		name     string
 		measurer Sized
