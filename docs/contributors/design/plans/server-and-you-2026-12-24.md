@@ -258,8 +258,8 @@ Kept current at every gate of the playbook; the session's own state is the lead'
 
 ### Now
 
-- **Stage (2026-12-24):** the package filed and the decisions recorded. Next: preflight, then slice
-  1.
+- **Stage (2026-12-24):** the package filed, the decisions recorded, preflight run, the plans of
+  slices 1, 2 and 7 drafted (below). Now: the owner's plan gate on them.
 
 ### Decisions recorded
 
@@ -280,7 +280,10 @@ Kept current at every gate of the playbook; the session's own state is the lead'
 
 | Check | Result |
 | --- | --- |
-| The playbook's checks | not yet run |
+| `npx impeccable@4.13.16 --version` | Runs (2026-12-24), its engine already in `~/.impeccable`. |
+| The prompt files | Not in the cache any more: fetched again at Stage F, where detect and critique run once over the whole batch, as the 2026-12-19 revamp ran them. |
+| `./staging quick` | Works from this checkout (2026-12-24). |
+| The owner's gates | The plan gate for slices 1, 2 and 7 is put to the owner together, from three read-only reconciles; the look is once, at the end (§1). |
 
 ### Baseline
 
@@ -290,6 +293,47 @@ Not yet taken.
 
 | # | Ruling | Found | Recommendation | Answer |
 | --- | --- | --- | --- | --- |
+| 1.1 | K3, D432 §4 | "A title is said once" against D432 §4's "how many more are said after them" | Up to 5 titles named with no count line; above that the count line alone, "And N more" gone, D432 §4 amended | |
+| 1.2 | K15 | The folder and disk lines still hold their paths; the brief limits slice 1 to findings | Slice 6 takes them, as it rewrites the lines | |
+| 1.3 | Brief 1 "Done when" | Under a third of System's height is out of reach while Network, backups, reports and resource use stay on it until slices 3–6 | Slice 1: what it draws drops by two thirds; the page's third at slice 6's end | |
+| 1.4 | K3 | Zeros outside the queues: "links that didn't work" at 0, a node's "0 waiting" | Hidden at zero now | |
+| 2.1 | K51 | Can "Ask me each time" come back on once off? | A switch at the top of Advanced settings | |
+| 2.2 | K50 | Days or hours on Advanced settings | Days on the short page only; Advanced keeps the key's own unit | |
+| 2.3 | Answer 5 | `backupAgeWarningHours` before slice 4 | Stays in Advanced until slice 4 | |
+| 2.4 | Answer 5, K52 | The read-only secrets, Services' provider status and "where it is used" need server fields (brief: "none"); the Trakt kinds' group moves with the row | `isMadeByServer`, `isInUse` and `providers` on `GET /secrets`; the Trakt kinds to `settings`, both ends, in slice 2 | |
+| 2.5 | K52 | What a read-only secret shows | "Set" or "Not set" and "made by this server", never characters | |
+| 2.6 | K51 | `ConfirmDialog`'s option starts unticked; "Ask me each time" starts on | `ConfirmDialog` gains an option ticked at first | |
+| 7.1 | K30 | A main button that is not a form's submit has no style | A `button.main` class beside `button.irreversible`, the submit's look | |
+| 7.2 | K1, K30 | "People" in the rail before slice 1 settles the Server list | The labels change now, the address stays `/users` | |
+| 7.3 | K32 | "Reaches no library" is a sign whose words open on a press | The words shown on the row, the sign kept | |
+
+### Slice plans (2026-12-24, for the owner's plan gate)
+
+From three read-only reconciles against `main`; each slice names its tests' lines afresh as it builds.
+
+**Slice 1.** Queues with nothing in them go, and the section when all do; passing checks fold into
+"8 checks passed", each opening on its detail, the rest open and first, each with an id that
+`/system?check=…` opens and focuses; the operating system one line, the full facts folded until
+slice 6, a sole node's same system left out; the encoder trials fold, the verdict open; a finding's
+Needs attention line is its check and its action, linking to the check. Deleted: `system-contents.tsx`,
+`SystemRemoteAccess`, `UpdateSystem`, `MultipathTcpNote`, the providers' rates and their words.
+Beyond §4's table, `system.test.tsx:641-666` and `cast-start-sign.test.tsx:319-406` change too (answer 7).
+No server work.
+
+**Slice 2.** Server first, in a worktree: question 2.4's fields and the Trakt kinds' move. Client: a
+short Settings page (Household, the four interim settings, Services with each key's provider status
+moved from System, then Advanced settings); `/settings/advanced` behind the wall (`ConfirmDialog`,
+harmless, "Ask me each time"), its search, "Only those someone set", the thirteen headings as folds
+(folded on a TV, opened by a search hit), arrival by `?setting=` skipping the wall, unread settings at
+its foot and out of Needs you. Old `/settings/<section>?setting=` links lead to Advanced. Deleted:
+the index, the section pages, Show advanced and its key, `UnreadLine`, System's outside services.
+Beyond §4's table, `settings-unread.test.tsx:43` and `ui-gallery.test.tsx:280` change (answer 7).
+
+**Slice 7.** "Users" becomes "People" (heading and rail; the address stays); the three buttons over
+the page go into their sections' headings (Invite someone, the main one, then Create account; Create
+role on Roles), the three sections made `Section`s; the people list stacks in a narrow container
+(an opt-in on `GridList`); "Reaches no library" shown in words on a role's row. Deleted: `Makers` and
+`.people__actions`. Labels change case in the tests; nothing weakened. No server work.
 
 ### Slices
 
