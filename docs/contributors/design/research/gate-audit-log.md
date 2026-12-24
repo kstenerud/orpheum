@@ -38,6 +38,20 @@ leaves none and does not spend the day's mark.
 
 ## Entries
 
+### 2026-12-24: make check
+
+- **Runs:** 14 in the day, median 102 s, 10 failed. The slowest, 670 s against a budget of 90 s
+  (2026-12-23 22:38, main checkout), at a load of 11.7 to 4.4, failed in the browser tier (303 s). The
+  turn's steps ran alongside: go-test 196 s, go-vet 187 s, web-test 173 s, generate-sql 171 s,
+  go-lint 159 s. The failure's own log was overwritten by a later failure, so what failed is not on
+  record.
+- **Needed, or tossed?** The run came after the sandbox was remade. It ran every end-to-end test,
+  both passes, for want of a complete browser map, the cold start the make check-browser entry below
+  records. web-typecheck trusted its pass and did not run; web-test and the related browser tests ran
+  only what the changes reached. The rest is the load: the steps ran together on a machine where an
+  agent's runs were going too. 1 run, 271 s, ran again on a tree an earlier run had failed, a re-run
+  after a fix. No new proposal: carrying the map over a remake is the question already put to the owner.
+
 ### 2026-12-24: make check-browser
 
 - **Runs:** 4 in the day, median 145 s, none failed. The slowest, 396 s, is the cold run after the
