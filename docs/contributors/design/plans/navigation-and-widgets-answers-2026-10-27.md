@@ -9268,3 +9268,12 @@ A beta tester's four reports, with the owner's word on each:
    "fix(core): only a guest receiver's page shut down, going away, ends its cast at once") and "fix(cast-receiver):
    a cast receiver pings every 5 s, so a dropped connection is noticed inside its cast's 20 s". Owed:
    VQ549 and VQ550. Item 3 stays the owner's to say, not in this release.
+
+### Next batch: a phone tab's current-tab bar at its foot, not its top (the owner, 2026-12-24)
+
+On a phone, the short accent bar marking the current tab stands at the tab's top
+(`navigation-tabs.css`, `.navigation__tab--current::before`, D722 §12), right under the now-playing
+bar's foot, where it looks odd beside the bar's own edge (the owner's screenshot, 2026-12-24). The
+owner: "Let's make the highlight come from the bottom instead". The bar moves to the tab's foot
+(above the safe-area padding), its rounding flipped; the focus bar with it. Amends D722 §12: a new
+decision.

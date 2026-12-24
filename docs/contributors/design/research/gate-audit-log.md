@@ -38,6 +38,22 @@ leaves none and does not spend the day's mark.
 
 ## Entries
 
+### 2026-12-24: make check-pr
+
+- **Runs:** 2 in the day, median 1806 s, 1 failed. The slowest, 1862 s against a budget of 1740 s
+  (2026-12-23 21:28, main checkout), at a load of 0.9 to 5.4, failed: revert-red 1572 s, the browser
+  tier 759 s, the web's full lint 51 s. The other, closing v0.9.1's batch (2026-12-24 10:00), passed
+  in 1748 s.
+- **Needed, or tossed?** Revert-red's 1572 s held one hang and one red tree, not verdicts thrown away.
+  901 s was `scripts/in_dev_image.py`'s probe timing out on a test that waited forever for a run that
+  never started, fixed since ("test(gate): in_dev_image's terminate test gives up instead of hanging
+  when the run never starts"). Five web files' probes were PROBE_BROKEN: their tests failed with
+  nothing reverted, the Calibrate display work red at that commit, fixed before the batch closed. 33 of
+  the 35 files were "never probed" because the sandbox had been remade that day, and the background
+  probe's verdicts went with it; the browser tier ran in full for want of a complete browser map, for
+  the same reason. Both are the remake's cost, covered by the question already put to the owner
+  (carry the pass records and the browser map over a remake). No new proposal.
+
 ### 2026-12-24: make check
 
 - **Runs:** 14 in the day, median 102 s, 10 failed. The slowest, 670 s against a budget of 90 s
