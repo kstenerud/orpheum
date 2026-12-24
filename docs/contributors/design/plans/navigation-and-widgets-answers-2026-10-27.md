@@ -9297,6 +9297,21 @@ A beta tester's four reports, with the owner's word on each:
    link, and whether it stepped down as the link failed; the lines of his log for that playback
    would say.
 
+### This release: a cast to a Fire TV with nothing playing ended itself after 20 s (found 2026-12-24)
+
+Walking VQ547 from the test iPhone to the Fire TV stick: a cast with nothing playing reached the
+stick's ready page, and 20 s after its Use the core ended it `receiverGone`, the stick going home,
+with no press. The ready page says hello as a panel, as it plays nothing, and pings; the hub counted
+a castee heard only by a playing role (D555 §3), so it never heard the ready page after the Use and
+ended the cast at its silence deadline (`CastSilentAfter`). A serious bug of a cast's every start
+with nothing chosen, so in this release.
+
+**Built** (2026-12-24): "fix(core): a cast's ready page keeps its cast, the device it was sent to
+heard by whatever it says". Each cast keeps the device it was sent to, and anything that device
+says, signed in, counts as its castee heard; the remote is another device, and still keeps nothing
+on. The ready page pings every 15 s, inside the 20 s. Owed: VQ547's ready-page leg, walked on the
+stick.
+
 ### Next batch: a phone tab's current-tab bar at its foot, not its top (the owner, 2026-12-24)
 
 On a phone, the short accent bar marking the current tab stands at the tab's top

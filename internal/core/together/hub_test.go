@@ -129,6 +129,17 @@ func (stage sessionStage) attach(t *testing.T, credential string, role DeviceRol
 	return attachment, box
 }
 
+// attachSignedIn attaches a device by credential as role, signed in as the owner's device deviceID.
+func (stage sessionStage) attachSignedIn(t *testing.T, credential string, role DeviceRole, deviceID int64) Attachment {
+	t.Helper()
+	attachment, err := stage.hub.Attach(t.Context(), Inbound{Credential: credential, Role: role, CanSetRate: true},
+		&SignedIn{Person: stage.owner, DeviceID: deviceID}, testTuning, (&inbox{}).send)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return attachment
+}
+
 // join admits the guest, "partner", by a link of their own.
 func (stage sessionStage) join(t *testing.T) Joined {
 	t.Helper()

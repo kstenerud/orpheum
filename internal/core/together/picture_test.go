@@ -14,7 +14,7 @@ import (
 func TestCast_TheRemoteChoosesTheReceiversPicture(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(t.Context(), alone, "")
+	cast, err := stage.hub.OpenCast(t.Context(), alone, "", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +66,7 @@ func TestCast_TheRemoteChoosesTheReceiversPicture(t *testing.T) {
 func TestHub_TheRosterSaysWhatEachPlayerShows(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "")
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", 0)
 	if err != nil {
 		t.Fatal(err)
 	}

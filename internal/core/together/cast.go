@@ -123,6 +123,9 @@ type casting struct {
 	// who joined their own session as a guest from another device casts as that guest); "" for the
 	// person's own. A secret: never logged.
 	held string
+	// receiverDevice is the person's device the cast was sent to (its SignedIn.DeviceID), whose every
+	// word is its castee's, a ready page's that plays nothing too; 0 where not known.
+	receiverDevice int64
 	// heardAt is when its castee last said anything, its deadline CastSilentAfter on (EndSilentCasts);
 	// zero until it first does or takes the cast (CastHeard), the wait for its OK bounded by the
 	// live registry's (D358 §4).
@@ -171,11 +174,12 @@ type CastOpened struct {
 	Receiver CastHand
 }
 
-// OpenCast starts a cast by host, the casting page holding the guest's membership held, or "" for
-// the person's own part (D555 §2): in the Watch Together session they are in, the caster's part in
-// it, the castee to attach as their playing device and the remote as their panel, no session opened
-// beside it; else a hidden session of one with nothing playing (D88, D337), beside any party.
-func (hub *Hub) OpenCast(ctx context.Context, host Person, held string) (CastOpened, error) {
+// OpenCast starts a cast by host to their device receiverDevice (0 where not known), the casting page
+// holding the guest's membership held, or "" for the person's own part (D555 §2): in the Watch
+// Together session they are in, the caster's part in it, the castee to attach as their playing device
+// and the remote as their panel, no session opened beside it; else a hidden session of one with
+// nothing playing (D88, D337), beside any party.
+func (hub *Hub) OpenCast(ctx context.Context, host Person, held string, receiverDevice int64) (CastOpened, error) {
 	sender, err := randbytes.Base64URLSecret(hub.random, secretBytes)
 	if err != nil {
 		return CastOpened{}, fmt.Errorf("make a cast's credential: %w", err)
@@ -186,7 +190,7 @@ func (hub *Hub) OpenCast(ctx context.Context, host Person, held string) (CastOpe
 	}
 	hub.mutex.Lock()
 	defer hub.unlockTelling(ctx)
-	opened := &casting{userID: host.UserID, held: held, openedAt: hub.clock.Now()}
+	opened := &casting{userID: host.UserID, held: held, receiverDevice: receiverDevice, openedAt: hub.clock.Now()}
 	if hub.castIntoPart(opened) {
 		hub.lastID++
 		opened.id = hub.lastID

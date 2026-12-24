@@ -173,7 +173,7 @@ func newWiredStage(t *testing.T) castStage {
 // for their own part.
 func (stage *castStage) castFrom(t *testing.T, held string) {
 	t.Helper()
-	opened, err := stage.hub.OpenCast(t.Context(), together.Person{UserID: castingUser, Name: "owner"}, held)
+	opened, err := stage.hub.OpenCast(t.Context(), together.Person{UserID: castingUser, Name: "owner"}, held, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

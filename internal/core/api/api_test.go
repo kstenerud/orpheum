@@ -45,6 +45,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/core/settings/settingstest"
 	"github.com/kstenerud/orpheum/internal/core/subtitles"
+	"github.com/kstenerud/orpheum/internal/core/together"
 	"github.com/kstenerud/orpheum/internal/core/trickplay"
 	"github.com/kstenerud/orpheum/internal/core/turn"
 	"github.com/kstenerud/orpheum/internal/core/unexpected"
@@ -90,6 +91,8 @@ type testHarness struct {
 	clock       *clocktest.Fake
 	// live is which devices are connected and the casts between them, the server's own (D337).
 	live *live.Registry
+	// hub is Watch Together's, its casts' silence swept at a test's call (EndSilentCasts).
+	hub *together.Hub
 	// resourceUse records what the core and nodes use, at a test's call.
 	resourceUse     *resourceuse.Recorder
 	nodeBytes       *fakeNodeBytes
@@ -276,7 +279,7 @@ func newHarnessRaising(t *testing.T, wanted raises.Set) testHarness {
 		server: server, relay: dependencies.Relay, httpServer: served, logs: logs, authService: dependencies.Auth,
 		setupCodes: codes, ownRelayCode: ownRelayCode,
 		databasePath: database.Path(),
-		database:     database, looks: dependencies.Interest, live: dependencies.Live,
+		database:     database, looks: dependencies.Interest, live: dependencies.Live, hub: dependencies.Together,
 		tmdbProvider: provider, cache: cache, nodes: nodes, exchanges: exchanges, directories: directories, clock: now,
 		nodeBytes: nodeBytes, queue: queue, resolver: resolver, backups: dependencies.Backups,
 		unknownFailures: dependencies.UnknownFailures,

@@ -509,7 +509,7 @@ func TestHub_TheRosterSaysWhereEachPlayerStands(t *testing.T) {
 func TestHub_TheRosterSaysHowEachPlayerPlaysTheFilm(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "")
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", 0)
 	if err != nil {
 		t.Fatal(err)
 	}

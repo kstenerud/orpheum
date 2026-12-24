@@ -34,7 +34,8 @@ func (hub *Hub) CastHeard(ctx context.Context, castID, userID int64) {
 }
 
 // heardFrom notes that from, a device of sender's, said something now: where it plays a cast, by a
-// credential of it, the cast's castee is heard (D555 §3); any device of a cast keeps which, for the
+// credential of it, or is the device the cast was sent to, as a ready page that plays nothing is, the
+// cast's castee is heard (D555 §3); any device of a cast keeps which, for the
 // state its castee says it in (§4). The caller holds the mutex.
 func (hub *Hub) heardFrom(sender *member, from *device, now time.Time) {
 	for _, held := range sender.credentials {
@@ -43,12 +44,17 @@ func (hub *Hub) heardFrom(sender *member, from *device, now time.Time) {
 		}
 		if heard, found := hub.casts[held.castID]; found {
 			from.cast = heard // a panel too: a castee leading its person's session says its state here
-			if from.role.plays() {
+			if from.role.plays() || isReceiver(heard, from) {
 				heard.heardAt = now
 			}
 		}
 		return
 	}
+}
+
+// isReceiver is whether from is signed in as the device cast was sent to.
+func isReceiver(cast *casting, from *device) bool {
+	return cast.receiverDevice != 0 && from.signedInDevice == cast.receiverDevice
 }
 
 // EndSilentCasts ends each cast whose castee has said nothing for CastSilentAfter, by the cast's own

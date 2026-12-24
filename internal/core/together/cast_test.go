@@ -23,7 +23,7 @@ var alone = Person{UserID: 77, Name: "Caster"}
 func TestCast_AloneIsASessionOfOneAndAPartyTakesItIn(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(t.Context(), alone, "")
+	cast, err := stage.hub.OpenCast(t.Context(), alone, "", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +79,7 @@ func (stage sessionStage) isFoundAsNoSession(t *testing.T, castID int64) {
 func TestCast_TheRemoteCommandsTheReceiverAndEndingTellsBothWhy(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "")
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,7 +120,7 @@ func TestCast_TheRemoteCommandsTheReceiverAndEndingTellsBothWhy(t *testing.T) {
 func TestCast_AHelloJustAfterTheEndIsToldWhyForAMinute(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "")
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -161,7 +161,7 @@ func TestCast_AHelloJustAfterTheEndIsToldWhyForAMinute(t *testing.T) {
 func TestCast_ADeviceComingBackHasACredentialOfItsOwn(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(t.Context(), alone, "")
+	cast, err := stage.hub.OpenCast(t.Context(), alone, "", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,7 +186,7 @@ func TestCast_ADeviceComingBackHasACredentialOfItsOwn(t *testing.T) {
 func TestCast_ReadyPlaysNothingSoTheNextIsPutOnAfresh(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(t.Context(), alone, "")
+	cast, err := stage.hub.OpenCast(t.Context(), alone, "", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -224,7 +224,7 @@ func TestCast_ReadyPlaysNothingSoTheNextIsPutOnAfresh(t *testing.T) {
 func TestCast_AHostsReceiverHasACredentialForTheirSession(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	if _, err := stage.hub.OpenCast(t.Context(), Person{UserID: 77, Name: "Caster"}, ""); err != nil {
+	if _, err := stage.hub.OpenCast(t.Context(), Person{UserID: 77, Name: "Caster"}, "", 0); err != nil {
 		t.Fatal(err)
 	}
 	if credential, _, _ := stage.castPart(t, 77, ""); credential != "" {
@@ -249,7 +249,7 @@ func TestHub_EveryWayASessionEndsLeavesNoSessionAndEndsThePartsCastsEndWith(t *t
 	if partIn != stage.opened.SessionID {
 		t.Fatalf("the host's part is in session %d; want %d", partIn, stage.opened.SessionID)
 	}
-	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "")
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -425,7 +425,7 @@ func TestCast_TheRemoteChoosesTheReceiversSound(t *testing.T) {
 func TestCast_TheRemoteWorksTheReceiverInTheCastWhileItLeadsWatchTogether(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "")
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -458,7 +458,7 @@ func TestCast_TheRemoteWorksTheReceiverInTheCastWhileItLeadsWatchTogether(t *tes
 func TestHub_TheRosterSaysHowEachPlayersFilmSounds(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "")
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -525,7 +525,7 @@ func TestHub_TheRosterSaysHowEachPlayersFilmSounds(t *testing.T) {
 func TestCast_IdleForCountsFromWhenItLastStoppedPlaying(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "")
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -557,7 +557,7 @@ func TestCast_IdleForCountsFromWhenItLastStoppedPlaying(t *testing.T) {
 // their part (D555 §2). "" and 0 when they are in none, the cast alone.
 func (stage sessionStage) castPart(t *testing.T, userID int64, held string) (string, bool, int64) {
 	t.Helper()
-	cast, err := stage.hub.OpenCast(t.Context(), Person{UserID: userID, Name: "caster"}, held)
+	cast, err := stage.hub.OpenCast(t.Context(), Person{UserID: userID, Name: "caster"}, held, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -591,7 +591,7 @@ func TestHub_LeavingASessionMovesTheGuestsCastToPlayAlone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cast, err := stage.hub.OpenCast(t.Context(), friend, joined.MembershipCredential)
+	cast, err := stage.hub.OpenCast(t.Context(), friend, joined.MembershipCredential, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -635,7 +635,7 @@ func TestHub_StartingASessionMovesTheCastOfTheOneTheGuestLeavesToPlayAlone(t *te
 	if err != nil {
 		t.Fatal(err)
 	}
-	cast, err := stage.hub.OpenCast(t.Context(), friend, joined.MembershipCredential)
+	cast, err := stage.hub.OpenCast(t.Context(), friend, joined.MembershipCredential, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -662,7 +662,7 @@ func TestHub_StartingASessionMovesTheCastOfTheOneTheGuestLeavesToPlayAlone(t *te
 func TestCast_TheCasteeSaysWhatStateTheCastIsIn(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(t.Context(), alone, "")
+	cast, err := stage.hub.OpenCast(t.Context(), alone, "", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -711,7 +711,7 @@ func casteeStateIn(roster []MemberView) CastState {
 func TestCastPosition_PlaysWhileItsReceiverStandsToPlay(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(t.Context(), alone, "")
+	cast, err := stage.hub.OpenCast(t.Context(), alone, "", 0)
 	if err != nil {
 		t.Fatal(err)
 	}

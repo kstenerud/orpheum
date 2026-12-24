@@ -275,7 +275,9 @@
 //     by TestCast_AHelloJustAfterTheEndIsToldWhyForAMinute. A cast whose castee has said nothing
 //     for CastSilentAfter, from its first word or its taking the cast on, ends by its own deadline,
 //     receiverGone, the hub's end alone, no sender's (D555 §3), enforced by
-//     TestCast_ACastWhoseCasteeIsSilentForItsWaitEnds; a guest receiver's connection shut with a
+//     TestCast_ACastWhoseCasteeIsSilentForItsWaitEnds; anything the device a cast was sent to says,
+//     signed in, is its castee heard, a ready page's pings as a panel too, enforced by
+//     TestCast_ACastIsHeardByAnythingTheDeviceItWasSentToSays; a guest receiver's connection shut with a
 //     close frame, its page shut down, ends the cast it plays at once, stopped, on the same end path,
 //     where one lost waits out the silence and a signed-in receiver's page keeps its cast (Detach's
 //     GoneShut, D826 §1), enforced by TestGuestReceiver_ItsConnectionShutCleanlyEndsItsCastAtOnceStopped,

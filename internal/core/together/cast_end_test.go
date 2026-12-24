@@ -7,6 +7,36 @@ import (
 	"time"
 )
 
+// A cast's castee that plays nothing yet, a ready page, a panel signed in as the device the cast was
+// sent to, is heard by its pings, and its cast goes on past CastSilentAfter; its remote's pings, signed
+// in as the sending device, keep nothing on (D555 §3).
+func TestCast_ACastIsHeardByAnythingTheDeviceItWasSentToSays(t *testing.T) {
+	t.Parallel()
+	const sendingDevice, receivingDevice = 7, 8
+	stage := newStage(t)
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", receivingDevice)
+	if err != nil {
+		t.Fatal(err)
+	}
+	readyPage := stage.attachSignedIn(t, cast.ReceiverCredential, RolePanel, receivingDevice)
+	remote := stage.attachSignedIn(t, cast.SenderCredential, RolePanel, sendingDevice)
+	stage.hub.CastHeard(t.Context(), cast.CastID, stage.owner.UserID)
+	for range 3 {
+		stage.clock.Advance(CastSilentAfter - time.Second)
+		stage.hub.Handle(t.Context(), readyPage, Inbound{Type: MessagePing})
+		if ended := stage.hub.EndSilentCasts(t.Context()); len(ended) != 0 {
+			t.Fatalf("a cast whose ready page pings ended: %+v; want it going on", ended)
+		}
+	}
+	for range 2 {
+		stage.clock.Advance(CastSilentAfter / 2)
+		stage.hub.Handle(t.Context(), remote, Inbound{Type: MessagePing})
+	}
+	if ended := stage.hub.EndSilentCasts(t.Context()); len(ended) != 1 || ended[0].CastID != cast.CastID {
+		t.Errorf("a cast whose remote alone pinged for %s ended %+v; want it", CastSilentAfter, ended)
+	}
+}
+
 // A cast ended, by its receiver's Stop casting here, its sender's Stop casting or its receiver gone,
 // leaves the Watch Together session its person is in going on, the host's own device a member (D446
 // §2), and takes its castee's part back: the castee is told why and let go, and the cast's
@@ -18,7 +48,7 @@ func TestCast_AnEndedCastLeavesTheWatchTogetherSessionGoingOn(t *testing.T) {
 		CastReceiverCastOnward,
 	} {
 		stage := newStage(t)
-		cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "")
+		cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", 0)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -55,11 +85,11 @@ func TestCast_AnEndedCastLeavesTheWatchTogetherSessionGoingOn(t *testing.T) {
 func TestCast_ACastWhoseCasteeIsSilentForItsWaitEnds(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	waiting, err := stage.hub.OpenCast(t.Context(), alone, "")
+	waiting, err := stage.hub.OpenCast(t.Context(), alone, "", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "")
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", 0)
 	if err != nil {
 		t.Fatal(err)
 	}

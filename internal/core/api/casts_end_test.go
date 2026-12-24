@@ -101,6 +101,42 @@ func TestCast_NoSenderEndsACastAsItsReceiverGone(t *testing.T) {
 	}
 }
 
+// A cast's ready page, which plays nothing and says hello as a panel signed in as the device the cast
+// was sent to, keeps its cast by its pings past CastSilentAfter; the cast was ended as its receiver
+// gone 20 s after its Use, the Fire TV going home (the VQ547 walk of 2026-12-24).
+func TestCast_AReadyPagePingingKeepsItsCast(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	phoneToken := harness.createAdminAndSignIn(t)
+	tvToken := harness.signIn(t, "owner", "owner-password")
+	television := harness.thisDevice(t, tvToken)
+	tvSocket := harness.dialLive(t, tvToken)
+	tvSocket.awaitDevices(television)
+	started := startedCast(t, harness.do(t, http.MethodPost, "/me/casts", phoneToken,
+		map[string]any{"toDeviceId": television}))
+	handed := tvSocket.await(live.MessageReceive, func(each live.Outbound) bool {
+		return each.Receive.CastID == started.CastID
+	})
+	readyPage := harness.dialSocket(t)
+	readyPage.send(together.Inbound{
+		ProtocolVersion: api.ProtocolVersion, Type: together.MessageHello, Channel: "together",
+		Credential: handed.Receive.MembershipCredential, SessionToken: tvToken, Role: together.RolePanel,
+	})
+	readyPage.awaitWelcome()
+	accepted := harness.do(t, http.MethodPost, fmt.Sprintf("/me/casts/%d/accept", started.CastID), tvToken, nil)
+	if accepted.status != http.StatusOK {
+		t.Fatalf("the TV's Use = %d %s", accepted.status, accepted.body)
+	}
+	for range 3 {
+		harness.clock.Advance(together.CastSilentAfter - time.Second)
+		readyPage.send(together.Inbound{Type: together.MessagePing, TMono: 1})
+		readyPage.awaitPong()
+		if ended := harness.hub.EndSilentCasts(t.Context()); len(ended) != 0 {
+			t.Fatalf("a cast whose ready page pings ended: %+v; want it going on", ended)
+		}
+	}
+}
+
 // A receiver the core refuses for its version, its live and Watch Together hellos both refused
 // versionMismatch, can still report where its film stood and end its cast by its session, as no
 // single request of the API is checked for its version (D675 §4): the cast ends at once, its sender's

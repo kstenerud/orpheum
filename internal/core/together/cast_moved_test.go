@@ -36,7 +36,7 @@ func TestCast_MovingIntoAPartTellsTheOwnSessionsDevicesTheCastMoved(t *testing.T
 	}
 	for name, move := range moves {
 		stage := newStage(t)
-		cast, err := stage.hub.OpenCast(t.Context(), alone, "")
+		cast, err := stage.hub.OpenCast(t.Context(), alone, "", 0)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -66,7 +66,7 @@ func TestCast_MovingOutOfAnEndedSessionTellsTheCastsDevicesTheCastMoved(t *testi
 	host, _ := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
 	stage.command(t, host, CommandChangeItem, 7)
 	stage.ready(t, host, false)
-	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "")
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
