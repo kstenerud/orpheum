@@ -31320,7 +31320,7 @@ Data use choice, Play the original file last in it for a person showing debug to
 - 7: `web/apps/web/src/player-overlay-signs.test.tsx`, `web/apps/web/src/play-castee-controls.test.tsx`, `web/apps/web/src/icon-button.test.tsx`: Cast's and Watch Together's signs follow the menus in the buttons row, before full screen, and leave the top row; VQ380 (the cast remote's tests moved to the Play page over the castee or ended by D555 §5, §8)
 - 8: `web/apps/web/src/sound-menu.test.tsx`, `web/apps/web/src/player-menus.test.tsx`: every sound setting in the Sound menu, ⁝ ordered as the spec does with none; VQ379
 - 10: `web/apps/web/src/player-menus.test.tsx`: Quality lists Automatic, then the rungs in GB per hour, the original last and only while debug tools show, played for one playback; `web/apps/web/src/player-menus-input.browser.test.tsx`; VQ379
-- 11: `web/apps/web/src/navigation.test.ts`, `web/apps/web/src/app.test.tsx`: Network opens at `/remote-access` and replaces it with `/network`; Settings' pages (pages-spec-3): `web/apps/web/src/settings.test.tsx`, `web/apps/web/src/settings-unread.test.tsx`, `web/apps/web/src/settings-pages.browser.test.tsx`: the index leads to each page and back up its trail, a search to a setting's row with focus there, a Stepper and a field save as they change and never as the page closes, by mouse, touch, keyboard and remote at 360, 1280 and 1920 px; VQ381
+- 11: `web/apps/web/src/navigation.test.ts`, `web/apps/web/src/app.test.tsx`: Network opens at `/remote-access` and replaces it with `/network`; Settings' pages (pages-spec-3): `web/apps/web/src/settings.test.tsx`, `web/apps/web/src/settings-unread.test.tsx`, `web/apps/web/src/settings-short.test.tsx`, `web/apps/web/src/settings-pages.browser.test.tsx`, `web/apps/web/src/page-walk-manage.browser.test.tsx`: the short page shows its settings and leads an address naming another to Advanced settings, which opens past its warning (D836), a search to a setting's row with focus there, a Stepper and a field save as they change and never as the page closes, by mouse, touch, keyboard and remote at 360, 1280 and 1920 px; VQ381
 - 12: `TestNeedsAttention_PagesListEachPlaceOfflineWithItsMachineAndPath`, `TestNeedsAttention_PagesPutSystemsWorkFailingBeforeItsChecks`, `TestJobs_TheViewCountsTheJobsFailedWithinTheHealthWindow`, `TestPeople_TheAdminsPagesSayNothingOfAPersonsWatching` (D643 §7 took the field out), `TestLibraries_TheHoursBetweenChecksAreAWeekAtMost` (internal/core/api), the API side; `web/apps/web/src/cast-start-sign.test.tsx`: Needs attention lists each page's items in the menu's order, each leading to its place, a problem marked; `web/apps/web/src/listed-page.test.tsx`: the menu marks a Manage place while its page has anything
 
 ## D539 — One file browser chooses a folder and browses every library by its folders
@@ -43757,6 +43757,15 @@ recommendations").
    and a search opens what it finds.
 7. **Settings this release does not read** (K57) go at the foot of Advanced settings; deleting one
    still asks first. **An unread setting is never a problem**, so it is not in Needs you.
+8. **"Ask me each time" comes back on** by a switch at the top of Advanced settings, once the wall
+   is past (the owner, 2026-12-24, the plan's answer 2.1).
+9. **The sign-in lapse is in days on the short page only**; Advanced settings keeps the key's own
+   unit, hours (the owner, 2026-12-24, the plan's answer 2.2).
+10. **A secret the server made shows "Set" or "Not set" and "made by this server"**, never its
+    characters, and can be neither typed nor removed (the owner, 2026-12-24, the plan's answer 2.5).
+11. **`ConfirmDialog` gains an option ticked at first**, so the wall's "Ask me each time" starts on
+    while every other confirm's option starts unticked (the owner, 2026-12-24, the plan's answer
+    2.6).
 
 **Amends:**
 

@@ -198,6 +198,8 @@ module. No part reads the user agent itself.
   each problem with its fix or a link to it. It comes first, or straight after the page's one-line
   status where the page has one. With nothing wrong, the section is absent.
 - Each kind of problem has one home page. Anywhere else shows it as a line linking there.
+- **A setting this release does not read is never a problem** (D836 §7, ruling K57): it waits at
+  the foot of Advanced settings, out of Needs you, the menu's mark and the header's sign.
 - A main-menu entry whose page has a problem shows the warning icon at the end of its row, and its
   accessible name gains ", needs attention". The icon is a mark, not a button.
 - The header's warning sign leads to the Needs attention page (D538 §12, D280 §4), which lists every

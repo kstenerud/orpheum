@@ -22,8 +22,8 @@ built.
 | Work waiting by kind, oldest, failed | QueueHealth | Activity, kinds with something in them | 1 (done), 6 |
 | What is down, why, next look | DownDestinations | Activity, and `destinationDown` | 6 |
 | Outside services: rates | OutsideServices | Cut | 1, done |
-| Outside services: key refused, missing, untried | OutsideServices | Beside the key in Settings | 2 |
-| Outside services: downloads left today, when they return, asked to wait | ProviderStatus | Beside OpenSubtitles in Settings | 2 |
+| Outside services: key refused, missing, untried | OutsideServices | Beside the key in Settings | 2 (done) |
+| Outside services: downloads left today, when they return, asked to wait | ProviderStatus | Beside OpenSubtitles in Settings | 2 (done) |
 | Folders and disks offline | OfflineStorage | The library's page (K24) | 5 |
 | Removals a scan holds back, with first names and the remove button | `system-waiting.tsx` WaitingRemovals | The library's page (K23) | 5 |
 | What could not be read, with its fix | UnreadPaths | The library's page (K24) | 5 |
@@ -66,12 +66,12 @@ built.
 
 | Today | After | Slice |
 | --- | --- | --- |
-| Settings' index, 13 section pages, Show advanced settings | K50–K52 | 2 |
-| Search over settings and keys | On Advanced settings; keys found lead to their rows | 2 |
-| Each setting: label, key, control, info with its starting value and details, reset with its confirm, Saved, refusal, unanswered | All kept | 2 |
-| Keys: state, last characters, new value, must be entered again, refused, info, Remove | Settings › Services | 2 |
-| Settings not read by this release: value, why, delete | K57 | 2 |
-| Upload speed, router port, backup frequency, update check | **On the short page until slices 3 and 4 give them their homes** | 2, then 3, 4 |
+| Settings' index, 13 section pages, Show advanced settings | K50–K52 | 2 (done) |
+| Search over settings and keys | On Advanced settings; keys found lead to their rows | 2 (done) |
+| Each setting: label, key, control, info with its starting value and details, reset with its confirm, Saved, refusal, unanswered | All kept | 2 (done) |
+| Keys: state, last characters, new value, must be entered again, refused, info, Remove | Settings › Services | 2 (done) |
+| Settings not read by this release: value, why, delete | K57 | 2 (done) |
+| Upload speed, router port, backup frequency, update check | **On the short page until slices 3 and 4 give them their homes** | 2 (done), then 3, 4 |
 | Jobs: filters, progress, waiting for, cancel, failures arrived at | Activity (K63) | 6 |
 | Files that failed: New marks, whole error, Copy for the report | Files with problems (K22) | 5 |
 | Needs a match: two kinds, Look again, choosing | K21 | 5 |
