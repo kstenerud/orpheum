@@ -43452,4 +43452,8 @@ changes below.
    unanswered pings now notice a dropped connection within some 10 s, inside D823 §1's 20 s, where
    15 s pings took some 30 s. **Amends D823**, whose drop the pings noticed only after its 20 s.
 
-**Status:** decided.
+**Proven by:**
+- 1: internal/core/api/guest_receiver_shut_test.go ("TestGuestReceiver_ItsConnectionShutCleanlyEndsItsCastAtOnceStopped"); internal/core/api/guest_receiver_shut_test.go ("TestGuestReceiver_ItsConnectionLostKeepsItsCast"); internal/core/api/guest_receiver_shut_test.go ("TestCast_ASignedInReceiversConnectionShutCleanlyKeepsItsCast"); VQ549 step 5
+- 2: web/packages/sdk/src/together-connection-ping.test.ts ("pings each pingEveryMs it is given, and each pingEveryMs when given none"); web/apps/cast-receiver/src/device.test.ts ("pings its cast's session each castReceiverPingEveryMs, not each pingEveryMs"); VQ549 step 4
+
+**Status:** decided; **built** (2026-12-24).
