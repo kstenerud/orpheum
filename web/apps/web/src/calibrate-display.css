@@ -73,9 +73,12 @@
 
 /* An edge's two buttons, still while the edges move: one above the other at the top and the
    bottom, side by side at the left and the right. */
+/* Two focus rings and a little air between a pair, so the ring on one never rides over the other
+   (the owner, Fire TV, 2026-12-24). */
 .calibrate-display__steps {
   position: absolute;
   display: flex;
+  gap: calc(var(--focus-ring-room) * 2 + var(--space-2));
 }
 
 .calibrate-display__steps--top,

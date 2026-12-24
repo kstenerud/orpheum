@@ -299,7 +299,10 @@ function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm 
  * not drawn for, a television or someone with no Admin, whom the server answers. Manage's own
  * address is its list alone on a phone too, whose panel has no rows for its pages (the owner,
  * 2026-12-16), and opens its first page elsewhere (D725 §1). Switch user or sign out stands in no
- * frame, the shell drawing it for the Sign out it asks (D725 §2).
+ * frame, the shell drawing it for the Sign out it asks (D725 §2); nor does a screen with no
+ * navigation around it, Calibrate display above all, which has the whole screen (D814 C7): in You's
+ * frame its list stood under the page unseen, and a remote's Left went to the list's This device,
+ * never to the page's left edge (the owner, Fire TV, 2026-12-24).
  */
 function FramedScreen(
   props: AppShellProps & {
@@ -311,6 +314,9 @@ function FramedScreen(
   const { t } = useTranslation();
   const isListAlone = usePhoneWindow();
   const isFramed = useAdminFramed(props, isListAlone);
+  if (!hasNavigationAround(props)) {
+    return <>{props.children}</>;
+  }
   if (props.currentScreen === "switch-user") {
     return (
       <LaterScreen resetKey="switch-user">

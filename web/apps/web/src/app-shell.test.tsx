@@ -144,6 +144,24 @@ describe("AppShell", () => {
     expect(drawnAt("calibrate-display")).toContain("<p>no bar</p>");
   });
 
+  it("draws Calibrate display in no frame, so a remote's Left reaches no unseen list under it (D814 C7)", () => {
+    const drawnAt = (screen: "sound-timing" | "calibrate-display"): string =>
+      renderToStaticMarkup(
+        withServices(
+          <AppShell
+            isAdmin={false}
+            currentScreen={screen}
+            onSignOut={ignore}
+            signedInAs={undefined}
+          >
+            <p>page</p>
+          </AppShell>,
+        ),
+      );
+    expect(drawnAt("sound-timing")).toContain("listed-pages");
+    expect(drawnAt("calibrate-display")).not.toContain("listed-pages");
+  });
+
   it("offers Watch Together only to a person whose role may host it", () => {
     const markup = renderToStaticMarkup(
       withServices(
