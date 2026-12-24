@@ -43281,7 +43281,18 @@ release. Anything that would cause a cast to end should have a confirmation."*
 5. **What the page cannot see is not asked**: Chrome's own Stop casting, a tab or browser closed, the
    Chromecast's own remote or app, the television leaving the app.
 
-**Status:** decided; not built.
+**Proven by:**
+- 1: web/apps/web/src/cast-dialog.test.tsx ('asks before Stop casting ends the cast, "Stop casting?", naming the screen, focus on Keep casting, which ends nothing (D822)')
+- 1: web/apps/web/src/cast-dialog.test.tsx ("asks before a guest by link's Stop casting lets go of their Chromecast, which only its confirm does (D822)")
+- 1: web/apps/web/src/cast-ready.test.tsx ("asks before Stop casting here ends the cast, focus on Cancel, which ends nothing (D822)")
+- 1: web/apps/web/src/now-playing.test.tsx ("stops a cast alone by the ×, asked first, its receiver too, and takes its film out of the device's bar (D766 §B11, D787 §3, D822)")
+- 2: web/apps/web/src/cast-dialog.test.tsx ('asks before Stop casting ends the cast, "Stop casting?", naming the screen, focus on Keep casting, which ends nothing (D822)')
+- 3: VQ547
+- 4: web/apps/web/src/google-cast-connecting.test.tsx ("gives the cast up at Cancel before the TV's receiver is ready: its Cast session ended, no cast made, the film on here (§3)")
+- 4: web/apps/web/src/cast-hand-over-note.test.tsx ("cancels the hand-over on Cancel")
+- 5: VQ547
+
+**Status:** decided; **built** (2026-12-24).
 
 ## D823 — A Chromecast that loses its cast's connection takes its film off, and a stalled film counts toward its idle close
 
@@ -43338,5 +43349,6 @@ context set up afresh after a failure; the owner: *"Yes fix them in this release
 - 1: web/apps/web/src/cast-sdk.test.ts ("sets the context's options afresh, as a reload does, so the next press opens a session rather than doing nothing")
 - 2: web/apps/web/src/cast-sdk.test.ts ("notes for the core's log, with the attempt's Cast events, a failure taken as the picker closed whose code is not Chrome's cancel")
 - 3: VQ550
+- 4: VQ550
 
 **Status:** decided; **built** (2026-12-24).
