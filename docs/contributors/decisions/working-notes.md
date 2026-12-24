@@ -41667,7 +41667,7 @@ or else it would look weird.").
 - 9: web/apps/web/src/play-layout.browser.test.tsx ("fills the space above the bar with the picture, edge to edge, no frame and no band, at 1280 × 800", and at 1024 × 1200 and 1440 × 600; "draws its controls over the picture, along its foot just above the bar"); VQ544
 - 12: web/apps/web/src/control-set.test.ts ("shows 🔊's Sound on a television, a touch screen and where the page cannot set the volume, never on a cast's receiver (D774 §12)"); web/apps/web/src/player-menus.test.tsx ("holds the Sound rows alone where the overlay shows no volume, as on a television or a touch screen"); web/apps/web/src/player-menus.test.tsx ("draws 🔊 before 💬 where the overlay shows the volume, and not where nothing in it applies"); web/apps/web/src/cast-remote-range.test.tsx ("is offered in 🔊 as the receiver says its range, and a range chosen is sent to the receiver"); VQ536; VQ538
 
-**Status:** §2, §4, §5, §6, §7, §8 and §12 built (2026-12-21; §2's bar saying the session is §1's); §1's bar replaced by D777's, built (2026-12-21); §9 built (2026-12-23); §3, §10 and §11 not built (§3 and §11 keep what is built; §10 waits on the owner: D787 P12–P14, later, set the upright panel 12 px above the bar and the pad's sizes).
+**Status:** §2, §4, §5, §6, §7, §8 and §12 built (2026-12-21; §2's bar saying the session is §1's); §1's bar replaced by D777's, built (2026-12-21); §9 built (2026-12-23); §3, §10 and §11 not built (§3 and §11 keep what is built; §10 is replaced by D787 P12–P14, D815).
 
 ## D775 — An arrow goes to the nearest control in its line, keeping its place across a straight run, never to what a container remembers, amending D730 §1, §2 and §5 and D732 §3
 
@@ -43094,3 +43094,20 @@ is by measuring before fullscreen and after, that would be better."*
    Back; in full screen, the edges' buttons, the heading, what to do and the three choices, and no
    note. It began as *"The lower line of the calibration explanation doesn't need to be there"*: the
    note had stood under what to do, beside the controls.
+
+## D815 — A phone held upright has D787 P12–P14's panel, which replaces D774 §10
+
+**Date:** 2026-12-24. **Amends** D774 §10.
+
+D774 §10 (2026-12-20) had a phone held upright keep the remote's layout, its pad filling down to the
+bar, its buttons larger and in a thumb's reach. D787 P12–P14 (2026-12-22, the owner's package "the
+player's way back") then set the same page more exactly, and were built: a black page, its controls
+in a grey panel 12 px above the bar, the picture at the top and the spare room between it and the
+panel, the pad's buttons 48 px and its play 60 (44 and 52 on a short screen), none under 44, nothing
+scrolled. The two agree on what §10 was for, the controls at the foot within a thumb's reach, and
+differ in its detail. The owner (2026-12-24), of the lead's recommendation that P12–P14 replace §10
+and nothing more be built: *"Go with your recommendation"*.
+
+1. **D774 §10 is replaced by D787 P12–P14**, as built. Nothing is built for §10.
+
+**Status:** nothing to build; P12–P14 are proven under D787 (its §11).
