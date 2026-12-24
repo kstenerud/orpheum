@@ -32,13 +32,15 @@ var (
 // makePriority puts a size someone is waiting for ahead of fetching.
 const makePriority = 10
 
-// Served is an answer to a request for one size of one image: its bytes, or the size to go to
-// meanwhile.
+// Served is an answer to a request for one size of one image: its bytes, or, while that size is
+// made or where it cannot be, the nearest size's in its place.
 type Served struct {
 	Bytes []byte
-	// RedirectName names the size and format to fetch instead, for now; the requested one is being
-	// made, or cannot be.
-	RedirectName string
+	// StandInName names the size and format whose bytes these are, where they stand in for the size
+	// asked for, which is being made or cannot be; "" where they are that size's own. Answered in
+	// the size's place, never by a redirect to it, which iOS Safari follows without the media
+	// credentials (D828).
+	StandInName string
 }
 
 // Serve answers a request for one size of one image in a format. A stored one is read; a JPEG
@@ -52,8 +54,7 @@ func (service *Service) Serve(ctx context.Context, sourceSha256Hex string, name 
 	if !known || (format != FormatWebP && format != FormatJPEG) {
 		return Served{}, ErrNoArt
 	}
-	art := service.parts.ArtFiles
-	stored, err := art.ReadArt(sourceSha256Hex, string(name)+"."+format)
+	stored, err := service.readSize(ctx, sourceSha256Hex, name, format)
 	if err == nil {
 		service.noteServed(sourceSha256Hex)
 		return Served{Bytes: stored}, nil
@@ -62,21 +63,28 @@ func (service *Service) Serve(ctx context.Context, sourceSha256Hex string, name 
 		return Served{}, ErrNoArt
 	}
 	if !isMissing(err) {
-		return Served{}, fmt.Errorf("read art %s %s: %w", sourceSha256Hex, name, err)
-	}
-	if format == FormatJPEG {
-		cut, cutErr := service.cutJPEG(ctx, art, sourceSha256Hex, name)
-		if cutErr == nil {
-			service.noteServed(sourceSha256Hex)
-		}
-		if cutErr == nil || !isMissing(cutErr) {
-			return Served{Bytes: cut}, cutErr
-		}
+		return Served{}, err
 	}
 	return service.serveNearest(ctx, sourceSha256Hex, size, format)
 }
 
-// serveNearest answers for a size not held: a redirect to the nearest size held, with the size
+// readSize is a size's bytes in format: as stored, or, for a JPEG not yet cut, cut from the WebP of
+// the size. An error that is the store's ErrNotFound where the size is not held.
+func (service *Service) readSize(
+	ctx context.Context, sourceSha256Hex string, name nodeproto.ArtSizeName, format string,
+) ([]byte, error) {
+	art := service.parts.ArtFiles
+	stored, err := art.ReadArt(sourceSha256Hex, string(name)+"."+format)
+	if err == nil {
+		return stored, nil
+	}
+	if format == FormatJPEG && isMissing(err) {
+		return service.cutJPEG(ctx, art, sourceSha256Hex, name)
+	}
+	return nil, fmt.Errorf("read art %s %s: %w", sourceSha256Hex, name, err)
+}
+
+// serveNearest answers for a size not held: the nearest size held in its place, with the size
 // queued to be made; or, with nothing of the image held — the cache lost it — no image, and the
 // sweep that retires its records asked for, so the ordinary planning makes it again (D510 §1).
 func (service *Service) serveNearest(
@@ -96,10 +104,15 @@ func (service *Service) serveNearest(
 	if err != nil {
 		return Served{}, err
 	}
-	if err := service.queueMakeUnlessNoted(ctx, art, sourceSha256Hex, size); err != nil {
+	if queueErr := service.queueMakeUnlessNoted(ctx, art, sourceSha256Hex, size); queueErr != nil {
+		return Served{}, queueErr
+	}
+	standIn, err := service.readSize(ctx, sourceSha256Hex, nearest, format)
+	if err != nil {
 		return Served{}, err
 	}
-	return Served{RedirectName: string(nearest) + "." + format}, nil
+	service.noteServed(sourceSha256Hex)
+	return Served{Bytes: standIn, StandInName: string(nearest) + "." + format}, nil
 }
 
 // isMissing is a size the store does not have.

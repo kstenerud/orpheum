@@ -267,7 +267,7 @@ func TestHandle_AnEvictedSizeIsCutFromTheBaseWithoutFetching(t *testing.T) {
 		t.Fatal(err)
 	}
 	served, err := bench.service.Serve(t.Context(), sourceSha256Hex, nodeproto.LandscapeM, FormatWebP)
-	if err != nil || served.RedirectName != "landscape-s.webp" || len(*queue) != 1 {
+	if err != nil || served.StandInName != "landscape-s.webp" || len(*queue) != 1 {
 		t.Fatalf("an evicted size: %+v, %v, queued %+v", served, err, *queue)
 	}
 	bench.service.parts.Fetchers["tmdb"] = provider

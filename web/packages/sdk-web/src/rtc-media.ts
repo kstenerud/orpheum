@@ -83,7 +83,7 @@ export interface FetchMessage {
 /**
  * What the page sends back on a load's port. Its head says, in `relay`, that the page sends the body
  * as the worker grants it room, and in `isRedirected` whether its answer came by a redirect it
- * followed (a direct path's fetch follows the core's 307 to an image's nearest size, D212 §5); a page
+ * followed (a direct path's fetch followed a core's 307 to an image's nearest size, before D828); a page
  * of a release before says neither, and sends a piece for each "pull".
  */
 type ReplyMessage =

@@ -7578,12 +7578,11 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The image */
+            /** @description The image; or, never to be kept, the nearest size in its place while it is made or where it cannot be (D828) */
             200: {
                 headers: {
                     "Cache-Control"?: string;
                     "Content-Type"?: string;
-                    Location?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -7591,12 +7590,14 @@ export interface operations {
                     "image/webp": unknown;
                 };
             };
-            /** @description The nearest size, while this one is made or when it cannot be */
-            307: {
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
         };
     };
@@ -8071,7 +8072,6 @@ export interface operations {
                 headers: {
                     "Cache-Control"?: string;
                     "Content-Type"?: string;
-                    Location?: string;
                     [name: string]: unknown;
                 };
                 content: {

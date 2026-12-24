@@ -54,7 +54,7 @@ func (harness testHarness) getWithoutRedirect(t *testing.T, path, token string) 
 	return closedResponse{StatusCode: answer.StatusCode, Header: answer.Header}, string(body)
 }
 
-func TestArt_ServesAStoredSizeAndRedirectsFromOneNotMade(t *testing.T) {
+func TestArt_ServesAStoredSizeAndTheNearestInPlaceOfOneNotMade(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	token := harness.createAdminAndSignIn(t)
@@ -68,11 +68,12 @@ func TestArt_ServesAStoredSizeAndRedirectsFromOneNotMade(t *testing.T) {
 		!strings.Contains(answer.Header.Get("Cache-Control"), "immutable") {
 		t.Errorf("a stored size: %d %v %q", answer.StatusCode, answer.Header, body)
 	}
-	moved, _ := harness.getWithoutRedirect(t, "/bytes/art/"+sourceSha256Hex+"/portrait-m.webp", token)
-	if moved.StatusCode != http.StatusTemporaryRedirect ||
-		moved.Header.Get("Location") != api.Prefix+"/bytes/art/"+sourceSha256Hex+"/portrait-s.webp" ||
-		moved.Header.Get("Cache-Control") != "no-store" {
-		t.Errorf("a size not made: %d %v", moved.StatusCode, moved.Header)
+	// In its place, never by a redirect, which iOS Safari follows without the media cookie (D828).
+	standIn, standInBody := harness.getWithoutRedirect(t, "/bytes/art/"+sourceSha256Hex+"/portrait-m.webp", token)
+	if standIn.StatusCode != http.StatusOK || standInBody != "RIFF....WEBP" ||
+		standIn.Header.Get("Content-Type") != "image/webp" || standIn.Header.Get("Location") != "" ||
+		standIn.Header.Get("Cache-Control") != "no-store" {
+		t.Errorf("a size not made: %d %v %q", standIn.StatusCode, standIn.Header, standInBody)
 	}
 	for _, path := range []string{
 		"/bytes/art/" + sourceSha256Hex + "/portrait-s.png", "/bytes/art/" + sourceSha256Hex + "/poster",

@@ -43484,3 +43484,27 @@ bottom instead".
 - 1: web/apps/web/src/navigation-tabs.browser.test.tsx ("draws the current tab's bar at the tab's foot, above the safe area, rounded at its top")
 
 **Status:** decided.
+
+## D828 — A size not made is answered by the nearest size in its place, never kept, not by a redirect, amending D212 §5 and D485 §2
+
+**Date:** 2026-12-24. **Amends:** D212 §5, D485 §2.
+
+D212 §5 answered a size not made, or one the source cannot make, with a 307 to the nearest size held.
+On an iPhone (Safari, staging, 2026-12-24) the bar's poster of one film stayed blank: its portrait-m
+and portrait-l are never made, the source being too small, and the followed request for portrait-s
+met a 401 every time, though portrait-s asked for directly is answered. Which media credential Safari
+drops across a redirect it follows, or whether it changes `Sec-Fetch-Site` there, could not be told
+from outside: the hop to the core is TLS (idiosyncrasies.md). A redirect is a second request the
+browser makes on its own terms, and nothing needs it.
+
+1. **The core answers a size not held with the nearest size's bytes, as a 200 marked `no-store`**
+   (`artwork.Served.StandInName`, `getArt`), and queues the size as D212 §5 does. A JPEG asked for is
+   the nearest size's JPEG, cut as any other. A size held keeps its year-long `immutable`.
+2. **The service worker keeps only an answer the core marks `immutable`** (`kept-images.ts`), so the
+   nearest size is never kept under the size asked for, as D485 §2 kept no redirect.
+
+**Proven by:**
+- 1: internal/core/artwork/serve_test.go (TestServe_ASizeNotMadeIsAnsweredByTheNearestAndOnlyAnOnRequestSizeIsQueued), internal/core/api/art_test.go (TestArt_ServesAStoredSizeAndTheNearestInPlaceOfOneNotMade)
+- 2: web/apps/web/src/sw.test.ts ("keeps no nearest size in a size's place, no redirect to it, no answer a redirect brought, no failure and no image its address does not name")
+
+**Status:** decided.

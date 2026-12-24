@@ -22,13 +22,12 @@ type ArtInput struct {
 	Variant      string `doc:"A size and a format: portrait-m.webp, landscape-l.jpeg" path:"variant"`
 }
 
-// ArtOutput is the image, or a temporary redirect to the nearest size while the one asked for
-// is made.
+// ArtOutput is the image, or the nearest size in its place, never kept, while the one asked for
+// is made or where it cannot be (D828).
 type ArtOutput struct {
 	Status       int
 	ContentType  string `header:"Content-Type"`
 	CacheControl string `header:"Cache-Control"`
-	Location     string `header:"Location"`
 	Body         []byte
 }
 
@@ -37,10 +36,10 @@ func (server *Server) registerArt() {
 		OperationID: "getArt", Method: http.MethodGet, Path: "/bytes/art/{sourceSha256}/{variant}",
 		Summary: "One size of one image, in WebP or JPEG (D212)", Tags: []string{tagBrowse},
 		Responses: map[string]*huma.Response{
-			"200": {Description: "The image", Content: map[string]*huma.MediaType{
+			"200": {Description: "The image; or, never to be kept, the nearest size in its place while it is made or " +
+				"where it cannot be (D828)", Content: map[string]*huma.MediaType{
 				webpType: {}, "image/jpeg": {},
 			}},
-			"307": {Description: "The nearest size, while this one is made or when it cannot be"},
 		},
 		Extensions: callableBy(capabilityMedia, schemeSession, schemeMedia, schemeMembership),
 	}, server.getArt)
@@ -62,14 +61,14 @@ func (server *Server) getArt(ctx context.Context, input *ArtInput) (*ArtOutput, 
 	if err != nil {
 		return nil, server.logInternalError(ctx, "serve an image", err)
 	}
-	if image.RedirectName != "" {
-		return &ArtOutput{
-			Status: http.StatusTemporaryRedirect, CacheControl: cacheNever,
-			Location: Prefix + "/bytes/art/" + input.SourceSha256 + "/" + image.RedirectName,
-		}, nil
+	// A size standing in for one not made is never kept: the address will hold its own size soon,
+	// and a cache that keeps only what is immutable (kept-images.ts) leaves it (D828).
+	cacheControl := cacheImmutable
+	if image.StandInName != "" {
+		cacheControl = cacheNever
 	}
 	return &ArtOutput{
-		Status: http.StatusOK, ContentType: "image/" + format, CacheControl: cacheImmutable, Body: image.Bytes,
+		Status: http.StatusOK, ContentType: "image/" + format, CacheControl: cacheControl, Body: image.Bytes,
 	}, nil
 }
 

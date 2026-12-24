@@ -552,11 +552,13 @@ describe("the service worker's kept images (D485)", () => {
   /** An image's address that names its content, as artUrl makes it. */
   const poster = `/api/v1/bytes/art/${"ab".repeat(32)}/portrait-m.webp`;
   const posterBytes = new Uint8Array([82, 73, 70, 70]);
+  /** The core's Cache-Control on an image's own size (internal/core/api's cacheImmutable). */
+  const coreKeepsForGood = "private, max-age=31536000, immutable";
 
   function image(status = 200): Response {
     return new Response(status === 200 ? posterBytes : null, {
       status,
-      headers: { "Content-Type": "image/webp" },
+      headers: { "Content-Type": "image/webp", "Cache-Control": coreKeepsForGood },
     });
   }
 
@@ -603,7 +605,9 @@ describe("the service worker's kept images (D485)", () => {
     const answers = [half, posterBytes];
     const page = pageOf("p", "webrtc", () =>
       Promise.resolve(
-        new Response(answers.shift() ?? null, { headers: { "Content-Type": "image/webp" } }),
+        new Response(answers.shift() ?? null, {
+          headers: { "Content-Type": "image/webp", "Cache-Control": coreKeepsForGood },
+        }),
       ),
     );
     const worker = await startWorker(
@@ -639,9 +643,15 @@ describe("the service worker's kept images (D485)", () => {
     expect(page.asked).toEqual([poster]);
   });
 
-  it("keeps no redirect to the nearest size, no answer a redirect brought, no failure and no image its address does not name", async () => {
+  it("keeps no nearest size in a size's place, no redirect to it, no answer a redirect brought, no failure and no image its address does not name", async () => {
     const stores = new Map<string, FakeCache>();
-    // A direct path's fetch follows the 307 to the nearest size, and answers that one's 200.
+    // The core answers a size not made with the nearest one's bytes, never to be kept (D828).
+    const standIn = (): Response =>
+      new Response(posterBytes, {
+        headers: { "Content-Type": "image/webp", "Cache-Control": "no-store" },
+      });
+    // A core of a release before redirected; a direct path's fetch follows that 307, and answers the
+    // nearest one's 200.
     const followed = (): Response => {
       const answer = image();
       Object.defineProperty(answer, "redirected", { value: true });
@@ -657,6 +667,7 @@ describe("the service worker's kept images (D485)", () => {
           }),
       ],
       [poster.replace("portrait-m", "landscape-s"), followed],
+      [poster.replace("portrait-m", "portrait-l"), standIn],
       [poster.replace("portrait-m", "logo-s"), () => image(404)],
       ["/api/v1/bytes/art/a1/portrait-m.webp", () => image()],
     ]);

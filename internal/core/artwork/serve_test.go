@@ -3,6 +3,7 @@
 package artwork
 
 import (
+	"bytes"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -74,7 +75,7 @@ func TestServe_AStoredSizeIsServedAndAnythingElseIsNoArt(t *testing.T) {
 	bench.service.parts.Queue = &jobstest.Queue{}
 	sourceSha256Hex := bench.storePoster(t, source, nodeproto.PortraitS)
 	served, err := bench.service.Serve(t.Context(), sourceSha256Hex, nodeproto.PortraitS, FormatWebP)
-	if err != nil || string(served.Bytes) != string(ourWebP) || served.RedirectName != "" {
+	if err != nil || string(served.Bytes) != string(ourWebP) || served.StandInName != "" {
 		t.Errorf("a stored size: %+v, %v", served, err)
 	}
 	for _, request := range []struct {
@@ -95,7 +96,7 @@ func TestServe_AStoredSizeIsServedAndAnythingElseIsNoArt(t *testing.T) {
 	}
 }
 
-func TestServe_ASizeNotMadeRedirectsToTheNearestAndOnlyAnOnRequestSizeIsQueued(t *testing.T) {
+func TestServe_ASizeNotMadeIsAnsweredByTheNearestAndOnlyAnOnRequestSizeIsQueued(t *testing.T) {
 	t.Parallel()
 	source := []byte("poster")
 	bench := newBench(t, fakeFetcher{"/poster.jpg": source})
@@ -104,23 +105,37 @@ func TestServe_ASizeNotMadeRedirectsToTheNearestAndOnlyAnOnRequestSizeIsQueued(t
 	sourceSha256Hex := bench.storePoster(t, source, nodeproto.PortraitS, nodeproto.PortraitM)
 
 	served, err := bench.service.Serve(t.Context(), sourceSha256Hex, nodeproto.PortraitL, FormatWebP)
-	if err != nil || served.RedirectName != "portrait-m.webp" {
-		t.Fatalf("portrait-l: %+v, %v; want a redirect to portrait-m", served, err)
+	if err != nil || served.StandInName != "portrait-m.webp" || len(served.Bytes) == 0 {
+		t.Fatalf("portrait-l: %+v, %v; want portrait-m in its place", served, err)
 	}
 	if len(*queue) != 1 || (*queue)[0].ItemID != bench.itemID || (*queue)[0].Kind != jobs.KindMakeArtworkSizes {
 		t.Fatalf("queued %+v; want one job to make portrait-l", *queue)
 	}
 	var args artworkJobArgs
-	if err := json.Unmarshal([]byte((*queue)[0].ArgsJSON), &args); err != nil || args.SourceSha256 != sourceSha256Hex ||
+	if err = json.Unmarshal([]byte((*queue)[0].ArgsJSON), &args); err != nil || args.SourceSha256 != sourceSha256Hex ||
 		!slices.Equal(args.SizeNames,
 			[]nodeproto.ArtSizeName{nodeproto.PortraitL}) || args.Refs[0].SourceRef != "/poster.jpg" {
 		t.Errorf("the job's args %+v (%v)", args, err)
 	}
+}
 
-	// A JPEG of a size not made goes to the nearest size's JPEG.
-	if served, err := bench.service.Serve(t.Context(), sourceSha256Hex, nodeproto.PortraitL, FormatJPEG); err != nil ||
-		served.RedirectName != "portrait-m.jpeg" {
-		t.Errorf("portrait-l JPEG: %+v, %v", served, err)
+// A JPEG of a size not made is answered by the nearest size's JPEG, cut from its WebP (D828).
+func TestServe_AJPEGOfASizeNotMadeIsTheNearestSizesJPEG(t *testing.T) {
+	t.Parallel()
+	source := []byte("poster")
+	bench := newBench(t, fakeFetcher{"/poster.jpg": source})
+	bench.service.parts.Queue = &jobstest.Queue{}
+	sourceSha256Hex := bench.storePoster(t, source, nodeproto.PortraitS, nodeproto.PortraitM)
+	webp, err := base64.StdEncoding.DecodeString(smallWebP)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = bench.art.WriteArt(sourceSha256Hex, "portrait-m.webp", webp); err != nil {
+		t.Fatal(err)
+	}
+	served, err := bench.service.Serve(t.Context(), sourceSha256Hex, nodeproto.PortraitL, FormatJPEG)
+	if err != nil || served.StandInName != "portrait-m.jpeg" || !bytes.HasPrefix(served.Bytes, []byte{0xff, 0xd8}) {
+		t.Errorf("portrait-l JPEG: %v, %v; want portrait-m's JPEG in its place", served.StandInName, err)
 	}
 }
 
@@ -134,7 +149,7 @@ func TestServe_NothingIsQueuedForASizeTheSourceCannotMake(t *testing.T) {
 	sourceSha256Hex := bench.storePoster(t, source, nodeproto.PortraitS)
 	for _, size := range []nodeproto.ArtSizeName{nodeproto.PortraitM, nodeproto.PortraitL} {
 		if served, err := bench.service.Serve(t.Context(), sourceSha256Hex, size, FormatWebP); err != nil ||
-			served.RedirectName != "portrait-s.webp" {
+			served.StandInName != "portrait-s.webp" || len(served.Bytes) == 0 {
 			t.Errorf("%s: %+v, %v", size, served, err)
 		}
 	}
@@ -195,7 +210,7 @@ func TestHandle_MakesAnOnRequestSizeAndNotesOneThatCannotBeMade(t *testing.T) {
 		t.Fatal(err)
 	}
 	if served, err := bench.service.Serve(t.Context(), sourceSha256Hex, nodeproto.PortraitL, FormatWebP); err != nil ||
-		served.RedirectName != "" {
+		served.StandInName != "" {
 		t.Errorf("after making it: %+v, %v", served, err)
 	}
 }

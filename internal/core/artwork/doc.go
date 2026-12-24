@@ -7,8 +7,8 @@
 // vocabulary, which identify shares): identify finds
 // the images an item's source names and those beside the media and reports them, and the
 // server's wiring hands them to Take (identify and artwork never import each other). It serves
-// them: a stored size as it is, JPEG cut from the WebP of its size, and a size not made by
-// redirecting to the nearest one there. It is the one core package that decodes an image
+// them: a stored size as it is, JPEG cut from the WebP of its size, and a size not made by the
+// nearest one there in its place, never to be kept (D828). It is the one core package that decodes an image
 // (D212 §5; the depguard rule core-no-image).
 //
 // # Invariants
@@ -134,9 +134,9 @@
 //     connected, a download waits for any node's hello. TestService_WaitsForANode.
 //
 //   - The node is never on the request path: a size not made is answered with the nearest one
-//     there, and only a size made on request, whose source may be large enough, is queued; one
+//     there in its place (D828), and only a size made on request, whose source may be large enough, is queued; one
 //     the source cannot make, or a source that is gone or changed, is noted and never queued
-//     again (D212 §3, §5). TestServe_ASizeNotMadeRedirectsToTheNearestAndOnlyAnOnRequestSizeIsQueued,
+//     again (D212 §3, §5). TestServe_ASizeNotMadeIsAnsweredByTheNearestAndOnlyAnOnRequestSizeIsQueued,
 //     TestServe_NothingIsQueuedForASizeTheSourceCannotMake,
 //     TestHandle_MakesAnOnRequestSizeAndNotesOneThatCannotBeMade,
 //     TestHandle_ASourceThatChangedMakesNoSizeUnderTheOldHash.

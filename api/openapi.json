@@ -12352,7 +12352,7 @@
               "image/jpeg": {},
               "image/webp": {}
             },
-            "description": "The image",
+            "description": "The image; or, never to be kept, the nearest size in its place while it is made or where it cannot be (D828)",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -12363,16 +12363,18 @@
                 "schema": {
                   "type": "string"
                 }
-              },
-              "Location": {
-                "schema": {
-                  "type": "string"
-                }
               }
             }
           },
-          "307": {
-            "description": "The nearest size, while this one is made or when it cannot be"
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
           }
         },
         "security": [
@@ -13317,11 +13319,6 @@
                 }
               },
               "Content-Type": {
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "Location": {
                 "schema": {
                   "type": "string"
                 }

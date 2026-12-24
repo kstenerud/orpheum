@@ -6776,3 +6776,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
   should." Step 4 walked the same day after the next restart: "the back button after a relaunch
   went to the film's info page, as expected." The film started playing as the server came back: the plan file's "Next
   batch: a server restart starts a paused film playing again".
+- [ ] **VQ554** — On an iPhone, a poster whose size the image cannot make shows the nearest size in its
+  place, not a blank (D828; found 2026-12-24). Only Safari on an iPhone met the refused redirect. Verify:
+  the owner, on staging, from the iPhone's Safari, signed in:
+  1. Open Home and play the film whose bar poster was blank on 2026-12-24 (item 19637).
+  2. Report whether the bar under it shows its poster.
+  3. Open that film's title page: report whether its poster shows.
+  (`internal/core/artwork/serve.go`, `internal/core/api/art.go`, `web/apps/web/src/kept-images.ts`)

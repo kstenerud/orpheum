@@ -40,6 +40,7 @@ User-Agent (D263; the User-Agent is logged only).
 
 | Symptom | Entry |
 |---|---|
+| On an iPhone in Safari, a poster stayed blank, the core logging a 401 on the nearest size it redirected to. | [Safari on an iPhone met a 401 at the end of the core's same-origin 307 to an image's nearest size](#safari-on-an-iphone-met-a-401-at-the-end-of-the-cores-same-origin-307-to-an-images-nearest-size) |
 | Back from a film in Firefox, Home stood 14 px lower in its window than it was left; its page was 14 px shorter while the rows above the window were skipped. | [Firefox drops a skipped scroll container's own padding from its height](#firefox-drops-a-skipped-scroll-containers-own-padding-from-its-height) |
 | A copied H.264 picture played jittery, frames dropped, in Chrome or Firefox with plenty loaded ahead. | [A browser plays an H.264 picture coded as interlaced fields with frames dropped and judder, and never deinterlaces it](#a-browser-plays-an-h264-picture-coded-as-interlaced-fields-with-frames-dropped-and-judder-and-never-deinterlaces-it) |
 | Chrome on a Mac gave up a film's own picture at a seek: the video errored, hls.js said `mediaSourceRequiresReset`, "The HTMLMediaElement.error attribute is not null". | [Chrome on a Mac errors the video on an H.264 picture coded as fields, where elsewhere it plays it with judder](#chrome-on-a-mac-errors-the-video-on-an-h264-picture-coded-as-fields-where-elsewhere-it-plays-it-with-judder) |
@@ -926,6 +927,22 @@ User-Agent (D263; the User-Agent is logged only).
   `<input type='range'>` sliders work better on touch devices"), which does the same: it sets the value
   from the touch's position.
 
+
+### Safari on an iPhone met a 401 at the end of the core's same-origin 307 to an image's nearest size
+
+- **Technology:** Safari on the test iPhone, the web client on staging, 2026-12-24; images loaded
+  through the service worker (`sw.ts`'s media answer), whose page fetches them with credentials.
+- **Symptom:** the bar's poster of one film stayed blank. Its portrait-m and portrait-l, never made
+  for a source too small, were answered with a 307 to portrait-s, and the core logged a 401 on
+  portrait-s every 30 s; the same portrait-s asked for directly was answered 200.
+- **Cause:** not settled. The followed request arrived without a media credential the core takes:
+  either Safari dropped the cookie or the `Authorization` header across the redirect, or it sent a
+  `Sec-Fetch-Site` the media cookie is refused with (`media_cookie.go`'s `cookieValue` takes only
+  "", `same-origin` and `none`). tcpdump on staging saw nothing readable: the hop from the edge to
+  the core is TLS.
+- **What we do:** the core redirects no image. A size not held is answered with the nearest size's
+  bytes, marked `no-store`, and the service worker keeps only answers marked `immutable` (D828).
+- **Evidence:** staging's core log and direct fetches, 2026-12-24.
 
 ### A Private tab in Safari on an iPhone loses the site's storage when Safari is started again
 

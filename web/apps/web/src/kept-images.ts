@@ -6,10 +6,11 @@
  * the core's year-long `immutable` (internal/core/api's cacheImmutable) did nothing there: every
  * page opened fetched Home's posters again, some 1.8 MB (the slow-link war game, 2026-11-14). An
  * image's address names its content, its source's SHA-256 and its size (artUrl), so the answer kept
- * by it is the answer for good. Only the page's 200 to the very address asked for is kept: the core
- * answers a size not made yet with a 307 to the nearest one (D212 §5), and a direct path's fetch
- * follows it, which must never be kept under the size asked for. Forgotten as the session changes,
- * as the tab's answers are (D478).
+ * by it is the answer for good. Only the page's 200 to the very address asked for, and one the core
+ * marks `immutable`, is kept: the core answers a size not made yet with the nearest one's bytes, marked
+ * `no-store` (D828), which must never be kept under the size asked for; a core of a release before
+ * answered it with a 307, which a direct path's fetch follows. Forgotten as the session changes, as
+ * the tab's answers are (D478).
  */
 
 import { artPathPrefix } from "@orpheum/sdk/client";
@@ -85,14 +86,16 @@ export async function imageAsKept(
 }
 
 /**
- * Whether answer is the image asked for, and only it: a 200 of an image that its page fetched with no
- * redirect followed. A network's answer is never kept here: the browser's own cache keeps those.
+ * Whether answer is the image asked for, and only it: a 200 of an image, marked `immutable`, that its
+ * page fetched with no redirect followed. A network's answer is never kept here: the browser's own
+ * cache keeps those.
  */
 function isTheImageItself(answer: Response): boolean {
   return (
     answer.status === 200 &&
     isAnsweredUnredirected(answer) &&
-    (answer.headers.get("Content-Type") ?? "").startsWith("image/")
+    (answer.headers.get("Content-Type") ?? "").startsWith("image/") &&
+    /\bimmutable\b/u.test(answer.headers.get("Cache-Control") ?? "")
   );
 }
 

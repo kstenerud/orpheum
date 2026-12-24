@@ -22,8 +22,8 @@ func TestServe_AJPEGIsCutFromTheWebPOfItsSizeAndKept(t *testing.T) {
 		t.Fatal(err)
 	}
 	served, err := bench.service.Serve(t.Context(), sourceSha256Hex, nodeproto.PortraitS, FormatJPEG)
-	if err != nil || served.RedirectName != "" {
-		t.Fatalf("Serve = %+v, %v", served.RedirectName, err)
+	if err != nil || served.StandInName != "" {
+		t.Fatalf("Serve = %+v, %v", served.StandInName, err)
 	}
 	config, err := jpeg.DecodeConfig(bytes.NewReader(served.Bytes))
 	if err != nil || config.Width != 240 || config.Height != 360 {

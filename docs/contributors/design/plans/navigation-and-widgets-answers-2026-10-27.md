@@ -8504,6 +8504,12 @@ answer: should a poster's retry stop at a 401 (it would need to `fetch` the imag
 and a page on the discovery's origin would need CORS for that), or should the page whose membership
 ended leave the screen showing the poster? Staging had no such 401 in the 4 hours before this note.
 
+**Likely answered (2026-12-24):** the same 401 every 30 s on one image's portrait-s came from the
+test iPhone in Safari, signed in, and it was the end of the core's 307 from portrait-m and
+portrait-l, sizes that image cannot make, to portrait-s (see "a poster an iPhone never shows" below).
+The 30 s was `useArtShown`'s retry, as read above. A signed-in page met it, so neither a session
+ending nor a membership is needed. The retry's own question stays open, smaller now.
+
 ## Next batch: a failed read of the libraries empties the rail (found 2026-12-14)
 
 Found while writing slice 7's browser test of the rail
@@ -9287,3 +9293,16 @@ owner: "Let's make the highlight come from the bottom instead". The bar moves to
 decision.
 
 **Built** (D827, 2026-12-24): "fix(web): a phone's current tab carries its bar at its foot, clear of the bar of what plays".
+
+### Next batch: a poster an iPhone never shows, the core's redirect to its nearest size refused (found 2026-12-24)
+
+On the test iPhone (Safari, staging), the bar's poster of one film stayed blank. That image's
+portrait-m and portrait-l are never made, its source too small, so the core answered them with a 307
+to portrait-s (D212 §5), and the followed request met a 401 every time: Safari carried no media
+credential the core takes across the redirect (idiosyncrasies.md, "Safari on an iPhone met a 401 at
+the end of the core's same-origin 307 to an image's nearest size"). The same portrait-s asked for
+directly is answered. Every size an image cannot make was blank on an iPhone, wherever it was drawn.
+
+The fix (D828): the core redirects no image. It answers a size not held with the nearest size's
+bytes, marked `no-store`, and the service worker keeps only an answer marked `immutable`, so the
+stand-in is never kept as the size asked for. VQ554 asks the iPhone.
