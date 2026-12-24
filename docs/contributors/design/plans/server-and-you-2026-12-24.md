@@ -260,8 +260,8 @@ Kept current at every gate of the playbook; the session's own state is the lead'
 
 - **Stage (2026-12-24):** the package filed, the decisions recorded, preflight run, the plans of
   slices 1, 2 and 7 drafted (below) and agreed (the owner: "Go with your recommendations"), built,
-  merged, gated and on staging. Now: the read-only reconciles of slices 3, 4 and 5 for their plan
-  gate; 6 and 8 follow them.
+  merged, gated and on staging. The reconciles of slices 3, 4 and 5 are done (below); their
+  questions 3.1–5.5 wait on the owner. Now: the reconcile of slice 8; slice 6's follows the answers.
 
 ### Decisions recorded
 
@@ -308,6 +308,20 @@ Not yet taken.
 | 7.1 | K30 | A main button that is not a form's submit has no style | A `button.main` class beside `button.irreversible`, the submit's look | The recommendation (the owner, 2026-12-24: "Go with your recommendations") |
 | 7.2 | K1, K30 | "People" in the rail before slice 1 settles the Server list | The labels change now, the address stays `/users` | The recommendation (the owner, 2026-12-24: "Go with your recommendations") |
 | 7.3 | K32 | "Reaches no library" is a sign whose words open on a press | The words shown on the row, the sign kept | The recommendation (the owner, 2026-12-24: "Go with your recommendations") |
+| 3.1 | K4, D834 §5 | The address at home and the certificate are only in `GET /system`'s server body; `certificateMissing` is in the `system` group with no slice named to move it; the shell's `adminAccountOrigin` goes unused once the rail's row goes | `GET /system/address-at-home` (its PUT's twin) and the certificate on `GET /system/discovery` while a public name is set, both out of `/system`, both ends; `certificateMissing` to `network`; `adminAccountOrigin` deleted | Waiting |
+| 3.2 | K42, K5, D834 §3 | Five warnings the plan or brief puts inside Connection details or nowhere: dead ends, the certificate's "none yet", a restart due, the router's mapping refusals, "the last call to the discovery failed" | All five outside, a sentence and one action, the raw text under Details; inside stay the dead ends' causes, the certificate's expiry and the port form's own field refusals | Waiting |
+| 3.3 | K43, D834 §4 | The server counts as away a page at home come through the public name, and everyone while the home port is exposed; "change it from home" misleads both | Away, the switch is disabled with "Change this at home" and a link to the home address when one is ready; the home-port warning explains the exposed case | Waiting |
+| 3.4 | K40 | §3 puts "the address set by a removed admin" inside Connection details; brief 1 puts the address in every state at the top | Every way the address came to be known stays with it at the top | Waiting |
+| 4.1 | D835 §3, answer 5 | Only the command line's `orpheum doctor` reads `backupAgeWarningHours`; the running server never warns, so the setting beside the frequency would warn nowhere | A server problem kind `backupOld`, in the `update` group until 6a (Overview's last-backup line, K13, then has its signal) | Waiting |
+| 4.2 | K47 | `GET /backups` lists every file in the folder by time, the copies kept before a restore or migration among them | `lastBackupAtMs`, the newest backup the server made, on the backups answer, for the page, 4.1 and slice 6 | Waiting |
+| 4.3 | Brief step 3, §3 | The brief makes the keys backup its own row "Move to another machine"; §3 keeps today's Make dialog with its keys tick box | Back up now starts at once; "Move to another machine" opens today's dialog, its warning then Create backup | Waiting |
+| 4.4 | K45 | `cross-release.spec.ts:183` waits for the heading "How to update" on this source's client and on released ones | That check takes either heading (released clients keep the old words), with a Test-Weakened trailer under answer 7 | Waiting |
+| 4.5 | Plan silent | System's first read still carries the backups list System will no longer show | Dropped at both ends now; `/update` reads `/backups` itself | Waiting |
+| 5.1 | K23, K24, D832 §4–5 | The library's page needs each folder's waiting since, file count, first paths, offline since, unread files with owner, group and mode, and the node's uid/gid; `RootBody` has none, only `GET /system` has them; the plan names `failedFiles` as the only server work | These fields on `RootBody` for an admin at home; `waiting`, `unread`, `offline` and `filingReports` out of `/system`, both ends | Waiting |
+| 5.2 | K25 | Filing reports have no delete, so a To fix row "while there are any" never goes; where the list lives is unsaid | The row opens the list in a fold on Libraries; a DELETE as problem reports have | Waiting |
+| 5.3 | Rule 2 | `seriesReadWrongly` and `filmsWithoutSound` lead to Needs a match, which does not list them; `scansLimited` and `scansUnmatched` lead to Libraries, which says nothing of them; `rescanGaveUp` leads to the library's page, which shows nothing | A To fix row for each, naming the series and films from `GET /needs-attention`'s lists; `rescanGaveUp` on the library's page with Rescan | Waiting |
+| 5.4 | K22 | A Files with problems row shows "File {id}" and the full path | The file's name as the heading (`dir="auto"`), the path beneath, the id only in Copy | Waiting |
+| 5.5 | One way (rule 11) | Two confirms send the same removal: `libraries.approveRemovals` and the waiting folder's `system.waitingRemove`, with the count | Keep the waiting folder's count-aware words beside the names; delete `approveRemovals` | Waiting |
 
 ### Slice plans (2026-12-24, for the owner's plan gate)
 
@@ -336,6 +350,43 @@ the page go into their sections' headings (Invite someone, the main one, then Cr
 role on Roles), the three sections made `Section`s; the people list stacks in a narrow container
 (an opt-in on `GridList`); "Reaches no library" shown in words on a role's row. Deleted: `Makers` and
 `.people__actions`. Labels change case in the tests; nothing weakened. No server work.
+
+**Slice 3.** Server first, in a worktree: `isFromHome` on `/me`'s user body for an admin, beside
+`adminAway`; the admin-away setting's API words brought to D606 ("never" is no longer the default);
+question 3.1's reads. Client: Network is both states (K40), the one sentence (K41), the warnings above
+all (K42, question 3.2), the address at home with Change, the away switch moved from Account (K43,
+question 3.3), upload speed and the router port moved from Settings' short page, then a closed
+Connection details (the house-network form, reachability, the certificate's date, the discovery's
+standing details, the own relay). The rail's "Go to your Orpheum account" goes; Network's own link
+stays. Deleted: System's network, address-at-home and reachability parts and `CertificateFacts`,
+Account's away switch and its words. Beyond §4's table: Account's away tests move to Network under
+their corrected name; `settings-short.test.tsx`, `ui-gallery.test.tsx`, `app-shell.test.tsx`,
+`dangerous-actions.test.ts` and `network.browser.test.tsx`'s fixtures change (answer 7). Install and
+setup docs and the compose files' comments follow (no compose version bump).
+
+**Slice 4.** Server first, in a worktree: the attention kind `backupCopyFailed`, a problem in the
+`update` group until 6a, with no detail text (the reason may hold a path, K15); questions 4.1, 4.2
+and 4.5. Client: `/update` becomes "Updates and backups": every update state as now, the update
+check's switch, then Backups (the last one, Back up now, how often and the age warning beside it,
+the three kept counts, the folder and its copies, a failed copy, the folded list), "Move to another
+machine" (question 4.3), "Backups stay on this server" as advice; its Needs attention line leads to
+the Backups part (K11). Deleted: `system-backups.tsx` and System's backups, the backup frequency and
+update check from Settings' interim section (and the section with its heading, by whichever of 3 and 4
+lands second). Beyond §4's table: `system-backups.test.tsx` moves to the update page's tests;
+`admin-dialogs.browser.test.tsx`, `security-update-note.test.tsx`, `update-menu.test.tsx` and
+`cross-release.spec.ts` (question 4.4) change (answer 7). The release README's backup words follow.
+
+**Slice 5.** Server first: `failedFiles` moves from `system` to `librarySetup` (today it is in
+`system`; `unknownFailures` stays there), with a test; questions 5.1 and 5.2. Client: each folder's
+holds, unread files and offline lines move onto the library's page under the folder; the Libraries
+list becomes rows of name, count and watch, the paths and filing counts moving to the library's page;
+a To fix block (question 5.3); Needs a match and Files with problems leave the rail and sit beneath
+Libraries with its crumb; the Libraries mark counts `titlesToCheck` and `librarySetup`; Needs a match's
+filter shows only when both kinds have items (K21); Files with problems' rows headed by the file's name
+(K22, question 5.4), renamed from "Files that failed". Deleted: `system-waiting.tsx`, System's
+`WhatWaits`, `OfflineStorage` and filing reports, `approveRemovals` (question 5.5). Beyond §4's table:
+`dangerous-actions.test.ts`, `identify.test.tsx`, `library-pages.test.tsx`, `libraries.test.tsx`,
+`failed-files.test.tsx` and `confirmed-actions.test.tsx` change (answer 7).
 
 ### Slices
 
