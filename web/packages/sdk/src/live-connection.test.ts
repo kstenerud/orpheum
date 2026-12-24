@@ -2,7 +2,8 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createLiveConnection, readLiveMessage } from "./live-connection.ts";
+import { createLiveConnection } from "./live-connection.ts";
+import { readLiveMessage } from "./live-messages.ts";
 import { pingEveryMs, reconnectWaitMs } from "./together-connection.ts";
 import { coreProtocolVersion, unknownKeyCode, type TogetherSocketListeners } from "./together.ts";
 import { answerUnknownKeysBy } from "./together-unknown-key.ts";
