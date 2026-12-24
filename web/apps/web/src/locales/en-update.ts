@@ -69,7 +69,6 @@ export const enUpdate = {
     checkFailed: "The last check for updates failed: {{problem}}.",
     lastSucceeded: "The last one that succeeded was {{at}}.",
     noneSucceeded: "None has succeeded yet.",
-    settingsHeading: "Updates",
     checkingHeading: "Checking",
     checkingSwitch: "Check for updates by itself",
     // A page the core refused for its version where no reload mends it (D675 §10–11): which side to

@@ -3,11 +3,10 @@
 
 import "./i18n.ts";
 
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it } from "vitest";
 
 import { System, type SystemNode, type SystemReport } from "./system.tsx";
 import {
-  click,
   mount,
   politeNotices,
   servedBy,
@@ -124,7 +123,6 @@ function report(node: SystemNode): SystemReport {
 
 async function shown(
   node: SystemNode,
-  update: object = { version: "dev", checkedAtMs: 0 },
   network: readonly [number, object] = noNetworkSettings,
 ): Promise<string> {
   mounted = await mount(
@@ -138,7 +136,6 @@ async function shown(
         "GET /config/unused": [200, { unusedSettings: [] }],
         "GET /filing-reports": [200, { reports: [] }],
         "GET /system/discovery": noDiscovery,
-        "GET /system/update": [200, update],
         "GET /system/network": network,
       }),
     ),
@@ -162,7 +159,6 @@ it("the System page says how many links did not work in the last hour (D778 §2)
         "GET /config/unused": [200, { unusedSettings: [] }],
         "GET /filing-reports": [200, { reports: [] }],
         "GET /system/discovery": noDiscovery,
-        "GET /system/update": [200, { version: "dev", checkedAtMs: 0 }],
         "GET /system/network": noNetworkSettings,
       }),
     ),
@@ -183,7 +179,7 @@ it("the System page has a section of what the server and each node used of their
 
 it("the System page has the house's network, on a server that keeps its settings (D462 §2)", async () => {
   const home = { httpsPort: 8444, webrtcPort: 8444, router: "" };
-  await shown(connected, undefined, [
+  await shown(connected, [
     200,
     { kept: home, running: home, fellBack: [], pending: false, appliedBy: "restart" },
   ]);
@@ -433,25 +429,6 @@ it("the System page shows a locked machine's leave to run unconfined, not that i
   expect(locked).not.toContain("If it stops each time it starts, its log says why.");
 });
 
-it("the System page says a newer release is available and how to take it (D450 §2)", async () => {
-  await shown(connected, {
-    version: "v0.3.1",
-    latest: "v0.3.3",
-    command: "docker run --rm ghcr.io/kstenerud/orpheum:v0.3.3 install-script | sh",
-    installRoute: "omv",
-    checkedAtMs: 1_793_000_000_000,
-  });
-  const shownPage = mounted;
-  await settleUntil(
-    () => shownPage?.container.textContent.includes("v0.3.3 is available.") ?? false,
-  );
-  const headings = [...(shownPage?.container.querySelectorAll("h2") ?? [])].map(
-    (each) => each.textContent,
-  );
-  expect(headings).toContain("Updates");
-  expect(shownPage?.container.textContent).toContain("docker compose pull && docker compose up -d");
-});
-
 it("the System page says a machine on another version of Orpheum needs updating (D233 §9)", async () => {
   const older = await shown({
     name: "attic",
@@ -488,7 +465,6 @@ it("the System page says what is not answering, and each outside service's limit
         "GET /config/unused": [200, { unusedSettings: [] }],
         "GET /filing-reports": [200, { reports: [] }],
         "GET /system/discovery": noDiscovery,
-        "GET /system/update": [200, { version: "dev", checkedAtMs: 0 }],
         "GET /system/network": noNetworkSettings,
         "GET /system": [
           200,
@@ -525,9 +501,8 @@ it("the System page says what is not answering, and each outside service's limit
   );
   const text = mounted.container.textContent;
   expect(text).toMatch(/Not answering.*Waiting for TMDB: unreachable since .+, next check/u);
-  expect(text).toContain(
-    "TMDB asked at most 40 times a second, at most 32 of them for background work; its key or login works.",
-  );
+  expect(text).toContain("TMDB its key or login works.");
+  expect(text).not.toContain("times a second");
   expect(text).toContain("no key or login is set: an admin can set it in Settings.");
   expect(text).toContain("12 of 20 left today.");
   // A service not answering is how things stand, told on each refresh: politely, in the yellow.
@@ -556,7 +531,6 @@ it("the System page says when the public name's certificate expires, or that the
           "GET /config/unused": [200, { unusedSettings: [] }],
           "GET /filing-reports": [200, { reports: [] }],
           "GET /system/discovery": noDiscovery,
-          "GET /system/update": [200, { version: "dev", checkedAtMs: 0 }],
           "GET /system/network": noNetworkSettings,
         }),
       ),
@@ -570,74 +544,6 @@ it("the System page says when the public name's certificate expires, or that the
   expect(await withCertificate()).toContain("Not obtained yet");
 });
 
-it("the System page notes a machine whose kernel has MPTCP on, and says nothing of it otherwise (D454 §4)", async () => {
-  const withMultipathTCP = async (isOn: boolean): Promise<string> => {
-    const shownReport = report(connected);
-    shownReport.server.isMultipathTcpOn = isOn;
-    mounted = await mount(
-      withServices(
-        <System />,
-        servedBy({
-          "GET /system": [200, shownReport],
-          "GET /backups": noBackups,
-          "GET /problem-reports": [200, { reports: [] }],
-          "GET /system/resource-use": noResourceUse,
-          "GET /config/unused": [200, { unusedSettings: [] }],
-          "GET /filing-reports": [200, { reports: [] }],
-          "GET /system/discovery": noDiscovery,
-          "GET /system/update": [200, { version: "dev", checkedAtMs: 0 }],
-          "GET /system/network": noNetworkSettings,
-        }),
-      ),
-    );
-    return mounted.container.textContent;
-  };
-  expect(await withMultipathTCP(true)).toContain(
-    "This machine's kernel has MPTCP (Multipath TCP) on.",
-  );
-  mounted?.unmount();
-  expect(await withMultipathTCP(false)).not.toContain("MPTCP");
-});
-
-it("the System page leaves Network to its own page, and links to it there (D528 §1, D538 §11)", async () => {
-  await shown(connected);
-  const section = mounted?.container.querySelector("#system-discovery")?.closest("section");
-  expect(section?.textContent).toContain("has a page of its own");
-  expect(section?.querySelector('a[href="/network"]')?.textContent).toBe("Open Network");
-  expect(section?.querySelector("button")).toBeNull();
-});
-
-it("the System page opens with a contents row whose links focus their sections' headings (ui-audit-2026-11-04.md §3)", async () => {
-  await shown(connected);
-  const container = mounted?.container;
-  const links = [...(container?.querySelectorAll('nav[aria-label="On this page"] a') ?? [])];
-  const names = links.map((each) => each.textContent);
-  expect(names).toEqual([
-    "This server",
-    "What doctor finds",
-    "Outside services",
-    "Machine: local",
-    "Resource use",
-    "Backups",
-    "Problem reports",
-    "Reached from outside",
-    "Network",
-  ]);
-  // Each link leads to the heading that names it.
-  expect(
-    links.map((each) => container?.querySelector(each.getAttribute("href") ?? "")?.textContent),
-  ).toEqual(names);
-  const focus = vi.spyOn(HTMLElement.prototype, "focus");
-  await click(links.find((each) => each.textContent === "Backups"));
-  expect(document.activeElement).toBe(container?.querySelector("#system-backups"));
-  // The page moved focus to the heading, not the person's key: no ring (the owner, 2026-12-07).
-  expect(focus.mock.calls).toEqual([[{ focusVisible: false }]]);
-  focus.mockRestore();
-  await click(links.find((each) => each.textContent === "Machine: local"));
-  expect(document.activeElement).toBe(container?.querySelector("#system-node-local"));
-  expect(location.hash).toBe("");
-});
-
 it("the System page's first read carries what its sections read, so it asks for nothing more (the client-server audit's finding 10)", async () => {
   const heard: Heard[] = [];
   mounted = await mount(
@@ -647,7 +553,6 @@ it("the System page's first read carries what its sections read, so it asks for 
         {
           "GET /system": systemPage,
           "GET /system/discovery": noDiscovery,
-          "GET /system/update": [200, { version: "dev", checkedAtMs: 0 }],
         },
         heard,
       ),
@@ -659,8 +564,7 @@ it("the System page's first read carries what its sections read, so it asks for 
   expect(headings).toContain("Resource use");
   // Nor does it show what anyone plays, nor read it (D643 §2).
   expect(headings).not.toContain("Now playing");
-  expect(heard.map((each) => `${each.methodAndPath}${each.query ?? ""}`).sort()).toEqual([
-    "GET /system/update",
+  expect(heard.map((each) => `${each.methodAndPath}${each.query ?? ""}`)).toEqual([
     "GET /system?sections=true",
   ]);
 });

@@ -2,7 +2,7 @@
 
 import type { MouseEvent } from "react";
 
-import { focusAPlace, focusWithNoRing } from "./focus-navigation.ts";
+import { focusWithNoRing } from "./focus-navigation.ts";
 
 /**
  * A link to a place on the same page, followed by the page itself in place of the browser: the
@@ -26,17 +26,4 @@ export function openFoldInstead(event: MouseEvent<HTMLAnchorElement>, foldId: st
   if (summary !== null) {
     focusWithNoRing(summary);
   }
-}
-
-/**
- * Focuses the heading named, a place on the page (focusAPlace), in place of following the link to
- * it (the System page's contents).
- */
-export function focusHeadingInstead(event: MouseEvent<HTMLAnchorElement>, headingId: string): void {
-  const heading = document.getElementById(headingId);
-  if (heading === null) {
-    return;
-  }
-  event.preventDefault();
-  focusAPlace(heading);
 }

@@ -24,10 +24,8 @@ import { NodeUnconfinedLeave } from "./node-unconfined.tsx";
 import { SystemAddressAtHome } from "./system-address-at-home.tsx";
 import { SystemBackups } from "./system-backups.tsx";
 import { SystemProblemReports } from "./system-problem-reports.tsx";
-import { SystemContents, type ContentsEntry } from "./system-contents.tsx";
 import { SystemResourceUse } from "./system-resource-use.tsx";
 import { SystemFilingReports } from "./filing-report.tsx";
-import { UpdateSystem } from "./update-page.tsx";
 import { SystemNetwork } from "./system-network.tsx";
 import { SystemReachability } from "./system-reachability.tsx";
 import { NodeDevices, NodeWorkView, QueueHealth } from "./system-work.tsx";
@@ -75,35 +73,16 @@ export function System(): JSX.Element {
           )}
         />
       </BusyGroup>
-      <UpdateSystem />
       <SystemNetwork />
       <SystemResourceUse />
       <SystemBackups />
       <SystemProblemReports />
       <SystemFilingReports />
       <SystemReachability />
-      <SystemRemoteAccess />
       <InDebugDrawer>
         <SystemVideos />
       </InDebugDrawer>
     </SystemSectionsContext>
-  );
-}
-
-/**
- * Where Remote access went: a page of its own (D528 §1), Network (D538 §11), which this section names and links to, so
- * an admin who looks for it here still finds it.
- */
-function SystemRemoteAccess(): JSX.Element {
-  const { t } = useTranslation();
-  return (
-    <section aria-labelledby="system-discovery">
-      <h2 id="system-discovery">{t("system.discovery.heading")}</h2>
-      <p>
-        {t("system.discovery.movedWhat")}{" "}
-        <Link to={{ screen: "network" }}>{t("system.discovery.open")}</Link>
-      </p>
-    </section>
   );
 }
 
@@ -123,7 +102,6 @@ export function SystemView(props: {
   const nodes = props.report.nodes ?? [];
   return (
     <Page heading={t("system.heading")}>
-      <SystemContents entries={contentsEntries(t, nodes)} />
       <section aria-labelledby="system-server">
         <h2 id="system-server">{t("system.server")}</h2>
         <dl>
@@ -144,7 +122,6 @@ export function SystemView(props: {
           ))}
         </dl>
         <Disks disks={server.disks ?? []} />
-        <MultipathTcpNote isOn={server.isMultipathTcpOn} />
         <SystemAddressAtHome addressAtHome={server.addressAtHome} onChanged={props.onChanged} />
       </section>
       <Findings findings={props.report.findings ?? []} />
@@ -167,34 +144,7 @@ export function SystemView(props: {
   );
 }
 
-/** A note that the machine's kernel has MPTCP on, which the server's own sockets never use (D454 §4). */
-function MultipathTcpNote(props: { readonly isOn: boolean }): JSX.Element | null {
-  const { t } = useTranslation();
-  return props.isOn ? <p>{t("system.multipathTcpOn")}</p> : null;
-}
-
-/**
- * The sections the page always has, and each machine's, in the page's order: those shown only when
- * there is something to say (work waiting, offline storage, unused settings…) are left out.
- */
-function contentsEntries(t: TFunction, nodes: readonly SystemNode[]): readonly ContentsEntry[] {
-  return [
-    { headingId: "system-server", name: t("system.server") },
-    { headingId: "system-findings", name: t("system.findings") },
-    { headingId: "system-outside", name: t("system.outside") },
-    ...nodes.map((node) => ({
-      headingId: nodeHeadingId(node.name),
-      name: t("system.node", { node: node.name }),
-    })),
-    { headingId: "system-resource-use", name: t("system.resourceUse.heading") },
-    { headingId: "system-backups", name: t("system.backups.heading") },
-    { headingId: "system-problem-reports", name: t("system.problemReports.heading") },
-    { headingId: "system-reachability", name: t("system.reachability.heading") },
-    { headingId: "system-discovery", name: t("system.discovery.heading") },
-  ];
-}
-
-/** The id of a machine's section heading, which the contents row leads to. */
+/** The id of a machine's section heading. */
 function nodeHeadingId(nodeName: string): string {
   return `system-node-${nodeName}`;
 }

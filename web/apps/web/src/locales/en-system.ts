@@ -8,7 +8,6 @@
 export const enSystem = {
   system: {
     heading: "System",
-    contents: "On this page",
     server: "This server",
     build: "Orpheum build",
     commit: "from commit {{commit}}",
@@ -26,8 +25,6 @@ export const enSystem = {
     startedAt: "Started",
     // A link opened with a secret the server has no live link for, counted by the server (D778 §2).
     wrongLinkSecrets: "Links that didn't work in the last hour",
-    multipathTcpOn:
-      "This machine's kernel has MPTCP (Multipath TCP) on. Orpheum opens no MPTCP connection, so the server is not affected; other programs on this machine may be, by a flaw reached through it (CVE-2026-98432). To turn it off, as root: sysctl net.mptcp.enabled=0.",
     addressAtHome: {
       heading: "Address in your home",
       none: "The server does not know its address in your home yet. Open it from a device at home by its address, or set it here.",
@@ -58,8 +55,6 @@ export const enSystem = {
     stuckWork: "{{program}}, reading {{path}}, since {{since}}",
     down: "Not answering",
     outside: "Outside services",
-    providerRate:
-      "asked at most {{rate}} times a second, at most {{background}} of them for background work;",
     credentials: {
       unknown: "its key or login not tried yet.",
       accepted: "its key or login works.",
@@ -219,9 +214,6 @@ export const enSystem = {
     },
     discovery: {
       heading: "Network",
-      movedWhat:
-        "Reaching this server from outside the house, through a discovery service, has a page of its own.",
-      open: "Open Network",
       what: "A discovery tells your devices where to find this server, so you reach it from outside the house without a VPS of your own in front of it. It passes on addresses, never your films.",
       invitation:
         "None of this works without an account at the discovery, and an account needs an invitation: you need an invitation from whoever runs your Orpheum service. At home, you need none of it.",

@@ -345,24 +345,6 @@ function ComposeSteps(props: {
   );
 }
 
-/**
- * The System page's Updates section (D450 §2): the version the server runs and a newer one, with how
- * to update it. Shown once read, and not at all while it is not.
- */
-export function UpdateSystem(): JSX.Element | null {
-  const { t } = useTranslation();
-  const update = useUpdate(true);
-  if (update.state !== "loaded" || update.value === undefined) {
-    return null;
-  }
-  return (
-    <section aria-labelledby="system-update">
-      <h2 id="system-update">{t("update.settingsHeading")}</h2>
-      <HowToUpdateView update={update.value} />
-    </section>
-  );
-}
-
 /** The version the server runs, and the newer one when there is, or why none is known. */
 function UpdateStanding(props: { readonly update: Update }): JSX.Element {
   const { t } = useTranslation();

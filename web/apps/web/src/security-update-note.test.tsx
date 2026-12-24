@@ -22,7 +22,7 @@ import {
   type Mounted,
 } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
-import { HowToUpdateView, UpdateChecking, UpdateSystem } from "./update-page.tsx";
+import { HowToUpdateView, UpdateChecking } from "./update-page.tsx";
 import { snoozedKey, snoozeLastsMs } from "./update.tsx";
 import type { Update } from "./update-read.ts";
 
@@ -311,17 +311,5 @@ describe("UpdateChecking", () => {
       shouldCheckForUpdates: true,
     });
     expect(isSwitchOn(shown.container.querySelector('[role="switch"]'))).toBe(true);
-  });
-});
-
-describe("UpdateSystem", () => {
-  it("says on the System page that a newer version is available, and how to update (D450 §2)", async () => {
-    mounted = await mount(
-      withServices(<UpdateSystem />, servedBy({ "GET /system/update": [200, pending] })),
-    );
-    const shown = mounted;
-    await settleUntil(() => shown.container.textContent.includes("v0.3.3 is available."));
-    expect(shown.container.querySelector("h2")?.textContent).toBe("Updates");
-    expect(shown.container.textContent).toContain("docker compose pull && docker compose up -d");
   });
 });

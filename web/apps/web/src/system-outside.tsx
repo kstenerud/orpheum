@@ -9,7 +9,6 @@ import { useTranslation } from "react-i18next";
 import { dateTimeText } from "./date-time-text.ts";
 import { i18n } from "./i18n.ts";
 import { waitingText } from "./jobs.tsx";
-import { tenthsText } from "./number-text.ts";
 
 type Destination = components["schemas"]["DestinationBody"];
 type Provider = components["schemas"]["ProviderBody"];
@@ -38,8 +37,7 @@ export function DownDestinations(props: {
 }
 
 /**
- * Each outside provider (D231 §5): the rate we keep to it and background work's share, whether its
- * key or login works, what is left of its day's count and when it starts again, a wait it asked
+ * Each outside provider (D231 §5): whether its key or login works, what is left of its day's count and when it starts again, a wait it asked
  * for, and whether it is answering.
  */
 export function OutsideServices(props: { readonly providers: readonly Provider[] }): JSX.Element {
@@ -50,12 +48,7 @@ export function OutsideServices(props: { readonly providers: readonly Provider[]
       <ul>
         {props.providers.map((provider) => (
           <li key={provider.destination}>
-            <strong>{provider.name}</strong>{" "}
-            {t("system.providerRate", {
-              rate: tenthsText(provider.ratePerSecond, i18n.language),
-              background: tenthsText(provider.backgroundRatePerSecond, i18n.language),
-            })}{" "}
-            {t(`system.credentials.${provider.credentials}`)}
+            <strong>{provider.name}</strong> {t(`system.credentials.${provider.credentials}`)}
             <ProviderStatus provider={provider} />
           </li>
         ))}
