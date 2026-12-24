@@ -37,6 +37,7 @@ A period's length differs, so the rate is what compares.
 | 12-20 01:15 to 12-21 04:30 | 27 | 69.7M | 2.6M | 57% | 3,246 | 120 | not counted | 60 | not counted over the period |
 | 12-21 04:30 to 12-22 03:30 | 23 | 81.7M | 3.6M | 36% | 2,396 | 104 | not counted | 44 | not counted over the period |
 | 12-22 03:30 to 12-23 09:15 | 30 | 94.9M | 3.2M | 42% | 3,320 | 112 | not counted | 56 | not counted over the period |
+| 12-23 09:15 to 12-24 07:50 | 22.5 | 36.7M | 1.6M | 59% | 1,729 | 77 | not counted | 30 | not counted over the period |
 
 The first period's work was uneven, 71% of it on 12-13, so its rate understates a working day's.
 
@@ -271,7 +272,21 @@ staging deploy, and the decisions checked built against the code before the batc
 **Changed:** nothing for tokens. The overruns are on briefs of 110 to 150 calls, the UI slices'
 finishing work; the budget a finishing brief states is set too low for what it is given.
 
-**Seen after (2026-12-24):** to be written.
+**Seen after (2026-12-24):** the rate halved, to 1.6M an hour, and the overruns fell to one agent
+of 17 (224 calls on a brief of 150), against nine of 41.
+
+## 2026-12-24
+
+**Found:** 36.7M weighted tokens in 22.5 hours, 1.6M an hour, the lowest since 12-16. The lead took
+59%: 1,729 calls (77 an hour) and 30 compactions, on the safety page, the eight design decisions
+taken with the owner one at a time (D815 to D820), and the beta tester's casting reports (D821 and
+the fixes after it). Agents took 41%, most of them read-only research for the safety page; one ran
+past its budget, the guest-by-link build (D816), which had two chunk ceilings to find its way under.
+
+**Changed:** nothing for tokens. Fewer, narrower agents and decisions settled in conversation cost
+less than the build days before them; the next build days will show whether the rate holds.
+
+**Seen after (2026-12-25):** to be written.
 
 ## Held back, to weigh against what is seen
 
