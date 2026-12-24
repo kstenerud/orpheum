@@ -278,10 +278,7 @@ export const networkSettingKeys: ReadonlySet<string> = new Set([
 ]);
 
 /** A section's settings, by key, the address in the home left to Network. */
-export function sectionSettings(
-  settings: readonly Setting[],
-  section: Section,
-): readonly Setting[] {
+function sectionSettings(settings: readonly Setting[], section: Section): readonly Setting[] {
   return [...settings]
     .filter((setting) => setting.section === section && !networkSettingKeys.has(setting.key))
     .sort((first, second) => first.key.localeCompare(second.key));

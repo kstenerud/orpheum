@@ -4,7 +4,7 @@ import "./settings.css";
 import "./settings-words.ts";
 
 import type { TFunction } from "i18next";
-import { useEffect, useState, type JSX } from "react";
+import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { browserStorage } from "./browser-storage.ts";
@@ -81,29 +81,20 @@ export function AdvancedSettings(props: { readonly arrival: string | undefined }
   const { t } = useTranslation();
   const { navigation } = useServices();
   const [shouldAsk, setShouldAsk] = useAsksEachTime();
-  const [wall, setWall] = useState<"asking" | "passed" | "cancelled">(() =>
-    shouldAsk && props.arrival === undefined ? "asking" : "passed",
-  );
-  useEffect(() => {
-    if (wall === "cancelled") {
-      navigation.go({ screen: "settings" });
-    }
-  }, [wall, navigation]);
+  const [isPast, setIsPast] = useState(() => !shouldAsk || props.arrival !== undefined);
   const heading = t("settings.advancedHeading");
-  if (wall !== "passed") {
+  if (!isPast) {
     return (
       <Page heading={heading} upward={advancedUpward(t)}>
-        {wall === "asking" ? (
-          <AdvancedWall
-            onShow={(shouldAsk) => {
-              setShouldAsk(shouldAsk);
-              setWall("passed");
-            }}
-            onCancel={() => {
-              setWall("cancelled");
-            }}
-          />
-        ) : null}
+        <AdvancedWall
+          onShow={(shouldAsk) => {
+            setShouldAsk(shouldAsk);
+            setIsPast(true);
+          }}
+          onCancel={() => {
+            navigation.go({ screen: "settings" });
+          }}
+        />
       </Page>
     );
   }

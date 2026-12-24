@@ -34,9 +34,9 @@ func TestSecretBody_TheDNSTokenIsInUseOnlyWithAPublicName(t *testing.T) {
 // entered again, since no person can and the server makes it again at its next start (D836 §1).
 func TestSecretBody_OneTheServerMakesSaysOnlyWhetherItIsSet(t *testing.T) {
 	t.Parallel()
-	setBy := int64(1)
+	userID := int64(1)
 	body := secretBody(secrets.Status{
-		Name: secrets.TURNSecret, IsSet: true, NeedsReentry: true, SetByUserID: &setBy, SetAt: 5, LastChars: "WXYZ",
+		Name: secrets.TURNSecret, IsSet: true, NeedsReentry: true, SetByUserID: &userID, SetAt: 5, LastChars: "WXYZ",
 	}, false)
 	if !body.IsMadeByServer || !body.IsSet || body.NeedsReentry || body.SetByUserID != nil || body.SetAtMs != 0 ||
 		body.LastChars != "" {

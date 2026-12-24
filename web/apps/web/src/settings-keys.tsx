@@ -20,7 +20,7 @@ import { settingLabel } from "./setting-values.ts";
 import type { Secret } from "./server-secrets.ts";
 
 /** What a secret is for, in the person's words: the catalogue's, or the server's for one it lacks. */
-export function secretDescription(t: TFunction, secret: Secret): string {
+function secretDescription(t: TFunction, secret: Secret): string {
   return t(`settings.secretDescriptions.${camelKey(secret.name)}`, {
     defaultValue: secret.description,
   });
