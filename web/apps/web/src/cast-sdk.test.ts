@@ -106,6 +106,84 @@ describe("a Cast session asked for", () => {
   });
 });
 
+/**
+ * Puts a Cast context on the page's globals as a desktop Chrome left it, as D824 has it, once the
+ * page had left its cast and Chrome stopped it: each request answers session_error at once, no
+ * device picked, until its options are set afresh, after which a request opens session. options is
+ * each setting of them.
+ */
+function givenAContextLeftStale(session: object): { options: unknown[] } {
+  const options: unknown[] = [];
+  let isStale = false;
+  let current: unknown = null;
+  const castContext = {
+    setOptions: (set: unknown) => {
+      options.push(set);
+      isStale = options.length === 1;
+    },
+    getCurrentSession: () => current,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    requestSession: async () => {
+      await Promise.resolve();
+      if (isStale) {
+        // eslint-disable-next-line @typescript-eslint/only-throw-error -- the SDK rejects with a string
+        throw "session_error";
+      }
+      current = session;
+    },
+  };
+  Reflect.set(globalThis, "cast", {
+    framework: {
+      // eslint-disable-next-line @typescript-eslint/naming-convention -- the Cast SDK's own names
+      CastContext: { getInstance: () => castContext },
+      // eslint-disable-next-line @typescript-eslint/naming-convention -- the Cast SDK's own names
+      CastContextEventType: { SESSION_STATE_CHANGED: "sessionstatechanged" },
+      // eslint-disable-next-line @typescript-eslint/naming-convention -- the Cast SDK's own names
+      SessionState: {
+        // eslint-disable-next-line @typescript-eslint/naming-convention -- the Cast SDK's own names
+        SESSION_STARTING: "SESSION_STARTING",
+      },
+    },
+  });
+  return { options };
+}
+
+describe("a Cast session asked for after a request failed (D824, VQ550)", () => {
+  it("sets the context's options afresh, as a reload does, so the next press opens a session rather than doing nothing", async () => {
+    // A beta tester, 2026-12-24: after Chrome's own Stop casting, Orpheum's Cast did nothing until
+    // a reload.
+    const session = { name: "picked" };
+    const { options } = givenAContextLeftStale(session);
+    const first: unknown = await openCastSession("ABCD1234").catch((cause: unknown) => cause);
+    expect(first).toBeInstanceOf(Error);
+    await expect(openCastSession("ABCD1234")).resolves.toBe(session);
+    expect(options).toHaveLength(2);
+  });
+
+  it("notes for the core's log, with the attempt's Cast events, a failure taken as the picker closed whose code is not Chrome's cancel", async () => {
+    const debug = vi.spyOn(console, "debug").mockImplementation(() => undefined);
+    givenAContextLeftStale({});
+    beginCastAttempt();
+    await openCastSession("ABCD1234").catch(() => undefined);
+    expect(debug).toHaveBeenCalledWith(
+      "Orpheum:",
+      expect.stringMatching(
+        /^Cast: a request answered session_error with no device picked, taken as the picker closed: cast events, ms from the ask: \+\d+ held none; \+\d+ request$/u,
+      ),
+    );
+    debug.mockRestore();
+  });
+
+  it("notes nothing for the log where Chrome answers its cancel, the person's own choice", async () => {
+    const debug = vi.spyOn(console, "debug").mockImplementation(() => undefined);
+    givenARequestFailing("cancel", []);
+    await openCastSession("ABCD1234").catch(() => undefined);
+    expect(debug).not.toHaveBeenCalled();
+    debug.mockRestore();
+  });
+});
+
 describe("a Cast session the page has without the picker", () => {
   it("is the context's current one, and each one resumed or started with no picker open; a session the picker starts is the picker's alone", async () => {
     const listeners: ((event: unknown) => void)[] = [];

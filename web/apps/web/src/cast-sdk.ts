@@ -11,7 +11,7 @@
 import { noteForTheLog } from "@orpheum/sdk/problem";
 import { trustedScriptAddress } from "@orpheum/sdk-web";
 
-import { castSessionMark, noteCastEvent } from "./cast-attempt-events.ts";
+import { castAttemptEventsText, castSessionMark, noteCastEvent } from "./cast-attempt-events.ts";
 
 /** Where the sender SDK loads from, its framework with it. */
 export const castSenderScript =
@@ -208,7 +208,8 @@ function castContextFor(appId: string): unknown {
  * The receiver app each Cast context was last set to. Its options are set once an app, never again:
  * at each setting the SDK starts over and joins the page's own running session anew, as a second
  * session object (SESSION_RESUMED), and from then no message of the page's reaches the receiver on
- * either (a Pixel's Chrome, 2026-12-12: each send failed with "timeout" while the cast ran).
+ * either (a Pixel's Chrome, 2026-12-12: each send failed with "timeout" while the cast ran). Its entry
+ * goes once a request fails with no session held, so the next request sets them afresh (requestFailed).
  */
 const appIdsSet = new WeakMap<object, string>();
 
@@ -269,23 +270,48 @@ export async function openCastSession(appId: string): Promise<unknown> {
   picking += 1;
   noteCastEvent("request");
   try {
-    failure = await answerOf(call(context, "requestSession"));
+    // The SDK rejects with its code, or answers it: either way, a failure.
+    const answer = await answerOf(call(context, "requestSession"));
+    failure = typeof answer === "string" ? new CastSdkFailure(answer) : undefined;
   } catch (cause) {
-    // The SDK rejects with its code, or answers it: either way, a failure says whether one was picked.
-    throw cause instanceof CastSdkFailure ? new CastSdkFailure(cause.code, isPicked) : cause;
+    failure = cause;
   } finally {
     picking -= 1;
     call(context, "removeEventListener", changed, heard);
   }
-  if (typeof failure === "string") {
-    throw new CastSdkFailure(failure, isPicked);
+  if (failure !== undefined) {
+    throw requestFailed(context, failure, isPicked);
   }
   const session = call(context, "getCurrentSession");
   noteCastEvent(`current ${castSessionMark(session)}`);
   if (session === null || session === undefined) {
-    throw new Error("no session");
+    throw requestFailed(context, new Error("no session"), isPicked);
   }
   return session;
+}
+
+/**
+ * What a request of context's failing with cause is thrown as: a failure the SDK gave as a code says
+ * whether a device was picked (isPicked). Where the page holds no session after it, the context's
+ * options are set afresh at the next request (castContextFor), as a reload of the page sets them: a
+ * desktop Chrome whose cast the page had left, and Chrome then stopped, did nothing at each press of
+ * Cast after until a reload (D824, VQ550). A failure taken as the person's closing of the picker though
+ * Chrome's code is not its cancel is noted for the core's log with the attempt's Cast events, as a
+ * failure said to the person is (D824).
+ */
+function requestFailed(context: unknown, cause: unknown, isPicked: boolean): unknown {
+  const failure =
+    cause instanceof CastSdkFailure ? new CastSdkFailure(cause.code, isPicked) : cause;
+  const held: unknown = call(context, "getCurrentSession");
+  if (typeof context === "object" && context !== null && (held === null || held === undefined)) {
+    appIdsSet.delete(context);
+  }
+  if (failure instanceof CastSdkFailure && failure.code !== cancelledCode && !failure.isPicked) {
+    noteForTheLog(
+      `Cast: a request answered ${failure.code} with no device picked, taken as the picker closed: ${castAttemptEventsText()}`,
+    );
+  }
+  return failure;
 }
 
 /**

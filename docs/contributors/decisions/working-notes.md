@@ -43334,4 +43334,9 @@ context set up afresh after a failure; the owner: *"Yes fix them in this release
 4. **A request the SDK never answers is not bounded:** none was found in the code, and Chrome's
    picker stays open as long as the person leaves it, so a bound would end a slow pick.
 
-**Status:** decided; not built (2026-12-24).
+**Proven by:**
+- 1: web/apps/web/src/cast-sdk.test.ts ("sets the context's options afresh, as a reload does, so the next press opens a session rather than doing nothing")
+- 2: web/apps/web/src/cast-sdk.test.ts ("notes for the core's log, with the attempt's Cast events, a failure taken as the picker closed whose code is not Chrome's cancel")
+- 3: VQ550
+
+**Status:** decided; **built** (2026-12-24).
