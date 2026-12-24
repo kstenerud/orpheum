@@ -203,6 +203,21 @@ waits. Passed three runs alone.
 **Next step:** if it recurs, read which work its trace shows still running, and let the test wait
 for that to end too.
 
+### F23 — `web/e2e/cast.spec.ts:282`, "a receiver ends the cast by its own Stop casting here, over its film, going home as the sender swaps the film back to the video here, paused, saying nothing of the end", in Chromium
+
+**Seen as:** `.poll(async () => await isPausedBeforeItsEnd(sender), { timeout: 10_000 })` timing
+out with `Expected: true` / `Received: false` at `cast.spec.ts:306`.
+
+**Occurrences:**
+- 2026-12-24 ~23:35 UTC, the lead's `make check` after cherry-picking Server and You's slices 3, 4
+  and 5 (none touches casting or the player), the browser tier's first pass with its workers side
+  by side; slice 8's agent was building in a worktree beside it. Passed three runs alone
+  (`--repeat-each 3`, chromium) at once after.
+
+**Next step:** when it fails again, read its trace for where the sender's video stood at the poll's
+end (playing, or paused at another time), and whether the swap back had begun; then let the test
+wait for the swap's own end rather than a time.
+
 ### F22 — `web/apps/web/src/poster-rows.browser.test.tsx`, "goes Up from a long row's 7th poster to the row of one over it, not the longer row past it", and `kept-page-rows.browser.test.tsx`, "finds Home as tall as it left it on Back, the window where it was"
 
 **Seen as:** `expect.poll(() => isDrawn(`${NEXT_UP} .poster-card__link`)).toBe(true)` timing out,
