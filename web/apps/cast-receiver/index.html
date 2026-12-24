@@ -63,6 +63,12 @@
         gap: 2rem;
         color: #b8b0a3;
         font-size: 1.75rem;
+        /* Opaque and above Up next: it covers a film left at its end too (D821 §5). */
+        background: #000;
+        z-index: 1;
+      }
+      /* The wordmark and the words drift together; the black behind them stays put. */
+      .receiver__idle > * {
         animation: receiver-idle-drift 240s ease-in-out infinite alternate;
       }
       .receiver__idle[hidden] {

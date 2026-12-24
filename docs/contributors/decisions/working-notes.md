@@ -43247,11 +43247,20 @@ release for sure"*.
    colours are muted, not white.
 3. **The wordmark is the web app's own**, kept in `@orpheum/sdk-web` so that both apps draw the one
    file.
+4. **The drift starts with the screen in the centre of the TV** (the owner, 2026-12-24: *"Make the
+   logo start in the center on the chromecast waiting page"*).
+5. **A film played to its end and left there is covered by the screen 30 s on**, Up next with it,
+   the caster's offer still choosable; playing again, or a next film loading, takes it off (the
+   owner, 2026-12-24: *"When a video ends while casting, the castee should after a 30s timeout start
+   showing the idle screen again. Right now it shows a black screen with the offer, which risks
+   burn-in."*). The screen is opaque for it; its wordmark and words drift, its black stands still.
 
 **Proven by:**
 - 1: web/apps/cast-receiver/src/idle-screen.test.ts ("shows Orpheum's wordmark and that it waits while nothing is on the video, and hides while a film is"); VQ548
 - 2: VQ548 step 2
 - 3: web/apps/web/src/logo.test.tsx ("gives the sign-in page's wordmark its viewBox's size")
+- 4: VQ552
+- 5: web/apps/cast-receiver/src/idle-screen.test.ts ("covers a film played to its end once it has stood so for 30 s, and goes as a film plays again (D821 §5)"; "does not cover a film played again from its end within the 30 s (D821 §5)"); VQ552
 
 **Status:** decided; **built** (2026-12-24).
 
@@ -43271,8 +43280,9 @@ release. Anything that would cause a cast to end should have a confirmation."*
    (D803).
 2. **The sender's question is "Stop casting?"**, its consequence that the film stops playing on the
    screen, named, and that the screen disconnects; its choices Keep casting and Stop casting. The
-   receiver's is "Stop casting here?", the film going back to the device that cast it. Both are plain,
-   not red (`isHarmless`): the film can be cast again, and stands where it stopped.
+   receiver's is "Stop casting here?", the film going back to the device that cast it. Both confirm
+   by a red button, as a destructive action's confirm does (the owner, 2026-12-24: *"the stop
+   casting should be red because it's destructive"*, amending the plain button first built).
 3. **Focus starts on the safe choice, and Escape, a remote's Back, the browser's Back or a press
    outside close the question ending nothing**, as every confirm does (D538 §4); the player's overlay
    stays shown while it is open.
@@ -43287,6 +43297,7 @@ release. Anything that would cause a cast to end should have a confirmation."*
 - 1: web/apps/web/src/cast-ready.test.tsx ("asks before Stop casting here ends the cast, focus on Cancel, which ends nothing (D822)")
 - 1: web/apps/web/src/now-playing.test.tsx ("stops a cast alone by the ×, asked first, its receiver too, and takes its film out of the device's bar (D766 §B11, D787 §3, D822)")
 - 2: web/apps/web/src/cast-dialog.test.tsx ('asks before Stop casting ends the cast, "Stop casting?", naming the screen, focus on Keep casting, which ends nothing (D822)')
+- 2: web/apps/web/src/cast-dialog.test.tsx ("confirms Stop casting by a button in the irreversible red, Keep casting plain (D822; the owner, 2026-12-24)"); web/apps/web/src/cast-ready.test.tsx ("confirms Stop casting here by a button in the irreversible red (D822; the owner, 2026-12-24)")
 - 3: VQ547
 - 4: web/apps/web/src/google-cast-connecting.test.tsx ("gives the cast up at Cancel before the TV's receiver is ready: its Cast session ended, no cast made, the film on here (§3)")
 - 4: web/apps/web/src/cast-hand-over-note.test.tsx ("cancels the hand-over on Cancel")
