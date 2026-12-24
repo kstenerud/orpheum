@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { keepScreenAwake, pauseWhenHidden } from "@orpheum/player";
+import { keepScreenAwake, pauseWhenHidden, watchPersonsPause } from "@orpheum/player";
 import { healPageAudio } from "@orpheum/sdk/page-audio";
 import { startGateOf } from "@orpheum/sdk/start-gate";
 import { useEffect, useLayoutEffect, type RefObject } from "react";
@@ -79,7 +79,10 @@ export function useWaitsStopWithTheVideo(
  * (the owner, 2026-10-28). It loads ahead meanwhile, as an autoplaying video does. A play the
  * browser refuses for want of a press leaves it paused, as it left an autoplaying one, and tells the
  * core's log and the player's overlay (noteIfStartRefused, VQ272); a session
- * this video leads plays it its own way, muted if it must (together-follow.ts).
+ * this video leads plays it its own way, muted if it must (together-follow.ts). A load after the
+ * person paused it stays paused (watchPersonsPause): its player's rebuild of its media in place, as
+ * when the core restarting cut its loads, started a paused film playing as the core came back (the
+ * owner, 2026-12-24); the rebuild plays on a film that was playing itself (playOnAfterEachRebuild).
  */
 export function useStartsWithEnoughAhead(
   videoRef: RefObject<HTMLVideoElement | null>,
@@ -91,7 +94,11 @@ export function useStartsWithEnoughAhead(
       return undefined;
     }
     const gate = startGateOf(video);
+    const pause = watchPersonsPause(video);
     const start = (): void => {
+      if (pause.isPaused()) {
+        return;
+      }
       gate.play(() => {
         // A refusal leaves it paused for the person's press.
         video.play().catch(noteIfStartRefused(video));
@@ -104,6 +111,7 @@ export function useStartsWithEnoughAhead(
     }
     return () => {
       video.removeEventListener("loadstart", start);
+      pause.stop();
       gate.cancel();
     };
   }, [videoRef, isAutoPlay]);

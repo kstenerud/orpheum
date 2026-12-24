@@ -412,7 +412,8 @@ The web client: the browser and phone interface, served embedded by the core. MP
   attribute**, at each of its loads, once what it loaded outlasts its next chunk's load (the
   player's README; the owner, 2026-10-28), by the server's `readyAheadOfNextChunkPercent`, which the
   page sets from its client settings; its start's and its seeks' reports say what it waited for
-  (`src/seek-timing.ts`). `src/start-gate-play.test.ts`, `src/app.test.tsx`.
+  (`src/seek-timing.ts`). A load after its person paused it, as its player rebuilds its media in
+  place, leaves it paused (the owner, 2026-12-24). `src/start-gate-play.test.ts`, `src/app.test.tsx`.
 - **A film meant to play that cannot yet shows Pause, and a spinner over it after
   `spinnerAfterMs`**, one second (the owner, 2026-11-15 and 2026-12-12): from the Play page's opening until its first frame
   plays, while a seek's hold waits, and in a stall. Its start gate tells its waiting by an event

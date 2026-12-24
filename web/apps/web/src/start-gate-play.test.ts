@@ -176,4 +176,25 @@ describe("the Play page's start (the owner, 2026-10-28)", () => {
     );
     expect(kinds).not.toContain("paused");
   });
+
+  // The owner, 2026-12-24: the core restarted under a paused film, its loads cut, and as the core came
+  // back the film started playing by itself.
+  it("leaves a film its person paused paused as its media loads again, rebuilt in place, once enough is loaded", async () => {
+    const video = await mountPlay("rebuilt", []);
+    const fireTv = asTheFireTvWas(video);
+    fireTv.load([[1794.96, 1810.87]]);
+    await fire(video, "loadstart");
+    await fire(video, "play");
+    await fire(video, "playing");
+    expect(fireTv.plays()).toBe(1);
+    video.pause(); // the person's
+    await fire(video, "pause");
+    // Its player builds its media anew (a new media source), as when its loads failed.
+    await fire(video, "emptied");
+    await fire(video, "loadstart");
+    await fire(video, "canplay");
+    await fire(video, "progress");
+    expect(fireTv.plays()).toBe(1);
+    expect(video.paused).toBe(true);
+  });
 });
