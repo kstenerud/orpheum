@@ -54,6 +54,9 @@ in "on a computer or a device on its side, draws the remote's pad under the cast
 - 2026-12-23 06:21 UTC, `make spot` at the commit of the talking face over the upright picture, in
   "held upright, draws the remote's pad…", three agents' worktrees running tests beside it; the file
   passed alone at once after, 2 tests.
+- 2026-12-24 about 09:30 UTC, `make spot` in the agent worktree of the two confirms moved onto
+  ConfirmDialog (none in this test's path), other worktrees' runs beside it; passed alone and in
+  every later spot. Four times now: the next step is owed.
 
 **Next step:** find why the pad's seek reaches the session socket more than 12 s late on a loaded
 machine: a timer the test does not drive, or a wait the code under test guesses at.
