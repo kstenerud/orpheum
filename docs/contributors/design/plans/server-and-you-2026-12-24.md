@@ -261,7 +261,7 @@ Kept current at every gate of the playbook; the session's own state is the lead'
 - **Stage (2026-12-24):** the package filed, the decisions recorded, preflight run, the plans of
   slices 1, 2 and 7 drafted (below) and agreed (the owner: "Go with your recommendations"), built,
   merged, gated and on staging. The reconciles of slices 3, 4 and 5 are done (below); their
-  questions 3.1–5.5 wait on the owner. Now: the reconcile of slice 8; slice 6's follows the answers.
+  questions 3.1–5.5 wait on the owner, with slice 8's 8.1–8.6. Slice 6's reconcile follows the answers.
 
 ### Decisions recorded
 
@@ -321,6 +321,12 @@ Not yet taken.
 | 5.2 | K25 | Filing reports have no delete, so a To fix row "while there are any" never goes; where the list lives is unsaid | The row opens the list in a fold on Libraries; a DELETE as problem reports have | Waiting |
 | 5.3 | Rule 2 | `seriesReadWrongly` and `filmsWithoutSound` lead to Needs a match, which does not list them; `scansLimited` and `scansUnmatched` lead to Libraries, which says nothing of them; `rescanGaveUp` leads to the library's page, which shows nothing | A To fix row for each, naming the series and films from `GET /needs-attention`'s lists; `rescanGaveUp` on the library's page with Rescan | Waiting |
 | 5.4 | K22 | A Files with problems row shows "File {id}" and the full path | The file's name as the heading (`dir="auto"`), the path beneath, the id only in Copy | Waiting |
+| 8.1 | D838 §5, brief step 4 | The loader is Connect's and ships apart from the cores; sent straight to `/devices`, a household whose core predates slice 8 finds nothing | The loader keeps sending `/account?code=`, the new client moves it to `/devices`; the loader switches once no supported core lacks `/devices` | Waiting |
+| 8.2 | K73, D838 §3 | K73 hides "adding" from a code session; D838 §3 shows it the home address, which sits in the adding part | A code session sees the sentence, the home address with its QR code and what it is for, and its devices; no code entry, own link, Remove or sign-out-elsewhere | Waiting |
+| 8.3 | K74 | Shown only while a pad is connected or a choice is kept, the controller choice vanishes under focus when Automatic clears the kept one | Decided at arrival (connected or kept) and kept drawn until the page is left | Waiting |
+| 8.4 | K75 | One row at phone width undoes the 12-15 fix (VQ501, Pixel 3a: a 16-letter name folded to three lines) | One row while the name fits, the name on its own line when it does not: K75 amended, no name cut | Waiting |
+| 8.5 | Rule 12 | None of the 14 poster titles is in `scripts/media_names.allow` | Tests read the names from the locale file and never write them; no allow lines | Waiting |
+| 8.6 | Rule 11 | `DeviceList` is shared with a person's page, which slice 7 kept as it was | The same "…" for Remove, Rename and the dates in both | Waiting |
 | 5.5 | One way (rule 11) | Two confirms send the same removal: `libraries.approveRemovals` and the waiting folder's `system.waitingRemove`, with the count | Keep the waiting folder's count-aware words beside the names; delete `approveRemovals` | Waiting |
 
 ### Slice plans (2026-12-24, for the owner's plan gate)
@@ -387,6 +393,22 @@ filter shows only when both kinds have items (K21); Files with problems' rows he
 `WhatWaits`, `OfflineStorage` and filing reports, `approveRemovals` (question 5.5). Beyond §4's table:
 `dangerous-actions.test.ts`, `identify.test.tsx`, `library-pages.test.tsx`, `libraries.test.tsx`,
 `failed-files.test.tsx` and `confirmed-actions.test.tsx` change (answer 7).
+
+**Slice 8.** Server: `/devices` added to the stranger report's routes and `client-routes.json`. Client:
+You's rows become Server (an admin on a phone), Account, Devices, This device, Library order, UI gallery
+(a developer who does not administer), Report a problem, About (a phone), Sign out last, as a dangerous
+row opening the existing sign-out confirm, never an arrival. Account keeps who you are, the household,
+Switch household, Change password as a row opening its form, Play the next episode and Trakt. A new
+Devices page holds Activate a device (its check-code warning, scan handling and going home after a cast
+kept), the home address and own link each saying what it is for, and your devices with Remove, Rename
+and the dates in a row's "…" (question 8.6); `/account?code&key` moves to `/devices` by a query-aware
+move (question 8.1), a code session limited (question 8.2). This device in K74's order, the sound timing
+link beside the audio delay, the controller choice conditional (question 8.3); Library order on one row
+(question 8.4). The posters of §6 as an inert row under Poster size, sharing `PosterCard`'s face
+(question 8.5). Deleted: Switch user (its three files, route, row and renders), Account's moved
+sections, `thisDevice.elsewhere`. Beyond §4's table: every Switch user test reference, the `/account?code=`
+tests, `this-device.test.tsx` and `your-libraries.browser.test.tsx` (answer 7). The inventory's UI
+gallery row moves from slice 6 to slice 8 (K1 puts it in You's list).
 
 ### Slices
 
