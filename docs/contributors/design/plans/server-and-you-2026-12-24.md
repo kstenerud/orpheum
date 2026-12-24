@@ -289,7 +289,22 @@ Kept current at every gate of the playbook; the session's own state is the lead'
 
 ### Baseline
 
-Not yet taken.
+Taken 2026-12-24 on staging, after slices 1, 2 and 7 and before the rest, as the viewer the lead's
+walks sign in as (no admin: the lead's staging account is a viewer, so the admin pages' baseline is
+the playbook's 12-24 numbers: System 9,688 px and 1,976 words, Network 2,953 and 538, Account 3,093
+and 436, at 500 px). Page height in px and the words in `main`; a page shorter than the 900 px window
+reads 900.
+
+| Page (viewer) | 500 wide | 1280 wide | 390 wide |
+| --- | --- | --- | --- |
+| Your account | 2,592 px, 272 words | 1,946, 285 | 2,712, 272 |
+| This device | 1,392, 201 | 1,211, 214 | 1,512, 201 |
+| Library ordering | 1,064, 88 | 982, 101 | 1,136, 88 |
+| You (`/manage`) | 900, 55 | (opens Your account) | 900, 55 |
+| Libraries | 1,436, 143 | 1,296, 143 | 1,652, 143 |
+
+detect and critique are not run here: Stage F fetches their prompts again and runs them once over the
+batch (Preflight).
 
 ### Waiting on the owner
 
