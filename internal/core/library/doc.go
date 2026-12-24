@@ -288,7 +288,7 @@
 //     wait, and Waiting names them for the System page, as UnreadPaths names what scans could not
 //     read (D277).
 //     TestScenario_AHeldBackScanThatReadTheRootLeavesItPlayableAndOneThatSawNoneDoesNot,
-//     TestSystem_SaysWhatAHeldBackScanWouldRemoveAndWhatCouldNotBeRead.
+//     TestLibraries_SaysWhatAHeldBackScanWouldRemoveAndWhatCouldNotBeRead.
 //
 //   - A disk missing from a mount point inside a root — found by comparing the mount boundaries a
 //     scan crossed with the last complete scan's — removes nothing under it (D208, as corrected).

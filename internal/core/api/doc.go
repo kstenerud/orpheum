@@ -300,7 +300,7 @@
 //     (D231 §5, §12). Each node says whether it is connected, silent or awaiting its hello
 //     (D231 §11). TestSystem_ListsWhatIsDownAndEachOutsideHostsProvider. It lists each root
 //     and disk a scan found missing with since when (D41, D231 §7).
-//     TestSystem_SaysSinceWhenEachRootAndDiskHasBeenOffline.
+//     TestLibraries_SaysSinceWhenEachFolderAndDiskHasBeenOffline.
 //
 //   - An admin is told how many folders and disks are offline, wait for them or could not be read,
 //     which the status tray's warning sign shows (D280). TestNeedsAttention_CountsTheFoldersAndDisksOffline.
