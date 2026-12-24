@@ -248,7 +248,7 @@ describe("accounts", () => {
     );
     expect(markup).toContain("Living room TV");
     expect(markup).toContain("Signed out");
-    expect(markup).toContain('aria-label="Remove Living room TV; it is signed out"');
+    expect(markup).toContain('aria-label="More for Living room TV"');
     const sent: Heard[] = [];
     const { api } = servedBy(
       {

@@ -101,6 +101,26 @@ export function PosterCard(props: {
   );
 }
 
+/**
+ * A poster card that leads nowhere, drawn as PosterCard draws one, art, name and lines under it, at
+ * the list's --poster-width: This device's examples of a poster size (D838 K76).
+ */
+export function ExamplePosterCard(props: {
+  readonly art: ReactNode;
+  readonly name: string;
+  readonly details: ReactNode;
+}): JSX.Element {
+  return (
+    <li className="poster-card">
+      <span className="poster-card__link">
+        <span className="poster-card__art">{props.art}</span>
+        <span className="poster-card__name">{props.name}</span>
+        {props.details}
+      </span>
+    </li>
+  );
+}
+
 /** "Hold OK for more" (D597 §4), at the foot of the art: for the eye, the link names the menu. */
 function CardMenuHint(): JSX.Element {
   const { t } = useTranslation();

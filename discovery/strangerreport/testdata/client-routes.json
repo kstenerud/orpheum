@@ -28,6 +28,7 @@
     "^/users/([1-9]\\d{0,15})$",
     "^/people/([1-9]\\d{0,15})$",
     "^/account/?$",
+    "^/devices/?$",
     "^/this-device/?$",
     "^/this-device/sound-timing/?$",
     "^/your-libraries/?$",

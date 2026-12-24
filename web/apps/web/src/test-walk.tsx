@@ -512,6 +512,7 @@ export const managePages: readonly string[] = [
 /** then a person's own and the rest. */
 export const personPages: readonly string[] = [
   "/account",
+  "/devices",
   "/this-device",
   "/together",
   "/users/2",
@@ -520,7 +521,6 @@ export const personPages: readonly string[] = [
   "/cast-ready",
   "/r#0123456789abcdefghjkmnpqrstvw",
   "/privacy",
-  "/switch-user",
   "/not-a-page",
 ];
 

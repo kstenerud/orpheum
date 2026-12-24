@@ -15,13 +15,17 @@ import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
  */
 export function useRenameRefocused(
   isOpen: boolean,
-  renameRef: RefObject<HTMLButtonElement | null>,
+  renameRef: RefObject<HTMLElement | null>,
 ): (isByEnter: boolean) => void {
   const isRefocusingRef = useRef(false);
   useEffect(() => {
     if (!isOpen && isRefocusingRef.current) {
       isRefocusingRef.current = false;
-      focusWithTheBrowsersRing(renameRef.current);
+      // Rename itself, or the "…" a device's row holds it under (your-devices.tsx).
+      const at = renameRef.current;
+      focusWithTheBrowsersRing(
+        at === null || at.tagName === "BUTTON" ? at : at.querySelector<HTMLElement>("button"),
+      );
     }
   }, [isOpen, renameRef]);
   return (isByEnter) => {

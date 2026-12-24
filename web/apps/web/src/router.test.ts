@@ -59,7 +59,7 @@ describe("parseRoute and routeHref", () => {
       { screen: "user", userId: 5 },
       { screen: "person", personId: 41 },
       { screen: "about" },
-      { screen: "switch-user" },
+      { screen: "devices" },
       { screen: "privacy" },
       { screen: "welcome" },
       { screen: "welcome", step: "discovery" },
@@ -194,6 +194,16 @@ describe("parseRoute and routeHref", () => {
     expect(movedPath("/series/7", "")).toBeUndefined();
     expect(parseRoute("/series/7", "")).toEqual({ screen: "series-page", collectionId: 7 });
     expect(movedPath("/browse", "?library=3")).toBeUndefined();
+  });
+
+  // D838 K1, K70: a loader's code lands on Devices, its query kept, as the loader still sends
+  // /account?code= (answer 8.1); Account without one stays; Switch user or sign out is Account now.
+  it("moves a loader's code from Account to Devices, and Switch user to Account", () => {
+    expect(movedPath("/account", "?code=AB12&key=k")).toBe("/devices?code=AB12&key=k");
+    expect(movedPath("/account", "")).toBeUndefined();
+    expect(movedPath("/account", "?x=1")).toBeUndefined();
+    expect(movedPath("/switch-user", "?x=1")).toBe("/account");
+    expect(parseRoute("/switch-user", "")).toEqual({ screen: "account" });
   });
 
   // The device lab went (D555 §12): its addresses name nothing; its sound timing test stayed, a page

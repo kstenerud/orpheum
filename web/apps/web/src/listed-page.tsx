@@ -12,6 +12,7 @@ import {
   type AttentionPageKey,
 } from "./attention-pages.ts";
 import { ButtonByRole } from "./button-by-role.tsx";
+import { dangerousMark } from "./focus-navigation.ts";
 import { RowArrowIcon, WarningIcon } from "./icons.tsx";
 import { Link } from "./link.tsx";
 import { useNeedsAttention } from "./needs-attention-read.ts";
@@ -68,7 +69,7 @@ export function ListedPage(props: ListedPageTold): JSX.Element {
 type ListedPageRowDoes =
   | { readonly to: Route; readonly isCurrent: boolean }
   | { readonly outside: string }
-  | { readonly onChoose: () => void };
+  | { readonly onChoose: () => void; readonly isDangerous?: boolean };
 
 /**
  * A row of a frame's list: its name, what marks it, and the arrow a phone's list ends each row with
@@ -95,7 +96,11 @@ export function ListedPageRow(props: {
   if ("onChoose" in does) {
     return (
       <li>
-        <ButtonByRole className="listed-pages__row" onClick={does.onChoose}>
+        <ButtonByRole
+          className="listed-pages__row"
+          onClick={does.onChoose}
+          {...(does.isDangerous === true ? dangerousMark : {})}
+        >
           {content}
         </ButtonByRole>
       </li>

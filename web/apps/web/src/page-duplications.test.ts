@@ -39,8 +39,8 @@ const signOutNamed = /"nav\.signOut"/gu;
 const signOutNamedIn: Readonly<Record<string, number>> = {
   // The shell's question's own Sign out, written where the list of dangerous actions reads it.
   "app-shell.tsx": 1,
-  // The one Sign out of the app, on Switch user or sign out; it asks the shell's question.
-  "switch-user.tsx": 1,
+  // The one Sign out of the app, You's last row (D838 K70); it asks the shell's question.
+  "account-menu.tsx": 1,
   // A client that did not start has no shell and no such page: its own button, and its confirm's.
   "client-failed.tsx": 2,
 };

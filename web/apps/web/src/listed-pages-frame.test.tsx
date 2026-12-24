@@ -326,7 +326,7 @@ describe("Manage's own address (D725 §1)", () => {
 describe("Manage's own address on a phone (D725 §1)", () => {
   atPhoneWidth({ vi, beforeEach, afterEach });
 
-  it("is You's list alone: Server for an admin, the person's own pages, Switch user and About, the phone having no panel (R81, R82)", async () => {
+  it("is You's list alone: Server for an admin, the person's own pages, About and Sign out, the phone having no panel (R81, R82)", async () => {
     const { tree, services } = shellAt("/manage", "manage");
     const mounted = await mount(tree);
     expect(services.navigation.route()).toEqual({ screen: "manage" });
@@ -336,11 +336,12 @@ describe("Manage's own address on a phone (D725 §1)", () => {
     expect(listed(mounted)).toEqual([
       "/admin",
       "/account",
+      "/devices",
       "/this-device",
       "/your-libraries",
       null,
-      "/switch-user",
       "/about",
+      null,
     ]);
     expect(mounted.container.querySelector("main .screen")).toBeNull();
     mounted.unmount();

@@ -40,6 +40,7 @@ const enOwn = {
     users: "People",
     thisDevice: "This device",
     account: "Your account",
+    devices: "Devices",
     logoToAbout: "About {{product}}",
     signOut: "Sign out",
     signOutAsked: "Sign out of this device?",
@@ -233,16 +234,11 @@ const enOwn = {
     show: "What happened",
   },
   homeAddress: {
-    heading: "Your server at home",
     text: "At home, this server is at",
     qr: "The server's home address, as a QR code",
   },
   account: {
     heading: "Your account",
-    signedInAs: "Signed in as {{name}}",
-    yourLink: "Your link",
-    yourLinkText:
-      "Open this link on another phone or computer, or scan the code with its camera, to find this server again. It signs no one in.",
     yourLinkQr: "Your link, as a QR code",
     deviceName: "The device's name",
     changePassword: "Change password",
@@ -250,6 +246,7 @@ const enOwn = {
     newPassword: "New password",
     passwordChanged: "Your password is changed. Your other devices stay signed in.",
     wrongPassword: "That is not your current password. Check it and try again.",
+    changePasswordOpen: "Change your password",
     notOnThisDevice:
       "This device was activated by a code, so it can watch and host but not change your password, remove devices or activate others. Do that on a device you signed in to with your password.",
   },
@@ -321,9 +318,6 @@ const enOwn = {
     thanksHeading: "Built on",
     thanksIntro: "{{product}} stands on the work of these projects, with thanks.",
     privacy: "Privacy",
-  },
-  switchUser: {
-    heading: "Switch user or sign out",
   },
   privacy: {
     heading: "Privacy",

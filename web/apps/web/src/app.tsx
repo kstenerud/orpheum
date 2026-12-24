@@ -22,6 +22,7 @@ import {
   Privacy,
   PrivacyPage,
   Account,
+  Devices,
   CastingLeft,
   CastReady,
   CreateLibraryPage,
@@ -316,7 +317,7 @@ function PersonSignedIn(props: {
   readonly keepMe: (me: Me) => void;
   readonly route: Route;
 }): JSX.Element {
-  const { session, realm, switchHousehold } = useServices();
+  const { session, realm } = useServices();
   const { me, readMeAgain, keepMe, route } = props;
   const signOut = useSignOut();
   // Until the read of who is signed in answers, an admin is who the session last knew as one.
@@ -359,7 +360,6 @@ function PersonSignedIn(props: {
                     administersFromHomeAt={administersFromHomeAt(me)}
                     realm={realm}
                     showsDeveloperPages={clientSettings?.shouldShowDeveloperPages === true}
-                    onSwitchHousehold={switchHousehold}
                     onSignOut={signOut}
                   >
                     <MeContext value={signedInMe}>
@@ -469,10 +469,16 @@ function creditedScreen(route: Route): JSX.Element | undefined {
   ) : undefined;
 }
 
-/** A person's own pages: their account, this device, and Your libraries (the owner, 2026-12-15). */
+/**
+ * A person's own pages: their account, their devices (D838 K72), this device, and Your libraries
+ * (the owner, 2026-12-15).
+ */
 function ownScreen(route: Route): JSX.Element | undefined {
   if (route.screen === "account") {
     return <Account />;
+  }
+  if (route.screen === "devices") {
+    return <Devices />;
   }
   if (route.screen === "this-device") {
     return <ThisDevice />;
@@ -587,13 +593,10 @@ function usersScreen(route: Route): JSX.Element | undefined {
 /**
  * A screen the shell draws itself (app-shell.tsx's FramedScreen): a frame's own address, Admin's,
  * its list on a phone and in a window with room its first page in the address's place (D722 §9),
- * and Manage's, its first page in the address's place in every form (D725 §1); and Switch user or
- * sign out, which shows who is signed in and asks the shell's Sign out (D725 §2).
+ * and Manage's, its first page in the address's place in every form (D725 §1).
  */
 function shellDrawnScreen(route: Route): JSX.Element | undefined {
-  return route.screen === "admin" || route.screen === "manage" || route.screen === "switch-user" ? (
-    <ShellDrawn />
-  ) : undefined;
+  return route.screen === "admin" || route.screen === "manage" ? <ShellDrawn /> : undefined;
 }
 
 /** Nothing: what a screen the shell draws itself shows here. */

@@ -1,0 +1,21 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/*
+ * This device's examples of a poster size (example-posters.tsx): one row, each card at the
+ * --poster-width every poster row draws at, a poster row's gap apart; what the page's width does not
+ * hold is cut at its end, never wrapped.
+ */
+.example-posters {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--space-3);
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.example-posters > .poster-card {
+  flex: none;
+  width: var(--poster-width);
+}

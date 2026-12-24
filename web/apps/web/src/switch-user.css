@@ -1,7 +1,0 @@
-/* SPDX-License-Identifier: MPL-2.0 */
-
-/* The page stands at its place's start, as About does, and who is signed in has room over what
-   they can do (the owner, 2026-12-16). */
-.switch-user .account-menu__who {
-  margin-block-end: var(--space-6);
-}

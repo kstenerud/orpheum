@@ -14,7 +14,6 @@ import type { JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import { About } from "./about.tsx";
 import { AppShell } from "./app-shell.tsx";
 import { arrivalMark } from "./focus-navigation.ts";
 import { ShellReadContext, type ShellBody } from "./shell-read.ts";
@@ -74,7 +73,7 @@ function shell(
   isAdmin: boolean,
   more: {
     readonly at?: {
-      readonly screen: "system" | "account" | "switch-user" | "about";
+      readonly screen: "system" | "account" | "about";
       readonly path: string;
     };
     readonly needing?: object;
@@ -91,7 +90,6 @@ function shell(
         isAdmin={isAdmin}
         currentScreen={at?.screen ?? "browse"}
         onSignOut={() => undefined}
-        onSwitchHousehold={() => undefined}
         signedInAs={{ name: "partner", deviceName: undefined }}
         realm="lakehouse"
         libraryOrder={{ libraryIds: [1, 2, 3, 4, 5, 6], favoriteCount: 5 }}
@@ -369,26 +367,6 @@ describe("the rail and its frames in a desktop's window, laid out by a real brow
     const link = found(openedPanel().panel, ".navigation__logo").getBoundingClientRect();
     const row = found(openedPanel().panel, ".navigation__row").getBoundingClientRect();
     expect([link.left, link.right]).toEqual([row.left, row.right]);
-  });
-
-  it("starts Switch user or sign out where About starts, its buttons a section's space under who is signed in (the owner, 2026-12-16)", async () => {
-    const headingStart = async (): Promise<number> => {
-      await expect.poll(() => document.querySelector("main h1")).not.toBeNull();
-      return found(document.body, "main h1").getBoundingClientRect().left;
-    };
-    await page.viewport(desktop.width, desktop.height);
-    mounted = await mount(
-      shell(1, false, { at: { screen: "about", path: "/about" }, screen: <About /> }),
-    );
-    const aboutStart = await headingStart();
-    mounted.unmount();
-    mounted = await mount(shell(1, false, { at: { screen: "switch-user", path: "/switch-user" } }));
-    expect(await headingStart()).toBe(aboutStart);
-    const who = found(document.body, "main .account-menu__who").getBoundingClientRect();
-    const button = found(document.body, "main button").getBoundingClientRect();
-    expect(who.left).toBe(aboutStart);
-    // tokens.css, --space-6: 2rem.
-    expect(button.top - who.bottom).toBeGreaterThanOrEqual(32);
   });
 
   it("is as narrow as its wordmark and its ordinary rows let it be, a long library name cut short (the owner, 2026-12-15)", async () => {

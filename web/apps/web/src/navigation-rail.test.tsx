@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { AppShell, type AppShellProps } from "./app-shell.tsx";
 import { ShellReadContext, type ShellBody } from "./shell-read.ts";
-import { buttonNamed, click, fire, mount, settleUntil, type Mounted } from "./test-dom.tsx";
+import { buttonNamed, click, fire, mount, type Mounted } from "./test-dom.tsx";
 import { withInputLayer } from "./test-input-layer.tsx";
 import { testServices } from "./test-services.tsx";
 
@@ -459,10 +459,11 @@ describe("the person's own pages on the rail (D724 §4)", () => {
     expect(mounted.container.querySelector(".listed-pages__name")?.textContent).toBe("You");
     expect(frameRows(mounted)).toEqual([
       "Your account (here)",
+      "Devices",
       "This device",
       "Library ordering",
       "Report a problem",
-      "Switch user or sign out",
+      "Sign out",
     ]);
     expect(mounted.container.querySelector("main")?.textContent).toContain("screen");
     await click(mounted.container.querySelector('.listed-pages__row[href="/this-device"]'));
@@ -470,42 +471,41 @@ describe("the person's own pages on the rail (D724 §4)", () => {
     mounted.unmount();
   });
 
-  it("asks before it signs out from Switch user or sign out's Sign out, the list having none (D725 §2)", async () => {
+  it("asks before it signs out from You's list's last row, a dangerous action no arrival lands on (D838 K70)", async () => {
     const onSignOut = vi.fn();
-    const onAccount = await mount(atAccount().tree);
-    expect(frameRows(onAccount)).not.toContain("Sign out");
-    onAccount.unmount();
-    const mounted = await mount(
-      shellAt("/switch-user", { currentScreen: "switch-user", onSignOut }).tree,
-    );
-    // The page's code loads as it is opened (later-screens.tsx).
-    await settleUntil(() => mounted.container.querySelector("main h1") !== null);
-    await click(buttonNamed(mounted.container, "Sign out"));
+    const mounted = await mount(shellAt("/account", { currentScreen: "account", onSignOut }).tree);
+    const rows = mounted.container.querySelectorAll(".listed-pages__row");
+    const signOut = rows[rows.length - 1];
+    expect(signOut?.textContent).toBe("Sign out");
+    expect(signOut?.hasAttribute("data-dangerous-action")).toBe(true);
+    expect(signOut?.getAttribute("href")).toBeNull();
+    await click(signOut ?? null);
     expect(onSignOut).not.toHaveBeenCalled();
     const question = mounted.container.querySelector("dialog");
+    expect(question?.getAttribute("aria-label")).toBe("Sign out of this device?");
     await click(buttonNamed(question ?? mounted.container, "Sign out"));
     expect(onSignOut).toHaveBeenCalledTimes(1);
     mounted.unmount();
   });
 
-  it("leaves Switch household to Switch user or sign out (D726 §2), and lists the development pages only when asked", async () => {
+  it("leaves Switch household to Account (D838 K71), and lists the development pages only when asked", async () => {
     const rowsOf = async (props: Partial<AppShellProps>): Promise<string[]> => {
       const mounted = await mount(atAccount(props).tree);
       const names = frameRows(mounted);
       mounted.unmount();
       return names;
     };
-    expect(await rowsOf({ onSwitchHousehold: ignore })).not.toContain("Switch household");
+    expect(await rowsOf({})).not.toContain("Switch household");
     expect(await rowsOf({ showsDeveloperPages: true })).toContain("UI gallery");
   });
 });
 
-describe("Switch user or sign out (D725 §2)", () => {
-  it("is led to by a row of You's list, the person's circle leading to You (D755 §1)", async () => {
+describe("You's own pages (D838 K1)", () => {
+  it("leads to Devices by a row of You's list, the person's circle leading to You (D755 §1)", async () => {
     const { tree, services } = shellAt("/account", { currentScreen: "account" });
     const mounted = await mount(tree);
-    await click(mounted.container.querySelector('.listed-pages__row[href="/switch-user"]'));
-    expect(services.navigation.route()).toEqual({ screen: "switch-user" });
+    await click(mounted.container.querySelector('.listed-pages__row[href="/devices"]'));
+    expect(services.navigation.route()).toEqual({ screen: "devices" });
     mounted.unmount();
   });
 
@@ -522,46 +522,7 @@ describe("Switch user or sign out (D725 §2)", () => {
       mounted.unmount();
       return marks;
     };
-    expect(await isMarked("/switch-user")).toEqual([true, "page"]);
+    expect(await isMarked("/devices")).toEqual([true, "page"]);
     expect(await isMarked("/browse?library=1")).toEqual([false, null]);
-  });
-
-  it("offers Switch household beside Sign out where there is another to go to, and leaves for it at a press (D726 §2)", async () => {
-    const onSwitchHousehold = vi.fn();
-    const mounted = await mount(
-      shellAt("/switch-user", { currentScreen: "switch-user", onSwitchHousehold }).tree,
-    );
-    await settleUntil(() => mounted.container.querySelector("main h1") !== null);
-    const main = mounted.container.querySelector("main");
-    expect(Array.from(main?.querySelectorAll("button") ?? [], (b) => b.textContent)).toEqual([
-      "Switch household",
-      "Sign out",
-    ]);
-    await click(buttonNamed(main ?? mounted.container, "Switch household"));
-    expect(onSwitchHousehold).toHaveBeenCalledTimes(1);
-    mounted.unmount();
-  });
-
-  it("is headed so, names who is signed in and at which household, in no frame and at no place but the person's circle, and its one button asks to sign out", async () => {
-    const onSignOut = vi.fn();
-    const mounted = await mount(
-      shellAt("/switch-user", { currentScreen: "switch-user", onSignOut }).tree,
-    );
-    // The page's code loads as it is opened (later-screens.tsx).
-    await settleUntil(() => mounted.container.querySelector("main h1") !== null);
-    const main = mounted.container.querySelector("main");
-    expect(main?.querySelector("h1")?.textContent).toBe("Switch user or sign out");
-    expect(main?.querySelector(".account-menu__who")?.textContent).toBe("Ppartnerat lakehouse");
-    expect(main?.querySelector(".listed-pages__name")).toBeNull();
-    expect(railNames(mounted).filter((name) => name.endsWith("(here)"))).toEqual(["You (here)"]);
-    expect(Array.from(main?.querySelectorAll("button") ?? [], (b) => b.textContent)).toEqual([
-      "Sign out",
-    ]);
-    await click(buttonNamed(main ?? mounted.container, "Sign out"));
-    expect(mounted.container.querySelector("dialog")?.getAttribute("aria-label")).toBe(
-      "Sign out of this device?",
-    );
-    expect(onSignOut).not.toHaveBeenCalled();
-    mounted.unmount();
   });
 });

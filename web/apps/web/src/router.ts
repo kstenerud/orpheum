@@ -144,8 +144,6 @@ export type Route =
   | { readonly screen: "new-library" }
   | { readonly screen: "files"; readonly libraryId: number }
   | { readonly screen: "about" }
-  /** Switch user or sign out, reached from who is signed in at the open rail's foot (D725 §2). */
-  | { readonly screen: "switch-user" }
   /** What the project and a server send, and to whom: readable signed out, linked from About. */
   | { readonly screen: "privacy" }
   /**
@@ -197,8 +195,13 @@ export type Route =
   | { readonly screen: "user"; readonly userId: number }
   /** Someone a title credits, cast or crew, and the titles that credit them (D416 §4). */
   | { readonly screen: "person"; readonly personId: number }
-  /** One's account; with scanned, a device's QR code was scanned, to activate it there (D321). */
-  | { readonly screen: "account"; readonly scanned?: Scanned }
+  /** One's account: who is signed in, and what they do as themselves everywhere (D838 K71). */
+  | { readonly screen: "account" }
+  /**
+   * One's devices and the ways to add one (D838 K72); with scanned, a device's QR code was scanned,
+   * to activate it here (D321).
+   */
+  | { readonly screen: "devices"; readonly scanned?: Scanned }
   | { readonly screen: "this-device" }
   /** The person's own order of their libraries and what shows on Home (your-libraries.tsx). */
   | { readonly screen: "your-libraries" }
@@ -260,7 +263,6 @@ const shapes: readonly Shape[] = [
     toRoute: (libraryId) => ({ screen: "files", libraryId }),
   },
   { pattern: /^\/about\/?$/u, toRoute: () => ({ screen: "about" }) },
-  { pattern: /^\/switch-user\/?$/u, toRoute: () => ({ screen: "switch-user" }) },
   { pattern: /^\/privacy\/?$/u, toRoute: () => ({ screen: "privacy" }) },
   { pattern: /^\/welcome\/?$/u, toRoute: () => ({ screen: "welcome" }) },
   ...welcomeSteps.map((step) => ({
@@ -302,7 +304,8 @@ const shapes: readonly Shape[] = [
     pattern: /^\/people\/([1-9]\d{0,15})$/u,
     toRoute: (personId) => ({ screen: "person", personId }),
   },
-  { pattern: /^\/account\/?$/u, toRoute: (_, search) => accountRoute(search) },
+  { pattern: /^\/account\/?$/u, toRoute: () => ({ screen: "account" }) },
+  { pattern: /^\/devices\/?$/u, toRoute: (_, search) => devicesRoute(search) },
   { pattern: /^\/this-device\/?$/u, toRoute: () => ({ screen: "this-device" }) },
   { pattern: /^\/your-libraries\/?$/u, toRoute: () => ({ screen: "your-libraries" }) },
   {
@@ -393,13 +396,13 @@ function listFilters(search: URLSearchParams): ListFilters {
   };
 }
 
-/** The account's route, with the scanned code its address carries, if both its parts are there. */
-function accountRoute(search: URLSearchParams): Route {
+/** The devices' route, with the scanned code its address carries, if both its parts are there. */
+function devicesRoute(search: URLSearchParams): Route {
   const code = search.get("code") ?? "";
   const keyHash = search.get("key") ?? "";
   return code === "" || keyHash === ""
-    ? { screen: "account" }
-    : { screen: "account", scanned: { code, keyHash } };
+    ? { screen: "devices" }
+    : { screen: "devices", scanned: { code, keyHash } };
 }
 
 /** What reads a Settings page's address: the page, landing on the setting its query names. */
@@ -414,11 +417,15 @@ function settingsRoute(page: "advanced" | undefined): Shape["toRoute"] {
   };
 }
 
-/** An address a page had before it moved, where it is now, and whether its query goes along. */
+/**
+ * An address a page had before it moved, where it is now, and whether its query goes along; with
+ * whenQueryHas, only an address whose query has that part moves.
+ */
 interface Move {
   readonly pattern: RegExp;
   readonly to: string;
   readonly hasItsQuery: boolean;
+  readonly whenQueryHas?: string;
 }
 
 /**
@@ -441,6 +448,12 @@ const moves: readonly Move[] = [
     to: "/settings/advanced",
     hasItsQuery: true,
   })),
+  // D838 K72: a device's scanned code is added on Devices. The QR code a television shows names
+  // /account?code=…&key=… (loader-activate.tsx), which stays so that the codes on screens today
+  // keep working; Account without a code stays Account.
+  { pattern: /^\/account\/?$/u, to: "/devices", hasItsQuery: true, whenQueryHas: "code" },
+  // D838 K70: Switch user or sign out is gone; Sign out is You's last row, Switch household Account's.
+  { pattern: /^\/switch-user\/?$/u, to: "/account", hasItsQuery: false },
 ];
 
 /**
@@ -448,7 +461,12 @@ const moves: readonly Move[] = [
  * moved; else undefined.
  */
 export function movedPath(pathname: string, search: string): string | undefined {
-  const move = moves.find((candidate) => candidate.pattern.test(pathname));
+  const query = new URLSearchParams(search);
+  const move = moves.find(
+    (candidate) =>
+      candidate.pattern.test(pathname) &&
+      (candidate.whenQueryHas === undefined || query.has(candidate.whenQueryHas)),
+  );
   if (move === undefined) {
     return undefined;
   }
@@ -472,9 +490,9 @@ export function parseRoute(pathname: string, search: string): Route {
 
 /** The address of a route whose query carries its state, or undefined for another. */
 function queryRouteHref(route: Route): string | undefined {
-  if (route.screen === "account" && route.scanned !== undefined) {
+  if (route.screen === "devices" && route.scanned !== undefined) {
     const query = new URLSearchParams({ code: route.scanned.code, key: route.scanned.keyHash });
-    return `/account?${query.toString()}`;
+    return `/devices?${query.toString()}`;
   }
   if (route.screen === "browse") {
     return browseRouteHref(route);

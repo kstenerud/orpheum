@@ -13,31 +13,33 @@ import type { Route } from "./router.ts";
 export interface AccountActions {
   readonly onSignOutAsked: () => void;
   readonly onReportProblem: () => void;
-  /** Goes to the discovery's list of households (D308 §8); undefined where there is none to go to. */
-  readonly onSwitchHousehold: (() => void) | undefined;
 }
 
-/** A row of the person's own as it is drawn: its name, its icon where it has one, and what it does. */
+/**
+ * A row of the person's own as it is drawn: its name, its icon where it has one, and what it does;
+ * a choice that is a dangerous action, Sign out, marked so that no arrival lands on it (D733).
+ */
 export interface AccountRowDrawn {
   readonly row: AccountRow;
   readonly name: string;
   readonly icon: JSX.Element | undefined;
-  readonly does: { readonly to: Route } | { readonly onChoose: () => void };
+  readonly does:
+    { readonly to: Route } | { readonly onChoose: () => void; readonly isDangerous?: boolean };
 }
 
 /** The pages among You's rows, each with its icon where the handoff drew one (D722 §10). */
 const rowPages: Readonly<
   Record<
-    Exclude<AccountRow, "reportProblem">,
+    Exclude<AccountRow, "reportProblem" | "signOut">,
     { readonly to: Route; readonly icon: (() => JSX.Element) | undefined }
   >
 > = {
   server: { to: { screen: "admin" }, icon: ServerIcon },
   account: { to: { screen: "account" }, icon: AccountIcon },
+  devices: { to: { screen: "devices" }, icon: undefined },
   thisDevice: { to: { screen: "this-device" }, icon: ThisDeviceIcon },
   libraryOrdering: { to: { screen: "your-libraries" }, icon: SortIcon },
   uiGallery: { to: { screen: "ui-gallery" }, icon: undefined },
-  switchUser: { to: { screen: "switch-user" }, icon: undefined },
   about: { to: { screen: "about" }, icon: undefined },
 };
 
@@ -50,14 +52,23 @@ export function useAccountRowsDrawn(
   const names: Readonly<Record<AccountRow, string>> = {
     server: t("nav.admin"),
     account: t("nav.account"),
+    devices: t("nav.devices"),
     thisDevice: t("nav.thisDevice"),
     libraryOrdering: t("yourLibraries.heading"),
     uiGallery: t("nav.uiGallery"),
     reportProblem: t("problemReport.open"),
-    switchUser: t("switchUser.heading"),
     about: t("about.heading"),
+    signOut: t("nav.signOut"),
   };
   return rows.map((row): AccountRowDrawn => {
+    if (row === "signOut") {
+      return {
+        row,
+        name: names[row],
+        icon: undefined,
+        does: { onChoose: actions.onSignOutAsked, isDangerous: true },
+      };
+    }
     if (row === "reportProblem") {
       return {
         row,
@@ -92,7 +103,7 @@ export function AccountCircle(props: { readonly name: string }): JSX.Element {
 /**
  * Who is signed in and to which household (D724, D725 §2): the person's initial in a circle, where
  * a picture of them may later stand, their name, and "at" the household under it. The open rail's
- * foot draws it as a row leading to Switch user or sign out, and that page draws it too.
+ * foot draws it as a row leading to Account (D838 K71), and Account draws it too.
  */
 export function AccountWho(props: {
   readonly name: string;

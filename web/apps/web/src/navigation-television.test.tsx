@@ -216,7 +216,7 @@ describe("a television's panel (D722 §11)", () => {
 
   // The owner, 2026-12-16: the panel's foot is the rail's own, Server and You (D755 §1).
   it("names the places, then Server, and You as who is signed in to which household", async () => {
-    const { shown } = await shownAt("/", { isAdmin: true, onSwitchHousehold: ignore });
+    const { shown } = await shownAt("/", { isAdmin: true });
     focusRailItem(shown, "Home");
     const panel = openPanel(shown);
     expect(Array.from(panel?.querySelectorAll("a") ?? [], (a) => a.getAttribute("href"))).toEqual([
@@ -234,9 +234,10 @@ describe("a television's panel (D722 §11)", () => {
   });
 
   // The owner, 2026-12-16: "The avatar icon doesn't show as selected when you go to the "switch user
-  // or sign out" page."
-  it("marks who is signed in as where the person is on Switch user or sign out, on the rail and in the panel, which opens on it", async () => {
-    const { shown } = await shownAt("/switch-user");
+  // or sign out" page." Devices is one of You's pages now (D838 K1).
+  it("marks who is signed in as where the person is on Devices, on the rail and in the panel, which opens on it", async () => {
+    const { shown } = await shownAt("/devices");
+
     const item = shown.container.querySelector(".navigation__rail .navigation__item--who");
     expect(item?.classList.contains("navigation__item--current")).toBe(true);
     focusRailItem(shown, "Home");

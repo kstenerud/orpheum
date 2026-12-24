@@ -174,14 +174,14 @@ describe("the shell's Sign out, in a real browser", () => {
   // The owner, 2026-10-30: "Selecting 'sign out' should open a confirmation." A remote answers it as
   // any other modal: focus in the question on Cancel, first, its Sign out marked dangerous (D421), and
   // Back (Escape) declining it.
-  // Sign out is the one button of Switch user or sign out (D725 §2), a page of the shell's own.
+  // Sign out is the last row of You's list (D838 K70).
   it("asks before it signs out, focus in the question, Escape keeping the person in", async () => {
     await page.viewport(1280, 720);
     let signedOut = 0;
     await drawn(
       <AppShell
         isAdmin={false}
-        currentScreen="switch-user"
+        currentScreen="account"
         onSignOut={() => {
           signedOut += 1;
         }}
@@ -213,7 +213,7 @@ describe("the shell's Sign out, in a real browser", () => {
           expect(signedOut).toBe(1);
         });
       },
-      "/switch-user",
+      "/account",
     );
   });
 });

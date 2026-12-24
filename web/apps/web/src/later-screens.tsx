@@ -27,6 +27,7 @@ import type {
   PrivacyPage as PrivacyPageComponent,
 } from "./privacy.tsx";
 import type { Account as AccountComponent } from "./account.tsx";
+import type { Devices as DevicesComponent } from "./devices.tsx";
 import type { CreditedPerson as CreditedPersonComponent } from "./credits.tsx";
 import type { LibraryBrowse as LibraryBrowseComponent } from "./library-browse.tsx";
 import type {
@@ -121,6 +122,9 @@ const loadPrivacyPage = async (): Promise<{ default: typeof PrivacyPageComponent
 });
 const loadAccount = async (): Promise<{ default: typeof AccountComponent }> => ({
   default: (await import("./account.tsx")).Account,
+});
+const loadDevices = async (): Promise<{ default: typeof DevicesComponent }> => ({
+  default: (await import("./devices.tsx")).Devices,
 });
 const loadCreditedPerson = async (): Promise<{ default: typeof CreditedPersonComponent }> => ({
   default: (await import("./credits.tsx")).CreditedPerson,
@@ -231,6 +235,7 @@ export let PrivacyPage: LazyScreenOf<typeof PrivacyPageComponent> = lazyScreen(
   loadPrivacyPage,
 );
 export let Account: LazyScreenOf<typeof AccountComponent> = lazyScreen("account", loadAccount);
+export let Devices: LazyScreenOf<typeof DevicesComponent> = lazyScreen("devices", loadDevices);
 export let CreditedPerson: LazyScreenOf<typeof CreditedPersonComponent> = lazyScreen(
   "person",
   loadCreditedPerson,
@@ -378,6 +383,7 @@ export function resetLazyScreensForTests(): void {
   Privacy = lazyScreen("privacy", loadPrivacy);
   PrivacyPage = lazyScreen("privacy-page", loadPrivacyPage);
   Account = lazyScreen("account", loadAccount);
+  Devices = lazyScreen("devices", loadDevices);
   CreditedPerson = lazyScreen("person", loadCreditedPerson);
   LibraryBrowse = lazyScreen("browse", loadLibraryBrowse);
   CastingLeft = lazyScreen("casting", loadCastingLeft);

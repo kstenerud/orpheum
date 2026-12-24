@@ -53,17 +53,15 @@
   width: auto;
 }
 
-/* A phone's width: the name has a line of its own, and Show on Home with the row's actions stand
-   under it, so that a long name is not folded into the little left beside them. */
+/* A phone's width: one row while the name fits beside Show on Home and the row's actions; a name
+   that does not has a line of its own, and they stand under it, so that a long name is never folded
+   into the little left beside them, nor cut (D838 K75 as amended, plan 8.4). */
 :where([data-form="phone"]) .your-libraries__row {
   flex-wrap: wrap;
   row-gap: 0;
 }
 
 :where([data-form="phone"]) .your-libraries__row .libraries-list__link {
-  flex-basis: 100%;
-}
-
-:where([data-form="phone"]) .your-libraries__row .switch {
-  flex: 1;
+  flex: 1 0 auto;
+  max-width: 100%;
 }

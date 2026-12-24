@@ -9,7 +9,8 @@ import { useTranslation } from "react-i18next";
 
 import { useAppInstall } from "./app-install.ts";
 import { ButtonByRole } from "./button-by-role.tsx";
-import { chooseOk, okChoices, useOkChoice } from "./controller-choice.ts";
+import { chooseOk, okChoices, useOkChoice, useOkChoiceOffered } from "./controller-choice.ts";
+import { ExamplePosters } from "./example-posters.tsx";
 import { Cluster, Stack } from "./layout.tsx";
 import { useDeviceSubtitleStyle } from "./device-subtitle-style.ts";
 import { DeviceAudioDelay } from "./sound-offset-input.tsx";
@@ -29,11 +30,16 @@ import { StatusNote } from "./status-note.tsx";
 /**
  * Which face button of a game controller is OK in this browser (controller-choice.ts): automatic, by
  * the controller's make, unless the person chose; kept in the browser, so shown whether or not the
- * browser is one of their devices.
+ * browser is one of their devices. Offered only where a controller was connected or a choice kept as
+ * the page was arrived on, and so until it is left (D838 K74, useOkChoiceOffered).
  */
-function ControllerChoice(): JSX.Element {
+function ControllerChoice(): JSX.Element | null {
   const { t } = useTranslation();
   const chosen = useOkChoice();
+  const isOffered = useOkChoiceOffered();
+  if (!isOffered) {
+    return null;
+  }
   return (
     <>
       <h2>{t("thisDevice.controller.heading")}</h2>
@@ -71,6 +77,7 @@ function MagnificationSection(): JSX.Element {
       <h2>{t("thisDevice.magnification.heading")}</h2>
       <p>{t("thisDevice.magnification.explain")}</p>
       <MagnificationSetting />
+      <ExamplePosters />
     </>
   );
 }
@@ -218,15 +225,20 @@ function SoundTimingLink(): JSX.Element {
 
 /**
  * The settings of the device the person is using, in one place, each kept at once with no Save
- * (ui-audit-2026-11-04.md Q5): its name, kept on Enter or on leaving its field and then said Saved,
- * Install Orpheum where the browser can install it (D715), how large it draws everything (the owner, 2026-12-12), on a television the edges of its screen (D814), its default subtitle style (D658 §2) and which button of a game controller is OK, each kept as it is
- * chosen. How it makes sound is asked of
- * no one (D336 §4); its sound offset is its Audio delay here (R62), for a device listed as the
- * person's. The person's other devices are on their account page.
+ * (ui-audit-2026-11-04.md Q5), in the order of D838 K74: its name, kept on Enter or on leaving its
+ * field and then said Saved, with Install Orpheum where the browser can install it (D715); how large
+ * it draws posters (the owner, 2026-12-12), with made-up films at that size (K76); its default
+ * subtitle style (D658 §2); its sound offset, its Audio delay (R62) for a device listed as the
+ * person's, with the sound timing test beside it; on a television the edges of its screen (D814);
+ * and which button of a game controller is OK, where one is in use. How it makes sound is asked of
+ * no one (D336 §4). The person's other devices are on Devices (K72).
  */
 export function ThisDevice(): JSX.Element {
   const { t } = useTranslation();
   const [devices] = useMyDevices();
+  // Audio delay is a listed device's, drawn after the subtitle style once the list is read (K74).
+  const listed =
+    devices.state === "loaded" ? devices.value.find((each) => each.isThisDevice) : undefined;
   return (
     <Page heading={t("thisDevice.heading")}>
       <p>{t("thisDevice.explain")}</p>
@@ -242,22 +254,15 @@ export function ThisDevice(): JSX.Element {
               </>
             );
           }
-          return (
-            <>
-              <NameAndInstall device={device} />
-              <DeviceAudioDelay keptMs={device.soundOffsetMs} />
-            </>
-          );
+          return <NameAndInstall device={device} />;
         }}
       />
       <MagnificationSection />
+      <SubtitleStyleChoice />
+      {listed === undefined ? null : <DeviceAudioDelay keptMs={listed.soundOffsetMs} />}
+      <SoundTimingLink />
       <ScreenEdgesSection />
       <ControllerChoice />
-      <SubtitleStyleChoice />
-      <SoundTimingLink />
-      <p>
-        <Link to={{ screen: "account" }}>{t("thisDevice.elsewhere")}</Link>
-      </p>
     </Page>
   );
 }

@@ -4,14 +4,18 @@ import "./your-devices.css";
 import "./devices-words.ts";
 
 import { useRef, useState, type JSX } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import type { Device } from "./accounts.ts";
 import { BusyGroup } from "./busy-group.tsx";
-import { ConfirmButton } from "./confirm-button.tsx";
+import { ConfirmButton, ConfirmDialog } from "./confirm-button.tsx";
 import { dateTimeText } from "./date-time-text.ts";
 import { useClosesOnce, useRenameRefocused } from "./device-renaming.ts";
+import { arrivalMark } from "./focus-navigation.ts";
 import { useFocusedAsDrawn } from "./focused-as-drawn.ts";
+import { ModalDialog } from "./modal-dialog.tsx";
+import { MoreActions, type MoreAction } from "./more-actions.tsx";
 import { useMyDeviceChanges } from "./my-devices.ts";
 import { fieldProblemText } from "./problem.ts";
 import { useServices } from "./services.ts";
@@ -27,9 +31,10 @@ import { StatusNote } from "./status-note.tsx";
 const recentDevicesShown = 5;
 
 /**
- * This person's devices (D218 §4, D221): each named, when added and last used, and whether signed
- * in, with a way to rename it and to remove it, which signs it out
- * at its next request; and a way to sign out everywhere but here. A device signed out signs in again
+ * This person's devices (D218 §4, D221): each named, and whether signed in, with, behind its "…",
+ * when it was added and last used and a way to rename it and to remove it, which signs it out at its
+ * next request (D838 K72); and a way to sign out everywhere but here.
+ A device signed out signs in again
  * by a code it shows (D288). The recentDevicesShown most recently used show; "All devices (N)" opens
  * the whole list in their place.
  */
@@ -145,50 +150,140 @@ export function deviceState(device: Device): "thisDevice" | "signedIn" | "signed
   return device.isSignedIn ? "signedIn" : "signedOut";
 }
 
-/** The devices, each with its facts and what can be done to it. */
-export function DeviceList(props: {
-  readonly devices: readonly Device[];
+/** What a list of devices lets its viewer do to each. */
+interface DeviceDoings {
   /** Absent where the names are not the viewer's to change: an admin's view of someone's. */
   readonly onRename?: ((device: Device, name: string) => void) | undefined;
   /** Absent where removing is not the viewer's to do: a session that may not change the account. */
   readonly onRemove?: ((device: Device) => void) | undefined;
-}): JSX.Element {
-  const { t, i18n } = useTranslation();
+}
+
+/**
+ * The devices, each a row of its name, its state and whether a code signed it in, and a "…" holding
+ * what is done to it seldom (D838 K72, plan 8.6): Rename, Remove, and when it was added and last
+ * used. The same row wherever a list of devices stands: Devices, and an admin's view of a person's.
+ */
+export function DeviceList(
+  props: DeviceDoings & { readonly devices: readonly Device[] },
+): JSX.Element {
   return (
     <ul className="your-devices__list">
       {props.devices.map((device) => (
-        <li key={device.id} className="your-devices__device">
-          {props.onRename === undefined ? (
-            <span className="your-devices__name">{device.name}</span>
-          ) : (
-            <DeviceName device={device} onRename={props.onRename} />
-          )}
-          <span>{t(`devices.${deviceState(device)}`)}</span>
-          {device.isByCode ? (
-            <span className="your-devices__by-code">{t("devices.byCode")}</span>
-          ) : null}
-          <span>
-            {t("devices.addedAndUsed", {
-              added: dateTimeText(device.addedAtMs, i18n.language),
-              used: dateTimeText(device.lastUsedAtMs, i18n.language),
-            })}
-          </span>
-          {/* Removing signs the device out for good: red, and asked again (the owner, 2026-10-12). */}
-          {props.onRemove === undefined ? null : (
-            <ConfirmButton
-              label={t("devices.remove")}
-              labelForReader={t("devices.removeLabel", { name: device.name })}
-              question={t("devices.removeQuestion", { name: device.name })}
-              consequence={t("devices.removeConsequence", { name: device.name })}
-              confirmLabel={t("devices.removeConfirm")}
-              onConfirm={() => {
-                props.onRemove?.(device);
-              }}
-            />
-          )}
-        </li>
+        <DeviceRow
+          key={device.id}
+          device={device}
+          onRename={props.onRename}
+          onRemove={props.onRemove}
+        />
       ))}
     </ul>
+  );
+}
+
+/** One device's row: its name, typed in place while renamed, its facts, and its "…". */
+function DeviceRow(props: DeviceDoings & { readonly device: Device }): JSX.Element {
+  const { t } = useTranslation();
+  const { device, onRename } = props;
+  const [isRenaming, setIsRenaming] = useState(false);
+  const moreRef = useRef<HTMLSpanElement>(null);
+  // Whether focus goes back to the "…" as the field closes: after Enter, not after leaving it.
+  const refocusesAsItCloses = useRenameRefocused(isRenaming, moreRef);
+  return (
+    <li className="your-devices__device">
+      {isRenaming && onRename !== undefined ? (
+        <NameField
+          name={device.name}
+          onClose={(name, isByEnter) => {
+            refocusesAsItCloses(isByEnter);
+            if (name !== "" && name !== device.name) {
+              onRename(device, name);
+            }
+            setIsRenaming(false);
+          }}
+        />
+      ) : (
+        <span className="your-devices__name">{device.name}</span>
+      )}
+      <span>{t(`devices.${deviceState(device)}`)}</span>
+      {device.isByCode ? (
+        <span className="your-devices__by-code">{t("devices.byCode")}</span>
+      ) : null}
+      <span ref={moreRef}>
+        <MoreActions
+          label={t("devices.more", { name: device.name })}
+          actions={deviceActions(t, props, () => {
+            setIsRenaming(true);
+          })}
+        />
+      </span>
+    </li>
+  );
+}
+
+/**
+ * What a device's "…" holds: Rename where the name is the viewer's; Remove where removing is, which
+ * signs the device out for good, so red and asked again (the owner, 2026-10-12); and When.
+ */
+function deviceActions(
+  t: TFunction,
+  props: DeviceDoings & { readonly device: Device },
+  onRenameChosen: () => void,
+): MoreAction[] {
+  const { device, onRemove } = props;
+  const actions: MoreAction[] = [];
+  if (props.onRename !== undefined) {
+    actions.push({ key: "rename", label: t("devices.rename"), onChoose: onRenameChosen });
+  }
+  if (onRemove !== undefined) {
+    actions.push({
+      key: "remove",
+      label: t("devices.remove"),
+      dialog: (close) => (
+        <ConfirmDialog
+          question={t("devices.removeQuestion", { name: device.name })}
+          consequence={t("devices.removeConsequence", { name: device.name })}
+          confirmLabel={t("devices.removeConfirm")}
+          onConfirm={() => {
+            onRemove(device);
+          }}
+          onClose={close}
+        />
+      ),
+    });
+  }
+  actions.push({
+    key: "dates",
+    label: t("devices.dates"),
+    dialog: (close) => <DeviceDates device={device} onClose={close} />,
+  });
+  return actions;
+}
+
+/** When a device was added and last used, in a dialog of its own. */
+function DeviceDates(props: {
+  readonly device: Device;
+  readonly onClose: () => void;
+}): JSX.Element {
+  const { t, i18n } = useTranslation();
+  const { device } = props;
+  return (
+    <ModalDialog
+      label={t("devices.datesHeading", { name: device.name })}
+      heading={t("devices.datesHeading", { name: device.name })}
+      footer={
+        <button type="button" onClick={props.onClose} {...arrivalMark}>
+          {t("devices.close")}
+        </button>
+      }
+      onClose={props.onClose}
+    >
+      <p>
+        {t("devices.addedAndUsed", {
+          added: dateTimeText(device.addedAtMs, i18n.language),
+          used: dateTimeText(device.lastUsedAtMs, i18n.language),
+        })}
+      </p>
+    </ModalDialog>
   );
 }
 
@@ -292,7 +387,7 @@ function DevicesHeading(props: { readonly devices: Resource<Device[]> }): JSX.El
     devices.value.some((device) => device.isByCode && !device.isThisDevice);
   return (
     <>
-      <h2>{t("devices.heading")}</h2>
+      <h2>{t("devices.listHeading")}</h2>
       {hasByCode ? (
         <p className="your-devices__by-code-notice" role="note">
           {t("devices.byCodeNotice")}

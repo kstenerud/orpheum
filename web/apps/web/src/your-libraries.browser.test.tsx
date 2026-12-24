@@ -103,6 +103,15 @@ describe("Your libraries", () => {
     expect(long?.shown.top).toBeGreaterThanOrEqual(long?.name.bottom ?? Infinity);
   });
 
+  // D838 K75 as amended (plan 8.4): one row while the name fits.
+  it("stands a short name's Show on Home beside it at a phone's width", async () => {
+    mounted = await pageShownAt(392);
+    const [short] = rowsOf(mounted);
+    expect(short?.name.height).toBeGreaterThan(0);
+    expect(short?.shown.top).toBeLessThan(short?.name.bottom ?? -Infinity);
+    expect(short?.shown.left).toBeGreaterThan(short?.name.right ?? Infinity);
+  });
+
   // The owner, 2026-12-16: the list says what each part of it is, each line drawn as the other.
   it("draws the line over the favorites as the line over the rest, a rule after its words", async () => {
     mounted = await pageShownAt(1280);

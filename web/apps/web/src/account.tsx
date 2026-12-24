@@ -4,96 +4,66 @@ import { useState, type JSX } from "react";
 import { Page } from "./page.tsx";
 import { useTranslation } from "react-i18next";
 
-import { registrationUrl } from "./accounts.ts";
-
+import { AccountWho } from "./account-menu.tsx";
+import { useHousehold } from "./app-shell.tsx";
 import { AutoplaySetting } from "./autoplay-setting.tsx";
-import { ActivateDevice } from "./device-activation.tsx";
 import { FormRow } from "./form-row.tsx";
-import { HomeAddress } from "./home-address.tsx";
 import { useFormFields } from "./form-fields.ts";
 import { failedFields, fieldProblemText, type FormWords } from "./problem.ts";
-import { useMyDevices } from "./my-devices.ts";
-import { useOwnAccountChanges, useOwnLink } from "./own-account.ts";
+import { useOwnAccountChanges } from "./own-account.ts";
 import { useMe } from "./signed-in-me.ts";
 import { PasswordField } from "./password-field.tsx";
-import { QrCode } from "./qr-code.tsx";
 import { TraktCard } from "./trakt-card.tsx";
 import { useServices } from "./services.ts";
-import type { Resource } from "./use-resource.ts";
-import { YourDevices } from "./your-devices.tsx";
 
 /**
- * A person's own account, in the order of how often each is used (ui-audit-2026-11-04.md §3, Your
- * account): under its heading, who is signed in (the owner, 2026-10-30: "nothing anywhere to tell me
- * who I'm logged in as"); then activating a device by the code it shows (D288), its code, name and
- * Activate in one row; how their episodes play on (plans/up-next.md); their password (D218, D221); the server's home address (D292 §6) and the link they
- * registered by; their devices, the most recent five, with signing out everywhere else; and, last,
- * whether their pages show debug tools. A person whose role may link Trakt has its card (D610) after their link. A device activated joins the list. A session that may not
- * change the account's security (a device a code activated, D292 §4) is told so at the top, where
- * what it may not do would stand, and sees its devices.
+ * A person's own account (D838 K71): who is signed in and at which household (the owner,
+ * 2026-10-30: "nothing anywhere to tell me who I'm logged in as"), with Switch household beside it
+ * where a discovery's loader runs the page (D308 §8); how their episodes play on (plans/up-next.md);
+ * their password behind a row that opens it (D218, D221); and the Trakt card (D610) for a person
+ * whose role may link Trakt. Their devices and the ways to add one are on Devices (D838 K72). A
+ * session that may not change the account's security (a device a code activated, D292 §4) is told
+ * so, where what it may not do would stand.
  */
+export function Account(): JSX.Element {
+  const { t } = useTranslation();
+  const { me } = useMe();
+  const canManage = me.state === "loaded" && me.value.canManageAccount;
+  return (
+    <Page heading={t("account.heading")}>
+      {me.state === "loaded" ? <WhoIsSignedIn name={me.value.name} /> : null}
+      <NotOnThisDevice isShown={me.state === "loaded" && !canManage} />
+      <AutoplaySetting />
+      {canManage ? <ChangePasswordRow /> : null}
+      <TraktCardIfAllowed />
+    </Page>
+  );
+}
+
 /** The Trakt card (D610), for a person whose role may link Trakt. */
 function TraktCardIfAllowed(): JSX.Element | null {
   const { me } = useMe();
   return me.state === "loaded" && me.value.canLinkTrakt ? <TraktCard /> : null;
 }
 
-export function Account(): JSX.Element {
-  const { t } = useTranslation();
-  const [devices, reload] = useMyDevices();
-  const { me } = useMe();
-  const canManage = me.state === "loaded" && me.value.canManageAccount;
-  return (
-    <Page heading={t("account.heading")}>
-      <SignedInAs me={me} />
-      <NotOnThisDevice isShown={me.state === "loaded" && !canManage} />
-      {canManage ? <ActivateHere onActivated={reload} /> : null}
-      <AutoplaySetting />
-      {canManage ? <ChangePassword /> : null}
-      <YourServerAtHome
-        addresses={me.state === "loaded" ? (me.value.homeAddresses ?? undefined) : undefined}
-      />
-      {canManage ? <YourLink /> : null}
-      <TraktCardIfAllowed />
-      <YourDevices devices={devices} onChanged={reload} canManage={canManage} />
-    </Page>
-  );
-}
-
 /**
- * Activate a device on one's account, with the device's QR code the address carries, if any (D321),
- * which leaves the address once answered.
+ * Who is signed in, drawn as the rail's foot draws them, and Switch household where there is a
+ * discovery's list to go to (D308 §8, D838 K71).
  */
-function ActivateHere(props: { readonly onActivated: () => void }): JSX.Element {
-  const { navigation } = useServices();
-  const route = navigation.route();
-  const scanned = route.screen === "account" ? route.scanned : undefined;
-  if (scanned === undefined) {
-    return <ActivateDevice onActivated={props.onActivated} />;
-  }
-  return (
-    <ActivateDevice
-      onActivated={props.onActivated}
-      scanned={scanned}
-      onScannedAnswered={() => {
-        navigation.replace({ screen: "account" });
-      }}
-      onCastStarted={() => {
-        // This device now casts to it: the person goes on to choose what plays there (D469 §1).
-        navigation.replace({ screen: "home" });
-      }}
-    />
-  );
-}
-
-/** Who is signed in, by me, the page's GET /me, said once it is read. */
-function SignedInAs(props: {
-  readonly me: Resource<{ readonly name: string }>;
-}): JSX.Element | null {
+function WhoIsSignedIn(props: { readonly name: string }): JSX.Element {
   const { t } = useTranslation();
-  return props.me.state === "loaded" ? (
-    <p className="account__who">{t("account.signedInAs", { name: props.me.value.name })}</p>
-  ) : null;
+  const { realm, switchHousehold } = useServices();
+  const household = useHousehold(realm);
+  return (
+    <div className="account__who">
+      <AccountWho name={props.name} realm={household} />
+      {switchHousehold === undefined ? null : (
+        <button type="button" onClick={switchHousehold}>
+          {t("nav.switchHousehold")}
+        </button>
+      )}
+    </div>
+  );
 }
 
 /** What a device a code activated cannot do here, said once the page knows it is one. */
@@ -102,44 +72,22 @@ function NotOnThisDevice(props: { readonly isShown: boolean }): JSX.Element | nu
   return props.isShown ? <p>{t("account.notOnThisDevice")}</p> : null;
 }
 
-/** The server's home address, told every household (D292 §6); nothing until it has one. */
-function YourServerAtHome(props: {
-  readonly addresses: readonly string[] | undefined;
-}): JSX.Element | null {
+/** Change your password: a row that opens the form, a thing a person seldom does (D838 K71). */
+function ChangePasswordRow(): JSX.Element {
   const { t } = useTranslation();
-  if (props.addresses === undefined || props.addresses.length === 0) {
-    return null;
-  }
+  const [isOpen, setIsOpen] = useState(false);
   return (
-    <section aria-labelledby="home-address-heading">
-      <h2 id="home-address-heading">{t("homeAddress.heading")}</h2>
-      <HomeAddress addresses={props.addresses} />
-    </section>
-  );
-}
-
-/**
- * The link this person registered by, which leads any device of theirs back to the server and signs
- * no one in: to open on another device or scan with its camera (D292 §4, D290 §10). Nothing while
- * they have none the server kept.
- */
-function YourLink(): JSX.Element | null {
-  const { t } = useTranslation();
-  const { navigation } = useServices();
-  const own = useOwnLink();
-  if (own.state !== "loaded" || own.value?.secret === undefined) {
-    return null;
-  }
-  const text = registrationUrl(navigation.origin(), {
-    secret: own.value.secret,
-    link: own.value.link,
-  });
-  return (
-    <section aria-labelledby="your-link-heading">
-      <h2 id="your-link-heading">{t("account.yourLink")}</h2>
-      <p>{t("account.yourLinkText")}</p>
-      <QrCode text={text} label={t("account.yourLinkQr")} />
-      <output className="share__link">{text}</output>
+    <section aria-label={t("account.changePassword")}>
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        onClick={() => {
+          setIsOpen(!isOpen);
+        }}
+      >
+        {t("account.changePasswordOpen")}
+      </button>
+      {isOpen ? <ChangePassword /> : null}
     </section>
   );
 }

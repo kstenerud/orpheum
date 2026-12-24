@@ -6,12 +6,13 @@ import "./i18n.ts";
 import { act } from "react";
 import { expect, it } from "vitest";
 
-import { buttonWithText, click, mount } from "./test-dom.tsx";
+import { buttonNamed, buttonWithText, click, mount } from "./test-dom.tsx";
 import { television } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
 import { DeviceList, YourDevices } from "./your-devices.tsx";
 
-it("removes a device only when asked again, its button in the irreversible red", async () => {
+// D838 K74 (answer 8.6): Rename, Remove and the dates are in each device's own "…".
+it("offers a device's Rename, Remove and When in its own …, Remove only when asked again in the irreversible red", async () => {
   const removed: number[] = [];
   const mounted = await mount(
     withServices(
@@ -24,15 +25,33 @@ it("removes a device only when asked again, its button in the irreversible red",
       />,
     ),
   );
-  const remove = buttonWithText(mounted.container, "Remove");
-  expect(remove?.className).toBe("irreversible-outline");
-  await click(remove);
+  expect(buttonWithText(mounted.container, "Remove")).toBeUndefined();
+  await click(buttonNamed(mounted.container, "More for Living room TV"));
+  for (const offered of ["Rename", "Remove", "When"]) {
+    expect(buttonWithText(mounted.container, offered)).toBeDefined();
+  }
+  await click(buttonWithText(mounted.container, "Remove"));
   expect(removed).toEqual([]);
   expect(mounted.container.textContent).toContain(
     "Living room TV is signed out, and signs in again only with a password or a code it shows.",
   );
+  expect(buttonWithText(mounted.container, "Remove it")?.className).toContain("irreversible");
   await click(buttonWithText(mounted.container, "Remove it"));
   expect(removed).toEqual([5]);
+  mounted.unmount();
+});
+
+it("says when a device was added and last used in a dialog its … opens, and offers no Rename where none may rename", async () => {
+  const mounted = await mount(
+    withServices(<DeviceList devices={[television({ id: 5 })]} onRemove={() => undefined} />),
+  );
+  expect(mounted.container.textContent).not.toContain("Added");
+  await click(buttonNamed(mounted.container, "More for Living room TV"));
+  expect(buttonWithText(mounted.container, "Rename")).toBeUndefined();
+  await click(buttonWithText(mounted.container, "When"));
+  const dialog = mounted.container.querySelector("dialog");
+  expect(dialog?.getAttribute("aria-label")).toBe("Living room TV");
+  expect(dialog?.textContent).toContain("Added");
   mounted.unmount();
 });
 

@@ -71,20 +71,14 @@ const backgroundAnswers: Answers = {
 };
 
 /**
- * Signs out by the rail: You at its foot, Switch user or sign out in You's list (D755 §1), then its
- * Sign out, which asks first (D725 §2), then the question's own Sign out.
+ * Signs out by the rail: You at its foot, then You's last row, Sign out (D838 K70), which asks first
+ * (D725 §2), then the question's own Sign out.
  */
 async function signOutByMenu(container: HTMLElement): Promise<void> {
   await click(container.querySelector('.navigation__rail a[href="/manage"]'));
-  const switchUser = (): HTMLElement | null =>
-    container.querySelector<HTMLElement>('.listed-pages__row[href="/switch-user"]');
-  await settleUntil(() => switchUser() !== null);
-  await click(switchUser());
-  // Its page's code loads lazily, and cold at each mount (switch-user-code.tsx): on a busy machine it
-  // comes after the answers' quiet spell, which then finds the fallback and no Sign out (CI, 2026-12-17).
   const signOut = (): HTMLElement | undefined => {
-    const main = container.querySelector<HTMLElement>("main");
-    return main === null ? undefined : buttonWithText(main, "Sign out");
+    const list = container.querySelector<HTMLElement>("main .listed-pages__list");
+    return list === null ? undefined : buttonWithText(list, "Sign out");
   };
   await settleUntil(() => signOut() !== undefined);
   await click(signOut());

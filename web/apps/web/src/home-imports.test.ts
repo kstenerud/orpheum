@@ -164,12 +164,7 @@ describe("what the tests' shared helpers load", () => {
     expect(helpers).toContain("./test-dom.tsx");
     const reached = helpers.flatMap((helper) => {
       const loadedBy = loadedAtStart(helper);
-      return [
-        "./later-screens.tsx",
-        "./start-dialog-code.tsx",
-        "./now-playing-code.tsx",
-        "./switch-user-code.tsx",
-      ]
+      return ["./later-screens.tsx", "./start-dialog-code.tsx", "./now-playing-code.tsx"]
         .filter((path) => loadedBy.has(path))
         .map((path) => chainTo(loadedBy, path));
     });
@@ -681,7 +676,7 @@ const ceilingsInKilobytes = {
   /** Every other page that plays nothing. */
   other: 398, // from 397, 2026-12-23: a TV's four margins (D814), <1 kB, no dependency
   /** A page that plays: it carries hls.js and the player. */
-  playing: 738,
+  playing: 739, // from 738, 2026-12-24: You's Devices row and Sign out row (D838 K1, K70), <1 kB
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

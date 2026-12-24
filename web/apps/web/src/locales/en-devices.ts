@@ -10,7 +10,6 @@ export const enDevices = {
     heading: "This device",
     explain: "This device's own settings, kept for it alone.",
     name: "Its name",
-    elsewhere: "Your other devices are on your account page.",
     notListed: "This browser is not one of your devices: sign in again to name it.",
     nameSaved: "Saved",
     install: {
@@ -28,6 +27,26 @@ export const enDevices = {
     },
     magnification: {
       heading: "Poster size",
+      /**
+       * The made-up films drawn under Poster size (D838 K76): each name and year its own field, so a
+       * translator may change either. The owner's own pictures (plan §6), none a real film's.
+       */
+      examples: {
+        poster01: { name: "The Static Room", year: "2014" },
+        poster02: { name: "The Clockmaker of Vienna", year: "1951" },
+        poster03: { name: "Midnight Protocol", year: "1982" },
+        poster04: { name: "The Weight of the Wind", year: "2017" },
+        poster05: { name: "The Echo of Stone", year: "2019" },
+        poster06: { name: "The Seven Keys of Tangier", year: "1966" },
+        poster07: { name: "Stratosphere Three", year: "1976" },
+        poster08: { name: "The Glass Labyrinth", year: "1961" },
+        poster09: { name: "The Crimson Horizon", year: "1955" },
+        poster10: { name: "The Frequency of Ashes", year: "2024" },
+        poster11: { name: "The Cold Confines", year: "1996" },
+        poster12: { name: "The Mercury Initiative", year: "2008" },
+        poster13: { name: "The Abyssal Reach", year: "1998" },
+        poster14: { name: "The Winter Archive", year: "2004" },
+      },
       explain:
         "How large this device draws posters and the text under them, and nothing else. Smaller posters fit more in a row. Kept in this browser.",
     },
@@ -78,7 +97,18 @@ export const enDevices = {
     },
   },
   devices: {
-    heading: "Your devices",
+    heading: "Devices",
+    listHeading: "Your devices",
+    pageExplain: "Add a device, and see the devices signed in as you.",
+    addHeading: "Add a phone or computer",
+    ownLinkFor:
+      "Your link: open it on another phone or computer, or scan the code with its camera, wherever it is. It signs no one in.",
+    homeAddressFor:
+      "At home: open this address on another phone or computer, or scan the code with its camera, on your home network.",
+    more: "More for {{name}}",
+    dates: "When",
+    datesHeading: "{{name}}",
+    close: "Close",
     all: "All devices ({{count}})",
     thisDevice: "This device",
     signedIn: "Signed in",
@@ -86,7 +116,6 @@ export const enDevices = {
     addedAndUsed: "Added {{added}}, last used {{used}}",
     rename: "Rename",
     remove: "Remove",
-    removeLabel: "Remove {{name}}; it is signed out",
     removeQuestion: "Remove {{name}}?",
     removeConsequence:
       "{{name}} is signed out, and signs in again only with a password or a code it shows.",

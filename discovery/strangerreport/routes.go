@@ -15,7 +15,7 @@ func ClientRoutes() []string {
 		`^/welcome/?$`, `^/welcome/[a-z]+(-[a-z]+)*/?$`, `^/settings/?$`, `^/settings/[a-z]+(-[a-z]+)*/?$`,
 		`^/jobs/?$`, `^/failed-files/?$`, `^/system/?$`, `^/network/?$`, `^/remote-access/?$`, `^/update/?$`,
 		`^/needs-attention/?$`, `^/users/?$`, `^/users/([1-9]\d{0,15})$`, `^/people/([1-9]\d{0,15})$`,
-		`^/account/?$`, `^/this-device/?$`, `^/this-device/sound-timing/?$`, `^/your-libraries/?$`,
+		`^/account/?$`, `^/devices/?$`, `^/this-device/?$`, `^/this-device/sound-timing/?$`, `^/your-libraries/?$`,
 		// A link's page: its path is its kind's one letter (D776 §1).
 		`^/r/?$`, `^/s/?$`, `^/t/?$`,
 		`^/together/?$`, `^/watch-together/?$`, `^/casting/?$`, `^/cast-ready/?$`, `^/ui-gallery/?$`,

@@ -121,7 +121,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
   // The owner, 2026-12-16: "if I use the arrow keys and select the avatar icon, then press left, it
   // stays on the rail and I can't press right to get off the rail". The circle is You now, whose
   // list leads to it (D755 §1).
-  it("opens Switch user or sign out from You's list by OK with focus on the page, and Right from the rail goes back to it", async () => {
+  it("opens Devices from You's list by OK with focus on the page, and Right from the rail goes back to it", async () => {
     await page.viewport(width, height);
     walking = await mountAfterTheOpening(walkServices(signedIn));
     await expect.poll(() => isFocusOnFirst(".poster-grid .poster-card__link")).toBe(true);
@@ -134,14 +134,15 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     await drawn(".listed-pages__list");
     await expect.poll(() => isFocusIn(".listed-pages__list")).toBe(true);
     expect(
-      await pressUntil("{ArrowDown}", () => isFocusOnLinkTo("/switch-user") || !isFocusIn("main")),
+      await pressUntil("{ArrowDown}", () => isFocusOnLinkTo("/devices") || !isFocusIn("main")),
     ).toBe(true);
     await press("{Enter}");
     await drawn("main h1");
-    await expect.poll(focusedName).toBe("Sign out");
+    await expect.poll(() => isFocusIn("main")).toBe(true);
+    const arrived = focusedName();
     expect(await pressUntil("{ArrowLeft}", () => isFocusIn(".navigation"))).toBe(true);
     expect(await pressUntil("{ArrowRight}", () => isFocusIn("main"))).toBe(true);
-    expect(focusedName()).toBe("Sign out");
+    expect(focusedName()).toBe(arrived);
   });
 
   // The owner, 2026-12-16: "when I select server or manage or about, it doesn't move focus off the

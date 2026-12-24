@@ -42,8 +42,6 @@ import { LinkGuestsBanners, ShellBanners } from "./shell-banners.tsx";
 import { signOutQuestion } from "./sign-out-question.ts";
 import { useReadsAheadOnPress } from "./read-on-press.ts";
 import type { Route } from "./router.ts";
-import { SwitchUser } from "./switch-user-code.tsx";
-import { LaterScreen } from "./screen-load.tsx";
 import { useShellPart } from "./shell-read.ts";
 import { useIsTheJoinAsked } from "./together-viewer-address.ts";
 import { UpdateProvider } from "./update.tsx";
@@ -137,11 +135,6 @@ export interface AppShellProps {
    * admin turns on (the owner, 2026-10-17: "development items behind a setting").
    */
   readonly showsDeveloperPages?: boolean;
-  /**
-   * Goes to the discovery's list of households, offered in the menu while a discovery's loader runs
-   * the page (D308 §8); undefined, and the menu offers none.
-   */
-  readonly onSwitchHousehold?: (() => void) | undefined;
   /**
    * For an admin who does not administer here, away from home (D297 §6): the server's home address,
    * where they do, or "" when it has none ready; undefined for anyone else. Under Admin the menu
@@ -297,7 +290,6 @@ function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm 
     onPartOpenChange: setPartOpen,
     onSignOutAsked: own.onSignOutAsked,
     onReportProblem: own.onReportProblem,
-    onSwitchHousehold: props.onSwitchHousehold,
   };
   return (
     <div className={hasNavigation ? shellClassOf[props.form] : "app-shell"}>
@@ -331,9 +323,8 @@ function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm 
  * Admin's own address; a window with room opens the first page there, as does anyone the frame is
  * not drawn for, a television or someone with no Admin, whom the server answers. Manage's own
  * address is its list alone on a phone too, whose panel has no rows for its pages (the owner,
- * 2026-12-16), and opens its first page elsewhere (D725 §1). Switch user or sign out stands in no
- * frame, the shell drawing it for the Sign out it asks (D725 §2); nor does a screen with no
- * navigation around it, Calibrate display above all, which has the whole screen (D814 C7): in You's
+ * 2026-12-16), and opens its first page elsewhere (D725 §1). A screen with no navigation around it
+ * stands in no frame, Calibrate display above all, which has the whole screen (D814 C7): in You's
  * frame its list stood under the page unseen, and a remote's Left went to the list's This device,
  * never to the page's left edge (the owner, Fire TV, 2026-12-24).
  */
@@ -349,18 +340,6 @@ function FramedScreen(
   const isFramed = useAdminFramed(props, isListAlone);
   if (!hasNavigationAround(props)) {
     return <>{props.children}</>;
-  }
-  if (props.currentScreen === "switch-user") {
-    return (
-      <LaterScreen resetKey="switch-user">
-        <SwitchUser
-          name={props.signedInAs?.name}
-          realm={props.navigation.realm}
-          onSignOutAsked={props.navigation.onSignOutAsked}
-          onSwitchHousehold={props.navigation.onSwitchHousehold}
-        />
-      </LaterScreen>
-    );
   }
   if (isOwnScreen(props.currentScreen, props.hasAdmin)) {
     return (
@@ -537,7 +516,7 @@ function ShellMain(props: {
  * server says it is found by in the shell's first read, so a page reached by a link or a kept
  * session says it too (the owner, 2026-12-16).
  */
-function useHousehold(signedInBy: string | undefined): string | undefined {
+export function useHousehold(signedInBy: string | undefined): string | undefined {
   const fromShell = useShellPart((shell) => shell.household);
   if (signedInBy !== undefined) {
     return signedInBy;

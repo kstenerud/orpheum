@@ -122,12 +122,13 @@ export function navigationPlaces(
 export type AccountRow =
   | "server"
   | "account"
+  | "devices"
   | "thisDevice"
   | "libraryOrdering"
   | "uiGallery"
   | "reportProblem"
-  | "switchUser"
-  | "about";
+  | "about"
+  | "signOut";
 
 /** Who the account's rows are drawn for. */
 export interface AccountAudience {
@@ -139,13 +140,12 @@ export interface AccountAudience {
 }
 
 /**
- * You's list, in order (D722 §10, R82): on a phone, Server first for an admin, the tabs having no
- * place for it (R81); Account, This device and Library ordering; the UI gallery after them for a
- * developer who does not administer, an admin finding it at the foot of Server's list (D722 §9);
- * for someone signed in, Report a problem, and Switch user or sign out, which holds Switch household
- * and Sign out (D725 §2, D726 §2) and which the person's circle led to before You held it; and on a
- * phone About, which a rail's and a television's panel reach by its wordmark (the owner,
- * 2026-12-16), a phone having no panel.
+ * You's list, in order (D722 §10, R82, D838 K1): on a phone, Server first for an admin, the tabs
+ * having no place for it (R81); Account, Devices, This device and Library ordering; the UI gallery
+ * after them for a developer who does not administer, an admin finding it at the foot of Server's
+ * list (D722 §9); for someone signed in, Report a problem; on a phone About, which a rail's and a
+ * television's panel reach by its wordmark (the owner, 2026-12-16), a phone having no panel; and
+ * last, for someone signed in, Sign out, which asks first and is never arrived on (D838 K70).
  */
 export function accountRows(
   form: NavigationForm,
@@ -154,15 +154,18 @@ export function accountRows(
   const isPhone = form === "tabs";
   const rows: AccountRow[] = isPhone && audience.isAdmin ? ["server"] : [];
   // Library ordering has a row of its own (the owner, 2026-12-16).
-  rows.push("account", "thisDevice", "libraryOrdering");
+  rows.push("account", "devices", "thisDevice", "libraryOrdering");
   if (audience.showsDeveloperPages && !audience.isAdmin) {
     rows.push("uiGallery");
   }
   if (audience.isSignedIn) {
-    rows.push("reportProblem", "switchUser");
+    rows.push("reportProblem");
   }
   if (isPhone) {
     rows.push("about");
+  }
+  if (audience.isSignedIn) {
+    rows.push("signOut");
   }
   return rows;
 }
@@ -255,6 +258,7 @@ export function isListedByManage(route: Route): boolean {
 const ownScreens: readonly Route["screen"][] = [
   "manage",
   "account",
+  "devices",
   "this-device",
   ...underThisDevice,
   "your-libraries",
@@ -264,8 +268,7 @@ const ownScreens: readonly Route["screen"][] = [
  * Which of places the person at route is at, if any: Home at Home; in a library, its own place
  * when it is shown, else Libraries, which leads to it; Server at an admin's page, what needs
  * attention among them, and at the UI gallery for one who has Admin, or You where the form has no
- * Server, a phone's; You at the person's own pages, at Switch user or sign out, and at the gallery
- * otherwise. Any other page, a title's or a person's, is at none.
+ * Server, a phone's; You at the person's own pages, and at the gallery otherwise. Any other page, a title's or a person's, is at none.
  */
 export function currentPlace(
   places: readonly NavigationPlace[],
@@ -289,7 +292,5 @@ export function currentPlace(
     // A phone's admin reaches Server's pages through You (accountRows).
     return ofKind("admin") ?? ofKind("manage");
   }
-  return ownScreens.includes(route.screen) || route.screen === "switch-user"
-    ? ofKind("manage")
-    : undefined;
+  return ownScreens.includes(route.screen) ? ofKind("manage") : undefined;
 }

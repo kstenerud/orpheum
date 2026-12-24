@@ -138,29 +138,38 @@ describe("the account's rows", () => {
     isSignedIn: true,
   };
 
-  it("are Account, This device, Library ordering, Report a problem and Switch user, a rail's and a television's alike (R82)", () => {
-    const ofRail = ["account", "thisDevice", "libraryOrdering", "reportProblem", "switchUser"];
+  it("are Account, Devices, This device, Library ordering, Report a problem and Sign out, a rail's and a television's alike (R82, D838 K1)", () => {
+    const ofRail = [
+      "account",
+      "devices",
+      "thisDevice",
+      "libraryOrdering",
+      "reportProblem",
+      "signOut",
+    ];
     expect(accountRows("rail", person)).toEqual(ofRail);
     expect(accountRows("television", person)).toEqual(ofRail);
     expect(accountRows("rail", { ...person, showsDeveloperPages: true })).toEqual([
       "account",
+      "devices",
       "thisDevice",
       "libraryOrdering",
       "uiGallery",
       "reportProblem",
-      "switchUser",
+      "signOut",
     ]);
   });
 
-  it("are on a phone Server first for an admin (R81) and About last, a phone having no panel's wordmark", () => {
+  it("are on a phone Server first for an admin (R81) and About before Sign out, a phone having no panel's wordmark", () => {
     expect(accountRows("tabs", { ...person, isAdmin: true })).toEqual([
       "server",
       "account",
+      "devices",
       "thisDevice",
       "libraryOrdering",
       "reportProblem",
-      "switchUser",
       "about",
+      "signOut",
     ]);
     expect(accountRows("tabs", person)).not.toContain("server");
     expect(accountRows("rail", { ...person, isAdmin: true })).not.toContain("server");
@@ -169,7 +178,7 @@ describe("the account's rows", () => {
 
   it("offer no report of a problem where no one is signed in, whom the server refuses (D524 §2)", () => {
     expect(accountRows("rail", { ...person, isSignedIn: false })).not.toContain("reportProblem");
-    expect(accountRows("rail", { ...person, isSignedIn: false })).not.toContain("switchUser");
+    expect(accountRows("rail", { ...person, isSignedIn: false })).not.toContain("signOut");
   });
 
   it("have the UI gallery for a developer who does not administer, and not for an admin", () => {
@@ -197,11 +206,11 @@ describe("the place the person is at", () => {
     expect(word(currentPlace(rail, { screen: "browse" }))).toBe("libraries");
   });
 
-  it("is Libraries in any library on a phone, and You at Server's pages and Switch user there (R81)", () => {
+  it("is Libraries in any library on a phone, and You at Server's pages and Devices there (R81)", () => {
     expect(word(currentPlace(tabs, { screen: "browse", library: 9 }))).toBe("libraries");
     expect(word(currentPlace(tabs, { screen: "needs-attention" }))).toBe("manage");
-    expect(word(currentPlace(tabs, { screen: "switch-user" }))).toBe("manage");
-    expect(word(currentPlace(rail, { screen: "switch-user" }))).toBe("manage");
+    expect(word(currentPlace(tabs, { screen: "devices" }))).toBe("manage");
+    expect(word(currentPlace(rail, { screen: "devices" }))).toBe("manage");
   });
 
   it("is Admin at each of the admin's pages, what needs attention among them (the owner, 2026-12-16)", () => {

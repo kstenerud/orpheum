@@ -210,38 +210,6 @@ describe("AppShell", () => {
     expect(await markupWith(false)).not.toContain('href="/ui-gallery"');
   });
 
-  it("offers to switch household only while a discovery's loader runs the page (D308 §8)", async () => {
-    let switched = 0;
-    const shellWith = (onSwitchHousehold: (() => void) | undefined) =>
-      withServices(
-        <AppShell
-          isAdmin={false}
-          currentScreen="switch-user"
-          onSignOut={ignore}
-          signedInAs={undefined}
-          onSwitchHousehold={onSwitchHousehold}
-        >
-          <p>screen</p>
-        </AppShell>,
-      );
-    // It is on Switch user or sign out, beside Sign out (D726 §2), whose code loads as it opens.
-    const offered = async (onSwitchHousehold: (() => void) | undefined) => {
-      const shown = await mount(shellWith(onSwitchHousehold));
-      await settleUntil(() => shown.container.querySelector("main h1") !== null);
-      const main = shown.container.querySelector("main") ?? shown.container;
-      return { shown, button: buttonNamed(main, "Switch household") };
-    };
-    const without = await offered(undefined);
-    expect(without.button).toBeUndefined();
-    without.shown.unmount();
-    const withIt = await offered(() => {
-      switched += 1;
-    });
-    await click(withIt.button);
-    withIt.shown.unmount();
-    expect(switched).toBe(1);
-  });
-
   // The owner, 2026-10-30: "Selecting 'sign out' should open a confirmation."
   it("asks before it signs out: only the question's Sign out signs out, Cancel keeps the person in", async () => {
     let signedOut = 0;
@@ -249,20 +217,20 @@ describe("AppShell", () => {
       withServices(
         <AppShell
           isAdmin={false}
-          currentScreen="switch-user"
+          currentScreen="account"
           onSignOut={() => {
             signedOut += 1;
           }}
-          signedInAs={undefined}
+          signedInAs={{ name: "partner", deviceName: undefined }}
         >
           <p>screen</p>
         </AppShell>,
       ),
     );
-    // Sign out is on Switch user or sign out (D725 §2), whose code loads as it opens.
-    await settleUntil(() => shown.container.querySelector("main h1") !== null);
+    // Sign out is the last row of You's list (D838 K70).
     const signOut = (): HTMLElement | undefined =>
       buttonNamed(shown.container.querySelector("main") ?? shown.container, "Sign out");
+
     const asked = (): HTMLElement | null =>
       shown.container.querySelector<HTMLElement>('dialog[aria-label="Sign out of this device?"]');
     await click(signOut());

@@ -144,14 +144,23 @@ describe("the This device page", () => {
     expect(mounted.container.textContent).toContain("This browser is not one of your devices");
   });
 
-  it("keeps which face button of a controller is OK in the browser, automatic until chosen", async () => {
-    chooseOk("automatic");
+  // D838 K74 (answer 8.3): the choice shows where a pad is connected or one is kept, decided on
+  // arrival, and stays drawn until the page is left.
+  it("keeps which face button of a controller is OK in the browser, offered only with a pad or a kept choice", async () => {
     const services = servedBy({ ...me, "GET /me/devices": [200, { devices: [laptop] }] });
     services.session.signIn("token");
+    chooseOk("automatic");
     mounted = await mount(withServices(<ThisDevice />, services));
     const choice = (value: string): HTMLInputElement | null =>
-      mounted?.container.querySelector<HTMLInputElement>(`input[value="${value}"]`) ?? null;
-    expect(choice("automatic")?.checked).toBe(true);
+      mounted?.container.querySelector<HTMLInputElement>(
+        `input[name="controller-ok"][value="${value}"]`,
+      ) ?? null;
+    expect(choice("automatic")).toBeNull();
+    mounted.unmount();
+    chooseOk("bottom");
+    mounted = await mount(withServices(<ThisDevice />, services));
+    expect(choice("bottom")?.checked).toBe(true);
+
     expect(mounted.container.textContent).toContain("The right button");
     await click(choice("right"));
     expect(choice("right")?.checked).toBe(true);
@@ -160,6 +169,7 @@ describe("the This device page", () => {
     await click(choice("automatic"));
     expect(localStorage.getItem(okButtonKey)).toBeNull();
     expect(chosenOkButton()).toBeUndefined();
+    expect(choice("automatic")?.checked).toBe(true);
   });
 
   it("draws the whole page at the posters a row chosen at once, the device's own until chosen (the owner, 2026-12-13)", async () => {

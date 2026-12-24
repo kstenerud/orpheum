@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
 import { ConfirmDialog } from "./confirm-button.tsx";
 import { beforeArrivalMark, dangerousMark, pageOwnArrivalIn } from "./focus-navigation.ts";
 import { RepointDialog } from "./repoint-root.tsx";
-import { SwitchUser } from "./switch-user.tsx";
+import { ListedPageRow } from "./listed-page.tsx";
 import { buttonWithText, click, mount, servedBy, settleAnswers } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 
@@ -138,19 +138,18 @@ describe("a page that marks no arrival (D733)", () => {
     expect(await arrivalOf(<main>{erase}</main>)).toBe("Erase");
   });
 
-  it("marks Switch user's Sign out a dangerous action, so focus arrives on what stands with it", async () => {
-    const page = (
+  it("marks a list's Sign out row a dangerous action, so focus arrives on what stands with it (D838 K70)", async () => {
+    const page = withServices(
       <main>
-        <SwitchUser
-          name="ann"
-          realm={undefined}
-          onSignOutAsked={() => undefined}
-          onSwitchHousehold={() => undefined}
-        />
-      </main>
+        <ul>
+          <ListedPageRow name="Sign out" does={{ onChoose: () => undefined, isDangerous: true }} />
+          <ListedPageRow name="About" does={{ onChoose: () => undefined }} />
+        </ul>
+      </main>,
     );
-    expect(await arrivalOf(page)).toBe("Switch household");
+    expect(await arrivalOf(page)).toContain("About");
     const mounted = await mount(page);
+
     const signOut = buttonWithText(mounted.container, "Sign out");
     expect(signOut?.closest("[data-dangerous-action]")).toBe(signOut);
     mounted.unmount();

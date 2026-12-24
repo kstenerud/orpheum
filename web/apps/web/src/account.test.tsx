@@ -8,6 +8,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { Account } from "./account.tsx";
 import { MeContext } from "./signed-in-me.ts";
 import {
+  buttonNamed,
+  click,
   enter,
   mount,
   refusal,
@@ -19,7 +21,6 @@ import {
   type Heard,
   type Mounted,
 } from "./test-dom.tsx";
-import { television } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
 
 let mounted: Mounted | undefined;
@@ -49,7 +50,6 @@ async function accountOf(
     withServices(
       <Account />,
       servedBy({
-        "GET /me/devices": [200, { devices: [television()] }],
         "GET /me": [
           200,
           { id: 1, name: "owner", role: "user", isAdmin: false, canManageAccount, preferences },
@@ -87,60 +87,33 @@ describe("your account", () => {
         </MeContext>,
         servedBy(
           {
-            "GET /me/devices": [200, { devices: [television()] }],
             "GET /me/own-link": refusal(404, "notFound"),
             "GET /libraries": [200, { libraries: [] }],
           },
+
           heard,
         ),
       ),
     );
     await settleUntil(() => mounted?.container.querySelector("#playing-heading") !== null);
-    expect(mounted.container.textContent).toContain("Change password");
+    expect(mounted.container.textContent).toContain("Change your password");
     expect(heard.map((each) => each.methodAndPath)).not.toContain("GET /me");
   });
 
-  it("is ordered by how often each part is used, with no Testing: debug tools are an admin's, on Server › Developer (ui-audit-2026-11-04.md §3, R72)", async () => {
+  it("is ordered by how often each part is used: who is signed in, Playing, then the password behind a row, its devices on Devices (D838 K71, K72)", async () => {
     const page = await accountOf(true);
     await settleUntil(() => page.querySelector("#playing-heading") !== null);
     const headings = [...page.querySelectorAll("h2")].map((heading) => heading.textContent);
-    expect(headings).toEqual(["Activate a device", "Playing", "Change password", "Your devices"]);
-  });
-
-  it("places the sections the audit left: the link after home (D419 §2), from away on Network (D834 §5)", async () => {
-    mounted = await mount(
-      withServices(
-        <Account />,
-        servedBy({
-          "GET /me/devices": [200, { devices: [television()] }],
-          "GET /me": [
-            200,
-            {
-              id: 1,
-              name: "owner",
-              role: "admin",
-              isAdmin: true,
-              canManageAccount: true,
-              adminAway: "never",
-              homeAddresses: ["https://192-168-1-250.k7xq2.orpheum-core.com:8443"],
-              preferences,
-            },
-          ],
-          "GET /me/own-link": [200, { secret: "123456789abcdefghjkmnpqrstvwx", expiresAtMs: 2 }],
-          "GET /libraries": [200, { libraries: [] }],
-        }),
-      ),
-    );
-    const page = mounted.container;
-    await settleUntil(() => page.querySelector("#your-link-heading") !== null);
-    const headings = [...page.querySelectorAll("h2")].map((heading) => heading.textContent);
-    expect(headings).toEqual([
-      "Activate a device",
+    expect(headings).toEqual(["Playing"]);
+    const opener = buttonNamed(page, "Change your password");
+    expect(opener?.getAttribute("aria-expanded")).toBe("false");
+    expect(page.querySelector('input[autocomplete="current-password"]')).toBeNull();
+    expect(page.textContent).not.toContain("Living room TV");
+    await click(opener);
+    expect(opener?.getAttribute("aria-expanded")).toBe("true");
+    expect([...page.querySelectorAll("h2")].map((heading) => heading.textContent)).toEqual([
       "Playing",
       "Change password",
-      "Your server at home",
-      "Your link",
-      "Your devices",
     ]);
   });
 
@@ -154,25 +127,44 @@ describe("your account", () => {
     );
   });
 
-  it("says who is signed in, under its heading (the owner, 2026-10-30)", async () => {
+  it("says who is signed in, as the rail's foot draws them (the owner, 2026-10-30)", async () => {
     const page = await accountOf(true);
     await settleUntil(() => page.querySelector(".account__who") !== null);
-    expect(page.querySelector(".account__who")?.textContent).toBe("Signed in as owner");
+    expect(page.querySelector(".account__who .account-menu__who")?.textContent).toBe("Oowner");
+    expect(buttonNamed(page, "Switch household")).toBeUndefined();
+  });
+
+  // D308 §8, D838 K71: Switch household left Switch user or sign out for Account, beside who is
+  // signed in and at which household, where a discovery's loader runs the page.
+  it("names the household signed in at, and offers to switch it only while a discovery's loader runs the page", async () => {
+    let switched = 0;
+    const services = {
+      ...servedBy({
+        "GET /me": [200, { id: 2, name: "partner", role: "user", isAdmin: false, preferences }],
+        "GET /libraries": [200, { libraries: [] }],
+      }),
+      realm: "lakehouse",
+      switchHousehold: () => {
+        switched += 1;
+      },
+    };
+    mounted = await mount(withServices(<Account />, services));
+    const page = mounted.container;
+    await settleUntil(() => page.querySelector(".account__who") !== null);
+    expect(page.querySelector(".account-menu__who")?.textContent).toBe("Ppartnerat lakehouse");
+    await click(buttonNamed(page, "Switch household"));
+    expect(switched).toBe(1);
   });
 
   it("offers a session that may not change the account's security only what it may do, and says where to do the rest (D292 §4)", async () => {
     const limited = await accountOf(false);
-    expect(limited.textContent).toContain("Living room TV");
-    expect(limited.textContent).not.toContain("Change password");
-    expect(limited.textContent).not.toContain("Activate a device");
-    expect(limited.textContent).not.toContain("Remove");
-    expect(limited.textContent).not.toContain("Sign out everywhere");
+    await settleUntil(() => limited.querySelector(".account__who") !== null);
+    expect(limited.textContent).not.toContain("Change your password");
     expect(limited.textContent).toContain("not change your password");
     mounted?.unmount();
     const full = await accountOf(true);
-    for (const offered of ["Change password", "Activate a device", "Remove"]) {
-      expect(full.textContent).toContain(offered);
-    }
+    await settleUntil(() => full.querySelector(".account__who") !== null);
+    expect(full.textContent).toContain("Change your password");
     expect(full.textContent).not.toContain("not change your password");
   });
 
@@ -180,6 +172,8 @@ describe("your account", () => {
     const page = await accountOf(true, refusal(404, "notFound"), {
       "PUT /me/password": refusal(403, "forbidden"),
     });
+    await settleUntil(() => buttonNamed(page, "Change your password") !== undefined);
+    await click(buttonNamed(page, "Change your password"));
     const current = page.querySelector('input[autocomplete="current-password"]');
     const form = current?.closest("form");
     const fresh = form?.querySelector('input[autocomplete="new-password"]');
@@ -202,63 +196,6 @@ describe("your account", () => {
       mounted?.unmount();
     }
     mounted = undefined;
-  });
-
-  it("shows the link the person registered by, to open or scan on another device, and nothing without one (D292 §4)", async () => {
-    const link = "https://app.example/r#123456789abcdefghjkmnpqrstvwx";
-    const page = await accountOf(true, [
-      200,
-      { secret: "123456789abcdefghjkmnpqrstvwx", link, expiresAtMs: 2 },
-    ]);
-    expect(page.querySelector("output")?.textContent).toBe(link);
-    expect(page.querySelector('img[alt="Your link, as a QR code"]')).not.toBeNull();
-    mounted?.unmount();
-    // On the server's own origin, before a discovery claims it, the link is the origin's.
-    const home = await accountOf(true, [
-      200,
-      { secret: "123456789abcdefghjkmnpqrstvwx", expiresAtMs: 2 },
-    ]);
-    expect(home.querySelector("output")?.textContent).toBe(
-      "http://orpheum.test/r#123456789abcdefghjkmnpqrstvwx",
-    );
-    mounted?.unmount();
-    const none = await accountOf(true);
-    expect(none.textContent).not.toContain("Your link");
-  });
-
-  it("shows everyone the server's home address, as a link and a QR code, once it has one (D292 §6)", async () => {
-    const home = "https://192-168-1-250.k7xq2.orpheum-core.com:8443";
-    mounted = await mount(
-      withServices(
-        <Account />,
-        servedBy({
-          "GET /me/devices": [200, { devices: [] }],
-          "GET /me": [
-            200,
-            {
-              id: 2,
-              name: "partner",
-              role: "user",
-              isAdmin: false,
-              canManageAccount: true,
-              homeAddresses: [home],
-            },
-          ],
-          "GET /me/own-link": refusal(404, "notFound"),
-          "GET /libraries": [200, { libraries: [] }],
-        }),
-      ),
-    );
-    const section = mounted.container.querySelector(
-      'section[aria-labelledby="home-address-heading"]',
-    );
-    expect(section?.querySelector("a")?.getAttribute("href")).toBe(home);
-    expect(
-      section?.querySelector('img[alt="The server\'s home address, as a QR code"]'),
-    ).not.toBeNull();
-    mounted.unmount();
-    const without = await accountOf(true);
-    expect(without.querySelector('section[aria-labelledby="home-address-heading"]')).toBeNull();
   });
 });
 

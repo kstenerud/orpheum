@@ -14,7 +14,7 @@ import { CopyButton } from "./copy-button.tsx";
 import { CredentialsForm } from "./credentials-form.tsx";
 import { Cluster } from "./layout.tsx";
 import type { Household } from "./loader-households.ts";
-import { routeHref, type Scanned } from "./router.ts";
+import type { Scanned } from "./router.ts";
 
 /** The path the loader's QR code link has. */
 const activatePath = "/activate";
@@ -33,9 +33,14 @@ export function scannedAt(location: {
   return code === "" || keyHash === "" ? undefined : { code, keyHash };
 }
 
-/** Where a household's client activates the scanned code: its account, with the code (D321). */
+/**
+ * Where a household's client activates the scanned code (D321): its account's address with the
+ * code, which a client since D838 moves to Devices (router.ts's moves) and an older core's client
+ * reads as its account, so the loader, which ships apart from the cores, reaches both (plan 8.1).
+ */
 export function activateHere(scanned: Scanned): string {
-  return routeHref({ screen: "account", scanned });
+  const query = new URLSearchParams({ code: scanned.code, key: scanned.keyHash });
+  return `/account?${query.toString()}`;
 }
 
 /** The realm a household is known by, as the choice names it: its realm, else its name or id. */

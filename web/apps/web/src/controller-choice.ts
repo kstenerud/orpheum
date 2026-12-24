@@ -8,7 +8,7 @@
  * in this browser's storage, read by the app's navigation and by the device lab's button test alike.
  */
 
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { browserStorage, type StringStorage } from "./browser-storage.ts";
 import type { OkButton } from "./input-buttons.ts";
@@ -101,4 +101,23 @@ export function listenToOkChoice(listener: () => void): () => void {
 /** The person's choice of OK, drawn again as it changes. */
 export function useOkChoice(): OkChoice {
   return useSyncExternalStore(listenToOkChoice, () => okChoice());
+}
+
+/** Whether a game controller is connected to this browser now. */
+function isPadConnected(): boolean {
+  return (
+    typeof navigator !== "undefined" &&
+    "getGamepads" in navigator &&
+    navigator.getGamepads().some((pad) => pad !== null)
+  );
+}
+
+/**
+ * Whether the page offers the choice of OK (D838 K74, plan 8.3): decided as the page is arrived on,
+ * where a controller is connected or a choice is kept, and drawn so until the page is left, so that
+ * choosing Automatic does not take the choice away under the person.
+ */
+export function useOkChoiceOffered(): boolean {
+  const [isOffered] = useState(() => isPadConnected() || okChoice() !== "automatic");
+  return isOffered;
 }
