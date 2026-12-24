@@ -8,13 +8,21 @@
 
 import "./i18n.ts";
 
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { describe, expect, it } from "vitest";
 
-import wordmarkFile from "@orpheum/sdk-web/orpheum-logo.svg?raw";
 import { AppShell } from "./app-shell.tsx";
 import { CredentialsForm } from "./credentials-form.tsx";
 import { mount } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
+
+/** The wordmark's file, as @orpheum/sdk-web keeps it. */
+const wordmarkFile = readFileSync(
+  path.join(import.meta.dirname, "../../../packages/sdk-web/assets/orpheum-logo.svg"),
+  "utf8",
+);
 
 /** The width and height an SVG file's viewBox gives it. */
 function viewBoxSize(file: string): readonly [number, number] {
