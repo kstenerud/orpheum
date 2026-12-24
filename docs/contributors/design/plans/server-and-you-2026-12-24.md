@@ -259,8 +259,9 @@ Kept current at every gate of the playbook; the session's own state is the lead'
 ### Now
 
 - **Stage (2026-12-24):** the package filed, the decisions recorded, preflight run, the plans of
-  slices 1, 2 and 7 drafted (below) and agreed (the owner: "Go with your recommendations"). Now: building them, in
-  three worktrees.
+  slices 1, 2 and 7 drafted (below) and agreed (the owner: "Go with your recommendations"), built,
+  merged, gated and on staging. Now: the read-only reconciles of slices 3, 4 and 5 for their plan
+  gate; 6 and 8 follow them.
 
 ### Decisions recorded
 
@@ -340,14 +341,14 @@ role on Roles), the three sections made `Section`s; the people list stacks in a 
 
 | Slice | State |
 | --- | --- |
-| 1 Cut | built, unmerged |
-| 2 Settings | built, unmerged |
+| 1 Cut | on main, gated, on staging (2026-12-24) |
+| 2 Settings | on main, gated, on staging (2026-12-24) |
 | 3 Network | not started |
 | 4 Updates and backups | not started |
 | 5 Libraries | not started |
 | 6a Overview and Diagnostics, server | not started |
 | 6b Overview and Diagnostics, client | not started |
-| 7 People | built, unmerged |
+| 7 People | on main, gated, on staging (2026-12-24) |
 | 8 You | not started |
 
 ### Slice reports
