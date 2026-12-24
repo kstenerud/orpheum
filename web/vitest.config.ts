@@ -6,6 +6,7 @@ import { join } from "node:path";
 import react from "@vitejs/plugin-react";
 import { configDefaults, defineConfig, type ViteUserConfig } from "vitest/config";
 
+import { servedFolders } from "./e2e/served-folders.ts";
 import { VitestTimings } from "./e2e/vitest-timings.ts";
 
 // A spawned worker's own startup (its process and the environment it sets up) cost about 334 ms a
@@ -39,8 +40,12 @@ const fastTestFiles = plainTsTestFiles.filter((path) => !domTestFiles.includes(p
 // under .git/, where vitest's module runner could load no test ("Cannot find module"), so every
 // unit-test probe failed before a test ran and passed as red (A45, 2026-10-26); the browser-mode
 // config has the same. The repository's own .git keeps its objects and top-level files refused.
+// A worktree's linked packages are served too (e2e/served-folders.ts).
 const FS_DENY = {
-  fs: { deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/objects/**", "**/.git/*"] },
+  fs: {
+    allow: servedFolders(import.meta.dirname),
+    deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/objects/**", "**/.git/*"],
+  },
 };
 
 // A test of what only a real engine does runs in vitest.browser.config.ts's browsers instead.

@@ -4,11 +4,11 @@ import { availableParallelism } from "node:os";
 
 import react from "@vitejs/plugin-react";
 import { playwright } from "@vitest/browser-playwright";
-import { searchForWorkspaceRoot } from "vite";
 import { defineConfig, type ViteUserConfig } from "vitest/config";
 import type { BrowserCommand } from "vitest/node";
 
 import { chromiumArguments, firefoxUserPrefs, pagesAtOnce } from "./e2e/browsers.ts";
+import { servedFolders } from "./e2e/served-folders.ts";
 import { VitestTimings } from "./e2e/vitest-timings.ts";
 
 /**
@@ -105,9 +105,10 @@ const config: ViteUserConfig = defineConfig({
   // top-level files (config, index, HEAD) refused.
   // A failure's screenshot is written through the server too, and its folder is outside web/, the
   // workspace root Vite serves alone by default: every one was refused, on CI as here (2026-11-11).
+  // A worktree's linked packages are served too (e2e/served-folders.ts).
   server: {
     fs: {
-      allow: [searchForWorkspaceRoot(process.cwd()), attachmentsDir],
+      allow: [...servedFolders(import.meta.dirname), attachmentsDir],
       deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/objects/**", "**/.git/*"],
     },
   },
