@@ -44221,3 +44221,46 @@ VQ574 confirms it on a Chromecast.
   Chromecast being connected, before its cast is made"; VQ574
 - 2: `play-waits-for-chromecast.test.tsx`'s "sends the film playing here to a cast made later with no
   film, from where it stands here (§2)"; VQ574
+
+## D855 — A cast's notification names a film's year or an episode's series on its second line, never the stream's address
+
+**Decided by the owner** (2026-12-25), on the lead's offer: *"Show year or series."*
+
+The Cast platform's notification and the Google Home app showed the stream's address on the line
+under the name: the receiver's metadata (`caf.ts`'s `metadataOf`, D851 §3) set a film's title and
+nothing under it, and Android falls back to the media's address.
+
+1. **A film's second line is its year**, and an episode's its series, set as the metadata's subtitle
+   by the receiver. The playback decision carries the film's year for it.
+2. **A film with no year has nothing there**, an empty subtitle, never the address.
+
+**Status:** decided.
+
+## D856 — Whether an admin administers from away is the server's config, allowed unless it says not, amending D302 and D606
+
+**Decided by the owner** (2026-12-25); amends D302, D606 and D834's switch. The owner (2026-12-16): *"I don't think there's any point in
+restricting administration based on where you are. It's just been a pain in the ass and I've always
+turned on the override. If someone logs in as admin, they are an administrator."* Asked which setting
+should decide it, a line in the server's config or each admin's own, the owner chose the config.
+
+1. **The config's `admin_from_away` decides it for the whole server**, `true` unless set: an admin's
+   session administers from any network. Set `false`, administration keeps to home as D302 §2 has
+   it, the server deciding at every request.
+2. **Each admin's own setting goes**: `PUT /me/admin-away`, `/me`'s `adminAway`, its switch on
+   Network (D834) and its rule that it is set from home alone. Its column stays, read by nothing
+   (migrations are append-only).
+3. **Home is still home** for everything else that asks (the address at home, the local-network
+   notices): `home_networks` and `not_home_networks` stand.
+
+**Status:** decided.
+
+## D857 — An admin's ⋮ on a title's page offers Look again
+
+**Decided by the owner** (2026-12-25), on the lead's offer, a beta tester's film matched with no
+poster: *"YEs."*
+
+1. **The ⋮ on a film's or a series' page offers an admin Look again**, which asks the server to look
+   the title up again (`POST /items/{id}/refresh`) as Needs a match's button does, and says so as it
+   is asked. No one else is offered it.
+
+**Status:** decided.

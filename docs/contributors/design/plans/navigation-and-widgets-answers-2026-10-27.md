@@ -9427,3 +9427,34 @@ fits the answer to the record's forward-only sequence and the 24-hour hold of se
 Part C. **Written (2026-12-25), after v0.10.0 shipped:**
 [release-withdrawal-2026-12-25.md](../research/release-withdrawal-2026-12-25.md), its §6 the
 owner's questions.
+
+### Next release: the owner's picks from the after-release list (the owner, 2026-12-25)
+
+The owner, of the 22-item list and the three questions left open: *"Whether the cast notification's
+second line should show the year or series instead of the stream address: Show year or series.
+Whether to drop data-saver quality levels that come out nearly the same size: No. A Look again entry
+in the admin ⋮ menu: YEs. 1-5, and 7: Put them in. 6: Let's make it dependent upon the config
+setting. Also, I want a plan built around the idea of making a safety & security view that shows the
+important settings that impact security. It would be one of the top-level server admin menus. Also for
+ops and paperwork, build any plans that haven't been built yet."*
+
+In this release:
+- **D855**, the cast notification's second line: a film's year, an episode's series.
+- **D857**, Look again in an admin's ⋮ on a title's page.
+- **D820**, the remote's 🔊 holds the film's level on every device.
+- **D817**, Rename this screen from the cast's ⚙; nothing asks as a cast starts.
+- **D818**, a page whose membership ended leaves; a poster stops asking. Reproduced on staging first.
+- **A film in a window that fills the screen** (this file, 2026-12-14): its decision is recorded once
+  a page's telling so is checked in each browser.
+- **The core and the node's one list of idle work** (this file, 2026-12-18).
+- **D856**, administering from away is the config's `admin_from_away`, allowed unless set false.
+- Item 7, the hook against a wait on `pgrep -f`, was already built on 2026-12-24.
+
+Plans to write, the owner's to decide:
+- **A safety & security view**, a top-level server admin page gathering the settings that bear on
+  security.
+- **Ops and paperwork:** the provider plan (this file, 2026-12-23) with its monthly reminder, in
+  orpheum-ops; the request for Trakt's production access (this file, 2026-12-17); the list of films
+  the frame scan found, for the owner's eye (VQ493).
+
+Not taken: dropping data-saver rungs near the same size.

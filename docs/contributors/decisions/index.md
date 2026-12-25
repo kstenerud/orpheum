@@ -307,7 +307,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D299](working-notes.md#d299--a-core-that-leaves-its-discovery-keeps-its-peoples-realm-keys) A core that leaves its discovery keeps its people's realm keys
 - [D300](working-notes.md#d300--a-webrtc-connection-made-inside-the-house-counts-as-home-the-core-offers-webrtc-on-its-lan-address) A WebRTC connection made inside the house counts as home; the core offers WebRTC on its LAN address — *revisited by D439, D441*
 - [D301](working-notes.md#d301--an-unsettled-match-takes-the-oldest-candidate-the-most-voted-within-a-year-and-an-admin-corrects-it-from-the-titles-page) An unsettled match takes the oldest candidate, the most voted within a year, and an admin corrects it from the title's page — *revisited by D307, D365*
-- [D302](working-notes.md#d302--an-admin-may-administer-from-away-from-home-by-their-own-setting-off-by-default) An admin may administer from away from home, by their own setting, off by default — *revisited by D606, D834*
+- [D302](working-notes.md#d302--an-admin-may-administer-from-away-from-home-by-their-own-setting-off-by-default) An admin may administer from away from home, by their own setting, off by default — *revisited by D606, D834, D856*
 - [D303](working-notes.md#d303--the-data-layer-is-rebuilt-to-written-principles-short-writes-that-re-check-what-they-decided-a-fresh-baseline-committed-statistics-hourly-backups) The data layer is rebuilt to written principles: short writes that re-check what they decided, a fresh baseline, committed statistics, hourly backups — *revisited by D304, D305, D596*
 - [D304](working-notes.md#d304--a-library-is-filed-in-stages-by-weight-titles-show-from-the-listing-still-reading-and-fill-in-by-whole-units) A library is filed in stages by weight: titles show from the listing, still reading, and fill in by whole units — *revisited by D669*
 - [D305](working-notes.md#d305--removing-a-person-deletes-what-was-theirs-backups-are-hourly-thinned-by-counts-the-config-holds) Removing a person deletes what was theirs; backups are hourly, thinned by counts the config holds
@@ -860,6 +860,9 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D852](working-notes.md#d852--a-release-is-withdrawn-by-the-next-signed-record-and-a-core-on-it-tells-its-admin-what-the-owner-advises) A release is withdrawn by the next signed record, and a core on it tells its admin what the owner advises — *revisited by D853*
 - [D853](working-notes.md#d853--a-withdrawn-releases-way-back-reads-each-releases-schema-from-the-record-not-a-migrates-line-amending-d852-3) A withdrawn release's way back reads each release's schema from the record, not a migrates line, amending D852 §3
 - [D854](working-notes.md#d854--play-pressed-while-a-chromecast-connects-waits-for-it-and-a-cast-made-while-a-play-page-plays-here-takes-that-film-over) Play pressed while a Chromecast connects waits for it, and a cast made while a Play page plays here takes that film over
+- [D855](working-notes.md#d855--a-casts-notification-names-a-films-year-or-an-episodes-series-on-its-second-line-never-the-streams-address) A cast's notification names a film's year or an episode's series on its second line, never the stream's address
+- [D856](working-notes.md#d856--whether-an-admin-administers-from-away-is-the-servers-config-allowed-unless-it-says-not-amending-d302-and-d606) Whether an admin administers from away is the server's config, allowed unless it says not, amending D302 and D606
+- [D857](working-notes.md#d857--an-admins--on-a-titles-page-offers-look-again) An admin's ⋮ on a title's page offers Look again
 
 ## Archived
 
