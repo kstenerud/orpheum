@@ -23865,7 +23865,7 @@ edge; it keeps the ring's room there too (VQ97).
 - 7: web/apps/web/src/navigation.test.ts ("navigation's Up"), upward.test.ts (§3.3–§3.10), up-trail.test.tsx ("goes back to the series behind it, however far, adding no entry"), input-player.browser.test.tsx ("… its Up goes back to the film's page, adding nothing")
 - 8: web/apps/web/src/up-trail.test.tsx ("shows where an episode is …", "is one link up on a television, one stop for focus"), input-player.browser.test.tsx (the Play page's trail, the overlay's Up), up-trail.browser.test.tsx (nothing drawn over the trail; a Play page's last part leads to what plays' page), play.test.tsx ("names what plays as a link to its own page …"); VQ91
 - 9: web/apps/web/src/series-page.test.tsx (and "opened afresh by a step forward …"), input-layer.test.tsx ("opens a page a link leads to at its top …"), series.test.tsx, episode-orderings.test.tsx ("keeps a choice, goes to the series' top page and reads it again"), library-browse.test.tsx ("sends the typed query …"), input-player.browser.test.tsx ("a series returned to by Up from an episode of another season"), route-chooser.test.tsx and library-browse.browser.test.tsx (the picker's chevron); VQ91
-- 10: web/apps/web/src/modal-dialog.test.tsx ("closes on a remote's Back, as on Escape, before Back goes anywhere"), library-configure.test.tsx ("closes on a remote's Back, and by its Close"); the browser's own Back: navigation.test.ts ("an entry held over the page while something is open over it"), route-chooser.test.tsx ("a chooser's open list"), app-shell.test.tsx ("closes the open menu on the browser's own Back …", "… on Left or Right …"), series-page.test.tsx, input-pages.browser.test.tsx ("closes the open menu by the browser's own Back …", "closes a season picker's list by the browser's own Back …", "closes the open menu by Left and by Right …"), app-shell.browser.test.tsx ("takes a press outside the open menu itself …", "opens the menu at its icon …", "opens the menu from its top …"), drop-down.browser.test.tsx ("opens at its button …", "keeps its first place, focus ring and all, clear of its Close", "shows each place moved to … with its whole focus ring"), input-pages.browser.test.tsx ("opens a season picker mid-page on its season …", "closes a season picker's list by Left and by Right from its Close …"), modal-dialog.browser.test.tsx ("gives focus back to its opener without moving the page …"), drop-down.test.tsx; VQ91, VQ97
+- 10: web/apps/web/src/modal-dialog.test.tsx ("closes on a remote's Back, as on Escape, before Back goes anywhere"); the browser's own Back: navigation.test.ts ("an entry held over the page while something is open over it"), route-chooser.test.tsx ("a chooser's open list"), app-shell.test.tsx ("closes the open menu on the browser's own Back …", "… on Left or Right …"), series-page.test.tsx, input-pages.browser.test.tsx ("closes the open menu by the browser's own Back …", "closes a season picker's list by the browser's own Back …", "closes the open menu by Left and by Right …"), app-shell.browser.test.tsx ("takes a press outside the open menu itself …", "opens the menu at its icon …", "opens the menu from its top …"), drop-down.browser.test.tsx ("opens at its button …", "keeps its first place, focus ring and all, clear of its Close", "shows each place moved to … with its whole focus ring"), input-pages.browser.test.tsx ("opens a season picker mid-page on its season …", "closes a season picker's list by Left and by Right from its Close …"), modal-dialog.browser.test.tsx ("gives focus back to its opener without moving the page …"), drop-down.test.tsx; VQ91, VQ97
 
 ## D368 — On a film's ladder, the top quality plays the film's own sound, copied; the lower qualities keep the light stereo track
 
@@ -28775,10 +28775,7 @@ or come from outside. The rows the audit found justified stand.
   of their own (D480 §1)"); web/apps/web/src/library-browse-genres.test.tsx ("offers the genres its
   list's first page names for the library, reading none of its own (D480 §1)", "asks an other
   library's list for no genres, as it has no chips")
-- 2: internal/core/api/preferences_test.go (`TestMe_CarriesThePersonsOwnChoices`);
-  web/apps/web/src/library-configure.test.tsx ("takes the person's choices from who the shell read
-  as signed in, asking for nothing on opening (D480 §2)", "drawn alone, takes them from GET /me, and
-  reads no choices of its own"); web/apps/web/src/autoplay-setting.test.tsx ("takes the person's
+- 2: internal/core/api/preferences_test.go (`TestMe_CarriesThePersonsOwnChoices`); web/apps/web/src/autoplay-setting.test.tsx ("takes the person's
   choices from who the shell read as signed in, asking for nothing to show them, and has it read
   again after a change (D480 §2)", "shows the server's setting and keeps a change there, drawn again
   from its answer")
@@ -38307,8 +38304,7 @@ that they can't set it to a ridiculously small value."
 **Proven by:**
 - 1, 4: `web/apps/web/src/magnification-setting.test.tsx`, `web/apps/web/src/this-device.test.tsx`
 - 2: `web/apps/web/src/magnification.test.ts`, `web/apps/web/src/magnification-setting.test.tsx`
-- 3: `web/apps/web/src/magnification-pages.test.tsx`,
-  `web/apps/web/src/library-configure.test.tsx`, `web/apps/web/src/input-rows.browser.test.tsx`
+- 3: the gears were removed by D848; This device's: `web/apps/web/src/this-device.test.tsx`
 
 **Status:** Decided 2026-12-13. It has code: `web/apps/web/src/magnification-setting.tsx`. The
 owner has not looked yet.
@@ -44016,3 +44012,24 @@ Fire TV).
 again); releasing without the D846 work.
 
 **Status:** decided.
+
+## D848 — Home and a library's list have no gear
+
+**Decided by the owner** (2026-12-25: "Now that we have the poster size in the device settings, I
+don't think there's any good reason to have the gear icons in the home page or in the library view
+pages"; on the lead's note that the posters behind the dialog would no longer redraw as it changed,
+"I'm fine with losing the in-page poster preview").
+
+1. **No gear on a page of posters:** Home's top line is its heading alone, and a library's list
+   has no Configure. Poster size is set on This device alone (`web/apps/web/src/this-device.tsx`).
+2. **Show on Home** is set on Your libraries alone (`web/apps/web/src/your-libraries.tsx`).
+3. **Up at the top of Home** stays on the first row's poster, there being nothing above it.
+4. **Amends** D694 §3, which put the poster size behind a gear on every page of posters, and the
+   place of D366 §5's choice, a library's Configure (the owner, 2026-10-27).
+
+**Proven by:** `web/apps/web/src/home.test.tsx` ("has no gear: its top line is its heading alone"),
+`web/apps/web/src/library-browse.test.tsx` ("offers no gear on a library's list"),
+`web/apps/web/src/input-rows.browser.test.tsx` ("stays on the poster at Up from Continue Watching,
+the top of Home …"), `web/apps/web/src/your-libraries.test.tsx`.
+
+**Status:** decided; it has code.
