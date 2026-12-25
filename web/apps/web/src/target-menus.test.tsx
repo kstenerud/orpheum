@@ -33,8 +33,14 @@ const sound: PlayerSound = {
   setMuted: () => undefined,
 };
 
-/** A target playing at a minute, its sound sound, its choices choices. */
-function targetOf(choices: TargetChoices): PlaybackTarget {
+/**
+ * A target playing at a minute, its choices choices, its sound filmSound: sound unless given, none
+ * where undefined is given, as a castee that says no film channel.
+ */
+function targetOf(
+  choices: TargetChoices,
+  ...filmSound: [PlayerSound | undefined] | []
+): PlaybackTarget {
   return {
     positionMs: 60_000,
     reportedPositionMs: 60_000,
@@ -43,7 +49,7 @@ function targetOf(choices: TargetChoices): PlaybackTarget {
     isReady: true,
     playOrPause: () => undefined,
     seekTo: () => undefined,
-    sound,
+    sound: filmSound.length === 0 ? sound : filmSound[0],
     kind: choices.kind,
     choices,
   };
@@ -103,13 +109,17 @@ describe("the menus over the playback target (D555 §8, §10)", () => {
   });
 
   it("draws over a castee only what it says, no 🔊, ⚙ its For testers alone, and none of the video's tracks", async () => {
+    // A castee that says no film channel, nor any Sound row (D820 §1).
     const menus = await drawn(
-      targetOf({
-        kind: "castee",
-        playback: { delivery: "direct" },
-        connection: undefined,
-        report: undefined,
-      }),
+      targetOf(
+        {
+          kind: "castee",
+          playback: { delivery: "direct" },
+          connection: undefined,
+          report: undefined,
+        },
+        undefined,
+      ),
     );
 
     expect(buttonNamed(menus, "Sound")).toBeUndefined();
@@ -136,9 +146,11 @@ describe("the menus over the playback target (D555 §8, §10)", () => {
     setVoicesBalance(0.5);
   });
 
-  it("draws no 🔊 over a castee in a session where no one else's voice is to be mixed", async () => {
+  it("draws 🔊 over a castee in a session where no one else's voice is to be mixed, the film's slider alone in it (D820 §1)", async () => {
     const menus = await drawn(targetOf(castee), voiceWith([]));
 
-    expect(buttonNamed(menus, "Sound")).toBeUndefined();
+    await click(buttonNamed(menus, "Sound"));
+    expect(document.querySelector('dialog input[aria-label="Volume"]')).not.toBeNull();
+    expect(document.querySelector('input[aria-label="Voices ↔ Film"]')).toBeNull();
   });
 });

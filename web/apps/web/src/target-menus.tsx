@@ -15,10 +15,10 @@ const noControls: readonly Control[] = [];
  * overlay and the cast's remote draw, so no page chooses its menus by what plays. They are drawn from
  * the target's choices: over the video here, its tracks (PlayerMenus), 🔊 its sound where the bar
  * shows it and its Sound rows; over a castee, what it says of its sound and its picture, each choice
- * sent to it (RemoteMenus, D434), its 🔊 the receiver's Sound rows and, while this page is in a Watch
- * Together session with others' voices to mix, the Voices ↔ Film slider over the castee's film level
- * (the owner, 2026-11-26: "merged into the volume button in the bottom bar"), its film's level
- * otherwise the remote's pad's alone (D548 §6, D774 §12). A choice the target has no use for is not
+ * sent to it (RemoteMenus, D434), its 🔊 the castee's film level wherever it says one (D820 §1): the
+ * Voices ↔ Film slider while this page is in a Watch Together session with others' voices to mix
+ * (the owner, 2026-11-26: "merged into the volume button in the bottom bar"), the film's slider alone
+ * otherwise; then the receiver's Sound rows. A choice the target has no use for is not
  * drawn, and a menu with nothing the castee says is not drawn. The two bodies stay two until the
  * video here says its sound and picture as a castee does, which the receiver's command core moving
  * into a package gives (the rework plan, phase 3).

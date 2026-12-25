@@ -43234,7 +43234,19 @@ is drawn, the owner (2026-12-24): *"go with option a"*.
 3. **A computer's volume keys over a castee step that level** as the pad's Volume down and up do
    (`stepSound`); checked as it is built.
 
-**Status:** not built; after the release, with the next batch (the owner, 2026-12-23).
+**Status:** decided; **built** (`web/apps/web/src/cast-remote-choices.tsx`'s `ReceiverSoundMenu`);
+§3 held already, by the player's commands over the castee (`stageOfTarget`). VQ575 confirms it on a
+Chromecast.
+
+**Proven by:**
+- 1: `cast-remote-volume.test.tsx`'s "holds the film's slider alone on a computer with no one's
+  voices, its moves and mute sent to the receiver's channel (§1)"; `target-menus.test.tsx`'s "draws
+  🔊 over a castee in a session where no one else's voice is to be mixed, the film's slider alone in
+  it (D820 §1)"; VQ575
+- 2: `cast-remote-volume.test.tsx`'s "holds the film's slider on a phone too, beside the pad's
+  volume, both working the one channel (§2)"; VQ575
+- 3: `cast-remote-volume.test.tsx`'s "steps the receiver's level by a computer's + and −, out of a
+  mute too, as the pad's Volume down and up do (§3)"; VQ575
 
 ## D821 — A Chromecast with nothing on it shows Orpheum's wordmark and that it waits for something to play
 

@@ -28,7 +28,7 @@ import {
   SubtitlesMenuOf,
 } from "./over-video-menu.tsx";
 import type { ActionChoice } from "./route-chooser.tsx";
-import { peopleOf, useSessionVoice } from "./session-voice.ts";
+import { useSessionVoice } from "./session-voice.ts";
 import { SoundRangeModeEntries, SoundTimingHeading } from "./sound-menu.tsx";
 import { VolumeEntries } from "./volume-row.tsx";
 import { deviceTimingText, SoundOffsetInput } from "./sound-offset-input.tsx";
@@ -52,8 +52,9 @@ export function noOverlay(): void {
  * 2026-11-23: "I want the interfaces to look as similar as possible, aside from things that can't be
  * done due to a device or circumstances"): no Talk, which stands in the bar (D787 §8); 🔊, the receiver's
  * Sound rows (the dialogue boost, Dynamic range and, under Sound timing, That device's timing, the
- * receiver having no settings page of its own; D774 §12), under the Voices ↔ Film slider while this
- * page's session has others' voices to mix (ReceiverSoundMenu); 💬 Audio & subtitles, the receiver's
+ * receiver having no settings page of its own; D774 §12), under the film's level on the receiver
+ * wherever it says a film channel, the Voices ↔ Film slider while this page's session has others'
+ * voices to mix (ReceiverSoundMenu, D820 §1); 💬 Audio & subtitles, the receiver's
  * sound tracks, subtitle tracks, their timing while a subtitle is on, and Find subtitles (R61); ⚙,
  * Data saver over the receiver (D850 §3), For testers and Report a problem, with no Sound (D774 §12).
  * Each choice is sent to the receiver in the cast's
@@ -61,8 +62,8 @@ export function noOverlay(): void {
  * own controls are hidden while it is controlled (D407 §12; the owner, VQ116's run). Neither the bare
  * player nor Start over: the bar's ⏮ covers the start (the owner, 2026-11-07). A menu with nothing in
  * it is not drawn (the owner: "Any button that would have nothing in its submenu should not display
- * at all"). Each waits for the receiver to say it. No volume slider of the film's alone: the film's
- * level on the receiver is the pad's (useReceiverFilmSound, D548 §6).
+ * at all"). Each waits for the receiver to say it. The film's level on the receiver is worked in 🔊
+ * as on the phone's pad (useReceiverFilmSound, D820 §1, §2).
  */
 export function RemoteMenus(props: {
   readonly playback: PlaybackReport | undefined;
@@ -287,11 +288,11 @@ function subtitleChoices(
 }
 
 /**
- * The remote's 🔊 (D774 §12), as the player's is (player-menus.tsx's SoundMenu): the Voices ↔ Film
- * slider over the castee's film level while this page's session has others' voices to mix
- * (VolumeEntries, D440 §2, D768 §5), then the receiver's Sound rows where it says any
- * (ReceiverSoundRows). Not drawn where it would hold neither; never the film's level alone, which is
- * the pad's (D548 §6).
+ * The remote's 🔊 (D774 §12), as the player's is (player-menus.tsx's SoundMenu): the castee's film
+ * level and mute wherever the receiver says a film channel (castee, useReceiverFilmSound), on every
+ * device (D820 §1, amending D548 §6): the Voices ↔ Film slider while this page's session has others'
+ * voices to mix, the film's slider alone otherwise (VolumeEntries, D440 §2, D768 §5); then the
+ * receiver's Sound rows where it says any (ReceiverSoundRows). Not drawn where it would hold neither.
  */
 function ReceiverSoundMenu(props: {
   readonly sound: PlaybackSound | undefined;
@@ -299,9 +300,8 @@ function ReceiverSoundMenu(props: {
   readonly castee: PlayerSound | undefined;
   readonly onOpenChange: (isOpen: boolean) => void;
 }): JSX.Element | null {
-  const { sound, connection, castee } = props;
+  const { sound, connection, castee: volume } = props;
   const voice = useSessionVoice();
-  const volume = voice !== undefined && peopleOf(voice.snapshot).length > 0 ? castee : undefined;
   const rows = receiverRowsOf(sound, connection);
   if (volume === undefined && rows === undefined) {
     return null;

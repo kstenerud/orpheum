@@ -761,7 +761,8 @@ The web client: the browser and phone interface, served embedded by the core. MP
   this device's own playback there too, R72). The Play page's keys work the castee as its
   buttons do, by the one handler the video's are (`useStageCommands`, its `PlayerStage` the castee's
   with its stage as the picture, the overlay's too): Space plays or pauses, Left and Right step
-  10 s, + and − step the castee's level 10 % (D548 §6) and M mutes it where it says one, F does
+  10 s, + and − step the castee's level 5 % as the pad's Volume down and up do (`stepSound`, D562,
+  D820 §3) and M mutes it where it says one, F does
   nothing (`src/play-castee-keys.test.tsx`). The session sheet's Watching with is the session's
   panel tuned to the role (the guest's Leave; the host's people, grants and End; D752 §4), the voice the page's and so unbroken as the page turns to the remote;
   full screen stays with a film on the castee, its key frame filling the screen (D555 §9); with
@@ -1600,8 +1601,9 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   computer with no touch screen, and on a television, a touch screen or where the page cannot set
   the volume only while a session's voices play with the film; below it, or alone, are the Sound
   rows (`sound`, `src/sound-menu.tsx`'s `soundRowsOf`): the dialogue boost, the dynamic range, and
-  an admin's file timing; ⚙ holds no Sound anywhere, and a cast's remote's 🔊 holds the receiver's
-  Sound rows and no film volume of its own (D548 §6). The volume is one row of horizontal sliders
+  an admin's file timing; ⚙ holds no Sound anywhere, and a cast's remote's 🔊 holds, on every device,
+  the film's level on the receiver wherever it says a film channel, worked as the phone's pad works
+  it (`useReceiverFilmSound`, D820 §1), then the receiver's Sound rows. The volume is one row of horizontal sliders
   (`src/volume-row.tsx`, D440 §2): mute, then the film's, marked by a film icon, or where the page cannot set
   the film's volume (an iPhone) the word that the phone's buttons do in its place; then, in a Watch
   Together session (`SessionVoiceContext`) with others' voices, the one Voices ↔ Film slider
@@ -1829,7 +1831,7 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   (`useCasteeTarget`, `src/castee-target.ts`), its place, play or pause, seeks, sound and the
   choices its menus make, which one entry point draws, `TargetMenus` (`src/target-menus.tsx`), on
   the Play page's bar and overlay, over the video and the castee alike, a choice the target has no use for not
-  drawn (a castee's 🔊 has no film volume, D548 §6); and one Up next, `TargetUpNext` (`src/up-next.tsx`), which over the
+  drawn (a castee's 🔊 has no film volume where it says no film channel, D820 §1); and one Up next, `TargetUpNext` (`src/up-next.tsx`), which over the
   video here counts down and Back puts away, and over a castee counts nothing and its ✕ puts away
   (`src/castee-up-next.tsx`). A castee's key frames are asked for at its `reportedAtMs`, where it last
   said it stands, never where a seek chosen on the Play page aims. `src/castee-target.test.tsx`,

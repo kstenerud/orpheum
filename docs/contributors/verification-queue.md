@@ -7124,3 +7124,14 @@ item, and the owner is given only the steps that table says the lead cannot do (
   Pixel's Chrome start a cast to the Attic TV with nothing on it. Report whether the TV takes the
   film from that minute and the phone's page becomes its remote.
   (`web/apps/web/src/play-or-send-on.tsx`, `play-goes.ts`)
+- [ ] **VQ575** — A computer casting works the receiver's volume in the remote's 🔊, and a phone's
+  pad and 🔊 work the same level (D820; the owner, 2026-12-23: "When casting from a browser, there's
+  no way to control volume on the casted-to device"). Verify: the lead, on the Attic TV, staging
+  first: 1. From a computer's Chrome, cast a film to the Attic TV, outside Watch Together. Open the
+  remote's 🔊. Report whether it holds mute and the film's slider alone, no Voices ↔ Film, and
+  whether moving the slider and pressing mute change the TV's own volume within a second or two. 2.
+  On the computer, press + and − with nothing focused. Report whether the TV's volume steps up and
+  down a little each press, and whether a step from muted turns the sound on. 3. From the Pixel's
+  Chrome, cast to the Attic TV. Report whether the pad's Volume down and up and the slider in 🔊
+  both move the TV's volume, and whether each shows where the other left it.
+  (`web/apps/web/src/cast-remote-choices.tsx`, `receiver-film-sound.ts`)
