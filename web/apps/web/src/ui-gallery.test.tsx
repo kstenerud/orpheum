@@ -60,6 +60,7 @@ it("shows every icon the app draws together, each drawn by Icon (the owner, 2026
     "file-browser__icon",
     "file-browser__icon",
     "calibrate-display__step-icon",
+    "sign-icon",
     "app-shell__place-glyph",
     "app-shell__place-glyph",
     "app-shell__place-glyph",

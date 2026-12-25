@@ -155,7 +155,7 @@ describe("the shell, laid out by a real browser", () => {
       expect(icons.length).toBeGreaterThan(5);
       for (const icon of icons) {
         const words = getComputedStyle(icon.parentElement ?? icon).color;
-        const shapes = [...icon.querySelectorAll("path, circle, rect")];
+        const shapes = [...icon.querySelectorAll("path, circle, rect, polyline")];
         expect(shapes.length).toBeGreaterThan(0);
         // Each at an icon's size beside the others, the blank poster's mark a share of a poster's width.
         const { width } = boxOf(icon);
