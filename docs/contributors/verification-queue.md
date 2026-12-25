@@ -7059,3 +7059,14 @@ item, and the owner is given only the steps that table says the lead cannot do (
   device → Poster size. Report whether any poster still shows a frame, and whether any looks
   squashed or loses a line at its edge. (`web/apps/web/src/example-posters/`)
   **Verified 2026-12-25** by the owner (staging): the posters look good, frameless.
+- [ ] **VQ570** — A Chromecast with Google TV's remote works a cast film (the owner, 2026-12-25: a
+  beta tester's remote did nothing while casting). The receiver now holds a CAF media session over
+  its video, which the remote's buttons reach as media commands (idiosyncrasies.md). The lead's
+  Attic TV has no remote: there, CAF's local PLAY, PAUSE and SEEK and Android's cast notification
+  moved the film and the phone followed, and with the Pixel locked for over four minutes the film
+  played on and took PAUSE and PLAY. Verify: the beta tester, on his server once released, his
+  Chromecast with Google TV: 1. Cast a film from a phone and let it play. Report whether the
+  remote's play/pause button pauses it and plays it again. 2. Press Right and Left on the remote's
+  ring. Report whether the film skips forward and back. 3. Lock the phone and use the remote again.
+  Report whether it still works, and whether the film plays on to its end.
+  (`web/apps/cast-receiver/src/caf.ts`, `caf-video.ts`)

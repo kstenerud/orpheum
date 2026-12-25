@@ -7,6 +7,8 @@
  * Undefined off a Cast device, where the page still runs, for a desktop browser to try.
  */
 
+import { cafVideoOf } from "./caf-video.ts";
+
 /** The value at path under holder, or undefined where any step is missing. */
 function at(holder: unknown, ...path: readonly string[]): unknown {
   let value = holder;
@@ -112,6 +114,76 @@ export function startReceiver(
         : [];
     },
   };
+}
+
+/** The mark on the media session's own load, which CAF's loads asked by anyone else lack. */
+const ownLoad = "orpheumOwnLoad";
+
+/**
+ * Has CAF hold a media session over video (caf-video.ts) for each film put on it, so that a Google
+ * TV's remote, and any control the Cast platform gives (Android's cast notification, the Assistant),
+ * works the film: the platform sends them only as media commands to CAF's session
+ * (docs/contributors/idiosyncrasies.md). Each film is told to CAF as it loads, at the position the
+ * video is at, playing nothing into the video; CAF's play, pause and seek then work the video, which
+ * the cast's session follows as its person's. A load asked by anything else, and a stop, are refused:
+ * the receiver plays only what its cast hands it. Does nothing where the page is not on a Cast device.
+ */
+export function holdMediaSession(video: HTMLVideoElement, note: (line: string) => void): void {
+  const framework = at(globalThis, "cast", "framework");
+  const messages = at(framework, "messages");
+  const LoadRequest = at(messages, "LoadRequestData");
+  const MediaInformation = at(messages, "MediaInformation");
+  if (typeof LoadRequest !== "function" || typeof MediaInformation !== "function") {
+    return;
+  }
+  const player = call(
+    call(at(framework, "CastReceiverContext"), "getInstance"),
+    "getPlayerManager",
+  );
+  const caf = cafVideoOf(video);
+  call(player, "setMediaElement", caf.element);
+  const command = (name: string): number => {
+    const value = at(messages, "Command", name);
+    return typeof value === "number" ? value : 0;
+  };
+  // PAUSE carries PLAY with it.
+  call(player, "setSupportedMediaCommands", command("PAUSE") | command("SEEK"), true);
+  call(player, "setMessageInterceptor", at(messages, "MessageType", "LOAD"), (load: unknown) =>
+    at(load, "customData", ownLoad) === true ? load : null,
+  );
+  call(player, "setMessageInterceptor", at(messages, "MessageType", "STOP"), () => null);
+  call(
+    player,
+    "addEventListener",
+    at(framework, "events", "EventType", "PLAYER_LOAD_COMPLETE"),
+    () => {
+      caf.loaded();
+    },
+  );
+  video.addEventListener("loadedmetadata", () => {
+    if (!Number.isFinite(video.duration)) {
+      return;
+    }
+    const media: unknown = Reflect.construct(MediaInformation, []);
+    const load: unknown = Reflect.construct(LoadRequest, []);
+    if (typeof media !== "object" || media === null || typeof load !== "object" || load === null) {
+      return;
+    }
+    Reflect.set(media, "contentId", "orpheum");
+    Reflect.set(media, "contentType", "video/mp4");
+    Reflect.set(media, "streamType", at(messages, "StreamType", "BUFFERED"));
+    Reflect.set(load, "media", media);
+    Reflect.set(load, "currentTime", video.currentTime);
+    Reflect.set(load, "autoplay", false);
+    Reflect.set(load, "customData", { [ownLoad]: true });
+    caf.loads();
+    Promise.resolve(call(player, "sendLocalMediaRequest", load)).catch((cause: unknown) => {
+      caf.loaded();
+      note(
+        `CAF's media session did not load: ${cause instanceof Error ? cause.message : "failed"}`,
+      );
+    });
+  });
 }
 
 /** A Cast device's own volume as CAF says it: its level from 0 to 1, and whether it is muted. */

@@ -2261,6 +2261,32 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
 - **Evidence:** the core's log and the receiver's screen on production, 2026-11-12; the WebRTC
   sources of branch-heads 4430, 4472 and 4515.
 
+### A Google TV remote reaches a Cast receiver only as media commands to its CAF media session
+
+- **Technology:** the Cast Application Framework (CAF) receiver, on a Chromecast with Google TV or
+  an Android TV with Cast built in, and any Cast device's platform controls (Android's cast
+  notification, the Assistant).
+- **Symptom:** a beta tester's Chromecast remote did nothing while a film was cast to it (the
+  owner, 2026-12-25). The receiver page hears no keys from it.
+- **Cause:** the device turns its remote's buttons into media messages on
+  `urn:x-cast:com.google.cast.media` (PLAY, PAUSE, SEEK), which CAF's `InjectManager` hands to the
+  receiver's player manager with the `mediaSessionId` of the last `MEDIA_STATUS` it saw. Our
+  receiver plays with its own player on a custom namespace and held no CAF media session, so there
+  was no session for them to reach. A local PLAY sent with no session never reached its interceptor.
+- **What we did:** `caf.ts`'s `holdMediaSession` has CAF hold a media session over our own video:
+  `setMediaElement` takes a proxy of it (`caf-video.ts`) that keeps CAF's loading (its `src`,
+  `load()`, and its seek while loading) off the film and tells CAF's listeners alone the film is
+  loaded, and each film is told to CAF by a local LOAD at the video's position. CAF's PLAY, PAUSE
+  and SEEK then work the video, which the cast's session follows as its person's (D630 §1). Measured
+  on the Attic TV (2026-12-25): with no session the local PLAY was dropped; with one, local PLAY,
+  PAUSE and SEEK, and Android's cast notification's Play, moved the film and the phone's remote page
+  followed. CAF went to BUFFERING once, after the load with the film paused, until its next command.
+- **Sources:** Google's
+  [Core features](https://developers.google.com/cast/docs/web_receiver/core_features) ("translates
+  input from the device's control inputs (i.e. hand-held remote control) as media playback messages
+  defined for the urn:x-cast:com.google.cast.media namespace"), and CAF's own code (its
+  `InjectManager`, on `urn:x-cast:com.google.cast.inject`).
+
 ### A Chromecast's Chrome 90 has no Ed25519 in WebCrypto, so no core's answer verifies
 
 - **Symptom:** a cast to a Chromecast from orpheum.cc failed with "the answer is not the server's

@@ -5,7 +5,7 @@ import "./old-engine.ts";
 
 import { reportUncaught } from "@orpheum/sdk/uncaught";
 
-import { startReceiver } from "./caf.ts";
+import { holdMediaSession, startReceiver } from "./caf.ts";
 import { castNamespace } from "./guest.ts";
 import { closesWhenIdle } from "./idle.ts";
 import { idleScreen } from "./idle-screen.ts";
@@ -18,7 +18,8 @@ import { SenderNotes } from "./sender-notes.ts";
  * which cannot see our own player in place of CAF's, so it closes itself by its video (idle.ts),
  * listening on the cast's namespace for a regular cast under a grant (D465 §2, D555 §3), its log
  * kept from the start and shown once a sender asks (log.ts), its idle screen over the video while
- * nothing is on it (idle-screen.ts, D821).
+ * nothing is on it (idle-screen.ts, D821), CAF holding a media session over its video for the
+ * device's remote (caf.ts's holdMediaSession).
  */
 function start(): void {
   const video = document.createElement("video");
@@ -55,6 +56,12 @@ function start(): void {
       },
     );
     log.note(receiver === undefined ? "not on a Cast device: CAF did not load" : "CAF started");
+    if (receiver !== undefined) {
+      // A Google TV's remote works the film only through CAF's media session.
+      holdMediaSession(video, (line) => {
+        log.note(line);
+      });
+    }
   } catch (cause) {
     log.note(`CAF did not start: ${cause instanceof Error ? cause.message : "failed"}`);
   }

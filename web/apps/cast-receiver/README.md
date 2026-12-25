@@ -21,6 +21,13 @@ answered is gone (D555 §12).
 - **Never closed by CAF for being idle, with CAF's players not loaded**: our player replaces CAF's,
   which would otherwise see a receiver playing nothing (casting-review-2026-10-25.md §4). `src/caf.ts`;
   only a device shows it: VQ58.
+- **Holds a CAF media session over its video, for the device's remote** (the owner, 2026-12-25): a
+  Google TV's remote and the Cast platform's controls reach a receiver only as media commands to
+  CAF's session (docs/contributors/idiosyncrasies.md). Each film is told to CAF as it loads, at its
+  position, with CAF's loading kept off the video (`src/caf-video.ts`); the remote's play, pause and
+  seek work the video, which the cast's session follows; a load anyone else asks, and a stop, are
+  refused. `src/caf-media-session.test.ts`, `src/caf-video.test.ts`; only a device with a remote
+  shows it: VQ570.
 - **Closes itself, by CAF's stop, after 20 minutes not playing, its film paused, ended or taken off
   at its end, or 5 with no film ever put on it** (the owner, 2026-11-17 and 2026-11-18), timed by its video from when it came to stand so; playing,
   it stays, but a film stalled counts as paused (D823 §2), read by its clock, not by the video's
