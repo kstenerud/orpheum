@@ -9392,6 +9392,27 @@ media is asked again once a scan sees its file after the skip, as any refused im
    Data saver on the remote is D850 §3 and §6 (VQ573), For testers D851 §1. The receiver's notes
    are logged at info (D851 §4).
 
+### Next batch: Play pressed while a Chromecast is still connecting plays in the browser (a beta tester, 2026-12-25)
+
+The beta tester, on v0.10.0 from a desktop browser: *"Initially, it started playing in the browser
+even though the cast was connected both according to the TV and the browser. But stopping the
+playback and trying again worked."* His problem report (kept at /yoloai/cache/jim-report-3/, not in
+the repository) shows, in UTC: his browser's playback of file 1973 started at 16:55:24.1, cause
+`playPage`; the receiver signed in at 16:55:25.4 and the core made the cast at 16:55:25.6 with no
+film; the browser played on for about ten seconds. He pressed Play again at 16:55:39, and at 16:55:44
+the film moved onto the cast, cause `castOver`, and played there.
+
+The likely cause: Play decides by whether a cast exists (`play-button.tsx`'s `actionOf`, from
+`usePlayGoes().castTo`), and a cast exists only once the television's app has signed in, a second
+or two after Chrome's Cast session is up and both ends say connected. `startChromecastConnecting`
+knows a connection is under way, but only the player's own controls read it, not Play or the Play
+page (`play-or-send-on.tsx`). A cast made with no film while the Play page plays here does not take
+the playback over. Not confirmed: the page's cast log would show when the device was picked.
+
+Not serious: a second press works. Proposed, the owner's to choose: Play pressed while a Chromecast
+is connecting waits for it, saying so, and then sends the film; and a cast made with no film while
+a Play page plays here takes that film over, as a cast started from the remote does.
+
 ### After v0.10.0: a proposal for withdrawing a release (the owner, 2026-12-25)
 
 Asked whether a bad release can be unpublished, the lead answered no: the signed release record
