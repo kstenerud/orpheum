@@ -185,6 +185,22 @@ waits. Passed three runs alone.
 **Next step:** if it recurs, read which work its trace shows still running, and let the test wait
 for that to end too.
 
+### F27 — `web/apps/web/src/together-guest-skip.test.tsx`, "offers Skip intro to a guest the host lets seek, which seeks the group; none to one who may not (D471 §1)"
+
+**Seen as:** `expected 70 to be 90 // Object.is equality`
+
+The guest's Skip intro was clicked and the video still stood at 70 s, not 90, when the test read it
+at once after the click: the seek seems to land a step after the click settles, and the test reads
+it under load before it does. The test took 6.6 s, against well under a second alone.
+
+**Occurrences:**
+- 2026-12-25 14:06 UTC, `make check-turn` after the D851 §4 commit (nothing in the change touches
+  Watch Together or the skip); 1 of 5598 tests failed. Passed alone three times after.
+
+**Next step:** run it under a parallel load (`npm test` of the whole web while it runs); if it fails
+there, read what the click does between Skip intro and `video.currentTime`, and
+have the test wait for the seek as it waits for the command (`settleUntil`), not read it at once.
+
 ### F26 — `web/apps/web/src/field-keyboard.browser.test.tsx`, "keeps the field's own inputmode, given back as focus leaves it", in Firefox
 
 **Seen as:** `AssertionError: expected 'none' to be 'numeric'` at line 93, after `field.blur()`
