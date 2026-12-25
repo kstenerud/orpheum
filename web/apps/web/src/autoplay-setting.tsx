@@ -7,6 +7,8 @@ import { useTranslation } from "react-i18next";
 
 import { useAutoplayChoice } from "./autoplay-choice.ts";
 import { problemText } from "./problem.ts";
+import { SettingLine } from "./setting-line.tsx";
+import { Switch } from "./switch.tsx";
 
 /**
  * The person's own Playing settings on their account: whether the next episode plays by itself as
@@ -25,17 +27,10 @@ export function AutoplaySetting(): JSX.Element | null {
     <section aria-labelledby="playing-heading">
       <h2 id="playing-heading">{t("upNext.settingHeading")}</h2>
       <p>{t("upNext.autoplayText")}</p>
-      <label>
-        <input
-          type="checkbox"
-          checked={isAutoplayOn}
-          onChange={(event) => {
-            choose(event.target.checked);
-          }}
-        />{" "}
-        {t("upNext.autoplay")}
-      </label>
-      {refusal === undefined ? null : <output>{problemText(t, refusal)}</output>}
+      <SettingLine
+        control={<Switch label={t("upNext.autoplay")} isOn={isAutoplayOn} onSwitch={choose} />}
+        notes={refusal === undefined ? undefined : <output>{problemText(t, refusal)}</output>}
+      />
     </section>
   );
 }

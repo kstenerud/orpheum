@@ -9,12 +9,11 @@ import { useTranslation } from "react-i18next";
 
 import { camelKey } from "./catalogue-key.ts";
 import { ConfirmDialog } from "./confirm-button.tsx";
-import { arrivalMark } from "./focus-navigation.ts";
-import { Cluster } from "./layout.tsx";
 import { PasswordField } from "./password-field.tsx";
 import { useCommitsAsFocusLeaves, useSecretField } from "./secret-field.ts";
 import { isArrivalRow } from "./setting-field.ts";
 import { SettingInfo } from "./setting-info.tsx";
+import { SettingLine } from "./setting-line.tsx";
 import { shownSaveTold, StatusNote } from "./status-note.tsx";
 import { settingLabel } from "./setting-values.ts";
 import type { Secret } from "./server-secrets.ts";
@@ -85,7 +84,7 @@ function KeyField(props: {
   return (
     <form
       ref={formRef}
-      className="settings__text"
+      className="settings__key-field"
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
@@ -109,7 +108,7 @@ type HeadingLevel = "h2" | "h3";
  * A secret the server makes itself (D836, the plan's answer 2.5): whether it is set and that the
  * server made it, never its characters, and nothing to change.
  */
-function MadeByServerLines(props: {
+function MadeByServerName(props: {
   readonly secret: Secret;
   readonly label: string;
   readonly heading: HeadingLevel;
@@ -119,20 +118,30 @@ function MadeByServerLines(props: {
   const { secret, label } = props;
   const Heading = props.heading;
   return (
-    <Cluster space="2" align="end">
-      <Heading className="settings__key-name" id={props.headingId}>
-        {label}{" "}
-        <span className="settings__secret-state">
-          {secret.isSet ? t("settings.secretSetNoLastChars") : t("settings.secretUnset")},{" "}
-          {t("settings.madeByServer")}
-        </span>
-      </Heading>
-      <SettingInfo
-        label={label}
-        configName={secret.name}
-        description={secretDescription(t, secret)}
-      />
-    </Cluster>
+    <Heading className="settings__key-name" id={props.headingId}>
+      {label}{" "}
+      <span className="settings__secret-state">
+        {secret.isSet ? t("settings.secretSetNoLastChars") : t("settings.secretUnset")},{" "}
+        {t("settings.madeByServer")}
+      </span>
+    </Heading>
+  );
+}
+
+/** Under a key's field: why it must be entered again, and how its last change went. */
+function KeyNotes(props: {
+  readonly secret: Secret;
+  readonly problem: string;
+  readonly isSaved: boolean;
+}): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <>
+      {props.secret.needsReentry ? (
+        <StatusNote told={{ kind: "problem", text: t("settings.secretReentry") }} />
+      ) : null}
+      <StatusNote told={shownSaveTold(t, props.problem, props.isSaved)} />
+    </>
   );
 }
 
@@ -140,7 +149,7 @@ function MadeByServerLines(props: {
  * One key's row (pages-spec-3): its label and whether it is set, an API key's last four; a field for
  * a new value, never showing what is set; why it must be entered again; how its last change went;
  * its info button, with no default; and Remove… while it is set. One the server makes itself shows
- * only whether it is set (MadeByServerLines).
+ * only whether it is set (MadeByServerName). Drawn as every setting is (SettingLine, D844).
  */
 const KeyRow = memo(function KeyRow(props: {
   readonly secret: Secret;
@@ -160,47 +169,47 @@ const KeyRow = memo(function KeyRow(props: {
   const label = settingLabel(t, "secretLabels", secret.name);
   const headingId = `secret-${secret.name}`;
   const Heading = props.heading ?? "h2";
+  const info = (
+    <SettingInfo
+      label={label}
+      configName={secret.name}
+      description={secretDescription(t, secret)}
+    />
+  );
+  const line = { labelledBy: headingId, isArrival: props.isArrival, info };
+  if (secret.isMadeByServer) {
+    return (
+      <SettingLine
+        {...line}
+        control={
+          <MadeByServerName secret={secret} label={label} heading={Heading} headingId={headingId} />
+        }
+      />
+    );
+  }
   return (
-    <section
-      className="settings__row"
-      aria-labelledby={headingId}
-      {...(props.isArrival ? arrivalMark : {})}
-    >
-      {secret.isMadeByServer ? (
-        <MadeByServerLines secret={secret} label={label} heading={Heading} headingId={headingId} />
-      ) : (
+    <SettingLine
+      {...line}
+      control={
         <>
           <Heading className="settings__key-name" id={headingId}>
             {label} <span className="settings__secret-state">{secretState(t, secret)}</span>
           </Heading>
-          {secret.needsReentry ? (
-            <StatusNote told={{ kind: "problem", text: t("settings.secretReentry") }} />
-          ) : null}
-          <Cluster space="2" align="end">
-            <KeyField
-              label={t("settings.newValue")}
-              text={text}
-              onText={setText}
-              onCommit={commit}
-            />
-            <SettingInfo
-              label={label}
-              configName={secret.name}
-              description={secretDescription(t, secret)}
-            />
-          </Cluster>
-          <StatusNote told={shownSaveTold(t, props.problem, props.isSaved)} />
-          {secret.isSet ? (
-            <RemoveKey
-              label={label}
-              onRemove={() => {
-                onRemove(secret.name);
-              }}
-            />
-          ) : null}
+          <KeyField label={t("settings.newValue")} text={text} onText={setText} onCommit={commit} />
         </>
-      )}
-    </section>
+      }
+      notes={<KeyNotes secret={secret} problem={props.problem} isSaved={props.isSaved} />}
+      action={
+        secret.isSet ? (
+          <RemoveKey
+            label={label}
+            onRemove={() => {
+              onRemove(secret.name);
+            }}
+          />
+        ) : undefined
+      }
+    />
   );
 });
 

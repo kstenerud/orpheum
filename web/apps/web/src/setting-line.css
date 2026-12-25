@@ -1,0 +1,98 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/*
+ * A setting's line (setting-line.tsx, D844): the control in the first column, the ⓘ in a column of
+ * its own a control's width at the end, so every control on a page ends on one edge and every ⓘ
+ * sits in one column; its notes and action under the control. 40rem at most on every page.
+ */
+.setting-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--size-control);
+  align-items: center;
+  gap: var(--space-1);
+  max-inline-size: 40rem;
+  padding-block: var(--space-2);
+  border-block-end: 1px solid var(--color-border);
+}
+
+/*
+ * The control's label at its start, what is set at its end, wrapping under the label on a narrow
+ * screen and still at the end. Inset as a switch insets its own label and track, so the labels and
+ * the ends of every kind line up.
+ */
+.setting-line__control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  min-inline-size: 0;
+  padding-inline: var(--space-3);
+}
+
+/* A switch is the whole control, its own inset its hover's (switch.css). */
+.setting-line__control:has(> .switch) {
+  padding-inline: 0;
+}
+
+.setting-line__control > .switch,
+.setting-line__control > .stepper,
+.setting-line__control > .setting-line__field {
+  flex: 1 1 100%;
+  min-inline-size: 0;
+}
+
+/*
+ * A text setting's field: its label leading, as a switch's and a stepper's do, its input at the end;
+ * on a line too narrow for both, the input under the label, still at the end.
+ */
+.setting-line__field > .field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.setting-line__field .field__label {
+  flex: 1 1 8rem;
+  font-weight: inherit;
+}
+
+.setting-line__field .field > input {
+  flex: 0 1 16rem;
+  min-inline-size: 0;
+  margin-inline-start: auto;
+}
+
+.setting-line__info {
+  display: flex;
+  justify-content: center;
+}
+
+.setting-line__below {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding-inline: var(--space-3);
+}
+
+.setting-line__notes {
+  display: grid;
+  flex: 1 1 auto;
+  gap: var(--space-1);
+}
+
+.setting-line__notes:empty {
+  display: none;
+}
+
+.setting-line__notes > p {
+  margin: 0;
+}
+
+.setting-line__action {
+  margin-inline-start: auto;
+}

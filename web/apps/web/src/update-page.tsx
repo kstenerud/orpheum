@@ -13,7 +13,7 @@ import { Loaded } from "./loaded.tsx";
 import { problemText } from "./problem.ts";
 import { Section } from "./section.tsx";
 import { useServerSettings, useSettingChanges } from "./server-config.ts";
-import { Switch } from "./switch.tsx";
+import { SettingRowsView } from "./server-settings.tsx";
 import {
   composeUpdateCommand,
   composeUpdateCommandWindows,
@@ -22,7 +22,7 @@ import {
 } from "./update.tsx";
 import { UpdateBackups } from "./update-backups.tsx";
 import { useUpdateCheck, type Update } from "./update-read.ts";
-import { shownSaveTold, StatusNote } from "./status-note.tsx";
+import { StatusNote } from "./status-note.tsx";
 import type { Setting } from "./setting-values.ts";
 
 /**
@@ -391,32 +391,21 @@ function hostOf(issuer: string): string {
 /** The setting Checking turns on and off: whether the server looks for a newer release itself. */
 const checkingKey = "shouldCheckForUpdates";
 
-/** Checking's Switch over the setting as loaded, saving at once, with "Saved" or the refusal. */
-function CheckingSwitch(props: { readonly loaded: readonly Setting[] }): JSX.Element | null {
-  const { t } = useTranslation();
+/**
+ * Checking's line over the setting as loaded, drawn as every setting is (SettingRowsView, D844):
+ * its switch, its ⓘ and Use the default, saving at once, with "Saved" or the refusal.
+ */
+function CheckingSwitch(props: { readonly loaded: readonly Setting[] }): JSX.Element {
   const changes = useSettingChanges(props.loaded);
-  const setting = changes.settings.find((each) => each.key === checkingKey);
-  if (setting === undefined) {
-    return null;
-  }
   return (
-    <>
-      <Switch
-        label={t("update.checkingSwitch")}
-        status={setting.value === null ? t("settings.unanswered") : undefined}
-        isOn={setting.value === true}
-        onSwitch={(isOn) => {
-          changes.save(checkingKey, isOn);
-        }}
-      />
-      <StatusNote
-        told={shownSaveTold(
-          t,
-          changes.problems.get(checkingKey) ?? "",
-          changes.saved.has(checkingKey),
-        )}
-      />
-    </>
+    <SettingRowsView
+      settings={changes.settings.filter((each) => each.key === checkingKey)}
+      arrival=""
+      problems={changes.problems}
+      saved={changes.saved}
+      onSave={changes.save}
+      onReset={changes.reset}
+    />
   );
 }
 

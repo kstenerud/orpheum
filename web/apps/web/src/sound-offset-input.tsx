@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 
 import { useDeviceSoundOffsetMs, useDeviceSoundOffsetSet } from "./device-sound-offset-keeping.ts";
 import { Stack } from "./layout.tsx";
+import { SettingLine } from "./setting-line.tsx";
 import { problemText } from "./problem.ts";
 import { Stepper } from "./stepper.tsx";
 
@@ -95,10 +96,7 @@ export function TimingRow(props: {
       {props.notes}
     </Stack>
   ) : (
-    <div className="play__sound-delay">
-      {props.children}
-      {props.notes}
-    </div>
+    <SettingLine control={props.children} notes={props.notes} />
   );
 }
 

@@ -8,11 +8,10 @@ import { useTranslation } from "react-i18next";
 
 import { ConfirmButton } from "./confirm-button.tsx";
 import { Field } from "./field.tsx";
-import { arrivalMark } from "./focus-navigation.ts";
-import { Cluster } from "./layout.tsx";
 import { isArrivalRow, useFocusKeptAtTheDefault, useSavedField } from "./setting-field.ts";
 import type { SettingsSection } from "./settings-pages.ts";
 import { SettingInfo } from "./setting-info.tsx";
+import { SettingLine } from "./setting-line.tsx";
 import { shownSaveTold, StatusNote } from "./status-note.tsx";
 import { Stepper } from "./stepper.tsx";
 import { Switch } from "./switch.tsx";
@@ -104,7 +103,7 @@ function SettingTextField(props: {
   const { text, setText, commit } = useSavedField(settingText(setting.value), save);
   return (
     <form
-      className="settings__text"
+      className="setting-line__field"
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
@@ -115,7 +114,6 @@ function SettingTextField(props: {
         {(control) => (
           <input
             {...control}
-            className="settings__value"
             type="text"
             // A whole number the server sent no bounds for, which it sends for every one, is typed
             // here on a number pad, never in the browser's number field.
@@ -214,8 +212,8 @@ function UnansweredLine(props: { readonly setting: Setting }): JSX.Element | nul
 }
 
 /**
- * One setting's row (D538 §1, pages-spec-3): its control, labelled in plain words, the raw key left
- * to What it is for; its info button; then how its last change went, "Saved" or the refusal. A
+ * One setting's line (D538 §1, pages-spec-3, D844): its control, labelled in plain words, the raw
+ * key left to What it is for; its info button; then how its last change went, "Saved" or the refusal. A
  * change is saved without a button (the owner, 2026-11-04, Q5; 2026-11-22): a switch and a stepper
  * as they change, typing on Enter or on leaving the field. The row the page's address names is where
  * focus arrives.
@@ -239,22 +237,28 @@ const SettingRow = memo(function SettingRow(props: {
   const start = startText(t, setting.startingValue);
   const rowRef = useRef<HTMLDivElement>(null);
   useFocusKeptAtTheDefault(rowRef, setting.isModified);
+  // Where focus arrives, as the list decided it (isArrivalRow), passed on unchanged.
+  const line = { lineRef: rowRef, id: `setting-${setting.key}`, isArrival: props.isArrival };
   return (
-    <div
-      ref={rowRef}
-      className="settings__row"
-      id={`setting-${setting.key}`}
-      {...(props.isArrival ? arrivalMark : {})}
-    >
-      <Cluster space="2" align="end">
-        <SettingControl setting={setting} label={label} onSave={save} />
+    <SettingLine
+      {...line}
+      control={<SettingControl setting={setting} label={label} onSave={save} />}
+      info={
         <SettingInfo
           label={label}
           configName={setting.key}
           description={setting.question ?? settingDescription(t, setting)}
           defaultText={start}
         />
-        {setting.isModified ? (
+      }
+      notes={
+        <>
+          <UnansweredLine setting={setting} />
+          <StatusNote told={shownSaveTold(t, props.problem, props.isSaved)} />
+        </>
+      }
+      action={
+        setting.isModified ? (
           <ConfirmButton
             label={t("settings.useDefault")}
             labelForReader={t("settings.useDefaultFor", { label })}
@@ -269,11 +273,9 @@ const SettingRow = memo(function SettingRow(props: {
               onReset(setting.key);
             }}
           />
-        ) : null}
-      </Cluster>
-      <UnansweredLine setting={setting} />
-      <StatusNote told={shownSaveTold(t, props.problem, props.isSaved)} />
-    </div>
+        ) : undefined
+      }
+    />
   );
 });
 

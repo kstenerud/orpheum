@@ -36,7 +36,7 @@ function arrivals(named: string | undefined): boolean[] {
       />,
     ),
   );
-  return [...markup.matchAll(/<section class="settings__row"[^>]*>/gu)].map(([row]) =>
+  return [...markup.matchAll(/<section [^>]*class="setting-line"[^>]*>/gu)].map(([row]) =>
     row.includes('data-focus-start="arrival"'),
   );
 }

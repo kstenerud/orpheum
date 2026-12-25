@@ -206,7 +206,7 @@ describe("this device's sound timing (the owner's TCL TV, 2026-10-24)", () => {
     act(() => {
       first?.click();
     });
-    const shown = [...mounted.container.querySelectorAll(".play__sound-delay output")].map(
+    const shown = [...mounted.container.querySelectorAll(".setting-line output")].map(
       (each) => each.textContent,
     );
     expect(shown).toEqual([

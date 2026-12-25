@@ -18,6 +18,7 @@ import { Loaded } from "./loaded.tsx";
 import { Page } from "./page.tsx";
 import type { Route } from "./router.ts";
 import { networkSettingKeys, SettingRowsView } from "./server-settings.tsx";
+import { SettingLine } from "./setting-line.tsx";
 import { useServerSettings, useSettingChanges } from "./server-config.ts";
 import { useAdvancedWall } from "./settings-advanced-wall.ts";
 import { sectionOrder, type SettingsSection } from "./settings-pages.ts";
@@ -97,9 +98,11 @@ export function AdvancedSettings(props: { readonly arrival: string | undefined }
   }
   return (
     <Page heading={heading} upward={advancedUpward(t)} job={t("settings.advancedJob")}>
-      <div className="settings__advanced">
-        <Switch label={t("settings.askEachTimeHere")} isOn={shouldAsk} onSwitch={setShouldAsk} />
-      </div>
+      <SettingLine
+        control={
+          <Switch label={t("settings.askEachTimeHere")} isOn={shouldAsk} onSwitch={setShouldAsk} />
+        }
+      />
       <LoadedAdvanced arrival={props.arrival} />
     </Page>
   );
@@ -273,11 +276,15 @@ function SectionFold(props: {
         onReset={changes.reset}
       />
       {onNetwork.map((setting) => (
-        <p key={setting.key} className="settings__row" id={`setting-${setting.key}`}>
-          <Link to={{ screen: "network" }}>
-            {t("settings.setOnNetwork", { label: settingLabel(t, "labels", setting.key) })}
-          </Link>
-        </p>
+        <SettingLine
+          key={setting.key}
+          id={`setting-${setting.key}`}
+          control={
+            <Link to={{ screen: "network" }}>
+              {t("settings.setOnNetwork", { label: settingLabel(t, "labels", setting.key) })}
+            </Link>
+          }
+        />
       ))}
     </details>
   );

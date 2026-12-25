@@ -122,7 +122,7 @@ export const enSettingLabels = {
     serverUploadMbps: "The server's upload speed (Mbps)",
     sessionIdleExpiryHours: "A sign-in lapses unused after (hours)",
     sessionLastUsedWriteIntervalSeconds: "Note a sign-in's last use every (seconds)",
-    shouldCheckForUpdates: "Check for updates",
+    shouldCheckForUpdates: "Check for updates by itself",
     shouldMapPorts: "Open a port on the router",
     shouldScanOnNodeHello: "Scan when a machine connects",
     shouldServeDebugMetrics: "Serve debug metrics",

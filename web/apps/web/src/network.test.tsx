@@ -155,14 +155,18 @@ describe("an admin's administering from away (D302)", () => {
       },
       heard,
     );
-    const box = page.querySelector<HTMLInputElement>("#admin-away-heading ~ label input");
-    expect(box?.checked).toBe(false);
+    const box = page.querySelector<HTMLButtonElement>(
+      'section[aria-labelledby="admin-away-heading"] [role="switch"]',
+    );
+    expect(box?.getAttribute("aria-checked")).toBe("false");
     await click(box);
     // The page reads /me again once the server kept it, and draws the setting anew from its answer.
-    const checkedNow = (): boolean | undefined =>
-      page.querySelector<HTMLInputElement>("#admin-away-heading ~ label input")?.checked;
-    await settleUntil(() => checkedNow() === true);
-    expect(checkedNow()).toBe(true);
+    const checkedNow = (): string | null | undefined =>
+      page
+        .querySelector('section[aria-labelledby="admin-away-heading"] [role="switch"]')
+        ?.getAttribute("aria-checked");
+    await settleUntil(() => checkedNow() === "true");
+    expect(checkedNow()).toBe("true");
     expect(heard.find((request) => request.methodAndPath === "PUT /me/admin-away")?.body).toEqual({
       adminAway: "always",
     });
@@ -170,13 +174,17 @@ describe("an admin's administering from away (D302)", () => {
 
   it("is changed from home alone: away it is disabled and says where home is, once it is ready (plan answer 3.3)", async () => {
     const atHome = await networkOf(none, { "GET /me": [200, admin("always", true)] });
-    const boxAtHome = atHome.querySelector<HTMLInputElement>("#admin-away-heading ~ label input");
+    const boxAtHome = atHome.querySelector<HTMLButtonElement>(
+      'section[aria-labelledby="admin-away-heading"] [role="switch"]',
+    );
     expect(boxAtHome?.disabled).toBe(false);
     expect(atHome.textContent).not.toContain("Change this at home");
     mounted?.unmount();
     const away = await networkOf(none, { "GET /me": [200, admin("always", false)] });
     expect(
-      away.querySelector<HTMLInputElement>("#admin-away-heading ~ label input")?.disabled,
+      away.querySelector<HTMLButtonElement>(
+        'section[aria-labelledby="admin-away-heading"] [role="switch"]',
+      )?.disabled,
     ).toBe(true);
     expect(away.textContent).toContain("Change this at home, on the server's own network.");
     mounted?.unmount();

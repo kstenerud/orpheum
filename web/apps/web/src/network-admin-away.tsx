@@ -8,6 +8,8 @@ import { useTranslation } from "react-i18next";
 import { fieldProblemText } from "./problem.ts";
 import { useOwnAccountChanges } from "./own-account.ts";
 import { useMe } from "./signed-in-me.ts";
+import { SettingLine } from "./setting-line.tsx";
+import { Switch } from "./switch.tsx";
 
 /** Whether an admin administers from away from home too (D302). */
 type AdminAway = "never" | "always";
@@ -46,7 +48,7 @@ export function AdminAwaySetting(): JSX.Element | null {
 }
 
 /**
- * The switch, as drawn: changed from home alone, so away it is disabled and says so before it is
+ * The switch, as drawn, on a setting's line as every setting is (D844): changed from home alone, so away it is disabled and says so before it is
  * pressed, with the way home when the server's home address is ready (plan answer 3.3), as the
  * rail's note does for an admin who administers from home alone.
  */
@@ -63,19 +65,24 @@ export function AdminAwayView(props: {
     <section aria-labelledby="admin-away-heading">
       <h2 id="admin-away-heading">{t("system.adminAway.heading")}</h2>
       <p>{t("system.adminAway.text")}</p>
-      <label>
-        <input
-          type="checkbox"
-          checked={props.adminAway === "always"}
-          disabled={!props.isFromHome}
-          onChange={(event) => {
-            props.onChange(event.target.checked ? "always" : "never");
-          }}
-        />{" "}
-        {t("system.adminAway.always")}
-      </label>
-      {props.isFromHome ? null : <ChangeAtHome homeAddress={props.homeAddress} />}
-      {props.problem === undefined ? null : <output>{props.problem}</output>}
+      <SettingLine
+        control={
+          <Switch
+            label={t("system.adminAway.always")}
+            isOn={props.adminAway === "always"}
+            isDisabled={!props.isFromHome}
+            onSwitch={(isOn) => {
+              props.onChange(isOn ? "always" : "never");
+            }}
+          />
+        }
+        notes={
+          <>
+            {props.isFromHome ? null : <ChangeAtHome homeAddress={props.homeAddress} />}
+            {props.problem === undefined ? null : <output>{props.problem}</output>}
+          </>
+        }
+      />
     </section>
   );
 }

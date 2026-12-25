@@ -117,7 +117,9 @@ it("finds every setting the registry has by its key and lets it be changed, the 
     const markup = drawn(settings, { search: key });
     const row = markup.slice(markup.indexOf(`id="setting-${key}"`));
     if (key === "addressAtHome" || key === "addressAtHomeLearnedFrom") {
-      return !row.startsWith(`id="setting-${key}"><a href="/network"`);
+      return !row.startsWith(
+        `id="setting-${key}"><div class="setting-line__control"><a href="/network"`,
+      );
     }
     return !markup.includes(`id="setting-${key}"`) || !row.includes("<input");
   });

@@ -27,45 +27,19 @@
   margin: 0;
 }
 
-/* "Ask me each time", above Advanced settings' search. */
-.settings__advanced {
-  margin-block-end: var(--space-3);
-}
-
-/*
- * A row, in one column (ui-audit-2026-11-04.md §3): the setting's control, labelled, with its info
- * button at its end, then "Saved" or a refusal; a key's name and state above its field.
- */
-.settings__row {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  max-inline-size: 40rem;
-  padding: var(--space-2);
-  border-block-end: 1px solid var(--color-border);
-}
-
-/* A key's name, a row's heading, at the size of a label. */
+/* A key's name, leading its line (setting-line.tsx), at the size of a label. */
 .settings__key-name {
+  flex: 1 1 8rem;
   margin: 0;
   font-size: var(--font-size-body);
+  font-weight: inherit;
 }
 
-.settings__text {
-  flex: 1;
+/* A key's field for a new value, at its line's end, as wide as a text setting's input. */
+.settings__key-field {
+  flex: 0 1 16rem;
   min-inline-size: 0;
-  max-inline-size: 24rem;
-}
-
-.settings__value {
-  inline-size: 100%;
-}
-
-/* A yes-or-no setting's switch takes the row's width less its info button's, so that button stays at
-   its end on the same line, as a number's field leaves it (the switch alone is as wide as its row). */
-.settings__row .switch {
-  flex: 1 1 0;
-  min-inline-size: 0;
+  margin-inline-start: auto;
 }
 
 /*
@@ -77,9 +51,4 @@
   color: var(--color-muted);
   font-size: var(--font-size-small);
   font-weight: 400;
-}
-
-/* A row's note, "Saved" or its refusal (status-note.tsx), sits in the row's own gap. */
-.settings__row > .status-line {
-  margin: 0;
 }

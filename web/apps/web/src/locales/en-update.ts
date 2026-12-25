@@ -70,7 +70,6 @@ export const enUpdate = {
     checkFailed: "The last check for updates failed: {{problem}}.",
     lastSucceeded: "The last one that succeeded was {{at}}.",
     noneSucceeded: "None has succeeded yet.",
-    checkingSwitch: "Check for updates by itself",
     // Backups (D242 §5, K47), from System: the server makes one on its own as often as
     // backupEveryHours says, an hour by default, and never says they are on the same disk (K48).
     backups: {

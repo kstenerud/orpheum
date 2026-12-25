@@ -18,8 +18,9 @@
 
 /* In a menu's list, the control at the row's end, so a menu's steppers line up one under another
    whatever their labels (the owner, 2026-11-23: "The stepper widgets should be aligned to the
-   right"). */
-.list-box .stepper {
+   right"); and on a setting's line, ending on the edge every setting's control ends on (D844). */
+.list-box .stepper,
+.setting-line .stepper {
   grid-template-columns: minmax(0, 1fr) max-content;
 }
 

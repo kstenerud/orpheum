@@ -227,7 +227,7 @@ describe("the This device page", () => {
     mounted = await mount(withServices(<ThisDevice />, services));
     const page = mounted.container;
     await settleUntil(() => page.textContent.includes("200 ms earlier"));
-    expect(page.querySelector(".play__sound-delay")?.textContent).toContain("Audio delay");
+    expect(page.querySelector(".setting-line")?.textContent).toContain("Audio delay");
     await click(buttonNamed(page, "Sound 50 ms later"));
     await settleUntil(() => heard.some((each) => each.methodAndPath === "PUT /me/devices/5"));
     expect(
@@ -369,7 +369,7 @@ describe("the This device page", () => {
       expect(container.textContent).toBe(before);
       expect(
         [...container.querySelectorAll('[role="alert"], [role="status"], output')].filter(
-          (each) => each.closest(".play__sound-delay") === null,
+          (each) => each.closest(".setting-line") === null,
         ),
       ).toEqual([]);
       expect(logged).not.toHaveBeenCalled();

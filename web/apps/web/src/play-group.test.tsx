@@ -249,7 +249,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     });
     expect(mounted.container.querySelector("video")).not.toBeNull();
     expect(mounted.container.textContent).not.toContain("Sound on this device");
-    expect(mounted.container.querySelector(".play__sound-delay")).toBeNull();
+    expect(mounted.container.querySelector(".setting-line")).toBeNull();
     expect(buttonWithText(mounted.container, "Change")).toBeUndefined();
     mounted.unmount();
   });

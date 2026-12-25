@@ -39,9 +39,9 @@ function signedIn(isAutoplayOn: boolean): Me {
   };
 }
 
-/** The setting's checkbox, once drawn. */
-function boxNow(): HTMLInputElement | null | undefined {
-  return mounted?.container.querySelector<HTMLInputElement>('input[type="checkbox"]');
+/** The setting's switch, once drawn. */
+function switchNow(): HTMLButtonElement | null | undefined {
+  return mounted?.container.querySelector<HTMLButtonElement>('[role="switch"]');
 }
 
 describe("the person's autoplay (plans/up-next.md)", () => {
@@ -62,12 +62,12 @@ describe("the person's autoplay (plans/up-next.md)", () => {
         ),
       ),
     );
-    await settleUntil(() => boxNow() !== null);
+    await settleUntil(() => switchNow() !== null);
     expect(mounted.container.textContent).toContain("Play the next episode automatically");
-    expect(boxNow()?.checked).toBe(true);
-    await click(boxNow());
-    await settleUntil(() => boxNow()?.checked === false);
-    expect(boxNow()?.checked).toBe(false);
+    expect(switchNow()?.getAttribute("aria-checked")).toBe("true");
+    await click(switchNow());
+    await settleUntil(() => switchNow()?.getAttribute("aria-checked") === "false");
+    expect(switchNow()?.getAttribute("aria-checked")).toBe("false");
     expect(heard.find((request) => request.methodAndPath === "PUT /me/preferences")?.body).toEqual({
       isAutoplayOn: false,
     });
@@ -99,10 +99,10 @@ describe("the person's autoplay (plans/up-next.md)", () => {
         servedBy({ "PUT /me/preferences": [204, {}] }, heard),
       ),
     );
-    await settleUntil(() => boxNow() !== null);
-    expect(boxNow()?.checked).toBe(true);
+    await settleUntil(() => switchNow() !== null);
+    expect(switchNow()?.getAttribute("aria-checked")).toBe("true");
     expect(heard).toEqual([]);
-    await click(boxNow());
+    await click(switchNow());
     await settleUntil(() => readsAgain === 1);
     expect(heard.map((request) => request.methodAndPath)).toEqual(["PUT /me/preferences"]);
   });

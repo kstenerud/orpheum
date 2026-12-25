@@ -2,7 +2,7 @@
 
 /**
  * A setting's row as a real browser draws it: a yes-or-no setting's switch leaves room at its end for
- * the setting's info button, on the same line, as a number's field does (settings.css's row), at a
+ * the setting's info button, on the same line, as a number's field does (setting-line.css), at a
  * phone's, a laptop's and a television's width.
  */
 
@@ -59,8 +59,8 @@ it.each([360, 1280, 1920])(
         onReset={() => undefined}
       />,
     );
-    const control = boxOf(".settings__row .switch");
-    const info = boxOf('.settings__row [aria-label^="What "]');
+    const control = boxOf(".setting-line .switch");
+    const info = boxOf('.setting-line [aria-label^="What "]');
     // On one line: the info button starts above the switch's foot, and after its end.
     expect(info.top).toBeLessThan(control.bottom);
     expect(info.left).toBeGreaterThanOrEqual(control.right);
