@@ -284,6 +284,25 @@ func TestDiscoveryParts_APendingCoreAsksAsOftenAsTheServersSettingSays(t *testin
 	}
 }
 
+// The hourly release check reads the server's shouldCheckForUpdates, so an admin's off holds (D861 §6).
+func TestDiscoveryParts_TheReleaseCheckReadsTheServersShouldCheckForUpdates(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+	var config Config
+	var opened openedServices
+	opened.settings = settingstest.Seeded(t, storetest.OpenMigrated(t))
+	opened.reachability = newReachability(config, opened)
+	settingstest.Set(t, opened.settings, settings.ShouldCheckForUpdates, "false")
+	parts := discoveryParts(config, opened, nil, nil, nil, slog.New(slog.DiscardHandler))
+	if parts.Switches == nil {
+		t.Fatal("the discovery's parts have no switches; the release check runs whatever an admin set")
+	}
+	if isOn, err := parts.Switches.Bool(ctx, settings.ShouldCheckForUpdates); err != nil || isOn {
+		t.Errorf("the discovery reads %s = %v, %v; want the off an admin set", settings.ShouldCheckForUpdates,
+			isOn, err)
+	}
+}
+
 // The port mapping asks for as long a lease as the server's setting says (the constants sweep,
 // 2026-10-20).
 func TestPortMappingParts_TheLeaseIsTheServersSetting(t *testing.T) {

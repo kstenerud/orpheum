@@ -245,6 +245,14 @@ it("draws Updates and backups' Backups part by its own view: a failed copy, the 
   expect(states).toContain("There is no backup yet.");
 });
 
+it("names, over the failed copy, the keys not copied yet that it shows (D861 §4)", () => {
+  const markup = renderToStaticMarkup(withServices(<UiGallery />));
+  const states = markup.slice(markup.indexOf('id="gallery-backups"'));
+  const failedCopy = states.slice(0, states.indexOf("<h3", states.indexOf("</h3>")));
+  expect(failedCopy).toMatch(/<h3>[^<]*the keys not copied yet<\/h3>/u);
+  expect(failedCopy).toContain("The server&#x27;s keys are not copied yet");
+});
+
 it("draws the player's new Pills and every shell Banner in each state (D538 §1)", () => {
   const markup = renderToStaticMarkup(withServices(<UiGallery />));
   const overFilm = markup.slice(markup.indexOf('id="gallery-layout-parts"'));

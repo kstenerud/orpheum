@@ -627,3 +627,27 @@ func TestSignOut_TheDeviceSignedOutOnLeavesThePersonsDevices(t *testing.T) {
 			listed.status, listed.body)
 	}
 }
+
+// The people list tells the admin of a person's sign-ins with a wrong password since their last success:
+// how many, when the last was and from where (D861 §5).
+func TestPeople_TheListTellsTheAdminOfAPersonsFailedSignIns(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	harness.do(t, http.MethodPost, "/users", admin,
+		map[string]string{"name": "partner", "password": "partner-password", "role": "user"})
+	if before := harness.accountNamed(t, admin, "partner"); before.SignInFailures != 0 {
+		t.Errorf("a person who never failed to sign in is listed with %d failures", before.SignInFailures)
+	}
+	for range 2 {
+		wantError(t, harness.do(t, http.MethodPost, "/session", "",
+			map[string]any{"name": "partner", "password": "wrong", "device": testDevice}),
+			http.StatusUnauthorized, api.CodeAuthRequired)
+	}
+	listed := harness.accountNamed(t, admin, "partner")
+	if listed.SignInFailures != 2 || listed.LastSignInFailureAtMs == 0 || listed.LastSignInFailureAddress == "" {
+		t.Errorf("after two wrong passwords the person is listed with %d failures, the last at %d from %q; "+
+			"want 2, a time and an address", listed.SignInFailures, listed.LastSignInFailureAtMs,
+			listed.LastSignInFailureAddress)
+	}
+}
