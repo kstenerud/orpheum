@@ -298,6 +298,24 @@ func TestRender_TheWordsThatSayWhatHappenedAreKept(t *testing.T) {
 	}
 }
 
+// A node's refusal of an image (agent_artwork.go's imageRefused) is words saying why: a beta tester's
+// report tagged it whole, and so hid why his posters failed (the owner, 2026-12-25).
+func TestRender_ARefusalsWordsAreKeptAndItsNamesScrubbed(t *testing.T) {
+	t.Parallel()
+	report := fixture()
+	report.Components = []problemreport.Component{{Name: "node", Node: true, Version: "v0.9.1", Lines: []slogx.Line{
+		line(0, "refused an image", str(slogx.EventKey, "imageRefused"),
+			str("refusal", "not an image FFmpeg reads: "+filePath)),
+	}}}
+	whole := shareable(t, report).Whole
+	if !strings.Contains(whole, "not an image FFmpeg reads") {
+		t.Errorf("the shareable form does not keep a refusal's words:\n%s", whole)
+	}
+	if strings.Contains(whole, filePath) {
+		t.Errorf("the shareable form names a path inside a refusal:\n%s", whole)
+	}
+}
+
 const canary = "CANARY-7f3a9c-secret-value"
 
 func TestRender_NoSecretReachesEitherForm(t *testing.T) {

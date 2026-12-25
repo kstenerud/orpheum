@@ -58,7 +58,7 @@ func shapeKey(key string) bool {
 // callers log an error's words or a client's own under it.
 func freeTextKey(key string) bool {
 	switch key {
-	case "err", "why", "reason", "cause", "failure", "detail", "problem", "userAgent":
+	case "err", "why", "reason", "refusal", "cause", "failure", "detail", "problem", "userAgent":
 		return true
 	}
 	return false
