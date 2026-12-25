@@ -32,20 +32,20 @@ export const enDevices = {
        * translator may change either. The owner's own pictures (plan §6), none a real film's.
        */
       examples: {
-        poster01: { name: "The Static Room", year: "2014" },
+        poster01: { name: "The Cusp of Midnight", year: "2001" },
         poster02: { name: "The Clockmaker of Vienna", year: "1951" },
         poster03: { name: "Midnight Protocol", year: "1982" },
-        poster04: { name: "The Weight of the Wind", year: "2017" },
-        poster05: { name: "The Echo of Stone", year: "2019" },
+        poster04: { name: "The Mercury Initiative", year: "2008" },
+        poster05: { name: "The Static Room", year: "2014" },
         poster06: { name: "The Seven Keys of Tangier", year: "1966" },
         poster07: { name: "Stratosphere Three", year: "1976" },
         poster08: { name: "The Glass Labyrinth", year: "1961" },
         poster09: { name: "The Crimson Horizon", year: "1955" },
-        poster10: { name: "The Frequency of Ashes", year: "2024" },
-        poster11: { name: "The Cold Confines", year: "1996" },
-        poster12: { name: "The Mercury Initiative", year: "2008" },
-        poster13: { name: "The Abyssal Reach", year: "1998" },
-        poster14: { name: "The Winter Archive", year: "2004" },
+        poster10: { name: "The Weightless Hour", year: "2023" },
+        poster11: { name: "The Abyssal Reach", year: "1998" },
+        poster12: { name: "The Frequency of Ashes", year: "2024" },
+        poster13: { name: "The Winter Archive", year: "2004" },
+        poster14: { name: "The Weight of the Wind", year: "2017" },
       },
       explain:
         "How large this device draws posters and the text under them, and nothing else. Smaller posters fit more in a row. Kept in this browser.",
