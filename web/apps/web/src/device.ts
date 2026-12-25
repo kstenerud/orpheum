@@ -27,6 +27,14 @@ function browserOf(userAgent: string): string | undefined {
   return browsers.find(([pattern]) => pattern.test(userAgent))?.[1];
 }
 
+/** The user agent's mark of Android, a Fire TV's Fire OS among them. */
+const androidPattern = /\bAndroid\b/;
+
+/** Whether the user agent is Android's, a Fire TV's Fire OS among them. */
+export function isAndroid(userAgent: string): boolean {
+  return androidPattern.test(userAgent);
+}
+
 /**
  * The system's name, from the user agent: a Fire TV by its model code before Android, whose Fire OS
  * is (staging's device 33, a Fire TV, was "Chrome on Android"), Android before Linux, iPhone before
@@ -37,7 +45,7 @@ function systemOf(userAgent: string): string | undefined {
     return "Fire TV";
   }
   const systems: readonly (readonly [RegExp, string])[] = [
-    [/\bAndroid\b/, "Android"],
+    [androidPattern, "Android"],
     [/\biPhone\b/, "iPhone"],
     [/\biPad\b/, "iPad"],
     [/\bCrOS\b/, "ChromeOS"],

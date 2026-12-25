@@ -13,6 +13,7 @@
  */
 
 import { chosenOkButton } from "./controller-choice.ts";
+import { isAndroid } from "./device.ts";
 import { isSeekPadButton, type Direction, type OkButton } from "./input-buttons.ts";
 import {
   axisLean,
@@ -33,10 +34,27 @@ export interface PadState {
   readonly id: string;
   readonly mapping: string;
   readonly isStandard: boolean;
+  /**
+   * Whether buttons 12 to 15 are its D-pad, as on a standard pad: a standard pad's, and on Android a
+   * pad with no mapping, which Chromium lays out as its own (dpadIsStandardOf).
+   */
+  readonly hasStandardDpad: boolean;
   readonly layout: PadLayout;
   readonly okButton: OkButton;
   readonly pressed: readonly number[];
   readonly axes: readonly number[];
+}
+
+/**
+ * Whether a pad of mapping has its D-pad at the standard mapping's buttons 12 to 15. Chromium on
+ * Android gives a device it has no mapping for, the TCL's Bluetooth remote among them, as a pad with
+ * no mapping but its D-pad there, and takes its arrows from the page's keys while the page uses the
+ * Gamepad API, so those buttons are its only arrows (idiosyncrasies.md, "Chromium on Android gives a
+ * page using the Gamepad API a joystick remote's arrows as buttons"). Elsewhere a pad with no
+ * mapping numbers its buttons as it likes.
+ */
+function dpadIsStandardOf(mapping: string, userAgent: string): boolean {
+  return mapping === "standard" || (mapping === "" && isAndroid(userAgent));
 }
 
 /** What a pad's press says of the pad. */
@@ -108,6 +126,7 @@ function readPads(chosen: OkButton | undefined): PadState[] {
         id: pad.id,
         mapping: pad.mapping,
         isStandard: pad.mapping === "standard",
+        hasStandardDpad: dpadIsStandardOf(pad.mapping, navigator.userAgent),
         layout,
         okButton: okButtonOf(layout, chosen),
         pressed: pad.buttons.flatMap((button, index) => (button.pressed ? [index] : [])),
@@ -217,16 +236,17 @@ function nextRepeats(
 }
 
 /**
- * A standard pad's arrow's hold after this poll, its left stick's or else its D-pad's: told to
- * handlers as it is let go, and as it moves, a repeat where it was held that way already.
+ * A pad's arrow's hold after this poll, a standard pad's left stick's or else its D-pad's, and the
+ * D-pad's alone of a pad with no mapping whose D-pad is at the standard buttons: told to handlers as
+ * it is let go, and as it moves, a repeat where it was held that way already.
  */
 function nextHold({ pad, before, nowMonoMs }: PadPolled, handlers: PadHandlers): StickHold {
   const hold = before?.hold ?? stickAtRest;
-  if (!pad.isStandard) {
+  if (!pad.hasStandardDpad) {
     return hold;
   }
-  const direction =
-    stickDirectionOf(pad.axes[0] ?? 0, pad.axes[1] ?? 0) ?? dpadDirectionOf(pad.pressed);
+  const stick = pad.isStandard ? stickDirectionOf(pad.axes[0] ?? 0, pad.axes[1] ?? 0) : undefined;
+  const direction = stick ?? dpadDirectionOf(pad.pressed);
   const step = stickStep(hold, direction, nowMonoMs);
   tellArrow(hold, step, handlers);
   return step.hold;

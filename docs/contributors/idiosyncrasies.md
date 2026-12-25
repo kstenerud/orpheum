@@ -1608,7 +1608,7 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   Direct navigation mode on: the remote's arrows did nothing on any page of the app, and the Debug
   drawer's Keys heard listed none of them, though the page had the keys; OK reached the page as
   Enter (13). On keyjs.dev, which does not use the Gamepad API, Down was heard as ArrowDown (40).
-- **Cause (from the code, not yet seen on the TV):** Chromium's `GamepadList.dispatchKeyEvent`
+- **Cause:** Chromium's `GamepadList.dispatchKeyEvent`
   takes `KEYCODE_DPAD_UP/DOWN/LEFT/RIGHT` from any input device whose sources include
   `SOURCE_JOYSTICK` once a page has the Gamepad API active, records them as the device's buttons and
   consumes them: no keydown reaches the page. `KEYCODE_DPAD_CENTER` is not a gamepad button, so OK
@@ -1616,11 +1616,16 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   `gamepadconnected` (input-pad-poll.ts), which turns the API on. TV Bro itself hands the arrows to
   the WebView untouched in Direct mode (its `CursorLayout.dispatchKeyEvent`, 3.2.1).
   [source] <https://github.com/chromium/chromium/blob/main/device/gamepad/android/java/src/org/chromium/device/gamepad/GamepadList.java>
-- **What we do:** the Debug drawer's Controllers seen lists what the Gamepad API gives, to confirm
-  that the remote appears as a controller and which buttons its arrows are; the fix waits on that
-  readout.
+  Seen on the TV: the remote is a controller with no mapping and four axes, its Up, Down, Left and
+  Right buttons 12, 13, 14 and 15, the standard mapping's D-pad. The poll read arrows from a
+  standard pad alone, so they reached nothing.
+- **What we do:** on Android, the poll reads a pad with no mapping's buttons 12 to 15 as its D-pad
+  (`dpadIsStandardOf` in web/apps/web/src/input-pad-poll.ts); elsewhere such a pad's numbers mean
+  nothing known and are read as no arrow. The Debug drawer's Controllers seen lists what the
+  Gamepad API gives, for the next remote that does this.
 - **Evidence:** [owner] 2026-12-25, the TCL, Keys heard after Direct-mode presses (only Enter
-  listed), TV Bro's About page; TV Bro's source at 3.2.1.
+  listed), TV Bro's About page; then Controllers seen: `BT_RC833A_B5 Consumer Control (Vendor: 0417
+  Product: 0304)`, mapping none, 4 axes, the arrows buttons 12 to 15. TV Bro's source at 3.2.1.
 
 ### Silk on Fire TV sends a held OK's repeats as fresh presses, unmarked and with no key up
 

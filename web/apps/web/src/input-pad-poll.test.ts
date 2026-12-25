@@ -124,6 +124,57 @@ describe("the pads' poll", () => {
     }
   });
 
+  /** The TCL's Bluetooth remote as Chromium on Android gives it: no mapping, its D-pad at 12 to 15. */
+  function remoteWithNoMapping(): FakePad {
+    return {
+      index: 0,
+      id: "BT_RC833A_B5 Consumer Control (Vendor: 0417 Product: 0304)",
+      mapping: "",
+      buttons: Array.from({ length: 17 }, () => ({ pressed: false })),
+      axes: [0, 0, 0, 0],
+    };
+  }
+
+  // TV Bro on the TCL (the owner, 2026-12-25): Chromium took the arrows from the page's keys and
+  // gave them as this remote's buttons 12 to 15, which the poll read as nothing.
+  it("reads a pad with no mapping's buttons 12 to 15 as arrows on Android", () => {
+    const remote = remoteWithNoMapping();
+    pads = [remote];
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
+      "Mozilla/5.0 (Linux; Android 11; Smart TV) AppleWebKit/537.36 Chrome/159.0 Safari/537.36",
+    );
+    const arrows: string[] = [];
+    listen({
+      onArrow: (direction) => {
+        arrows.push(direction);
+      },
+    });
+    vi.advanceTimersByTime(padPollEveryMs);
+    remote.buttons[13] = { pressed: true }; // Down, where laid out as a standard pad's D-pad
+    vi.advanceTimersByTime(padPollEveryMs);
+    vi.restoreAllMocks();
+    expect(arrows).toEqual(["down"]);
+  });
+
+  it("reads no arrow from a pad with no mapping elsewhere, whose numbers mean nothing known", () => {
+    const remote = remoteWithNoMapping();
+    pads = [remote];
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/159.0 Safari/537.36",
+    );
+    const arrows: string[] = [];
+    listen({
+      onArrow: (direction) => {
+        arrows.push(direction);
+      },
+    });
+    vi.advanceTimersByTime(padPollEveryMs);
+    remote.buttons[13] = { pressed: true }; // Down, where laid out as a standard pad's D-pad
+    vi.advanceTimersByTime(padPollEveryMs);
+    vi.restoreAllMocks();
+    expect(arrows).toEqual([]);
+  });
+
   it("counts its polls and the time spent in them, for the button test to show", () => {
     const before = padPollCost();
     listen({});
