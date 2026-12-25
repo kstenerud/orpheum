@@ -101,6 +101,18 @@ describe("debug tools (R72: an admin's, per device, in one Debug drawer)", () =>
     expect(document.body.textContent).toContain("Show cast log");
   });
 
+  it("hold the keys the page heard and the controllers it sees, in the drawer", async () => {
+    localStorage.setItem(isToolsShownKey, "1");
+    mounted = await appAt("/diagnostics/debug-tools", true);
+    await settleUntil(() => drawerOpener() !== undefined);
+    await click(drawerOpener());
+    await settleUntil(() => document.querySelector('dialog[aria-label="Debug"]') !== null);
+    const headings = [...document.querySelectorAll('dialog[aria-label="Debug"] h3')].map(
+      (heading) => heading.textContent,
+    );
+    expect(headings).toEqual(expect.arrayContaining(["Keys heard", "Controllers seen"]));
+  });
+
   it("are not offered to a viewer, nor shown to one on a device whose switch is on", async () => {
     localStorage.setItem(isToolsShownKey, "1");
     for (const path of ["/diagnostics/debug-tools", "/account"]) {
