@@ -61,6 +61,7 @@ import {
   type WatchedMarking,
 } from "./watched-mark.tsx";
 import { IsAdminContext } from "./is-admin.ts";
+import { lookAgainAction, LookAgainNotes, useLookAgain, type LookingAgain } from "./look-again.tsx";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 
 // Where they were before a screen that shows no title used them: a title's page loads with the player
@@ -131,6 +132,7 @@ export function TitleView(props: {
   // An extra is a different work, never marked watched (D370 §2, D162).
   const isMarkable = title.kind !== "extra" && props.onWatchedChanged !== undefined;
   const isEpisode = title.episode !== undefined;
+  const lookingAgain = useLookAgain(title.id);
   const started =
     fileId === undefined ? undefined : { fileId, itemId: title.id, resumeMs: resumeMsOf(title) };
   return (
@@ -140,14 +142,7 @@ export function TitleView(props: {
         art={<TitlePicture title={title} />}
         name={title.name}
         facts={<TitleFacts title={title} />}
-        notes={
-          <>
-            {/* Its check is on its picture, no note of its own (plans/info-page-revamp.md §2). */}
-            <StatusNotes subject={{ ...title, isWatched: false }} />
-            <TitleStateNotes title={title} />
-            <MarkingNotes marking={marking} isTraktWaiting={title.isTraktWaiting} />
-          </>
-        }
+        notes={<TitleNotes title={title} marking={marking} lookingAgain={lookingAgain} />}
         progress={progressOf(title, started)}
         before={isEpisode ? <SequenceMove to={title.previous} isForward={false} /> : null}
         actions={
@@ -162,6 +157,7 @@ export function TitleView(props: {
             title={title}
             onMatchCorrected={props.onMatchCorrected}
             onRetireFile={props.onRetireFile}
+            lookingAgain={lookingAgain}
             marking={isMarkable ? { ...marking, isWatched } : undefined}
           />
         }
@@ -253,20 +249,22 @@ function SequenceMove(props: {
  * Undo (useWatchedMarking); an admin's "Identified incorrectly" (none for an
  * extra, a work of its film's), its match chosen again only for a film, the one kind of title matched
  * itself (D301 §2), and only where the page is told of a correction; while its match is a guess,
- * "Identified correctly", which confirms it (D301 §4); then, for everyone, where it has more than
- * one version to play, the choice of which (ui-audit-2026-11-04.md §3); last, an admin's File
+ * "Identified correctly", which confirms it (D301 §4), a film's Look again (D857) and Rescan; then,
+ * for everyone, where it has more than one version to play, the choice of which
+ * (ui-audit-2026-11-04.md §3); last, an admin's File
  * information, the one place for its files' technical detail (R70).
  */
 function TitleMoreActions(props: {
   readonly title: TitleDetail;
   readonly onMatchCorrected: (() => void) | undefined;
   readonly onRetireFile: ((fileId: number) => void) | undefined;
+  readonly lookingAgain: LookingAgain;
   /** Its mark by hand, where it is marked, and whether it is watched now. */
   readonly marking: (WatchedMarking & { readonly isWatched: boolean }) | undefined;
 }): JSX.Element | null {
   const { t } = useTranslation();
   const isAdmin = use(IsAdminContext);
-  const { title, onMatchCorrected, marking } = props;
+  const { title, onMatchCorrected, lookingAgain, marking } = props;
   const actions: MoreAction[] = [];
   if (marking !== undefined) {
     actions.push({
@@ -276,7 +274,7 @@ function TitleMoreActions(props: {
     });
   }
   if (isAdmin && title.kind !== "extra") {
-    actions.push(...identificationActions(t, title, onMatchCorrected));
+    actions.push(...identificationActions(t, title, { onMatchCorrected, lookingAgain }));
   }
   const versions = title.versions ?? [];
   if (title.unavailable === undefined && versions.length > 1) {
@@ -302,12 +300,19 @@ function TitleMoreActions(props: {
   return <MoreActions actions={actions} />;
 }
 
-/** An admin's say on a title's match: wrong, right while a guess, or read again (D301). */
+/**
+ * An admin's say on a title's match: wrong, right while a guess, or read again (D301); a film's
+ * looked up again at its provider (D857), the one kind of title the server looks up itself.
+ */
 function identificationActions(
   t: TFunction,
   title: TitleDetail,
-  onMatchCorrected: (() => void) | undefined,
+  asked: {
+    readonly onMatchCorrected: (() => void) | undefined;
+    readonly lookingAgain: LookingAgain;
+  },
 ): MoreAction[] {
+  const { onMatchCorrected } = asked;
   const isWork = title.kind === "film" && onMatchCorrected !== undefined;
   const onCorrected = onMatchCorrected ?? (() => undefined);
   return [
@@ -315,6 +320,7 @@ function identificationActions(
     ...(title.isGuessed === true
       ? [identifiedCorrectlyAction(t, { itemId: title.id, onConfirmed: onCorrected })]
       : []),
+    ...(title.kind === "film" ? [lookAgainAction(t, asked.lookingAgain)] : []),
     rescanAction(t, { itemId: title.id, onStarted: onCorrected }),
   ];
 }
@@ -378,6 +384,24 @@ function TitleFacts(props: { readonly title: TitleDetail }): JSX.Element {
     <>
       {title.year === undefined ? null : <span>{title.year}</span>}
       <GenreLinks genres={title.genres} libraries={title.libraries ?? undefined} />
+    </>
+  );
+}
+
+/** A title's notes: its state, a mark by hand's and a look again's (D857). */
+function TitleNotes(props: {
+  readonly title: TitleDetail;
+  readonly marking: WatchedMarking;
+  readonly lookingAgain: LookingAgain;
+}): JSX.Element {
+  const { title } = props;
+  return (
+    <>
+      {/* Its check is on its picture, no note of its own (plans/info-page-revamp.md §2). */}
+      <StatusNotes subject={{ ...title, isWatched: false }} />
+      <TitleStateNotes title={title} />
+      <MarkingNotes marking={props.marking} isTraktWaiting={title.isTraktWaiting} />
+      <LookAgainNotes lookingAgain={props.lookingAgain} />
     </>
   );
 }

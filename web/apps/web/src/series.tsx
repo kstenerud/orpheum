@@ -3,7 +3,7 @@
 import "./series.css";
 
 import type { components } from "@orpheum/sdk/gen/api";
-import { use, useRef, useState, type JSX, type MouseEvent } from "react";
+import { use, useRef, useState, type JSX, type MouseEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 
@@ -18,6 +18,7 @@ import { unavailableText } from "./problem.ts";
 import { seriesKey } from "./item-detail.ts";
 import { useSeriesRead } from "./series-read.ts";
 import { identifiedCorrectlyAction, identifiedIncorrectlyAction } from "./match-correction.tsx";
+import { lookAgainAction, LookAgainNotes, useLookAgain, type LookingAgain } from "./look-again.tsx";
 import { rescanAction } from "./rescan-action.tsx";
 import { MoreActions, type MoreAction } from "./more-actions.tsx";
 import { StatusNotes, StatusTray } from "./status-cues.tsx";
@@ -106,6 +107,8 @@ export function SeriesView(props: {
   // One that cannot be played now is said among the notes; one that can, the actions row's first.
   const { nextUpPlay, isNextUpPlayable, warmsUp } = useNextUpPlay(series, seasons.length === 1);
   const orderings = useOrderingActions(series, props.onOrderingChosen);
+  // What its notes and its "…" both read: a look again is asked in the one and said in the other.
+  const shared = { series, orderings, lookingAgain: useLookAgain(series.id) };
   return (
     <article className="series" onClickCapture={warmsUp}>
       <TitleHead
@@ -118,13 +121,7 @@ export function SeriesView(props: {
         }
         name={series.name}
         facts={<SeriesFacts series={series} />}
-        notes={
-          <>
-            <StatusNotes subject={series} />
-            {isNextUpPlayable ? null : nextUpPlay}
-            <OrderingFetching series={series} told={orderings.told} />
-          </>
-        }
+        notes={<SeriesNotes {...shared} unplayable={isNextUpPlayable ? null : nextUpPlay} />}
         actions={
           <>
             {isNextUpPlayable ? nextUpPlay : null}
@@ -132,13 +129,7 @@ export function SeriesView(props: {
           </>
         }
         hasMainAction={isNextUpPlayable}
-        more={
-          <SeriesMoreActions
-            series={series}
-            onMatchCorrected={props.onMatchCorrected}
-            orderings={orderings}
-          />
-        }
+        more={<SeriesMoreActions {...shared} onMatchCorrected={props.onMatchCorrected} />}
         overview={series.overview}
       />
       <ChosenSeasonRow series={series} season={props.season} />
@@ -155,16 +146,37 @@ export function SeriesView(props: {
 }
 
 /**
+ * A series' notes: its state, its next episode where it cannot be played now, its order being
+ * fetched, and a look again's (D857).
+ */
+function SeriesNotes(props: {
+  readonly series: SeriesDetail;
+  readonly unplayable: ReactNode;
+  readonly orderings: OrderingActions;
+  readonly lookingAgain: LookingAgain;
+}): JSX.Element {
+  return (
+    <>
+      <StatusNotes subject={props.series} />
+      {props.unplayable}
+      <OrderingFetching series={props.series} told={props.orderings.told} />
+      <LookAgainNotes lookingAgain={props.lookingAgain} />
+    </>
+  );
+}
+
+/**
  * A series' rarely used actions, under its "…" (the owner, 2026-10-29): the order its episodes are
  * shown in, where it has more than one, and beside it an admin's order its files are numbered in
- * (D210 §1, b2.md Phase B), an admin's "Identified incorrectly", and, while its match is a guess,
- * "Identified correctly" (D301 §4).
+ * (D210 §1, b2.md Phase B), an admin's "Identified incorrectly", while its match is a guess,
+ * "Identified correctly" (D301 §4), Look again (D857) and Rescan.
  */
 function SeriesMoreActions(props: {
   readonly series: SeriesDetail;
   readonly onMatchCorrected: (() => void) | undefined;
   /** Its orderings' lists (useOrderingActions), first. */
   readonly orderings: OrderingActions;
+  readonly lookingAgain: LookingAgain;
 }): JSX.Element | null {
   const { t } = useTranslation();
   const isAdmin = use(IsAdminContext);
@@ -182,7 +194,10 @@ function SeriesMoreActions(props: {
     if (series.isGuessed === true) {
       actions.push(identifiedCorrectlyAction(t, { itemId: series.id, onConfirmed: onCorrected }));
     }
-    actions.push(rescanAction(t, { itemId: series.id, onStarted: onCorrected }));
+    actions.push(
+      lookAgainAction(t, props.lookingAgain),
+      rescanAction(t, { itemId: series.id, onStarted: onCorrected }),
+    );
   }
   return <MoreActions actions={actions} />;
 }

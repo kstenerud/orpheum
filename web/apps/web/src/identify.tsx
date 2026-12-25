@@ -4,21 +4,15 @@ import { useState, type JSX } from "react";
 import { Page } from "./page.tsx";
 import { useTranslation } from "react-i18next";
 
-import { dateTimeText } from "./date-time-text.ts";
 import { arrivalMark } from "./focus-navigation.ts";
 import { GridAfter, GridCell, GridFrame, GridRow, type GridText } from "./grid-list.tsx";
-import { i18n } from "./i18n.ts";
 import { Link } from "./link.tsx";
 import { itemRoute } from "./router.ts";
 import { Loaded } from "./loaded.tsx";
 import { adminLibrariesCrumb } from "./upward.ts";
-import { CandidateChooser, identifyProblemText } from "./candidate-chooser.tsx";
-import {
-  useItemLookAgain,
-  useWaitingLists,
-  type ItemLookAgain,
-  type WaitingLists,
-} from "./identify-requests.ts";
+import { CandidateChooser } from "./candidate-chooser.tsx";
+import { useWaitingLists, type WaitingLists } from "./identify-requests.ts";
+import { useLookAgain } from "./look-again.tsx";
 import type { WaitingItem } from "./identify-requests.ts";
 
 /** Which items to show: those with several matches, or those with none. */
@@ -72,7 +66,7 @@ function WaitingRow(props: {
   const { t } = useTranslation();
   const { item } = props;
   const [isChoosing, setIsChoosing] = useState(false);
-  const { note, refresh, refreshing } = useLookAgain(item);
+  const { note, refresh, refreshing } = useLookAgain(item.id);
   const isChoosable = props.waitingFilter === "ambiguous";
   const arrival = props.isArrival ? arrivalMark : {};
   const hasAfter = note !== "" || refreshing.problem !== undefined || isChoosing;
@@ -113,34 +107,6 @@ function WaitingRow(props: {
       ) : null}
     </GridRow>
   );
-}
-
-/** Looking an item up again, and what the last look said. */
-function useLookAgain(item: WaitingItem): {
-  readonly note: string;
-  readonly refresh: () => void;
-  readonly refreshing: ItemLookAgain["requestState"];
-} {
-  const { t } = useTranslation();
-  const [note, setNote] = useState("");
-  const { lookAgain, requestState: refreshing } = useItemLookAgain(item.id, (cause) =>
-    identifyProblemText(t, cause),
-  );
-  const refresh = (): void => {
-    setNote("");
-    lookAgain((waiting) => {
-      // While TMDB is not answering, the refresh says what it waits for, and since when (D231 §12).
-      setNote(
-        waiting === undefined
-          ? t("identify.refreshed")
-          : t("identify.refreshedWaiting", {
-              name: waiting.name,
-              since: dateTimeText(waiting.downAtMs, i18n.language),
-            }),
-      );
-    });
-  };
-  return { note, refresh, refreshing };
 }
 
 /**
