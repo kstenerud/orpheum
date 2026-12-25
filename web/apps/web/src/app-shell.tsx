@@ -577,8 +577,8 @@ function MenuPlace(props: {
 
 /**
  * The question the menu's Sign out asks first (the owner, 2026-10-30: "Selecting 'sign out' should
- * open a confirmation"): the confirm (ui.md rule 8), plain, for signing out loses nothing, in the
- * menu's place, Cancel first and focused, then Sign out, a remote's arrows reaching both; only Sign
+ * open a confirmation"): the confirm (ui.md rule 8), red, for signing out is destructive (D843), in
+ * the menu's place, Cancel first and focused, then Sign out, a remote's arrows reaching both; only Sign
  * out signs out, and Cancel, Escape, Back or a press outside it leaves the person signed in.
  */
 function SignOutAsked(props: {

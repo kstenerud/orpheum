@@ -113,6 +113,8 @@ it("signs out from its Sign out, once confirmed, and then draws the client again
   await click(buttonWithText(container, "Sign out"));
   const dialog = document.querySelector("dialog");
   expect(dialog?.textContent).toContain("Sign out of this device?");
+  // Red, for signing out is destructive (D843).
+  expect(buttonWithText(dialog as HTMLElement, "Sign out")?.className).toBe("irreversible");
   await click(buttonWithText(dialog as HTMLElement, "Sign out"));
   expect(signOut).toHaveBeenCalledTimes(1);
   expect(container.textContent).toContain("the sign-in page");

@@ -240,6 +240,8 @@ describe("AppShell", () => {
     const question = asked();
     expect(question?.tagName).toBe("DIALOG");
     expect(question?.textContent).toContain("Sign out of this device?");
+    // Red, for signing out is destructive (D843).
+    expect(buttonWithText(question ?? shown.container, "Sign out")?.className).toBe("irreversible");
     await click(buttonWithText(question ?? shown.container, "Cancel"));
     expect(asked()).toBeNull();
     expect(signedOut).toBe(0);
