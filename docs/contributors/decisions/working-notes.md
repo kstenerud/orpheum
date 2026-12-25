@@ -44280,9 +44280,13 @@ poster: *"YEs."*
 
 1. **The ⋮ on a film's or a series' page offers an admin Look again**, which asks the server to look
    the title up again (`POST /items/{id}/refresh`) as Needs a match's button does, and says so as it
-   is asked. No one else is offered it.
+   is asked. No one else is offered it. An episode's page offers none: the server looks up only
+   films and series (D213).
 
-**Status:** decided.
+**Status:** decided; **built** (2026-12-25).
+
+**Proven by:**
+- 1: `look-again.test.tsx`'s "on %s page looks it up again, and says so among its notes"; `look-again.test.tsx`'s "is offered to no one else, nor on an episode's page, which the server does not look up"
 
 ## D858 — Over an episode, a Chromecast's cast offers Android's cast controls ⏮ and ⏭
 
