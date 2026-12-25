@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { resumes } from "./router.ts";
 import type { Membership } from "./together-storage.ts";
 import { sourcesHere, writtenBeside } from "./test-sources.ts";
-import { whoIsHereOf } from "./who-is-here.ts";
+import { isSignedInOrMemberOf, whoIsHereOf } from "./who-is-here.ts";
 
 /**
  * The sources that still ask of the session's token, or of a guest by link to play for, whether
@@ -61,6 +61,13 @@ describe("who is here is decided in one place", () => {
   it("says no token and no membership elsewhere is no one, signed out", () => {
     expect(whoIsHereOf(undefined, { screen: "home" }, undefined)).toBe("signedOut");
     expect(whoIsHereOf(undefined, { screen: "privacy" }, undefined)).toBe("signedOut");
+  });
+
+  it("says a page holds a sign-in or a membership by either alone, and a guest by link's page with neither holds nothing (D818 §2)", () => {
+    expect(isSignedInOrMemberOf("t", undefined)).toBe(true);
+    expect(isSignedInOrMemberOf(undefined, membership)).toBe(true);
+    expect(isSignedInOrMemberOf(undefined, undefined)).toBe(false);
+    expect(whoIsHereOf(undefined, { screen: "together" }, undefined)).toBe("linkGuest");
   });
 
   it("leaves the check to who-is-here.ts but where listed with its reason", () => {

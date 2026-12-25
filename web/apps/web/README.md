@@ -1046,8 +1046,10 @@ The web client: the browser and phone interface, served embedded by the core. MP
   cookie sign-in sets (D154), by addresses from `artUrl` in `@orpheum/sdk`.
 - **A poster or still whose image does not load shows its blank and asks for it again** on the
   background changes' schedule (D237), each time by a new address, until it loads or leaves the page,
-  so art the server makes after the page was drawn shows with no reload (the owner, 2026-10-25).
-  `src/poster.test.tsx`.
+  so art the server makes after the page was drawn shows with no reload (the owner, 2026-10-25); and
+  only while the page holds a sign-in or a membership (`src/who-is-here.ts`'s
+  `useIsSignedInOrMember`), the server showing it to no one else, by an image alone, which reads no
+  answer's status (D818 §2, §3). `src/poster.test.tsx`.
 - **A film or series with no poster shows its still in the top half of the poster's blank**, the
   blank's own mark below it, and its poster alone once it has one (D362 §2): its card in a list,
   and its own page's poster too. `src/poster.test.tsx`, `src/browse.test.tsx`, `src/title.test.tsx`,

@@ -3,15 +3,83 @@
 
 import "./i18n.ts";
 
-import { act } from "react";
+import { act, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { browserStorage } from "./browser-storage.ts";
 import { BackgroundChangesContext, type Ask, type Poller } from "./polling.ts";
 import { PosterCard } from "./poster-card.tsx";
 import { Poster, Still, WideArt } from "./poster.tsx";
 import { mount, servedBy, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
+import { forgetMembership, keepMembership } from "./together-storage.ts";
 import { posterTileSizes } from "./art-shown.ts";
+
+/** Draws tree on a page someone is signed in to. */
+function mountSignedIn(tree: ReactNode): Promise<Mounted> {
+  return mount(withServices(tree, servedBy({}, [], "token")));
+}
+
+describe("a poster that did not load, on a page that may no longer see it (D818 §2, §3)", () => {
+  let mounted: Mounted | undefined;
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+    window.localStorage.clear();
+    vi.unstubAllGlobals();
+  });
+
+  /** A poster that failed to load, on a page signed in to nothing, as poll schedules its asks. */
+  async function failedSignedOut(poll: ReturnType<typeof handPoller>): Promise<void> {
+    mounted = await mount(
+      withServices(
+        <BackgroundChangesContext value={poll.poller}>
+          <Poster sourceSha256="ef56" />
+        </BackgroundChangesContext>,
+        servedBy({}, []),
+      ),
+    );
+    act(() => {
+      mounted?.container.querySelector("img")?.dispatchEvent(new Event("error"));
+    });
+  }
+
+  // Staging's log, 2026-12-14: one page asked for one poster every 30 seconds for over two hours,
+  // each refused, the page holding nothing the server knew.
+  it("asks nothing again on a page with neither a sign-in nor a membership", async () => {
+    const poll = handPoller();
+    await failedSignedOut(poll);
+    expect(mounted?.container.querySelector(".poster--blank")).not.toBeNull();
+    expect(poll.started()).toBe(0);
+  });
+
+  it("asks again for a guest by link's poster while their membership lasts, and stops as it ends", async () => {
+    keepMembership(browserStorage(), "viewer", { sessionId: 8, credential: "guest-credential" });
+    const poll = handPoller();
+    await failedSignedOut(poll);
+    expect(poll.started()).toBe(1);
+    act(() => {
+      forgetMembership(browserStorage(), "viewer");
+    });
+    expect(poll.stopped()).toBe(1);
+  });
+
+  it("asks again by an image alone, never by a fetch reading the answer's status", async () => {
+    keepMembership(browserStorage(), "viewer", { sessionId: 8, credential: "guest-credential" });
+    const probes = stubImages();
+    const fetched = vi.fn();
+    vi.stubGlobal("fetch", fetched);
+    const poll = handPoller();
+    await failedSignedOut(poll);
+    act(() => {
+      poll.ask(() => undefined);
+    });
+    expect(probes.map((probe) => probe.src)).toEqual([
+      "/api/v1/bytes/art/ef56/portrait-m.webp?again=1",
+    ]);
+    expect(fetched).not.toHaveBeenCalled();
+  });
+});
 
 describe("a film or series with no poster but a still (the owner, 2026-10-27; D362 §2)", () => {
   let mounted: Mounted | undefined;
@@ -21,7 +89,7 @@ describe("a film or series with no poster but a still (the owner, 2026-10-27; D3
   });
 
   it("shows the still in the top of the poster's blank, the blank's mark and its name below it", async () => {
-    mounted = await mount(<Poster sourceSha256={undefined} stillSha256="5711" />);
+    mounted = await mountSignedIn(<Poster sourceSha256={undefined} stillSha256="5711" />);
     const blank = mounted.container.querySelector(".poster--blank.poster--with-still");
     const still = blank?.querySelector("img.poster__still");
     expect(still?.getAttribute("src")).toBe("/api/v1/bytes/art/5711/landscape-s.webp");
@@ -31,7 +99,7 @@ describe("a film or series with no poster but a still (the owner, 2026-10-27; D3
   });
 
   it("shows the poster alone once it has one", async () => {
-    mounted = await mount(<Poster sourceSha256="ab12" stillSha256="5711" />);
+    mounted = await mountSignedIn(<Poster sourceSha256="ab12" stillSha256="5711" />);
     const images = mounted.container.querySelectorAll("img");
     expect(images).toHaveLength(1);
     expect(images[0]?.getAttribute("src")).toBe("/api/v1/bytes/art/ab12/portrait-m.webp");
@@ -39,7 +107,7 @@ describe("a film or series with no poster but a still (the owner, 2026-10-27; D3
   });
 
   it("shows the plain blank where it has no still either", async () => {
-    mounted = await mount(<Poster sourceSha256={undefined} />);
+    mounted = await mountSignedIn(<Poster sourceSha256={undefined} />);
     expect(
       mounted.container.querySelector(".poster--blank:not(.poster--with-still)"),
     ).not.toBeNull();
@@ -56,7 +124,7 @@ describe("a poster's or a still's image that does not load (the owner, Fire TV, 
   });
 
   it("shows the poster's named blank, not a broken image", async () => {
-    mounted = await mount(<Poster sourceSha256="ab12" />);
+    mounted = await mountSignedIn(<Poster sourceSha256="ab12" />);
     act(() => {
       mounted?.container.querySelector("img")?.dispatchEvent(new Event("error"));
     });
@@ -65,7 +133,7 @@ describe("a poster's or a still's image that does not load (the owner, Fire TV, 
   });
 
   it("shows a still's blank of its size, not a broken image", async () => {
-    mounted = await mount(<Still sourceSha256="cd34" className="series__still" />);
+    mounted = await mountSignedIn(<Still sourceSha256="cd34" className="series__still" />);
     act(() => {
       mounted?.container.querySelector("img")?.dispatchEvent(new Event("error"));
     });
@@ -77,7 +145,7 @@ describe("a poster's or a still's image that does not load (the owner, Fire TV, 
     // The title page's banner showed as a broken image (the owner, 2026-10-26).
     const probes = stubImages();
     const poll = handPoller();
-    mounted = await mount(
+    mounted = await mountSignedIn(
       <BackgroundChangesContext value={poll.poller}>
         <WideArt sourceSha256="aa11" size="landscape-l" className="title__backdrop" />
       </BackgroundChangesContext>,
@@ -105,7 +173,7 @@ describe("a poster's or a still's image that does not load (the owner, Fire TV, 
     // Art made after the page was drawn kept its blank until a reload (the owner, 2026-10-25).
     const probes = stubImages();
     const poll = handPoller();
-    mounted = await mount(
+    mounted = await mountSignedIn(
       <BackgroundChangesContext value={poll.poller}>
         <Poster sourceSha256="ef56" />
       </BackgroundChangesContext>,
@@ -143,7 +211,7 @@ describe("a poster's or a still's image that does not load (the owner, Fire TV, 
   it("asks for a still that did not load again, and stops asking when it leaves the page", async () => {
     const probes = stubImages();
     const poll = handPoller();
-    mounted = await mount(
+    mounted = await mountSignedIn(
       <BackgroundChangesContext value={poll.poller}>
         <Still sourceSha256="ab90" className="series__still" />
       </BackgroundChangesContext>,
@@ -170,7 +238,7 @@ describe("a poster tile's image, at the size it is drawn (web architecture audit
   });
 
   it("offers the small and the middle size for the tile's width, decoded off the main thread", async () => {
-    mounted = await mount(<Poster sourceSha256="ab12" isTile />);
+    mounted = await mountSignedIn(<Poster sourceSha256="ab12" isTile />);
     const image = mounted.container.querySelector("img.poster");
     expect(image?.getAttribute("srcset")).toBe(
       "/api/v1/bytes/art/ab12/portrait-s.webp 240w, /api/v1/bytes/art/ab12/portrait-m.webp 480w",
@@ -201,7 +269,7 @@ describe("a poster tile's image, at the size it is drawn (web architecture audit
   it("tells the browser the device's poster width, so few posters a row get the larger picture", async () => {
     document.documentElement.style.setProperty("--poster-width", "350px");
     try {
-      mounted = await mount(<Poster sourceSha256="ab12" isTile />);
+      mounted = await mountSignedIn(<Poster sourceSha256="ab12" isTile />);
       expect(mounted.container.querySelector("img.poster")?.getAttribute("sizes")).toBe("350px");
     } finally {
       document.documentElement.style.removeProperty("--poster-width");
@@ -209,14 +277,14 @@ describe("a poster tile's image, at the size it is drawn (web architecture audit
   });
 
   it("offers a title page's poster in the middle size alone", async () => {
-    mounted = await mount(<Poster sourceSha256="ab12" />);
+    mounted = await mountSignedIn(<Poster sourceSha256="ab12" />);
     expect(mounted.container.querySelector("img.poster")?.hasAttribute("srcset")).toBe(false);
   });
 
   it("asks for each size again, by a new address, once a tile's image that did not load is made", async () => {
     const probes = stubImages();
     const poll = handPoller();
-    mounted = await mount(
+    mounted = await mountSignedIn(
       <BackgroundChangesContext value={poll.poller}>
         <Poster sourceSha256="ef56" isTile />
       </BackgroundChangesContext>,
@@ -238,7 +306,7 @@ describe("a poster tile's image, at the size it is drawn (web architecture audit
   });
 
   it("shows a clock until its image loads, then the image alone, the same image kept", async () => {
-    mounted = await mount(<Poster sourceSha256="ab12" isTile />);
+    mounted = await mountSignedIn(<Poster sourceSha256="ab12" isTile />);
     const image = mounted.container.querySelector("img.poster");
     expect(mounted.container.querySelector(".poster-waiting .poster__clock")).not.toBeNull();
     act(() => {
@@ -250,7 +318,7 @@ describe("a poster tile's image, at the size it is drawn (web architecture audit
   });
 
   it("decodes a still and wide art off the main thread", async () => {
-    mounted = await mount(
+    mounted = await mountSignedIn(
       <>
         <Still sourceSha256="ab90" className="series__still" />
         <WideArt sourceSha256="aa11" size="landscape-l" className="title__backdrop" />

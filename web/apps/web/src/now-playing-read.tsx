@@ -22,6 +22,7 @@ import type { PlayerSource } from "./playback-target.ts";
 import { useRemoteSource } from "./remote-source.ts";
 import { useToken } from "./services.ts";
 import { useWhoIsHere } from "./who-is-here.ts";
+import { useLinkGuest } from "./play-guest.ts";
 import { useOverWhenEnded } from "./together-group-plays.ts";
 import { useSessionEnd } from "./together-session-end.ts";
 import {
@@ -216,24 +217,35 @@ export function useHostPlaying(membership: Membership): Playing {
 }
 
 /**
+ * A guest's session ended as the bar's connection hears it: a guest by link alone's own page says why
+ * (GuestsWayIn, by its onOver), whichever of their connections hears the end, as their page's own may
+ * not be open, or not yet back, and a page left holding an ended membership asked for its poster,
+ * refused, for hours (D818 §1); a signed-in guest's as any page of theirs (useSessionEnd). Ended with
+ * no word, their Play page would ask for the sign-in.
+ */
+function useGuestsEndHeard(snapshot: Parameters<typeof useOverWhenEnded>[0]): void {
+  const isSignedIn = useWhoIsHere() === "signedIn";
+  const { over } = useSessionEnd(true, undefined);
+  const onOver = useLinkGuest()?.onOver ?? (isSignedIn ? over.end : undefined);
+  useOverWhenEnded(onOver === undefined ? undefined : snapshot, onOver ?? over.end, "gone");
+}
+
+/**
  * The session its person joined as a guest as what plays, read by a panel of it, which plays
  * nothing: its film by the title the group names, where it names one, commanded as the guest's link
  * allows. Ended, it ends here as on any signed-in page of a guest's (useSessionEnd): the membership
- * forgotten, the page home and told why.
+ * forgotten, the page home and told why; a guest by link's page goes to the session's end page
+ * (LinkGuest.onOver, D818 §1).
  */
 export function useGuestPlaying(membership: Membership): Playing {
   const { t } = useTranslation();
   const token = useToken();
-  const isSignedIn = useWhoIsHere() === "signedIn";
   const { snapshot, connection } = useTogether({
     credential: membership.credential,
     sessionToken: token,
     role: "panel",
   });
-  const { over } = useSessionEnd(true, undefined);
-  // A guest by link alone's own page says why it ended (GuestsWayIn): the bar beside it ending it too
-  // forgot the membership first, and their Play page, a guest's no more, asked for the sign-in.
-  useOverWhenEnded(isSignedIn ? snapshot : undefined, over.end, "gone");
+  useGuestsEndHeard(snapshot);
   const session = useSessionState(membership.credential);
   const film = useSessionFilm(session);
   const source = useRemoteSource({ snapshot, connection, durationMs: film.durationMs });

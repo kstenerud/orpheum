@@ -42,3 +42,20 @@ export function useWhoIsHere(): WhoIsHere {
   const viewing = useMembership(browserStorage, "viewer");
   return whoIsHereOf(token, route, viewing);
 }
+
+/**
+ * Whether the page holds a sign-in or a guest's membership, whatever its route: what the server shows
+ * anything not everyone's to, a poster among them (D818 §2). A guest by link's page (/together) whose
+ * membership ended holds neither.
+ */
+export function isSignedInOrMemberOf(
+  token: string | undefined,
+  viewing: Membership | undefined,
+): boolean {
+  return (token ?? viewing) !== undefined;
+}
+
+/** Whether the page holds a sign-in or a membership (isSignedInOrMemberOf), as either comes or goes. */
+export function useIsSignedInOrMember(): boolean {
+  return isSignedInOrMemberOf(useToken(), useMembership(browserStorage, "viewer"));
+}

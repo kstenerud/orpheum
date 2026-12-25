@@ -50,6 +50,31 @@ async function asAGuest(
   return placed;
 }
 
+/**
+ * The bar of a guest by link in session 8, inside the page that holds them (GuestsWayIn), whose end
+ * goes to onOver; welcomed.
+ */
+async function asALinkGuest(
+  onOver: (reason: TogetherEndReason) => void,
+  answers: Parameters<typeof placeBar>[1] = {},
+): Promise<PlacedBar> {
+  function LinkGuestsPage(props: { readonly children: ReactNode }): JSX.Element {
+    const kept = useKeptVideo();
+    const linkGuest = useMemo(
+      () => ({ kept, hasJoinedHere: false, onOver, actionSeqAsCame: (seq: number) => seq }),
+      [kept],
+    );
+    return <LinkGuestContext value={linkGuest}>{props.children}</LinkGuestContext>;
+  }
+  keepMembership(browserStorage(), "viewer", { sessionId: 8, credential: "guest-credential" });
+  const placed = await placeBar(<LinkGuestsPage>{theBar}</LinkGuestsPage>, answers);
+  mounted = placed.mounted;
+  await placed.sockets.session.accept();
+  await placed.sockets.session.say(guestsWelcome);
+  await settleUntil(() => wayBack() !== null);
+  return placed;
+}
+
 /** The bar as the frame draws it on a rail, no film of this device in it. */
 const theBar = (
   <>
@@ -148,23 +173,7 @@ describe("a Watch Together guest's bar (D766)", () => {
 
   it("ends a guest by link's session by their ‹ where their page's Leave ends it, only by the question's Leave (P17, P18)", async () => {
     const onOver = vi.fn<(reason: TogetherEndReason) => void>();
-    /** The bar of a guest by link, inside the page that holds them (GuestsWayIn). */
-    function LinkGuestsPage(props: { readonly children: ReactNode }): JSX.Element {
-      const kept = useKeptVideo();
-      const linkGuest = useMemo(
-        () => ({ kept, hasJoinedHere: false, onOver, actionSeqAsCame: (seq: number) => seq }),
-        [kept],
-      );
-      return <LinkGuestContext value={linkGuest}>{props.children}</LinkGuestContext>;
-    }
-    keepMembership(browserStorage(), "viewer", { sessionId: 8, credential: "guest-credential" });
-    const placed = await placeBar(<LinkGuestsPage>{theBar}</LinkGuestsPage>, {
-      "POST /together/leave": [204, null],
-    });
-    mounted = placed.mounted;
-    await placed.sockets.session.accept();
-    await placed.sockets.session.say(guestsWelcome);
-    await settleUntil(() => wayBack() !== null);
+    const placed = await asALinkGuest(onOver, { "POST /together/leave": [204, null] });
     const question = await pressTheWayBack(placed);
     expect(onOver).not.toHaveBeenCalled();
     expect(asked(placed.heard, "POST /together/leave")).toBe(false);
@@ -172,5 +181,17 @@ describe("a Watch Together guest's bar (D766)", () => {
     await settleUntil(() => onOver.mock.calls.length > 0);
     expect(onOver).toHaveBeenCalledWith("left");
     expect(asked(placed.heard, "POST /together/leave")).toBe(true);
+  });
+
+  // D818 §1: a guest by link's page whose own connection was not open as the session ended kept its
+  // membership, and asked for its poster, refused, for hours; the bar's connection heard the end and
+  // acted on it only for a signed-in guest.
+  it("ends a guest by link's page as the bar's own connection hears the session end, to the page saying it ended (D774 §4, D818 §1)", async () => {
+    const onOver = vi.fn<(reason: TogetherEndReason) => void>();
+    const placed = await asALinkGuest(onOver);
+    expect(onOver).not.toHaveBeenCalled();
+    await placed.sockets.session.say({ type: "ended", reason: "hostEnded" });
+    await settleUntil(() => onOver.mock.calls.length > 0);
+    expect(onOver).toHaveBeenCalledWith("hostEnded");
   });
 });

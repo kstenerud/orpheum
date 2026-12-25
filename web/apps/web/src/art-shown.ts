@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { askedAgainQuery } from "./kept-images.ts";
 import { useBackgroundChangesPoller } from "./polling.ts";
+import { useIsSignedInOrMember } from "./who-is-here.ts";
 import { suspectWorker } from "./worker-bypassed-note.ts";
 
 // A poster's or a still's image (poster.tsx), asked for again while it does not load, and a
@@ -34,10 +35,13 @@ export interface ArtShown {
  * not made, each ask by a new address so that no answer the browser kept is shown again: the server
  * makes an image's sizes in their turn, and its asking for one with none made queues them (D212 §3),
  * so a poster once blank shows its art soon after it is made, with no reload. It stops asking once
- * the image loads or the poster leaves the page.
+ * the image loads, the poster leaves the page, or the page holds neither a sign-in nor a membership
+ * (useIsSignedInOrMember): the server shows the image to no one else, so each ask would be refused,
+ * which an img cannot tell from an image not yet made and need not (D818 §2, §3).
  */
 export function useArtShown(sourceSha256: string | undefined, size: ArtSize): ArtShown {
   const poller = useBackgroundChangesPoller();
+  const isSignedInOrMember = useIsSignedInOrMember();
   const [state, setState] = useState<{
     readonly sha256?: string;
     readonly isFailed: boolean;
@@ -50,8 +54,9 @@ export function useArtShown(sourceSha256: string | undefined, size: ArtSize): Ar
       ? state
       : { sha256: sourceSha256, isFailed: false, isDrawn: false, again: 0 };
   const isFailed = sourceSha256 !== undefined && current.isFailed;
+  const isAskedAgain = isFailed && isSignedInOrMember;
   useEffect(() => {
-    if (!isFailed) {
+    if (!isAskedAgain) {
       return undefined;
     }
     let isCurrent = true;
@@ -69,7 +74,7 @@ export function useArtShown(sourceSha256: string | undefined, size: ArtSize): Ar
       isCurrent = false;
       stop();
     };
-  }, [isFailed, poller, sourceSha256, size]);
+  }, [isAskedAgain, poller, sourceSha256, size]);
   if (sourceSha256 === undefined || isFailed) {
     return {
       url: undefined,

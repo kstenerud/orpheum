@@ -680,7 +680,7 @@ const ceilingsInKilobytes = {
   /** Every other page that plays nothing. */
   other: 398, // from 397, 2026-12-23: a TV's four margins (D814), <1 kB, no dependency
   /** A page that plays: it carries hls.js and the player. */
-  playing: 746, // from 745, 2026-12-25: Play waits for a Chromecast connecting and a no-film cast takes the film (D854), <1 kB, no dependency
+  playing: 747, // from 746, 2026-12-25: a poster asks again only while the page holds a sign-in or a membership, and a guest by link's bar ends their page as the session ends (D818), <1 kB, no dependency
 } as const;
 
 /** The ceiling of a page, by its path from web/. */
