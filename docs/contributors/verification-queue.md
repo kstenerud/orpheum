@@ -7113,3 +7113,14 @@ item, and the owner is given only the steps that table says the lead cannot do (
   once its 41 s of buffer at the top had played out (the row's own words were not read). 3 holds,
   with 480p chosen rather than Automatic: the TV was back at level 4 within 14 s of the switch going
   off. Step 4, a film that plays as it is, remains.
+- [ ] **VQ574** — Play pressed while a Chromecast connects sends the film to it, and a cast made with
+  no film takes over the film playing here (D854; a beta tester, 2026-12-25: Play pressed while one
+  connected played the film in the browser). Verify: the lead, on the Attic TV with the Pixel's
+  Chrome, staging first: 1. On a film's page, pick the Attic TV in Cast, and press Play while
+  "Connecting to Attic TV…" shows. Report whether Play reads "Play on Attic TV", whether the Play
+  page says it is connecting with Cancel and plays nothing on the phone, and whether the film then
+  starts on the TV from its start. 2. Do it again and press Cancel while it connects. Report whether
+  the film plays on the phone. 3. Play a film on the phone to a minute in, then in another tab of the
+  Pixel's Chrome start a cast to the Attic TV with nothing on it. Report whether the TV takes the
+  film from that minute and the phone's page becomes its remote.
+  (`web/apps/web/src/play-or-send-on.tsx`, `play-goes.ts`)

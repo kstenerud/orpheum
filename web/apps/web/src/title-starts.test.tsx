@@ -8,6 +8,7 @@ import { act } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { tabStorage } from "./browser-storage.ts";
+import { startChromecastConnecting } from "./google-cast-connecting.ts";
 import { LiveProvider } from "./live.tsx";
 import { sending } from "./test-castee.tsx";
 import { mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
@@ -112,6 +113,22 @@ describe("the starts on a title's page (D722 §7, D740 §1, D755 §3)", () => {
     await server.say({ type: "sending", sending: { ...sending, fileId: 8 } });
     await settleUntil(() => links()[0] !== "Play /play/4?item=2");
     expect(links()).toEqual(["Play on Fire TV /play/4?item=2"]);
+  });
+
+  // A beta tester, 2026-12-25: Play pressed while a picked Chromecast connected played in the browser
+  // (D854 §1); its Play page now waits for the cast and sends the film there.
+  it("says Play on the Chromecast being connected, before its cast is made", async () => {
+    await starts();
+    const connect = startChromecastConnecting("Attic TV", () => undefined);
+    try {
+      await settleUntil(() => links()[0] !== "Play /play/4?item=2");
+      expect(links()).toEqual(["Play on Attic TV /play/4?item=2"]);
+    } finally {
+      act(() => {
+        connect.end();
+      });
+    }
+    await settleUntil(() => links()[0] === "Play /play/4?item=2");
   });
 
   /** The store fed, for the hosted session's membership, a session playing the film fileId. */
