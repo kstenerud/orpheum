@@ -19157,13 +19157,13 @@
             }
           },
           {
-            "description": "The node's name for the device, as the System page lists it",
+            "description": "The node's name for the device, as This machine lists it",
             "explode": false,
             "in": "query",
             "name": "deviceKey",
             "required": true,
             "schema": {
-              "description": "The node's name for the device, as the System page lists it",
+              "description": "The node's name for the device, as This machine lists it",
               "minLength": 1,
               "type": "string"
             }
@@ -21147,7 +21147,7 @@
             "session": []
           }
         ],
-        "summary": "Every fact about the server and each node, with doctor's findings: the System page (D225)",
+        "summary": "Every fact about the server and each node, with doctor's findings: This machine (D225)",
         "tags": [
           "Running it"
         ],
@@ -21646,7 +21646,7 @@
             "session": []
           }
         ],
-        "summary": "The house's network settings the System page keeps, and the ones the server runs with (D462 §2)",
+        "summary": "The house's network settings the Network page keeps, and the ones the server runs with (D462 §2)",
         "tags": [
           "Running it"
         ],

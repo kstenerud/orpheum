@@ -2447,7 +2447,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Every fact about the server and each node, with doctor's findings: the System page (D225) */
+        /** Every fact about the server and each node, with doctor's findings: This machine (D225) */
         get: operations["getSystem"];
         put?: never;
         post?: never;
@@ -2603,7 +2603,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The house's network settings the System page keeps, and the ones the server runs with (D462 §2) */
+        /** The house's network settings the Network page keeps, and the ones the server runs with (D462 §2) */
         get: operations["getSystemNetwork"];
         /** Keep the house's network settings for the server's next start, once each is good and each port changed binds (D462 §2, §10.11) */
         put: operations["setSystemNetwork"];
@@ -11800,7 +11800,7 @@ export interface operations {
     clearReaderLimit: {
         parameters: {
             query: {
-                /** @description The node's name for the device, as the System page lists it */
+                /** @description The node's name for the device, as This machine lists it */
                 deviceKey: string;
             };
             header?: never;
