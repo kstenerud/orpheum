@@ -7030,8 +7030,11 @@ item, and the owner is given only the steps that table says the lead cannot do (
   keyboard stays down until OK. (`web/apps/web/src/field-keyboard.ts`)
   Walked 2026-12-25, build v0.9.1-165: step 1 passed; step 2 failed, OK bringing no keyboard up,
   since Silk keeps OK on a text field and `inputmode="none"` stopped its keyboard (idiosyncrasies.md).
-  D847 holds nothing on a television; re-walk all three steps once it is on staging, step 3 signed in
-  as an admin (a tester's Advanced settings has no search).
+  D847 holds nothing on a television. Re-walked on staging with it, build of "a television's text
+  field opens its keyboard on OK again": step 1 passed (keyboard down, Right to the name and Left
+  back); step 2 passed: OK brought Silk's keyboard up, the code typed, and Activate submitted it. The
+  Fire keyboard has no Go: its Next closes it and leaves focus in the field, Silk's own. Step 3
+  still wants an admin (a tester's Advanced settings has no search).
 - [x] **VQ569** — The example posters under Poster size have no frame drawn into them (the owner,
   2026-12-25: ten of the fourteen shared one cream frame, which looked artificial across their eras).
   The ten were cut inside their frames and stretched back to 400×600, a squash of about 3%. A
