@@ -7078,6 +7078,11 @@ item, and the owner is given only the steps that table says the lead cannot do (
   the cast ended and offers the film from where it stood. 3. Cast again and stop it from the Google
   Home app's device card. Report the same. (`web/apps/cast-receiver/src/caf.ts`, `regular-cast.ts`,
   `guest.ts`)
+  **Walked 2026-12-25** by the lead (staging, v0.9.1-216, Attic TV, Pixel): steps 1 and 2 hold. The
+  notification's ■ ended the cast at the core within 0.6 s ("a cast's guest receiver shut its
+  connection, so the cast ended", then "a guest receiver was removed, its cast over"), and the
+  Pixel's page took the film back, paused where the TV stood, "On This device". The TV's screen is
+  not visible to the lead. Step 3, the Google Home app, remains.
 - [ ] **VQ572** — The cast notification and the Google Home app name the film cast (D851 §3; the
   owner, 2026-12-25). Verify: the lead, on the Attic TV with the Pixel, staging first: 1. Cast an
   episode from the Pixel. Report what Android's cast notification and the Google Home app's device
@@ -7085,6 +7090,11 @@ item, and the owner is given only the steps that table says the lead cannot do (
   both show its name. 3. Press pause on the TV's remote, then play, then ■ on the notification, and
   read the server's log within 30 minutes. Report whether it has the playback held, the remote's
   PAUSE and PLAY, and the Stop. (`web/apps/cast-receiver/src/caf.ts`, `device.ts`, `guest-part.ts`)
+  **Walked 2026-12-25** by the lead (staging, v0.9.1-216, Attic TV, Pixel): step 2 holds for
+  Android's notification, which named the film, and the core logged the receiver's "CAF's media
+  session holds playback 3, named, film" at info, and the Stop. Its second line is the stream's
+  address, not a series or year. Step 1 (an episode), the Google Home app, and the remote's PAUSE and
+  PLAY (the Attic TV has no remote) remain.
 - [ ] **VQ573** — A phone's remote sets the Chromecast's quality, and the next chunks obey it (D850
   §3, §4). The remote's ⚙ has Data saver over the device cast to, its rungs read from the core, and
   a choice is kept by the core as the receiver's own and held from its next chunk. Verify: the lead,
@@ -7096,3 +7106,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
   under it too. 3. Choose Automatic, then turn the switch off. Report whether the quality climbs
   back. 4. Cast a film that plays as it is. Report whether ⚙ has no Data saver row.
   (`web/apps/web/src/cast-remote-data-saver.tsx`, `internal/core/playback/data_cap.go`)
+  **Walked 2026-12-25** by the lead (staging, v0.9.1-216, Attic TV, Pixel, film 206 converted):
+  1 holds: "Data saver: Off", its pop-up Automatic and five qualities. 2 holds: the core logged
+  both changes on the TV's device from the Pixel's, the TV's next link notes said level 0 under the
+  496 kb/s cap within 4 s, and For testers went from "Converted 4.5 Mb/s" to "Converted 0.7 Mb/s"
+  once its 41 s of buffer at the top had played out (the row's own words were not read). 3 holds,
+  with 480p chosen rather than Automatic: the TV was back at level 4 within 14 s of the switch going
+  off. Step 4, a film that plays as it is, remains.
