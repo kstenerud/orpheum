@@ -9460,3 +9460,17 @@ Plans to write, the owner's to decide:
   the frame scan found, for the owner's eye (VQ493).
 
 Not taken: dropping data-saver rungs near the same size.
+
+### Next batch: Android's cast panel greys out next and previous over a series (the owner, 2026-12-25)
+
+The owner, casting an episode: "Android has its own view of the cast that's available through the
+os. Unfortunately we don't have next and previous hooked up for when I'm watching a series. Any way
+to do that?" Their screenshots show the Google Home app's "Now playing" panel with ⏮ and ⏭ greyed.
+
+Why: the panel draws from the receiver's media status, and the receiver advertises only PAUSE and
+SEEK (`setSupportedMediaCommands` in `web/apps/cast-receiver/src/caf.ts`) and takes only PLAY, PAUSE
+and SEEK (`remoteCommands`). Proposed, the owner's to decide: over an episode, the receiver
+advertises QUEUE_NEXT and QUEUE_PREV and takes them (CAF sends a QUEUE_UPDATE with a jump of ±1),
+⏭ playing the next episode as Up next does (`up-next.ts`) and ⏮ the one before; over a film, both
+stay grey. Unverified: whether Android enables the buttons from the commands alone or also wants
+queue items in the status; a spike on a Chromecast settles it before the decision is recorded.
