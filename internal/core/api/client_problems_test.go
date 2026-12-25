@@ -179,8 +179,9 @@ func TestClientProblems_AWatchTogetherGuestReportsItsFailuresByItsMembership(t *
 }
 
 // A page's note of what it did, not a failure, is logged at the debug level, so a remote's OK on a
-// Fire TV's form says what its keys did (the owner, 2026-10-30); any other level is refused.
-func TestClientProblems_APagesNoteIsLoggedAtTheDebugLevel(t *testing.T) {
+// Fire TV's form says what its keys did (the owner, 2026-10-30), or at the info level where the page
+// asks (D851 §4); any other level is refused.
+func TestClientProblems_APagesNoteIsLoggedAtItsLevel(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	user := harness.createAdminAndSignIn(t)
@@ -190,6 +191,14 @@ func TestClientProblems_APagesNoteIsLoggedAtTheDebugLevel(t *testing.T) {
 	}
 	harness.logs.AwaitEvent(t, "pageNoted", `"level":"DEBUG"`, `"userId":1`,
 		`"message":"a form's OK on a checkbox: keydown Enter/13"`)
+	note["level"] = "info"
+	note["message"] = "CAF's Stop came from outside Orpheum"
+	if answer := harness.do(t, http.MethodPost, "/client-problems", user, note); answer.status != http.StatusNoContent {
+		t.Fatalf("POST /client-problems at info = %d %s", answer.status, answer.body)
+	}
+	// An info note, a receiver's of what its remote did, is kept as long as a failure (D851 §4).
+	harness.logs.AwaitEvent(t, "pageNoted", `"level":"INFO"`, `"userId":1`,
+		`"message":"CAF's Stop came from outside Orpheum"`)
 	note["level"] = "error"
 	if answer := harness.do(t, http.MethodPost, "/client-problems", user, note); answer.status !=
 		http.StatusUnprocessableEntity {

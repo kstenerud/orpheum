@@ -61,8 +61,9 @@ export class SenderNotes {
   }
 
   /**
-   * Notes for the core's log (noteForTheLog) the receiver answering said to every sender: how many
-   * CAF says are connected and which, and their last comings and goings. Answers the line.
+   * Notes for the core's log (noteForTheLog), at the info level, kept as long as a failure (D851 §4),
+   * the receiver answering said to every sender: how many CAF says are connected and which, and their
+   * last comings and goings. Answers the line.
    */
   answered(said: GuestAnswer): string {
     let senders: readonly SenderSeen[];
@@ -77,7 +78,7 @@ export class SenderNotes {
       `the receiver answered ${said.type}${code} at ${clockOf(this.now())} to every sender: ` +
       `${String(senders.length)} connected (${marks === "" ? "none" : marks}); ` +
       `senders' comings and goings: ${this.events.length === 0 ? "none heard" : this.events.join("; ")}`;
-    noteForTheLog(line);
+    noteForTheLog(line, "info");
     return line;
   }
 }

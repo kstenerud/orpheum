@@ -3665,10 +3665,10 @@ export interface components {
              */
             fileId?: number;
             /**
-             * @description debug for a note of what the page did, logged at the debug level; absent for a failure
+             * @description debug or info for a note of what the page did, logged at that level; absent for a failure
              * @enum {string}
              */
-            level?: "debug";
+            level?: "debug" | "info";
             /** @description What failed, in the page's own words, one line */
             message: string;
             /** @description The page's path when it failed, one line */

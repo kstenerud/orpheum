@@ -27,9 +27,10 @@ type ClientProblemInput struct {
 	Body struct {
 		Message string `doc:"What failed, in the page's own words, one line" json:"message" maxLength:"500" minLength:"1" pattern:"^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$"` //nolint:lll // one struct tag
 		Page    string `doc:"The page's path when it failed, one line" json:"page" maxLength:"200" pattern:"^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$"`                        //nolint:lll // one struct tag
-		// Level is "debug" for a note of what the page did rather than a failure, logged at the
-		// debug level (a Fire TV's sign-in that submitted on a checkbox's OK, the owner, 2026-10-30).
-		Level string `doc:"debug for a note of what the page did, logged at the debug level; absent for a failure" enum:"debug" json:"level,omitempty" required:"false"` //nolint:lll // one struct tag
+		// Level is "debug" or "info" for a note of what the page did rather than a failure, logged at
+		// that level (a Fire TV's sign-in that submitted on a checkbox's OK, the owner, 2026-10-30): info
+		// for a note kept as long as a failure, a cast receiver's of what its remote did (D851 §4).
+		Level string `doc:"debug or info for a note of what the page did, logged at that level; absent for a failure" enum:"debug,info" json:"level,omitempty" required:"false"` //nolint:lll // one struct tag
 		// Code is a player's failure's code (the player's PlaybackFailure): a word, not an enum, so a
 		// newer client's code is logged rather than its failure refused.
 		Code       string `doc:"A player's failure's code, as the player names it: network, decode, cannotMake..." json:"code,omitempty" maxLength:"40" pattern:"^[A-Za-z0-9_]+$" required:"false"` //nolint:lll // one struct tag
@@ -61,8 +62,12 @@ type ClientProblemInput struct {
 // logKeyTrace is the log's key for a failure's stack trace, its entries on one line.
 const logKeyTrace = "trace"
 
-// clientNoteLevel is the Level of a page's note of what it did, not of a failure.
-const clientNoteLevel = "debug"
+// The Levels of a page's note of what it did, not of a failure: logged at the debug level, or at the
+// info level, which the log keeps as long as a failure (D851 §4).
+const (
+	clientNoteLevel     = "debug"
+	clientInfoNoteLevel = "info"
+)
 
 // logKeyClientMessage is the log's key for a page's own words of what failed or what it did.
 const logKeyClientMessage = "message"
@@ -168,9 +173,12 @@ func (server *Server) reportClientProblem(ctx context.Context, input *ClientProb
 	if body.ClientScript != "" {
 		attributes = append(attributes, "clientScript", body.ClientScript)
 	}
-	if body.Level == clientNoteLevel {
+	switch body.Level {
+	case clientNoteLevel:
 		server.logger.DebugContext(ctx, "a page noted", append(attributes, slogx.EventKey, "pageNoted")...)
-	} else {
+	case clientInfoNoteLevel:
+		server.logger.InfoContext(ctx, "a page noted", append(attributes, slogx.EventKey, "pageNoted")...)
+	default:
 		server.logger.InfoContext(ctx, "a page reported a failure", append(attributes, slogx.EventKey, "pageFailed")...)
 		// A member's failure to decode is not kept: it waits for a second device, and a member holds
 		// none of their own (the owner's answer to the logging proposal's E2).

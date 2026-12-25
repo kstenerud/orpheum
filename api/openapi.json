@@ -1228,9 +1228,10 @@
             "type": "integer"
           },
           "level": {
-            "description": "debug for a note of what the page did, logged at the debug level; absent for a failure",
+            "description": "debug or info for a note of what the page did, logged at that level; absent for a failure",
             "enum": [
-              "debug"
+              "debug",
+              "info"
             ],
             "type": "string"
           },

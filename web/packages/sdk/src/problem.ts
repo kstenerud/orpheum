@@ -282,19 +282,24 @@ export interface FailureFacts {
 const textMost = 500;
 
 /**
- * Notes a line for the core's log at its debug level, beside the console's: what the page did, not
- * what failed, so a rare misbehaviour on a device no one watches explains itself the next time it
- * comes (a Fire TV's sign-in that submitted on a checkbox's OK, the owner, 2026-10-30). It goes as a
- * failure goes (sendFailuresTo), within the same bound.
+ * Notes a line for the core's log at level, its debug level unless told, beside the console's: what
+ * the page did, not what failed, so a rare misbehaviour on a device no one watches explains itself
+ * the next time it comes (a Fire TV's sign-in that submitted on a checkbox's OK, the owner,
+ * 2026-10-30). At the info level the core's log keeps it as long as a failure, where the debug level's
+ * lines go in half an hour: a cast receiver's notes of what its remote did, read days after (D851 §4).
+ * It goes as a failure goes (sendFailuresTo), within the same bound.
  */
-export function noteForTheLog(text: string): void {
+export function noteForTheLog(text: string, level: NoteLevel = "debug"): void {
   // eslint-disable-next-line no-console -- the console is this note's first reader (standards/typescript.md)
   console.debug("Orpheum:", text);
-  sendOn({ text: text.slice(0, textMost), level: "debug", bound: "failures" });
+  sendOn({ text: text.slice(0, textMost), level, bound: "failures" });
 }
 
-/** How a line sent to the core's log is logged there: a failure, or a note at the debug level. */
-export type SentLevel = "failure" | "debug";
+/** The levels a note of what the page did is logged at in the core's log (noteForTheLog). */
+export type NoteLevel = "debug" | "info";
+
+/** How a line sent to the core's log is logged there: a failure, or a note at its level. */
+export type SentLevel = "failure" | NoteLevel;
 
 /**
  * Sends text on as level within bound, or holds it until there is somewhere to send it; past the
@@ -434,7 +439,7 @@ const clientScriptForm = /^[A-Za-z0-9._-]{1,64}$/u;
 export function clientProblemOf(line: SentLine, page: string, client?: ClientBuild): ClientProblem {
   const { text, level, facts } = line;
   let body: ClientProblem = { message: oneLine(text), page: oneLine(page.slice(0, pageMost)) };
-  if (level === "debug") {
+  if (level !== "failure") {
     body.level = level;
   } else if (client !== undefined) {
     body = withClient(body, client);

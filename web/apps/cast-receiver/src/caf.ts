@@ -143,7 +143,7 @@ function interceptRequests(
     at(load, "customData", ownLoad) === true ? load : null,
   );
   call(player, "setMessageInterceptor", at(messages, "MessageType", "STOP"), () => {
-    noteForTheLog("the Cast platform's Stop reached CAF's media session (D851 §2)");
+    noteForTheLog("the Cast platform's Stop reached CAF's media session (D851 §2)", "info");
     parts.onStop();
     return null;
   });
@@ -159,6 +159,7 @@ function interceptRequests(
         heard.add(type);
         noteForTheLog(
           `the TV's remote reached CAF's media session: ${type}, its first this page load`,
+          "info",
         );
       }
       return request;
@@ -328,6 +329,7 @@ function loadInto(
         const kind = film?.plays?.kind ?? "of no kind said";
         noteForTheLog(
           `CAF's media session holds playback ${String(playbackId)}, ${naming}, ${kind}`,
+          "info",
         );
       }
     })

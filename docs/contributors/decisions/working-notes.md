@@ -44113,10 +44113,20 @@ about the device cast to; the film's title and poster go to Android's cast card 
    (*"2: the confirmation"*), then, told how Cast apps take a Stop, chose this (2026-12-25: *"Go with
    your recommendation"*).
 3. **The CAF media session's load names the film** (its title, its series and episode where it is
-   one, and its poster), so Android's cast card and the television's own overlays show it.
+   one), so Android's cast card and the television's own overlays show it. **Its poster is
+   deferred** (the owner, 2026-12-25: *"leave the poster alone for now, and we can decide on this
+   later"*).
+4. **The receiver's notes of what its remote and its senders did are logged at the info level**, so
+   the core's log keeps them as long as a failure, where its debug lines go in half an hour and a
+   tester's report comes days after (the owner, 2026-12-25: *"1: a"*): CAF's Stop, each remote
+   command's first, the playback CAF's media session holds, and the receiver's answer to every
+   sender. A page's note asks for its level; the core takes debug or info.
 
 **Proven by:**
 - 1: `play-castee-testers.test.tsx`'s "shows how the receiver plays, its quality and link, and the
   tracks it plays, from ⚙"
+- 4: `TestClientProblems_APagesNoteIsLoggedAtItsLevel`; `problem.test.ts`'s "sends a note at the
+  info level where told, with its level in the core's body"; `caf-media-session.test.ts` and
+  `sender-notes.test.ts`, which expect their notes at info
 
-**Status:** decided; building. §1 built (2026-12-25).
+**Status:** decided; §1, §2, §3's title and §4 built (2026-12-25); §3's poster deferred by the owner.

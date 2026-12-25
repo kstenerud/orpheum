@@ -129,6 +129,23 @@ describe("reportFailure", () => {
     ]);
   });
 
+  // A cast receiver's notes of what its remote did were logged at the debug level, which the core's
+  // log keeps half an hour, so a tester's report days after found none (the owner, 2026-12-25; D851 §4).
+  it("sends a note at the info level where told, with its level in the core's body", async () => {
+    vi.spyOn(console, "debug").mockImplementation(() => undefined);
+    vi.resetModules();
+    const fresh = await import("./problem.ts");
+    const sent: [string, string][] = [];
+    fresh.sendFailuresTo((text, level) => sent.push([text, level]));
+    fresh.noteForTheLog("CAF's Stop", "info");
+    expect(sent).toEqual([["CAF's Stop", "info"]]);
+    expect(clientProblemOf({ text: "CAF's Stop", level: "info" }, "/")).toEqual({
+      message: "CAF's Stop",
+      page: "/",
+      level: "info",
+    });
+  });
+
   // A page's report of a refusal held nothing that joined it to the core's lines for the request it
   // was (the logging audit, 2026-12-01).
   it("keeps a refused request's ID and code from its answer, and sends them with the failure", async () => {

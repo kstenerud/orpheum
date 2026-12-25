@@ -47,7 +47,7 @@ describe("the receiver's notes of its senders (VQ482)", () => {
         "the receiver answered ready at 18:04:07.120Z to every sender: 2 connected " +
           "(71aa04 (Android), 0c9e8f (Mac)); senders' comings and goings: " +
           "18:04:05.120Z SENDER_CONNECTED 71aa04 (Android); 18:04:07.120Z SENDER_CONNECTED 0c9e8f (Mac)",
-        "debug",
+        "info",
       ],
     ]);
   });

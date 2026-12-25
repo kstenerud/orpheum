@@ -172,7 +172,7 @@ describe("CAF's media session over the receiver's video", () => {
     expect(stops).toBe(1);
     expect(sent).toContainEqual([
       "the Cast platform's Stop reached CAF's media session (D851 §2)",
-      "debug",
+      "info",
     ]);
   });
 
@@ -221,7 +221,7 @@ describe("CAF's media session over the receiver's video", () => {
     await vi.waitFor(() => {
       expect(sent).toContainEqual([
         "CAF's media session holds playback 12, named, episode",
-        "debug",
+        "info",
       ]);
     });
     expect(sent.map(([text]) => text)).toEqual([
