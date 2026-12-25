@@ -85,7 +85,7 @@ func (hub *Hub) partOfCast(into *casting) (place, bool) {
 func (hub *Hub) castsGoAlong(deviceID int64) []int64 {
 	var moved []int64
 	for _, each := range hub.casts {
-		if deviceID != 0 && each.senderDevice == deviceID && each.isHome && hub.moveIntoPart(each) {
+		if deviceID != 0 && each.senderDevice == deviceID && each.isInOwnSession && hub.moveIntoPart(each) {
 			moved = append(moved, each.id)
 		}
 	}

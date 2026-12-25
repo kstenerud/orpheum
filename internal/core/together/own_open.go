@@ -14,15 +14,13 @@ import (
 // management are found as any session's.
 
 // openOwn opens deviceID's own session, host's, to others, with credential for the page that
-// started it, which closing it takes back (credential.opened): the device's own stay. The caller
+// started it, which closing it takes back (credential.isFromOpening): the device's own stay. The caller
 // holds the mutex.
 func (hub *Hub) openOwn(ctx context.Context, host Person, deviceID int64, credential string) Opened {
 	own := hub.ownSessionOf(host, deviceID)
 	own.isOpen = true
-	for _, each := range own.members {
-		if each.isHost {
-			each.addCredential(madeCredential{credential: credential, opened: true})
-		}
+	if host := own.hostMember(); host != nil {
+		host.addCredential(madeCredential{credential: credential, isFromOpening: true})
 	}
 	own.touch(hub.clock.Now())
 	own.logger.InfoContext(ctx, "own session: opened to others", slogx.EventKey, "ownSessionOpenedToOthers",

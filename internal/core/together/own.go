@@ -41,10 +41,8 @@ func (hub *Hub) OpenOwn(ctx context.Context, owner Person, deviceID int64) (Open
 		return Opened{}, ErrOwnSuspended
 	}
 	own := hub.ownSessionOf(owner, deviceID)
-	for _, each := range own.members {
-		if each.isHost {
-			each.addCredential(madeCredential{credential: credential})
-		}
+	if host := own.hostMember(); host != nil {
+		host.addCredential(madeCredential{credential: credential})
 	}
 	own.touch(hub.clock.Now())
 	return Opened{SessionID: own.id, MembershipCredential: credential}, nil

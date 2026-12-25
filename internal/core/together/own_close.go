@@ -38,12 +38,12 @@ func (hub *Hub) closeOwn(ctx context.Context, closed *session) {
 		sessionIDAttribute, closed.id)
 }
 
-// takeOpenedBack takes back the host's credentials an own session's opening gave (credential.opened),
+// takeOpenedBack takes back the host's credentials an own session's opening gave (credential.isFromOpening),
 // each device that said hello by one told the host ended it.
 func (each *member) takeOpenedBack() {
 	opened := map[[32]byte]bool{}
 	for _, held := range each.credentials {
-		if held.opened {
+		if held.isFromOpening {
 			opened[held.hash] = true
 		}
 	}
@@ -53,5 +53,5 @@ func (each *member) takeOpenedBack() {
 			delete(each.devices, id)
 		}
 	}
-	each.credentials = slices.DeleteFunc(each.credentials, func(held credential) bool { return held.opened })
+	each.credentials = slices.DeleteFunc(each.credentials, func(held credential) bool { return held.isFromOpening })
 }

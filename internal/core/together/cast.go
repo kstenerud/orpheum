@@ -116,8 +116,8 @@ type casting struct {
 	userID int64
 	// sessionID is the session the cast is in, and memberID its caster's membership there.
 	sessionID, memberID int64
-	// isHome is whether the session is its sender device's own, not a part in another's (D841 §1).
-	isHome bool
+	// isInOwnSession is whether the cast's session is its sender device's own, not a part in another's (D841 §1).
+	isInOwnSession bool
 	// senderDevice is the person's device the cast was sent from (its SignedIn.DeviceID), whose own
 	// session is the cast's home; 0 for a guest's by link.
 	senderDevice int64
@@ -227,7 +227,7 @@ func (hub *Hub) castIntoPart(into *casting) bool {
 	}
 	into.sessionID, into.memberID = taken.in.id, taken.as.id
 	// home is its sender device's own session; one Host here admitted it into is another's (D842 §1)
-	into.isHome = taken.as.isHost && into.senderDevice != 0 && taken.in.ownDevice == into.senderDevice
+	into.isInOwnSession = taken.as.isHost && into.senderDevice != 0 && taken.in.ownDevice == into.senderDevice
 	return true
 }
 
@@ -235,7 +235,7 @@ func (hub *Hub) castIntoPart(into *casting) bool {
 // device has none (D841 §1). The caller holds the mutex.
 func (hub *Hub) castHome(into *casting, host Person) *session {
 	home := hub.ownSessionOf(host, into.senderDevice)
-	into.sessionID, into.memberID, into.isHome = home.id, home.hostMember().id, true
+	into.sessionID, into.memberID, into.isInOwnSession = home.id, home.hostMember().id, true
 	home.touch(hub.clock.Now())
 	return home
 }
@@ -311,7 +311,7 @@ func (hub *Hub) moveIntoPart(cast *casting) bool {
 	if home == nil || !hub.castIntoPart(cast) {
 		return false
 	}
-	if cast.isHome { // its home is open, and the session they are in
+	if cast.isInOwnSession { // its home is open, and the session they are in
 		cast.sessionID, cast.memberID = home.id, homeCaster.id
 		return false
 	}
@@ -424,7 +424,7 @@ func (hub *Hub) castsLeave(from *session, gone *member, reason string) {
 		if each.sessionID != from.id || (gone != nil && each.memberID != gone.id) {
 			continue
 		}
-		if each.isGuests() || each.isHome {
+		if each.isGuests() || each.isInOwnSession {
 			hub.endCast(each, reason)
 			continue
 		}
@@ -615,7 +615,7 @@ func (hub *Hub) CastReady(castID, userID int64) error {
 		return err
 	}
 	where := place.where
-	if !place.cast.isHome || where.group.fileID == 0 || where.anotherPlaysThan(place.cast.id) {
+	if !place.cast.isInOwnSession || where.group.fileID == 0 || where.anotherPlaysThan(place.cast.id) {
 		return nil
 	}
 	where.takeOff(hub.clock.Now()) // nothing on, no one leads (D374 §1)
