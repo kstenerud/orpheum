@@ -185,6 +185,21 @@ waits. Passed three runs alone.
 **Next step:** if it recurs, read which work its trace shows still running, and let the test wait
 for that to end too.
 
+### F26 — `web/apps/web/src/field-keyboard.browser.test.tsx`, "keeps the field's own inputmode, given back as focus leaves it", in Firefox
+
+**Seen as:** `AssertionError: expected 'none' to be 'numeric'` at line 93, after `field.blur()`
+
+**Occurrences:**
+- 2026-12-25 12:11 UTC, the lead's end-of-turn `make check-browser` on main, Firefox, no agent
+  running; 873 of 874 browser tests passed. The tree's change was the pad poll's, which the file
+  does not reach.
+
+**Suspected cause:** the inputmode is given back on the field's blur event, which Firefox does not
+fire in a frame that lost the window's focus to another page opening mid-run (idiosyncrasies.md, "A
+page opening in Firefox takes the focus from the test frame opened before it"; F10 was the same).
+It passed alone at once after, 10 tests in both browsers. The assertion's message now says whether
+the frame had the window's focus, which the next failure settles.
+
 ### F25 — `web/apps/web/src/settings-pages.browser.test.tsx`, "asks before Advanced settings each time at 1280 px until told not to, Cancel and the trail leading back, by a click, a tap and the keyboard", in Firefox
 
 **Seen as:** `AssertionError: expected false to be true` at line 249, `expect(isRingShown() || document.activeElement === searchField()).toBe(true)`
