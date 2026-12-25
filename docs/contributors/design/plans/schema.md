@@ -952,8 +952,10 @@ CREATE TABLE problem_report (                               -- class A (migratio
   gathered_json TEXT NOT NULL CHECK (json_valid(gathered_json)),  -- the device's facts, the playback,
                                                             -- each component's recent log: none made safe
   sound_file_id   INTEGER REFERENCES file(id) ON DELETE SET NULL,  -- a file whose sound the person
-  sound_offset_ms INTEGER CHECK (sound_offset_ms BETWEEN -2000 AND 2000)  -- set, and by how much
-) STRICT;                                                   -- (migration 0099, D537)
+  sound_offset_ms INTEGER CHECK (sound_offset_ms BETWEEN -2000 AND 2000),  -- set, and by how much
+                                                            -- (migration 0099, D537)
+  seen_at_ms      INTEGER  -- migration 0129: when an admin first saw it listed, one state for every admin; NULL while it is new (D837 §8)
+) STRICT;
 CREATE INDEX problem_report_made_at ON problem_report(made_at);
 CREATE INDEX problem_report_user_made ON problem_report(user_id, made_at);
 CREATE INDEX problem_report_sound_file ON problem_report(sound_file_id);

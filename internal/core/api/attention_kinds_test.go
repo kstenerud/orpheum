@@ -90,3 +90,51 @@ func TestNeedsAttention_ThirtyWrongLinkSecretsInAnHourAreNetworksProblem(t *test
 		t.Errorf("after 30 wrong secrets, Network lists %+v; want a problem counting 30", wrong)
 	}
 }
+
+// A problem report no admin has seen is a notice on Diagnostics, counted until an admin looks; a look
+// by one admin ends it for every admin, and a report made after the list was read stays new (D837 §8,
+// the plan's question 6.2).
+func TestNeedsAttention_ANewProblemReportIsCountedUntilAnAdminSeesIt(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	person := signInPartner(t, harness)
+	first := makeProblemReport(t, harness, person)
+	makeProblemReport(t, harness, person)
+	pages := attentionPages(t, harness, admin)
+	fresh := itemOf(pages.Diagnostics, "problemReportNew")
+	if fresh == nil || fresh.IsProblem || fresh.Count != 2 {
+		t.Fatalf("Diagnostics' new reports = %+v; want a notice counting 2", fresh)
+	}
+	if got, want := shellAttentionCount(t, harness, admin), countedInAll(pages); got != want {
+		t.Errorf("the attention count = %d; want the problems and the new reports' notice, %d", got, want)
+	}
+	if got := harness.do(t, http.MethodPut, "/problem-reports/seen", person,
+		map[string]int64{"newestId": first}); got.status != http.StatusForbidden {
+		t.Errorf("PUT /problem-reports/seen by a person who is not an admin = %d; want 403", got.status)
+	}
+	if got := harness.do(t, http.MethodPut, "/problem-reports/seen", admin,
+		map[string]int64{"newestId": first}); got.status != http.StatusNoContent {
+		t.Fatalf("PUT /problem-reports/seen = %d %s; want 204", got.status, got.body)
+	}
+	fresh = itemOf(attentionPages(t, harness, admin).Diagnostics, "problemReportNew")
+	if fresh == nil || fresh.Count != 1 {
+		t.Errorf("after the first is seen, the new reports = %+v; want the later one alone", fresh)
+	}
+	listed := harness.do(t, http.MethodGet, "/problem-reports", admin, nil)
+	if !strings.Contains(listed.body, `"isSeen":true`) || !strings.Contains(listed.body, `"isSeen":false`) {
+		t.Errorf("GET /problem-reports = %s; want the first seen and the later one new", listed.body)
+	}
+	if _, err := harness.authService.CreateUser(t.Context(),
+		auth.NewUser{Name: "second", Password: "second-password", Role: auth.RoleAdmin}); err != nil {
+		t.Fatal(err)
+	}
+	other := harness.signIn(t, "second", "second-password")
+	if got := harness.do(t, http.MethodPut, "/problem-reports/seen", other,
+		map[string]int64{"newestId": first + 1}); got.status != http.StatusNoContent {
+		t.Fatalf("PUT /problem-reports/seen = %d %s; want 204", got.status, got.body)
+	}
+	if fresh = itemOf(attentionPages(t, harness, admin).Diagnostics, "problemReportNew"); fresh != nil {
+		t.Errorf("after another admin saw both, the first admin's new reports = %+v; want none", fresh)
+	}
+}

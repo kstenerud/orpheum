@@ -2092,6 +2092,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/problem-reports/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Keep that an admin has seen the problem reports up to one, for every admin (D837 §8) */
+        put: operations["seeProblemReports"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reachability/{nonce}": {
         parameters: {
             query?: never;
@@ -3299,7 +3316,7 @@ export interface components {
             /** @description A problem, shown first and in the problem style; otherwise a notice */
             isProblem: boolean;
             /** @enum {string} */
-            kind: "folderOffline" | "diskOffline" | "folderWaiting" | "unread" | "rescanGaveUp" | "needsMatch" | "seriesReadWrongly" | "filmsWithoutSound" | "finding" | "workFailing" | "destinationDown" | "diskFull" | "certificateMissing" | "unknownFailures" | "failedFiles" | "machineLocked" | "machineOutdated" | "machineSilent" | "keyRefused" | "keyMissing" | "secretNeedsReentry" | "updateAvailable" | "updateWaitsOnDiscovery" | "securityFix" | "updateCheckFailed" | "composePinned" | "composeNewer" | "stoodAside" | "copyRefused" | "rekeyEquivocated" | "addressesExpired" | "removed" | "deadEnds" | "protocolEnding" | "homePortExposed" | "scansLimited" | "scansUnmatched" | "traktNotAnswering" | "traktAppRefused" | "traktClockApart" | "backupOld" | "backupCopyFailed" | "workStuck" | "tooSlowToConvert" | "wrongLinks";
+            kind: "folderOffline" | "diskOffline" | "folderWaiting" | "unread" | "rescanGaveUp" | "needsMatch" | "seriesReadWrongly" | "filmsWithoutSound" | "finding" | "workFailing" | "destinationDown" | "diskFull" | "certificateMissing" | "unknownFailures" | "failedFiles" | "machineLocked" | "machineOutdated" | "machineSilent" | "keyRefused" | "keyMissing" | "secretNeedsReentry" | "updateAvailable" | "updateWaitsOnDiscovery" | "securityFix" | "updateCheckFailed" | "composePinned" | "composeNewer" | "stoodAside" | "copyRefused" | "rekeyEquivocated" | "addressesExpired" | "removed" | "deadEnds" | "protocolEnding" | "homePortExposed" | "scansLimited" | "scansUnmatched" | "traktNotAnswering" | "traktAppRefused" | "traktClockApart" | "backupOld" | "backupCopyFailed" | "workStuck" | "tooSlowToConvert" | "wrongLinks" | "problemReportNew";
             /** Format: int64 */
             libraryId?: number;
             libraryName?: string;
@@ -5617,6 +5634,8 @@ export interface components {
         ProblemReportSummaryBody: {
             /** Format: int64 */
             id: number;
+            /** @description Whether an admin has seen it listed; one not seen is new */
+            isSeen: boolean;
             /**
              * Format: int64
              * @description When it was made, in Unix milliseconds
@@ -6175,6 +6194,13 @@ export interface components {
             toPositionMs: number;
             /** Format: int64 */
             waitedForAheadMs?: number;
+        };
+        SeeProblemReportsInputBody: {
+            /**
+             * Format: int64
+             * @description The newest report the admin was shown; one made after stays new
+             */
+            newestId: number;
         };
         SegmentBody: {
             /** Format: int64 */
@@ -12232,6 +12258,37 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    seeProblemReports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeeProblemReportsInputBody"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {

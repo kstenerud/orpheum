@@ -78,6 +78,8 @@ const kindLines: Readonly<Record<AttentionItem["kind"], KindLine>> = {
   certificateMissing: { place: "network" },
   unknownFailures: { place: "system", isCounted: true },
   failedFiles: { place: "failed-files", isCounted: true },
+  // Where problem reports are listed today, until Diagnostics has its own page (slice 6b).
+  problemReportNew: { place: "system", isCounted: true },
   machineLocked: { place: "system" },
   machineOutdated: { place: "system" },
   machineSilent: { place: "system" },

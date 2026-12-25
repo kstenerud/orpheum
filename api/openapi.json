@@ -420,7 +420,8 @@
               "backupCopyFailed",
               "workStuck",
               "tooSlowToConvert",
-              "wrongLinks"
+              "wrongLinks",
+              "problemReportNew"
             ],
             "type": "string",
             "x-extensible-enum": [
@@ -468,7 +469,8 @@
               "backupCopyFailed",
               "workStuck",
               "tooSlowToConvert",
-              "wrongLinks"
+              "wrongLinks",
+              "problemReportNew"
             ]
           },
           "libraryId": {
@@ -6970,6 +6972,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "isSeen": {
+            "description": "Whether an admin has seen it listed; one not seen is new",
+            "type": "boolean"
+          },
           "madeAtMs": {
             "description": "When it was made, in Unix milliseconds",
             "format": "int64",
@@ -6996,7 +7002,8 @@
           "id",
           "madeAtMs",
           "version",
-          "words"
+          "words",
+          "isSeen"
         ],
         "type": "object"
       },
@@ -8600,6 +8607,21 @@
         "required": [
           "summary",
           "fixedIn"
+        ],
+        "type": "object"
+      },
+      "SeeProblemReportsInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "newestId": {
+            "description": "The newest report the admin was shown; one made after stays new",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "newestId"
         ],
         "type": "object"
       },
@@ -19817,6 +19839,46 @@
           "Running it"
         ],
         "x-orpheum-capability": "signedIn"
+      }
+    },
+    "/problem-reports/seen": {
+      "put": {
+        "operationId": "seeProblemReports",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeeProblemReportsInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Keep that an admin has seen the problem reports up to one, for every admin (D837 §8)",
+        "tags": [
+          "Running it"
+        ],
+        "x-orpheum-capability": "admin"
       }
     },
     "/problem-reports/{id}": {

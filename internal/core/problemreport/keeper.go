@@ -153,6 +153,8 @@ type Summary struct {
 	// SoundOffset is the sound offset the report suggests for a file (D537); nil for none, or once
 	// the file is deleted.
 	SoundOffset *SoundOffset
+	// IsSeen is whether an admin has seen it listed (MarkSeen): one not seen is new (D837 §8).
+	IsSeen bool
 }
 
 // Make gathers a report, the core's recent log and each node's, and keeps it; it says the report's
@@ -398,7 +400,7 @@ func (keeper *Keeper) List(ctx context.Context) ([]Summary, error) {
 	for _, row := range rows {
 		summary := Summary{
 			ID: row.ID, MadeAt: time.UnixMilli(row.MadeAtMs).UTC(), Version: row.Version,
-			Words: row.Words,
+			Words: row.Words, IsSeen: row.SeenAtMs != nil,
 		}
 		if row.UserName != nil {
 			summary.UserName = *row.UserName
@@ -409,6 +411,32 @@ func (keeper *Keeper) List(ctx context.Context) ([]Summary, error) {
 		summaries = append(summaries, summary)
 	}
 	return summaries, nil
+}
+
+// Unseen is how many kept reports no admin has seen listed: the new-report notice (D837 §8).
+func (keeper *Keeper) Unseen(ctx context.Context) (int64, error) {
+	unseen, err := keeper.parts.Database.Read().CountProblemReportsUnseen(ctx, keeper.keptSince())
+	if err != nil {
+		return 0, fmt.Errorf("count the problem reports not seen: %w", err)
+	}
+	return unseen, nil
+}
+
+// MarkSeen keeps that an admin has seen the reports listed, up to the newest id they were shown: one
+// for every admin, so the new-report notice ends for all (D837 §8). A report made after the list was
+// read has a greater id and stays new; one seen before keeps when it was.
+func (keeper *Keeper) MarkSeen(ctx context.Context, newestID int64) error {
+	at := keeper.parts.Clock.Now().UnixMilli()
+	err := keeper.parts.Database.Write(ctx, func(queries *sqlcgen.Queries) error {
+		_, marking := queries.SetProblemReportsSeen(ctx, sqlcgen.SetProblemReportsSeenParams{
+			AtMs: &at, NewestID: newestID,
+		})
+		return marking
+	})
+	if err != nil {
+		return fmt.Errorf("keep the problem reports up to %d seen: %w", newestID, err)
+	}
+	return nil
 }
 
 // Download renders one kept report in the form options name, the names the database holds now looked

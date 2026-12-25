@@ -10,11 +10,12 @@ RETURNING id;
 
 -- name: ListProblemReports :many
 -- Every report made since a time (60 days ago: one older is deleted by the next sweep), the newest
--- first, without what was gathered: the System page's list. Who made it is named by their account's
+-- first, without what was gathered: Problem reports' list. Who made it is named by their account's
 -- name, NULL once the account is deleted. A report suggesting a file's sound offset says the file
--- and the offset (D537), the file NULL once it is deleted.
+-- and the offset (D537), the file NULL once it is deleted. seen_at_ms is NULL until an admin saw it.
 SELECT problem_report.id, problem_report.user_id, user.name AS user_name, problem_report.made_at_ms,
-  problem_report.version, problem_report.words, problem_report.sound_file_id, problem_report.sound_offset_ms
+  problem_report.version, problem_report.words, problem_report.sound_file_id, problem_report.sound_offset_ms,
+  problem_report.seen_at_ms
 FROM problem_report
 LEFT JOIN user ON user.id = problem_report.user_id
 WHERE problem_report.made_at_ms >= sqlc.arg(since)
@@ -32,6 +33,17 @@ WHERE problem_report.id = sqlc.arg(id) AND problem_report.made_at_ms >= sqlc.arg
 -- How many reports one person has made after a time: the rate a person may make them at.
 SELECT count(*) FROM problem_report
 WHERE user_id = sqlc.arg(user_id) AND made_at_ms > sqlc.arg(after);
+
+-- name: CountProblemReportsUnseen :one
+-- How many reports made since a time no admin has seen: the new-report notice (D837 section 8).
+SELECT count(*) FROM problem_report
+WHERE seen_at_ms IS NULL AND made_at_ms >= sqlc.arg(since);
+
+-- name: SetProblemReportsSeen :execrows
+-- The reports up to an id that an admin saw listed are seen at a time. One seen before keeps its time,
+-- and one made after the list was read stays new.
+UPDATE problem_report SET seen_at_ms = sqlc.arg(at_ms)
+WHERE seen_at_ms IS NULL AND id <= sqlc.arg(newest_id);
 
 -- name: DeleteProblemReport :execrows
 -- One report the admin deleted.

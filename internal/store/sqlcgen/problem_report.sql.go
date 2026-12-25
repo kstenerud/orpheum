@@ -63,6 +63,19 @@ func (q *Queries) CountProblemReportsByAfter(ctx context.Context, arg CountProbl
 	return count, err
 }
 
+const countProblemReportsUnseen = `-- name: CountProblemReportsUnseen :one
+SELECT count(*) FROM problem_report
+WHERE seen_at_ms IS NULL AND made_at_ms >= ?1
+`
+
+// How many reports made since a time no admin has seen: the new-report notice (D837 section 8).
+func (q *Queries) CountProblemReportsUnseen(ctx context.Context, since int64) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countProblemReportsUnseen, since)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const deleteProblemReport = `-- name: DeleteProblemReport :execrows
 DELETE FROM problem_report WHERE id = ?1
 `
@@ -233,7 +246,8 @@ func (q *Queries) ListProblemReportKnownNames(ctx context.Context) ([]ListProble
 
 const listProblemReports = `-- name: ListProblemReports :many
 SELECT problem_report.id, problem_report.user_id, user.name AS user_name, problem_report.made_at_ms,
-  problem_report.version, problem_report.words, problem_report.sound_file_id, problem_report.sound_offset_ms
+  problem_report.version, problem_report.words, problem_report.sound_file_id, problem_report.sound_offset_ms,
+  problem_report.seen_at_ms
 FROM problem_report
 LEFT JOIN user ON user.id = problem_report.user_id
 WHERE problem_report.made_at_ms >= ?1
@@ -249,12 +263,13 @@ type ListProblemReportsRow struct {
 	Words         string
 	SoundFileID   *int64
 	SoundOffsetMs *int64
+	SeenAtMs      *int64
 }
 
 // Every report made since a time (60 days ago: one older is deleted by the next sweep), the newest
-// first, without what was gathered: the System page's list. Who made it is named by their account's
+// first, without what was gathered: Problem reports' list. Who made it is named by their account's
 // name, NULL once the account is deleted. A report suggesting a file's sound offset says the file
-// and the offset (D537), the file NULL once it is deleted.
+// and the offset (D537), the file NULL once it is deleted. seen_at_ms is NULL until an admin saw it.
 func (q *Queries) ListProblemReports(ctx context.Context, since int64) ([]ListProblemReportsRow, error) {
 	rows, err := q.db.QueryContext(ctx, listProblemReports, since)
 	if err != nil {
@@ -273,6 +288,7 @@ func (q *Queries) ListProblemReports(ctx context.Context, since int64) ([]ListPr
 			&i.Words,
 			&i.SoundFileID,
 			&i.SoundOffsetMs,
+			&i.SeenAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -285,4 +301,24 @@ func (q *Queries) ListProblemReports(ctx context.Context, since int64) ([]ListPr
 		return nil, err
 	}
 	return items, nil
+}
+
+const setProblemReportsSeen = `-- name: SetProblemReportsSeen :execrows
+UPDATE problem_report SET seen_at_ms = ?1
+WHERE seen_at_ms IS NULL AND id <= ?2
+`
+
+type SetProblemReportsSeenParams struct {
+	AtMs     *int64
+	NewestID int64
+}
+
+// The reports up to an id that an admin saw listed are seen at a time. One seen before keeps its time,
+// and one made after the list was read stays new.
+func (q *Queries) SetProblemReportsSeen(ctx context.Context, arg SetProblemReportsSeenParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, setProblemReportsSeen, arg.AtMs, arg.NewestID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }

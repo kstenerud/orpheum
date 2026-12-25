@@ -122,6 +122,18 @@ type ProblemReportSummaryBody struct {
 	// SoundOffset is the file's sound offset the report suggests, which the admin makes every
 	// person's with PUT /files/{fileId}/sound-offset (D537); absent for none, or once the file is gone.
 	SoundOffset *ProblemReportSoundOffsetBody `doc:"The file's sound offset the report suggests; absent for none" json:"soundOffset,omitempty"` //nolint:lll // one struct tag
+	// IsSeen is whether an admin has seen it listed: one not seen is new, and the new ones are a
+	// notice on Diagnostics until an admin looks (D837 §8).
+	IsSeen bool `doc:"Whether an admin has seen it listed; one not seen is new" json:"isSeen"`
+}
+
+// SeeProblemReportsInput keeps that the admin has seen the reports listed, up to the newest they
+// were shown.
+type SeeProblemReportsInput struct {
+	AuthorizationHeader
+	Body struct {
+		NewestID int64 `doc:"The newest report the admin was shown; one made after stays new" json:"newestId" minimum:"1"` //nolint:lll // one struct tag
+	}
 }
 
 // ProblemReportInput names one kept report.
@@ -171,6 +183,26 @@ func (server *Server) registerProblemReports() {
 		DefaultStatus: http.StatusNoContent,
 		Extensions:    callableBy(capabilityAdmin),
 	}, server.deleteProblemReport)
+	huma.Register(server.humaAPI, huma.Operation{
+		OperationID: "seeProblemReports", Method: http.MethodPut, Path: "/problem-reports/seen",
+		Summary: "Keep that an admin has seen the problem reports up to one, for every admin (D837 §8)",
+		Tags:    tags, DefaultStatus: http.StatusNoContent,
+		Extensions: callableBy(capabilityAdmin),
+	}, server.seeProblemReports)
+}
+
+func (server *Server) seeProblemReports(ctx context.Context, input *SeeProblemReportsInput) (*struct{}, error) {
+	dependencies, _, err := server.requireAdmin(ctx, input.Authorization)
+	if err != nil {
+		return nil, err
+	}
+	if dependencies.ProblemReports == nil {
+		return &struct{}{}, nil
+	}
+	if err = dependencies.ProblemReports.MarkSeen(ctx, input.Body.NewestID); err != nil {
+		return nil, server.logInternalError(ctx, "keep the problem reports seen", err)
+	}
+	return &struct{}{}, nil
 }
 
 // errNoProblemReports is a server built without its problem reports: a test's.
@@ -293,7 +325,7 @@ func (server *Server) problemReportsListed(
 	for _, summary := range summaries {
 		body := ProblemReportSummaryBody{
 			ID: summary.ID, UserName: summary.UserName, MadeAtMs: summary.MadeAt.UnixMilli(), Version: summary.Version,
-			Words: summary.Words,
+			Words: summary.Words, IsSeen: summary.IsSeen,
 		}
 		if suggested := summary.SoundOffset; suggested != nil {
 			body.SoundOffset = &ProblemReportSoundOffsetBody{

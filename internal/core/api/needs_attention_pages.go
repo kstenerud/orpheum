@@ -31,7 +31,7 @@ type AttentionPagesBody struct {
 	// TitlesToCheck: films and series waiting for a match, series read wrongly, films without sound.
 	TitlesToCheck *AttentionPageBody `json:"titlesToCheck,omitempty"`
 	// Diagnostics: a doctor's problem or check, work failing, a destination not answering, failures
-	// of unknown cause, a machine locked, outdated or silent (D837).
+	// of unknown cause, a machine locked, outdated or silent, a new problem report (D837).
 	Diagnostics *AttentionPageBody `json:"diagnostics,omitempty"`
 	// Settings: an outside service refusing its key or missing it, a secret to enter again, Trakt
 	// refusing this server's app, not answering or its clock far from this server's (D836).
@@ -58,13 +58,13 @@ type AttentionPageBody struct {
 // fields its kind names, the rest absent.
 type AttentionItemBody struct {
 	// Kind is what it is; a later server may add kinds, which a client skips (D432 §2).
-	Kind      string `enum:"folderOffline,diskOffline,folderWaiting,unread,rescanGaveUp,needsMatch,seriesReadWrongly,filmsWithoutSound,finding,workFailing,destinationDown,diskFull,certificateMissing,unknownFailures,failedFiles,machineLocked,machineOutdated,machineSilent,keyRefused,keyMissing,secretNeedsReentry,updateAvailable,updateWaitsOnDiscovery,securityFix,updateCheckFailed,composePinned,composeNewer,stoodAside,copyRefused,rekeyEquivocated,addressesExpired,removed,deadEnds,protocolEnding,homePortExposed,scansLimited,scansUnmatched,traktNotAnswering,traktAppRefused,traktClockApart,backupOld,backupCopyFailed,workStuck,tooSlowToConvert,wrongLinks" json:"kind"` //nolint:lll // one struct tag
+	Kind      string `enum:"folderOffline,diskOffline,folderWaiting,unread,rescanGaveUp,needsMatch,seriesReadWrongly,filmsWithoutSound,finding,workFailing,destinationDown,diskFull,certificateMissing,unknownFailures,failedFiles,machineLocked,machineOutdated,machineSilent,keyRefused,keyMissing,secretNeedsReentry,updateAvailable,updateWaitsOnDiscovery,securityFix,updateCheckFailed,composePinned,composeNewer,stoodAside,copyRefused,rekeyEquivocated,addressesExpired,removed,deadEnds,protocolEnding,homePortExposed,scansLimited,scansUnmatched,traktNotAnswering,traktAppRefused,traktClockApart,backupOld,backupCopyFailed,workStuck,tooSlowToConvert,wrongLinks,problemReportNew" json:"kind"` //nolint:lll // one struct tag
 	IsProblem bool   `doc:"A problem, shown first and in the problem style; otherwise a notice" json:"isProblem"`
 	// Count is how many: files waiting removal (folderWaiting), files and folders unread (unread),
 	// titles (needsMatch, seriesReadWrongly, filmsWithoutSound), jobs failed (workFailing), kinds
 	// of work alerting (unknownFailures), dead ends (deadEnds), seconds this server's clock is from
 	// Trakt's (traktClockApart), runs stuck on a machine (workStuck), wrong secrets for the server's
-	// links in the last hour (wrongLinks).
+	// links in the last hour (wrongLinks), problem reports no admin has seen (problemReportNew).
 	Count int64 `json:"count,omitempty"`
 	// ProblemBeganAtMs is when its problem began: offline, waiting, given up, down, last heard, stood aside,
 	// refused, expired, removed, last refused for its limit (scansLimited), the newest backup made
@@ -147,6 +147,7 @@ const (
 	attentionWorkStuck          = "workStuck"
 	attentionTooSlowToConvert   = "tooSlowToConvert"
 	attentionWrongLinks         = "wrongLinks"
+	attentionProblemReportNew   = "problemReportNew"
 )
 
 // attentionPage is one page's items as they are gathered.
@@ -228,9 +229,9 @@ func (page attentionPage) counted() int {
 }
 
 // isEndedByLooking is whether a notice of kind ends when an admin looks at its list, and so is
-// counted as a problem is.
+// counted as a problem is: the files failed unseen, and the problem reports no admin has seen.
 func isEndedByLooking(kind string) bool {
-	return kind == attentionFailedFiles
+	return kind == attentionFailedFiles || kind == attentionProblemReportNew
 }
 
 // attentionPlaces are the library places the tray's counts were read from, listed again by page.
@@ -319,8 +320,8 @@ func titlesAttention(body *NeedsAttentionBody) attentionPage {
 
 // diagnosticsAttention is Diagnostics' items: the doctor's findings not ok, the jobs failed within the job
 // health window, each destination down, each machine whose disk is too full to prepare videos, the
-// failures of unknown cause alerting, each machine locked, outdated or silent, each connected one's
-// work stuck and each too slow to convert (D837 §8).
+// failures of unknown cause alerting, the problem reports not seen, each machine locked, outdated or
+// silent, each connected one's work stuck and each too slow to convert (D837 §8).
 func (server *Server) diagnosticsAttention(
 	ctx context.Context, dependencies *Dependencies, body *NeedsAttentionBody,
 ) (attentionPage, error) {
@@ -367,6 +368,11 @@ func (server *Server) diagnosticsAttention(
 		})
 	}
 	page = append(page, failureItems(body)...)
+	reports, err := problemReportsAttention(ctx, dependencies)
+	if err != nil {
+		return nil, err
+	}
+	page = append(page, reports...)
 	machines, err := machinesAttention(ctx, dependencies)
 	if err != nil {
 		return nil, err
@@ -413,6 +419,22 @@ func failureItems(body *NeedsAttentionBody) attentionPage {
 		})
 	}
 	return page
+}
+
+// problemReportsAttention is the item of the problem reports no admin has seen, a notice that ends
+// when an admin looks at Problem reports (D837 §8): one for the server, not one for each admin.
+func problemReportsAttention(ctx context.Context, dependencies *Dependencies) (attentionPage, error) {
+	if dependencies.ProblemReports == nil {
+		return nil, nil
+	}
+	unseen, err := dependencies.ProblemReports.Unseen(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("count the problem reports not seen: %w", err)
+	}
+	if unseen == 0 {
+		return nil, nil
+	}
+	return attentionPage{{Kind: attentionProblemReportNew, Count: unseen}}, nil
 }
 
 // failedFilesItems is the item of the files that failed since the admin last looked, a notice in

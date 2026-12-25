@@ -44,6 +44,8 @@ export const enAttention = {
     unknownFailuresOne: "1 kind of work failed in a way the server doesn't know how to handle.",
     failedFiles: "{{count}} files failed since you last looked.",
     failedFilesOne: "1 file failed since you last looked.",
+    problemReportNew: "{{count}} new problem reports.",
+    problemReportNewOne: "1 new problem report.",
     machineLocked: "{{nodeName}} is locked: it will not run until its confinement is fixed.",
     machineOutdated: "{{nodeName}} runs an older build than the server.",
     machineSilent: "{{nodeName}} has not answered since {{since}}.",
