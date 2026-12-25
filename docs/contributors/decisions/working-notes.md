@@ -44193,7 +44193,12 @@ difference from D852 §3"*.
    restore steps and the data lost are said when it cannot, or when that release's schema is unknown.
    A `migrates` line said one thing for every server; a server's own schema is the fact.
 
-**Status:** decided; to build in the next release.
+**Status:** built (`cmd/release-record`'s `schema` lines and `--schema-of-source`;
+`internal/core/api/update.go`'s `withdrawnBody` asks the database), for the next release.
+
+**Proven by:**
+- 1: `TestRun_WithdrawsWithTheOwnersAdviceAndRestores`
+- 2: `TestUpdate_AnAdminOnAWithdrawnReleaseIsToldTheAdviceAndWhetherARestoreIsNeeded`
 
 ## D854 — Play pressed while a Chromecast connects waits for it, and a cast made while a Play page plays here takes that film over
 
@@ -44206,5 +44211,13 @@ navigation-and-widgets-answers-2026-10-27.md, "Play pressed while a Chromecast i
 2. **A cast made with no film while a Play page plays here takes that film over**, at its position,
    as a cast started from the remote does.
 
-**Status:** decided; to build in the current batch (`web/apps/web/src/play-or-send-on.tsx`,
-`play-goes.ts`), VQ574 to confirm it on a Chromecast.
+**Status:** built (`web/apps/web/src/play-or-send-on.tsx`, `play-goes.ts`), for the next release;
+VQ574 confirms it on a Chromecast.
+
+**Proven by:**
+- 1: `play-waits-for-chromecast.test.tsx`'s "says the Chromecast is connecting and plays nothing here,
+  then sends the film there from the page's start as the cast is made (§1)" and "plays the film here
+  from the page's start at the connect's Cancel (§1)"; `title-starts.test.tsx`'s "says Play on the
+  Chromecast being connected, before its cast is made"; VQ574
+- 2: `play-waits-for-chromecast.test.tsx`'s "sends the film playing here to a cast made later with no
+  film, from where it stands here (§2)"; VQ574
