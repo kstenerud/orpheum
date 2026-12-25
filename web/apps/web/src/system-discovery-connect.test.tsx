@@ -137,6 +137,8 @@ it("says what a discovery is beneath Connect's heading, not beneath the address 
   );
   const what = "A discovery tells your devices where to find this server";
   expect(mounted.container.querySelector(connect)?.textContent).toContain(what);
+  // Said once: not also after the address at home, where it read as part of the address.
+  expect(mounted.container.textContent.split(what)).toHaveLength(2);
 });
 
 it("puts Connect under the Network page's one heading, now that it is a page of its own (D528 §1)", async () => {
