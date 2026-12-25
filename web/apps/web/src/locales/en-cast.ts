@@ -64,6 +64,11 @@ export const enCast = {
       playing: "Playing: ",
       connection: "Connection: ",
     },
+    testers: {
+      device: "How the device cast to plays:",
+      soundTrack: "Sound track: {{track}}",
+      subtitles: "Subtitles: {{track}}",
+    },
     soundOffset: {
       field: "Sound timing there, in ms: more is later, less is earlier",
       thatDevice: "That device",

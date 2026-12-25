@@ -102,7 +102,7 @@ describe("the menus over the playback target (D555 §8, §10)", () => {
     expect(menus.querySelector('[aria-label^="Audio"]')).not.toBeNull();
   });
 
-  it("draws over a castee only what it says, no 🔊, no ⚙ and none of the video's tracks", async () => {
+  it("draws over a castee only what it says, no 🔊, ⚙ its For testers alone, and none of the video's tracks", async () => {
     const menus = await drawn(
       targetOf({
         kind: "castee",
@@ -114,8 +114,13 @@ describe("the menus over the playback target (D555 §8, §10)", () => {
 
     expect(buttonNamed(menus, "Sound")).toBeUndefined();
     expect(menus.querySelector('[aria-label^="Audio"]')).toBeNull();
-    // ⚙ holds no Sound (D774 §12), and with no Report a problem it would hold nothing: not drawn.
-    expect(buttonNamed(menus, "Settings")).toBeUndefined();
+    // ⚙ holds no Sound (D774 §12) and, with no Report a problem, For testers over the castee alone (D851 §1).
+    await click(buttonNamed(menus, "Settings"));
+    expect(
+      [...menus.querySelectorAll('dialog .list-box [role="button"]')].map(
+        (each) => each.textContent,
+      ),
+    ).toEqual(["For testers"]);
   });
 
   it("draws 🔊 over a castee in a Watch Together session with others' voices, the Voices ↔ Film slider in it (the owner, 2026-11-26; D768 §5)", async () => {

@@ -44115,4 +44115,8 @@ about the device cast to; the film's title and poster go to Android's cast card 
 3. **The CAF media session's load names the film** (its title, its series and episode where it is
    one, and its poster), so Android's cast card and the television's own overlays show it.
 
-**Status:** decided; building.
+**Proven by:**
+- 1: `play-castee-testers.test.tsx`'s "shows how the receiver plays, its quality and link, and the
+  tracks it plays, from ⚙"
+
+**Status:** decided; building. §1 built (2026-12-25).

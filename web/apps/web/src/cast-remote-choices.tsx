@@ -15,6 +15,7 @@ import { useTranslation } from "react-i18next";
 
 import { audioTrackLabel } from "./audio-tracks.tsx";
 import { useReportFromTheRemote } from "./cast-remote-report.tsx";
+import { useTestersFromTheRemote } from "./cast-remote-testers.tsx";
 import { ListEntry } from "./list-box.tsx";
 import { PlayOriginal } from "./play-original.tsx";
 import { InDebugDrawer } from "./debug-tools.tsx";
@@ -73,6 +74,7 @@ export function RemoteMenus(props: {
 }): JSX.Element {
   const { playback } = props;
   const reporting = useReportFromTheRemote(props.report, playback);
+  const testing = useTestersFromTheRemote(playback);
   // Find subtitles, the one dialog a remote's menu opens.
   const [isFinding, setIsFinding] = useState(false);
   const { sending } = useLive();
@@ -85,6 +87,7 @@ export function RemoteMenus(props: {
   return (
     <>
       {reporting.dialog}
+      {testing.dialog}
       <ReceiverSoundMenu
         sound={playback?.sound}
         connection={connection}
@@ -101,7 +104,12 @@ export function RemoteMenus(props: {
           }}
         />
       )}
-      <ReceiverMore playback={playback} connection={connection} report={reporting.entry} />
+      <ReceiverMore
+        playback={playback}
+        connection={connection}
+        testers={testing.entry}
+        report={reporting.entry}
+      />
       {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
       {connection === undefined || !isFinding ? null : (
         <RemoteFindSubtitles fileId={fileId} connection={connection} onClose={closed} />
@@ -173,17 +181,19 @@ function useReceiverAudioChoices(
 }
 
 /**
- * ⚙ over the receiver's film: Report a problem, its Sound in 🔊 (D774 §12); and the original, where its file can play as it is,
+ * ⚙ over the receiver's film: For testers over the receiver (D851 §1), then Report a problem, its Sound in 🔊 (D774 §12); and the original, where its file can play as it is,
  * in the Debug drawer (R72), not the menu; no How it plays on the remote (R44); nothing until the receiver says how it plays or that the
  * original can.
  */
 function ReceiverMore(props: {
   readonly playback: PlaybackReport | undefined;
   readonly connection: ReceiverChoices | undefined;
+  /** ⚙'s For testers, over the receiver (D851 §1), in the menu where it has said how it plays. */
+  readonly testers: JSX.Element | null;
   /** ⚙'s Report a problem, in the menu where the receiver has said how it plays. */
   readonly report: JSX.Element | null;
 }): JSX.Element | null {
-  const { playback, connection, report } = props;
+  const { playback, connection, testers, report } = props;
   const original =
     connection !== undefined && playback?.picture?.canPlayOriginal === true
       ? connection
@@ -193,7 +203,12 @@ function ReceiverMore(props: {
   }
   return (
     <>
-      {report === null ? null : <MoreMenuOf onOpenChange={noOverlay}>{report}</MoreMenuOf>}
+      {testers === null && report === null ? null : (
+        <MoreMenuOf onOpenChange={noOverlay}>
+          {testers}
+          {report}
+        </MoreMenuOf>
+      )}
       {original === undefined ? null : (
         <InDebugDrawer>
           <PlayOriginal
