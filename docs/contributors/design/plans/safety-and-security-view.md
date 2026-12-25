@@ -100,7 +100,7 @@ server). Paths are from the repository's root.
 
 | Setting | What it controls | Default | Who, where | Governs | Where in the code |
 | --- | --- | --- | --- | --- | --- |
-| Checking for updates | whether the server learns of new releases, security fixes and withdrawn releases | unanswered (`shouldCheckForUpdates` is a question) | an admin, Updates and backups | D184, D852 | `internal/core/settings/registry.go` |
+| Checking for updates | whether the server learns of new releases, security fixes and withdrawn releases | on (`shouldCheckForUpdates`), hourly | an admin, Updates and backups | D184, D852, D861 | `internal/core/settings/registry.go` |
 | Debugging endpoints | pprof and metrics, on loopback only | off, off | an admin, Advanced settings, Diagnostics | D91 | `internal/core/settings/registry.go` |
 | The pages for development | shows the UI gallery while on | off (`shouldShowDeveloperPages`) | an admin, Advanced settings | D830 | `web/apps/web/src/app-shell.tsx` |
 | The node's confinement | whether the media node must run confined, or may run without it | `available` in a release, `report` on staging | the config file (`node.confinement_policy`); an admin lets a locked node run | D112, D273, D450 §1, D454 §3 | `cmd/orpheum/config.go`, `internal/deployment/templates/node.toml` |
@@ -205,8 +205,9 @@ Found while taking the inventory. None is fixed here.
   (D594): whoever has the copy can unseal every secret.
 - **Failed sign-ins leave no trace.** They are counted in memory only, so neither a page nor the
   log can say someone tried.
-- **Security fixes depend on an unanswered question.** Until an admin answers
-  `shouldCheckForUpdates`, the server learns of no fix and no withdrawn release.
+- **Security fixes stop if an admin turns the update check off.** `shouldCheckForUpdates` starts
+  on (D861 §6): the server checks at its start and hourly. Turned off, it learns of no fix and no
+  withdrawn release until an admin presses Check now.
 - **Administration from away will start on.** D856, once built, lets every admin session
   administer from anywhere by default; the per-admin switch it replaces started off.
 
