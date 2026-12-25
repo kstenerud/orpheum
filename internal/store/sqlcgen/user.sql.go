@@ -157,7 +157,7 @@ func (q *Queries) DemoteAdministrators(ctx context.Context) ([]string, error) {
 
 const getLiveUserByID = `-- name: GetLiveUserByID :one
 SELECT user.id, user.name, user.password_hash, user.admin_note, user.role_id, role.name AS role_name,
-  role.capabilities, user.admin_away
+  role.capabilities
 FROM user
 JOIN role ON role.id = user.role_id
 WHERE user.id = ? AND user.removed_at_ms IS NULL
@@ -171,7 +171,6 @@ type GetLiveUserByIDRow struct {
 	RoleID       int64
 	RoleName     string
 	Capabilities string
-	AdminAway    string
 }
 
 func (q *Queries) GetLiveUserByID(ctx context.Context, id int64) (GetLiveUserByIDRow, error) {
@@ -185,7 +184,6 @@ func (q *Queries) GetLiveUserByID(ctx context.Context, id int64) (GetLiveUserByI
 		&i.RoleID,
 		&i.RoleName,
 		&i.Capabilities,
-		&i.AdminAway,
 	)
 	return i, err
 }
@@ -244,8 +242,8 @@ func (q *Queries) GetRoleByName(ctx context.Context, name string) (Role, error) 
 }
 
 const insertUser = `-- name: InsertUser :one
-INSERT INTO user (name, role_id, password_hash, admin_note, created_at_ms, admin_away)
-VALUES (?1, ?2, ?3, ?4, ?5, 'always')
+INSERT INTO user (name, role_id, password_hash, admin_note, created_at_ms)
+VALUES (?1, ?2, ?3, ?4, ?5)
 RETURNING id
 `
 
@@ -395,21 +393,6 @@ type RenameUserParams struct {
 
 func (q *Queries) RenameUser(ctx context.Context, arg RenameUserParams) error {
 	_, err := q.db.ExecContext(ctx, renameUser, arg.Name, arg.ID)
-	return err
-}
-
-const setAdminAway = `-- name: SetAdminAway :exec
-UPDATE user SET revision = revision + 1, admin_away = ?1 WHERE id = ?2 AND removed_at_ms IS NULL
-`
-
-type SetAdminAwayParams struct {
-	AdminAway string
-	ID        int64
-}
-
-// Whether an admin administers from away from home too (D302): 'never' or 'always'.
-func (q *Queries) SetAdminAway(ctx context.Context, arg SetAdminAwayParams) error {
-	_, err := q.db.ExecContext(ctx, setAdminAway, arg.AdminAway, arg.ID)
 	return err
 }
 

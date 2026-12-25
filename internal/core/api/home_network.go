@@ -18,12 +18,29 @@ import (
 // homeKey is the context key of whether a request came from one of the house's networks.
 type homeKey struct{}
 
+// adminKeptHomeKey is the context key of whether, as the server's config stood when the request came,
+// an admin's session administers from home alone (SetAdminFromAway).
+type adminKeptHomeKey struct{}
+
 // SetHome names the rule of where an admin administers from: a request made directly to the core from
 // an address it holds carries an admin's rights; over WebRTC, rtcapi judges it, by the same rule
 // (rtcapi.IsDirectlyFromHome, D439). One from anywhere else does not (D297 §6, D452 §1, §2). With no
 // rule, no request administers.
 func (server *Server) SetHome(rule *home.Rule) {
 	server.homeRule.Store(rule)
+}
+
+// SetAdminFromAway names whether an admin's session administers from away from home, the config's
+// admin_from_away for the whole server (D856 §1): true, as the server starts, from any network; false,
+// from home alone, as D302 §2 has it, judged at every request.
+func (server *Server) SetAdminFromAway(isAllowed bool) {
+	server.isAdminKeptHome.Store(!isAllowed)
+}
+
+// AllowsAdminFromAway is whether an admin's session administers from away from home, as
+// SetAdminFromAway named.
+func (server *Server) AllowsAdminFromAway() bool {
+	return !server.isAdminKeptHome.Load()
 }
 
 // SetThisMachinePort names the port only the server's own machine reaches: the deployment publishes it
@@ -57,9 +74,10 @@ func (server *Server) SetAwayPort(port int) {
 // port only the server's own machine reaches, and not through the port meant for the internet alone,
 // which is away whatever its address (D593 §2); while the house's HTTPS port answers the internet,
 // no address is home, this machine's port alone (D593 §5); for a request over WebRTC, rtcapi's
-// judgement of its connection's pair, which counts a direct pair from home alone (D439). It notes the
-// network the request came from too, as a person's limited networks are kept by (D769, D770). A direct
-// request from home teaches the address at home on the way (D452 §3).
+// judgement of its connection's pair, which counts a direct pair from home alone (D439). It notes
+// whether the server keeps administering to home (SetAdminFromAway; D856 §1), and the network the
+// request came from too, as a person's limited networks are kept by (D769, D770). A direct request
+// from home teaches the address at home on the way (D452 §3).
 func (server *Server) markingHome(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		isHomeAddress := server.isHomeAddress(request.RemoteAddr) && !server.homePortExposed.Load()
@@ -69,6 +87,7 @@ func (server *Server) markingHome(next http.Handler) http.Handler {
 			isHome = rtcapi.IsDirectlyFromHome(request.Context())
 		}
 		ctx := context.WithValue(request.Context(), homeKey{}, isHome)
+		ctx = context.WithValue(ctx, adminKeptHomeKey{}, server.isAdminKeptHome.Load())
 		_, isRelayed := rtcapi.RelayedVia(ctx)
 		network := limitedNetworkOf(request.RemoteAddr, isHome, isRelayed, rtcapi.ClientReflexive(ctx))
 		ctx = withLimitedNetwork(ctx, network)
@@ -161,10 +180,12 @@ func pathOf(ctx context.Context) string {
 }
 
 // administersHere is whether principal administers on the request whose context ctx is: an admin's
-// session from home, or from anywhere when the admin set it so (D297 §6, D302). The server alone
-// decides it, from where the request came and the person's stored setting; nothing a page sends.
+// session from anywhere, or from home alone when the server's config keeps it there (D297 §6, D302 §2,
+// D856 §1). The server alone decides it, from where the request came and its config; nothing a page
+// sends.
 func administersHere(ctx context.Context, principal auth.Principal) bool {
-	return principal.IsAdmin() && (isFromHome(ctx) || principal.AdministersFromAway())
+	isKeptHome, isMarked := ctx.Value(adminKeptHomeKey{}).(bool)
+	return principal.IsAdmin() && ((isMarked && !isKeptHome) || isFromHome(ctx))
 }
 
 // Home is the rule SetHome named; nil for none.

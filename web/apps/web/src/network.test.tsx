@@ -3,10 +3,10 @@
 
 import "./i18n.ts";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, expect, it } from "vitest";
 
 import { Network } from "./network.tsx";
-import { click, mount, servedBy, settleUntil, type Heard, type Mounted } from "./test-dom.tsx";
+import { mount, servedBy, settleUntil, type Heard, type Mounted } from "./test-dom.tsx";
 import { networkPageReads } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
 
@@ -46,20 +46,6 @@ const noRelay = {
   isHandedOut: false,
 };
 
-/** GET /me for an admin, at home or away, who administers from away or not. */
-function admin(adminAway: "never" | "always", isFromHome: boolean, homeAddresses?: string[]) {
-  return {
-    id: 1,
-    name: "admin",
-    role: "admin",
-    isAdmin: true,
-    canManageAccount: true,
-    adminAway,
-    isFromHome,
-    ...(homeAddresses === undefined ? {} : { homeAddresses }),
-  };
-}
-
 /** The Network page, its discovery's standing standing and whatever else answers says. */
 async function networkOf(
   standing: object,
@@ -81,7 +67,7 @@ async function networkOf(
     ),
   );
   const shown = mounted.container;
-  await settleUntil(() => shown.querySelector("#admin-away-heading") !== null);
+  await settleUntil(() => shown.querySelector("details.system__fold") !== null);
   return shown;
 }
 
@@ -141,58 +127,19 @@ it("draws every warning on Network itself, none inside a closed fold (K42, plan 
   }
 });
 
-describe("an admin's administering from away (D302)", () => {
-  it("is on unless turned off, and turned on again from home (D606)", async () => {
-    const heard: Heard[] = [];
-    const page = await networkOf(
-      none,
-      {
-        "GET /me": [
-          [200, admin("never", true)],
-          [200, admin("always", true)],
-        ],
-        "PUT /me/admin-away": [204, {}],
-      },
-      heard,
-    );
-    const box = page.querySelector<HTMLButtonElement>(
-      'section[aria-labelledby="admin-away-heading"] [role="switch"]',
-    );
-    expect(box?.getAttribute("aria-checked")).toBe("false");
-    await click(box);
-    // The page reads /me again once the server kept it, and draws the setting anew from its answer.
-    const checkedNow = (): string | null | undefined =>
-      page
-        .querySelector('section[aria-labelledby="admin-away-heading"] [role="switch"]')
-        ?.getAttribute("aria-checked");
-    await settleUntil(() => checkedNow() === "true");
-    expect(checkedNow()).toBe("true");
-    expect(heard.find((request) => request.methodAndPath === "PUT /me/admin-away")?.body).toEqual({
-      adminAway: "always",
-    });
-  });
-
-  it("is changed from home alone: away it is disabled and says where home is, once it is ready (plan answer 3.3)", async () => {
-    const atHome = await networkOf(none, { "GET /me": [200, admin("always", true)] });
-    const boxAtHome = atHome.querySelector<HTMLButtonElement>(
-      'section[aria-labelledby="admin-away-heading"] [role="switch"]',
-    );
-    expect(boxAtHome?.disabled).toBe(false);
-    expect(atHome.textContent).not.toContain("Change this at home");
-    mounted?.unmount();
-    const away = await networkOf(none, { "GET /me": [200, admin("always", false)] });
-    expect(
-      away.querySelector<HTMLButtonElement>(
-        'section[aria-labelledby="admin-away-heading"] [role="switch"]',
-      )?.disabled,
-    ).toBe(true);
-    expect(away.textContent).toContain("Change this at home, on the server's own network.");
-    mounted?.unmount();
-    const homeAddress = "https://192-168-1-250.k7xq2.orpheum-core.com:8443";
-    const awayKnowingHome = await networkOf(none, {
-      "GET /me": [200, admin("always", false, [homeAddress])],
-    });
-    const section = awayKnowingHome.querySelector('section[aria-labelledby="admin-away-heading"]');
-    expect(section?.querySelector("a")?.getAttribute("href")).toBe(homeAddress);
-  });
+it("offers an admin no choice of their own of administering from away: it is the server's config (D856 §2)", async () => {
+  // Even were /me to still say an admin's old choice, as it did before D856, the page draws none.
+  const me = {
+    id: 1,
+    name: "admin",
+    role: "admin",
+    isAdmin: true,
+    canManageAccount: true,
+    adminAway: "always",
+    isFromHome: true,
+  };
+  const page = await networkOf(none, { "GET /me": [200, me] });
+  expect(page.querySelector("#admin-away-heading")).toBeNull();
+  expect(page.textContent).not.toContain("Administering from away from home");
+  expect(page.querySelector('[role="switch"]')).toBeNull();
 });

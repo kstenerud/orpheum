@@ -82,6 +82,10 @@ type ServerConfig struct {
 	// NotHomeNetworks are private networks never home: the tunnel's, through which the internet
 	// arrives (D452 §1).
 	NotHomeNetworks []string `toml:"not_home_networks"`
+	// AdminFromAway is whether an admin's session administers from any network, not only from home:
+	// true, its starting value, for the whole server; false keeps administering to the house's network,
+	// judged at every request (D856 §1, D302 §2).
+	AdminFromAway bool `toml:"admin_from_away"`
 	// AddressAtHomeFromDefaultRoute is whether the core shares the host's network, as a deployment
 	// with no tunnel runs it (D454 §5), and so takes the address of the interface carrying the default
 	// route as the address at home until one is learned or set: without it the house's network, one of

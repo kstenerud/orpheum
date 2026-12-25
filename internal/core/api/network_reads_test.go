@@ -5,12 +5,10 @@ package api_test
 import (
 	"encoding/json"
 	"net/http"
-	"net/netip"
 	"strings"
 	"testing"
 
 	"github.com/kstenerud/orpheum/internal/core/api"
-	"github.com/kstenerud/orpheum/internal/core/home"
 )
 
 // withPublicName has the harness's server serve publicName, its certificate as certificate says.
@@ -92,37 +90,4 @@ func hasKind(page *api.AttentionPageBody, kind string) bool {
 		}
 	}
 	return false
-}
-
-// /me tells an admin whether the request came from home, so Network says before it is asked that the
-// admin-away setting is changed from home alone (D834 §4); it tells nobody else.
-func TestMe_TellsAnAdminWhetherTheyAreAtHome(t *testing.T) {
-	t.Parallel()
-	harness := newHarness(t)
-	admin := harness.createAdminAndSignIn(t)
-	partner := harness.signInPartner(t)
-	if me := harness.do(t, http.MethodGet, "/me", admin, nil); !strings.Contains(me.body, `"isFromHome":true`) {
-		t.Errorf("an admin's /me from home = %s; want isFromHome", me.body)
-	}
-	if me := harness.do(t, http.MethodGet, "/me", partner, nil); strings.Contains(me.body, "isFromHome") {
-		t.Errorf("a person's /me from home = %s; want nothing of home", me.body)
-	}
-	harness.server.SetHome(home.Listed(netip.MustParsePrefix("192.168.1.0/24")))
-	if me := harness.do(t, http.MethodGet, "/me", admin, nil); strings.Contains(me.body, "isFromHome") {
-		t.Errorf("an admin's /me from away = %s; want them not at home", me.body)
-	}
-}
-
-// The admin-away setting's summary says how it starts: always, so an admin away administers from
-// the first install, and never is the choice (D606).
-func TestAdminAway_ItsSummarySaysItStartsAlways(t *testing.T) {
-	t.Parallel()
-	harness := newHarness(t)
-	item, found := harness.server.OpenAPI().Paths["/me/admin-away"]
-	if !found || item.Put == nil {
-		t.Fatal("no PUT /me/admin-away")
-	}
-	if summary := item.Put.Summary; !strings.Contains(summary, "always (as it starts, D606)") {
-		t.Errorf("PUT /me/admin-away's summary %q says nothing of starting always", summary)
-	}
 }

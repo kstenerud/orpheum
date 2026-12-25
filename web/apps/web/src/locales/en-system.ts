@@ -28,13 +28,6 @@ export const enSystem = {
     platform: "Platform",
     startedAt: "Started",
     // A link opened with a secret the server has no live link for, counted by the server (D778 §2).
-    adminAway: {
-      heading: "Administering from away from home",
-      text: "Your own choice, for you alone, on unless you turn it off. On, anyone with your name and password can administer this server from anywhere, so use a strong password. Off, away from home you see this server as anyone else does.",
-      always: "Let me administer from away from home",
-      atHome: "Change this at home, on the server's own network.",
-      atHomeAt: "Change this at home, at",
-    },
     addressAtHome: {
       heading: "Address in your home",
       none: "The server does not know its address in your home yet. Open it from a device at home by its address, or set it here.",

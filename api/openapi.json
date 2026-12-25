@@ -130,22 +130,6 @@
         ],
         "type": "object"
       },
-      "AdminAwayInputBody": {
-        "additionalProperties": false,
-        "properties": {
-          "adminAway": {
-            "enum": [
-              "never",
-              "always"
-            ],
-            "type": "string"
-          }
-        },
-        "required": [
-          "adminAway"
-        ],
-        "type": "object"
-      },
       "AdminNoteInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -11815,13 +11799,6 @@
       },
       "UserBody": {
         "properties": {
-          "adminAway": {
-            "enum": [
-              "never",
-              "always"
-            ],
-            "type": "string"
-          },
           "canHostWatchTogether": {
             "type": "boolean"
           },
@@ -11851,9 +11828,6 @@
             "type": "integer"
           },
           "isAdmin": {
-            "type": "boolean"
-          },
-          "isFromHome": {
             "type": "boolean"
           },
           "isGuestReceiver": {
@@ -17955,46 +17929,6 @@
           "Setup and auth"
         ],
         "x-orpheum-capability": "signedInOrGuest"
-      }
-    },
-    "/me/admin-away": {
-      "put": {
-        "operationId": "setAdminAway",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminAwayInputBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "summary": "Whether you administer from away too: always (as it starts, D606) or never; set from home",
-        "tags": [
-          "Users"
-        ],
-        "x-orpheum-capability": "admin"
       }
     },
     "/me/casts": {

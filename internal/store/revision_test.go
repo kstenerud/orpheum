@@ -43,9 +43,6 @@ func TestRevision_EachUpdateOfAnEditedRowRaisesIt(t *testing.T) {
 		revision string
 		write    revisionWrite
 	}{
-		{"SetAdminAway", userRevision, func(ctx context.Context, queries *sqlcgen.Queries) error {
-			return counted(0, queries.SetAdminAway(ctx, sqlcgen.SetAdminAwayParams{AdminAway: "always", ID: 5}))
-		}},
 		{"UpdateUserPasswordHash", userRevision, func(ctx context.Context, queries *sqlcgen.Queries) error {
 			return counted(0, queries.UpdateUserPasswordHash(ctx,
 				sqlcgen.UpdateUserPasswordHashParams{PasswordHash: []byte{1}, ID: 5}))

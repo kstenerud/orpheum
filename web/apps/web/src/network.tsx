@@ -5,7 +5,6 @@ import "./system.css";
 import type { JSX } from "react";
 
 import { useAddressAtHome } from "./address-at-home.ts";
-import { AdminAwaySetting } from "./network-admin-away.tsx";
 import { useNetworkSettingsRead } from "./network-settings.ts";
 import { OwnRelaySection } from "./own-relay.tsx";
 import { useSettingChanges, useServerSettings } from "./server-config.ts";
@@ -22,8 +21,9 @@ const networkPageKeys: readonly string[] = ["serverUploadMbps", "shouldMapPorts"
 /**
  * Network, a page of its own (D528 §1, named so by D538 §11, drawn by D834 §5): what is wrong first,
  * each with its action (K42); the address at home with how it came to be known (plan answer 3.4);
- * linking the server to a discovery, so the household reaches it from outside the house; the admin's
- * own choice of administering from away (K43), the upload speed and the router's port (K44); and,
+ * linking the server to a discovery, so the household reaches it from outside the house; the upload
+ * speed and the router's port (K44), and no admin's own choice of administering from away, which is
+ * the server's config (D856 §2); and,
  * closed, Connection details, with the house's ports and the check from outside (K41). It was the
  * System page's last section, where the first-time pages' link dropped the admin at the top of a long
  * page about something else (the OpenMediaVault mock install, 2026-11-20). Below it, the household's
@@ -42,12 +42,7 @@ export function Network(): JSX.Element {
             <SystemAddressAtHome addressAtHome={addressAtHome.value} onChanged={readAddressAgain} />
           ) : null
         }
-        settings={
-          <>
-            <AdminAwaySetting />
-            <NetworkSettingRows />
-          </>
-        }
+        settings={<NetworkSettingRows />}
         details={
           <>
             {houseRead === undefined ? null : (

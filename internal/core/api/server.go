@@ -235,6 +235,9 @@ type Server struct {
 	clientScript string
 	// home is the rule of where an admin administers from (SetHome; D297 §6, D452); none until named.
 	homeRule atomic.Pointer[home.Rule]
+	// isAdminKeptHome is whether an admin's session administers from home alone, not from away too
+	// (SetAdminFromAway; D856 §1); false, allowing it, until named.
+	isAdminKeptHome atomic.Bool
 	// thisMachinePort is the port only the server's own machine reaches, 0 for none
 	// (SetThisMachinePort; D334 §4).
 	thisMachinePort atomic.Int32
@@ -360,7 +363,6 @@ func newServer(logger *slog.Logger, schemas huma.Registry) *Server {
 	server.registerLeave()
 	server.registerHome()
 	server.registerUsers()
-	server.registerAdminAway()
 	server.registerInvitations()
 	server.registerDevices()
 	server.registerPairing()

@@ -136,11 +136,7 @@ func TestRTCOffer_AReadOverADataChannelIsGzippedWhereTheClientAsks(t *testing.T)
 	harness.server.SetRTC(rtc)
 	token := harness.createAdminAndSignIn(t)
 	// A data channel's request is not from the house, so the admin reads /config, an answer the core
-	// gzips, from away (D302).
-	set := harness.do(t, http.MethodPut, "/me/admin-away", token, map[string]any{"adminAway": "always"})
-	if set.status != http.StatusNoContent && set.status != http.StatusOK {
-		t.Fatalf("PUT /me/admin-away = %d %s", set.status, set.body)
-	}
+	// gzips, from away, as the server allows unless its config says not (D856 §1).
 	link := connectedOverRTC(t, harness, token)
 	read := func(encoding string) rtcapitest.Reply {
 		return link.Do(rtcapi.RequestHead{

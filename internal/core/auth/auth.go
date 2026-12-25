@@ -117,22 +117,6 @@ type Principal struct {
 	// isGuestReceiver is a guest receiver's session (D465 §2): no capability, and refused wherever a
 	// person signs in (IsGuestReceiver).
 	isGuestReceiver bool
-	// AdminAway is the person's own word on administering from away from home (D302): AdminAwayNever
-	// or AdminAwayAlways.
-	AdminAway string
-}
-
-// The values of an admin's setting for administering from away from home (D302).
-const (
-	AdminAwayNever  = "never"
-	AdminAwayAlways = "always"
-)
-
-// AdministersFromAway reports whether the principal administers from any network, not only from
-// home: an admin whose setting is always, as it is until they turn it off (D302, D606). From home,
-// IsAdmin alone decides.
-func (principal Principal) AdministersFromAway() bool {
-	return principal.IsAdmin() && principal.AdminAway == AdminAwayAlways
 }
 
 // CanManageAccount reports whether the session may change the account's security: its password,
@@ -715,7 +699,7 @@ func (service *Service) sessionPrincipal(
 		UserID: user.ID, Name: user.Name, Role: Role(user.RoleName),
 		Capabilities: capabilities, Reach: reach,
 		DeviceID: ptr.ValueOrZero(grant.DeviceID), SessionKey: hex.EncodeToString(hash),
-		isDeviceScoped: isDeviceScoped, isGuestReceiver: isGuestReceiver, AdminAway: user.AdminAway,
+		isDeviceScoped: isDeviceScoped, isGuestReceiver: isGuestReceiver,
 	}, nil
 }
 

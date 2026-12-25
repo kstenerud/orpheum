@@ -1438,23 +1438,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/me/admin-away": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Whether you administer from away too: always (as it starts, D606) or never; set from home */
-        put: operations["setAdminAway"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/me/casts": {
         parameters: {
             query?: never;
@@ -3283,10 +3266,6 @@ export interface components {
             /** @enum {string} */
             origin: "learned" | "set" | "guessed" | "";
             setByName?: string;
-        };
-        AdminAwayInputBody: {
-            /** @enum {string} */
-            adminAway: "never" | "always";
         };
         AdminNoteInputBody: {
             /** @description Empty removes it */
@@ -7409,8 +7388,6 @@ export interface components {
             upNext?: components["schemas"]["UpNextBody"];
         };
         UserBody: {
-            /** @enum {string} */
-            adminAway?: "never" | "always";
             canHostWatchTogether: boolean;
             canLinkTrakt: boolean;
             canManageAccount: boolean;
@@ -7420,7 +7397,6 @@ export interface components {
             /** Format: int64 */
             id: number;
             isAdmin: boolean;
-            isFromHome?: boolean;
             isGuestReceiver?: boolean;
             name: string;
             preferences?: components["schemas"]["MyPreferencesBody"];
@@ -10920,37 +10896,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["UserBody"];
                 };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    setAdminAway: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AdminAwayInputBody"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Error */
             default: {

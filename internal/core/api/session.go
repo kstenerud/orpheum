@@ -35,17 +35,10 @@ type UserBody struct {
 	Name string `json:"name"`
 	// Role is the name of the person's role, which may be one the admin made (D243 §4).
 	Role string `json:"role"`
-	// IsAdmin is whether this session administers where this request came from: an admin's role, and
-	// the house's network, or anywhere when the admin chose so, so a page offers nothing it may not do
-	// (D297 §6, D302).
+	// IsAdmin is whether this session administers where this request came from: an admin's role, from
+	// any network unless the server's config keeps administering to the house's, so a page offers
+	// nothing it may not do (D297 §6, D856).
 	IsAdmin bool `json:"isAdmin"`
-	// AdminAway is an admin's own setting for administering from away from home, never or always
-	// (D302); absent for anyone else.
-	AdminAway string `enum:"never,always" json:"adminAway,omitempty"`
-	// IsFromHome is whether this request came from the house's network, for an admin alone, so a page
-	// knows before it asks that the admin-away setting is changed from home alone (D834 §4); absent
-	// for anyone else, and away.
-	IsFromHome bool `json:"isFromHome,omitempty"`
 	// CanHostWatchTogether is whether the person's role may host Watch Together, so a client offers
 	// it only to them.
 	CanHostWatchTogether bool `json:"canHostWatchTogether"`
@@ -533,7 +526,6 @@ func (server *Server) userBody(
 		IsAdmin: administersHere(ctx, principal), CanHostWatchTogether: principal.CanHostWatchTogether(),
 		CanLinkTrakt:     principal.CanLinkTrakt(),
 		CanManageAccount: principal.CanManageAccount(), HasNoLibrary: principal.Reach.ReachesNone(),
-		AdminAway: adminAwayOf(principal), IsFromHome: principal.IsAdmin() && isFromHome(ctx),
 	}
 	preferences, err := server.myPreferencesBody(ctx, dependencies, principal)
 	if err != nil {

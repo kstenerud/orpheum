@@ -30,7 +30,9 @@ const (
 )
 
 // exposureStage is a core on a Mac's compose route: the house's network 192.168.1.0/24, this
-// machine's port and, unless named 0, the away port; its echo recognises its checker's nonces.
+// machine's port and, unless named 0, the away port; its echo recognises its checker's nonces. It
+// keeps administering to home, as admin_from_away false does (D856 §1), so where an admin administers
+// says where the core judges home.
 type exposureStage struct {
 	server  *Server
 	checker *reachability.Checker
@@ -44,6 +46,7 @@ func newExposureStage(t *testing.T, server *Server, awayPort int, parts reachabi
 	server.SetHome(home.Listed(netip.MustParsePrefix("192.168.1.0/24")))
 	server.SetThisMachinePort(stageThisMachinePort)
 	server.SetAwayPort(awayPort)
+	server.SetAdminFromAway(false)
 	parts.Clock, parts.Random = clocktest.NewFake(time.Date(2026, 11, 29, 20, 0, 0, 0, time.UTC)), rand.Reader
 	checker := reachability.New(parts)
 	server.Ready(Dependencies{Reachability: checker})

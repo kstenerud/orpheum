@@ -15,7 +15,6 @@ import (
 	"testing"
 
 	"github.com/kstenerud/orpheum/internal/core/api"
-	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/core/home"
 	"github.com/kstenerud/orpheum/internal/core/rtcapi"
 	"github.com/kstenerud/orpheum/internal/core/rtcapi/rtcapitest"
@@ -179,55 +178,45 @@ func TestSession_ItsBeginningIsLoggedWithItsPathAndWhetherItAdministers(t *testi
 	harness.logs.AwaitEvent(t, "sessionBegan", `"path":"direct from away","isAdmin":false`)
 }
 
-// An admin administers from away from home unless they set it otherwise, from home (D606), and a
-// person who is no admin sets nothing (D302): the server decides it from where the request came and the setting.
-func TestAdmin_AdministersFromAwayOnlyByTheirOwnSettingSetFromHome(t *testing.T) {
+// An admin administers from away from home unless the server's config keeps administering to the
+// house's network, and then from home alone, the server deciding at every request (D856 §1, D302 §2);
+// /me says nothing of a setting of the admin's own, which is gone (D856 §2).
+func TestAdmin_AdministersFromAwayUnlessTheConfigKeepsItHome(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
 	atHome := []netip.Prefix{netip.MustParsePrefix("127.0.0.0/8"), netip.MustParsePrefix("::1/128")}
 	away := []netip.Prefix{netip.MustParsePrefix("192.168.1.0/24")}
-	setAway := func(token, value string) response {
-		return harness.do(t, http.MethodPut, "/me/admin-away", token, map[string]any{"adminAway": value})
-	}
-	if me := harness.do(t, http.MethodGet, "/me", admin, nil); !strings.Contains(me.body, `"adminAway":"always"`) {
-		t.Errorf("an admin's /me = %s; want always, the default (D606)", me.body)
-	}
 	harness.server.SetHome(home.Listed(away...))
 	if users := harness.do(t, http.MethodGet, "/users?limit=500", admin, nil); users.status != http.StatusOK {
-		t.Errorf("a new admin, from away: GET /users = %d %s; want 200, the default (D606)", users.status, users.body)
-	}
-	harness.server.SetHome(home.Listed(atHome...))
-	if set := setAway(admin, "never"); set.status != http.StatusNoContent {
-		t.Fatalf("setting never from home = %d %s", set.status, set.body)
-	}
-	harness.server.SetHome(home.Listed(away...))
-	wantError(t, harness.do(t, http.MethodGet, "/users?limit=500", admin, nil), http.StatusForbidden, api.CodeForbidden)
-	wantError(t, setAway(admin, "always"), http.StatusForbidden, api.CodeForbidden)
-	harness.server.SetHome(home.Listed(atHome...))
-	if set := setAway(admin, "always"); set.status != http.StatusNoContent {
-		t.Fatalf("setting always from home = %d %s", set.status, set.body)
-	}
-	harness.server.SetHome(home.Listed(away...))
-	if users := harness.do(t, http.MethodGet, "/users?limit=500", admin, nil); users.status != http.StatusOK {
-		t.Errorf("an admin set to always, from away: GET /users = %d %s; want 200", users.status, users.body)
+		t.Errorf("an admin from away, as the server starts: GET /users = %d %s; want 200", users.status, users.body)
 	}
 	if isAdmin, _ := harness.mayAdminister(t, admin); !isAdmin {
-		t.Error("an admin set to always is told from away that they do not administer")
+		t.Error("an admin from away, as the server starts, is told that they do not administer")
 	}
-	// From away they may not turn it off either: it is set at home alone.
-	wantError(t, setAway(admin, "never"), http.StatusForbidden, api.CodeForbidden)
+	harness.server.SetAdminFromAway(false)
+	wantError(t, harness.do(t, http.MethodGet, "/users?limit=500", admin, nil), http.StatusForbidden, api.CodeForbidden)
+	if isAdmin, _ := harness.mayAdminister(t, admin); isAdmin {
+		t.Error("an admin from away, with admin_from_away false, is told that they administer")
+	}
 	harness.server.SetHome(home.Listed(atHome...))
-	if _, err := harness.authService.CreateUser(t.Context(),
-		auth.NewUser{Name: "partner", Password: "partner-password", Role: auth.RoleUser}); err != nil {
-		t.Fatal(err)
+	if users := harness.do(t, http.MethodGet, "/users?limit=500", admin, nil); users.status != http.StatusOK {
+		t.Errorf("an admin at home, with admin_from_away false: GET /users = %d %s; want 200", users.status, users.body)
 	}
-	partner := harness.signIn(t, "partner", "partner-password")
-	wantError(t, setAway(partner, "always"), http.StatusForbidden, api.CodeForbidden)
-	if me := harness.do(t, http.MethodGet, "/me", partner, nil); strings.Contains(me.body, "adminAway") {
-		t.Errorf("a person's /me = %s; says nothing of administering", me.body)
+	harness.server.SetHome(home.Listed(away...))
+	harness.server.SetAdminFromAway(true)
+	if users := harness.do(t, http.MethodGet, "/users?limit=500", admin, nil); users.status != http.StatusOK {
+		t.Errorf("an admin from away, with admin_from_away true again: GET /users = %d %s; want 200",
+			users.status, users.body)
 	}
-	wantError(t, setAway(admin, "sometimes"), http.StatusUnprocessableEntity, api.CodeInvalidRequest)
+	if me := harness.do(t, http.MethodGet, "/me", admin, nil); strings.Contains(me.body, "adminAway") ||
+		strings.Contains(me.body, "isFromHome") {
+		t.Errorf("an admin's /me = %s; want nothing of a setting of their own (D856 §2)", me.body)
+	}
+	set := harness.do(t, http.MethodPut, "/me/admin-away", admin, map[string]any{"adminAway": "never"})
+	if set.status != http.StatusNotFound && set.status != http.StatusMethodNotAllowed {
+		t.Errorf("PUT /me/admin-away = %d %s; want no such route (D856 §2)", set.status, set.body)
+	}
 }
 
 // machineNetworks are this machine's own addresses, each as a one-address network.
@@ -246,11 +235,9 @@ func machineNetworks(t *testing.T) []netip.Prefix {
 	return networks
 }
 
-// keepAdminsAtHome sets the first person, the harness's admin, to administer from home alone: the
-// choice D302 keeps, which is no longer a new admin's (D606).
+// keepAdminsAtHome has the server keep administering to home, as the config's admin_from_away false
+// does: the choice D302 §2 keeps, which is no longer the server's as it starts (D856 §1).
 func (harness testHarness) keepAdminsAtHome(t *testing.T) {
 	t.Helper()
-	if err := harness.authService.SetAdminAway(t.Context(), 1, auth.AdminAwayNever); err != nil {
-		t.Fatal(err)
-	}
+	harness.server.SetAdminFromAway(false)
 }

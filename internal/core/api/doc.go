@@ -193,13 +193,14 @@
 //     F-6). Enforced by TestMediaCookie_ALoadFromAnotherSitesPageIsNotSignedInByIt and
 //     TestMediaCookie_OverTLSItIsHostOnlyAndThePlainNameNoLongerCounts.
 //
-//   - An admin administers only from the house's network: at home a sign-in from any origin carries
+//   - An admin administers from any network unless the config's admin_from_away is false, the
+//     server's alone, judged at every request; no admin has a setting of their own (D856).
+//     TestAdmin_AdministersFromAwayUnlessTheConfigKeepsItHome. Kept to home, an admin administers
+//     only from the house's network: at home a sign-in from any origin carries
 //     the whole role, directly or over a WebRTC connection whose selected pair is direct and reaches
 //     the core from the house, which rtcapi alone judges (rtcapi.IsDirectlyFromHome, D439); from any
-//     other network, over WebRTC too, it carries a person's (D297 §6, D300 §3, revising D294 §1, §4),
-//     unless the admin's setting for administering from away is always, as it is until they turn
-//     it off, from home (D302, D606).
-//     TestAdmin_AdministersFromAwayOnlyByTheirOwnSettingSetFromHome. Enforced by
+//     other network, over WebRTC too, it carries a person's (D297 §6, D300 §3, revising D294 §1, §4;
+//     D302 §2). Enforced by
 //     TestSignIn_AnAdminAdministersFromAnyOrigin and
 //     TestAdmin_AdministersOnlyFromTheHousesNetworkDirectlyOrOverWebRTCFromIt. A punched, hairpinned
 //     or relayed pair is never from home (D439 §1, D354 §4). Nor is a house network the discovery is
@@ -258,10 +259,6 @@
 //     TestNeedsAttention_ThirtyWrongLinkSecretsInAnHourAreNetworksProblem,
 //     TestNeedsAttention_AMachinesStuckWorkIsDiagnosticsProblemWithoutItsPaths,
 //     TestNeedsAttention_AMachineTooSlowToConvertIsDiagnosticsNotice.
-//
-//   - /me tells an admin, and nobody else, whether the request came from home, so the admin-away
-//     switch says before it is pressed that it is changed at home alone (D834 §4).
-//     TestMe_TellsAnAdminWhetherTheyAreAtHome.
 //
 //   - The Network page is told the house's IPv6 networks, how each was had, and for a learnt one by
 //     which device and when (D356 §10). TestDiscoveryStatusBody_CarriesTheHouseNetworks.

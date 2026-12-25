@@ -197,8 +197,6 @@ export const enGallery = {
     settingsInfo: "What it is for",
     network: "Network's rare states",
     networkWarnings: "Every warning at once, each with its action, its raw text folded",
-    networkAwayHomeReady: "Administering from away, seen away from home, the home address ready",
-    networkAwayNoHome: "Administering from away, seen away from home, no home address yet",
     networkSettings: "Network's settings: the upload speed unanswered",
     backups: {
       title: "Updates and backups' Backups part",

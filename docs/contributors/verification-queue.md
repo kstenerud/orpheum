@@ -6934,16 +6934,15 @@ item, and the owner is given only the steps that table says the lead cannot do (
      still commanding it, and whether the Pixel's own page shows its own session, not a new one.
   (`internal/core/together/own_suspended.go`, `internal/core/together/links.go`)
 - [ ] **VQ559** — Network says each of its rare states on a device as the gallery draws them (slice 3,
-  D834). The tests stand in for the browser's layout and focus; only a device shows the folds and
-  the disabled switch. Verify: the lead, on staging, an admin lead-tests account, the Pixel's Chrome
+  D834). The tests stand in for the browser's layout and focus; only a device shows the folds.
+  Verify: the lead, on staging, an admin lead-tests account, the Pixel's Chrome
   and a laptop's Chrome:
-  1. On the Pixel, off the home Wi-Fi, open Settings, Server, Network. Report whether "Administering
-     from away" is shown disabled, with a line saying why, and whether the page fits the phone's width.
+  1. On the Pixel, off the home Wi-Fi, open Settings, Server, Network. Report whether the page fits
+     the phone's width, with no admin's own "Administering from away" setting on it (D856 §2).
   2. On staging before a certificate is made, report whether the certificate line says "none yet".
   3. With the router refusing the port mapping, report whether the warning names it, with its action,
      and whether its raw text folds and unfolds by touch on the Pixel.
-  (`web/apps/web/src/network.tsx`, `web/apps/web/src/network-admin-away.tsx`,
-  `web/apps/web/src/network-warnings.tsx`)
+  (`web/apps/web/src/network.tsx`, `web/apps/web/src/network-warnings.tsx`)
 - [ ] **VQ560** — Updates and backups works by remote and on a phone (slice 4, D835). The tests stand
   in for the layout and the focus order; only a device shows them. Verify: the lead, on staging, an
   admin lead-tests account, the stick's TV browser and the Pixel's Chrome:

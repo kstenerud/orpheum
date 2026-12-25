@@ -102,8 +102,7 @@ export function leavesLibrary(libraryId: number, name: string, count: number): C
 
 /**
  * What the Network page reads beside its discovery and its own relay, for a test that asks after none
- * of it: no network settings kept, no address at home yet, an admin at home who administers from away
- * too, and no settings.
+ * of it: no network settings kept, no address at home yet, an admin, and no settings.
  */
 export const networkPageReads: Answers = {
   "GET /system/network": [409, { error: { code: "conflict", message: "no network settings" } }],
@@ -116,8 +115,6 @@ export const networkPageReads: Answers = {
       role: "admin",
       isAdmin: true,
       canManageAccount: true,
-      adminAway: "always",
-      isFromHome: true,
     },
   ],
   "GET /config": [200, { settings: [] }],

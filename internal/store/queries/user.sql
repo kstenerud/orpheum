@@ -11,8 +11,8 @@ WHERE name = ?;
 SELECT count(*) FROM user WHERE removed_at_ms IS NULL;
 
 -- name: InsertUser :one
-INSERT INTO user (name, role_id, password_hash, admin_note, created_at_ms, admin_away)
-VALUES (sqlc.arg(name), sqlc.arg(role_id), sqlc.arg(password_hash), sqlc.arg(admin_note), sqlc.arg(created_at_ms), 'always')
+INSERT INTO user (name, role_id, password_hash, admin_note, created_at_ms)
+VALUES (sqlc.arg(name), sqlc.arg(role_id), sqlc.arg(password_hash), sqlc.arg(admin_note), sqlc.arg(created_at_ms))
 RETURNING id;
 
 -- name: GetLiveUserByName :one
@@ -25,14 +25,10 @@ WHERE user.name = ? COLLATE NOCASE AND user.removed_at_ms IS NULL;
 
 -- name: GetLiveUserByID :one
 SELECT user.id, user.name, user.password_hash, user.admin_note, user.role_id, role.name AS role_name,
-  role.capabilities, user.admin_away
+  role.capabilities
 FROM user
 JOIN role ON role.id = user.role_id
 WHERE user.id = ? AND user.removed_at_ms IS NULL;
-
--- name: SetAdminAway :exec
--- Whether an admin administers from away from home too (D302): 'never' or 'always'.
-UPDATE user SET revision = revision + 1, admin_away = sqlc.arg(admin_away) WHERE id = sqlc.arg(id) AND removed_at_ms IS NULL;
 
 -- name: UpdateUserPasswordHash :exec
 UPDATE user SET revision = revision + 1, password_hash = sqlc.arg(password_hash)

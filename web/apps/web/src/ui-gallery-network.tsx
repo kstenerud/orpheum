@@ -6,7 +6,6 @@ import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { DiscoveryStanding } from "./discovery.ts";
-import { AdminAwayView } from "./network-admin-away.tsx";
 import { NetworkWarnings } from "./network-warnings.tsx";
 import { SettingRowsView } from "./server-settings.tsx";
 import type { Setting } from "./setting-values.ts";
@@ -103,24 +102,6 @@ export function GalleryNetwork(): JSX.Element {
           isBusy={false}
           onAskAgain={ignore}
           onKeyChanged={ignore}
-        />
-      </GalleryState>
-      <GalleryState heading={t("gallery.networkAwayHomeReady")}>
-        <AdminAwayView
-          adminAway="always"
-          isFromHome={false}
-          homeAddress="https://192-168-1-250.k7xq2.home.example:8443"
-          problem={undefined}
-          onChange={ignore}
-        />
-      </GalleryState>
-      <GalleryState heading={t("gallery.networkAwayNoHome")}>
-        <AdminAwayView
-          adminAway="never"
-          isFromHome={false}
-          homeAddress=""
-          problem={undefined}
-          onChange={ignore}
         />
       </GalleryState>
       <GalleryState heading={t("gallery.networkSettings")}>
