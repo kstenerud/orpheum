@@ -198,6 +198,20 @@ func TestTake_AFilmGetsAFrameStillOnlyOnceEverySourceWasTriedAndGaveNoPicture(t 
 	}
 }
 
+// A film its NFO identified, in a library of NFO files first, then TMDB, has its frame still
+// though TMDB has no work by the NFO's id: its fetch for images failed for good, and nothing else
+// would ever show it (D849).
+func TestTake_AFilmItsNFOIdentifiedGetsAFrameStillThoughItsFetchForImagesFailed(t *testing.T) {
+	t.Parallel()
+	world := newFrameWorld(t, "movie", "nfo_then_tmdb")
+	failed, _ := world.video(t, librarytest.TitleSpec{FollowedSource: "nfo", IdentificationState: "identified"})
+	storetest.ExecRaw(t, world.bench.database.Path(), fmt.Sprintf(
+		"INSERT INTO fetch_failure (item_id, failure, failed_at_ms) VALUES (%d, 'no such work', 1)", failed))
+	if planned := world.pass(t, Found{}); !slices.Equal(planned, []int64{failed}) {
+		t.Errorf("frame stills planned for %v; want the film %d", planned, failed)
+	}
+}
+
 // An episode is given a frame still once its series was fetched and its season's listing is not
 // awaited, and the provider's still for it was looked for; an other video, never matched, once the
 // pass read what is beside it; neither where it shows a picture of its kind (D362 §2), an other

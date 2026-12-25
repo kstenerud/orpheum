@@ -113,6 +113,24 @@ func (q *Queries) DeleteOverride(ctx context.Context, arg DeleteOverrideParams) 
 	return result.RowsAffected()
 }
 
+const deleteProviderResponse = `-- name: DeleteProviderResponse :exec
+DELETE FROM provider_response
+WHERE item_id = ?1 AND provider = ?2 AND part = ?3
+`
+
+type DeleteProviderResponseParams struct {
+	ItemID   int64
+	Provider string
+	Part     string
+}
+
+// An item's stored response dropped: a film's answer for its images, kept by the id its NFO gave,
+// once the NFO names another work (D849).
+func (q *Queries) DeleteProviderResponse(ctx context.Context, arg DeleteProviderResponseParams) error {
+	_, err := q.db.ExecContext(ctx, deleteProviderResponse, arg.ItemID, arg.Provider, arg.Part)
+	return err
+}
+
 const deleteSeasonListings = `-- name: DeleteSeasonListings :exec
 DELETE FROM provider_response
 WHERE item_id = ?1 AND provider = ?2 AND part LIKE 'group/%'
@@ -357,8 +375,20 @@ const listWorksAwaitingMatch = `-- name: ListWorksAwaitingMatch :many
 SELECT work.id
 FROM work
 JOIN item ON item.id = work.id
+JOIN library ON library.id = item.filing_library_id
 WHERE item.filing_library_id = ?1 AND item.removed_at_ms IS NULL AND work.kind = 'movie'
-  AND item.followed_source IS NULL AND item.identification_state = 'unidentified'
+  AND ((item.followed_source IS NULL AND item.identification_state = 'unidentified')
+    OR (item.followed_source = 'nfo' AND substr(library.metadata_source, 1, length('nfo_then_')) = 'nfo_then_'
+      AND NOT EXISTS (
+        SELECT 1 FROM provider_response
+        WHERE provider_response.item_id = work.id AND provider_response.part = ''
+          AND provider_response.provider = substr(library.metadata_source, length('nfo_then_') + 1)
+      )
+      AND EXISTS (
+        SELECT 1 FROM item_provider_id
+        WHERE item_provider_id.item_id = work.id
+          AND item_provider_id.provider IN (substr(library.metadata_source, length('nfo_then_') + 1), 'imdb')
+      )))
   AND NOT EXISTS (SELECT 1 FROM fetch_failure WHERE fetch_failure.item_id = work.id)
   AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
@@ -368,7 +398,9 @@ ORDER BY work.id
 `
 
 // Films a library lists that no source has answered for yet, and that have no failure of their
-// own: owed their first match however often an earlier fetch was lost (D170, D231 section 3).
+// own: owed their first match however often an earlier fetch was lost (D170, D231 section 3). In a
+// library of NFO files first, a film its NFO identified by an id at the library's provider, or an
+// IMDb one, is owed the provider's answer for its images, once (D849).
 func (q *Queries) ListWorksAwaitingMatch(ctx context.Context, libraryID *int64) ([]int64, error) {
 	rows, err := q.db.QueryContext(ctx, listWorksAwaitingMatch, libraryID)
 	if err != nil {

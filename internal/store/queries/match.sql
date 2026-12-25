@@ -34,6 +34,12 @@ WHERE (provider_response.fetched_at_ms, provider_response.last_asked_at_ms, prov
 DELETE FROM provider_response
 WHERE item_id = sqlc.arg(item_id) AND provider = sqlc.arg(provider) AND part LIKE 'group/%';
 
+-- name: DeleteProviderResponse :exec
+-- An item's stored response dropped: a film's answer for its images, kept by the id its NFO gave,
+-- once the NFO names another work (D849).
+DELETE FROM provider_response
+WHERE item_id = sqlc.arg(item_id) AND provider = sqlc.arg(provider) AND part = sqlc.arg(part);
+
 -- name: GetProviderResponse :one
 -- An item's stored response: part '' is the item itself, 'group/N' a series' listing of one group.
 SELECT body_gzip
@@ -74,12 +80,26 @@ WHERE id = sqlc.arg(id);
 
 -- name: ListWorksAwaitingMatch :many
 -- Films a library lists that no source has answered for yet, and that have no failure of their
--- own: owed their first match however often an earlier fetch was lost (D170, D231 section 3).
+-- own: owed their first match however often an earlier fetch was lost (D170, D231 section 3). In a
+-- library of NFO files first, a film its NFO identified by an id at the library's provider, or an
+-- IMDb one, is owed the provider's answer for its images, once (D849).
 SELECT work.id
 FROM work
 JOIN item ON item.id = work.id
+JOIN library ON library.id = item.filing_library_id
 WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at_ms IS NULL AND work.kind = 'movie'
-  AND item.followed_source IS NULL AND item.identification_state = 'unidentified'
+  AND ((item.followed_source IS NULL AND item.identification_state = 'unidentified')
+    OR (item.followed_source = 'nfo' AND substr(library.metadata_source, 1, length('nfo_then_')) = 'nfo_then_'
+      AND NOT EXISTS (
+        SELECT 1 FROM provider_response
+        WHERE provider_response.item_id = work.id AND provider_response.part = ''
+          AND provider_response.provider = substr(library.metadata_source, length('nfo_then_') + 1)
+      )
+      AND EXISTS (
+        SELECT 1 FROM item_provider_id
+        WHERE item_provider_id.item_id = work.id
+          AND item_provider_id.provider IN (substr(library.metadata_source, length('nfo_then_') + 1), 'imdb')
+      )))
   AND NOT EXISTS (SELECT 1 FROM fetch_failure WHERE fetch_failure.item_id = work.id)
   AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id

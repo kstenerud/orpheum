@@ -268,6 +268,9 @@ func (filer *libraryFiler) resolve(ctx context.Context, titleID int64, spec titl
 		return titleResolution{}, err
 	}
 	filer.reportImages(titleID, spec.source, spec.artwork)
+	if err := filer.nfoProviderImages(ctx, titleID, spec); err != nil {
+		return titleResolution{}, err
+	}
 	return titleResolution{identification: identification, reason: spec.reason}, nil
 }
 

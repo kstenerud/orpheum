@@ -271,9 +271,11 @@ WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at_ms IS NU
   )
   AND (
     work.kind = 'other'
+    -- A film its NFO identified has its still whatever its provider's answer for images did (D849).
+    OR (work.kind = 'movie' AND item.followed_source = 'nfo')
     OR (work.kind = 'movie' AND item.identification_state != 'ambiguous'
       AND NOT EXISTS (SELECT 1 FROM fetch_failure WHERE fetch_failure.item_id = work.id)
-      AND (library.metadata_source = 'nfo' OR item.followed_source IN ('none', 'nfo')
+      AND (library.metadata_source = 'nfo' OR item.followed_source = 'none'
         OR EXISTS (
           SELECT 1 FROM provider_response
           WHERE provider_response.item_id = work.id AND provider_response.provider = item.followed_source

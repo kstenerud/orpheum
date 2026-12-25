@@ -220,7 +220,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D212](working-notes.md#d212--artwork-every-image-re-encoded-by-the-node-a-webp-base-kept-by-the-core-nine-sizes-jpeg-cut-by-the-core-and-a-ceiling-that-evicts-what-can-be-remade) Artwork: every image re-encoded by the node, a WebP base kept by the core, nine sizes, JPEG cut by the core, and a ceiling that evicts what can be remade — *revisited by D362, D530, D828*
 - [D213](working-notes.md#d213--a-good-netizen-a-dead-image-is-checked-once-more-refresh-rolls-per-provider-and-nothing-is-deleted-because-a-provider-dropped-it) A good netizen: a dead image is checked once more, refresh rolls per provider, and nothing is deleted because a provider dropped it — *revisited by D231*
 - [D214](working-notes.md#d214--a-later-commercial-service-connects-clients-to-a-core-without-carrying-content-the-hosted-relay-stays-deferred) A later commercial service connects clients to a core without carrying content; the hosted relay stays deferred — *revisited by D273, D297*
-- [D215](working-notes.md#d215--local-artwork-images-beside-the-media-follow-the-librarys-metadata-source-named-as-kodi-and-jellyfin-name-them-embedded-art-waits) Local artwork: images beside the media follow the library's metadata source, named as Kodi and Jellyfin name them; embedded art waits
+- [D215](working-notes.md#d215--local-artwork-images-beside-the-media-follow-the-librarys-metadata-source-named-as-kodi-and-jellyfin-name-them-embedded-art-waits) Local artwork: images beside the media follow the library's metadata source, named as Kodi and Jellyfin name them; embedded art waits — *revisited by D849*
 - [D216](working-notes.md#d216--every-byte-path-is-under-apiv1bytes-the-media-cookies-one-scope-the-built-web-client-is-served-by-the-binary-from-m3) Every byte path is under /api/v1/bytes/, the media cookie's one scope; the built web client is served by the binary from M3
 - [D217](working-notes.md#d217--m3s-playback-contract-the-client-sends-ranked-lists-the-media-token-is-a-reference-every-audio-track-is-prepared-and-hlsjs-jassub-and-playwright-are-allowed) M3's playback contract: the client sends ranked lists, the media token is a reference, every audio track is prepared, and hls.js, JASSUB and Playwright are allowed — *revisited by D223, D340, D344, D542, D611*
 - [D218](working-notes.md#d218--accounts-the-admin-creates-a-person-who-sets-a-password-from-a-one-time-link-a-signed-in-person-adds-a-tv-by-a-short-safe32-code) Accounts: the admin creates a person, who sets a password from a one-time link; a signed-in person adds a TV by a short safe32 code — *revisited by D221, D246, D273, D288, D320, D399, D466*
@@ -854,6 +854,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D846](working-notes.md#d846--a-text-fields-keyboard-waits-until-the-person-chooses-the-field) A text field's keyboard waits until the person chooses the field — *revisited by D847*
 - [D847](working-notes.md#d847--a-televisions-browser-holds-no-text-fields-keyboard) A television's browser holds no text field's keyboard
 - [D848](working-notes.md#d848--home-and-a-librarys-list-have-no-gear) Home and a library's list have no gear
+- [D849](working-notes.md#d849--a-film-its-nfo-identified-has-its-providers-images) A film its NFO identified has its provider's images
 
 ## Archived
 

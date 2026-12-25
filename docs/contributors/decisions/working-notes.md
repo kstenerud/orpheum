@@ -44033,3 +44033,31 @@ pages"; on the lead's note that the posters behind the dialog would no longer re
 the top of Home …"), `web/apps/web/src/your-libraries.test.tsx`.
 
 **Status:** decided; it has code.
+
+## D849 — A film its NFO identified has its provider's images
+
+**Decided by the owner** (2026-12-25: "Yes let's use a fallback", then "build it now"), after a
+beta tester's film in a library of NFO files first, then TMDB, showed only a frame still: its
+images beside the media were gone after its file was replaced, and its `movie.nfo`, which named
+its TMDB id, kept every pass from asking TMDB.
+
+1. **A film its NFO identified, in a library of NFO files first, then a provider, is owed the
+   provider's answer for its images alone:** once, by the NFO's id at the provider, or its IMDb id
+   found there (`internal/core/identify/nfo_images.go`). It keeps its NFO's details and its NFO
+   match; the answer is kept, and every pass offers its images while the NFO still names its work.
+   An NFO edited to another work drops the answer, and the next pass owes the new one.
+2. **An image beside the media still wins:** a library of NFO files first shows its own images
+   first, as before (D215); a frame still is the last resort (D362), and is taken even when the
+   provider has no work by the NFO's id.
+3. **A library of NFO files alone is unchanged:** it asks no provider.
+4. **Films only:** a series its `tvshow.nfo` identified is not covered yet.
+5. **Amends** D215 §1's "an NFO names none of its own": the film's NFO still names none, and its
+   provider's do.
+
+**Rejected:** fetching the artwork URLs an NFO names (the core fetches only the provider's image
+paths); a person's look again (asked of the owner, not decided, and the NFO's match still held).
+
+**Proven by:** `internal/core/identify/nfo_images_test.go`,
+`internal/core/artwork/frames_test.go` (TestTake_AFilmItsNFOIdentifiedGetsAFrameStillThoughItsFetchForImagesFailed).
+
+**Status:** decided; it has code.

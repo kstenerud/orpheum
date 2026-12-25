@@ -70,6 +70,7 @@ const (
 	OutcomeNoMatch         Outcome = "no match"
 	OutcomeListingsFetched Outcome = "season listings fetched"
 	OutcomeNothingToDo     Outcome = "nothing to do"
+	OutcomeImagesFetched   Outcome = "images fetched"
 )
 
 // Match matches a film or a series. Provider errors return as they came, for the queue to wait
@@ -95,13 +96,9 @@ func (matcher *Matcher) matchTitle(ctx context.Context, titleID int64) (Outcome,
 	if err != nil {
 		return "", fmt.Errorf("read title %d: %w", titleID, err)
 	}
-	if title.FollowedSource != nil || ptr.ValueOrZero(title.IdentificationState) != identificationUnidentified ||
-		title.MetadataSource == sourceNFO {
-		return OutcomeNothingToDo, nil // matched, answered, ambiguous or confirmed since it was queued
-	}
 	provider, known := matcher.providers[providerOf(title.MetadataSource)]
-	if !known {
-		return "", fmt.Errorf("library source %s: no provider client", title.MetadataSource)
+	if outcome, isSettled, settleErr := matcher.settledWithoutSearch(ctx, title, provider, known); isSettled {
+		return outcome, settleErr
 	}
 	id, err := matcher.idInHand(ctx, provider, title.Kind, title.ID)
 	if err != nil {

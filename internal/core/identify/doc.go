@@ -326,6 +326,14 @@
 //     TestPass_AnImageNoLongerBesideTheMediaIsNoLongerReported,
 //     TestPass_ReportsEveryImageTheProviderNamesBesideThoseBesideTheMedia.
 //
+//   - A film its NFO identified in a library of NFO files first, then a provider, keeps its
+//     NFO's details and match, and is owed the provider's answer for its images alone, once, by
+//     the NFO's id or its IMDb id; every pass offers that answer's images while the NFO still
+//     names its work, and drops it when the NFO names another (D849).
+//     TestMatch_AFilmItsNFOIdentifiedIsOwedItsProvidersImagesByTheNFOsID,
+//     TestMatch_AnNFOEditedToAnotherWorkHasItsImagesAskedForAgain,
+//     TestPass_NoProviderImagesAreOwedWithoutAnIDOrInALibraryOfNFOFilesAlone.
+//
 //   - A person's refresh, and the recheck of a missing image, ask for the item's missing images
 //     again through the ImageRetrier the wiring sets (D213 §1, §2); a recheck is queued by the
 //     refresh sweep from the artwork's refusal, never held as a job dated ahead (D231 §3).
