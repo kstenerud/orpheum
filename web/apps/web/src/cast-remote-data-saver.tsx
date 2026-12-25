@@ -5,15 +5,12 @@ import "./cast-words.ts";
 
 import type { OfferedRung } from "@orpheum/player";
 import { useState, type JSX } from "react";
-import { useTranslation } from "react-i18next";
 
-import { getMyDeviceDataSaver, setMyDeviceDataSaver, type DeviceDataSaver } from "./accounts.ts";
+import type { DeviceDataSaver } from "./accounts.ts";
 import { DataSaverChoices, DataSaverEntry } from "./data-cap-choices.tsx";
 import { useLive } from "./page-live.ts";
 import { useIsGuest } from "./play-guest.ts";
-import { isRefusedAt, problemText } from "./problem.ts";
-import { useServices } from "./services.ts";
-import { useResource } from "./use-resource.ts";
+import { useChangingDeviceDataSaver, useDeviceDataSaver } from "./remote-data-saver.ts";
 
 /**
  * ⚙'s Data saver on the cast's remote, the player's (data-cap-choices.tsx) over the device cast to
@@ -55,17 +52,6 @@ export function useDataSaverFromTheRemote(): {
   };
 }
 
-/** The receiver's data saver as the core has it, read as it is drawn, and a way to read it again. */
-function useDeviceDataSaver(deviceId: number): [DeviceDataSaver | undefined, () => void] {
-  const { api } = useServices();
-  const [resource, reload] = useResource(
-    `device-data-saver:${String(deviceId)}`,
-    () => getMyDeviceDataSaver(api, deviceId),
-    { isKeptOnReload: true },
-  );
-  return [resource.state === "loaded" ? resource.value : undefined, reload];
-}
-
 /** The rungs the receiver's playback is offered, as the player lists its own. */
 function rungsOf(dataSaver: DeviceDataSaver | undefined): readonly OfferedRung[] {
   return (dataSaver?.rungs ?? []).map((rung) => ({ kbps: rung.kbps, height: rung.height }));
@@ -94,35 +80,14 @@ function RemoteDataSaverEntry(props: {
 }
 
 /**
- * Data saver's pop-up over the receiver, as the player's looks: each choice PUT on the receiver's
- * device and read again after; a change not kept says why in it, a network the core has not seen the
- * receiver at since it started in words of its own.
+ * Data saver's pop-up over the receiver, as the player's looks, each choice changing the receiver's
+ * own (useChangingDeviceDataSaver); a change not kept says why in it.
  */
 function RemoteDataSaverDialog(props: {
   readonly deviceId: number;
   readonly onClose: () => void;
 }): JSX.Element {
-  const { t } = useTranslation();
-  const { api } = useServices();
-  const { deviceId } = props;
-  const [dataSaver, reload] = useDeviceDataSaver(deviceId);
-  const [problem, setProblem] = useState<string | undefined>(undefined);
-  const change = (asked: Parameters<typeof setMyDeviceDataSaver>[2]): void => {
-    setMyDeviceDataSaver(api, deviceId, asked).then(
-      () => {
-        setProblem(undefined);
-        reload();
-      },
-      (cause: unknown) => {
-        setProblem(
-          isRefusedAt(cause, "body.isNetworkLimited")
-            ? t("cast.dataSaver.notSeen")
-            : problemText(t, cause),
-        );
-        reload();
-      },
-    );
-  };
+  const { dataSaver, change, problem } = useChangingDeviceDataSaver(props.deviceId);
   const isLimited = dataSaver?.isNetworkLimited === true;
   return (
     <DataSaverChoices
