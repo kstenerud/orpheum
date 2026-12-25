@@ -727,16 +727,15 @@ func homeRuleOf(config Config) *home.Rule {
 	return home.NewRule(config.Server.homeNetworksOf(home.InterfaceNetworks()))
 }
 
-// newAPIServer is the API's server, an admin administering from anywhere or, as the config's
-// admin_from_away says, from the addresses its home rule holds alone (D297 §6, D452, D856), and that
-// rule, which WebRTC judges home by too. It answers whether an asker is compatible with this build,
+// newAPIServer is the API's server, an admin administering from anywhere or, as the server's setting
+// shouldAdministerFromAway says, from the addresses the config's home rule holds alone (D297 §6, D452,
+// D860), and that rule, which WebRTC judges home by too. It answers whether an asker is compatible with this build,
 // and with the web client built into it, from the start (D586 §6).
 func newAPIServer(config Config, logger *slog.Logger) (*api.Server, *home.Rule) {
 	server := api.NewServer(logger)
 	server.ServeCompat(build.This().Version, builtClientSpeaks(webClientFiles()))
 	homeRule := homeRuleOf(config)
 	server.SetHome(homeRule)
-	server.SetAdminFromAway(config.Server.AdminFromAway)
 	server.SetThisMachinePort(config.Server.thisMachinePort())
 	server.SetAwayPort(config.HTTPS.awayPort())
 	return server, homeRule

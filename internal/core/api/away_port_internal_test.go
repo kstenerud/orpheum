@@ -17,18 +17,17 @@ import (
 // alike, so the address says nothing there: a request on the port the router forwards to is away
 // whatever address it came from, and administers nothing, while one from the same address on the
 // home HTTPS port is judged by the address as before (D593 §2). The server keeps administering to
-// home, as admin_from_away false does (D856 §1).
+// home, as a server whose settings are not yet read does, as with shouldAdministerFromAway off (D860 §1).
 func TestMarkingHome_TheAwayPortIsAwayFromAnyAddress(t *testing.T) {
 	t.Parallel()
 	server := NewServer(slog.New(slog.DiscardHandler))
 	server.SetHome(home.Listed(netip.MustParsePrefix("192.168.1.0/24")))
 	server.SetThisMachinePort(8441)
-	server.SetAdminFromAway(false)
 	admin := auth.Principal{Capabilities: []string{"administer"}}
 	judged := func(remote string, local uint16) (isHome, administers bool, path string) {
 		handler := server.markingHome(http.HandlerFunc(func(_ http.ResponseWriter, request *http.Request) {
 			isHome = isFromHome(request.Context())
-			administers = administersHere(request.Context(), admin)
+			administers = server.administersHere(request.Context(), admin)
 			path = pathOf(request.Context())
 		}))
 		handler.ServeHTTP(httptest.NewRecorder(), requestTo(t, remote, "orpheum.example.com", local, true))

@@ -61,7 +61,10 @@ const everyWarning: DiscoveryStanding = {
   certificate: { name: "media.example.org" },
 };
 
-/** Network's own settings, the upload speed unanswered and the router port on (K44). */
+/**
+ * Network's own settings, the upload speed unanswered, the router port on (K44) and administering
+ * from away on (D860 §1).
+ */
 const networkSettings: readonly Setting[] = [
   {
     key: "serverUploadMbps",
@@ -83,6 +86,17 @@ const networkSettings: readonly Setting[] = [
     isModified: false,
     isImportant: true,
     section: "general",
+    setAtMs: 0,
+  },
+  {
+    key: "shouldAdministerFromAway",
+    kind: "bool",
+    description: "",
+    value: true,
+    startingValue: true,
+    isModified: false,
+    isImportant: false,
+    section: "remoteAccess",
     setAtMs: 0,
   },
 ];

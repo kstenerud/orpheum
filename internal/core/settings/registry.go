@@ -42,6 +42,7 @@ const (
 	AssignedJobLimitHours                          Key = "assignedJobLimitHours"
 	ShouldScanOnNodeHello                          Key = "shouldScanOnNodeHello"
 	ShouldMapPorts                                 Key = "shouldMapPorts"
+	ShouldAdministerFromAway                       Key = "shouldAdministerFromAway"
 	ReaderLimitSpinningDisk                        Key = "readerLimitSpinningDisk"
 	ReaderLimitSSD                                 Key = "readerLimitSsd"
 	ReaderLimitNetworkShare                        Key = "readerLimitNetworkShare"
@@ -271,6 +272,7 @@ func buildRegistry() []Definition {
 		artworkCacheDefinitions(), libraryAdminDefinitions(), linkShareDefinitions(),
 		nodeTuningDefinitions(), interestDefinitions(), offeredPagesDefinitions(), loggingDefinitions(),
 		togetherLifetimeDefinitions(), startDefinitions(), addressAtHomeDefinitions(),
+		administeringDefinitions(),
 	)...)
 }
 
@@ -281,6 +283,19 @@ const (
 	Argon2FloorIterations  = 2
 	Argon2FloorParallelism = 1
 )
+
+// administeringDefinitions are where an admin administers from: the server's setting, no admin's own
+// (D860 §1, D856 §2).
+func administeringDefinitions() []Definition {
+	return []Definition{
+		{
+			Key: ShouldAdministerFromAway, Kind: KindBool, StartJSON: json.RawMessage("true"),
+			Description: "whether an admin's session administers from any network, not only from the house's; " +
+				"off, from home alone, judged at every request (D860 §1, D302 §2)",
+			StartSource: "D860 §1, the owner: on as the server starts, changed by an admin on the Network page",
+		},
+	}
+}
 
 // signInDefinitions are signing in, its limits and its answer's time, sessions, and argon2id's costs
 // (D194 §2, D312 §17).

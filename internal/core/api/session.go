@@ -36,9 +36,13 @@ type UserBody struct {
 	// Role is the name of the person's role, which may be one the admin made (D243 §4).
 	Role string `json:"role"`
 	// IsAdmin is whether this session administers where this request came from: an admin's role, from
-	// any network unless the server's config keeps administering to the house's, so a page offers
-	// nothing it may not do (D297 §6, D856).
+	// any network while the server's setting shouldAdministerFromAway is on, else from the house's
+	// alone, so a page offers nothing it may not do (D297 §6, D860 §1).
 	IsAdmin bool `json:"isAdmin"`
+	// IsFromHome is whether this request came from the house's network, for an admin alone, so Network
+	// asks before an admin away turns administering from away off, which ends their own administration
+	// there until they are at home (D834 §4, D860 §4); absent for anyone else, and away.
+	IsFromHome bool `json:"isFromHome,omitempty"`
 	// CanHostWatchTogether is whether the person's role may host Watch Together, so a client offers
 	// it only to them.
 	CanHostWatchTogether bool `json:"canHostWatchTogether"`
@@ -501,7 +505,7 @@ func (server *Server) readShell(
 	if dependencies.Discovery != nil {
 		shell.Household = dependencies.Discovery.Status().Realm
 	}
-	if !administersHere(ctx, principal) {
+	if !server.administersHere(ctx, principal) {
 		return shell, nil
 	}
 	attention, err := server.needsAttention(ctx, dependencies, principal.UserID)
@@ -523,9 +527,10 @@ func (server *Server) userBody(
 	}
 	body := UserBody{
 		ID: principal.UserID, Name: principal.Name, Role: string(principal.Role),
-		IsAdmin: administersHere(ctx, principal), CanHostWatchTogether: principal.CanHostWatchTogether(),
+		IsAdmin: server.administersHere(ctx, principal), CanHostWatchTogether: principal.CanHostWatchTogether(),
 		CanLinkTrakt:     principal.CanLinkTrakt(),
 		CanManageAccount: principal.CanManageAccount(), HasNoLibrary: principal.Reach.ReachesNone(),
+		IsFromHome: principal.IsAdmin() && isFromHome(ctx),
 	}
 	preferences, err := server.myPreferencesBody(ctx, dependencies, principal)
 	if err != nil {

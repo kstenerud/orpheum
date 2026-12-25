@@ -6,7 +6,16 @@ import "./i18n.ts";
 import { afterEach, expect, it } from "vitest";
 
 import { Network } from "./network.tsx";
-import { mount, servedBy, settleUntil, type Heard, type Mounted } from "./test-dom.tsx";
+import {
+  buttonWithText,
+  click,
+  mount,
+  servedBy,
+  settleAnswers,
+  settleUntil,
+  type Heard,
+  type Mounted,
+} from "./test-dom.tsx";
 import { networkPageReads } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
 
@@ -127,7 +136,7 @@ it("draws every warning on Network itself, none inside a closed fold (K42, plan 
   }
 });
 
-it("offers an admin no choice of their own of administering from away: it is the server's config (D856 §2)", async () => {
+it("offers an admin no choice of their own of administering from away: it is the server's setting (D856 §2, D860 §1)", async () => {
   // Even were /me to still say an admin's old choice, as it did before D856, the page draws none.
   const me = {
     id: 1,
@@ -142,4 +151,81 @@ it("offers an admin no choice of their own of administering from away: it is the
   expect(page.querySelector("#admin-away-heading")).toBeNull();
   expect(page.textContent).not.toContain("Administering from away from home");
   expect(page.querySelector('[role="switch"]')).toBeNull();
+});
+
+/** The server's setting of administering from away, on as it starts (D860 §1). */
+const fromAway = {
+  key: "shouldAdministerFromAway",
+  kind: "bool",
+  description: "",
+  value: true,
+  startingValue: true,
+  isModified: false,
+  isImportant: false,
+  section: "remoteAccess",
+  setAtMs: 0,
+};
+
+/** An admin's /me, at home or away (D860 §4). */
+function adminMe(isFromHome: boolean): object {
+  return {
+    id: 1,
+    name: "admin",
+    role: "admin",
+    isAdmin: true,
+    canManageAccount: true,
+    ...(isFromHome ? { isFromHome } : {}),
+  };
+}
+
+/** Network with the setting on, for an admin at home or away, the switch pressed off. */
+async function administeringFromAwayTurnedOff(isFromHome: boolean, heard: Heard[]): Promise<void> {
+  const page = await networkOf(
+    none,
+    {
+      "GET /me": [200, adminMe(isFromHome)],
+      "GET /config": [200, { settings: [fromAway] }],
+      "PUT /config": [200, { settings: [{ ...fromAway, value: false, isModified: true }] }],
+    },
+    heard,
+  );
+  await settleUntil(
+    () => page.querySelector('#setting-shouldAdministerFromAway [role="switch"]') !== null,
+  );
+  expect(page.querySelector("#setting-shouldAdministerFromAway")?.textContent).toContain(
+    "Administer from away from home",
+  );
+  await settleAnswers();
+  await click(page.querySelector('#setting-shouldAdministerFromAway [role="switch"]'));
+}
+
+/** The requests that changed a setting. */
+function configPuts(heard: readonly Heard[]): unknown[] {
+  return heard.filter((each) => each.methodAndPath === "PUT /config").map((each) => each.body);
+}
+
+it("asks an admin away before administering from away is turned off, and sends it only once confirmed (D860 §4)", async () => {
+  const heard: Heard[] = [];
+  await administeringFromAwayTurnedOff(false, heard);
+  const asked = document.querySelector<HTMLDialogElement>("dialog[open]");
+  expect(asked?.textContent).toContain("Administer from home alone?");
+  expect(asked?.textContent).toContain("You administer it again only from home");
+  expect(configPuts(heard)).toEqual([]);
+  await click(buttonWithText(document.body, "Keep administering from away"));
+  expect(document.querySelector("dialog[open]")).toBeNull();
+  expect(configPuts(heard)).toEqual([]);
+  await click(
+    mounted?.container.querySelector('#setting-shouldAdministerFromAway [role="switch"]'),
+  );
+  await click(buttonWithText(document.body, "Administer from home alone"));
+  await settleUntil(() => configPuts(heard).length > 0);
+  expect(configPuts(heard)).toEqual([{ valuesByKey: { shouldAdministerFromAway: false } }]);
+});
+
+it("turns administering from away off at once for an admin at home, who can turn it on again (D860 §4)", async () => {
+  const heard: Heard[] = [];
+  await administeringFromAwayTurnedOff(true, heard);
+  await settleUntil(() => configPuts(heard).length > 0);
+  expect(document.querySelector("dialog[open]")).toBeNull();
+  expect(configPuts(heard)).toEqual([{ valuesByKey: { shouldAdministerFromAway: false } }]);
 });

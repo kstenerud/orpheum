@@ -10,6 +10,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -187,7 +188,6 @@ shutdown_grace_seconds = 10
 host_names = []
 home_networks = ["127.0.0.0/8", "::1/128"]
 not_home_networks = []
-admin_from_away = true
 address_at_home_from_default_route = false
 this_machine_listen = ""
 install_route = ""
@@ -288,28 +288,21 @@ func TestLoadConfig_TheACMEDirectoryIsTheFilesLetsEncryptsByDefault(t *testing.T
 	}
 }
 
-// An admin administers from away unless the config's server.admin_from_away says not: true when the
-// file names none, and the API's server is made as the config says (D856 §1).
-func TestLoadConfig_AdminFromAwayIsTheFilesOrAllowed(t *testing.T) {
+// The config file says nothing of administering from away, the server's setting shouldAdministerFromAway
+// (D860 §1): a file still naming admin_from_away has it reported as any unknown key is, and loads
+// (D860 §2, D455).
+func TestLoadConfig_AdminFromAwayIsAnUnknownKey(t *testing.T) {
 	t.Parallel()
-	core := validConfigTexts[kindCore]
-	for _, each := range []struct {
-		name, text string
-		want       bool
-	}{
-		{"named false", strings.Replace(core, "admin_from_away = true", "admin_from_away = false", 1), false},
-		{"named true", core, true},
-		{"none named", strings.Replace(core, "admin_from_away = true\n", "", 1), true},
-	} {
-		config, _, err := loadConfig(writeConfig(t, each.text), kindCore)
-		if err != nil || config.Server.AdminFromAway != each.want {
-			t.Errorf("with admin_from_away %s: %t, %v; want %t", each.name, config.Server.AdminFromAway, err, each.want)
-			continue
-		}
-		if server, _ := newAPIServer(config, slog.New(slog.DiscardHandler)); server.AllowsAdminFromAway() != each.want {
-			t.Errorf("with admin_from_away %s, the API's server allows it: %t; want %t", each.name,
-				server.AllowsAdminFromAway(), each.want)
-		}
+	core := strings.Replace(validConfigTexts[kindCore], "[server]\n", "[server]\nadmin_from_away = false\n", 1)
+	if !strings.Contains(core, "admin_from_away") {
+		t.Fatal("the core's config text has no [server] table to name admin_from_away in")
+	}
+	_, report, err := loadConfig(writeConfig(t, core), kindCore)
+	if err != nil {
+		t.Fatalf("a core config naming admin_from_away does not load: %v", err)
+	}
+	if !slices.Equal(report.Unknown, []string{"server.admin_from_away"}) {
+		t.Errorf("a core config naming admin_from_away reports %v unknown; want it alone", report.Unknown)
 	}
 }
 

@@ -20,8 +20,6 @@ host_names = []
 # Where an admin administers from beside every private network and loopback, always home (D452 §1).
 home_networks = []
 not_home_networks = []
-# An admin administers from any network, as the server starts (D856 §1).
-admin_from_away = true
 address_at_home_from_default_route = false
 # The dev loop serves loopback alone, so it needs no port of its own for this machine (D334 §4).
 this_machine_listen = ""

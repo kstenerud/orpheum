@@ -462,7 +462,7 @@ func (server *Server) librariesBody(
 	}
 	var rescans map[int64]identify.RescanProgress
 	var states rootStates
-	if administersHere(ctx, principal) {
+	if server.administersHere(ctx, principal) {
 		if rescans, err = dependencies.Rescans.Progress(ctx); err != nil {
 			return nil, server.logInternalError(ctx, "list the rescans", err)
 		}
@@ -488,7 +488,7 @@ func (server *Server) librariesBody(
 			body.TitleCount = &count
 		}
 		// Roots are shown where the admin administers, never from away (the Plex-chain review's T2).
-		if administersHere(ctx, principal) {
+		if server.administersHere(ctx, principal) {
 			body.FileCountsByFiling = summary.FileCountByFiling
 			body.Rescan = rescanBodyOf(rescans, summary.ID)
 			for _, root := range summary.Roots {

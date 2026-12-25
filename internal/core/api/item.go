@@ -239,7 +239,7 @@ func (server *Server) titleBody(
 	body.RuntimeMs = ptr.ValueOrZero(detail.RuntimeMs)
 	body.FetchFailure = fetchFailureBody(detail.FetchFailure, detail.FetchFailedAtMs)
 	body.RefreshRequestedAtMs = ptr.ValueOrZero(detail.RefreshRequestedAtMs)
-	body.Versions = versionBodies(detail.Versions, administersHere(ctx, principal))
+	body.Versions = versionBodies(detail.Versions, server.administersHere(ctx, principal))
 	body.Extras = make([]ExtraBody, 0, len(detail.Extras))
 	for _, extra := range detail.Extras {
 		body.Extras = append(body.Extras, ExtraBody{

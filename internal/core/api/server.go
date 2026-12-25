@@ -235,9 +235,6 @@ type Server struct {
 	clientScript string
 	// home is the rule of where an admin administers from (SetHome; D297 §6, D452); none until named.
 	homeRule atomic.Pointer[home.Rule]
-	// isAdminKeptHome is whether an admin's session administers from home alone, not from away too
-	// (SetAdminFromAway; D856 §1); false, allowing it, until named.
-	isAdminKeptHome atomic.Bool
 	// thisMachinePort is the port only the server's own machine reaches, 0 for none
 	// (SetThisMachinePort; D334 §4).
 	thisMachinePort atomic.Int32
@@ -741,7 +738,7 @@ func (server *Server) requireAdmin(ctx context.Context, authorization string) (
 		return nil, principal, newError(http.StatusForbidden, CodeForbidden, "only an administrator may do this")
 	}
 	// Administering is from the house alone, unless the admin chose otherwise (D297 §6, D302).
-	if !administersHere(ctx, principal) {
+	if !server.administersHere(ctx, principal) {
 		return nil, principal, newError(http.StatusForbidden, CodeForbidden,
 			"administering works only from the server's own network for now: open it at home"+
 				server.thisMachineHint())

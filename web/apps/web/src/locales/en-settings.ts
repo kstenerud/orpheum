@@ -146,6 +146,8 @@ export const enSettingsCatalogue = {
       "Everything people watch from outside the home is sent over your connection's upload, which is usually much slower than its download. The server keeps the films within this speed: past it, it moves players to lower qualities, and as a last resort removes the newest Watch Together member. Use your connection's upload speed, or less to keep some for other things. Unset, the server never lowers anything for the upload.",
     sessionIdleExpiryHours:
       "A device stays signed in while it is used, for up to a year after its person signed in. Once it has gone unused this long, or a year has passed, it is signed out and its person signs in again. A long time suits televisions, which people rarely sign in to.",
+    shouldAdministerFromAway:
+      "When on, an admin signed in from any network administers the server as at home. When off, an admin administers only from the house's network, and away uses the server as anyone else does. Turned off from away, it can be turned on again only from home.",
     shouldMapPorts:
       "Most home routers let a device inside ask for a port to be opened (UPnP, NAT-PMP or PCP). When on, the server asks for its HTTPS port while it is published to the internet, so it can be reached from outside without you changing the router yourself. It starts off, so the router is asked only once you turn it on. Leave it off if you open the port yourself or don't want the router asked.",
     shouldTogetherVoiceBrowserLevelMicrophone:
@@ -372,6 +374,8 @@ export const enSettingsCatalogue = {
     sessionLastUsedWriteIntervalSeconds: "How often a session's last use is written down.",
     shouldCheckForUpdates:
       "Whether the server checks for a new release. The check fetches the publisher's signed list of releases and tells your discovery service which release this server runs.",
+    shouldAdministerFromAway:
+      "Whether an admin administers the server from any network, or from the house's alone.",
     shouldMapPorts:
       "Whether the server asks your home router to open its port to the internet, so it can be reached from outside the home.",
     shouldScanOnNodeHello: "Whether a media node scans its library folders each time it connects.",

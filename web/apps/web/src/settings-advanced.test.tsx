@@ -116,7 +116,12 @@ it("finds every setting the registry has by its key and lets it be changed, the 
   const unfound = keys.filter((key) => {
     const markup = drawn(settings, { search: key });
     const row = markup.slice(markup.indexOf(`id="setting-${key}"`));
-    if (key === "addressAtHome" || key === "addressAtHomeLearnedFrom") {
+    // Network asks before an admin away turns administering from away off (D860 §4).
+    if (
+      key === "addressAtHome" ||
+      key === "addressAtHomeLearnedFrom" ||
+      key === "shouldAdministerFromAway"
+    ) {
       return !row.startsWith(
         `id="setting-${key}"><div class="setting-line__control"><a href="/network"`,
       );

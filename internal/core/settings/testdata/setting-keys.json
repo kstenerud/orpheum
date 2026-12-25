@@ -122,6 +122,7 @@
     "serverUploadMbps",
     "sessionIdleExpiryHours",
     "sessionLastUsedWriteIntervalSeconds",
+    "shouldAdministerFromAway",
     "shouldCheckForUpdates",
     "shouldMapPorts",
     "shouldScanOnNodeHello",

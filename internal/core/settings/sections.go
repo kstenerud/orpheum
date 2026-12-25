@@ -186,6 +186,7 @@ var sectionByKey = map[Key]Section{
 	PortMappingPermanentRenewSeconds:               SectionRemoteAccess,
 	PortMappingRetrySeconds:                        SectionRemoteAccess,
 	ShouldMapPorts:                                 SectionRemoteAccess,
+	ShouldAdministerFromAway:                       SectionRemoteAccess,
 	BackupAgeWarningHours:                          SectionBackups,
 	BackupEveryHours:                               SectionBackups,
 	BackupsKeptDaily:                               SectionBackups,

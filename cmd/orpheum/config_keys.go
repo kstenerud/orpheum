@@ -93,11 +93,6 @@ func serverConfigKeys() []configKey {
 			"private networks never home: a tunnel's, through which the internet arrives (D452)",
 		},
 		{
-			tableServer, "admin_from_away", "true",
-			"whether an admin administers from any network; false keeps administering to home, which " +
-				"home_networks and not_home_networks say (D856)",
-		},
-		{
 			tableServer, "address_at_home_from_default_route", "false",
 			"whether the server shares the machine's network, and so takes the address of the interface " +
 				"carrying the default route as its address at home until one is learned or set; never in a " +

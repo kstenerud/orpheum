@@ -7397,6 +7397,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             isAdmin: boolean;
+            isFromHome?: boolean;
             isGuestReceiver?: boolean;
             name: string;
             preferences?: components["schemas"]["MyPreferencesBody"];

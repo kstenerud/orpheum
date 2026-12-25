@@ -123,6 +123,7 @@ export const enSettingLabels = {
     sessionIdleExpiryHours: "A sign-in lapses unused after (hours)",
     sessionLastUsedWriteIntervalSeconds: "Note a sign-in's last use every (seconds)",
     shouldCheckForUpdates: "Check for updates by itself",
+    shouldAdministerFromAway: "Administer from away from home",
     shouldMapPorts: "Open a port on the router",
     shouldScanOnNodeHello: "Scan when a machine connects",
     shouldServeDebugMetrics: "Serve debug metrics",

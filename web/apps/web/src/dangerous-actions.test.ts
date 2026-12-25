@@ -38,6 +38,7 @@ const dangerousActions: readonly (readonly [file: string, confirmKey: string])[]
   ["./library-manage.tsx", "libraries.retireRootConfirm"],
   ["./loader-at-loader-origin.tsx", "loader.households.forgetConfirm"],
   ["./navigation-television.tsx", "nav.leave"],
+  ["./network.tsx", "system.network.awayOffConfirm"],
   ["./node-unconfined.tsx", "system.unconfined.allowConfirm"],
   ["./now-playing-close.tsx", "cast.stop"],
   ["./now-playing-close.tsx", "nowPlaying.stopConfirm"],

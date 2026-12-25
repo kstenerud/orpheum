@@ -393,6 +393,11 @@ export const enSystem = {
       unpairConfirm: "Unpair",
     },
     network: {
+      awayOffQuestion: "Administer from home alone?",
+      awayOffConsequence:
+        "You are away from home, so you stop administering the server here at once. You administer it again only from home, where alone this can be turned on again.",
+      awayOffConfirm: "Administer from home alone",
+      awayOffKeep: "Keep administering from away",
       heading: "The house's network",
       what: "The ports devices at home reach the server on, and the router asked to forward the HTTPS port. The server takes a change when it starts again.",
       httpsPort: "HTTPS port",

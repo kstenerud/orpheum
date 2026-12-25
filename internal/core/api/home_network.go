@@ -12,15 +12,12 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/core/home"
 	"github.com/kstenerud/orpheum/internal/core/rtcapi"
+	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // homeKey is the context key of whether a request came from one of the house's networks.
 type homeKey struct{}
-
-// adminKeptHomeKey is the context key of whether, as the server's config stood when the request came,
-// an admin's session administers from home alone (SetAdminFromAway).
-type adminKeptHomeKey struct{}
 
 // SetHome names the rule of where an admin administers from: a request made directly to the core from
 // an address it holds carries an admin's rights; over WebRTC, rtcapi judges it, by the same rule
@@ -28,19 +25,6 @@ type adminKeptHomeKey struct{}
 // rule, no request administers.
 func (server *Server) SetHome(rule *home.Rule) {
 	server.homeRule.Store(rule)
-}
-
-// SetAdminFromAway names whether an admin's session administers from away from home, the config's
-// admin_from_away for the whole server (D856 §1): true, as the server starts, from any network; false,
-// from home alone, as D302 §2 has it, judged at every request.
-func (server *Server) SetAdminFromAway(isAllowed bool) {
-	server.isAdminKeptHome.Store(!isAllowed)
-}
-
-// AllowsAdminFromAway is whether an admin's session administers from away from home, as
-// SetAdminFromAway named.
-func (server *Server) AllowsAdminFromAway() bool {
-	return !server.isAdminKeptHome.Load()
 }
 
 // SetThisMachinePort names the port only the server's own machine reaches: the deployment publishes it
@@ -75,8 +59,7 @@ func (server *Server) SetAwayPort(port int) {
 // which is away whatever its address (D593 §2); while the house's HTTPS port answers the internet,
 // no address is home, this machine's port alone (D593 §5); for a request over WebRTC, rtcapi's
 // judgement of its connection's pair, which counts a direct pair from home alone (D439). It notes
-// whether the server keeps administering to home (SetAdminFromAway; D856 §1), and the network the
-// request came from too, as a person's limited networks are kept by (D769, D770). A direct request
+// the network the request came from too, as a person's limited networks are kept by (D769, D770). A direct request
 // from home teaches the address at home on the way (D452 §3).
 func (server *Server) markingHome(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
@@ -87,7 +70,6 @@ func (server *Server) markingHome(next http.Handler) http.Handler {
 			isHome = rtcapi.IsDirectlyFromHome(request.Context())
 		}
 		ctx := context.WithValue(request.Context(), homeKey{}, isHome)
-		ctx = context.WithValue(ctx, adminKeptHomeKey{}, server.isAdminKeptHome.Load())
 		_, isRelayed := rtcapi.RelayedVia(ctx)
 		network := limitedNetworkOf(request.RemoteAddr, isHome, isRelayed, rtcapi.ClientReflexive(ctx))
 		ctx = withLimitedNetwork(ctx, network)
@@ -180,12 +162,28 @@ func pathOf(ctx context.Context) string {
 }
 
 // administersHere is whether principal administers on the request whose context ctx is: an admin's
-// session from anywhere, or from home alone when the server's config keeps it there (D297 §6, D302 §2,
-// D856 §1). The server alone decides it, from where the request came and its config; nothing a page
-// sends.
-func administersHere(ctx context.Context, principal auth.Principal) bool {
-	isKeptHome, isMarked := ctx.Value(adminKeptHomeKey{}).(bool)
-	return principal.IsAdmin() && ((isMarked && !isKeptHome) || isFromHome(ctx))
+// session from home, and from away too while the server's setting shouldAdministerFromAway is on,
+// read at every request (D297 §6, D302 §2, D860 §1). The server alone decides it, from where the
+// request came and its setting; nothing a page sends.
+func (server *Server) administersHere(ctx context.Context, principal auth.Principal) bool {
+	return principal.IsAdmin() && (isFromHome(ctx) || server.allowsAdminFromAway(ctx))
+}
+
+// allowsAdminFromAway is whether the server's setting shouldAdministerFromAway is on (D860 §1): false
+// before the database is open, and when it cannot be read, which is logged, so that an admin away
+// administers only while the setting is known to allow it.
+func (server *Server) allowsAdminFromAway(ctx context.Context) bool {
+	dependencies := server.dependencies.Load()
+	if dependencies == nil || dependencies.Settings == nil {
+		return false
+	}
+	isAllowed, err := dependencies.Settings.Bool(ctx, settings.ShouldAdministerFromAway)
+	if err != nil {
+		server.logger.WarnContext(ctx, "could not read whether an admin administers from away; administering "+
+			"from home alone", slogx.EventKey, "adminFromAwayUnread", "err", err)
+		return false
+	}
+	return isAllowed
 }
 
 // Home is the rule SetHome named; nil for none.

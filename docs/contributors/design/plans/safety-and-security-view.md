@@ -64,7 +64,7 @@ server). Paths are from the repository's root.
 
 | Setting | What it controls | Default | Who, where | Governs | Where in the code |
 | --- | --- | --- | --- | --- | --- |
-| Administration from away | whether an admin's session administers from outside the house | today: off, per admin (`PUT /me/admin-away`); once D856 is built: on, for the server (`admin_from_away`) | today an admin, Network; then the config file | D302, D606, D856 | `web/apps/web/src/network-admin-away.tsx` |
+| Administration from away | whether an admin's session administers from outside the house | on, for the server (the setting `shouldAdministerFromAway`) | an admin, Network, asked first when turned off from away | D302, D606, D856, D860 | `web/apps/web/src/network.tsx` |
 | HTTPS and its name | whether the server answers the internet at all, under which name | off: `domain` empty | the config file (`[https]`, written from `values.toml`) | D243 §6, D261 §5 | `cmd/orpheum/config.go`, `internal/deployment/templates/values.toml` |
 | The certificate | the HTTPS certificate, and when it is renewed | renewed 30 days before expiry (`certificateRenewBeforeDays`) | automatic; shown on Network | D243 §6, D834 §5 | `web/apps/web/src/network-warnings.tsx` |
 | The away port | an HTTPS port whose every request counts as away | none | the config file (`https.away_listen`) | D593 §1–§3 | `cmd/orpheum/config.go` |
@@ -137,8 +137,8 @@ the warning sign; everything working follows, in the quiet style.
   changes "Watch from outside the house" here will not see the role it belongs to.
 
 The recommendation is show and link. A line that the config file alone changes says so in words
-("set in the server's config file, `admin_from_away`") and links to the setup guide, since no page
-can change it.
+("set in the server's config file") and links to the setup guide, since no page can change it.
+Administering from away was one such line until D860 made it a setting on Network.
 
 ### 3.2 What the interface standard asks
 

@@ -281,11 +281,13 @@ const SettingRow = memo(function SettingRow(props: {
 
 /**
  * The keys of the remote access settings whose home is Network, which sets the address in the home
- * by its own request (pages-spec-3): the section's page leads there in their place.
+ * by its own request (pages-spec-3), and asks before an admin away turns administering from away off
+ * (D860 §4): the section's page leads there in their place.
  */
 export const networkSettingKeys: ReadonlySet<string> = new Set([
   "addressAtHome",
   "addressAtHomeLearnedFrom",
+  "shouldAdministerFromAway",
 ]);
 
 /** A section's settings, by key, the address in the home left to Network. */

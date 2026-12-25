@@ -193,9 +193,12 @@
 //     F-6). Enforced by TestMediaCookie_ALoadFromAnotherSitesPageIsNotSignedInByIt and
 //     TestMediaCookie_OverTLSItIsHostOnlyAndThePlainNameNoLongerCounts.
 //
-//   - An admin administers from any network unless the config's admin_from_away is false, the
-//     server's alone, judged at every request; no admin has a setting of their own (D856).
-//     TestAdmin_AdministersFromAwayUnlessTheConfigKeepsItHome. Kept to home, an admin administers
+//   - An admin administers from any network while the server's setting shouldAdministerFromAway is
+//     on, as it starts, changed by an admin and read at every request; no admin has a setting of
+//     their own (D856 §2, D860 §1). Enforced by
+//     TestAdmin_AdministersFromAwayWhileTheServersSettingAllowsIt. /me tells an admin, and nobody
+//     else, whether they are at home, so Network asks before an admin away turns it off (D860 §4).
+//     Enforced by TestMe_TellsAnAdminWhetherTheyAreAtHome. Kept to home, an admin administers
 //     only from the house's network: at home a sign-in from any origin carries
 //     the whole role, directly or over a WebRTC connection whose selected pair is direct and reaches
 //     the core from the house, which rtcapi alone judges (rtcapi.IsDirectlyFromHome, D439); from any
