@@ -465,7 +465,7 @@ needs you".
 | 4 Updates and backups | on main, gated (2026-12-24); device checks VQ560 |
 | 5 Libraries | on main, gated (2026-12-24); device checks VQ561 |
 | 6a Overview and Diagnostics, server | on main (2026-12-25) but for question 6.4 (System's sections and Activity's parts on `GET /jobs`), moved to 6b's start |
-| 6b Overview and Diagnostics, client | being built, with 6.4's server work first (2026-12-25) |
+| 6b Overview and Diagnostics, client | on main (2026-12-25), 6.4's server work with it; device checks VQ564. Not yet: a test that "Nothing needs you" fits 390×844, and Activity's Diagnostics crumb |
 | 7 People | on main, gated, on staging (2026-12-24) |
 | 8 You | on main (2026-12-24); gated with the fixes check-pr found (2026-12-25) |
 

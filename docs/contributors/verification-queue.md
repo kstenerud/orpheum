@@ -6969,3 +6969,16 @@ item, and the owner is given only the steps that table says the lead cannot do (
   3. Report whether "too slow to convert films" stays absent on staging's NUC, which converts in
      time; and, if a slower machine is to hand, whether it appears there.
   (`web/apps/web/src/locales/en-attention.ts`, `internal/core/api/needs_attention_pages.go`)
+- [ ] **VQ564** — Overview and Diagnostics on real devices (slice 6b, D838). The unit tests hold the
+  list, the lines and the copy's text; only a device shows the fit, a real clipboard and a real
+  locked machine. Verify: the lead, on staging, an admin of lead-tests, the Pixel's Chrome and a
+  desktop browser:
+  1. On the Pixel at 390×844, open Server's Overview with nothing needing the admin. Report whether
+     "Nothing needs you" and the five At a glance lines fit without scrolling (K10).
+  2. On the desktop, open Diagnostics and press Copy details. Report whether the clipboard holds the
+     version, the machine and recent errors with no name of a person, video or folder; then, with the
+     clipboard refused (the browser's site permission), whether the text is shown to select (K61).
+  3. Lock staging's node (start it without its confinement's needs met). Report whether Overview's
+     first line says so, whether its action opens This machine with what is missing, the risk and
+     the safe fix, and whether "Run without confinement…" asks before it acts (K17).
+  (`web/apps/web/src/overview.tsx`, `web/apps/web/src/diagnostics.tsx`)
