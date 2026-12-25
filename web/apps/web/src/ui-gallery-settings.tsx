@@ -62,7 +62,7 @@ const shortPageSettings: readonly Setting[] = [
   gallerySetting({ key: "sortLocale", kind: "string", value: "en" }),
   galleryNumber("finishedAfterPercent", 90, 100),
   galleryNumber("inProgressAfterPercent", 5, 100),
-  galleryNumber("sessionIdleExpiryHours", 2160, 87_600),
+  galleryNumber("sessionIdleExpiryHours", 2160, 8_760),
   galleryNumber("artworkCacheCeilingGib", 20, 1000),
   gallerySetting({ key: "shouldUseTrakt", kind: "bool", value: false, startingValue: false }),
 ];

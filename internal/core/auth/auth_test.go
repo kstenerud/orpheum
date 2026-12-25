@@ -385,6 +385,27 @@ func TestAuthenticate_EndsASessionUnusedForTheIdleExpiry(t *testing.T) {
 	}
 }
 
+func TestAuthenticate_EndsASessionAYearAfterItsSignInHoweverMuchItIsUsed(t *testing.T) {
+	t.Parallel()
+	fixture := newFixture(t)
+	ctx := t.Context()
+	fixture.createUser(t, "owner", "right", RoleAdmin)
+	token, err := tokenOf(fixture.service.SignIn(ctx, "owner", "right", "192.0.2.1", laptop))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for day := 1; day <= 365; day++ {
+		fixture.clock.Advance(24 * time.Hour)
+		if _, err = fixture.service.Authenticate(ctx, token); err != nil {
+			t.Fatalf("a session used daily, %d days after its sign-in: %v", day, err)
+		}
+	}
+	fixture.clock.Advance(time.Minute)
+	if _, err = fixture.service.Authenticate(ctx, token); !errors.Is(err, ErrSessionExpired) {
+		t.Errorf("a session used daily, a year and a minute after its sign-in: %v, want ErrSessionExpired", err)
+	}
+}
+
 func TestSignIn_HealsAMissingSettingWithItsStartingValue(t *testing.T) {
 	t.Parallel()
 	fixture := newFixture(t)

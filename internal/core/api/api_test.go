@@ -594,12 +594,12 @@ func TestSettings_OnlyAnAdminChangesTheServersAndABadValueChangesNothing(t *test
 		map[string]any{"valuesByKey": map[string]any{"shouldCheckForUpdates": "yes"}}),
 		http.StatusUnprocessableEntity, "body.valuesByKey.shouldCheckForUpdates")
 	if page := harness.do(t, http.MethodGet, "/config", admin, nil); !strings.Contains(page.body,
-		`"key":"shouldCheckForUpdates","kind":"bool","value":null`) {
+		`"key":"shouldCheckForUpdates","kind":"bool","value":true`) {
 		t.Errorf("GET /config after a bad value = %s; want the setting unchanged", page.body)
 	}
 	changed := harness.do(t, http.MethodPut, "/config", admin,
 		map[string]any{"valuesByKey": map[string]any{"shouldCheckForUpdates": false}})
-	const wantChanged = `"key":"shouldCheckForUpdates","kind":"bool","value":false,"startingValue":null,` +
+	const wantChanged = `"key":"shouldCheckForUpdates","kind":"bool","value":false,"startingValue":true,` +
 		`"isModified":true`
 	if changed.status != http.StatusOK || !strings.Contains(changed.body, wantChanged) {
 		t.Errorf("PUT /config = %d %s", changed.status, changed.body)

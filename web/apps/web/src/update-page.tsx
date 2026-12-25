@@ -408,7 +408,7 @@ function CheckingSwitch(props: { readonly loaded: readonly Setting[] }): JSX.Ele
 
 /**
  * The update check's switch (pages-spec-3), moved here from Settings: whether the server checks for
- * updates by itself, the setting shouldCheckForUpdates, a question until an admin answers it (D184).
+ * updates by itself, the setting shouldCheckForUpdates, on until an admin turns it off (D861 §6).
  */
 export function UpdateChecking(): JSX.Element {
   const settings = useServerSettings();

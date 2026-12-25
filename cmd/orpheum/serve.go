@@ -593,6 +593,12 @@ func seededSettings(
 			slogx.EventKey, "settingsStartsFollowed",
 			"keys", seedReport.Updated)
 	}
+	for _, raised := range seedReport.Raised {
+		logger.WarnContext(ctx, "an argon2id cost was set below the floor this release allows, so it was "+
+			"raised to the floor",
+			slogx.EventKey, "settingRaisedToFloor",
+			"key", raised.Key, "was", raised.Was, "now", raised.Now)
+	}
 	logUnusedSettings(ctx, seedReport.Unused, logger)
 	return settingsService, nil
 }

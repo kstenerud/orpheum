@@ -100,6 +100,10 @@ func (service *Service) answerFailureAt(ctx context.Context, began time.Time) {
 	}
 }
 
+// sessionLongestLife is how long after its sign-in a session ends however much it is used: a year, no
+// opinion to tune but the owner's limit, which sessionIdleExpiryHours' own ceiling matches (D861 §2).
+const sessionLongestLife = 365 * 24 * time.Hour
+
 // sessionIdleExpiry reads how long a session may go unused.
 func (service *Service) sessionIdleExpiry(ctx context.Context) (time.Duration, error) {
 	idleExpiry, err := service.settings.Duration(ctx, settings.SessionIdleExpiryHours)

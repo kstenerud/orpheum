@@ -145,9 +145,9 @@ export const enSettingsCatalogue = {
     serverUploadMbps:
       "Everything people watch from outside the home is sent over your connection's upload, which is usually much slower than its download. The server keeps the films within this speed: past it, it moves players to lower qualities, and as a last resort removes the newest Watch Together member. Use your connection's upload speed, or less to keep some for other things. Unset, the server never lowers anything for the upload.",
     sessionIdleExpiryHours:
-      "A device stays signed in for as long as it is used. Once it has gone unused this long, it is signed out and its person signs in again. A long time suits televisions, which people rarely sign in to.",
+      "A device stays signed in while it is used, for up to a year after its person signed in. Once it has gone unused this long, or a year has passed, it is signed out and its person signs in again. A long time suits televisions, which people rarely sign in to.",
     shouldMapPorts:
-      "Most home routers let a device inside ask for a port to be opened (UPnP, NAT-PMP or PCP). When on, the server asks for its HTTPS port while it is published to the internet, so it can be reached from outside without you changing the router yourself. Turn it off if you open the port yourself or don't want the router asked.",
+      "Most home routers let a device inside ask for a port to be opened (UPnP, NAT-PMP or PCP). When on, the server asks for its HTTPS port while it is published to the internet, so it can be reached from outside without you changing the router yourself. It starts off, so the router is asked only once you turn it on. Leave it off if you open the port yourself or don't want the router asked.",
     shouldTogetherVoiceBrowserLevelMicrophone:
       "The browser can even out how loud your voice is and clean up background noise. Without it, a quiet partner can be hard to hear over the film, and Firefox on Android sends almost nothing of your voice.",
     shouldTogetherVoiceCancelEcho:
@@ -367,10 +367,11 @@ export const enSettingsCatalogue = {
       "How many connections the devices behind one internet address may hold at once. Past it, a device is turned away and told so. A home's devices, and other homes sharing their provider's address, count together.",
     serverUploadMbps:
       "How fast the server can send, in Mbit/s. Past it, players are moved to lower qualities. Unset, nothing is lowered.",
-    sessionIdleExpiryHours: "How long a device may go unused before it is signed out.",
+    sessionIdleExpiryHours:
+      "How long a device may go unused before it is signed out. However much it is used, it is signed out a year after signing in.",
     sessionLastUsedWriteIntervalSeconds: "How often a session's last use is written down.",
     shouldCheckForUpdates:
-      "Whether the server checks once a day for a new release. The check sends nothing but the request.",
+      "Whether the server checks for a new release. The check fetches the publisher's signed list of releases and tells your discovery service which release this server runs.",
     shouldMapPorts:
       "Whether the server asks your home router to open its port to the internet, so it can be reached from outside the home.",
     shouldScanOnNodeHello: "Whether a media node scans its library folders each time it connects.",

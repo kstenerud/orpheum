@@ -23,10 +23,15 @@
 //     Enforced by TestRegistry_EveryStartingValueSaysWhereItCameFrom.
 //   - Seeding writes every missing row and never overwrites one a person set. Enforced by
 //     TestSeed_WritesEveryStartingValueAndNeverOverwrites.
+//   - Argon2id's costs are never below OWASP's floor: Set refuses lower, and a start raises a stored
+//     one to the floor, still marked as set, and reports it for the log (D861 §1). Any other setting
+//     set outside bounds a release narrowed is read as stored (D541 §3). Enforced by
+//     TestSeed_RaisesAnArgon2CostBelowItsFloorAndSetRefusesOne.
 //   - A manual set marks a setting modified, even at its starting value; set-to-default clears the
 //     mark; an unmodified row follows a changed starting value (D201). Enforced by
-//     TestSet_MarksModifiedEvenAtTheStartingValueAndResetClearsIt and
-//     TestSeed_MovesOnlyUnmodifiedSettingsToAChangedStartingValue.
+//     TestSet_MarksModifiedEvenAtTheStartingValueAndResetClearsIt,
+//     TestSeed_MovesOnlyUnmodifiedSettingsToAChangedStartingValue, and for the port mapping's and
+//     the update check's D861 starts, TestSeed_AServerWhoseAdminNeverChoseMovesToThePortMappingOffAndTheUpdateCheckOn.
 //   - Rows nothing reads are listed, and only they can be deleted, only by a person; a retired key
 //     says when and why (D202). Enforced by TestUnused_ListsRowsNothingReadsAndDeletesOnlyThem and
 //     TestRetiredKeys_AreNotInUseAndSayWhen.
@@ -61,7 +66,8 @@
 //   - D201: modified is a person's mark; unmodified rows follow a changed starting value.
 //   - D202: missing rows heal; unused rows are listed and deleted by a person, never automatically.
 //   - D183: an opinion must be visible where it acts (amended by D200).
-//   - D184: the defaults audit; shouldCheckForUpdates is asked, not assumed.
+//   - D184: the defaults audit; D861 §6 amends it: shouldCheckForUpdates starts on, no longer a question.
+//   - D861: argon2id's floor, a session's year, the port mapping off and the update check on.
 //   - D194 §3: why secrets have their own table.
 //   - docs/contributors/design/plans/schema.md.
 //

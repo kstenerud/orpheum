@@ -205,11 +205,11 @@ var built = sync.OnceValue(func() builtRegistry {
 func buildRegistry() []Definition {
 	return append([]Definition{
 		{
-			Key: ShouldCheckForUpdates, Kind: KindBool, StartJSON: json.RawMessage("null"),
+			Key: ShouldCheckForUpdates, Kind: KindBool, StartJSON: json.RawMessage("true"),
 			IsImportant: true,
-			Question:    "Check GitHub for a new release once a day? The check sends nothing but the request.",
-			Description: "whether the server checks for a new release (D184: asked, never assumed)",
-			StartSource: "D184: a question, asked and never assumed, so it starts unanswered",
+			Description: "whether the server checks for a new release (D861 §6: on unless an admin says not)",
+			StartSource: "D861 §6, amending D184's question: on, so a server learns of security fixes; " +
+				"an admin's answer stays",
 		},
 		sourced(integerSetting(SecretLastCharsShown, "4", 0, 8,
 			"trailing characters of an API key shown, to tell which key is set; a password shows none (D194 §3)"),
@@ -235,10 +235,10 @@ func buildRegistry() []Definition {
 			"hours a job given to a node may stay without its outcome before it is its own failure (D234 §7)"),
 			"the owner, 2026-10-02: a backstop; silence and the node's own list find a lost job first"),
 		{
-			Key: ShouldMapPorts, Kind: KindBool, StartJSON: json.RawMessage("true"), IsImportant: true,
+			Key: ShouldMapPorts, Kind: KindBool, StartJSON: json.RawMessage("false"), IsImportant: true,
 			Description: "whether the core asks the home router to open its HTTPS port to the internet, by PCP, " +
 				"NAT-PMP or UPnP, while a discovery publishes it (D273 §7)",
-			StartSource: "D273 §7, the owner: on by default, said on the Network page, and can be turned off",
+			StartSource: "D861 §3, amending D273 §7: off, so the router's port is opened only once an admin asks",
 		},
 		{
 			Key: ShouldScanOnNodeHello, Kind: KindBool, StartJSON: json.RawMessage("true"),
@@ -274,6 +274,14 @@ func buildRegistry() []Definition {
 	)...)
 }
 
+// Argon2id's floor, OWASP's minimum (D861 §1): Advanced settings refuses lower costs, and Seed raises a
+// stored cost below its floor to it at the start.
+const (
+	Argon2FloorMemoryKiB   = 19 * 1024
+	Argon2FloorIterations  = 2
+	Argon2FloorParallelism = 1
+)
+
 // signInDefinitions are signing in, its limits and its answer's time, sessions, and argon2id's costs
 // (D194 §2, D312 §17).
 func signInDefinitions() []Definition {
@@ -288,18 +296,22 @@ func signInDefinitions() []Definition {
 			"seconds after it arrived that a failed sign-in is answered, whatever failed, so its timing "+
 				"tells no name or household apart (D312 §17); a success is answered at once"),
 			"D312 §17: longer than a password hash takes under the hash slots' usual wait"),
-		important(sourced(durationSetting(SessionIdleExpiryHours, time.Hour, "2160", 1, 10*365*24,
-			"hours a session may go unused before it ends; 90 days, so a television rarely signs out (D154)"),
+		important(sourced(durationSetting(SessionIdleExpiryHours, time.Hour, "2160", 1, 365*24,
+			"hours a session may go unused before it ends; 90 days, so a television rarely signs out (D154), "+
+				"and at most a year, after which a session ends however much it is used (D861 §2)"),
 			"D154: 90 days, so a television rarely signs out")),
 		sourced(durationSetting(SessionLastUsedWriteIntervalSeconds, time.Second, "60", 1, 24*3600,
 			"how often, in seconds, a session's last use is written; idle expiry needs no finer grain"),
 			"best guess (M1): a minute is far finer than a 90-day idle expiry needs"),
-		sourced(integerSetting(Argon2MemoryKiB, "65536", 8, math.MaxUint32,
-			"argon2id memory per password hash, KiB: RFC 9106's second option (D194 §2); new costs re-hash on sign-in"),
+		sourced(integerSetting(Argon2MemoryKiB, "65536", Argon2FloorMemoryKiB, math.MaxUint32,
+			"argon2id memory per password hash, KiB: RFC 9106's second option (D194 §2), no less than OWASP's "+
+				"19 MiB (D861 §1); new costs re-hash on sign-in"),
 			"D194 §2: RFC 9106's second recommended option, 64 MiB; measured 41 ms on an i3-1315U"),
-		sourced(integerSetting(Argon2Iterations, "3", 1, math.MaxUint32, "argon2id passes per password hash (D194 §2)"),
+		sourced(integerSetting(Argon2Iterations, "3", Argon2FloorIterations, math.MaxUint32,
+			"argon2id passes per password hash (D194 §2), no fewer than OWASP's 2 (D861 §1)"),
 			"D194 §2: RFC 9106's second recommended option, t = 3"),
-		sourced(integerSetting(Argon2Parallelism, "4", 1, math.MaxUint8, "argon2id lanes per password hash (D194 §2)"),
+		sourced(integerSetting(Argon2Parallelism, "4", Argon2FloorParallelism, math.MaxUint8,
+			"argon2id lanes per password hash (D194 §2), no fewer than OWASP's 1 (D861 §1)"),
 			"D194 §2: RFC 9106's second recommended option, p = 4"),
 	}
 }

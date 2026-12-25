@@ -90,7 +90,8 @@ var (
 	// from another device. It is ErrNotAuthenticated, said more exactly, so a client can tell the
 	// person why.
 	ErrSessionEnded = fmt.Errorf("%w: the session was ended", ErrNotAuthenticated)
-	// ErrSessionExpired is a session that lapsed: unused for longer than the idle expiry.
+	// ErrSessionExpired is a session that lapsed: unused for longer than the idle expiry, or a year past
+	// its sign-in (D861 §2).
 	ErrSessionExpired = fmt.Errorf("%w: the session expired", ErrNotAuthenticated)
 	// ErrNameTaken is returned when a live user already has the name.
 	ErrNameTaken = errors.New("a user with that name already exists")
@@ -664,7 +665,11 @@ func (service *Service) sessionPrincipal(
 	if err != nil {
 		return Principal{}, fmt.Errorf("look up the session: %w", err)
 	}
-	// Sessions end on idle, not absolutely (D154 §3). issued_at stands in for a session never used.
+	// A session ends a year after its sign-in however much it is used (D861 §2, amending D154 §3).
+	if now.Sub(time.UnixMilli(grant.IssuedAtMs)) > sessionLongestLife {
+		return Principal{}, ErrSessionExpired
+	}
+	// Before that, it ends on idle (D154 §3). issued_at stands in for a session never used.
 	lastUsedAt := grant.IssuedAtMs
 	if grant.LastUsedAtMs != nil {
 		lastUsedAt = *grant.LastUsedAtMs

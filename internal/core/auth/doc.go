@@ -238,6 +238,9 @@
 //   - A session unused for the idle expiry ends. Enforced by
 //     TestAuthenticate_EndsASessionUnusedForTheIdleExpiry.
 //
+//   - A session ends a year after its sign-in however much it is used (D861 §2). Enforced by
+//     TestAuthenticate_EndsASessionAYearAfterItsSignInHoweverMuchItIsUsed.
+//
 //   - What a discovery finds the core by is kept as hashes, never as a secret: a link's locate hash,
 //     salted with its origin (D776 §4, §12), and a session's locator's hash; a link's root key, by
 //     which the core proves itself to the link's holder, is derived only from its sealed link
@@ -337,6 +340,8 @@
 //   - D168: entitlement is resolved at the point of use, never pushed.
 //
 //   - D194 §2: argon2id with RFC 9106's second parameters; re-hash on login; rate-limit failures.
+//
+//   - D861 §1–2: argon2id's floor, which the settings keep; a session's year.
 //
 //   - docs/contributors/design/plans/auth.md.
 //
