@@ -850,7 +850,8 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D842](working-notes.md#d842--one-open-session-per-person-a-minimal-suspension-at-a-join-and-the-moves-tests-replaced-settling-d841s-build) One open session per person, a minimal suspension at a join, and the moves' tests replaced, settling D841's build
 - [D843](working-notes.md#d843--sign-out-is-destructive-its-confirm-is-red) Sign out is destructive: its confirm is red
 - [D844](working-notes.md#d844--one-setting-line-every-settable-thing-is-drawn-the-same-way-its-control-and--at-the-end) One setting line: every settable thing is drawn the same way, its control and ⓘ at the end
-- [D845](working-notes.md#d845--no-page-or-dialog-puts-focus-in-a-text-field-by-itself) No page or dialog puts focus in a text field by itself
+- [D845](working-notes.md#d845--no-page-or-dialog-puts-focus-in-a-text-field-by-itself) No page or dialog puts focus in a text field by itself — *revisited by D846*
+- [D846](working-notes.md#d846--a-text-fields-keyboard-waits-until-the-person-chooses-the-field) A text field's keyboard waits until the person chooses the field
 
 ## Archived
 

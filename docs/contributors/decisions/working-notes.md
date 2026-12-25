@@ -43975,3 +43975,26 @@ keyboard. Only when someone actually selects a text field.").
 field; a click or Tab puts it there.
 
 **Status:** decided.
+
+## D846 — A text field's keyboard waits until the person chooses the field
+
+**Decided by the owner** (2026-12-25, after D845: "An arrow into a field should not bring up the
+keyboard either. Only if they actively select it. Otherwise navigation will be a mess of move,
+press the back key to close the keyboard, move.").
+
+1. **Focus reaching a text field by script holds its keyboard down,** an arrow's move or a page's
+   own focus alike: the field takes `inputmode="none"` until the person chooses it
+   (`holdTheKeyboard`, `web/apps/web/src/field-keyboard.ts`, called by every focus
+   `focus-navigation.ts` gives). A field that already has focus keeps the keyboard the person
+   opened.
+2. **The person chooses it by OK on it** (the keyboard comes up, by Chromium's
+   `navigator.virtualKeyboard.show()` where the browser has it, and the form submits nothing:
+   `pressFocused`, `focus-press.ts`), **by a tap, or by typing** on a keyboard of their own. The
+   field's own inputmode, a number pad's, comes back then, and as focus leaves it.
+3. **Amends** D845 §2, under which an arrow into a field brought its keyboard up.
+
+**Trade-off:** on a computer, Enter in a field an arrow reached, before anything is typed, submits
+nothing; typing first, then Enter, submits as before.
+
+**Status:** decided.
+
