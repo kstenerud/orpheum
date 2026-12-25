@@ -153,7 +153,7 @@ function SubtitleStyleChoice(): JSX.Element | null {
 }
 
 /**
- * Install Orpheum and what installing gives (D715 §2, §3), drawn only where installing can work here
+ * Install Orpheum web app and what installing gives (D715 §2, §3), drawn only where installing can work here
  * (app-install.ts): nothing where the browser has no install call, where the page is already the
  * installed app, or inside a frame. The press is the one thing that asks to install (D715 §4).
  */
@@ -173,7 +173,7 @@ function InstallRow(): JSX.Element | null {
 
 /**
  * This device's name, kept on Enter or on leaving its field and then said Saved, and under it, a
- * step of the space scale apart and not against it (the owner, 2026-12-14), Install Orpheum.
+ * step of the space scale apart and not against it (the owner, 2026-12-14), Install Orpheum web app.
  */
 function NameAndInstall(props: { readonly device: Device }): JSX.Element {
   const { t } = useTranslation();
@@ -226,7 +226,7 @@ function SoundTimingLink(): JSX.Element {
 /**
  * The settings of the device the person is using, in one place, each kept at once with no Save
  * (ui-audit-2026-11-04.md Q5), in the order of D838 K74: its name, kept on Enter or on leaving its
- * field and then said Saved, with Install Orpheum where the browser can install it (D715); how large
+ * field and then said Saved, with Install Orpheum web app where the browser can install it (D715); how large
  * it draws posters (the owner, 2026-12-12), with made-up films at that size (K76); its default
  * subtitle style (D658 §2); its sound offset, its Audio delay (R62) for a device listed as the
  * person's, with the sound timing test beside it; on a television the edges of its screen (D814);

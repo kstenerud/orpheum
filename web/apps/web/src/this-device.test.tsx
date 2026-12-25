@@ -304,17 +304,17 @@ describe("the This device page", () => {
     it("offers to install, saying what installing gives, where the browser has the call", async () => {
       withInstallCall(() => Promise.resolve());
       const container = await drawn();
-      const button = buttonWithText(container, "Install Orpheum");
+      const button = buttonWithText(container, "Install Orpheum web app");
       expect(button).toBeDefined();
       expect(button?.parentElement?.textContent).toBe(
-        "Install OrpheumOrpheum gets its own window and its own icon.",
+        "Install Orpheum web appOrpheum gets its own window and its own icon.",
       );
     });
 
     it("stands a step of the space scale under the name's row, not against it", async () => {
       withInstallCall(() => Promise.resolve());
       const container = await drawn();
-      const row = buttonWithText(container, "Install Orpheum")?.parentElement;
+      const row = buttonWithText(container, "Install Orpheum web app")?.parentElement;
       const column = row?.parentElement;
       expect(column?.className).toBe("stack layout-space-3");
       const above = column?.querySelector<HTMLElement>(":scope > :first-child");
@@ -326,7 +326,7 @@ describe("the This device page", () => {
 
     it("draws no button where the browser has no install call", async () => {
       const container = await drawn();
-      expect(buttonWithText(container, "Install Orpheum")).toBeUndefined();
+      expect(buttonWithText(container, "Install Orpheum web app")).toBeUndefined();
       expect(container.textContent).not.toContain("its own window");
     });
 
@@ -339,21 +339,21 @@ describe("the This device page", () => {
         removeEventListener: () => undefined,
       }));
       const container = await drawn();
-      expect(buttonWithText(container, "Install Orpheum")).toBeUndefined();
+      expect(buttonWithText(container, "Install Orpheum web app")).toBeUndefined();
     });
 
     it("draws no button inside a frame", async () => {
       withInstallCall(() => Promise.resolve());
       vi.spyOn(window, "top", "get").mockReturnValue(null);
       const container = await drawn();
-      expect(buttonWithText(container, "Install Orpheum")).toBeUndefined();
+      expect(buttonWithText(container, "Install Orpheum web app")).toBeUndefined();
     });
 
     it("asks nothing as the page arrives, and asks once, in the press itself, with no argument", async () => {
       const install = withInstallCall(() => Promise.resolve());
       const container = await drawn();
       expect(install).not.toHaveBeenCalled();
-      buttonWithText(container, "Install Orpheum")?.click();
+      buttonWithText(container, "Install Orpheum web app")?.click();
       // Before any await: the call needs the press's activation.
       expect(install).toHaveBeenCalledTimes(1);
       expect(install.mock.calls[0]).toEqual([]);
@@ -364,7 +364,7 @@ describe("the This device page", () => {
       const logged = vi.spyOn(console, "error");
       const container = await drawn();
       const before = container.textContent;
-      await click(buttonWithText(container, "Install Orpheum"));
+      await click(buttonWithText(container, "Install Orpheum web app"));
       await Promise.resolve();
       expect(container.textContent).toBe(before);
       expect(
