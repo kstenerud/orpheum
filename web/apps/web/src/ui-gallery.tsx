@@ -52,6 +52,7 @@ import {
   TickIcon,
   StillReadingIcon,
   TogetherIcon,
+  UsageLineIcon,
   UncertainMatchIcon,
   VideoFileIcon,
   WaitingIcon,
@@ -287,6 +288,7 @@ function Icons(): JSX.Element {
         <FolderIcon />
         <VideoFileIcon />
         <EdgeStepIcon direction="up" />
+        <UsageLineIcon className="" width={24} height={24} points="2,18 8,12 14,15 22,4" />
       </p>
       <PlacesAndToolsIcons />
       <PlayerIcons />
