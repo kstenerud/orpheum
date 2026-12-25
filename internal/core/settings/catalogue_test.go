@@ -72,6 +72,21 @@ func TestRegistry_TheLogLevelsHelpSaysItSetsTheNodesToo(t *testing.T) {
 	}
 }
 
+// The backup age's help names both places that judge the newest backup by it: Updates and backups
+// says it is old as doctor does, from the same setting.
+func TestRegistry_TheBackupAgesHelpNamesUpdatesAndBackupsAndDoctor(t *testing.T) {
+	t.Parallel()
+	definition, ok := Lookup(BackupAgeWarningHours)
+	if !ok {
+		t.Fatalf("no definition for %s", BackupAgeWarningHours)
+	}
+	for _, want := range []string{"Updates and backups", "doctor"} {
+		if !strings.Contains(definition.Description, want) {
+			t.Errorf("the help %q says nothing of %q", definition.Description, want)
+		}
+	}
+}
+
 func TestRegistry_NoSettingsHelpSaysRealm(t *testing.T) {
 	t.Parallel()
 	// D526: what a person reads names a household, not a realm; the help is read on the Settings page.

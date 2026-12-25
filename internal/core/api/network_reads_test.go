@@ -112,3 +112,17 @@ func TestMe_TellsAnAdminWhetherTheyAreAtHome(t *testing.T) {
 		t.Errorf("an admin's /me from away = %s; want them not at home", me.body)
 	}
 }
+
+// The admin-away setting's summary says how it starts: always, so an admin away administers from
+// the first install, and never is the choice (D606).
+func TestAdminAway_ItsSummarySaysItStartsAlways(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	item, found := harness.server.OpenAPI().Paths["/me/admin-away"]
+	if !found || item.Put == nil {
+		t.Fatal("no PUT /me/admin-away")
+	}
+	if summary := item.Put.Summary; !strings.Contains(summary, "always (as it starts, D606)") {
+		t.Errorf("PUT /me/admin-away's summary %q says nothing of starting always", summary)
+	}
+}
