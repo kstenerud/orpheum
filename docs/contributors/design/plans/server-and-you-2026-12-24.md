@@ -306,6 +306,21 @@ reads 900.
 detect and critique are not run here: Stage F fetches their prompts again and runs them once over the
 batch (Preflight).
 
+Measured again at Stage F (2026-12-25, staging after slices 1–8, the same viewer and method), the
+baseline's figures first, then now's:
+
+| Page (viewer) | 500 wide | 1280 wide | 390 wide |
+| --- | --- | --- | --- |
+| Your account | 2,592, 272 → 900, 75 | 1,946, 285 → 982, 86 | 2,712, 272 → 900, 75 |
+| This device | 1,392, 201 → 1,221, 221 | 1,211, 214 → 1,177, 232 | 1,512, 201 → 1,359, 221 |
+| Library order | 1,064, 88 → 900, 88 | 982, 101 → 982, 99 | 1,136, 88 → 1,136, 88 |
+| You (`/manage`) | 900, 55 → 900, 53 | (opens Your account) | 900, 55 → 900, 53 |
+| Libraries | 1,436, 143 → 968, 94 | 1,296, 143 → 900, 94 | 1,652, 143 → 1,096, 94 |
+
+Your account is K71's rows, Change password a row that opens its form, and adding a device went to
+Devices (K72); Libraries' rows lost their paths and counts to each library's page (slice 5). The
+admin pages are not measured again: the lead's staging account is a viewer, as at the baseline.
+
 ### Waiting on the owner
 
 | # | Ruling | Found | Recommendation | Answer |
