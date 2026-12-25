@@ -1626,6 +1626,7 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
 - **Evidence:** [owner] 2026-12-25, the TCL, Keys heard after Direct-mode presses (only Enter
   listed), TV Bro's About page; then Controllers seen: `BT_RC833A_B5 Consumer Control (Vendor: 0417
   Product: 0304)`, mapping none, 4 axes, the arrows buttons 12 to 15. TV Bro's source at 3.2.1.
+  [owner] 2026-12-25, the fix on staging: the arrows move focus on the TCL in Direct mode.
 
 ### Silk on Fire TV sends a held OK's repeats as fresh presses, unmarked and with no key up
 
