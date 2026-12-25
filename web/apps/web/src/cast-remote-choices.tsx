@@ -14,6 +14,7 @@ import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { audioTrackLabel } from "./audio-tracks.tsx";
+import { useDataSaverFromTheRemote } from "./cast-remote-data-saver.tsx";
 import { useReportFromTheRemote } from "./cast-remote-report.tsx";
 import { useTestersFromTheRemote } from "./cast-remote-testers.tsx";
 import { ListEntry } from "./list-box.tsx";
@@ -54,7 +55,8 @@ export function noOverlay(): void {
  * receiver having no settings page of its own; D774 §12), under the Voices ↔ Film slider while this
  * page's session has others' voices to mix (ReceiverSoundMenu); 💬 Audio & subtitles, the receiver's
  * sound tracks, subtitle tracks, their timing while a subtitle is on, and Find subtitles (R61); ⚙,
- * Report a problem, with no Sound (D774 §12). Each choice is sent to the receiver in the cast's
+ * Data saver over the receiver (D850 §3), For testers and Report a problem, with no Sound (D774 §12).
+ * Each choice is sent to the receiver in the cast's
  * session (D434), which carries it out as its own press and says how it stands after: a Fire TV's
  * own controls are hidden while it is controlled (D407 §12; the owner, VQ116's run). Neither the bare
  * player nor Start over: the bar's ⏮ covers the start (the owner, 2026-11-07). A menu with nothing in
@@ -78,6 +80,7 @@ export function RemoteMenus(props: {
   // Find subtitles, the one dialog a remote's menu opens.
   const [isFinding, setIsFinding] = useState(false);
   const { sending } = useLive();
+  const saving = useDataSaverFromTheRemote();
   const fileId = sending?.fileId ?? 0;
   // Each choice the person keeps, kept here where the receiver cannot keep it (cast-remote-keep.ts).
   const { connection, problem } = useKeptByTheSender(props.connection, sending);
@@ -86,6 +89,7 @@ export function RemoteMenus(props: {
   };
   return (
     <>
+      {saving.dialog}
       {reporting.dialog}
       {testing.dialog}
       <ReceiverSoundMenu
@@ -107,6 +111,7 @@ export function RemoteMenus(props: {
       <ReceiverMore
         playback={playback}
         connection={connection}
+        dataSaver={saving.entry}
         testers={testing.entry}
         report={reporting.entry}
       />
@@ -181,19 +186,22 @@ function useReceiverAudioChoices(
 }
 
 /**
- * ⚙ over the receiver's film: For testers over the receiver (D851 §1), then Report a problem, its Sound in 🔊 (D774 §12); and the original, where its file can play as it is,
- * in the Debug drawer (R72), not the menu; no How it plays on the remote (R44); nothing until the receiver says how it plays or that the
- * original can.
+ * ⚙ over the receiver's film: Data saver over the receiver (D850 §3), For testers over it (D851 §1),
+ * then Report a problem, its Sound in 🔊 (D774 §12); and the original, where its file can play as it
+ * is, in the Debug drawer (R72), not the menu; no How it plays on the remote (R44); nothing until the
+ * receiver says how it plays or that the original can.
  */
 function ReceiverMore(props: {
   readonly playback: PlaybackReport | undefined;
   readonly connection: ReceiverChoices | undefined;
+  /** ⚙'s Data saver, over the receiver (D850 §3), first in the menu; it draws nothing with no rungs. */
+  readonly dataSaver: JSX.Element | null;
   /** ⚙'s For testers, over the receiver (D851 §1), in the menu where it has said how it plays. */
   readonly testers: JSX.Element | null;
   /** ⚙'s Report a problem, in the menu where the receiver has said how it plays. */
   readonly report: JSX.Element | null;
 }): JSX.Element | null {
-  const { playback, connection, testers, report } = props;
+  const { playback, connection, dataSaver, testers, report } = props;
   const original =
     connection !== undefined && playback?.picture?.canPlayOriginal === true
       ? connection
@@ -205,6 +213,7 @@ function ReceiverMore(props: {
     <>
       {testers === null && report === null ? null : (
         <MoreMenuOf onOpenChange={noOverlay}>
+          {dataSaver}
           {testers}
           {report}
         </MoreMenuOf>

@@ -7085,3 +7085,14 @@ item, and the owner is given only the steps that table says the lead cannot do (
   both show its name. 3. Press pause on the TV's remote, then play, then ■ on the notification, and
   read the server's log within 30 minutes. Report whether it has the playback held, the remote's
   PAUSE and PLAY, and the Stop. (`web/apps/cast-receiver/src/caf.ts`, `device.ts`, `guest-part.ts`)
+- [ ] **VQ573** — A phone's remote sets the Chromecast's quality, and the next chunks obey it (D850
+  §3, §4). The remote's ⚙ has Data saver over the device cast to, its rungs read from the core, and
+  a choice is kept by the core as the receiver's own and held from its next chunk. Verify: the lead,
+  on the Attic TV with the Pixel, staging first: 1. Cast a film that plays converted from the Pixel
+  and let it play. Open ⚙. Report whether its first row says "Data saver: Off", and whether its
+  pop-up lists Automatic and the film's qualities. 2. Turn on This network is limited and choose the
+  lowest quality. Report whether the row then says "Data saver: On" with that quality, and whether
+  ⚙'s For testers shows the TV's quality falling to it within a few chunks, its log's chunks
+  under it too. 3. Choose Automatic, then turn the switch off. Report whether the quality climbs
+  back. 4. Cast a film that plays as it is. Report whether ⚙ has no Data saver row.
+  (`web/apps/web/src/cast-remote-data-saver.tsx`, `internal/core/playback/data_cap.go`)

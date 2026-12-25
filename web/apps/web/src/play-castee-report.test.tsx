@@ -21,6 +21,7 @@ import {
   type Mounted,
 } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
+import { noRungs } from "./test-castee.tsx";
 import { liveAndSession } from "./test-together.ts";
 
 /** The cast this device sends, as GET /me/casts lists it. */
@@ -95,6 +96,7 @@ describe("Report a problem from the cast's remote (D524 §2)", () => {
         "GET /files/4/trickplay": [404, {}],
         "GET /items/2": [200, metropolis],
         "GET /files/4/segments": [200, { segments: [] }],
+        "GET /me/devices/2/data-saver": [200, noRungs],
         ...answers,
       },
       heard,

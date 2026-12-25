@@ -1473,7 +1473,11 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   per hour", two rungs that say the same one row, the higher (D774 §5;
   `src/player-menus-more.test.tsx`), with This network is limited
   and, where the core remembers it, Forget (`QualityChoices`, `src/data-cap-choices.tsx`; D488,
-  D490, D769). Both menus are worked alike by a mouse, a finger, the
+  D490, D769). A cast's remote's ⚙ has the same Data saver, its row first, over the device cast to:
+  its rungs and data saver read from the core as ⚙ opens and after each change, each choice PUT on
+  the receiver's device, none where it is offered no rungs (`DataSaverChoices`,
+  `src/cast-remote-data-saver.tsx`, D850 §3; `src/play-castee-data-saver.test.tsx`; on a device,
+  VQ573). Both menus are worked alike by a mouse, a finger, the
   keyboard and a remote at a phone's width upright and on its side, a computer's and a
   television's, focus always on a row and its ring shown. `src/player-menus.test.tsx`,
   `src/sound-menu.test.tsx`, `src/player-menus-input.browser.test.tsx`; on devices, VQ379.

@@ -124,10 +124,22 @@ export const castOnCat: typeof cast = {
   durationMs: 1_200_000,
 };
 
-/** What the remote reads for film 4 besides the cast: its title, for its way up, and its segments, none. */
+/** The receiver's data saver as GET /me/devices/2/data-saver has it: offered no rungs, so ⚙ has no row of it. */
+export const noRungs = {
+  isNetworkNamed: true,
+  isNetworkLimited: false,
+  limitedNetworkCapKbps: 0,
+  rungs: [] as const,
+};
+
+/**
+ * What the remote reads for film 4 besides the cast: its title, for its way up, its segments, none,
+ * and, as ⚙ opens, its receiver's data saver (noRungs).
+ */
 export const filmReads: Answers = {
   "GET /items/2": [200, metropolis],
   "GET /files/4/segments": [200, { segments: [] }],
+  "GET /me/devices/2/data-saver": [200, noRungs],
 };
 
 /** What the remote reads once the cast has moved on to Cat: the cast again, Cat's title and segments. */

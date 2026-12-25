@@ -69,6 +69,11 @@ export const enCast = {
       soundTrack: "Sound track: {{track}}",
       subtitles: "Subtitles: {{track}}",
     },
+    dataSaver: {
+      /** The device cast to is refused "This network is limited": the server has not seen it since it started (D850 §3). */
+      notSeen:
+        "The server hasn't heard from the device cast to since it started, so it doesn't know its network yet. Try again in a moment.",
+    },
     soundOffset: {
       field: "Sound timing there, in ms: more is later, less is earlier",
       thatDevice: "That device",

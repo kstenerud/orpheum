@@ -19,6 +19,7 @@ import {
 } from "./data-cap.ts";
 import { ListOption } from "./list-box.tsx";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
+import { StatusNote } from "./status-note.tsx";
 import { Switch } from "./switch.tsx";
 import { useCapNow, useOfferedRungs } from "./quality-choices.ts";
 
@@ -35,16 +36,37 @@ export function DataSaverOption(props: {
   readonly caps?: DataCaps | undefined;
   readonly onOpen: () => void;
 }): JSX.Element | null {
-  const { t } = useTranslation();
   const caps = props.caps ?? deviceDataCaps();
-  const told = useOfferedRungs(props.videoRef);
   const now = useCapNow(caps);
-  const rungs = told ?? [];
+  return (
+    <DataSaverEntry
+      rungs={useOfferedRungs(props.videoRef) ?? []}
+      isLimited={now.isLimited}
+      limitedNetworkCapKbps={now.limitedNetworkCapKbps}
+      onOpen={props.onOpen}
+    />
+  );
+}
+
+/**
+ * Data saver's row in a ⚙, the player's (DataSaverOption) and the cast's remote's over the device
+ * cast to (cast-remote-data-saver.tsx, D850 §3): "Off", or "On" with the quality for limited
+ * networks; nothing where no rungs are offered.
+ */
+export function DataSaverEntry(props: {
+  readonly rungs: readonly OfferedRung[];
+  readonly isLimited: boolean;
+  /** The quality for limited networks, kbit/s; undefined for Automatic. */
+  readonly limitedNetworkCapKbps: number | undefined;
+  readonly onOpen: () => void;
+}): JSX.Element | null {
+  const { t } = useTranslation();
+  const { rungs } = props;
   if (rungs.length === 0) {
     return null;
   }
-  const value = now.isLimited
-    ? t("play.dataSaver.on", { quality: limitedWordsOf(rungs, now.limitedNetworkCapKbps, t) })
+  const value = props.isLimited
+    ? t("play.dataSaver.on", { quality: limitedWordsOf(rungs, props.limitedNetworkCapKbps, t) })
     : t("play.dataSaver.off");
   return <ListOption onChoose={props.onOpen}>{t("play.dataSaver.entry", { value })}</ListOption>;
 }
@@ -84,19 +106,52 @@ export function DataSaverDialog(props: {
   readonly caps?: DataCaps | undefined;
   readonly onClose: () => void;
 }): JSX.Element {
-  const { t } = useTranslation();
   const caps = props.caps ?? deviceDataCaps();
-  const told = useOfferedRungs(props.videoRef) ?? [];
   const now = useCapNow(caps);
-  const rungWordsOf = useRungWords();
-  const rows = rowsOf(
-    told,
-    rungUnderCap(
-      told.map((rung) => rung.kbps),
-      now.limitedNetworkCapKbps,
-    ),
-    rungWordsOf,
+  return (
+    <DataSaverChoices
+      rungs={useOfferedRungs(props.videoRef) ?? []}
+      isLimited={now.isLimited}
+      isRemembered={now.isRemembered}
+      limitedNetworkCapKbps={now.limitedNetworkCapKbps}
+      onMarkLimited={(isLimited) => {
+        caps.markLimited(isLimited);
+      }}
+      onChoose={(kbps) => {
+        caps.choose(kbps);
+      }}
+      onClose={props.onClose}
+    />
   );
+}
+
+/**
+ * Data saver's pop-up as it looks wherever it is opened, the player's (DataSaverDialog) and the cast's
+ * remote's over the device cast to (cast-remote-data-saver.tsx, D850 §3), over a device's rungs and
+ * data saver: first problem, the line saying why the last change was not kept, where one was not (a
+ * problem comes first, ui.md); then the switch, Remembered for this network where it is, and the
+ * choices.
+ */
+export function DataSaverChoices(props: {
+  readonly rungs: readonly OfferedRung[];
+  readonly isLimited: boolean;
+  readonly isRemembered: boolean;
+  /** The quality for limited networks, kbit/s; undefined for Automatic. */
+  readonly limitedNetworkCapKbps: number | undefined;
+  readonly onMarkLimited: (isLimited: boolean) => void;
+  /** Told the quality chosen, kbit/s; undefined for Automatic. */
+  readonly onChoose: (kbps: number | undefined) => void;
+  readonly onClose: () => void;
+  readonly problem?: string | undefined;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const { rungs, onMarkLimited } = props;
+  const rungWordsOf = useRungWords();
+  const chosenKbps = rungUnderCap(
+    rungs.map((rung) => rung.kbps),
+    props.limitedNetworkCapKbps,
+  );
+  const rows = rowsOf(rungs, chosenKbps, rungWordsOf);
   const chosen = rows.find((row) => row.isCurrent);
   return (
     <ModalDialog
@@ -105,17 +160,18 @@ export function DataSaverDialog(props: {
       onClose={props.onClose}
       footer={<DialogClose onClose={props.onClose} />}
     >
+      {props.problem === undefined ? null : (
+        <StatusNote told={{ kind: "problem", text: props.problem }} />
+      )}
       <Switch
         label={t("play.quality.networkLimited")}
-        isOn={now.isLimited}
-        onSwitch={(isOn) => {
-          caps.markLimited(isOn);
-        }}
+        isOn={props.isLimited}
+        onSwitch={onMarkLimited}
       />
-      {now.isRemembered ? (
+      {props.isRemembered ? (
         <ButtonByRole
           onClick={() => {
-            caps.markLimited(false);
+            onMarkLimited(false);
           }}
         >
           {t("play.quality.remembered")}
@@ -130,7 +186,7 @@ export function DataSaverDialog(props: {
         ]}
         chosen={chosen === undefined ? automatic : String(chosen.kbps)}
         onChoose={(value) => {
-          caps.choose(value === automatic ? undefined : Number(value));
+          props.onChoose(value === automatic ? undefined : Number(value));
         }}
       />
     </ModalDialog>

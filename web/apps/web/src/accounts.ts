@@ -373,6 +373,34 @@ export async function setMyDeviceSoundRangeMode(
   );
 }
 
+/**
+ * One of one's devices' data saver, a cast's receiver's among them: its quality for limited
+ * networks, whether its network is limited, and the rungs its playback in progress is offered (D850).
+ */
+export type DeviceDataSaver = components["schemas"]["DeviceDataSaverOutputBody"];
+
+/** One of one's devices' data saver (DeviceDataSaver). */
+export async function getMyDeviceDataSaver(api: Api, deviceId: number): Promise<DeviceDataSaver> {
+  return dataOrThrow(
+    await api.GET("/me/devices/{id}/data-saver", { params: { path: { id: deviceId } } }),
+  );
+}
+
+/**
+ * Keeps one of one's devices' quality for limited networks, kbit/s with 0 for no limit, or whether
+ * the network the core last saw it at is limited (D850 §3); the core applies it to its playbacks in
+ * progress (D850 §4).
+ */
+export async function setMyDeviceDataSaver(
+  api: Api,
+  deviceId: number,
+  change: { readonly limitedNetworkCapKbps: number } | { readonly isNetworkLimited: boolean },
+): Promise<void> {
+  throwIfRefused(
+    await api.PUT("/me/devices/{id}", { params: { path: { id: deviceId } }, body: change }),
+  );
+}
+
 /** Removes one of one's devices: it is signed out at its next request (D218 §4). */
 export async function removeMyDevice(api: Api, deviceId: number): Promise<void> {
   throwIfRefused(await api.DELETE("/me/devices/{id}", { params: { path: { id: deviceId } } }));
