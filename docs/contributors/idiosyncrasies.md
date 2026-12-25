@@ -188,6 +188,7 @@ User-Agent (D263; the User-Agent is logged only).
 | After a step-down, a switch up loaded again, at 22.8 MB, the chunk already held (Fire TV, 2026-11-15). | [On a switch of quality, hls.js loads again the chunk the buffer ends in, however near its end](#on-a-switch-of-quality-hlsjs-loads-again-the-chunk-the-buffer-ends-in-however-near-its-end) |
 | "Both players held at 0 with 0.04 s to 60 s loaded … held the group up for good." | [A paused player is never stepped over a gap at the start, so it never becomes ready](#a-paused-player-is-never-stepped-over-a-gap-at-the-start-so-it-never-becomes-ready) |
 | After an audio-track switch, the audio already decoded in the old mix plays on for 2-4 s | [After an audio-track switch, the audio already decoded in the old mix plays on for 2-4 s](#after-an-audio-track-switch-the-audio-already-decoded-in-the-old-mix-plays-on-for-2-4-s) |
+| After the sound moved earlier mid-play, a cast to the TCL stood still: no sound buffered and none asked for. | [A sound flushed mid-play is never loaded again](#a-sound-flushed-mid-play-is-never-loaded-again) |
 | A phone reported its link as 500, then 5000 kb/s (hls.js's starting values), and the core remembered that. | [Before any measurement, `bandwidthEstimate` returns its configured default, with no "unknown"](#before-any-measurement-bandwidthestimate-returns-its-configured-default-with-no-unknown) |
 | Chrome and Safari use RED only when it is listed first | [Chrome and Safari use RED only when it is listed first](#chrome-and-safari-use-red-only-when-it-is-listed-first) |
 | Voice arrived about 1.1 s late under the emulated congested link, about 0.9 s of it in NetEQ. | [No browser API caps the jitter buffer: `jitterBufferTarget` is a floor, not a ceiling](#no-browser-api-caps-the-jitter-buffer-jitterbuffertarget-is-a-floor-not-a-ceiling) |
@@ -3730,6 +3731,20 @@ All except 5.9-5.13 are from reading hls.js 1.7.3's source (`research/abr-contro
   in Chrome and Edge, open (both checked 2026-10-08). The maintainers' own label names our workaround: a seek
   flushes the browser's rendering pipeline, which a SourceBuffer flush does not.
 
+
+### A sound flushed mid-play is never loaded again
+
+- **Symptom:** the owner's TCL TV (Google TV, CrKey 1.56, Chrome 140), cast to from production,
+  played half a second and froze (2026-12-25). Its log: the sound moved 409 ms earlier as Web Audio's
+  latency was first measured, the sound's buffer thrown away (`flush audio 0-end`), the element's
+  `buffered` empty while hls.js still counted the sound loaded, no sound chunk asked for again, the
+  position standing still. A skip back of 10 s, a seek, recovered it. A Fire TV in Silk recovered the
+  same flush by itself in 518 ms (staging, 2026-12-23).
+- **Cause:** not found in hls.js's source; a flush of a whole SourceBuffer mid-play leaves hls.js's
+  audio stream controller with nothing to load at the playhead until the next seek.
+- **What we do:** once the sound is thrown away (`BUFFER_FLUSHED`), seek in place, so hls.js loads it
+  again at the playhead (`seekInPlace` in `web/packages/player/src/audio-shift.ts`), as a seek after an
+  audio-track switch does for the decoder. VQ566.
 
 ### On a level in another audio group, it matches the sound playing by name and channels, not by its place
 

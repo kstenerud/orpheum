@@ -144,10 +144,15 @@ describe("moving a chunked playback's sound earlier (the owner's TCL TV, 2026-10
     const video = document.createElement("video");
     moveSoundEarlier(video, 300);
     const flushed: unknown[] = [];
+    const onFlushed: (() => void)[] = [];
     const hls = {
       trigger: (...told: unknown[]) => {
         flushed.push(told);
         return true;
+      },
+      once: (event: string, then: () => void) => {
+        expect(event).toBe(Hls.Events.BUFFER_FLUSHED);
+        onFlushed.push(then);
       },
     };
     const shift = new SoundShift();
@@ -166,5 +171,52 @@ describe("moving a chunked playback's sound earlier (the owner's TCL TV, 2026-10
     ]);
     stop();
     expect(canMoveSoundEarlier(video)).toBe(false);
+  });
+
+  // The owner's TCL TV casting stood still after a mid-play move until a skip back (production,
+  // 2026-12-25): the sound thrown away is loaded again at the playhead once it is gone.
+  it("seeks a film that plays to where it stands once its sound is thrown away, and not before", () => {
+    const video = document.createElement("video");
+    let position = 2142.7;
+    const seeks: number[] = [];
+    Object.defineProperty(video, "readyState", { value: 3 });
+    Object.defineProperty(video, "currentTime", {
+      get: () => position,
+      set: (to: number) => {
+        seeks.push(to);
+        position = to;
+      },
+    });
+    let onFlushed: (() => void) | undefined;
+    const hls = {
+      trigger: () => true,
+      once: (_event: string, then: () => void) => {
+        onFlushed = then;
+      },
+    };
+    const stop = new SoundShift().attach(hls, video);
+    moveSoundEarlier(video, 409, { why: "measured" });
+    expect(seeks).toEqual([]);
+    onFlushed?.();
+    expect(seeks).toEqual([2142.7]);
+    stop();
+  });
+
+  it("seeks nothing on an element with no film yet", () => {
+    const video = document.createElement("video");
+    const seeks: number[] = [];
+    Object.defineProperty(video, "currentTime", {
+      get: () => 0,
+      set: (to: number) => seeks.push(to),
+    });
+    let onFlushed: (() => void) | undefined;
+    const stop = new SoundShift().attach(
+      { trigger: () => true, once: (_event: string, then: () => void) => (onFlushed = then) },
+      video,
+    );
+    moveSoundEarlier(video, 409);
+    onFlushed?.();
+    expect(seeks).toEqual([]);
+    stop();
   });
 });

@@ -326,16 +326,32 @@ export function shiftingFragmentLoader(
 }
 
 /**
+ * Seeks element to where it stands, once its sound is thrown away mid-play, so hls.js loads the
+ * sound again at the playhead and the browser's pipeline starts over: without it the owner's TCL TV
+ * casting (CrKey 1.56) stood still with no sound buffered and none asked for, until a skip back
+ * (production, 2026-12-25; idiosyncrasies.md, "A sound flushed mid-play is never loaded again").
+ * An element with no film yet has no place to seek to, and loads the sound from its start anyway.
+ */
+function seekInPlace(element: HTMLMediaElement): void {
+  // HAVE_NOTHING, by its number: not every DOM a test runs in defines the name.
+  if (element.readyState === 0) {
+    return;
+  }
+  // eslint-disable-next-line no-self-assign, no-param-reassign -- a seek to the playhead itself
+  element.currentTime = element.currentTime;
+}
+
+/**
  * One chunked playback's shift of its sound: what its fragment loader reads (shiftingFragmentLoader),
  * and, once attached to its hls.js and element, what moveSoundEarlier sets. A change throws the
- * sound's buffer away, so the sound loads again at its new time.
+ * sound's buffer away and, once thrown, seeks in place, so the sound loads again at its new time.
  */
 export class SoundShift {
   /** How much earlier the sound is moved, in ms. */
   earlierMs = 0;
 
   /** Lets element's sound be moved earlier while hls plays it, starting where it is wanted; returns the stop. */
-  attach(hls: Pick<Hls, "trigger">, element: HTMLMediaElement): () => void {
+  attach(hls: Pick<Hls, "trigger" | "once">, element: HTMLMediaElement): () => void {
     this.earlierMs = wantedByElement.get(element) ?? 0;
     const own: AudioShift = {
       earlierMs: () => this.earlierMs,
@@ -344,6 +360,9 @@ export class SoundShift {
           return false;
         }
         this.earlierMs = ms;
+        hls.once(HlsEvents.BUFFER_FLUSHED, () => {
+          seekInPlace(element);
+        });
         hls.trigger(HlsEvents.BUFFER_FLUSHING, {
           startOffset: 0,
           endOffset: Number.POSITIVE_INFINITY,

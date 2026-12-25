@@ -13,6 +13,12 @@ interface FakeGainNode {
   readonly gain: { value: number };
 }
 
+/** An hls.js whose sound buffer a move throws away, and that tells no one it has. */
+const soundBuffers = {
+  trigger: () => true,
+  once: () => undefined,
+};
+
 /**
  * Web Audio, faked: what was routed where, and each gain node's gain. Its context runs once resumed
  * while playing is allowed, as a browser's does once the page is played with.
@@ -230,7 +236,7 @@ describe("a move of the sound from its picture (the owner's TCL TV, 2026-10-24)"
   it("moves a sound wanted earlier by its chunks, and one through Web Audio earlier by its latency too", async () => {
     const plain = document.createElement("video");
     const plainShift = new SoundShift();
-    plainShift.attach({ trigger: () => true }, plain);
+    plainShift.attach(soundBuffers, plain);
     soundOffset(plain, delayingAudio({}).create).setMs(-450);
     await settled();
     expect(plainShift.earlierMs).toBe(450);
@@ -238,7 +244,7 @@ describe("a move of the sound from its picture (the owner's TCL TV, 2026-10-24)"
     // A sound through Web Audio, 424 ms late by its latency, wanted 300 ms late: moved 124 ms earlier.
     const routed = document.createElement("video");
     const routedShift = new SoundShift();
-    routedShift.attach({ trigger: () => true }, routed);
+    routedShift.attach(soundBuffers, routed);
     const audio = delayingAudio({ baseLatency: 0.096, outputLatency: 0.328 });
     gainAfterVolume(routed, audio.create).setDb(3);
     await settled();

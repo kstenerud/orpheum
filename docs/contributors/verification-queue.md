@@ -6999,3 +6999,11 @@ item, and the owner is given only the steps that table says the lead cannot do (
      by remote, and whether the failed jobs, when there are any, come before the days.
   (`web/apps/web/src/network.tsx`, `web/apps/web/src/devices.tsx`,
   `web/apps/web/src/settings-advanced.tsx`, `web/apps/web/src/jobs.tsx`)
+- [ ] **VQ566** — A cast whose sound moves earlier mid-play loads its sound again and plays on
+  (idiosyncrasies.md, "A sound flushed mid-play is never loaded again"; the owner's TCL in Berlin froze
+  half a second in, production, 2026-12-25). No test browser has a late audio path, so none measures a
+  latency mid-play. Verify: the owner, once the fix is in production, on the TCL: 1. Cast a few
+  films with Dialogue boost on, as on 2026-12-25. Report whether each plays on past its first seconds
+  with sound. 2. The lead then reads the core's log for a `soundMoved` "measured" with `flushed:true`
+  in those casts: a cast that remembered its latency never moves mid-play, and does not count.
+  (`web/packages/player/src/audio-shift.ts`)

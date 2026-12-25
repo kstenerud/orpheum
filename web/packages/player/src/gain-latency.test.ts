@@ -81,6 +81,7 @@ function attachedShift(video: HTMLVideoElement): {
         flushes += 1;
         return true;
       },
+      once: () => undefined,
     },
     video,
   );
