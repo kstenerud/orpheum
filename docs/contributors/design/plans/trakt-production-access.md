@@ -7,7 +7,9 @@
 
 - **Status:** SKETCH — 2026-12-25, written at the owner's request (the plan file
   navigation-and-widgets-answers-2026-10-27.md, "Trakt's production access", 2026-12-17);
-  nothing filed with Trakt, nothing built.
+  nothing filed with Trakt, nothing built. **Left until later by the owner** (2026-12-25: "We leave
+  this alone until later. It's working well enough for the beta."), save §5's step 2, which keeps
+  the registration alive past 2027-01-03.
 - **Depends on:** [trakt.md](trakt.md) (the integration, built), and its "Trakt's API Use Policy,
   set against the build".
 - **Decisions:** none of its own. It applies [D610](../../decisions/working-notes.md) (one Trakt
