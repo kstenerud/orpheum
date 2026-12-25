@@ -6309,7 +6309,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   2. Press All cast and crew: report whether everyone is listed.
   3. As a viewer, report whether no File information shows; as an admin, whether it does.
   (`web/apps/web/src/credits.tsx`, `web/apps/web/src/credits.css`, `web/apps/web/src/title.css`)
-- [ ] **VQ512** — 💬 Audio & subtitles and ⚙ › Sound (R61) under a real finger and remote. Tests
+- [ ] **VQ512** — 💬 Audio & subtitles and 🔊 Sound (R61; Sound moved from ⚙ to 🔊 by D774 §12) under a real finger and remote. Tests
   click in a browser's window; only a phone and a TV show whether a held arrow repeats and the
   menus read as one. The owner, on staging, on the Android phone in Chrome and then the TCL TV:
   1. Play a film with two sound tracks and subtitles, open 💬: report whether Sound track and
@@ -6317,12 +6317,14 @@ item, and the owner is given only the steps that table says the lead cannot do (
   2. Choose a subtitle and open 💬 again: report whether the timing shows, whether a press moves it
      0.1 s, whether holding an arrow (on the TV, holding OK on it) repeats the step, and whether
      Reset subtitle timing puts it back in step.
-  3. Open ⚙: report whether its Sound row names the range and the boost where on, and whether Sound
-     holds the boost and Dynamic range, and no This device timing.
-  4. Cast to the TV and open the remote's 💬 and ⚙ › Sound: report the same.
+  3. Open 🔊: report whether it holds the boost and Dynamic range, and no This device timing.
+  4. Cast to the TV and open the remote's 💬 and 🔊: report the same.
   (`web/apps/web/src/audio-and-subtitles-menu.tsx`, `web/apps/web/src/sound-menu.tsx`,
   `web/apps/web/src/stepper.tsx`, `web/apps/web/src/cast-remote-choices.tsx`)
-- [ ] **VQ513** — This device's Audio delay (R62): the device's sound offset is set on This device,
+  **Walked 2026-12-25** by the owner on the TCL in TV Bro (staging): steps 1 and 2 pass, holding
+  select on − or + repeating the step. Step 3 then still sent them to ⚙, where Sound no longer is;
+  they walked it in 🔊. The Android phone and step 4 are still owed.
+- [x] **VQ513** — This device's Audio delay (R62): the device's sound offset is set on This device,
   not in the player. Tests press its stepper in a browser; only the TV whose sound plays late shows
   whether the delay set there is the one the film plays with. The owner, on staging, on the TCL TV
   in TV Bro:
@@ -6334,6 +6336,9 @@ item, and the owner is given only the steps that table says the lead cannot do (
      back.
   (`web/apps/web/src/this-device.tsx`, `web/apps/web/src/sound-offset-input.tsx`,
   `web/apps/web/src/device-sound-offset-keeping.ts`)
+  **Verified 2026-12-25** by the owner on the TCL in TV Bro (staging), by its pointer: the delay
+  shows under the device's name, − takes 50 ms off and a reload keeps it, and the film's sound is in
+  step at it.
 - [ ] **VQ520** — The phone's three tabs and You's list (D755 §1, R81, R82): a phone has Home,
   Libraries and You at the bottom and no drawer; You is the person's circle and leads to You's list.
   Tests draw the bar in a desktop browser; only a phone shows whether the circle reads as You and the
