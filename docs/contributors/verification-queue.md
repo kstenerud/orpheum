@@ -6982,3 +6982,20 @@ item, and the owner is given only the steps that table says the lead cannot do (
      first line says so, whether its action opens This machine with what is missing, the risk and
      the safe fix, and whether "Run without confinement…" asks before it acts (K17).
   (`web/apps/web/src/overview.tsx`, `web/apps/web/src/diagnostics.tsx`)
+- [ ] **VQ565** — Server and You's last walks, on a phone and by remote (Stage F step 3 of
+  `design/plans/server-and-you-2026-12-24.md`). Four of its walks are VQ564's steps 1 and 3 (nothing
+  wrong, a locked machine), VQ561's step 1 (held-back removals) and VQ562's step 3 (a TV added by
+  code); these are the rest. Verify: the lead, on staging, an admin of lead-tests, the Pixel's Chrome
+  and the stick's TV browser:
+  1. With a throwaway core not linked to any discovery, open Network on the Pixel. Report whether it
+     says plainly that the server is reached at home only, and leads to linking it, nothing in
+     Connection details needed first.
+  2. On the Pixel, open Devices and add a phone by its QR code, read with the iPhone's camera.
+     Report whether the iPhone signs in and the new device is listed.
+  3. On the TV, open Advanced settings past its warning, change one setting by remote and set it
+     back. Report whether each change says Saved, and whether Back leaves the page where it was
+     entered.
+  4. On the TV, open Diagnostics → Activity. Report whether the crumb up to Diagnostics takes focus
+     by remote, and whether the failed jobs, when there are any, come before the days.
+  (`web/apps/web/src/network.tsx`, `web/apps/web/src/devices.tsx`,
+  `web/apps/web/src/settings-advanced.tsx`, `web/apps/web/src/jobs.tsx`)
