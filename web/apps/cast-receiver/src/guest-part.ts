@@ -9,6 +9,7 @@ import {
   type playChunked,
 } from "@orpheum/player";
 import type { Api } from "@orpheum/sdk/client";
+import type { PlaybackDecision } from "@orpheum/sdk/playback-request";
 import type { PlaybackSound, PlayerSoundRangeMode, SoundChoice } from "@orpheum/sdk/playback-sound";
 import { failureText, reportFailure } from "@orpheum/sdk/problem";
 import { workedByTheRemote } from "@orpheum/sdk/receiver-panels";
@@ -82,6 +83,8 @@ export interface GuestPartOptions {
   readonly onWelcomed: (deviceId: number) => void;
   /** Called once, as its part ends: the guest removed, the session over, or the credential refused. */
   readonly onEnded: (reason: TogetherEndReason) => void;
+  /** Told each film's decision as it starts, for CAF's media session to name it (D851 §3). */
+  readonly onFilm?: ((decision: PlaybackDecision) => void) | undefined;
 }
 
 /**
@@ -226,8 +229,9 @@ export class GuestPart {
       rules: guestRules,
       nowMs: () => performance.now(),
       startPositionMs: () => groupPositionMs(together),
-      starting: (_decision, positionMs) => {
+      starting: (decision, positionMs) => {
         note(`playing the group's file ${String(fileId)} from ${(positionMs / 1000).toFixed(1)} s`);
+        this.options.onFilm?.(decision);
         return {};
       },
       startsFilm: this.options.startsFilm,

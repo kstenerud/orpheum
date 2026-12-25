@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import type { PlaybackDecision } from "@orpheum/sdk/playback-request";
+
 import {
   castAsGuest,
   guestRequestOf,
@@ -23,6 +25,8 @@ export class RegularCasts {
   private stopCast: StopsCast | undefined;
   /** The cast it takes now, while it takes one: the device it serves, once it answered ready as one. */
   private taking: Taking | undefined;
+  /** Told each film of a cast it takes as it starts, for CAF's media session to name it (D851 §3). */
+  private onFilm: ((film: PlaybackDecision) => void) | undefined;
 
   constructor(
     private readonly video: HTMLVideoElement,
@@ -30,6 +34,11 @@ export class RegularCasts {
     /** How it takes a cast: castAsGuest, or a test's. */
     private readonly take: typeof castAsGuest = castAsGuest,
   ) {}
+
+  /** Tells onFilm each film of the casts it takes from now on, as it starts (D851 §3). */
+  namesFilmsTo(onFilm: (film: PlaybackDecision) => void): void {
+    this.onFilm = onFilm;
+  }
 
   /**
    * Takes the cast a sender's launch message asks for, in place of any it takes now, which it ends at
@@ -83,6 +92,7 @@ export class RegularCasts {
       onOver: () => {
         this.over(taking);
       },
+      onFilm: this.onFilm,
     }).then((stop) => {
       this.stopCast = stop;
     });

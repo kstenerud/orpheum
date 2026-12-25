@@ -7,6 +7,9 @@
  * Undefined off a Cast device, where the page still runs, for a desktop browser to try.
  */
 
+import type { PlaybackDecision } from "@orpheum/sdk/playback-request";
+import { noteForTheLog, reportFailure } from "@orpheum/sdk/problem";
+
 import { cafVideoOf } from "./caf-video.ts";
 
 /** The value at path under holder, or undefined where any step is missing. */
@@ -120,21 +123,99 @@ export function startReceiver(
 const ownLoad = "orpheumOwnLoad";
 
 /**
- * Refuses the loads CAF is asked by anyone else (the receiver plays only what its cast hands it), and
- * hands its stop to onStop, CAF itself unloading nothing (D851 §2).
+ * The remote's commands CAF's media session works, each noted on the screen as it comes and for the
+ * core's log the first time a page load hears it: whether a tester's remote reaches the receiver at
+ * all, within the page's few lines (problem.ts's reportsSentMost).
  */
-function interceptOthersRequests(player: unknown, messages: unknown, onStop: () => void): void {
+const remoteCommands = ["PLAY", "PAUSE", "SEEK"] as const;
+
+/**
+ * Refuses the loads CAF is asked by anyone else (the receiver plays only what its cast hands it),
+ * hands its stop to onStop, CAF itself unloading nothing (D851 §2), and notes the remote's commands,
+ * letting each through to CAF.
+ */
+function interceptRequests(
+  player: unknown,
+  messages: unknown,
+  parts: { readonly note: (line: string) => void; readonly onStop: () => void },
+): void {
   call(player, "setMessageInterceptor", at(messages, "MessageType", "LOAD"), (load: unknown) =>
     at(load, "customData", ownLoad) === true ? load : null,
   );
   call(player, "setMessageInterceptor", at(messages, "MessageType", "STOP"), () => {
-    onStop();
+    noteForTheLog("the Cast platform's Stop reached CAF's media session (D851 §2)");
+    parts.onStop();
     return null;
   });
+  const heard = new Set<string>();
+  for (const type of remoteCommands) {
+    const messageType = at(messages, "MessageType", type);
+    if (messageType === undefined) {
+      continue;
+    }
+    call(player, "setMessageInterceptor", messageType, (request: unknown) => {
+      parts.note(`the remote: ${type}`);
+      if (!heard.has(type)) {
+        heard.add(type);
+        noteForTheLog(
+          `the TV's remote reached CAF's media session: ${type}, its first this page load`,
+        );
+      }
+      return request;
+    });
+  }
 }
 
-/** The media session's own load of the film at positionS, autoplaying nothing; undefined off CAF. */
-function ownLoadAt(positionS: number, messages: unknown): object | undefined {
+/**
+ * The film's metadata as the Cast platform shows it, on its notification and the Google Home app
+ * (D851 §3): an episode's name with its series, season and number, or a film's name; undefined where
+ * the core named none, or CAF has no metadata of that kind.
+ */
+function metadataOf(film: PlaybackDecision | undefined, messages: unknown): object | undefined {
+  const name = film?.titleName ?? "";
+  const episode = film?.plays?.episode;
+  const metadata =
+    name === ""
+      ? undefined
+      : made(at(messages, episode === undefined ? "MovieMediaMetadata" : "TvShowMediaMetadata"));
+  if (metadata === undefined) {
+    return undefined;
+  }
+  Reflect.set(metadata, "title", name);
+  if (episode !== undefined) {
+    placeEpisode(metadata, episode);
+  }
+  return metadata;
+}
+
+/** An object made by CAF's class maker, undefined where CAF has no such class. */
+function made(maker: unknown): object | undefined {
+  if (typeof maker !== "function") {
+    return undefined;
+  }
+  const value: unknown = Reflect.construct(maker, []);
+  return typeof value === "object" && value !== null ? value : undefined;
+}
+
+/** Sets an episode's series, season and number on CAF's TvShowMediaMetadata. */
+function placeEpisode(
+  metadata: object,
+  episode: NonNullable<NonNullable<PlaybackDecision["plays"]>["episode"]>,
+): void {
+  Reflect.set(metadata, "seriesTitle", episode.seriesName);
+  Reflect.set(metadata, "season", episode.seasonNumber);
+  Reflect.set(metadata, "episode", episode.episodeNumber);
+}
+
+/**
+ * The media session's own load of film at positionS, named as metadataOf says, autoplaying nothing;
+ * undefined off CAF.
+ */
+function ownLoadAt(
+  positionS: number,
+  film: PlaybackDecision | undefined,
+  messages: unknown,
+): object | undefined {
   const LoadRequest = at(messages, "LoadRequestData");
   const MediaInformation = at(messages, "MediaInformation");
   if (typeof LoadRequest !== "function" || typeof MediaInformation !== "function") {
@@ -148,6 +229,10 @@ function ownLoadAt(positionS: number, messages: unknown): object | undefined {
   Reflect.set(media, "contentId", "orpheum");
   Reflect.set(media, "contentType", "video/mp4");
   Reflect.set(media, "streamType", at(messages, "StreamType", "BUFFERED"));
+  const metadata = metadataOf(film, messages);
+  if (metadata !== undefined) {
+    Reflect.set(media, "metadata", metadata);
+  }
   Reflect.set(load, "media", media);
   Reflect.set(load, "currentTime", positionS);
   Reflect.set(load, "autoplay", false);
@@ -155,28 +240,30 @@ function ownLoadAt(positionS: number, messages: unknown): object | undefined {
   return load;
 }
 
+/** Names the film put on the video next, for CAF's media session to show it (D851 §3). */
+export type NamesFilm = (film: PlaybackDecision) => void;
+
 /**
  * Has CAF hold a media session over video (caf-video.ts) for each film put on it, so that a Google
  * TV's remote, and any control the Cast platform gives (Android's cast notification, the Assistant),
  * works the film: the platform sends them only as media commands to CAF's session
  * (docs/contributors/idiosyncrasies.md). Each film is told to CAF as it loads, at the position the
- * video is at, playing nothing into the video; CAF's play, pause and seek then work the video, which
- * the cast's session follows as its person's. A load asked by anything else is refused: the receiver
- * plays only what its cast hands it. A stop is the cast's, handed to onStop, which ends it at once as
- * every Cast app's Stop does (D851 §2); CAF itself unloads nothing. Does nothing where the page is not
- * on a Cast device.
+ * video is at, named as the returned naming last said (D851 §3), playing nothing into the video;
+ * CAF's play, pause and seek then work the video, which the cast's session follows as its person's.
+ * A load asked by anything else is refused: the receiver plays only what its cast hands it. A stop is
+ * the cast's, handed to onStop, which ends it at once as every Cast app's Stop does (D851 §2); CAF
+ * itself unloads nothing. Each playback it holds, and a load that failed, goes to the core's log, for
+ * a tester's remote to be diagnosed from it. Does nothing where the page is not on a Cast device.
  */
 export function holdMediaSession(
   video: HTMLVideoElement,
   note: (line: string) => void,
   onStop: () => void,
-): void {
+): NamesFilm {
   const framework = at(globalThis, "cast", "framework");
   const messages = at(framework, "messages");
-  const LoadRequest = at(messages, "LoadRequestData");
-  const MediaInformation = at(messages, "MediaInformation");
-  if (typeof LoadRequest !== "function" || typeof MediaInformation !== "function") {
-    return;
+  if (ownLoadAt(0, undefined, messages) === undefined) {
+    return () => undefined;
   }
   const player = call(
     call(at(framework, "CastReceiverContext"), "getInstance"),
@@ -190,7 +277,7 @@ export function holdMediaSession(
   };
   // PAUSE carries PLAY with it.
   call(player, "setSupportedMediaCommands", command("PAUSE") | command("SEEK"), true);
-  interceptOthersRequests(player, messages, onStop);
+  interceptRequests(player, messages, { note, onStop });
   call(
     player,
     "addEventListener",
@@ -199,22 +286,61 @@ export function holdMediaSession(
       caf.loaded();
     },
   );
+  let film: PlaybackDecision | undefined;
+  // The playbacks whose hold the core's log was told, each told once however often it reloads.
+  const told = new Set<number>();
   video.addEventListener("loadedmetadata", () => {
     if (!Number.isFinite(video.duration)) {
       return;
     }
-    const load = ownLoadAt(video.currentTime, messages);
-    if (load === undefined) {
-      return;
+    const load = ownLoadAt(video.currentTime, film, messages);
+    if (load !== undefined) {
+      caf.loads();
+      loadInto(player, load, { film, caf, note, told });
     }
-    caf.loads();
-    Promise.resolve(call(player, "sendLocalMediaRequest", load)).catch((cause: unknown) => {
+  });
+  return (named) => {
+    film = named;
+  };
+}
+
+/**
+ * Has CAF's media session load load, telling the core's log the playback it holds, once (told), and a load
+ * that failed, which leaves the TV's remote working nothing.
+ */
+function loadInto(
+  player: unknown,
+  load: object,
+  parts: {
+    readonly film: PlaybackDecision | undefined;
+    readonly caf: { readonly loaded: () => void };
+    readonly note: (line: string) => void;
+    readonly told: Set<number>;
+  },
+): void {
+  const { film, caf, note, told } = parts;
+  const playbackId = film?.playbackId;
+  Promise.resolve(call(player, "sendLocalMediaRequest", load))
+    .then(() => {
+      if (playbackId !== undefined && !told.has(playbackId)) {
+        told.add(playbackId);
+        const naming = at(load, "media", "metadata") === undefined ? "unnamed" : "named";
+        const kind = film?.plays?.kind ?? "of no kind said";
+        noteForTheLog(
+          `CAF's media session holds playback ${String(playbackId)}, ${naming}, ${kind}`,
+        );
+      }
+    })
+    .catch((cause: unknown) => {
       caf.loaded();
       note(
         `CAF's media session did not load: ${cause instanceof Error ? cause.message : "failed"}`,
       );
+      reportFailure(cause, "Orpheum: CAF's media session did not load", {
+        playbackId,
+        whatFailed: "CAF's media session's load: the TV's remote works nothing",
+      });
     });
-  });
 }
 
 /** A Cast device's own volume as CAF says it: its level from 0 to 1, and whether it is muted. */

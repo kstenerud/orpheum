@@ -1,20 +1,46 @@
 // SPDX-License-Identifier: MPL-2.0
 // @vitest-environment happy-dom
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import type { PlaybackDecision } from "@orpheum/sdk/playback-request";
+import { sendFailuresTo, type SentLevel } from "@orpheum/sdk/problem";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { holdMediaSession } from "./caf.ts";
 
+/** Each line sent to the core's log, and its level. */
+const sent: [string, SentLevel][] = [];
+
+beforeEach(() => {
+  sendFailuresTo((text, level) => sent.push([text, level]));
+  vi.spyOn(console, "debug").mockImplementation(() => undefined);
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+});
+
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  sendFailuresTo(() => undefined);
+  sent.length = 0;
 });
 
 /** CAF's player manager as a test sees it: what the receiver gave it, and its interceptors. */
 interface FakePlayer {
   element: HTMLVideoElement | undefined;
   commands: number;
+  /** Whether CAF answers a load by failing. */
+  isLoadFailing: boolean;
   readonly loads: Record<string, unknown>[];
   readonly interceptors: Map<string, (data: unknown) => unknown>;
+}
+
+/** CAF's metadata of a film, as a test's CAF has it. */
+class Movie {
+  title = "";
+}
+
+/** CAF's metadata of an episode, as a test's CAF has it. */
+class TvShow {
+  title = "";
 }
 
 /** A CAF with a player manager, stubbed as the page's global `cast`. */
@@ -22,6 +48,7 @@ function stubCaf(): FakePlayer {
   const player: FakePlayer = {
     element: undefined,
     commands: 0,
+    isLoadFailing: false,
     loads: [],
     interceptors: new Map(),
   };
@@ -38,13 +65,15 @@ function stubCaf(): FakePlayer {
     addEventListener: () => undefined,
     sendLocalMediaRequest: (load: Record<string, unknown>) => {
       player.loads.push(load);
-      return Promise.resolve();
+      return player.isLoadFailing ? Promise.reject(new Error("LOAD_FAILED")) : Promise.resolve();
     },
   };
   // CAF's own names, which are not this tree's camelCase.
   const messages = Object.fromEntries<unknown>([
     ["LoadRequestData", Object],
     ["MediaInformation", Object],
+    ["MovieMediaMetadata", Movie],
+    ["TvShowMediaMetadata", TvShow],
     [
       "Command",
       Object.fromEntries([
@@ -58,6 +87,9 @@ function stubCaf(): FakePlayer {
       Object.fromEntries([
         ["LOAD", "LOAD"],
         ["STOP", "STOP"],
+        ["PLAY", "PLAY"],
+        ["PAUSE", "PAUSE"],
+        ["SEEK", "SEEK"],
       ]),
     ],
     ["StreamType", Object.fromEntries([["BUFFERED", "BUFFERED"]])],
@@ -80,6 +112,17 @@ function filmLoaded(video: HTMLVideoElement): void {
   Object.defineProperty(video, "currentTime", { configurable: true, writable: true, value: 420 });
   video.dispatchEvent(new Event("loadedmetadata"));
 }
+
+/** An episode's start as the core decided it, its season 2's fifth. */
+const episode = {
+  playbackId: 12,
+  titleName: "file 7",
+  plays: {
+    itemId: 7,
+    kind: "episode",
+    episode: { episodeNumber: 5, seasonNumber: 2, seriesId: 3, seriesName: "series 3" },
+  },
+} as unknown as PlaybackDecision;
 
 describe("CAF's media session over the receiver's video", () => {
   it("tells CAF each film as it loads, at the video's position, playing nothing into it", () => {
@@ -127,6 +170,91 @@ describe("CAF's media session over the receiver's video", () => {
     );
     expect(player.interceptors.get("STOP")?.({})).toBeNull();
     expect(stops).toBe(1);
+    expect(sent).toContainEqual([
+      "the Cast platform's Stop reached CAF's media session (D851 §2)",
+      "debug",
+    ]);
+  });
+
+  // The owner, 2026-12-25: the cast notification and the Google Home app name the film (D851 §3).
+  it("names an episode by its series, season and number, and a film by its name", () => {
+    const player = stubCaf();
+    const video = document.createElement("video");
+    const names = holdMediaSession(
+      video,
+      () => undefined,
+      () => undefined,
+    );
+    names(episode);
+    filmLoaded(video);
+    names({ ...episode, playbackId: 13, plays: { itemId: 8, kind: "film" } });
+    filmLoaded(video);
+    const [episodeLoad, filmLoad] = player.loads.map(
+      (load) => Reflect.get(load, "media") as object,
+    );
+    expect(Reflect.get(episodeLoad ?? {}, "metadata")).toEqual({
+      title: "file 7",
+      seriesTitle: "series 3",
+      season: 2,
+      episode: 5,
+    });
+    expect(Reflect.get(episodeLoad ?? {}, "metadata")).toBeInstanceOf(TvShow);
+    expect(Reflect.get(filmLoad ?? {}, "metadata")).toEqual({ title: "file 7" });
+    expect(Reflect.get(filmLoad ?? {}, "metadata")).toBeInstanceOf(Movie);
+  });
+
+  // The owner, 2026-12-25: enough logging to diagnose a tester's Chromecast.
+  it("tells the core's log each playback it holds, once, and each remote command the first time", async () => {
+    const player = stubCaf();
+    const video = document.createElement("video");
+    const notes: string[] = [];
+    holdMediaSession(
+      video,
+      (line) => notes.push(line),
+      () => undefined,
+    )(episode);
+    filmLoaded(video);
+    filmLoaded(video);
+    for (const command of ["PAUSE", "PLAY", "PAUSE"]) {
+      player.interceptors.get(command)?.({ requestId: 1 });
+    }
+    await vi.waitFor(() => {
+      expect(sent).toContainEqual([
+        "CAF's media session holds playback 12, named, episode",
+        "debug",
+      ]);
+    });
+    expect(sent.map(([text]) => text)).toEqual([
+      "the TV's remote reached CAF's media session: PAUSE, its first this page load",
+      "the TV's remote reached CAF's media session: PLAY, its first this page load",
+      "CAF's media session holds playback 12, named, episode",
+    ]);
+    expect(notes).toEqual(["the remote: PAUSE", "the remote: PLAY", "the remote: PAUSE"]);
+  });
+
+  it("reports a load CAF failed, which leaves the TV's remote working nothing", async () => {
+    const player = stubCaf();
+    player.isLoadFailing = true;
+    const reports: unknown[] = [];
+    sendFailuresTo((_text, level, facts) => {
+      if (level === "failure") {
+        reports.push(facts);
+      }
+    });
+    const video = document.createElement("video");
+    holdMediaSession(
+      video,
+      () => undefined,
+      () => undefined,
+    )({ ...episode, playbackId: 14 });
+    filmLoaded(video);
+    await vi.waitFor(() => {
+      expect(reports).toHaveLength(1);
+    });
+    expect(reports[0]).toMatchObject({
+      playbackId: 14,
+      whatFailed: "CAF's media session's load: the TV's remote works nothing",
+    });
   });
 
   it("does nothing off a Cast device", () => {

@@ -172,7 +172,7 @@ describe("a Google Cast device casting under a grant (D465 §2)", () => {
     });
     // The sender stops the cast; the core removes the guest's device.
     sockets[1]?.onMessage(JSON.stringify({ type: "ended", reason: "stopped" }));
-    stop?.();
+    void stop?.();
     expect(isClosed).toBe(true);
     expect(asked.some((each) => each.includes("/pairings"))).toBe(false);
     expect([...storage.keys()]).toEqual([]);
@@ -205,7 +205,7 @@ describe("a Google Cast device casting under a grant (D465 §2)", () => {
     expect(sent).toMatch(/^POST \/api\/v1\/client-problems Bearer the-guests-token /u);
     expect(sent).toContain('"code":"decode"');
     expect(sent).toContain('"fileId":7');
-    stop?.();
+    void stop?.();
     reportFailure(new Error("after the cast"), "a test");
     await Promise.resolve();
     expect(asked.filter((each) => each.includes("after the cast"))).toEqual([]);

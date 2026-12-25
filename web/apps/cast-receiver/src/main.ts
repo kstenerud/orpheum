@@ -59,7 +59,7 @@ function start(): void {
     if (receiver !== undefined) {
       // A Google TV's remote works the film only through CAF's media session; its Stop, and the
       // platform's, end the cast at once (D851 §2).
-      holdMediaSession(
+      const namesFilm = holdMediaSession(
         video,
         (line) => {
           log.note(line);
@@ -70,6 +70,7 @@ function start(): void {
           });
         },
       );
+      casts.namesFilmsTo(namesFilm);
     }
   } catch (cause) {
     log.note(`CAF did not start: ${cause instanceof Error ? cause.message : "failed"}`);

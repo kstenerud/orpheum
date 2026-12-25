@@ -169,11 +169,10 @@ export interface CastDeviceOptions {
   readonly audio?: SoundAudio | undefined;
   /** The clock a warmed next episode's age is read by: performance.now, a test's where given. */
   readonly nowMs?: (() => number) | undefined;
-  /**
-   * The waits of a lost playback's asking again and of a last report's answer: the real clock's, a
-   * test's where given.
-   */
+  /** A lost playback's wait to ask again and a last report's: a test's, or the real clock's. */
   readonly waitMs?: ((ms: number) => Promise<void>) | undefined;
+  /** Told each film's decision as it starts, for CAF's media session to name it (D851 §3). */
+  readonly onFilm?: ((decision: PlaybackDecision) => void) | undefined;
 }
 
 /**
@@ -607,6 +606,7 @@ export class CastDevice {
       `playing file ${String(fileId)} from ${(positionMs / 1000).toFixed(1)} s: ${played}`,
     );
     this.stopPanels();
+    this.options.onFilm?.(decision);
     const panels = this.panelsFor(decision, (range) => {
       // Asked again where it plays, at the range the sender kept for this device (D598 §3).
       this.session?.chooseSound({ kind: "soundRangeMode", mode: range });

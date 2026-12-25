@@ -77,6 +77,8 @@ function guestsPart(
   readonly failPlayer: PlaybackFailed;
   readonly video: HTMLVideoElement;
   readonly read: string[];
+  /** Each film's playback it named for CAF's media session as it started it (D851 §3). */
+  readonly named: number[];
 } {
   const asked: string[] = [];
   const started: string[] = [];
@@ -85,6 +87,7 @@ function guestsPart(
   const ended: TogetherEndReason[] = [];
   const sent: string[] = [];
   const read: string[] = [];
+  const named: number[] = [];
   const sockets: Parameters<OpenTogetherSocket>[0][] = [];
   let isClosed = false;
   let failPlayer: PlaybackFailed = () => undefined;
@@ -152,6 +155,7 @@ function guestsPart(
     },
     onWelcomed: (deviceId) => welcomed.push(deviceId),
     onEnded: (reason) => ended.push(reason),
+    onFilm: (decision) => named.push(decision.playbackId),
   });
   return {
     part,
@@ -168,6 +172,7 @@ function guestsPart(
     },
     video,
     read,
+    named,
   };
 }
 
@@ -289,6 +294,12 @@ describe("a guest's Chromecast plays at the dynamic range chosen from the guest'
       sendFailuresTo(() => undefined);
       vi.restoreAllMocks();
     }
+  });
+
+  // The owner, 2026-12-25: the cast notification and the Google Home app name the film (D851 §3).
+  it("names the group's film for CAF's media session as it starts it", async () => {
+    const guest = await playing();
+    expect(guest.named).toEqual([31]);
   });
 
   // The guest part's film's play, reported as the web guest's page reports its own (§4 B3).

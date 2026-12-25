@@ -7078,3 +7078,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
   the cast ended and offers the film from where it stood. 3. Cast again and stop it from the Google
   Home app's device card. Report the same. (`web/apps/cast-receiver/src/caf.ts`, `regular-cast.ts`,
   `guest.ts`)
+- [ ] **VQ572** — The cast notification and the Google Home app name the film cast (D851 §3; the
+  owner, 2026-12-25). Verify: the lead, on the Attic TV with the Pixel, staging first: 1. Cast an
+  episode from the Pixel. Report what Android's cast notification and the Google Home app's device
+  card show: the episode's name, its series, its season and number. 2. Cast a film. Report whether
+  both show its name. 3. Press pause on the TV's remote, then play, then ■ on the notification, and
+  read the server's log within 30 minutes. Report whether it has the playback held, the remote's
+  PAUSE and PLAY, and the Stop. (`web/apps/cast-receiver/src/caf.ts`, `device.ts`, `guest-part.ts`)

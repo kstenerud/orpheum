@@ -213,6 +213,20 @@ describe("the Cast platform's Stop (D851 §2)", () => {
   });
 });
 
+// The owner, 2026-12-25: the cast notification and the Google Home app name the film (D851 §3).
+describe("each film of a cast taken, named for CAF's media session (D851 §3)", () => {
+  it("hands each cast it takes the naming it was given", async () => {
+    const receiver = receiverOf();
+    const named: number[] = [];
+    receiver.casts.namesFilmsTo((film) => named.push(film.playbackId));
+    await takenAs(receiver, 4);
+    receiver.taken[0]?.onFilm?.({ playbackId: 9 } as Parameters<
+      NonNullable<GuestSteps["onFilm"]>
+    >[0]);
+    expect(named).toEqual([9]);
+  });
+});
+
 describe("a cast whose guest's part ended (D518 §2)", () => {
   /** A receiver whose cast, taken as device 12, the core ended; homes counts its going home. */
   async function partEnded(): Promise<{ receiver: Receiver; homes: () => number }> {

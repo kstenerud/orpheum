@@ -2,6 +2,7 @@
 
 import { createApi, type Api } from "@orpheum/sdk/client";
 import { targetOfGuestGrant, type HeldSession } from "@orpheum/sdk/core-target";
+import type { PlaybackDecision } from "@orpheum/sdk/playback-request";
 import { playerSoundRangeModeIn, type PlayerSoundRangeMode } from "@orpheum/sdk/playback-sound";
 import { dataOrThrow, failureText, reportFailure } from "@orpheum/sdk/problem";
 import { waitMs } from "@orpheum/sdk/wait-ms";
@@ -126,6 +127,8 @@ export interface GuestSteps {
    * and a sender's `done` naming no device sends it home (regular-cast.ts, D661).
    */
   readonly onOver?: (() => void) | undefined;
+  /** Told each film's decision as it starts, for CAF's media session to name it (D851 §3). */
+  readonly onFilm?: ((decision: PlaybackDecision) => void) | undefined;
   /** Waits ms: the clock's, or a test's. */
   readonly waitMs?: ((ms: number) => Promise<void>) | undefined;
 }
@@ -218,6 +221,7 @@ function takePersonsDevice(
     reached,
     video: steps.video,
     note: steps.note,
+    onFilm: steps.onFilm,
     // Refused once its cast ends: the guest's device is removed then (D465 §2); refused before
     // it was ever welcomed, the sender is told it failed.
     onRefused: (reason) => {
@@ -342,6 +346,7 @@ function takeGuestsPart(
     video: steps.video,
     note,
     soundRangeMode,
+    onFilm: steps.onFilm,
     onWelcomed: (deviceId) => {
       if (!isAnswered) {
         isAnswered = true;

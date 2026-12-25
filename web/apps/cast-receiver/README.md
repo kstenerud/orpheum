@@ -29,8 +29,13 @@ answered is gone (D555 §12).
   (Android's cast notification, the Google Home app, the TV's own controls, the Assistant) ends the
   cast at once, as every Cast app's Stop does (D851 §2): at the core as `stopped`, as its remote's
   stop would, its sender told; then, that end answered or given up after five seconds, the receiver
-  goes home. `src/caf-media-session.test.ts`, `src/caf-video.test.ts`, `src/regular-cast.test.ts`,
-  `src/guest-taken-over.test.ts`; only a device with a remote shows it: VQ570.
+  goes home. Each film is named to CAF as the core decided it (D851 §3): an episode's name with its
+  series, season and number, a film's by its name, for the cast notification and the Google Home app.
+  Each playback it holds, a load CAF failed, each remote command's first in a page load and a stop go
+  to the core's log, for a tester's remote to be diagnosed from the server. `src/caf-media-session.test.ts`,
+  `src/caf-video.test.ts`, `src/regular-cast.test.ts`, `src/guest-taken-over.test.ts`,
+  `src/device-names-film.test.ts`, `src/guest-part.test.ts`; only a device with a remote shows it:
+  VQ570, VQ572.
 - **Closes itself, by CAF's stop, after 20 minutes not playing, its film paused, ended or taken off
   at its end, or 5 with no film ever put on it** (the owner, 2026-11-17 and 2026-11-18), timed by its video from when it came to stand so; playing,
   it stays, but a film stalled counts as paused (D823 §2), read by its clock, not by the video's
