@@ -151,7 +151,7 @@ export const enDiscovery = {
       scan: "Scan this with a phone where you are signed in, and tap Activate.",
       qr: "QR code that activates this TV",
       explain:
-        "Or, on a phone or computer where you are signed in, open Your account and enter this code under Activate a device.",
+        "Or, on a phone or computer where you are signed in, open Devices and enter this code under Activate a device.",
       code: "Code",
       checkCode: "Check code",
       checkExplain:

@@ -9,6 +9,7 @@ import { en } from "./en.ts";
 import { enCast } from "./en-cast.ts";
 import { enCredits } from "./en-credits.ts";
 import { enDevices } from "./en-devices.ts";
+import { enDiscovery } from "./en-discovery.ts";
 import { enGallery } from "./en-gallery.ts";
 import { enLibraries } from "./en-libraries.ts";
 import { enNowPlaying } from "./en-now-playing.ts";
@@ -207,5 +208,15 @@ describe("the English catalogue", () => {
         (each) => !hasText(withWords(en, settingsWords), `settings.sections.${camelKey(each)}`),
       ),
     ).toEqual([]);
+  });
+
+  // Slice 8 (D838) moved Activate a device from Your account to Devices: a TV's code tells the person
+  // to open the page that holds it, by the menu's own name for it.
+  it("sends a code signing in to the page that holds Activate a device", () => {
+    for (const explain of [en.codeSignIn.explain, enDiscovery.loader.code.explain]) {
+      expect(explain).toContain(
+        `open ${en.nav.devices} and enter this code under ${en.activate.heading}`,
+      );
+    }
   });
 });

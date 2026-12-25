@@ -183,7 +183,7 @@ const enOwn = {
   codeSignIn: {
     heading: "Sign in with a code",
     explain:
-      "On a phone or computer where you are signed in, open Your account and enter this code under Activate a device.",
+      "On a phone or computer where you are signed in, open Devices and enter this code under Activate a device.",
     code: "Code",
     checkCode: "Check code",
     checkExplain:

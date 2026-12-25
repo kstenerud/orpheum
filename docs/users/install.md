@@ -1176,7 +1176,7 @@ Any device with a current browser can watch: **Chrome or Edge 120, Firefox 140, 
   your **Password** on the server. This works once the claim is done.
 - **On a TV**, where a password is hard to type, open the same address and choose **Get a code**.
   Scan the code it shows with a phone that is signed in, and tap **Activate**. Or enter the code on
-  a signed-in phone or computer under **Your account**, **Activate a device**.
+  a signed-in phone or computer under **Devices**, **Activate a device**.
 
 To add someone, open the menu, then under **Manage**, **People**, press **Invite someone**: it makes
 a link for them. Each person signs in once at home, or through their own link, before signing in by
