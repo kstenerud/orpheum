@@ -8414,6 +8414,10 @@ look of D721 was sweeping staging's 6,147 files when the batch closed, due to en
   order and its page on staging (`/play/<fileId>`), for the owner to judge by eye (VQ493). The
   lines are the core's `logEvent=wovenFieldsFound`, on the NUC7 and, before 13:38 UTC, in the
   sandbox's kept logs; or the table `field_look` of the core's cache database.
+- **Listed (the lead, 2026-12-25):**
+  [woven-fields-found-2026-12-25.md](../research/woven-fields-found-2026-12-25.md): 376 files of
+  131 titles in seven classes of picture, with the few to play first. Their field order is lost:
+  the log lines rotated out and `field_look` does not keep it.
 - **Found when the batch closed:** files 17274, 3701, 3913, 3922, 4731, 4765, 4895, 5112, 5147 and
   5179.
 - **The owner's verdicts then settle** D721's open points: the threshold, the parity fix, where

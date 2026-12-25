@@ -5873,6 +5873,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
   2. The owner: play each film listed, in Chrome on a computer, at a place with movement. Report
      for each id whether its picture shows comb lines on movement (really interlaced) or not (a
      false finding).
+  Listed 2026-12-25 (the lead): 376 files, too many to play, so
+  [woven-fields-found-2026-12-25.md](design/research/woven-fields-found-2026-12-25.md) sorts them
+  into seven classes of picture and names 17 to play first. Each class's verdict stands for its
+  files.
 - [x] **VQ494** — A film plays at the device's sound timing from its start, and opening the Sound
   menu moves nothing (the owner, 2026-12-14, the TCL TV: "as soon as I bring up the audio menu,
   even without selecting anything inside, the sound is suddenly out of sync"). Only the
