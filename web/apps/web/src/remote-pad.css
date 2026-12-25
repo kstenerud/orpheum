@@ -90,14 +90,23 @@
   gap: var(--space-2);
 }
 
-/* Beside the end, each menu stands centred in a column of the pad's own, the first under the first
-   column's button and the second under Play (the owner, 2026-12-25: one per column). */
+/* The first menu's middle at the first column's: half a column in (a grid area's percentage is of
+   its own width, here two columns), less half a button. */
 .remote-pad__menus--split > .remote-pad__chips {
-  display: grid;
   grid-column: 1 / 3;
+  justify-content: flex-start;
+  padding-inline-start: calc(25% - var(--size-control) / 2);
+}
+
+/* A castee's two menus beside the end each stand centred in a column of the pad's own, the first
+   under the first column's button and the second under Play (the owner, 2026-12-25: one per
+   column). The film's own page keeps its row of menus from the first column's middle. */
+.castee-play .remote-pad__menus--split > .remote-pad__chips {
+  display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   justify-items: center;
   column-gap: 0;
+  padding-inline-start: 0;
 }
 
 .remote-pad__menus--split > .remote-pad__end {
