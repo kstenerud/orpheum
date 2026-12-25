@@ -16,7 +16,9 @@
 - **Renamed 2026-09-26** by migration 0012, after a naming audit (agent-failures A8): the SQL
   below uses the current names. Units are in names (`size_bytes`, `runtime_ms`), times end in
   `_at`, booleans are predicates, and abbreviations are spelled out (`identification_state`, `language`,
-  `group_number`, `search_alternates`, `started_at` for play spans).
+  `group_number`, `search_alternates`, `started_at` for play spans). **Migration 0124 (D783)** then put the
+  unit in every time column's name (`_at` became `_at_ms`) and renamed the rest the way the SQL below has them
+  (`place.read_outcome`, `node_path`, `unavailable_since_at_ms`, `progress_percent`, `confidence_share`, `disk_reader_limit`).
 - **Depends on:** [library-model.md](library-model.md) (the *why*), [migrations.md](migrations.md)
   (how this changes), [backup-restore.md](backup-restore.md).
 - **Scope:** [Cut A](../../../ROADMAP.md) — two people, one remote, watching together with
@@ -45,7 +47,7 @@ where that kind of hole is visible.
 - **Integer keys, never reissued.** Every table something else references uses
   `INTEGER PRIMARY KEY AUTOINCREMENT` ([D173](../../decisions/working-notes.md),
   [D179](../../decisions/working-notes.md)). No UUIDs.
-- **Tombstones, not deletes.** A referenced row carries `removed_at`; references from history or
+- **Tombstones, not deletes.** A referenced row carries `removed_at_ms`; references from history or
   authored data are `ON DELETE RESTRICT`; uniqueness is a partial index over live rows; reads go
   through `live_*` views ([D173](../../decisions/working-notes.md)).
 - **Times** are integer milliseconds since the epoch, server clock, unless named `*_mono_ms`
@@ -109,8 +111,8 @@ CREATE TABLE schema_step (                                 -- plan-deviations P1
 CREATE TABLE node (                                        -- class I
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   name        TEXT NOT NULL,
-  enrolled_at INTEGER NOT NULL,
-  removed_at  INTEGER,
+  enrolled_at_ms INTEGER NOT NULL,
+  removed_at_ms  INTEGER,
   -- Step 0098: the FFmpeg build its hello last said it runs, the SHA-256 of its binary; NULL until one
   -- says it. A hello naming another forgets the failures FFmpeg made of its files (D535 §9).
   ffmpeg_sha256 TEXT,
@@ -120,7 +122,7 @@ CREATE TABLE node (                                        -- class I
   -- Its last status is kept in memory alone (D303, step 0049): a report every few seconds wrote it
   -- here, and nothing read it back.
 );
-CREATE UNIQUE INDEX node_live_name ON node(name) WHERE removed_at IS NULL;  -- 0082 (D432 §6)
+CREATE UNIQUE INDEX node_live_name ON node(name) WHERE removed_at_ms IS NULL;  -- 0082 (D432 §6)
 
 -- How many may read one of a node's devices at once, as an admin set it for that device, over the
 -- setting for its kind (D240 section 5); a device with no row takes its kind's. Migration 0030; renamed by 0124 (D783).
@@ -141,19 +143,19 @@ CREATE TABLE library (                                     -- class A
   change_detection TEXT NOT NULL CHECK (change_detection IN ('watch','interval','manual')),
   check_every_hours INTEGER,         -- only for 'interval'
   is_writable         INTEGER NOT NULL CHECK (is_writable IN (0,1)),
-  created_at       INTEGER NOT NULL,
-  removed_at       INTEGER,
+  created_at_ms    INTEGER NOT NULL,
+  removed_at_ms    INTEGER,
   revision    INTEGER NOT NULL DEFAULT 0,  -- raised by every write (sql.md M1; step 0075)
   -- An other library is never identified online: it reads NFO files alone, and is not asked (D349).
   CHECK (kind <> 'other' OR metadata_source = 'nfo')
 );
 
-CREATE TABLE library_root (                                -- class O: as the node reports it (D107)
+CREATE TABLE library_root (                                -- class O: as the node reports it (D107); root_path renamed node_path by 0124 (D783)
   library_id INTEGER NOT NULL REFERENCES library(id) ON DELETE RESTRICT,
   node_id    INTEGER NOT NULL REFERENCES node(id) ON DELETE RESTRICT,
-  root_path       TEXT NOT NULL,
-  retired_at INTEGER,                    -- an admin retired it (D231 section 7); migration 0029
-  PRIMARY KEY (library_id, node_id, root_path)
+  node_path       TEXT NOT NULL,
+  retired_at_ms INTEGER,                    -- an admin retired it (D231 section 7); migration 0029
+  PRIMARY KEY (library_id, node_id, node_path)
 ) WITHOUT ROWID;  -- step 0075 (D426 section 10)
 ```
 
@@ -163,9 +165,9 @@ the core records what the node says it serves.
 **A root, a node and a library each have a retire action** ([D231](../../decisions/working-notes.md)
 §7), a library's being its delete. Retiring tombstones the files ([D173](../../decisions/working-notes.md):
 their history stays on their titles) and cancels their work. A retired root keeps its
-`library_root` row with `retired_at`, and is scanned no more; a retired node is `node.removed_at`,
+`library_root` row with `retired_at_ms`, and is scanned no more; a retired node is `node.removed_at_ms`,
 and its name enrols a new node if it ever says hello again; a deleted library is
-`library.removed_at`, and its items are tombstoned (`item.removed_at` with no `merged_into`), hidden
+`library.removed_at_ms`, and its items are tombstoned (`item.removed_at_ms` with no `merged_into`), hidden
 with their history, so a film of it that reappears in another library brings its title back
 ([D208](../../decisions/working-notes.md) §2).
 
@@ -173,7 +175,7 @@ with their history, so a film of it that reappears in another library brings its
 CREATE TABLE root_scan (                                   -- class O
   node_id      INTEGER NOT NULL REFERENCES node(id) ON DELETE RESTRICT,
   root_path         TEXT NOT NULL,
-  completed_at INTEGER NOT NULL,         -- the last scan of this root that finished
+  completed_at_ms INTEGER NOT NULL,         -- the last scan of this root that finished
   PRIMARY KEY (node_id, root_path)
 ) WITHOUT ROWID;  -- step 0075 (D426 section 10)
 ```
@@ -189,8 +191,8 @@ CREATE TABLE root_state (                                  -- class O; migration
   filesystem_device          INTEGER,                -- st_dev at the last complete scan
   is_mount_point     INTEGER CHECK (is_mount_point IN (0, 1)),
   last_scan_outcome TEXT NOT NULL CHECK (last_scan_outcome IN ('complete', 'unreadable', 'withheld')),
-  last_scan_at    INTEGER NOT NULL,
-  withheld_scan_started_at  INTEGER,                -- the withheld scan's start: what it did not see goes
+  last_scan_at_ms INTEGER NOT NULL,
+  withheld_scan_started_at_ms  INTEGER,                -- the withheld scan's start: what it did not see goes
   withheld_reason TEXT,                   -- once the admin confirms
   are_removals_approved INTEGER NOT NULL DEFAULT 0 CHECK (are_removals_approved IN (0, 1)),  -- class A
   is_last_scan_partial INTEGER NOT NULL DEFAULT 0 CHECK (is_last_scan_partial IN (0, 1)),  -- 0116: a
@@ -207,11 +209,11 @@ proposals-2026-12-02 E1). Step 0109 seeds it from the roots there were; a trigge
 library folder added its row.
 
 ```sql
-CREATE TABLE node_folder (                                 -- class O; step 0109
+CREATE TABLE node_folder (                                 -- class O; step 0109; path renamed by 0124 (D783)
   id      INTEGER PRIMARY KEY AUTOINCREMENT,
   node_id INTEGER NOT NULL REFERENCES node(id) ON DELETE RESTRICT,
-  path    TEXT NOT NULL,                   -- absolute on the node, as library_root.root_path
-  UNIQUE (node_id, path)
+  node_path    TEXT NOT NULL,                   -- absolute on the node, as library_root.node_path
+  UNIQUE (node_id, node_path)
 ) STRICT;
 CREATE TABLE root_mount (                                  -- class O; migration 0004
   node_id  INTEGER NOT NULL REFERENCES node(id) ON DELETE RESTRICT,
@@ -221,11 +223,11 @@ CREATE TABLE root_mount (                                  -- class O; migration
   is_present  INTEGER NOT NULL CHECK (is_present IN (0, 1)),
   PRIMARY KEY (node_id, mount_path)
 ) WITHOUT ROWID;  -- step 0075 (D426 section 10)
-CREATE TABLE unavailable_place (                           -- class O; migration 0054 (D328)
+CREATE TABLE unavailable_place (                           -- class O; migration 0054 (D328); renamed by 0124 (D783)
   node_id   INTEGER NOT NULL REFERENCES node(id) ON DELETE RESTRICT,
   path      TEXT NOT NULL,             -- the root, or the disk's mount point inside it
   root_path TEXT NOT NULL,             -- the root it is, or is inside
-  since     INTEGER NOT NULL,          -- the first time in a row it was found so
+  unavailable_since_at_ms     INTEGER NOT NULL,          -- the first time in a row it was found so
   cause     TEXT NOT NULL CHECK (cause IN ('not_answering', 'unread', 'missing', 'not_named')),
   PRIMARY KEY (node_id, path)
 );
@@ -244,7 +246,7 @@ rather than go, until it returns or an admin says it is gone. These are the scan
 **Availability is kept per place, in `unavailable_place`** (D328): a root, or a disk mounted inside
 one, that cannot be read now, since when and why: its disk did not answer, a scan could not read
 it, a scan found its disk gone from its mount point, or its node's hello no longer names it. A file
-under one is not there to read. `since` is the System page's "offline since", and the admin's
+under one is not there to read. `unavailable_since_at_ms` is the System page's "offline since", and the admin's
 reminder after `offline_reminder_after_days` ([D41](../../decisions/working-notes.md), D231 §7). A
 place comes back when a scan reads it, or when its disk answers with the facts its last complete
 scan recorded in `root_state` or `root_mount` (D326, D327). Only `internal/core/library`'s
@@ -266,7 +268,7 @@ each kind of library files a video is `file_filing`, keyed by file and kind. Sin
 section 4) the payload and the place are two tables: `file` is the bytes, `place` where they were
 seen. A file's id is its first place's; a confirmed copy is a place holding the file found before it,
 and a sidecar attaches to the place beside it. The words the API answers with (`video`, `copy`,
-`attached`, `skipped`, `errored`) are read from the place's filing, its file's `sidecar_kind` and
+`attached`, `skipped`, `errored`) are read from the place's `read_outcome`, its file's `sidecar_kind` and
 whether the place is the file's first.
 
 ```sql
@@ -280,7 +282,7 @@ CREATE TABLE file (                                        -- class I + O; 0078 
 );
 CREATE INDEX file_payload ON file(payload_hash) WHERE payload_hash IS NOT NULL;  -- moves, duplicates
 
-CREATE TABLE place (                                       -- class I (identity columns) + O; 0078 (D426 §4)
+CREATE TABLE place (                                       -- class I (identity columns) + O; 0078 (D426 §4); filing renamed read_outcome by 0124 (D783)
   id            INTEGER PRIMARY KEY AUTOINCREMENT,  -- its file's id where the file was first found
   file_id       INTEGER REFERENCES file(id) ON DELETE RESTRICT,  -- what is here; a copy's is another place's
   node_id       INTEGER NOT NULL REFERENCES node(id) ON DELETE RESTRICT,
@@ -288,11 +290,11 @@ CREATE TABLE place (                                       -- class I (identity 
   reported_path_raw BLOB NOT NULL,       -- the reported bytes, always; the live place's key (D211)
   filesystem_device INTEGER,             -- migration 0050: where the node last read it, with inode,
   inode         INTEGER,                 --   which tell it moved on its disk (D304 §5)
-  modified_at   INTEGER,
-  first_seen_at INTEGER NOT NULL,
-  last_seen_at  INTEGER NOT NULL,
-  removed_at    INTEGER,                 -- tombstone: only on a positive report (D34, D179)
-  filing        TEXT NOT NULL CHECK (filing IN ('read','skipped','errored')),  -- a video's kind is file_filing's
+  modified_at_ms   INTEGER,
+  first_seen_at_ms INTEGER NOT NULL,
+  last_seen_at_ms  INTEGER NOT NULL,
+  removed_at_ms INTEGER,                 -- tombstone: only on a positive report (D34, D179)
+  read_outcome  TEXT NOT NULL CHECK (read_outcome IN ('read','skipped','errored')),  -- a video's kind is file_filing's
   filing_reason TEXT,                    -- the rule verbatim, the error code, what was tried
   error_detail_json TEXT,                -- owner, group, mode; the platform's text (D163)
   attached_to_place INTEGER REFERENCES place(id) ON DELETE RESTRICT,  -- a sidecar's video's place
@@ -300,13 +302,13 @@ CREATE TABLE place (                                       -- class I (identity 
                                          -- it and no scan has read it since (D432 §6)
   read_failure  TEXT,                    -- 0115: the code of a known file's failed last read; it keeps
                                          -- its filing and filings, read again until one succeeds (D669 §2)
-  CHECK (file_id IS NOT NULL OR filing IN ('skipped','errored'))
+  CHECK (file_id IS NOT NULL OR read_outcome IN ('skipped','errored'))
 );
-CREATE UNIQUE INDEX place_live_path ON place(node_id, reported_path_raw) WHERE removed_at IS NULL;
+CREATE UNIQUE INDEX place_live_path ON place(node_id, reported_path_raw) WHERE removed_at_ms IS NULL;
 CREATE INDEX place_file ON place(file_id);  -- a file's places, a copy's file
 CREATE INDEX place_attached ON place(attached_to_place);
-CREATE INDEX place_errored ON place(filing, node_id, path) WHERE filing = 'errored' AND removed_at IS NULL;
-CREATE INDEX place_removed_at ON place(removed_at) WHERE removed_at IS NOT NULL;
+CREATE INDEX place_errored ON place(read_outcome, node_id, path) WHERE read_outcome = 'errored' AND removed_at_ms IS NULL;
+CREATE INDEX place_removed_at_ms ON place(removed_at_ms) WHERE removed_at_ms IS NOT NULL;  -- renamed by 0124 (D783)
 -- invariants.sql: no row meaning a file (its tracks, probe, NFO, filings, watching, fetched subtitles)
 -- points at a file no place holds; a sidecar's place holds a sidecar, and the place it is attached to
 -- a video.
@@ -326,7 +328,7 @@ CREATE TABLE file_filing (
 -- 0060 (D363 §2, D116): a file's every byte hashed, for a likely copy and its file.
 CREATE TABLE whole_file_hash (
   file_id     INTEGER PRIMARY KEY REFERENCES file(id) ON DELETE RESTRICT,
-  sha256      BLOB, size_bytes INTEGER, modified_at INTEGER, failure TEXT, hashed_at INTEGER NOT NULL,
+  sha256      BLOB, size_bytes INTEGER, modified_at_ms INTEGER, failure TEXT, hashed_at_ms INTEGER NOT NULL,
   failed_on_version TEXT                 -- 0102: the Orpheum version a failure happened on; NULL for none or one kept before (D583 §2)
 );
 
@@ -339,7 +341,7 @@ CREATE TABLE file_probe (                                  -- class O: what the 
 );
 -- Step 0094 (D82, media-segments.md): typed ranges of a file's timeline, at the file because a
 -- version's parts each have their own (D157). A detector replaces only its own rows; a person's beat it.
-CREATE TABLE media_segment (                               -- class O; a person's rows class A
+CREATE TABLE media_segment (                               -- class O; a person's rows class A; confidence_share renamed by 0124 (D783)
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   file_id     INTEGER NOT NULL REFERENCES file(id) ON DELETE RESTRICT,
   type        TEXT NOT NULL CHECK (type IN ('intro','recap','preview','credits','commercial','unknown',
@@ -347,7 +349,7 @@ CREATE TABLE media_segment (                               -- class O; a person'
   start_ms    INTEGER NOT NULL CHECK (start_ms >= 0),
   end_ms      INTEGER NOT NULL CHECK (end_ms > start_ms),
   provider    TEXT NOT NULL CHECK (provider IN ('chapters','fingerprint','person')),
-  confidence  REAL NOT NULL CHECK (confidence >= 0 AND confidence <= 1)
+  confidence_share  REAL NOT NULL CHECK (confidence_share >= 0 AND confidence_share <= 1)
 );
 CREATE INDEX media_segment_file ON media_segment(file_id, provider);
 -- Step 0095 (D101, D115, media-segments.md): each video's bytes measured by the fingerprint
@@ -359,7 +361,7 @@ CREATE TABLE repeat_measurement (                          -- class O: what the 
   version      INTEGER NOT NULL CHECK (version > 0),
   outcome      TEXT NOT NULL CHECK (outcome IN ('found','none','failed')),
   failure      TEXT,                                         -- FFmpeg's words; set only when it failed
-  measured_at  INTEGER NOT NULL,
+  measured_at_ms  INTEGER NOT NULL,
   CHECK ((outcome = 'failed') = (failure IS NOT NULL)),
   PRIMARY KEY (payload_hash, version)
 ) WITHOUT ROWID, STRICT;
@@ -409,7 +411,7 @@ CREATE TABLE fetched_subtitle (                            -- class A: quota-lim
   format      TEXT NOT NULL,
   body_gzip        BLOB NOT NULL,             -- gzip; a few kB; in the database so the backup carries it
   fetched_by_user_id  INTEGER NOT NULL REFERENCES user(id) ON DELETE RESTRICT,
-  fetched_at  INTEGER NOT NULL,
+  fetched_at_ms  INTEGER NOT NULL,
   release_name TEXT                      -- migration 0017: the provider's name for it (D224)
 );
 -- Migration 0032 (D244 section 4, S90): one per file and provider's file, since each cost a download.
@@ -443,7 +445,7 @@ CREATE TABLE loudness (                                    -- class O: what the 
   range_lu        REAL,
   true_peak_dbtp  REAL,                  -- NULL for silence, which has no peak, or a failure
   failure         TEXT,                  -- FFmpeg's words when it could not be measured
-  measured_at     INTEGER NOT NULL,
+  measured_at_ms  INTEGER NOT NULL,
   failed_on_version TEXT,                -- 0102: the Orpheum version a failure happened on; NULL for none or one kept before (D583 §2)
   PRIMARY KEY (payload_hash, stream_index, measured_mix, recipe)
 ) WITHOUT ROWID;
@@ -463,7 +465,7 @@ CREATE TABLE video_timeline (                              -- class O: what the 
   keyframes_ms_json TEXT NOT NULL DEFAULT '[]',  -- JSON: its keyframes' times in ms, ascending: where a chunk can begin
   bytes_in_each_second_json TEXT NOT NULL DEFAULT '[]',  -- JSON: its bytes in each second of the film, by the second
   failure     TEXT,                      -- FFmpeg's words when the file could not be read through; the JSON is then empty
-  made_at     INTEGER NOT NULL,
+  made_at_ms  INTEGER NOT NULL,
   read_failure TEXT,                     -- 0036: FFmpeg's words when a read through failed after the index gave the keyframes, which are kept (D270 §1)
   failed_on_version TEXT,                -- 0102: the Orpheum version a failure happened on; NULL for none or one kept before (D583 §2), of failure's or read_failure's
   PRIMARY KEY (payload_hash, video_stream_index)
@@ -485,8 +487,8 @@ CREATE TABLE item (                                        -- class I, and O/F/A
   kind        TEXT NOT NULL CHECK (kind IN ('movie','series','episode','extra','other','person')),
   filing_library_id  INTEGER REFERENCES library(id) ON DELETE RESTRICT,  -- 0060: the library whose pass files it (D363)
   merged_into INTEGER REFERENCES item(id) ON DELETE RESTRICT,  -- D173
-  added_at  INTEGER NOT NULL,
-  removed_at  INTEGER,
+  added_at_ms  INTEGER NOT NULL,
+  removed_at_ms  INTEGER,
   year        INTEGER,                                    -- O: resolved; a series' keys its search (D209)
   released_on INTEGER CHECK (released_on IS NULL OR (released_on >= 10000 AND released_on / 10000 = year)),  -- F/A (D366)
   -- D170/D183: the one source it follows, and its id there. F, or A once a person chose it: a
@@ -497,12 +499,12 @@ CREATE TABLE item (                                        -- class I, and O/F/A
                    ('identified','ambiguous','unidentified','confirmed')),           -- F/A (D172)
   -- Step 0058: newest first (the owner, 2026-10-25: the most recent scan first, then the file's
   -- own time), derived by triggers as the view item_found defines it: a work's first-found live
-  -- file's first_seen_at, its listing's time, which names the scan, and that file's modified_at; a
+  -- file's first_seen_at_ms, its listing's time, which names the scan, and that file's modified_at_ms; a
   -- series' newest episode's; 0 with none. Since 0083 (D432 §6) a file's places are found by
   -- place.file_id: it is found when any of its places first was, at the place it is read from
   -- (the view file_place: its own place while live, else its earliest live one).
-  found_at               INTEGER NOT NULL DEFAULT 0,      -- C
-  found_file_modified_at INTEGER NOT NULL DEFAULT 0,      -- C
+  found_at_ms            INTEGER NOT NULL DEFAULT 0,      -- C
+  found_file_modified_at_ms INTEGER NOT NULL DEFAULT 0,      -- C
   -- Step 0091 (D513 section 5): the version of the search rules a film or series was found to
   -- match nothing under; NULL on the rest, and on one found so before the step. A sweep searches
   -- again one found so under an older version than identify's, or none.
@@ -511,9 +513,9 @@ CREATE TABLE item (                                        -- class I, and O/F/A
   CHECK ((kind = 'person') = (identification_state IS NULL)),  -- every kind but a person is identified
   UNIQUE (id, kind)
 );
-CREATE INDEX item_filing_library ON item(filing_library_id, kind) WHERE removed_at IS NULL;
+CREATE INDEX item_filing_library ON item(filing_library_id, kind) WHERE removed_at_ms IS NULL;
 -- One index for every list newest first, and one by release date, of one kind (D366; audit 8).
-CREATE INDEX item_kind_found ON item(kind, found_at, found_file_modified_at, id);
+CREATE INDEX item_kind_found ON item(kind, found_at_ms, found_file_modified_at_ms, id);
 CREATE INDEX item_kind_released ON item(kind, released_on);
 -- The chooser's list, of the one state it is given, a bound value no partial index can serve.
 CREATE INDEX item_identification ON item(identification_state, followed_source, kind);
@@ -610,8 +612,8 @@ CREATE TABLE work (                                        -- mixed: see the col
 CREATE TABLE version (                                     -- class I
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   work_id    INTEGER NOT NULL REFERENCES work(id) ON DELETE RESTRICT,
-  created_at  INTEGER NOT NULL,
-  removed_at  INTEGER
+  created_at_ms  INTEGER NOT NULL,
+  removed_at_ms  INTEGER
 );
 CREATE INDEX version_work ON version(work_id);     -- every version, removed too, which a merge moves (D303)
 
@@ -649,16 +651,16 @@ CREATE UNIQUE INDEX item_text_original ON item_text(item_id) WHERE is_original =
 
 -- Step 0059: what an other video's lists sort by besides its name (D349 section 4): when it was
 -- recorded, and where that came from (its container's tag, a date in its file's or a folder's name,
--- the file's own time, or a person's correction, the override recorded_at), and its file's name with
+-- the file's own time, or a person's correction, the override recorded_at_ms), and its file's name with
 -- that name's sort key in the sortLocale. The identification pass's.
 CREATE TABLE other_video (                                 -- class C (D349)
   work_id      INTEGER PRIMARY KEY REFERENCES work(id) ON DELETE RESTRICT,
-  recorded_at   INTEGER NOT NULL,          -- Unix milliseconds
+  recorded_at_ms   INTEGER NOT NULL,          -- Unix milliseconds
   recorded_from TEXT NOT NULL CHECK (recorded_from IN ('tag','name','file','user')),
   file_name     TEXT NOT NULL,             -- its file's name, the last part of its path
   file_name_key BLOB NOT NULL              -- file_name's CLDR sort key in the sortLocale, BINARY order
 ) STRICT;
-CREATE INDEX other_video_recorded ON other_video(recorded_at, work_id);    -- newest recorded first
+CREATE INDEX other_video_recorded ON other_video(recorded_at_ms, work_id);    -- newest recorded first
 CREATE INDEX other_video_file_name ON other_video(file_name_key, work_id); -- by file name
 
 CREATE TABLE sort_key (                                    -- class C (D47)
@@ -737,7 +739,7 @@ CREATE TABLE field_override (                              -- class A (D183)
   override_value       TEXT NOT NULL,             -- a frozen copy
   origin      TEXT NOT NULL,             -- 'typed', 'nfo', 'tmdb', 'tvdb' — display only
   set_by_user_id      INTEGER REFERENCES user(id) ON DELETE RESTRICT,
-  set_at      INTEGER NOT NULL,
+  set_at_ms   INTEGER NOT NULL,
   revision    INTEGER NOT NULL DEFAULT 0,  -- raised by every write (sql.md M1; step 0075)
   PRIMARY KEY (item_id, field, language)
 ) WITHOUT ROWID;  -- step 0075 (D426 section 10)
@@ -751,10 +753,10 @@ CREATE TABLE artwork (                                     -- class O/F; A when 
   source_ref  TEXT,
   source_sha256 BLOB,                     -- the derived sizes live in cache/ under this
   is_chosen   INTEGER NOT NULL DEFAULT 0 CHECK (is_chosen IN (0,1)),  -- a person picked it
-  removed_at  INTEGER,
+  removed_at_ms  INTEGER,
   -- 0029: an image that could not be stored, when and why, and whether its source said it was
   -- not there (a 404, rechecked once, D213 section 1)
-  refused_at  INTEGER,
+  refused_at_ms  INTEGER,
   refusal     TEXT,
   is_missing_at_source INTEGER NOT NULL DEFAULT 0 CHECK (is_missing_at_source IN (0, 1)),
   -- 0064: a series' group's poster, an image of the series naming its group of the aired
@@ -767,7 +769,7 @@ CREATE INDEX artwork_item ON artwork(item_id, kind);
 ```
 
 An image that could not be stored is a row with no `source_sha256`: its item holds it, so it is
-not asked for again, and an older image of the kind stays shown. Its `refusal` and `refused_at`
+not asked for again, and an older image of the kind stays shown. Its `refusal` and `refused_at_ms`
 are the item's own failure, a fact that a person's refresh with images clears (D231 §4). One its
 source said was missing is looked at once more: the refresh sweep asks for the item's record
 again once the source's CDN has stopped answering from its cached 404 (twelve hours for TMDB),
@@ -888,14 +890,14 @@ CREATE TABLE user (                                        -- class A
   name          TEXT NOT NULL,
   role_id       INTEGER NOT NULL REFERENCES role(id) ON DELETE RESTRICT,
   password_hash BLOB,
-  created_at    INTEGER NOT NULL,
-  removed_at    INTEGER,
+  created_at_ms INTEGER NOT NULL,
+  removed_at_ms INTEGER,
   admin_note    TEXT,                    -- 0034: who it is for, the admin's alone (D246 section 2)
   admin_away    TEXT NOT NULL DEFAULT 'never',  -- 0042: an admin administers from away too, 'always' (D302); a person is made at 'always' and 0105 moved the rest (D606)
   revision    INTEGER NOT NULL DEFAULT 0,  -- raised by every write (sql.md M1; step 0075)
     CHECK (admin_away IN ('never', 'always'))
 );
-CREATE UNIQUE INDEX user_live_name ON user(name) WHERE removed_at IS NULL;
+CREATE UNIQUE INDEX user_live_name ON user(name) WHERE removed_at_ms IS NULL;
 
 CREATE TABLE device (                                      -- class A
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -903,17 +905,17 @@ CREATE TABLE device (                                      -- class A
   name          TEXT NOT NULL,
   platform      TEXT NOT NULL,
   sound_offset_ms INTEGER NOT NULL DEFAULT 0 CHECK (sound_offset_ms BETWEEN -2000 AND 2000),  -- migration 0056 (0055's sound_delay_ms): the sound moved later (+) or earlier (-) than its picture
-  added_at    INTEGER NOT NULL,
-  last_signed_in_at     INTEGER NOT NULL,
-  removed_at    INTEGER,
+  added_at_ms INTEGER NOT NULL,
+  last_signed_in_at_ms  INTEGER NOT NULL,
+  removed_at_ms INTEGER,
   name_chosen_at_ms INTEGER  -- migration 0128: when its person chose its name, by a rename or Name this screen; NULL while the name is its browser's own (D773 §4)
 );  -- 0088's data_cap_wifi_kbps, data_cap_mobile_kbps and data_cap_unknown_kbps (D493) dropped by 0122: a person's one quality for limited networks replaced them (D769)
-CREATE INDEX device_owner ON device(user_id) WHERE removed_at IS NULL;  -- a person's devices (0015)
+CREATE INDEX device_owner ON device(user_id) WHERE removed_at_ms IS NULL;  -- a person's devices (0015)
 
 CREATE TABLE own_picture_given_up (                         -- class A (migration 0088, D493)
   device_id   INTEGER NOT NULL REFERENCES device(id) ON DELETE CASCADE,
   file_id     INTEGER NOT NULL REFERENCES file(id) ON DELETE CASCADE,
-  given_up_at INTEGER NOT NULL,                             -- a film whose own picture the device could not play
+  given_up_at_ms INTEGER NOT NULL,                             -- a film whose own picture the device could not play
   PRIMARY KEY (device_id, file_id)                          -- (D266, D323 §2): its ladder offers it no longer
 ) WITHOUT ROWID, STRICT;
 CREATE INDEX own_picture_given_up_file ON own_picture_given_up(file_id);
@@ -924,8 +926,8 @@ CREATE TABLE unknown_failure (                              -- class O (migratio
   error_text      TEXT NOT NULL,                            -- the error, whole (D511 §2)
   output          TEXT NOT NULL DEFAULT '',                 -- what it said besides, whole
   version         TEXT NOT NULL,                            -- the server's version it last failed on
-  first_failed_at INTEGER NOT NULL,
-  last_failed_at  INTEGER NOT NULL CHECK (last_failed_at >= first_failed_at),
+  first_failed_at_ms INTEGER NOT NULL,
+  last_failed_at_ms  INTEGER NOT NULL CHECK (last_failed_at_ms >= first_failed_at_ms),
   failure_count   INTEGER NOT NULL CHECK (failure_count > 0),
   start_id        TEXT NOT NULL,                            -- the start it last failed on: an earlier
   PRIMARY KEY (kind, subject)                               -- start's is tried once more (§4)
@@ -936,8 +938,8 @@ CREATE TABLE player_failure (                               -- class O (migratio
   code              TEXT NOT NULL CHECK (code IN ('cannotMake', 'decode')),
   failure           TEXT NOT NULL,                          -- the newest report's words
   failed_on_version TEXT NOT NULL,                          -- the server's version it was last reported on
-  first_failed_at   INTEGER NOT NULL,
-  last_failed_at    INTEGER NOT NULL CHECK (last_failed_at >= first_failed_at),
+  first_failed_at_ms   INTEGER NOT NULL,
+  last_failed_at_ms INTEGER NOT NULL CHECK (last_failed_at_ms >= first_failed_at_ms),
   failure_count     INTEGER NOT NULL CHECK (failure_count > 0),
   sole_device_id    INTEGER,                                -- the one device that failed so; NULL once a second has
   PRIMARY KEY (file_id, code)                               -- a decode is listed only once it is NULL
@@ -946,7 +948,7 @@ CREATE TABLE player_failure (                               -- class O (migratio
 CREATE TABLE problem_report (                               -- class A (migration 0092, D524)
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id       INTEGER REFERENCES user(id) ON DELETE SET NULL,  -- who made it, none once deleted
-  made_at       INTEGER NOT NULL,                           -- deleted 60 days on (§4)
+  made_at_ms    INTEGER NOT NULL,                           -- deleted 60 days on (§4)
   version       TEXT NOT NULL,                              -- the core's version it was made on
   words         TEXT NOT NULL,                              -- what the person said, whole
   gathered_json TEXT NOT NULL CHECK (json_valid(gathered_json)),  -- the device's facts, the playback,
@@ -956,8 +958,8 @@ CREATE TABLE problem_report (                               -- class A (migratio
                                                             -- (migration 0099, D537)
   seen_at_ms      INTEGER  -- migration 0129: when an admin first saw it listed, one state for every admin; NULL while it is new (D837 §8)
 ) STRICT;
-CREATE INDEX problem_report_made_at ON problem_report(made_at);
-CREATE INDEX problem_report_user_made ON problem_report(user_id, made_at);
+CREATE INDEX problem_report_made_at_ms ON problem_report(made_at_ms);  -- renamed by 0124 (D783)
+CREATE INDEX problem_report_user_made ON problem_report(user_id, made_at_ms);
 CREATE INDEX problem_report_sound_file ON problem_report(sound_file_id);
 
 CREATE TABLE "grant" (                                     -- class A (D154)
@@ -967,16 +969,16 @@ CREATE TABLE "grant" (                                     -- class A (D154)
   user_id     INTEGER REFERENCES user(id) ON DELETE RESTRICT,
   scope       TEXT NOT NULL,
   parent_secret_sha256 BLOB REFERENCES "grant"(secret_sha256) ON DELETE RESTRICT,  -- D177: derived grants
-  issued_at   INTEGER NOT NULL,
-  expires_at  INTEGER,
-  last_used_at   INTEGER,                -- 0027: was last_seen_at; the API's lastUsedAt
-  revoked_at  INTEGER,
+  issued_at_ms   INTEGER NOT NULL,
+  expires_at_ms  INTEGER,
+  last_used_at_ms   INTEGER,                -- 0027: was last_seen_at; the API's lastUsedAt
+  revoked_at_ms  INTEGER,
   device_name TEXT,                      -- the device an add-device code makes
   device_id   INTEGER REFERENCES device(id) ON DELETE RESTRICT,
   locate_hash BLOB,                      -- 0037: what a discovery locates the core by (discovery-core.md K7); from D776, HKDF-Expand of the link's root key, "orpheum-locate"; 0127 cleared it from a link of before D776, which kept its offer key (offer_key, dropped then)
   link_sealed BLOB                       -- 0038: the link's secret sealed under secret.key, bound to this row, so its person is shown their own link again (secrets.Store.SealBound); from D776, what the link's root key is derived from again (D776 §11)
 ) WITHOUT ROWID;
-CREATE INDEX grant_user ON "grant"(user_id) WHERE revoked_at IS NULL;  -- 0023: was grant_subject
+CREATE INDEX grant_user ON "grant"(user_id) WHERE revoked_at_ms IS NULL;  -- 0023: was grant_subject
 CREATE UNIQUE INDEX grant_locate_hash ON "grant"(locate_hash) WHERE locate_hash IS NOT NULL;  -- 0037
 
 -- A used registration link, or invitation, becomes its person's own link: kind 'link', scope
@@ -986,7 +988,7 @@ CREATE UNIQUE INDEX grant_locate_hash ON "grant"(locate_hash) WHERE locate_hash 
 CREATE TABLE locator (                                     -- class A
   session_secret_sha256 BLOB PRIMARY KEY REFERENCES "grant"(secret_sha256) ON DELETE RESTRICT,
   hash        BLOB NOT NULL UNIQUE,      -- SHA-256 over "orpheum-locator" and the locator; never the locator
-  issued_at   INTEGER NOT NULL
+  issued_at_ms   INTEGER NOT NULL
 ) WITHOUT ROWID;
 
 -- A person's realm key, what their realm sign-in is proven by both ways, made whenever the core
@@ -995,7 +997,7 @@ CREATE TABLE realm_key (                                   -- class A (D297)
   user_id       INTEGER PRIMARY KEY REFERENCES user(id) ON DELETE CASCADE,
   master_realm  TEXT NOT NULL,           -- the master realm the key was made for (proof.MasterRealm)
   key           BLOB NOT NULL,           -- proof.RealmKey, 32 bytes
-  made_at       INTEGER NOT NULL
+  made_at_ms    INTEGER NOT NULL
 );
 CREATE INDEX realm_key_master ON realm_key(master_realm);  -- a sign-in lists its master realm's (0040)
 
@@ -1005,7 +1007,7 @@ CREATE INDEX realm_key_master ON realm_key(master_realm);  -- a sign-in lists it
 CREATE TABLE person_key (                                   -- class A (D527)
   user_id  INTEGER PRIMARY KEY REFERENCES user(id) ON DELETE CASCADE,
   key      BLOB NOT NULL,           -- proof.PersonKey, 32 bytes
-  made_at  INTEGER NOT NULL
+  made_at_ms  INTEGER NOT NULL
 ) STRICT;
 
 -- A person's own link to their Trakt account: its tokens, each sealed for its row alone, when the
@@ -1016,9 +1018,9 @@ CREATE TABLE trakt_link (                                   -- class A (D610)
   user_id           INTEGER PRIMARY KEY REFERENCES user(id) ON DELETE RESTRICT,
   access_token      BLOB NOT NULL,           -- sealed, bound to the row; never the token
   refresh_token     BLOB NOT NULL,           -- sealed, bound to the row; single-use at Trakt
-  expires_at        INTEGER NOT NULL,        -- when the access token expires, Unix milliseconds
+  expires_at_ms     INTEGER NOT NULL,        -- when the access token expires, Unix milliseconds
   account_name      TEXT NOT NULL,
-  linked_at         INTEGER NOT NULL,
+  linked_at_ms      INTEGER NOT NULL,
   needs_link_again  INTEGER NOT NULL DEFAULT 0 CHECK (needs_link_again IN (0, 1)),
   watched_stamp     TEXT,                    -- what Trakt said of when the person's watching last
                                              -- changed, as last read whole (0108); NULL for never;
@@ -1026,7 +1028,7 @@ CREATE TABLE trakt_link (                                   -- class A (D610)
   -- The answer to the offer at linking to send what was watched here before (0110; D622 section 9).
   history_offer     TEXT NOT NULL DEFAULT 'asked' CHECK (history_offer IN ('asked', 'send', 'declined', 'done'))
 ) STRICT;
-CREATE INDEX trakt_link_expires ON trakt_link(expires_at) WHERE needs_link_again = 0;
+CREATE INDEX trakt_link_expires ON trakt_link(expires_at_ms) WHERE needs_link_again = 0;
 
 -- What is still to tell a person's Trakt (0110, 0111; D622 section 8): each change made here, in the
 -- order made (id), sent at most one a second for a person; a write sent whose outcome is unknown is
@@ -1035,14 +1037,14 @@ CREATE INDEX trakt_link_expires ON trakt_link(expires_at) WHERE needs_link_again
 -- backfill (section 9). An add names its play and goes with it (CASCADE, sql.md section 6); a
 -- removal names one entry (an Undo of a mark watched) or none (the whole title, a mark unwatched).
 -- Unlinking, a person's removal and the admin's switch turned off delete rows.
-CREATE TABLE trakt_write (                                  -- class A (D622)
+CREATE TABLE trakt_write (                                  -- class A (D622); made_at_ms and progress_percent renamed by 0124 (D783)
   id               INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id          INTEGER NOT NULL REFERENCES user(id) ON DELETE RESTRICT,
   work_id          INTEGER NOT NULL REFERENCES "work"(id) ON DELETE RESTRICT,
   action           TEXT NOT NULL CHECK (action IN ('add', 'remove')),
   play_id          INTEGER REFERENCES work_play(id) ON DELETE CASCADE,
-  at               INTEGER NOT NULL,
-  progress         REAL,
+  made_at_ms       INTEGER NOT NULL,
+  progress_percent REAL,
   via              TEXT NOT NULL CHECK (via IN ('scrobble', 'history')),
   is_uncertain     INTEGER NOT NULL DEFAULT 0 CHECK (is_uncertain IN (0, 1)),
   is_backfill      INTEGER NOT NULL DEFAULT 0 CHECK (is_backfill IN (0, 1)),
@@ -1061,7 +1063,7 @@ CREATE TABLE trakt_work (                                   -- class A (D622)
   work_id       INTEGER NOT NULL REFERENCES "work"(id) ON DELETE RESTRICT,
   trakt_item_id INTEGER,
   line          TEXT,
-  sent_trakt_at INTEGER,
+  sent_trakt_at_ms INTEGER,
   is_refused    INTEGER NOT NULL DEFAULT 0 CHECK (is_refused IN (0, 1)),
   trakt_show_id INTEGER,                    -- the show at Trakt an episode's entries were read under (0113)
   PRIMARY KEY (user_id, work_id)
@@ -1081,7 +1083,7 @@ CREATE TABLE trakt_show (                                   -- class A (D622)
 -- until a person confirms or corrects it (0041; D301 section 4).
 CREATE TABLE guessed_match (                               -- class F (D301)
   item_id     INTEGER PRIMARY KEY REFERENCES item(id) ON DELETE CASCADE,
-  guessed_at  INTEGER NOT NULL
+  guessed_at_ms  INTEGER NOT NULL
 );
 ```
 
@@ -1104,10 +1106,10 @@ CREATE TABLE invitation (                                  -- class A (D246 sect
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
   role_id       INTEGER NOT NULL REFERENCES role(id) ON DELETE RESTRICT,
   admin_note    TEXT NOT NULL CHECK (admin_note <> ''),
-  issued_at     INTEGER NOT NULL,
+  issued_at_ms  INTEGER NOT NULL,
   made_user_id  INTEGER REFERENCES user(id) ON DELETE RESTRICT,  -- the user its use made
-  made_at       INTEGER,
-  CHECK ((made_user_id IS NULL) = (made_at IS NULL))
+  made_at_ms    INTEGER,
+  CHECK ((made_user_id IS NULL) = (made_at_ms IS NULL))
 );
 CREATE INDEX invitation_role ON invitation(role_id);
 CREATE INDEX invitation_made_user ON invitation(made_user_id) WHERE made_user_id IS NOT NULL;
@@ -1123,7 +1125,7 @@ An invitation, with one or more links, each an `issued_secret` grant of scope `i
 ([D318](../../decisions/working-notes.md)): another link leaves the earlier live. Registering
 through any one makes the account, with the name and password its person chose, the role and the
 note; that link becomes the person's own, the others are revoked in the same write, and the
-invitation keeps `made_user_id` and `made_at`, which the admin's list shows
+invitation keeps `made_user_id` and `made_at_ms`, which the admin's list shows
 ([D311](../../decisions/working-notes.md) §4). Withdrawing one still waiting, or deleting its role,
 revokes its links and deletes it. The retention sweep deletes the links of grants long ended, and a
 waiting invitation left with none; removing a person deletes the invitation that made them.
@@ -1133,7 +1135,7 @@ CREATE TABLE setting (                                     -- class A: the serve
   key         TEXT NOT NULL PRIMARY KEY, -- a name from the settings registry in code; 0028: its unit spelled out
   value_json       TEXT NOT NULL,             -- JSON
   set_by_user_id      INTEGER REFERENCES user(id) ON DELETE RESTRICT,  -- NULL: the setup wizard
-  set_at      INTEGER NOT NULL,
+  set_at_ms   INTEGER NOT NULL,
   is_modified INTEGER NOT NULL DEFAULT 0 CHECK (is_modified IN (0, 1)),  -- a person set it (D201)
   revision    INTEGER NOT NULL DEFAULT 0   -- raised by every write (sql.md M1; step 0075)
 );
@@ -1161,7 +1163,7 @@ CREATE TABLE secret (                                      -- class A, sealed (D
   ciphertext      BLOB NOT NULL,             -- ciphertext; the associated data is (scope, user_id, name)
   last_chars  TEXT,                      -- an API key's last characters, secretLastCharsShown of them; NULL for a password
   set_by_user_id INTEGER REFERENCES user(id) ON DELETE RESTRICT,
-  set_at      INTEGER NOT NULL,
+  set_at_ms   INTEGER NOT NULL,
   CHECK ((scope = 'server') = (user_id IS NULL))
 );
 CREATE UNIQUE INDEX secret_name ON secret(scope, ifnull(user_id, 0), name);
@@ -1182,8 +1184,8 @@ CREATE TABLE play_position (                               -- class A (D81, D157
   position_ms INTEGER NOT NULL,
   report_seq         INTEGER NOT NULL,          -- 0014: the report's number within its playback
   device_id   INTEGER REFERENCES device(id) ON DELETE RESTRICT,
-  updated_at  INTEGER NOT NULL,
-  position_read_at  INTEGER NOT NULL DEFAULT 0,  -- 0014: the guard, the moment of watching it records
+  updated_at_ms  INTEGER NOT NULL,
+  position_read_at_ms  INTEGER NOT NULL DEFAULT 0,  -- 0014: the guard, the moment of watching it records
   PRIMARY KEY (user_id, file_id)
 ) WITHOUT ROWID;
 
@@ -1194,10 +1196,10 @@ CREATE TABLE play_event (                                  -- class A (D165)
   device_id   INTEGER REFERENCES device(id) ON DELETE RESTRICT,
   kind        TEXT NOT NULL CHECK (kind IN ('started','paused','seeked','completed','abandoned')),
   position_ms INTEGER NOT NULL,
-  happened_at   INTEGER NOT NULL,
+  happened_at_ms   INTEGER NOT NULL,
   happened_mono_ms INTEGER
 );
-CREATE INDEX play_event_user_file ON play_event(user_id, file_id, happened_at);
+CREATE INDEX play_event_user_file ON play_event(user_id, file_id, happened_at_ms);
 
 CREATE TABLE play_span (                                   -- class A (D165)
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1206,11 +1208,11 @@ CREATE TABLE play_span (                                   -- class A (D165)
   device_id   INTEGER REFERENCES device(id) ON DELETE RESTRICT,
   from_position_ms INTEGER NOT NULL,
   to_position_ms   INTEGER NOT NULL,
-  started_at      INTEGER NOT NULL,
-  ended_at        INTEGER NOT NULL,
+  started_at_ms   INTEGER NOT NULL,
+  ended_at_ms     INTEGER NOT NULL,
   is_unattended  INTEGER NOT NULL DEFAULT 0 CHECK (is_unattended IN (0,1))  -- after "still watching?" went unanswered (D188): never completes anything
 );
-CREATE INDEX play_span_user ON play_span(user_id, started_at);
+CREATE INDEX play_span_user ON play_span(user_id, started_at_ms);
 CREATE INDEX play_span_file ON play_span(file_id);
 CREATE INDEX play_span_device ON play_span(device_id);  -- 0051: a removed person's devices are deleted (D305)
 
@@ -1219,7 +1221,7 @@ CREATE TABLE purged_watching (                             -- class A (D306 §8)
   version_id      INTEGER NOT NULL REFERENCES version(id) ON DELETE RESTRICT,
   completed_count INTEGER NOT NULL CHECK (completed_count >= 0),  -- the 'completed' events of its deleted files
   watched_ms      INTEGER NOT NULL CHECK (watched_ms >= 0),       -- the time in their spans
-  last_watched_at INTEGER NOT NULL,                               -- the latest of either
+  last_watched_at_ms INTEGER NOT NULL,                               -- the latest of either
   PRIMARY KEY (user_id, version_id)
 ) WITHOUT ROWID, STRICT;
 CREATE INDEX purged_watching_version ON purged_watching(version_id);
@@ -1239,32 +1241,32 @@ player reports on one playback: its report's number within the playback, the dev
 clock when it sent the report and when it read the position, and the changes and spans since its
 last report, each at a monotonic time. The server anchors each time to its own clock on arrival
 (`server_now − (sent − t)`, D165), keeps events and spans at those times, and moves the position
-only when its moment, `position_read_at`, is later than the stored one's. A report about an
+only when its moment, `position_read_at_ms`, is later than the stored one's. A report about an
 earlier moment that arrives late is logged and moves nothing. The report number, `report_seq`,
 drops a report sent again.
 
 ```sql
 
 -- Hidden from Continue Watching / Next Up (D188). Not a completion; it lapses by itself when
--- the item has activity after `hidden_at`, so there is nothing to clear.
+-- the item has activity after `hidden_at_ms`, so there is nothing to clear.
 CREATE TABLE item_hidden (user_id INTEGER NOT NULL REFERENCES user(id) ON DELETE RESTRICT,
-  item_id INTEGER NOT NULL REFERENCES item(id) ON DELETE RESTRICT, hidden_at INTEGER NOT NULL,
+  item_id INTEGER NOT NULL REFERENCES item(id) ON DELETE RESTRICT, hidden_at_ms INTEGER NOT NULL,
   PRIMARY KEY (user_id, item_id)) WITHOUT ROWID;
 -- Whether a person watched a work (D370, step 0062): set by a play to its finish and by hand, never
 -- read from where they are now. A mark by hand is a fresh start for where it resumes.
 CREATE TABLE work_watched (user_id INTEGER NOT NULL REFERENCES user(id) ON DELETE RESTRICT,
   work_id INTEGER NOT NULL REFERENCES work(id) ON DELETE RESTRICT,
-  watched_at INTEGER,  -- NULL while it is not watched
-  marked_at INTEGER,   -- the last mark by hand, either way; NULL for never
+  watched_at_ms INTEGER,  -- NULL while it is not watched
+  marked_at_ms INTEGER,   -- the last mark by hand, either way; NULL for never
   -- How many times it was watched, when last and how are its plays (work_play, D622 section 6);
   -- the four columns 0108 added for them went in 0114.
-  CHECK (watched_at IS NOT NULL OR marked_at IS NOT NULL),
+  CHECK (watched_at_ms IS NOT NULL OR marked_at_ms IS NOT NULL),
   PRIMARY KEY (user_id, work_id)) WITHOUT ROWID, STRICT;
 -- A person's plays of a title (0110; D622 sections 4 to 6): when, by Orpheum's clock, and how each
 -- came; a play Trakt holds references its entry by Trakt's history id, with Trakt's time for it,
--- which is never compared with played_at (section 10). A title's count is the number of its plays.
+-- which is never compared with played_at_ms (section 10). A title's count is the number of its plays.
 -- 0110 carried each watched mark as a play at its first watch and, watched twice or more, one at its
--- last. A play that goes is retired, not deleted (0112, D622 settled list): removed_at and removed_why
+-- last. A play that goes is retired, not deleted (0112, D622 settled list): removed_at_ms and removed_why
 -- say when and why (a mark unwatched, its entry gone from Trakt, an entry there that superseded it);
 -- readers read live_work_play. An entry is held by one live play a person; a retired play may share
 -- it. Retired as unwatched or gone, a play is deleted after 30 days (RetiredPlaysKeptFor); superseded,
@@ -1273,21 +1275,21 @@ CREATE TABLE work_play (                                    -- class A (D622)
   id               INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id          INTEGER NOT NULL REFERENCES user(id) ON DELETE RESTRICT,
   work_id          INTEGER NOT NULL REFERENCES "work"(id) ON DELETE RESTRICT,
-  played_at        INTEGER NOT NULL,
+  played_at_ms     INTEGER NOT NULL,
   how              TEXT NOT NULL CHECK (how IN ('play', 'hand', 'trakt', 'carried')),
   trakt_history_id INTEGER,
-  trakt_watched_at INTEGER,
-  removed_at       INTEGER,
+  trakt_watched_at_ms INTEGER,
+  removed_at_ms    INTEGER,
   removed_why      TEXT CHECK (removed_why IN ('unwatched', 'gone', 'superseded')),
-  CHECK ((removed_at IS NULL) = (removed_why IS NULL))
+  CHECK ((removed_at_ms IS NULL) = (removed_why IS NULL))
 ) STRICT;
 CREATE INDEX work_play_title ON work_play(user_id, work_id);
-CREATE UNIQUE INDEX work_play_live_entry ON work_play(user_id, trakt_history_id) WHERE removed_at IS NULL;
-CREATE INDEX work_play_retired_entry ON work_play(user_id, trakt_history_id) WHERE removed_at IS NOT NULL;
-CREATE INDEX work_play_retired ON work_play(removed_at) WHERE removed_at IS NOT NULL;
+CREATE UNIQUE INDEX work_play_live_entry ON work_play(user_id, trakt_history_id) WHERE removed_at_ms IS NULL;
+CREATE INDEX work_play_retired_entry ON work_play(user_id, trakt_history_id) WHERE removed_at_ms IS NOT NULL;
+CREATE INDEX work_play_retired ON work_play(removed_at_ms) WHERE removed_at_ms IS NOT NULL;
 CREATE VIEW live_work_play AS
-  SELECT id, user_id, work_id, played_at, how, trakt_history_id, trakt_watched_at
-  FROM work_play WHERE removed_at IS NULL;
+  SELECT id, user_id, work_id, played_at_ms, how, trakt_history_id, trakt_watched_at_ms
+  FROM work_play WHERE removed_at_ms IS NULL;
 
 -- What each player last said of its link on each network (D257 §1, D352 Q2, step 0063; in cache.db from step 0070 until step 0073, D427): its speed
 -- with its samples' spread, and its steadiness level, kept across restarts so the next playback
@@ -1296,14 +1298,14 @@ CREATE VIEW live_work_play AS
 CREATE TABLE link_memory (                                  -- class C (D257 §1)
   player TEXT NOT NULL, network TEXT NOT NULL,  -- "device 3" or "session <key>"; clientnet.Of
   speed_kbps INTEGER CHECK (speed_kbps > 0), speed_log_spread REAL CHECK (speed_log_spread >= 0),
-  speed_at INTEGER,                             -- all three NULL while only the steadiness is said
-  steadiness INTEGER CHECK (steadiness BETWEEN 0 AND 3), steadiness_at INTEGER,
-  said_at INTEGER NOT NULL,                     -- the later of the two: a stale row is found by it
-  CHECK ((speed_kbps IS NULL) = (speed_at IS NULL)),
-  CHECK ((steadiness IS NULL) = (steadiness_at IS NULL)),
-  CHECK (speed_at IS NOT NULL OR steadiness_at IS NOT NULL),
+  speed_at_ms INTEGER,                             -- all three NULL while only the steadiness is said
+  steadiness INTEGER CHECK (steadiness BETWEEN 0 AND 3), steadiness_at_ms INTEGER,
+  said_at_ms INTEGER NOT NULL,                     -- the later of the two: a stale row is found by it
+  CHECK ((speed_kbps IS NULL) = (speed_at_ms IS NULL)),
+  CHECK ((steadiness IS NULL) = (steadiness_at_ms IS NULL)),
+  CHECK (speed_at_ms IS NOT NULL OR steadiness_at_ms IS NOT NULL),
   PRIMARY KEY (player, network)) WITHOUT ROWID, STRICT;
-CREATE INDEX link_memory_said ON link_memory(said_at);
+CREATE INDEX link_memory_said ON link_memory(said_at_ms);
 
 CREATE TABLE preference (                                  -- class A (D24, D57, D90, D103, D230)
   user_id     INTEGER NOT NULL REFERENCES user(id) ON DELETE RESTRICT,
@@ -1320,21 +1322,21 @@ CREATE TABLE preference (                                  -- class A (D24, D57,
                                            -- 'limited_network_cap_kbps' (their cap on a
                                            -- limited network, kbit/s; 0 is no limit, D769)
   value_json  TEXT NOT NULL,               -- JSON; a switch is true or false, and unset is not false
-  set_at      INTEGER NOT NULL,
+  set_at_ms   INTEGER NOT NULL,
   PRIMARY KEY (user_id, scope, scope_id, axis)
 ) WITHOUT ROWID;
 
 CREATE TABLE file_sound_offset (                           -- class A (migration 0099, D537)
   file_id   INTEGER PRIMARY KEY REFERENCES file(id) ON DELETE CASCADE,
   offset_ms INTEGER NOT NULL CHECK (offset_ms BETWEEN -2000 AND 2000 AND offset_ms <> 0),
-  set_at    INTEGER NOT NULL                               -- every person's, an admin's: later when
+  set_at_ms INTEGER NOT NULL                               -- every person's, an admin's: later when
 ) STRICT;                                                  -- positive; a person's own overrides it
 
 CREATE TABLE limited_network (                             -- class A (migration 0122, D769)
   user_id   INTEGER NOT NULL REFERENCES user(id) ON DELETE RESTRICT,
   network   TEXT NOT NULL CHECK (network <> ''),           -- clientnet.Of of the public address the core saw:
                                                            -- an IPv4 address whole, an IPv6 one's /64; 'home'
-  marked_at INTEGER NOT NULL,                              -- from home; none kept through a relay
+  marked_at_ms INTEGER NOT NULL,                              -- from home; none kept through a relay
   PRIMARY KEY (user_id, network)
 ) WITHOUT ROWID, STRICT;
 
@@ -1392,8 +1394,8 @@ CREATE TABLE provider_response (                           -- class F: the store
   item_id     INTEGER NOT NULL REFERENCES item(id) ON DELETE RESTRICT,
   provider    TEXT NOT NULL,
   part        TEXT NOT NULL DEFAULT '',  -- '' the item itself; 'group/N' a series' listing of one group (0069)
-  fetched_at  INTEGER NOT NULL,          -- when body_gzip was fetched: the body's age
-  last_asked_at INTEGER NOT NULL,        -- 0027: when the provider was last asked, with or without a new body (D213 §4)
+  fetched_at_ms  INTEGER NOT NULL,          -- when body_gzip was fetched: the body's age
+  last_asked_at_ms INTEGER NOT NULL,        -- 0027: when the provider was last asked, with or without a new body (D213 §4)
   body_gzip   BLOB NOT NULL,             -- gzipped; cast and crew are read from here in Cut A
   PRIMARY KEY (item_id, provider, part)
 );
@@ -1409,11 +1411,11 @@ table that did not follow D186.
 CREATE TABLE fetch_failure (                               -- class F; migration 0029
   item_id   INTEGER PRIMARY KEY REFERENCES item(id) ON DELETE RESTRICT,
   failure   TEXT NOT NULL,               -- what the provider or the job said
-  failed_at INTEGER NOT NULL
+  failed_at_ms INTEGER NOT NULL
 );
 CREATE TABLE refresh_request (                             -- class A; migration 0029
   item_id      INTEGER PRIMARY KEY REFERENCES item(id) ON DELETE RESTRICT,
-  requested_at INTEGER NOT NULL,
+  requested_at_ms INTEGER NOT NULL,
   should_fetch_images INTEGER NOT NULL CHECK (should_fetch_images IN (0, 1))
 );
 ```
@@ -1669,7 +1671,7 @@ CREATE TABLE subtitle_text (                               -- class O; migration
   ass          BLOB,                     -- for JASSUB; NULL when it could not be made
   vtt          BLOB,                     -- for the cast receiver; NULL when it could not be made
   failure      TEXT,                     -- why it could not be made: FFmpeg's exit and stderr tail
-  made_at      INTEGER NOT NULL,
+  made_at_ms   INTEGER NOT NULL,
   failed_on_version TEXT,                -- 0102: the Orpheum version a failure happened on; NULL for none or one kept before (D583 §2)
   PRIMARY KEY (source_hash, stream_index),
   CHECK ((failure IS NULL) = (ass IS NOT NULL AND vtt IS NOT NULL))
