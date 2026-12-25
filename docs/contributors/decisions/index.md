@@ -159,7 +159,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D151](working-notes.md#d151--withdrawn-notifications-a-media-server-has-nothing-you-are-waiting-for-and-its-ui-is-the-notification) Withdrawn: notifications. A media server has nothing you are waiting for, and its UI is the notification — *revisited by D152*
 - [D152](working-notes.md#d152--reachability-is-three-questions-with-three-observers-and-all-three-are-already-in-place) Reachability is three questions with three observers, and all three are already in place
 - [D153](working-notes.md#d153--a-ranked-feature-register-ordered-by-demand-and-annotated-by-retrofit-cost-because-those-are-different-numbers) A ranked feature register, ordered by demand and annotated by retrofit cost, because those are different numbers
-- [D154](working-notes.md#d154--one-grant-table-opaque-and-revocable-the-session-credential-never-appears-in-a-url) One grant table, opaque and revocable; the session credential never appears in a URL — *revisited by D216, D217, D473*
+- [D154](working-notes.md#d154--one-grant-table-opaque-and-revocable-the-session-credential-never-appears-in-a-url) One grant table, opaque and revocable; the session credential never appears in a URL — *revisited by D216, D217, D473, D861*
 - [D155](working-notes.md#d155--eidr-checked-against-its-own-schema-the-levels-are-right-the-citation-was-a-proposal-and-edition-must-be-optional) EIDR checked against its own schema: the levels are right, the citation was a proposal, and Edition must be optional — *revisited by D156*
 - [D156](working-notes.md#d156--a-position-is-stored-at-the-version-and-resolved-at-the-edition-the-title-never-holds-one) A position is stored at the Version and resolved at the Edition; the Title never holds one — *revisited by D157*
 - [D157](working-notes.md#d157--a-position-belongs-to-the-file-completion-rolls-up-the-position-never-does) A position belongs to the File. Completion rolls up; the position never does — *revisited by D158*
@@ -861,10 +861,12 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D853](working-notes.md#d853--a-withdrawn-releases-way-back-reads-each-releases-schema-from-the-record-not-a-migrates-line-amending-d852-3) A withdrawn release's way back reads each release's schema from the record, not a migrates line, amending D852 §3
 - [D854](working-notes.md#d854--play-pressed-while-a-chromecast-connects-waits-for-it-and-a-cast-made-while-a-play-page-plays-here-takes-that-film-over) Play pressed while a Chromecast connects waits for it, and a cast made while a Play page plays here takes that film over
 - [D855](working-notes.md#d855--a-casts-notification-names-a-films-year-or-an-episodes-series-on-its-second-line-never-the-streams-address) A cast's notification names a film's year or an episode's series on its second line, never the stream's address
-- [D856](working-notes.md#d856--whether-an-admin-administers-from-away-is-the-servers-config-allowed-unless-it-says-not-amending-d302-and-d606) Whether an admin administers from away is the server's config, allowed unless it says not, amending D302 and D606
+- [D856](working-notes.md#d856--whether-an-admin-administers-from-away-is-the-servers-config-allowed-unless-it-says-not-amending-d302-and-d606) Whether an admin administers from away is the server's config, allowed unless it says not, amending D302 and D606 — *revisited by D860*
 - [D857](working-notes.md#d857--an-admins--on-a-titles-page-offers-look-again) An admin's ⋮ on a title's page offers Look again
 - [D858](working-notes.md#d858--over-an-episode-a-chromecasts-cast-offers-androids-cast-controls--and-) Over an episode, a Chromecast's cast offers Android's cast controls ⏮ and ⏭
 - [D859](working-notes.md#d859--a-role-has-no-capability-for-watching-from-away-downloading-or-deleting-media) A role has no capability for watching from away, downloading or deleting media
+- [D860](working-notes.md#d860--whether-an-admin-administers-from-away-is-a-setting-an-admin-changes-on-network-amending-d856) Whether an admin administers from away is a setting an admin changes on Network, amending D856
+- [D861](working-notes.md#d861--the-servers-security-defaults-and-floors-before-the-next-release) The server's security defaults and floors before the next release
 
 ## Archived
 

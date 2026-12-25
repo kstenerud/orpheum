@@ -44343,3 +44343,55 @@ capability set, and withdraws
 - 1: `capabilities_test.go`'s "TestCreateRole_RefusesTheCapabilitiesNothingChecks"
 - 2: `unchecked_capabilities_step_test.go`'s "TestMigrate_EveryRoleLosesTheCapabilitiesNothingCheckedByStep0131"
 - 3: `capabilities_test.go`'s "TestCreateRole_RefusesTheCapabilitiesNothingChecks", no role can be given `deleteMedia`
+
+## D860 — Whether an admin administers from away is a setting an admin changes on Network, amending D856
+
+**Decided by the owner** (2026-12-25), reading the report of D856's build, which had put it in the
+config file, where no admin can change it from the app and the deployment template writes it (A149):
+*"What I want is for an administrator to enable or disable accessing the admin functionality from
+remote. I don't care how it's done so long as it's done properly. I don't need re-use of old
+machinery if that machinery isn't the right way to do it."* Amends D856 §1; D856 §2 and §3 stand.
+
+1. **Administering from away is one of the server's settings** (the settings registry, D200),
+   starting on, shown and changed on Network by an admin. Set off, an admin's session administers
+   from home alone (D302 §2), the server reading the setting at every request.
+2. **The config file's `admin_from_away` goes**, from the file, the template and the loader; a file
+   still naming it is refused as any unknown key is (no config compatibility, D455).
+3. **The account's old column of administering from away is dropped** in a migration step: nothing
+   reads it since D856 §2.
+4. **Turning it off from away asks first**, saying that the admin's own administration here ends
+   until they are at home, where alone it can be turned on again.
+
+**Status:** decided.
+
+## D861 — The server's security defaults and floors before the next release
+
+**Decided by the owner** (2026-12-25), on the findings of the deferred safety and security page's
+inventory: *"Security weaknesses: Fix them before next release. That includes changing
+shouldMapPorts default to false."* The choices below are the owner's answers to the lead's
+questions the same day. Amends D154 §3 (§2), D184 (§3, §6) and the owner's 2026-11-30 choice that a
+backup copy holds the keys (§4).
+
+1. **Password hashing has a floor**: Argon2id's memory no lower than 19 MiB, its passes no fewer
+   than 2 and its threads no fewer than 1 (OWASP's minimum). Advanced settings refuses lower; a
+   stored value below the floor is raised to it at the start, and says so.
+2. **A session ends a year after its sign-in**, however much it is used; the idle limit can be set
+   no longer than a year.
+3. **The router's port is not opened unless an admin turns it on**: `shouldMapPorts` starts off. A
+   server whose admin never chose moves with the start, as any unmodified setting does (D201).
+4. **The keys are backed up apart from the backup, sealed by a password an admin chooses** (the
+   owner: *"What if we stored the keys backup separately with a password? Until the admin selects a
+   password, they don't get backed up"*). A backup copy holds no keys; beside the copies stands one
+   file of the keys, sealed by a key Argon2id makes from the password, which the server keeps sealed
+   by its own key so scheduled copies need no one, and never the password. Until an admin chooses a
+   password, no keys are copied, and the backup's settings say so. A restore asks the password for
+   the keys' file; without it, the sealed secrets need re-entry and the core gets a new certificate,
+   as a restore without the keys does.
+5. **A failed sign-in leaves a trace**: each is logged (the account name tried and the address,
+   never the password), and each account keeps its failures since its last sign-in, with the last
+   one's time and place, shown to the person on their account and to an admin on People.
+6. **The server checks for updates unless an admin says not**: `shouldCheckForUpdates` starts on,
+   a server whose admin already answered keeping the answer; where it is offered, what is sent is
+   said.
+
+**Status:** decided.

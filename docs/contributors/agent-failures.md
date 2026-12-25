@@ -49,6 +49,21 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A149 — Built "the config" as a line in the TOML file, when the owner meant a per-server setting an admin changes (2026-12-25)
+
+- **What happened:** asked whether administering from away should be decided by "a line in the
+  server's config or each admin's own", the owner chose the config, and the lead recorded D856 and
+  had it built as `admin_from_away` in the TOML config file. An admin cannot change that file from
+  the app, and the deployment template writes it, so no deployed server could turn it off. The owner:
+  *"Why can't they turn it off yet? Is it not a per-server database value? … What I want is for an
+  administrator to enable or disable accessing the admin functionality from remote."* The belief came
+  from the word "config", which the codebase uses for the file, while the owner meant the server's
+  own settings; the question offered the owner two places without naming who changes each, or how.
+- **Caught by:** the owner, reading the report of D856's build.
+- **Gate:** none can catch a word read in the codebase's sense rather than the owner's. When asking
+  the owner where something is set, name who changes it and from where (an admin on a page, or
+  someone editing a file on the machine), not the mechanism's name.
+
 ### A148 — Called a film's frame above "No poster" a possible layout bug, when the web README describes it (2026-12-25)
 
 - **What happened:** reading a beta tester's screenshot of a film that found no poster, the lead
