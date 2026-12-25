@@ -194,14 +194,14 @@ describe("AppShell", () => {
   });
 
   it("offers an admin the pages for development at the foot of Admin only when asked to (the owner, 2026-10-17; D722 §9)", async () => {
-    const markupWith = async (showsDeveloperPages: boolean): Promise<string> =>
+    const markupWith = async (isShowingDeveloperPages: boolean): Promise<string> =>
       await drawnOnAdmin(
         <AppShell
           isAdmin={true}
           currentScreen="system"
           onSignOut={ignore}
           signedInAs={undefined}
-          showsDeveloperPages={showsDeveloperPages}
+          isShowingDeveloperPages={isShowingDeveloperPages}
         >
           <p>screen</p>
         </AppShell>,

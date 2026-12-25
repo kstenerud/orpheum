@@ -39,7 +39,7 @@ interface Downloaded {
 }
 
 /**
- * The System page's problem reports (D524 §2, §4): what the household's people reported from the
+ * Diagnostics' Problem reports (D524 §2, §4): what the household's people reported from the
  * rows of their own or the player's ⚙, newest first, each with who, when, from which version and their
  * words, kept 60 days. Each downloads shareable or full, the admin choosing which every time, as
  * no form is the default, and is deleted at a confirmed press.

@@ -134,7 +134,7 @@ export type AccountRow =
 export interface AccountAudience {
   readonly isAdmin: boolean;
   /** Whether the admin has the pages for development turned on. */
-  readonly showsDeveloperPages: boolean;
+  readonly isShowingDeveloperPages: boolean;
   /** Whether anyone is signed in: the server refuses a problem's report from no one (D524 §2). */
   readonly isSignedIn: boolean;
 }
@@ -155,7 +155,7 @@ export function accountRows(
   const rows: AccountRow[] = isPhone && audience.isAdmin ? ["server"] : [];
   // Library order has a row of its own (the owner, 2026-12-16).
   rows.push("account", "devices", "thisDevice", "libraryOrdering");
-  if (audience.showsDeveloperPages && !audience.isAdmin) {
+  if (audience.isShowingDeveloperPages && !audience.isAdmin) {
     rows.push("uiGallery");
   }
   if (audience.isSignedIn) {

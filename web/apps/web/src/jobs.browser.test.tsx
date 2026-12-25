@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The Jobs page's ended days as a real browser lays them out (jobs.css): each folded under its date
+ * Activity's ended days as a real browser lays them out (jobs.css): each folded under its date
  * and count, a line with room above and below it, so the folded days are each a press's target, not
  * a crowded list.
  */

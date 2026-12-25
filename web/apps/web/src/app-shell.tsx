@@ -136,7 +136,7 @@ export interface AppShellProps {
    * Whether the menu offers the pages for development, such as the UI gallery: a server setting the
    * admin turns on (the owner, 2026-10-17: "development items behind a setting").
    */
-  readonly showsDeveloperPages?: boolean;
+  readonly isShowingDeveloperPages?: boolean;
   /**
    * For an admin who does not administer here, away from home (D297 §6): the server's home address,
    * where they do, or "" when it has none ready; undefined for anyone else. Under Admin the menu
@@ -286,7 +286,7 @@ function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm 
     moving,
     signedInAs: props.signedInAs?.name,
     realm: household,
-    showsDeveloperPages: props.showsDeveloperPages === true,
+    isShowingDeveloperPages: props.isShowingDeveloperPages === true,
     hasAdmin,
     partOpen,
     onPartOpenChange: setPartOpen,
@@ -467,7 +467,7 @@ function isShownTo(audience: Destination["audience"], shell: AppShellProps): boo
     case "admin":
       return shell.isAdmin;
     case "developer":
-      return shell.showsDeveloperPages === true;
+      return shell.isShowingDeveloperPages === true;
   }
 }
 

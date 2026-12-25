@@ -33,7 +33,10 @@ const shortPageKeys: ReadonlySet<string> = new Set([...householdKeys, "shouldUse
 
 /** The sign-in lapse in days on the short page, kept in hours (the plan's answer 2.2). */
 const shortPageScales: ReadonlyMap<string, SettingScale> = new Map([
-  ["sessionIdleExpiryHours", { label: "settings.sessionIdleExpiryDays", per: 24 }],
+  [
+    "sessionIdleExpiryHours",
+    { label: "settings.sessionIdleExpiryDays", storedUnitsPerShownUnit: 24 },
+  ],
 ]);
 
 /**

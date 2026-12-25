@@ -407,9 +407,9 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     },
   );
 
-  // The owner, 2026-11-30: Needs attention's line of files that failed leads to the list, and
+  // The owner, 2026-11-30: Overview's line of files that failed leads to the list, and
   // opening it is looking at it (D583), so Back returns to a page without the line that had focus.
-  it("lands on Needs attention's arrival by Back from Files that failed, its line gone", async () => {
+  it("lands on Overview's arrival by Back from Files that failed, its line gone", async () => {
     await page.viewport(width, height);
     const pageOf = (kind: string, extra: object): object => ({
       isProblem: false,

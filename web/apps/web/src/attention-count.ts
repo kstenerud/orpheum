@@ -4,7 +4,7 @@
  * How many things need the admin (D722 §8): what the navigation's Attention says in its name, and
  * shows only while it is more than none. A waiting update is one of them, the server counting it on
  * Update's page (D538 §12). The shell's read says it first, as a count (D476, D723 §5); what the
- * Needs attention page reads, under its one key (needs-attention-read.ts), says it after.
+ * Overview page reads, under its one key (needs-attention-read.ts), says it after.
  */
 
 import { attentionPageOrder, itemCountOf } from "./attention-pages.ts";
@@ -42,7 +42,7 @@ export function attentionCountOf(counts: NeedsAttentionCounts): number {
 
 /**
  * How many things need the admin now: the tab's answer of what needs them where it holds one, as the
- * Needs attention page and the Admin pages' marks read it; else the count the shell's read carries,
+ * Overview page and the Admin pages' marks read it; else the count the shell's read carries,
  * which carries no lists (D723 §5), asking nothing; else, where the read carried none, its own read.
  * None until either answers, and none for someone who administers nothing, of whom nothing is asked
  * of the server: their read waits on an answer never given, which is how a resource is kept from

@@ -595,7 +595,7 @@ function placesOf(nodes: readonly LibraryNode[]): Place[] {
 
 /**
  * The lines of a library's rescan that gave up, which lead here and so are said beside its Rescan
- * (D832 §1), in the words Needs attention says them in.
+ * (D832 §1), in the words Overview says them in.
  */
 function useRescanGaveUpLines(libraryId: number): readonly string[] {
   const { t, i18n } = useTranslation();

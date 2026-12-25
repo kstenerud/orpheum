@@ -359,7 +359,7 @@ function PersonSignedIn(props: {
                     onLibraryOrderChange={writeLibraryOrder}
                     administersFromHomeAt={administersFromHomeAt(me)}
                     realm={realm}
-                    showsDeveloperPages={clientSettings?.shouldShowDeveloperPages === true}
+                    isShowingDeveloperPages={clientSettings?.shouldShowDeveloperPages === true}
                     onSignOut={signOut}
                   >
                     <MeContext value={signedInMe}>

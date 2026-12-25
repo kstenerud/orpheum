@@ -14,7 +14,7 @@ import { useBackupsRead } from "./backups.ts";
 import { dateTimeText } from "./date-time-text.ts";
 import { arrivalMark } from "./focus-navigation.ts";
 import { i18n } from "./i18n.ts";
-import { useRunningNow } from "./jobs-read.ts";
+import { useRunningJobCount } from "./jobs-read.ts";
 import { Loaded } from "./loaded.tsx";
 import { useNeedsAttention, type NeedsAttentionCounts } from "./needs-attention-read.ts";
 import { byteSizeText } from "./number-text.ts";
@@ -23,7 +23,7 @@ import { ProblemTitles, unnamedItems } from "./problem-titles.tsx";
 import { Section } from "./section.tsx";
 import { StatusNote } from "./status-note.tsx";
 import type { SystemReport } from "./system.tsx";
-import { useSystemPageRead } from "./system-report.ts";
+import { useSystemReportRead } from "./system-report.ts";
 
 type Disk = components["schemas"]["DiskBody"];
 type SystemNode = components["schemas"]["SystemNodeBody"];
@@ -77,9 +77,9 @@ export function Overview(): JSX.Element {
  */
 function AtAGlance(): JSX.Element {
   const { t } = useTranslation();
-  const { report } = useSystemPageRead();
+  const { report } = useSystemReportRead();
   const [backups] = useBackupsRead();
-  const running = useRunningNow();
+  const runningJobCount = useRunningJobCount();
   return (
     <Section heading={t("overview.glance")}>
       <dl className="overview__glance">
@@ -104,7 +104,7 @@ function AtAGlance(): JSX.Element {
         </dd>
         <dt>{t("overview.runningNow")}</dt>
         <dd>
-          <Loaded resource={running} render={(count) => <>{runningText(t, count)}</>} />
+          <Loaded resource={runningJobCount} render={(count) => <>{runningText(t, count)}</>} />
         </dd>
       </dl>
     </Section>

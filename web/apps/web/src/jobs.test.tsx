@@ -74,7 +74,7 @@ const lookedUp: Job = {
 
 let mounted: Mounted | undefined;
 
-/** The Needs you read every Jobs page makes, with nothing in it. */
+/** The Needs you read every Activity page makes, with nothing in it. */
 const noAttention = { "GET /needs-attention": [200, { items: [] }] } as const;
 
 afterEach(() => {

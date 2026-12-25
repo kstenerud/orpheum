@@ -80,7 +80,7 @@ export function useJobs(describe: (cause: unknown) => string): JobsRead {
  * How many jobs run now on every machine, from the activity GET /jobs's first page carries: the
  * work running, not the plays (D643 §2). Overview's Running now line (K13).
  */
-export function useRunningNow(): Resource<number> {
+export function useRunningJobCount(): Resource<number> {
   const { api } = useServices();
   const [running] = useResource(
     "overview-running",

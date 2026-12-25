@@ -134,7 +134,7 @@ describe("a phone's tabs (D755 §1)", () => {
 describe("the account's rows", () => {
   const person = {
     isAdmin: false,
-    showsDeveloperPages: false,
+    isShowingDeveloperPages: false,
     isSignedIn: true,
   };
 
@@ -149,7 +149,7 @@ describe("the account's rows", () => {
     ];
     expect(accountRows("rail", person)).toEqual(ofRail);
     expect(accountRows("television", person)).toEqual(ofRail);
-    expect(accountRows("rail", { ...person, showsDeveloperPages: true })).toEqual([
+    expect(accountRows("rail", { ...person, isShowingDeveloperPages: true })).toEqual([
       "account",
       "devices",
       "thisDevice",
@@ -182,9 +182,11 @@ describe("the account's rows", () => {
   });
 
   it("have the UI gallery for a developer who does not administer, and not for an admin", () => {
-    expect(accountRows("rail", { ...person, showsDeveloperPages: true })).toContain("uiGallery");
+    expect(accountRows("rail", { ...person, isShowingDeveloperPages: true })).toContain(
+      "uiGallery",
+    );
     expect(
-      accountRows("rail", { ...person, showsDeveloperPages: true, isAdmin: true }),
+      accountRows("rail", { ...person, isShowingDeveloperPages: true, isAdmin: true }),
     ).not.toContain("uiGallery");
     expect(accountRows("rail", { ...person, isAdmin: true })).not.toContain("uiGallery");
   });

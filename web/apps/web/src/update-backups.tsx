@@ -37,7 +37,7 @@ const backupKeys = [
 interface BackupRequest {
   readonly isBusy: boolean;
   readonly problem: string | undefined;
-  /** Whether a backup was asked for, which the jobs list then shows. */
+  /** Whether a backup was asked for, which Activity then shows. */
   readonly isAsked: boolean;
 }
 
@@ -167,7 +167,7 @@ export function BackupsView(props: {
 
 /**
  * Why the last copy to the copies folder failed (D595 §8), while it did and there is that folder: a
- * failure from before, said first. The admin's own page says the reason, which Needs attention does
+ * failure from before, said first. The admin's own page says the reason, which Overview does
  * not (K15).
  */
 function CopyFailed(props: { readonly backups: Backups }): JSX.Element | null {

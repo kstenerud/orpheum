@@ -494,7 +494,7 @@ describe("the person's own pages on the rail (D724 §4)", () => {
       return names;
     };
     expect(await rowsOf({})).not.toContain("Switch household");
-    expect(await rowsOf({ showsDeveloperPages: true })).toContain("UI gallery");
+    expect(await rowsOf({ isShowingDeveloperPages: true })).toContain("UI gallery");
   });
 });
 

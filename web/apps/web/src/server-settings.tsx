@@ -160,19 +160,23 @@ export function SettingControl(props: {
  */
 export interface SettingScale {
   readonly label: string;
-  readonly per: number;
+  readonly storedUnitsPerShownUnit: number;
 }
 
 /** The setting in the larger unit: its value and start rounded, its bounds kept inside its own. */
-function scaledSetting(setting: Setting, per: number): Setting {
+function scaledSetting(setting: Setting, storedUnitsPerShownUnit: number): Setting {
   const shown = (value: unknown): unknown =>
-    typeof value === "number" ? Math.round(value / per) : value;
+    typeof value === "number" ? Math.round(value / storedUnitsPerShownUnit) : value;
   return {
     ...setting,
     value: shown(setting.value),
     startingValue: shown(setting.startingValue),
-    ...(setting.minimum === undefined ? {} : { minimum: Math.ceil(setting.minimum / per) }),
-    ...(setting.maximum === undefined ? {} : { maximum: Math.floor(setting.maximum / per) }),
+    ...(setting.minimum === undefined
+      ? {}
+      : { minimum: Math.ceil(setting.minimum / storedUnitsPerShownUnit) }),
+    ...(setting.maximum === undefined
+      ? {}
+      : { maximum: Math.floor(setting.maximum / storedUnitsPerShownUnit) }),
   };
 }
 
@@ -183,12 +187,17 @@ function useScaled(
   onSave: (key: string, value: SettingValue) => void,
 ): { setting: Setting; save: (key: string, value: SettingValue) => void } {
   const setting = useMemo(
-    () => (scale === undefined ? kept : scaledSetting(kept, scale.per)),
+    () => (scale === undefined ? kept : scaledSetting(kept, scale.storedUnitsPerShownUnit)),
     [kept, scale],
   );
   const save = useCallback(
     (key: string, value: SettingValue): void => {
-      onSave(key, scale !== undefined && typeof value === "number" ? value * scale.per : value);
+      onSave(
+        key,
+        scale !== undefined && typeof value === "number"
+          ? value * scale.storedUnitsPerShownUnit
+          : value,
+      );
     },
     [onSave, scale],
   );

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * What the core and each node used of their machines (toolkit.md), as the System page reads it (GET
+ * What the core and each node used of their machines (toolkit.md), as This machine reads it (GET
  * /system/resource-use): read again on the background's changes, and given by the page's own read
  * where it holds it.
  */

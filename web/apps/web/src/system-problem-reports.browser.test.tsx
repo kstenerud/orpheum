@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The System page's problem reports as a real browser lays them out: a report's suggested sound
+ * Diagnostics' Problem reports as a real browser lays them out: a report's suggested sound
  * timing stands as its downloads do, its words first and its Apply under them, at the Apply's own
  * width, set apart from the words by the section's gap (system-problem-reports.css).
  */
@@ -34,7 +34,7 @@ function pixelsOf(token: string): number {
   return height;
 }
 
-describe("the System page's problem reports in a real browser (D537 §5)", () => {
+describe("Diagnostics' Problem reports in a real browser (D537 §5)", () => {
   it("puts a suggested sound timing's Apply under its words, at its own width, a gap apart", async () => {
     const suggesting = {
       id: 4,

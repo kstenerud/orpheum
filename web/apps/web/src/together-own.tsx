@@ -34,10 +34,10 @@ interface OwnPlayer {
  */
 export function OwnPlays(props: OwnPlayer): JSX.Element | null {
   const { ownSession } = useLive();
-  const [letGo, setLetGo] = useState<number | undefined>(undefined);
+  const [letGoSessionId, setLetGoSessionId] = useState<number | undefined>(undefined);
   const { video } = props;
-  usePausesOnceLetGo(letGo, video);
-  if (ownSession === undefined || letGo === ownSession.sessionId) {
+  usePausesOnceLetGo(letGoSessionId, video);
+  if (ownSession === undefined || letGoSessionId === ownSession.sessionId) {
     return null;
   }
   return (
@@ -46,7 +46,7 @@ export function OwnPlays(props: OwnPlayer): JSX.Element | null {
       {...props}
       own={ownSession}
       onLetGo={() => {
-        setLetGo(ownSession.sessionId);
+        setLetGoSessionId(ownSession.sessionId);
       }}
     />
   );

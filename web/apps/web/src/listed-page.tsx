@@ -25,13 +25,13 @@ interface ListedPageTold {
   readonly route: Route;
   /** Its name in the catalogue's words. */
   readonly name: string;
-  /** Whether it is an admin's, which Needs attention's pages and Update can be. */
+  /** Whether it is an admin's, which Overview's pages and Update can be. */
   readonly isAdmins: boolean;
   readonly isCurrent: boolean;
 }
 
 /**
- * The pages of Needs attention's a place marks, where things can need the admin on it (D538 §12):
+ * The pages of Overview's that a place marks, where things can need the admin on it (D538 §12):
  * only an admin's. Libraries marks Titles to check's too, Needs a match being beneath it (D832).
  */
 function attentionPagesOf(route: Route, isAdmins: boolean): readonly AttentionPageKey[] {
@@ -139,7 +139,7 @@ export function ListedPageRow(props: {
 /**
  * An admin's place things can need them on, marked while any does (D538 §12): the warning icon
  * after its name, and ", needs attention" after it for a screen reader; no number. It reads what
- * the Needs attention page does, itself: the shell's read carries how many things need the admin,
+ * the Overview page does, itself: the shell's read carries how many things need the admin,
  * not by page (D723 §5).
  */
 function MarkedPlace(
@@ -166,7 +166,7 @@ function MarkedPlace(
 }
 
 /**
- * Needs attention in Server's list, its first row, and Server in a phone's You (own-frame.tsx): while
+ * Overview in Server's list, its first row, and Server in a phone's You (own-frame.tsx): while
  * things need the admin it carries how many in a pill, and says so to a screen reader as Server's
  * item on the rail does (the owner, 2026-12-16). The count is the shell's (useAttentionCount).
  */

@@ -22,7 +22,7 @@ import { NodeUnconfinedLeave } from "./node-unconfined.tsx";
 import { NodeDevices, NodeFaults } from "./system-work.tsx";
 import { byteSizeText } from "./number-text.ts";
 import { problemText } from "./problem.ts";
-import { useNodeRetiring, useSystemPageRead } from "./system-report.ts";
+import { useNodeRetiring, useSystemReportRead } from "./system-report.ts";
 import { Link } from "./link.tsx";
 import { Loaded } from "./loaded.tsx";
 import { StatusNote } from "./status-note.tsx";
@@ -43,7 +43,7 @@ type Host = components["schemas"]["HostBody"];
  */
 export function System(props: { readonly node?: string | undefined }): JSX.Element {
   const { t } = useTranslation();
-  const { report, reload } = useSystemPageRead();
+  const { report, reload } = useSystemReportRead();
   const retiring = useNodeRetiring((cause) => problemText(t, cause));
   const retireNode = (nodeName: string): void => {
     retiring.retireNode(nodeName, reload);

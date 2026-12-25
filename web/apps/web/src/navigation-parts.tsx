@@ -142,7 +142,7 @@ export interface NavigationProps extends AccountActions {
   readonly signedInAs: string | undefined;
   /** The household signed in to, which is the realm (D722 §10). */
   readonly realm: string | undefined;
-  readonly showsDeveloperPages: boolean;
+  readonly isShowingDeveloperPages: boolean;
   /** Whether the person has Admin, the page of an admin's pages (D722 §9, D725 §1). */
   readonly hasAdmin: boolean;
   readonly partOpen: NavigationPartOpen;

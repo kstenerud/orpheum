@@ -44,7 +44,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `confirmed-actions.test.tsx` presses them, `dialog-parts.browser.test.tsx` and
   `confirm-button.browser.test.tsx` drive the confirm by every input; `your-devices.test.tsx`,
   `library-root-states.test.tsx`, `watch-together.test.tsx`.
-- **A queued job's Jobs line says what it waits on once, beside its last error** (`src/jobs.tsx`):
+- **A queued job's line in Activity says what it waits on once, beside its last error** (`src/jobs.tsx`):
   the server's `waitingOn` (a snooze, a bump, a give-back) as "Waiting: ...", shown only when no
   `waitingFor` (a destination that is down) already says the wait, and the last error stays.
   `jobs.test.tsx`: "says what a queued job waits on when no destination is down, beside its last
@@ -134,8 +134,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   for a person who reaches fewer than two; at its foot, under Admin and
   Manage, it says who is signed in and to which household, one row of the others' height, the
   initial's circle where their icons stand and the two lines beside it cut short, never wrapped: a
-  link to Switch user or sign out (D725 §2, `src/switch-user.tsx`), a page in no frame that names
-  them and offers Switch household, where the discovery has another to go to, and Sign out, asking first, and closes the panel. The closed rail has the circle alone at its foot, a link to the same page (D726). The rail keeps its room, hidden and inert, until the shell's first read answers, and
+  link to You (D755 §1), whose last row is Sign out, asking first, and whose Account page offers Switch household, where the discovery has another to go to; it closes the panel. The closed rail has the circle alone at its foot, a link to the same place (D726). The rail keeps its room, hidden and inert, until the shell's first read answers, and
   is not drawn on the Play page. `src/navigation-rail.test.tsx`,
   `src/navigation-rail.browser.test.tsx`.
 - **The person's own pages open in the frame an admin's have, on the rail** (D724 §4, D725 §1;
@@ -146,7 +145,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   list alone on a phone, by the one rule of Admin's `/admin` (`src/listed-pages-start.ts`'s
   `firstPageOf`). The frame is named Manage, and its list is the person's own rows
   (`accountRows`), the pages first, the one shown `aria-current="page"`, then what is no page; Sign
-  out is not among them, being on Switch user or sign out (D725 §2). A phone's drawer lists the same
+  out is not among them, being the last row of You (D838 K70). A phone's drawer lists the same
   rows at its foot, Sign out last and asking first, and a television's panel its own.
   `src/navigation-rail.test.tsx`, `src/listed-pages-frame.test.tsx`, `src/app-shell.test.tsx`,
   `src/input-pages.browser.test.tsx`.
@@ -185,7 +184,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
 - **A window narrower than 600 px that is no television's has a bar of tabs at the bottom, and no
   drawer** (D722 §1, D755 §1): Home, Libraries and You, always three, however many libraries the
   person reaches. You is the person's circle, leads to You's list (Server first for an admin, the
-  person's own pages, Switch user or sign out, About last) and carries the badge while something
+  person's own pages, About, Sign out last) and carries the badge while something
   needs an admin. Libraries opens the list as a sheet over the bar; a place's tab, Escape and Back
   on the bar close it. While it is open the content alone is `inert`: the bar stays in
   reach, so the two together are what a key and a press reach. The bar
@@ -1077,7 +1076,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/shown-page.ts`). A page left, or kept under Play (D637, its effects stopped), drops its
   interest at once. `src/page-interest.test.tsx`, `src/tile-interest.test.tsx`.
 - **A screen showing what the server changes in the background asks again** — the lists, a title,
-  _Needs a match_, the libraries, the System page, the jobs and the home rows — after 2 s, backing
+  _Needs a match_, the libraries, This machine, Activity and the home rows — after 2 s, backing
   off while nothing changes to 30 s, and keeps what it shows meanwhile (D237); the waits are the
   server's, from `/client-settings`, through `useBackgroundChanges`. An ask with no answer within
   `askAnswersWithinMs` (60 s) is given up as failed, aborted by its signal and reported, and the poll
@@ -1643,7 +1642,7 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   `src/focus-navigation.ts`; a dialog's by `src/modal-layer.ts`), shown with a ring after a key or
   a controller and none after a pointer or before any press (`focusAfterNoPress`; but on a
   television, whose remote is its only input; the picture, which holds focus for the player's keys,
-  never shows one, nor does a place the page moves focus to by itself, as the Jobs page's
+  never shows one, nor does a place the page moves focus to by itself, as Activity's
   ended ones (the owner, 2026-12-07): `focusAPlace`, `src/jobs.test.tsx`; and the video the player gives focus back to after a
   press on its own controls shows none either, `src/player-commands.test.tsx`), every focus the
   app gives going through `src/focus-navigation.ts` (the lint's `noDirectFocus` refuses `.focus()` elsewhere,
@@ -1673,7 +1672,7 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   it", "gives focus to the page's arrival when Back returns to a page that no longer draws what had
   it", "waits for the page to draw what it will before giving its arrival what had focus's place"
   and "a page's arrival once it has drawn what it will" in `src/input-layer.test.tsx`, "lands on
-  Needs attention's arrival by Back from Files that failed, its line gone" in
+  Overview's arrival by Back from Files that failed, its line gone" in
   `src/input-pages.browser.test.tsx`, "goes back to the episode it opened at %s, not the page's Play"
   in `src/input-rows.browser.test.tsx`, "a modal dialog closed" in
   `src/modal-dialog.browser.test.tsx`, "a pop-up closed" in `src/popover.browser.test.tsx`, "reaches
@@ -1895,7 +1894,7 @@ for anything a person sees, [standards/ui.md](../../../docs/contributors/standar
   dialogs that make an account or an invitation), `invitations-section.tsx` (the invitations and
   their dialog), `roles-section.tsx` (the roles' rows),
   `role-dialog.tsx` (the one dialog that makes a role and shows one, each change saved at once, D403), `system-reachability.tsx` (Network's reachability check, in its Connection details) and `system-work.tsx`
-  (the System page's queue's health, only the kinds with work waiting or failed), and `busy-group.tsx` (controls
+  (the queue's health on This machine and in Activity, only the kinds with work waiting or failed), and `busy-group.tsx` (controls
   held while a request is answered).
 - A remote's, a keyboard's and a controller's input (controller-input-2026-10-25.md §6.1):
   `input-buttons.ts` (which button and command a press is), `input-commands.ts` (keys and pads to

@@ -35,7 +35,7 @@ export function OwnFrame(props: {
   const rows = useAccountRowsDrawn(
     accountRows(props.form, {
       isAdmin: props.hasAdmin,
-      showsDeveloperPages: navigation.showsDeveloperPages,
+      isShowingDeveloperPages: navigation.isShowingDeveloperPages,
       isSignedIn: navigation.signedInAs !== undefined,
     }),
     navigation,
@@ -56,7 +56,7 @@ export function OwnFrame(props: {
 
 /**
  * A row of the person's own in the list: a page, marked where it is shown, or what it does. Server, a
- * phone's admin's, carries how many things need them, as Needs attention does in its list: You's
+ * phone's admin's, carries how many things need them, as Overview does in its list: You's
  * badge on the tabs is Server's, and the list it opens said nothing of where (the owner, 2026-12-22).
  */
 function OwnRow(props: {

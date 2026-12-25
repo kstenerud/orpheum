@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The System page's reads and its retiring of a machine (D225): the report (GET /system), read again
+ * This machine's reads and its retiring of a machine (D225): the report (GET /system), read again
  * on the background's changes; and a node retired (POST /nodes/{name}/retire).
  */
 
@@ -22,8 +22,8 @@ export interface SystemPageRead {
   readonly reload: () => void;
 }
 
-/** The System page's report. */
-export function useSystemPageRead(): SystemPageRead {
+/** The report This machine and Diagnostics show. */
+export function useSystemReportRead(): SystemPageRead {
   const { api } = useServices();
   const [report, reload] = useResource(
     "system",

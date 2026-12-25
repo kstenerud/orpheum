@@ -21,7 +21,7 @@ import { useShellPart } from "./shell-read.ts";
 import { StatusNote } from "./status-note.tsx";
 import { Findings } from "./system-findings.tsx";
 import { SystemProblemReports } from "./system-problem-reports.tsx";
-import { useSystemPageRead } from "./system-report.ts";
+import { useSystemReportRead } from "./system-report.ts";
 import { SystemResourceUse } from "./system-resource-use.tsx";
 import { SystemVideos } from "./system-videos.tsx";
 import { reportedKinds, UnknownFailures } from "./unknown-failures.tsx";
@@ -113,7 +113,7 @@ function PageContent(props: {
 
 /** What doctor finds (K62), arrived at the check named, by its slug. */
 function Checks(props: { readonly check?: string | undefined }): JSX.Element {
-  const { report } = useSystemPageRead();
+  const { report } = useSystemReportRead();
   return (
     <Loaded
       resource={report}
@@ -180,7 +180,7 @@ interface ReadSummaries {
 /** The index's summaries that are read, each once its read is in. */
 function useReadSummaries(): ReadSummaries {
   const { t } = useTranslation();
-  const { report } = useSystemPageRead();
+  const { report } = useSystemReportRead();
   const [reports] = useProblemReportsRead();
   const unknown = useUnknownFailures();
   return {
@@ -213,7 +213,7 @@ function useReadSummaries(): ReadSummaries {
 }
 
 /** The index's rows, one to a page, each with its one-line summary (K60). */
-function useIndexRows(showsDeveloperPages: boolean): readonly IndexRow[] {
+function useIndexRows(isShowingDeveloperPages: boolean): readonly IndexRow[] {
   const { t } = useTranslation();
   const summaries = useReadSummaries();
   const rows: IndexRow[] = [
@@ -253,7 +253,7 @@ function useIndexRows(showsDeveloperPages: boolean): readonly IndexRow[] {
       summary: t("diagnostics.debugToolsAbout"),
     },
   ];
-  return showsDeveloperPages
+  return isShowingDeveloperPages
     ? [
         ...rows,
         {

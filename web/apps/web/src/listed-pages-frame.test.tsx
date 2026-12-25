@@ -109,7 +109,7 @@ describe("Admin in a window with room (D722 §9)", () => {
 
   it("ends its list with Diagnostics, then the UI gallery for the developer audience", async () => {
     const mounted = await mount(
-      shellAt("/ui-gallery", "ui-gallery", { showsDeveloperPages: true }).tree,
+      shellAt("/ui-gallery", "ui-gallery", { isShowingDeveloperPages: true }).tree,
     );
     expect(listed(mounted).slice(-3)).toEqual(["/settings", "/diagnostics", "/ui-gallery"]);
     // The gallery is one of Admin's pages for whoever has Admin: framed, and marked.
