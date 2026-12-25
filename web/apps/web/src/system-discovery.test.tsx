@@ -250,6 +250,7 @@ it("says where a claimed server is reached from, and warns of the discovery's de
         reachableFrom: "ipv6",
         published: ["k7xq2.orpheum-core.com"],
         deadEndsLastWeek: 3,
+        wrongLinkSecretsLastHour: 4,
         deprecatedUntil: "2027-03-01",
         clientOrigin: "https://k7xq2.client.example",
         fingerprint: "k7xq-2m4p-9tbd-hc3w-0vze-8gnr-5sya-j6kf-1qmw-p4dt-xb7c-re2h-9n0g",
@@ -283,6 +284,13 @@ it("says where a claimed server is reached from, and warns of the discovery's de
   expect(text).toContain("at the discovery's page by the household karlnas.live");
   expect(text).toContain("Clients with IPv6 reach it directly; the rest connect over WebRTC.");
   expect(text).toContain("Published as k7xq2.orpheum-core.com.");
+  // The links that did not work, counted in Connection details (inventory; answer 6.1).
+  const details = [...mounted.container.querySelectorAll("details")].find(
+    (fold) => fold.querySelector("summary")?.textContent === "Connection details",
+  );
+  expect(details?.textContent).toContain(
+    "Links to this server that did not work in the last hour: 4.",
+  );
   // How often a client found no way in, as the discovery counted (D293 §7).
   expect(text).toContain("Times in the last week a device found no way to reach this server: 3.");
   expect(text).toContain("Giving this machine a public IPv6 address helps the most");

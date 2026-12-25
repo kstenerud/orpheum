@@ -179,7 +179,7 @@ describe("App", () => {
     const identify = await markupAt("/identify");
     expect(identify).toContain('class="page__heading">Needs a match</h1>');
     const jobs = await markupAt("/jobs");
-    expect(jobs).toContain('class="page__heading">Jobs</h1>');
+    expect(jobs).toContain('class="page__heading">Activity</h1>');
     const system = await markupAt("/system");
     expect(system).toContain("Loading…");
     expect(system).not.toContain("There is nothing at this address.");

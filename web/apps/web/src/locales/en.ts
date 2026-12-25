@@ -27,7 +27,7 @@ const enOwn = {
     identify: "Needs a match",
     libraries: "Libraries",
     settings: "Settings",
-    jobs: "Jobs",
+    jobs: "Activity",
     failedFiles: "Files with problems",
     system: "This machine",
     network: "Network",

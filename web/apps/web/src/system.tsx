@@ -23,6 +23,7 @@ import { NodeDevices, NodeFaults } from "./system-work.tsx";
 import { byteSizeText } from "./number-text.ts";
 import { problemText } from "./problem.ts";
 import { useNodeRetiring, useSystemPageRead } from "./system-report.ts";
+import { Link } from "./link.tsx";
 import { Loaded } from "./loaded.tsx";
 import { StatusNote } from "./status-note.tsx";
 
@@ -92,6 +93,10 @@ export function SystemView(props: {
       heading={t("system.heading")}
       upward={{ crumbs: [diagnosticsCrumb(t)], here: t("system.heading") }}
     >
+      <p className="system__moved">
+        {t("system.movedAddress")} <Link to={{ screen: "network" }}>{t("nav.network")}</Link>
+        {t("system.movedBackups")} <Link to={{ screen: "update" }}>{t("nav.update")}</Link>.
+      </p>
       <ServerFacts server={server} />
       {shown.map((node) => (
         <NodeFacts
@@ -235,7 +240,7 @@ function hostLine(host: Host): string {
 
 /**
  * A machine's operating system in one line, and in full, as lsb_release -a shows it with its kernel
- * and platform, folded beneath it (ruling K3, D831; slice 6 moves the full facts on).
+ * and platform, folded beneath it (ruling K3, D831); Copy details carries them in full too.
  */
 function HostFacts(props: { readonly host: Host }): JSX.Element {
   const { t } = useTranslation();

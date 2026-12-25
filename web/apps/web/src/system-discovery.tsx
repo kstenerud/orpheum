@@ -303,7 +303,8 @@ function Linked(props: { readonly standing: Standing }): JSX.Element {
 
 /**
  * Connection details, closed until opened (K41): for a linked server whom it trusts the discovery by,
- * when it last heard from it, the names it is published by, why devices found no way in, its home
+ * when it last heard from it, the names it is published by, how many links did not work in the last
+ * hour, why devices found no way in, its home
  * address, its identity and Change key, what the router opened, the WebRTC paths and the house's
  * networks; the certificate's expiry; Network's own details (children); and leaving the discovery.
  * Nothing that needs fixing stands here (K42).
@@ -357,6 +358,10 @@ function StandingDetails(props: {
       {published.length === 0 ? null : (
         <p>{t("system.discovery.published", { names: published.join(", ") })}</p>
       )}
+      {/* The count alone: over its threshold it is a problem on Overview too (answer 6.1). */}
+      {standing.wrongLinkSecretsLastHour > 0 ? (
+        <p>{t("system.discovery.wrongLinks", { count: standing.wrongLinkSecretsLastHour })}</p>
+      ) : null}
       <DeadEndCauses causes={standing.deadEndCauses ?? []} />
       <HomeAddressOf standing={standing} />
       <Identity standing={standing} />

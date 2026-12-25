@@ -305,6 +305,17 @@ it("the System page says the operating system in one line, and a sole machine's 
   expect(two.split("Debian GNU/Linux 13 (trixie), linux/amd64").length - 1).toBe(3);
 });
 
+it("the System page says where the address, ports and backups went, for those old docs send there (addresses.md)", async () => {
+  await shownOf(report(connected));
+  const moved = mounted?.container.querySelector(".system__moved");
+  expect(moved?.textContent).toBe(
+    "The server's address and ports are now on Network, and its backups on Updates and backups.",
+  );
+  expect(
+    [...(moved?.querySelectorAll("a") ?? [])].map((link) => link.getAttribute("href")),
+  ).toEqual(["/network", "/update"]);
+});
+
 it("the System page folds a machine's encoder trials and keeps its verdict open (ruling K3, D831)", async () => {
   await shownOf(report(connected));
   const trials = [

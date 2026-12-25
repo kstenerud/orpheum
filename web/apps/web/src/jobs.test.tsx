@@ -88,6 +88,15 @@ describe("the job view", () => {
     expect(routeHref({ screen: "jobs" })).toBe("/jobs");
   });
 
+  it("is headed Activity, with a crumb up to Diagnostics (D837 §4)", async () => {
+    mounted = await mount(
+      withServices(<Jobs />, servedBy({ ...noAttention, "GET /jobs": [200, { jobs: [making] }] })),
+    );
+    expect(mounted.container.querySelector("h1")?.textContent).toBe("Activity");
+    const crumb = mounted.container.querySelector('nav a[href="/diagnostics"]');
+    expect(crumb?.textContent).toBe("Diagnostics");
+  });
+
   it("shows each job's kind, state, progress, reason and error, and cancels one not yet ended", async () => {
     const heard: Heard[] = [];
     const services = servedBy(
@@ -230,7 +239,7 @@ describe("the job view", () => {
   });
 
   // ui-audit-2026-11-04.md §3, Jobs; the filter runs on the newest jobs sent (the owner, Option A).
-  it("lists running then waiting jobs first, folds the ended ones by day, and filters by state and kind", async () => {
+  it("lists running then waiting jobs first, then the failed ones open, folds the rest by day, and filters by state and kind", async () => {
     const at = (day: number, hour: number): number => new Date(2026, 10, day, hour).getTime();
     const waiting: Job = { ...making, id: 1, state: "queued" };
     const doneToday: Job = { ...lookedUp, id: 2, state: "done", finishedAtMs: at(4, 10) };
@@ -257,16 +266,21 @@ describe("the job view", () => {
       "Making a film's chunks #3",
     ]);
     expect(page.querySelector("h2 + ul.jobs")?.textContent).toMatch(/Running.*Waiting/u);
+    // A failure is never behind a closed day (D837 §4): it comes before the days, open.
+    expect(named(page.querySelector("h2#jobs-failed + ul.jobs"))).toEqual(["Looking up #9"]);
+    expect(page.querySelector("h2#jobs-failed ~ details.jobs__day")).not.toBeNull();
     const days = [...page.querySelectorAll("details.jobs__day")];
     expect(days.map((day) => day.hasAttribute("open"))).toEqual([false, false]);
     expect(
       days.map((day) => /\((\d+)\)$/u.exec(day.querySelector("summary")?.textContent ?? "")?.[1]),
-    ).toEqual(["1", "2"]);
+    ).toEqual(["1", "1"]);
     expect(named(days[0])).toEqual(["Looking up #9"]);
-    expect(named(days[1])).toEqual(["Looking up #9", "Listing a folder #2"]);
+    expect(named(days[1])).toEqual(["Listing a folder #2"]);
     await chooseIn(page, "State", "Failed");
     expect(named(page)).toEqual(["Looking up #9"]);
-    expect(page.querySelector("h2 + ul.jobs")).toBeNull();
+    expect(
+      [...page.querySelectorAll("h2 + ul.jobs")].map((list) => list.previousElementSibling?.id),
+    ).toEqual(["jobs-failed"]);
     await chooseIn(page, "State", "Every one");
     await chooseIn(page, "Kind", "Listing a folder");
     expect(named(page)).toEqual(["Listing a folder #2"]);
@@ -311,8 +325,10 @@ describe("the job view", () => {
     expect([...page.querySelectorAll("strong")].map((name) => name.textContent)).toEqual([
       "Looking up #9",
     ]);
-    expect(page.querySelector("h2 + ul.jobs")).toBeNull();
-    expect(document.activeElement).toBe(page.querySelector("h2#jobs-ended"));
+    expect(
+      [...page.querySelectorAll("h2 + ul.jobs")].map((list) => list.previousElementSibling?.id),
+    ).toEqual(["jobs-failed"]);
+    expect(document.activeElement).toBe(page.querySelector("h2#jobs-failed"));
     // The page moved focus there, not the person's key: no ring (the owner, 2026-12-07).
     expect(focus.mock.calls).toEqual([[{ focusVisible: false }]]);
     focus.mockRestore();

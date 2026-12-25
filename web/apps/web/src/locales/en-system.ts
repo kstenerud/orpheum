@@ -8,6 +8,9 @@
 export const enSystem = {
   system: {
     heading: "This machine",
+    // Old docs and compose files send people to /system for these (addresses.md).
+    movedAddress: "The server's address and ports are now on",
+    movedBackups: ", and its backups on",
     server: "This server",
     build: "Orpheum build",
     commit: "from commit {{commit}}",
@@ -284,6 +287,7 @@ export const enSystem = {
           "The discovery could not reach it from outside. Clients connect over WebRTC, and at home directly.",
       },
       published: "Published as {{names}}.",
+      wrongLinks: "Links to this server that did not work in the last hour: {{count}}.",
       homePortExposed:
         "Your router forwards the internet to this server's home port, so the server can't tell the house's devices from the internet's, and treats none as at home. Point the router's forward at port {{port}} instead, or remove it. Until then, nobody is at home here, so administering from away can't be changed.",
       deadEnds: "Times in the last week a device found no way to reach this server: {{count}}.",

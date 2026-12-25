@@ -66,7 +66,7 @@ export const enStatus = {
     copyRefused: "Your browser did not allow the copy.",
   },
   jobs: {
-    heading: "Jobs",
+    heading: "Activity",
     none: "No work has been done yet.",
     target: "{{kind}} #{{target}}",
     // A season's job names the season, a group of the series' aired ordering, by its id: the job
@@ -115,6 +115,7 @@ export const enStatus = {
     cancelConfirm: "Stop the job",
     alreadyEnded: "That job has already ended.",
     active: "Running and waiting",
+    failures: "Failed",
     finished: "Ended",
     day: "{{day}} ({{count}})",
     filterState: "State",

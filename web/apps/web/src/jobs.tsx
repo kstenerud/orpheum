@@ -14,13 +14,14 @@ import { BusyGroup } from "./busy-group.tsx";
 import { camelKey } from "./catalogue-key.ts";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { dateText, dateTimeText } from "./date-time-text.ts";
-import { useFocusesTheEndedJobsForFailures } from "./jobs-arrival.ts";
+import { useFocusesTheFailuresOnArrival } from "./jobs-arrival.ts";
 import { useJobs } from "./jobs-read.ts";
 import { NodesWork, QueueHealth } from "./system-work.tsx";
 import { problemText } from "./problem.ts";
 import { Loaded } from "./loaded.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { ValueChooser } from "./route-chooser.tsx";
+import { diagnosticsCrumb } from "./upward.ts";
 import type { Job } from "./jobs-read.ts";
 
 /**
@@ -98,7 +99,7 @@ export function isCancellable(job: Job): boolean {
 }
 
 /**
- * The job view, for the admin: every recent job, what it works on, how far it is and why, with
+ * Activity, the job view, for the admin, beneath Diagnostics (D837 §4): every recent job, what it works on, how far it is and why, with
  * a way to cancel one that has not ended. It asks again every few seconds, keeping what it shows
  * meanwhile. While jobs have failed in System's job health window, its Needs you says how many,
  * leading to the ended jobs with State set to Failed (pages-spec-3), where `isFailedOnly` opens it.
@@ -113,7 +114,10 @@ export function Jobs(props: { readonly isFailedOnly?: boolean }): JSX.Element {
     jobsRead.cancel(job.id);
   };
   return (
-    <Page heading={t("jobs.heading")}>
+    <Page
+      heading={t("jobs.heading")}
+      upward={{ crumbs: [diagnosticsCrumb(t)], here: t("jobs.heading") }}
+    >
       {failing.length === 0 ? null : (
         <Section heading={t("page.needsYou")}>
           <AttentionList items={failing} />
@@ -199,8 +203,9 @@ const jobStates = [
 /**
  * The job view's list (ui-audit-2026-11-04.md §3, Jobs): a filter by state and by kind, run here on
  * the newest jobs the server sends (the owner, 2026-11-04, Option A); then the jobs running and
- * waiting; then the ended ones, folded by the day they ended. Arrived at the failed jobs, it shows
- * those alone, with the focus on the ended ones' heading, a place on the page (focusAPlace).
+ * waiting; then the failed ones, open, since a failure is never behind a closed day (D837 §4); then
+ * the rest of the ended ones, folded by the day they ended. Arrived at the failed jobs, it shows
+ * those alone, with the focus on their heading, a place on the page (focusAPlace).
  */
 export function JobsView(props: {
   readonly jobs: readonly Job[];
@@ -213,14 +218,15 @@ export function JobsView(props: {
     state: isFailedOnly ? "failed" : "",
     kind: "",
   });
-  const endedRef = useRef<HTMLHeadingElement>(null);
-  useFocusesTheEndedJobsForFailures(isFailedOnly, endedRef);
+  const failedRef = useRef<HTMLHeadingElement>(null);
+  useFocusesTheFailuresOnArrival(isFailedOnly, failedRef);
   if (props.jobs.length === 0) {
     return <p>{t("jobs.none")}</p>;
   }
   const shown = filteredJobs(props.jobs, filter);
   const active = activeJobs(shown);
-  const days = finishedByDay(shown);
+  const failed = shown.filter((job) => job.state === "failed");
+  const days = finishedByDay(shown.filter((job) => job.state !== "failed"));
   return (
     <>
       <JobFilters jobs={props.jobs} filter={filter} onChange={setFilter} />
@@ -231,11 +237,15 @@ export function JobsView(props: {
           <JobList jobs={active} onCancel={props.onCancel} />
         </>
       )}
-      {days.length === 0 ? null : (
-        <h2 id="jobs-ended" ref={endedRef} tabIndex={-1}>
-          {t("jobs.finished")}
-        </h2>
+      {failed.length === 0 ? null : (
+        <>
+          <h2 id="jobs-failed" ref={failedRef} tabIndex={-1}>
+            {t("jobs.failures")}
+          </h2>
+          <JobList jobs={failed} onCancel={props.onCancel} />
+        </>
       )}
+      {days.length === 0 ? null : <h2 id="jobs-ended">{t("jobs.finished")}</h2>}
       {days.map(({ day, jobs }) => (
         <details key={day} className="jobs__day">
           <summary>
