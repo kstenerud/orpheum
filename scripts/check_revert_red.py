@@ -77,10 +77,12 @@ from concurrent.futures import ThreadPoolExecutor
 from operator import attrgetter
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Callable, TypeVar
 
 import background_probe
 from background_probe import red_is_kept
 import browser_map
+import revert_red_browser_owed as browser_owed
 import revert_red_known as known_red
 import revert_red_reruns as reruns
 from revert_red_queries import callers_of_change, users_of_change
@@ -99,7 +101,7 @@ from emitted_js import emits_the_same_between
 from revert_red_cosmetic import GO_SOURCE, PY_SOURCE, is_cosmetic, is_package_clause_only
 from revert_red_changes import (GO_GENERATED_QUERIES, GO_TEST_SUPPORT, SHELL_SOURCE, STORE_SCHEMA,  # noqa: F401 (tests reach them here)
                                 Change, changed_sources, web_tests_beside, claims_behavior_change, commit_type, is_probed_kind,
-                                is_python, is_test_file, types_touching)
+                                is_python, is_stylesheet, is_test_file, types_touching, why_not_probed)
 from revert_red_dependents import (GO_SHIPPED_SOURCE_READERS, git_run as _git, go_dependents, go_module,  # noqa: F401 (tests reach rev_exists here)
                                    python_tests_naming, python_tests_reaching, rev_exists, toplevel,
                                    web_source_readers, web_stylesheet_readers)
@@ -449,13 +451,6 @@ def probe_unclaimed(tree: str, base: str, head: str, change: Change, timeout: in
             restore(tree, head, companion)
 
 
-def is_stylesheet(change: Change) -> bool:
-    """A changed stylesheet, which the one browser run with every one reverted settles. A new one is
-    probed alone, by a build: deleted, it broke that run's build, and every sheet then took a
-    browser run of its own, one at a time, 22 minutes of check-pr (its timings, 2026-10-13)."""
-    return bool(CSS_SOURCE.search(change.path)) and change.status == "M"
-
-
 def stylesheets_together(tree: str, base: str, head: str, changes: list[Change], timeout: int,
                          command: list[str] | None = None,
                          browser_mode: list[str] | None = None,
@@ -576,20 +571,7 @@ def settled_outcome(tree: str, base: str, head: str, path: str, verdict: str, de
 
 BROWSER_TIER_LOCK = threading.Lock()
 TIMINGS = Timings()  # every probe's runs and how long they took (revert_red_timings)
-
-
-def why_not_probed(base: str, head: str, path: str, changes: list[Change]) -> str:
-    """Why a path a targeted run named is not probed: '' when it is owed a probe."""
-    if any(c.path == path for c in changes):
-        types = types_touching(base, head, path)
-        if claims_behavior_change(types):
-            return ""
-        return f"exempt: only {', '.join(sorted(t or '?' for t in types))} commits touched it"
-    if is_test_file(path):
-        return "test code, never asked to go red"
-    if not is_probed_kind(path):
-        return f"no probe for this kind of file ({Path(path).suffix or Path(path).name})"
-    return f"not changed in {base[:12]}..{head[:12]}"
+T = TypeVar("T")
 
 
 def main() -> int:
@@ -747,14 +729,21 @@ def probe_all(base: str, head: str, owed: list[Change], exempt: int, jobs: int, 
             TIMINGS.note_tree(tree, time.monotonic() - started)
             free.put(tree)
 
-    def stylesheets_in_a_free_tree() -> dict[str, Outcome]:
+    def in_a_free_tree(settle: Callable[[str], T]) -> T:
         tree = free.get()
         started = time.monotonic()
         try:
-            return stylesheets_together(tree, base, head, owed, timeout, spare=free)
+            return settle(tree)
         finally:
             TIMINGS.note_tree(tree, time.monotonic() - started)
             free.put(tree)
+
+    def stylesheets_in_a_free_tree() -> dict[str, Outcome]:
+        return in_a_free_tree(lambda tree: stylesheets_together(tree, base, head, owed, timeout, spare=free))
+
+    def owed_in_a_free_tree() -> list[str]:
+        return in_a_free_tree(lambda tree: browser_owed.passed_together(
+            tree, base, head, owed, browser, timeout, TIMINGS, BROWSER_TIER_LOCK, TRUST_RECORD))
 
     path_of = attrgetter("path")
     TIMINGS.clear()
@@ -764,7 +753,11 @@ def probe_all(base: str, head: str, owed: list[Change], exempt: int, jobs: int, 
     started = time.monotonic()
     with ThreadPoolExecutor(max_workers=len(trees)) as pool:
         together = pool.submit(stylesheets_in_a_free_tree)
-        outcomes = list(pool.map(probe_in_a_free_tree, longest_first([c for c in owed if not is_stylesheet(c)], path_of)))
+        # The owed browser runs, every file reverted in one where it can be (revert_red_browser_owed).
+        passed = set(pool.submit(owed_in_a_free_tree).result()) if browser == BROWSER_ONLY else set()
+        outcomes = [reruns.noted(base, head, Outcome(p, "GREEN", browser_owed.GREEN_TOGETHER)) for p in sorted(passed)]
+        outcomes += list(pool.map(probe_in_a_free_tree, longest_first(
+            [c for c in owed if not is_stylesheet(c) and c.path not in passed], path_of)))
         settled = together.result()
         alone = [c for c in owed if is_stylesheet(c) and c.path not in settled]
         outcomes += list(pool.map(probe_in_a_free_tree, longest_first(alone, path_of))) + [reruns.noted(base, head, o) for o in settled.values()]

@@ -162,3 +162,24 @@ def is_test_file(path: str) -> bool:
 def types_touching(base: str, head: str, path: str) -> set[str | None]:
     out = _git("log", "--no-merges", "--format=%s", f"{base}..{head}", "--", path).stdout
     return {commit_type(line) for line in out.splitlines() if line.strip()}
+
+
+def is_stylesheet(change: Change) -> bool:
+    """A changed stylesheet, which the one browser run with every one reverted settles. A new one is
+    probed alone, by a build: deleted, it broke that run's build, and every sheet then took a
+    browser run of its own, one at a time, 22 minutes of check-pr (its timings, 2026-10-13)."""
+    return bool(CSS_SOURCE.search(change.path)) and change.status == "M"
+
+
+def why_not_probed(base: str, head: str, path: str, changes: list[Change]) -> str:
+    """Why a path a targeted run named is not probed: '' when it is owed a probe."""
+    if any(c.path == path for c in changes):
+        types = types_touching(base, head, path)
+        if claims_behavior_change(types):
+            return ""
+        return f"exempt: only {', '.join(sorted(t or '?' for t in types))} commits touched it"
+    if is_test_file(path):
+        return "test code, never asked to go red"
+    if not is_probed_kind(path):
+        return f"no probe for this kind of file ({Path(path).suffix or Path(path).name})"
+    return f"not changed in {base[:12]}..{head[:12]}"
