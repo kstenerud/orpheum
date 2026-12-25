@@ -126,7 +126,10 @@ owner with the next occurrence's readings. Then take the test's tolerance to the
 
 ### F7 — `app.test.tsx`: 25 tests time out at once under load
 
-**Seen as:** not yet known: the occurrence's output was not kept.
+**Seen as:** `settleUntil: this never held within about 12 s: () => container.querySelector(".app-shell") !== null`
+
+The first test times out at 15 s; each test after it waits out its `settleUntil` for a page that never
+draws its shell, so the whole file fails together, not 25 tests each on its own.
 
 **Occurrences:**
 - 2026-12-21 ~08:00 UTC, the PiP-off agent's `make check` in its worktree, three agents' runs queued
@@ -134,9 +137,14 @@ owner with the next occurrence's readings. Then take the test's tolerance to the
   against this register's rule 3). The run after it failed two Firefox browser tests instead, in
   `navigation-rail` and `player-menus`, each passing alone; their names and lines were not kept
   either.
+- 2026-12-25 ~20:11 UTC, the lead's end-of-turn `make check-turn` on main, beside the post-commit
+  revert-red probe (`check_revert_red.py` running vitest in `.git/revert-red/wt-1`), a load near 34
+  on 12 cores; 25 of the file's 28 tests failed, "shows the screen each address names" timing out
+  first. The file passed alone at once after, 28 of 28 in 19 s. The hook named F25 for it: F25's
+  signature, `AssertionError: expected false to be true`, was in three of these failures too, and
+  F25's entry, fixed that morning, is removed with this occurrence.
 
-**Next step:** at the next failure keep the failed log's lines here and set **Seen as** from them;
-then whether the 25 share one wait (a fake timer, a provider's first fetch) that a loaded machine
+**Next step:** whether the 25 share one wait (a fake timer, a provider's first fetch) that a loaded machine
 outruns. If the Firefox pair recurs, give them entries of their own.
 
 ### F8 — `TestDeviceCode_ItsOutcomeOpensWithTheDevicesKeyAndARefusalSendsNone` (internal/core/discovery)
@@ -225,21 +233,6 @@ fire in a frame that lost the window's focus to another page opening mid-run (id
 page opening in Firefox takes the focus from the test frame opened before it"; F10 was the same).
 It passed alone at once after, 10 tests in both browsers. The assertion's message now says whether
 the frame had the window's focus, which the next failure settles.
-
-### F25 — `web/apps/web/src/settings-pages.browser.test.tsx`, "asks before Advanced settings each time at 1280 px until told not to, Cancel and the trail leading back, by a click, a tap and the keyboard", in Firefox
-
-**Seen as:** `AssertionError: expected false to be true` at line 249, `expect(isRingShown() || document.activeElement === searchField()).toBe(true)`
-
-**Occurrences:**
-- 2026-12-25 02:07 UTC, `make check-browser` in the background, Firefox; the 360 and 1920 px
-  cases and Chromium passed.
-
-**Read:** after the keyboard's Show advanced settings, the test waits for the heading, then asks once
-where focus is. Focus comes from `arriveWhenDrawn` (`settings-advanced-wall.ts`), a frame after the
-page is drawn, so a slow frame finds it not yet placed. The tap case a few lines above already polls
-for the same focus.
-
-**Fix (2026-12-25):** the keyboard case polls for the focus as the tap case does.
 
 ### F24 — `web/apps/web/src/input-pages.browser.test.tsx`, a test the log does not name, in revert-red's probe
 
