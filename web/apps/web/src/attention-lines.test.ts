@@ -263,6 +263,7 @@ const placeOfKind: Readonly<Record<AttentionItem["kind"], Route>> = {
   updateAvailable: update,
   updateWaitsOnDiscovery: update,
   securityFix: update,
+  releaseWithdrawn: update,
   updateCheckFailed: update,
   composePinned: update,
   composeNewer: update,

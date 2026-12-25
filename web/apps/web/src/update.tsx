@@ -7,10 +7,6 @@ import { useKeptUpdateRead, useOwnUpdateRead, type UpdateRead } from "./update-r
 import type { Resource } from "./use-resource.ts";
 import type { Update } from "./update-read.ts";
 
-/**
- * The storage key holding until when, and for which fix, this browser's admin snoozed the security
- * banner (client-keys.ts): "<until, Unix ms> <fixedIn>".
- */
 /** The command that pulls the release a compose-file server follows and starts it (D450 §2). */
 export const composeUpdateCommand = "docker compose pull && docker compose up -d";
 
@@ -20,23 +16,44 @@ export const composeUpdateCommand = "docker compose pull && docker compose up -d
  */
 export const composeUpdateCommandWindows = "docker compose pull\ndocker compose up -d";
 
-export const snoozedKey = "orpheum.securityUpdate.snoozed";
-
-/** How long a snooze hides the banner: a day (security-updates.md Part B). */
-export const snoozeLastsMs: number = 24 * 60 * 60 * 1000;
+/**
+ * The folder the script's step names to show `--dir` written out, for a server that does not know its
+ * own: one whose deployment was written before the core was told it.
+ */
+export const exampleFolder = "/srv/orpheum";
 
 /**
- * Whether this browser's admin snoozed the banner of the fix in fixedIn, and the day has not passed
- * at nowMs. A snooze of another fix hides nothing: a new fix is shown at once.
+ * The storage key holding until when, and for which fix, this browser's admin snoozed the security
+ * banner (client-keys.ts): "<until, Unix ms> <fixedIn>".
  */
-export function isSnoozed(storage: StringStorage, fixedIn: string, nowMs: number): boolean {
-  const [until = "", snoozedFix] = (storage.getItem(snoozedKey) ?? "").split(" ");
-  return snoozedFix === fixedIn && nowMs < Number(until);
+export const snoozedKey = "orpheum.securityUpdate.snoozed";
+
+/**
+ * The same for the banner of a withdrawn release (D852 §2): "<until, Unix ms> <the version withdrawn>".
+ */
+export const withdrawnSnoozedKey = "orpheum.withdrawnRelease.snoozed";
+
+/** How long a snooze hides a banner: a day (security-updates.md Part B, D852 §2). */
+export const snoozeLastsMs: number = 24 * 60 * 60 * 1000;
+
+/** A banner that can be snoozed: the storage key it is kept at, and what it names, a fix or a version. */
+export interface SnoozedBanner {
+  readonly key: string;
+  readonly what: string;
 }
 
-/** Snoozes the banner of the fix in fixedIn, in this browser, for a day from nowMs. */
-export function snooze(storage: StringStorage, fixedIn: string, nowMs: number): void {
-  storage.setItem(snoozedKey, `${String(nowMs + snoozeLastsMs)} ${fixedIn}`);
+/**
+ * Whether this browser's admin snoozed banner for what it names, and the day has not passed at
+ * nowMs. A snooze of another hides nothing: a new one is shown at once.
+ */
+export function isSnoozed(storage: StringStorage, banner: SnoozedBanner, nowMs: number): boolean {
+  const [until = "", snoozedWhat] = (storage.getItem(banner.key) ?? "").split(" ");
+  return snoozedWhat === banner.what && nowMs < Number(until);
+}
+
+/** Snoozes banner for what it names, in this browser, for a day from nowMs. */
+export function snooze(storage: StringStorage, banner: SnoozedBanner, nowMs: number): void {
+  storage.setItem(banner.key, `${String(nowMs + snoozeLastsMs)} ${banner.what}`);
 }
 
 /** The update state the shell reads for an admin and keeps current, and how to read it again now. */

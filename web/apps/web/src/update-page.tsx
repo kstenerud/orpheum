@@ -17,19 +17,15 @@ import { SettingRowsView } from "./server-settings.tsx";
 import {
   composeUpdateCommand,
   composeUpdateCommandWindows,
+  exampleFolder,
   useReadUpdateAgain,
   useUpdate,
 } from "./update.tsx";
 import { UpdateBackups } from "./update-backups.tsx";
+import { WithdrawnAdvice } from "./withdrawn-advice.tsx";
 import { useUpdateCheck, type Update } from "./update-read.ts";
 import { StatusNote } from "./status-note.tsx";
 import type { Setting } from "./setting-values.ts";
-
-/**
- * The folder the script's step names to show `--dir` written out, for a server that does not know its
- * own: one whose deployment was written before the core was told it.
- */
-const exampleFolder = "/srv/orpheum";
 
 /** The way the server was installed, as the server says it (D450 §2, D462 §9). */
 type InstallRoute = Update["installRoute"];
@@ -151,6 +147,7 @@ export function HowToUpdateView(props: {
     <>
       <UpdateStanding update={update} />
       <CheckProblem update={update} />
+      <WithdrawnAdvice update={update} />
       {update.security === undefined ? null : (
         <p className="needs-fixing">
           <output>

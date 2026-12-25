@@ -36,6 +36,12 @@ export const installGuideOnGitHub: "https://github.com/kstenerud/orpheum/blob/ma
 /** The install guide's part on handing a GPU to the server, which This machine links to where it sees none. */
 export const hardwareEncodingGuideOnGitHub: string = `${installGuideOnGitHub}#hardware-encoding`;
 
+/**
+ * The install guide's part on going back to the version before, and restoring the database it kept,
+ * which Updates and backups links to for a withdrawn release (D852 §5).
+ */
+export const updateBrokeItGuideOnGitHub: string = `${installGuideOnGitHub}#if-an-update-broke-it`;
+
 /** The latest release's compose files, one for each way to install (install.md, One compose file). */
 const composeFiles = "https://github.com/kstenerud/orpheum/releases/latest/download/";
 

@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { browserStorage } from "./browser-storage.ts";
 import { Link } from "./link.tsx";
-import { isSnoozed, snooze, useUpdate } from "./update.tsx";
+import { isSnoozed, snooze, snoozedKey, useUpdate } from "./update.tsx";
 import type { BannerNotice } from "./banner-notice.ts";
 
 /**
@@ -30,7 +30,7 @@ export function useSecurityUpdateNotice(isAdmin: boolean): BannerNotice | undefi
     update.state !== "loaded" ||
     fix === undefined ||
     snoozedFix === fix.fixedIn ||
-    isSnoozed(browserStorage(), fix.fixedIn, shownAtMs)
+    isSnoozed(browserStorage(), { key: snoozedKey, what: fix.fixedIn }, shownAtMs)
   ) {
     return undefined;
   }
@@ -42,7 +42,7 @@ export function useSecurityUpdateNotice(isAdmin: boolean): BannerNotice | undefi
     putAway: {
       kind: "remind tomorrow",
       onRemind: () => {
-        snooze(browserStorage(), fix.fixedIn, Date.now());
+        snooze(browserStorage(), { key: snoozedKey, what: fix.fixedIn }, Date.now());
         setSnoozedFix(fix.fixedIn);
       },
     },

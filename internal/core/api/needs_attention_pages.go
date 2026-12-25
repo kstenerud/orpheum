@@ -58,7 +58,7 @@ type AttentionPageBody struct {
 // fields its kind names, the rest absent.
 type AttentionItemBody struct {
 	// Kind is what it is; a later server may add kinds, which a client skips (D432 §2).
-	Kind      string `enum:"folderOffline,diskOffline,folderWaiting,unread,rescanGaveUp,needsMatch,seriesReadWrongly,filmsWithoutSound,finding,workFailing,destinationDown,diskFull,certificateMissing,unknownFailures,failedFiles,machineLocked,machineOutdated,machineSilent,keyRefused,keyMissing,secretNeedsReentry,updateAvailable,updateWaitsOnDiscovery,securityFix,updateCheckFailed,composePinned,composeNewer,stoodAside,copyRefused,rekeyEquivocated,addressesExpired,removed,deadEnds,protocolEnding,homePortExposed,scansLimited,scansUnmatched,traktNotAnswering,traktAppRefused,traktClockApart,backupOld,backupCopyFailed,workStuck,tooSlowToConvert,wrongLinks,problemReportNew" json:"kind"` //nolint:lll // one struct tag
+	Kind      string `enum:"folderOffline,diskOffline,folderWaiting,unread,rescanGaveUp,needsMatch,seriesReadWrongly,filmsWithoutSound,finding,workFailing,destinationDown,diskFull,certificateMissing,unknownFailures,failedFiles,machineLocked,machineOutdated,machineSilent,keyRefused,keyMissing,secretNeedsReentry,updateAvailable,updateWaitsOnDiscovery,securityFix,releaseWithdrawn,updateCheckFailed,composePinned,composeNewer,stoodAside,copyRefused,rekeyEquivocated,addressesExpired,removed,deadEnds,protocolEnding,homePortExposed,scansLimited,scansUnmatched,traktNotAnswering,traktAppRefused,traktClockApart,backupOld,backupCopyFailed,workStuck,tooSlowToConvert,wrongLinks,problemReportNew" json:"kind"` //nolint:lll // one struct tag
 	IsProblem bool   `doc:"A problem, shown first and in the problem style; otherwise a notice" json:"isProblem"`
 	// Count is how many: files waiting removal (folderWaiting), files and folders unread (unread),
 	// titles (needsMatch, seriesReadWrongly, filmsWithoutSound), jobs failed (workFailing), kinds
@@ -88,11 +88,12 @@ type AttentionItemBody struct {
 	// public name (certificateMissing), where a copy tried to start (copyRefused), or the address of
 	// an outside tool asking for scans (scansLimited, scansUnmatched).
 	Name string `json:"name,omitempty"`
-	// Version is the newest release (updateAvailable), the first with the fix (securityFix), or
-	// the tag pinned (composePinned).
+	// Version is the newest release (updateAvailable), the first with the fix (securityFix), the
+	// server's own when withdrawn (releaseWithdrawn), or the tag pinned (composePinned).
 	Version string `json:"version,omitempty"`
-	// Detail is what went wrong, for the admin: the fix lacking (securityFix), the reading's
-	// problem (updateCheckFailed), why a scan waits (folderWaiting).
+	// Detail is what went wrong, for the admin: the fix lacking (securityFix), why the release was
+	// withdrawn (releaseWithdrawn), the reading's problem (updateCheckFailed), why a scan waits
+	// (folderWaiting).
 	Detail string `json:"detail,omitempty"`
 	// WindowHours is how far back Count looks (workFailing): jobHealthWindowHours.
 	WindowHours int64 `json:"windowHours,omitempty"`
@@ -126,6 +127,7 @@ const (
 	attentionUpdateAvailable    = "updateAvailable"
 	attentionUpdateWaits        = "updateWaitsOnDiscovery"
 	attentionSecurityFix        = "securityFix"
+	attentionReleaseWithdrawn   = "releaseWithdrawn"
 	attentionUpdateCheckFailed  = "updateCheckFailed"
 	attentionComposePinned      = "composePinned"
 	attentionComposeNewer       = "composeNewer"
@@ -576,8 +578,8 @@ func settingsAttention(ctx context.Context, dependencies *Dependencies) (attenti
 }
 
 // updateAttention is Update's items, from what the Update page reads: a newer version, or one held
-// back until the discovery is updated (D586 §4), a notice; the security fix this version lacks and
-// the last check failing, problems; a pinned tag and a newer compose file, notices.
+// back until the discovery is updated (D586 §4), a notice; the security fix this version lacks, this
+// version withdrawn (D852 §2) and the last check failing, problems; a pinned tag and a newer compose file, notices.
 func updateAttention(dependencies *Dependencies) attentionPage {
 	update := knownUpdateOutput(dependencies).Body
 	var page attentionPage
@@ -590,6 +592,11 @@ func updateAttention(dependencies *Dependencies) attentionPage {
 	if fix := update.Security; fix != nil {
 		page = append(page, AttentionItemBody{
 			Kind: attentionSecurityFix, IsProblem: true, Version: fix.FixedIn, Detail: fix.Summary,
+		})
+	}
+	if update.Withdrawn != nil {
+		page = append(page, AttentionItemBody{
+			Kind: attentionReleaseWithdrawn, IsProblem: true, Version: update.Version, Detail: update.Withdrawn.Why,
 		})
 	}
 	if update.Problem != "" || update.StaleAtMs != 0 {

@@ -285,6 +285,13 @@ The web client: the browser and phone interface, served embedded by the core. MP
   once. Nobody else is shown it, nor is the server asked for them. A newer release with no security
   fix is no banner, only Manage's Updates and backups entry and its pill.
   `src/security-update-note.test.tsx`.
+- **A version the publisher withdrew is a banner above every page, an admin's alone, built as the
+  security fix's is** (D852 §2; `src/withdrawn-note.tsx`): the version and why, and What to do, the
+  way to Updates and backups, never dismissed while withdrawn and snoozed for a day per version.
+  Updates and backups says the publisher's advice (`src/withdrawn-advice.tsx`): the canned fix it
+  chose, its own words, or both, never a default (§3); going back, the command or the pin, and the
+  restore it needs said as a fact with the copy's name and what is lost, linked to the install
+  guide's steps, never done for the admin (§5). `src/withdrawn-note.test.tsx`.
 - **Backups are Updates and backups' second part** (D835 §3, K47; `src/update-backups.tsx`): the
   newest backup the server made (`lastBackupAtMs`), said as needing fixing where Overview
   has `backupOld`; Back up now, which asks for one at once without the keys; the settings of how

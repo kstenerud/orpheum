@@ -61,6 +61,7 @@ export const enAttention = {
     updateAvailable: "{{version}} is available.",
     updateWaitsOnDiscovery: "{{version}} is out, and waits until the discovery server is updated.",
     securityFix: "Your version lacks a security fix, in {{version}}.",
+    releaseWithdrawn: "Your version, {{version}}, was withdrawn.",
     updateCheckFailed: "The last check for updates failed.",
     composePinned: "Your compose file pins version {{version}}, so it does not update.",
     composeNewer: "A newer compose file is available.",

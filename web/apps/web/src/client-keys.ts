@@ -106,6 +106,9 @@ const clientKeys = new Set([
   // Until when, and for which fix, the admin snoozed the security update's banner (update.tsx
   // snoozedKey).
   "orpheum.securityUpdate.snoozed",
+  // Until when, and for which version, the admin snoozed the banner of a withdrawn release (update.tsx
+  // withdrawnSnoozedKey).
+  "orpheum.withdrawnRelease.snoozed",
   // The steps the tab took from finding its core to running its client (the SDK's steps.ts).
   "orpheum.sdk.steps",
 ]);

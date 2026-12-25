@@ -60,3 +60,23 @@ func TestUpdate_AReleaseHeldBackIsSaidWithItsDiscoveryAndNothingToInstall(t *tes
 		t.Errorf("the Update page's items %+v; want %+v", items, want)
 	}
 }
+
+// A server on a withdrawn release has it as a problem on Updates and backups, its own version and
+// why, so the menu's mark and Overview lead its admin to the owner's advice (D852 §2).
+func TestUpdate_AWithdrawnReleaseIsAProblemOfTheUpdatePage(t *testing.T) {
+	t.Parallel()
+	dependencies := &Dependencies{
+		Releases: heldReleases{known: discovery.Release{
+			Version: "v0.3.1",
+			Withdrawn: &release.Withdrawn{Withdrawal: release.Withdrawal{
+				Why: "a scan loses watched marks", Advice: release.Advice{Kind: release.AdviceWait},
+			}},
+		}},
+	}
+	want := attentionPage{
+		{Kind: attentionReleaseWithdrawn, IsProblem: true, Version: "v0.3.1", Detail: "a scan loses watched marks"},
+	}
+	if items := updateAttention(dependencies); !reflect.DeepEqual(items, want) {
+		t.Errorf("the Update page's items %+v; want %+v", items, want)
+	}
+}

@@ -63,6 +63,29 @@ export const enUpdate = {
       "Your compose file pins version {{tag}} in place of latest, so pulling takes nothing newer. To follow each release again, set ORPHEUM_TAG to latest, then update.",
     pinnedTagSynology:
       "Your compose file pins version {{tag}} in place of latest, so Build takes nothing newer. To follow each release again, put latest back in place of {{tag}} wherever the file has it, its image lines and the line after --image-tag, then update.",
+    // A release the publisher withdrew, on the server that runs it (D852): the banner, then on this
+    // page what was found and the publisher's advice, chosen at each withdrawal and never a default
+    // (§3), with the restore a way back needs said as a fact, never done for the admin (§5).
+    withdrawn: {
+      banner: "This server's version, {{version}}, was withdrawn: {{why}}.",
+      whatToDo: "What to do",
+      found: "This server's version, {{version}}, was withdrawn on {{at}}: {{why}}.",
+      wait: "Keep it running for now. A fixed version is on its way, and this page will give the command that installs it.",
+      update: "Update to {{latest}}, as the steps below say.",
+      updateSoon: "Update to the newer version once this page offers it.",
+      back: "Go back to {{back}}.",
+      backScript:
+        "If you installed the server with its install script, run this on its machine. It installs {{back}} in place of this version:",
+      backCompose:
+        "If you run the server from its compose file, pin {{back}} as the install guide's If an update broke it says.",
+      restoreNeeded:
+        "{{back}} can't use the database as this version left it. Before this version changed it, the server kept a copy, {{file}}: restore it as the same part of the install guide says. Whatever was watched, chosen or changed since this version was installed is lost.",
+      restoreMaybe:
+        "If {{back}} does not start because the database needs a newer version, restore the copy the server kept before this version changed it, as the same part of the install guide says. Whatever was watched, chosen or changed since this version was installed is lost.",
+      guide: "If an update broke it, in the install guide",
+      stop: "Stop the server until a fixed version is out: run docker compose down in its folder, or press Down in OpenMediaVault, or Stop in Synology's Container Manager. This page will give the command that installs the fix.",
+      words: "The Orpheum project says: {{words}}",
+    },
     checkNow: "Check now",
     checkedAt: "Checked {{at}}.",
     checkedJustNow: "It was checked under a minute ago. Try again in a minute.",

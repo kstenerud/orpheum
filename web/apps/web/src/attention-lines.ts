@@ -113,6 +113,7 @@ const kindLines: Readonly<Record<AttentionItem["kind"], KindLine>> = {
   updateAvailable: { place: "update" },
   updateWaitsOnDiscovery: { place: "update" },
   securityFix: { place: "update" },
+  releaseWithdrawn: { place: "update" },
   updateCheckFailed: { place: "update" },
   composePinned: { place: "update" },
   composeNewer: { place: "update" },

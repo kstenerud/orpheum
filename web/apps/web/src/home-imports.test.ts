@@ -676,11 +676,11 @@ const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 140, // from 139, 2026-12-25: Controllers seen's words, <1 kB
   /** The client's entry, which Home draws from. */
-  "apps/web/src/client-main.tsx": 327, // from 326, 2026-12-25: Controllers seen, <1 kB
+  "apps/web/src/client-main.tsx": 328, // from 327, 2026-12-25: the withdrawn-release banner (withdrawn-note.tsx, D852 §2), <1 kB, no dependency
   /** Every other page that plays nothing. */
   other: 398, // from 397, 2026-12-23: a TV's four margins (D814), <1 kB, no dependency
   /** A page that plays: it carries hls.js and the player. */
-  playing: 744, // from 743, 2026-12-25: the cast remote's Data saver (cast-remote-data-saver.tsx, D850 §3), <1 kB, no dependency
+  playing: 745, // from 744, 2026-12-25: the withdrawn-release banner (withdrawn-note.tsx, D852 §2), <1 kB, no dependency
 } as const;
 
 /** The ceiling of a page, by its path from web/. */
