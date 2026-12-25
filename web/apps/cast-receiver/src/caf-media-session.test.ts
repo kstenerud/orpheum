@@ -85,7 +85,11 @@ describe("CAF's media session over the receiver's video", () => {
   it("tells CAF each film as it loads, at the video's position, playing nothing into it", () => {
     const player = stubCaf();
     const video = document.createElement("video");
-    holdMediaSession(video, () => undefined);
+    holdMediaSession(
+      video,
+      () => undefined,
+      () => undefined,
+    );
     filmLoaded(video);
     expect(player.loads).toHaveLength(1);
     expect(player.loads[0]?.["currentTime"]).toBe(420);
@@ -94,22 +98,45 @@ describe("CAF's media session over the receiver's video", () => {
     expect(player.element?.currentTime).toBe(420);
   });
 
-  it("offers the remote pause and seek, and refuses a stop or anyone else's load", () => {
+  it("offers the remote pause and seek, and refuses anyone else's load", () => {
     const player = stubCaf();
     const video = document.createElement("video");
-    holdMediaSession(video, () => undefined);
+    holdMediaSession(
+      video,
+      () => undefined,
+      () => undefined,
+    );
     filmLoaded(video);
     expect(player.commands).toBe(1 | 2);
     const intercepted = player.interceptors.get("LOAD");
     expect(intercepted?.(player.loads[0])).toBe(player.loads[0]);
     expect(intercepted?.({ media: { contentId: "https://elsewhere.test/film.mp4" } })).toBeNull();
+  });
+
+  // The owner, 2026-12-25: a beta tester's cast notification's Stop did nothing (D851 §2).
+  it("hands a stop to the cast's ending, CAF itself unloading nothing", () => {
+    const player = stubCaf();
+    const video = document.createElement("video");
+    let stops = 0;
+    holdMediaSession(
+      video,
+      () => undefined,
+      () => {
+        stops += 1;
+      },
+    );
     expect(player.interceptors.get("STOP")?.({})).toBeNull();
+    expect(stops).toBe(1);
   });
 
   it("does nothing off a Cast device", () => {
     const video = document.createElement("video");
     expect(() => {
-      holdMediaSession(video, () => undefined);
+      holdMediaSession(
+        video,
+        () => undefined,
+        () => undefined,
+      );
     }).not.toThrow();
   });
 });

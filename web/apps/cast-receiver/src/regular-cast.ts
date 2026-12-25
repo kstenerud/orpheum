@@ -53,7 +53,7 @@ export class RegularCasts {
     }
     // The cast it takes now ends at the core as it is taken over, its sender told at once (D804);
     // that end in flight, the new cast starts at once.
-    this.stopCast?.("takenByAnother");
+    void this.stopCast?.("takenByAnother");
     this.stopCast = undefined;
     const taking: Taking = { deviceId: undefined };
     this.taking = taking;
@@ -89,6 +89,26 @@ export class RegularCasts {
   }
 
   /**
+   * The Cast platform's Stop (CAF's STOP: Android's cast notification, the Google Home app, the
+   * television's own controls, the Assistant) ends the cast it takes at once, at the core as a stop
+   * on its remote would, its sender told; then, that end answered or given up, goHome stops the
+   * application (D851 §2). Taking none, it goes home at once.
+   */
+  stopped(goHome: () => void): void {
+    const stop = this.stopCast;
+    this.stopCast = undefined;
+    this.taking = undefined;
+    this.log.note(
+      `the Cast platform's Stop: ${stop === undefined ? "it takes no cast" : "ending its cast"}, going home`,
+    );
+    if (stop === undefined) {
+      goHome();
+      return;
+    }
+    void stop("stopped").finally(goHome);
+  }
+
+  /**
    * A sender is done with the device message names (D661): the application stops where that is the
    * device it serves, or it takes no cast; it stays where it takes another's cast, or the sender, not
    * knowing whom it stops, names none.
@@ -105,7 +125,7 @@ export class RegularCasts {
       this.log.note(
         `${said}: ${taking === undefined ? "it takes no cast" : "the device it serves"}, going home`,
       );
-      this.stopCast?.();
+      void this.stopCast?.();
       this.stopCast = undefined;
       this.taking = undefined;
       goHome();

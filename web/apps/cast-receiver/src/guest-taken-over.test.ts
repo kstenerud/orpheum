@@ -124,7 +124,7 @@ describe("a receiver taking another sender's cast in place of the one it takes (
   // TV's 20 s of silence, receiverGone.
   it("ends the cast it leaves at the core at once, receiverTakenByAnother, and closes its way there only once that is answered", async () => {
     const receiver = await takingCast1();
-    receiver.stop("takenByAnother");
+    void receiver.stop("takenByAnother");
     await vi.waitFor(() => {
       expect(receiver.asked).toContain(
         'POST /api/v1/me/casts/1/end {"reason":"receiverTakenByAnother"}',
@@ -137,9 +137,26 @@ describe("a receiver taking another sender's cast in place of the one it takes (
     });
   });
 
+  it("stopped by the Cast platform's Stop, ends the cast at the core as stopped, answering once that is answered (D851 §2)", async () => {
+    const receiver = await takingCast1();
+    let isAnswered = false;
+    void receiver.stop("stopped").then(() => {
+      isAnswered = true;
+    });
+    await vi.waitFor(() => {
+      expect(receiver.asked).toContain('POST /api/v1/me/casts/1/end {"reason":"stopped"}');
+    });
+    expect(isAnswered).toBe(false);
+    receiver.answerTheEnd();
+    await vi.waitFor(() => {
+      expect(isAnswered).toBe(true);
+    });
+    expect(receiver.isClosed()).toBe(true);
+  });
+
   it("stopped for any other cause, ends nothing at the core and closes at once", async () => {
     const receiver = await takingCast1();
-    receiver.stop();
+    void receiver.stop();
     expect(receiver.isClosed()).toBe(true);
     await Promise.resolve();
     expect(receiver.asked.filter((each) => each.includes("/end"))).toEqual([]);

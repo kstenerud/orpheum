@@ -71,8 +71,9 @@ const versionStopCode = "versionMismatch";
 
 /**
  * How long the receiver waits for its cast's end to reach the core before it tells its sender anyway,
- * refused for its version: its last report's wait and the end's own answer; and, taken by another
- * sender, before it closes its way to that core all the same (D804).
+ * refused for its version: its last report's wait and the end's own answer; taken by another sender,
+ * before it closes its way to that core all the same (D804); and, stopped by the Cast platform's Stop,
+ * before it goes home (D851 §2).
  */
 const endDeliveredWithinMs = 5000;
 
@@ -98,10 +99,12 @@ function endForVersion(steps: GuestSteps, reason: string): void {
 
 /**
  * A cast's stopping (castAsGuest): why, takenByAnother, where its receiver takes another sender's cast
- * in its place, which ends this one at the core first (D804); none, where the cast is over or its
- * sender is done with it.
+ * in its place, which ends this one at the core first (D804); stopped, where the Cast platform's Stop
+ * ends it, at the core first as its remote's stop would (D851 §2); none, where the cast is over or its
+ * sender is done with it. Answers once its end has reached the core or been given up, at once where
+ * it ends none there.
  */
-export type StopsCast = (why?: "takenByAnother") => void;
+export type StopsCast = (why?: "takenByAnother" | "stopped") => Promise<void>;
 
 /** What a cast under a grant needs. */
 export interface GuestSteps {
@@ -233,7 +236,7 @@ function takePersonsDevice(
           device.endAtCore("receiverRefusedForVersion"),
           wait(endDeliveredWithinMs),
         ]).finally(() => {
-          stop();
+          void stop();
           endForVersion(steps, "the core refused the receiver for its version");
         });
         return;
@@ -242,7 +245,7 @@ function takePersonsDevice(
         isAnswered = true;
         steps.answer({ type: "failed", reason: "the core refused the device's live connection" });
       }
-      stop();
+      void stop();
       steps.onOver?.();
     },
     // Ready once the core has welcomed its live connection, not at the trade: the sender's cast
@@ -282,19 +285,22 @@ function stoppingOf(
     parts.stopReports();
     parts.reached.close();
   };
-  return (why) => {
+  return async (why) => {
     if (isStopped) {
       return;
     }
     isStopped = true;
-    const ended = why === "takenByAnother" ? device.endAtCore("receiverTakenByAnother") : undefined;
+    const ended =
+      why === undefined
+        ? undefined
+        : device.endAtCore(why === "takenByAnother" ? "receiverTakenByAnother" : "stopped");
     parts.stopDevice();
     if (ended === undefined) {
       closes();
       return;
     }
     const wait = parts.waitMs ?? waitMs;
-    void Promise.race([ended, wait(endDeliveredWithinMs)]).finally(closes);
+    await Promise.race([ended, wait(endDeliveredWithinMs)]).finally(closes);
   };
 }
 
@@ -309,7 +315,7 @@ function takeGuestsPart(
     readonly soundRangeMode: PlayerSoundRangeMode | undefined;
   },
   steps: GuestSteps,
-): () => void {
+): StopsCast {
   const { api, credential, reached, soundRangeMode } = way;
   const { note } = steps;
   note("traded the grant: taking a Watch Together guest's part");
@@ -319,13 +325,15 @@ function takeGuestsPart(
   // Its failures go to the core's log by the guest's membership, as a guest reports by the grant it
   // holds (D590 §3).
   const stopReports = reportFailuresThrough(api);
-  const stop = (): void => {
+  // A guest's part is no cast of its own to end at the core: its stopping ends nothing there.
+  const stop = (): Promise<void> => {
     if (!isStopped) {
       isStopped = true;
       stopPart();
       stopReports();
       reached.close();
     }
+    return Promise.resolve();
   };
   const part = new GuestPart({
     api,
@@ -341,7 +349,7 @@ function takeGuestsPart(
       }
     },
     onEnded: (reason) => {
-      stop();
+      void stop();
       if (reason === versionStopCode) {
         isAnswered = true;
         endForVersion(steps, "the core refused the guest's part for its version");

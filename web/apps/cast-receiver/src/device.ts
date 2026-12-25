@@ -183,10 +183,10 @@ export interface CastDeviceOptions {
 const lastReportWithinMs = 1000;
 
 /**
- * A cast's end its receiver alone gives (D675 §9, D804): refused for its version, or taking another
- * sender's cast in its place.
+ * A cast's end its receiver gives (D675 §9, D804, D851 §2): refused for its version, taking another
+ * sender's cast in its place, or stopped by the Cast platform's Stop, as its remote's stop is.
  */
-export type ReceiversOwnEnd = "receiverRefusedForVersion" | "receiverTakenByAnother";
+export type ReceiversOwnEnd = "receiverRefusedForVersion" | "receiverTakenByAnother" | "stopped";
 
 /** The receiver as a device of its person's: its live connection, and the cast it plays. */
 export class CastDevice {

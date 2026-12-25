@@ -57,10 +57,19 @@ function start(): void {
     );
     log.note(receiver === undefined ? "not on a Cast device: CAF did not load" : "CAF started");
     if (receiver !== undefined) {
-      // A Google TV's remote works the film only through CAF's media session.
-      holdMediaSession(video, (line) => {
-        log.note(line);
-      });
+      // A Google TV's remote works the film only through CAF's media session; its Stop, and the
+      // platform's, end the cast at once (D851 §2).
+      holdMediaSession(
+        video,
+        (line) => {
+          log.note(line);
+        },
+        () => {
+          casts.stopped(() => {
+            receiver?.stop();
+          });
+        },
+      );
     }
   } catch (cause) {
     log.note(`CAF did not start: ${cause instanceof Error ? cause.message : "failed"}`);

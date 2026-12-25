@@ -2281,6 +2281,8 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   on the Attic TV (2026-12-25): with no session the local PLAY was dropped; with one, local PLAY,
   PAUSE and SEEK, and Android's cast notification's Play, moved the film and the phone's remote page
   followed. CAF went to BUFFERING once, after the load with the film paused, until its next command.
+  The platform's Stop (CAF's STOP) is intercepted and ends the cast at once as its remote's stop
+  would (D851 §2), CAF unloading nothing.
 - **Sources:** Google's
   [Core features](https://developers.google.com/cast/docs/web_receiver/core_features) ("translates
   input from the device's control inputs (i.e. hand-held remote control) as media playback messages

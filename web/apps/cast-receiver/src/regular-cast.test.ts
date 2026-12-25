@@ -30,6 +30,8 @@ interface Receiver {
   readonly stops: () => number;
   /** Why it stopped each cast it stopped, in order: undefined where it said no why. */
   readonly stoppedFor: (string | undefined)[];
+  /** Answers the stopping of each cast it stopped, its end at the core reached. */
+  readonly answerTheEnds: () => void;
 }
 
 /** The receiver's regular casts, each taken by a fake that hands its steps out to the test. */
@@ -42,14 +44,23 @@ function receiverOf(): Receiver {
   });
   const taken: GuestSteps[] = [];
   const stoppedFor: (string | undefined)[] = [];
+  const ends: (() => void)[] = [];
   const casts = new RegularCasts(video, log, async (_request, steps) => {
     taken.push(steps);
     await Promise.resolve();
-    return (why) => {
+    return async (why) => {
       stoppedFor.push(why);
+      await new Promise<void>((reached) => {
+        ends.push(reached);
+      });
     };
   });
-  return { casts, taken, notes, stops: () => stoppedFor.length, stoppedFor };
+  const answerTheEnds = (): void => {
+    for (const reached of ends) {
+      reached();
+    }
+  };
+  return { casts, taken, notes, stops: () => stoppedFor.length, stoppedFor, answerTheEnds };
 }
 
 /** Takes the launch, answered ready as device deviceId. */
@@ -166,6 +177,39 @@ describe("a cast taken over by another sender's (D804)", () => {
     expect(receiver.taken).toHaveLength(2);
     expect(homesAt(receiver, { type: "done", deviceId: 14 })).toBe(1);
     expect(receiver.stoppedFor).toEqual(["takenByAnother", undefined]);
+  });
+});
+
+describe("the Cast platform's Stop (D851 §2)", () => {
+  // The owner, 2026-12-25: a beta tester's cast notification's Stop did nothing; every Cast app's
+  // Stop stops at once.
+  it("ends the cast it takes as stopped, and goes home once that end is answered", async () => {
+    const receiver = receiverOf();
+    await takenAs(receiver, 12);
+    let homes = 0;
+    receiver.casts.stopped(() => {
+      homes += 1;
+    });
+    expect(receiver.stoppedFor).toEqual(["stopped"]);
+    await Promise.resolve();
+    expect(homes).toBe(0);
+    receiver.answerTheEnds();
+    await vi.waitFor(() => {
+      expect(homes).toBe(1);
+    });
+    // Its cast is stopped once: a sender's done after finds none to stop.
+    expect(homesAt(receiver, { type: "done", deviceId: 12 })).toBe(1);
+    expect(receiver.stoppedFor).toEqual(["stopped"]);
+  });
+
+  it("goes home at once where it takes no cast", () => {
+    const receiver = receiverOf();
+    let homes = 0;
+    receiver.casts.stopped(() => {
+      homes += 1;
+    });
+    expect(homes).toBe(1);
+    expect(receiver.notes).toContain("the Cast platform's Stop: it takes no cast, going home");
   });
 });
 

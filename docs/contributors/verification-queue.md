@@ -7070,3 +7070,11 @@ item, and the owner is given only the steps that table says the lead cannot do (
   ring. Report whether the film skips forward and back. 3. Lock the phone and use the remote again.
   Report whether it still works, and whether the film plays on to its end.
   (`web/apps/cast-receiver/src/caf.ts`, `caf-video.ts`)
+- [ ] **VQ571** — The Cast platform's Stop ends a cast at once (D851 §2; the owner, 2026-12-25: a beta
+  tester's cast notification's Stop did nothing). The receiver ends the cast at the core as a stop on
+  its remote would, then goes home. Verify: the lead, on the Attic TV with the Pixel, staging first:
+  1. Cast a film from the Pixel and let it play. 2. Press ■ on Android's cast notification. Report
+  whether the TV goes back to its own screen within a few seconds, and whether the phone's page says
+  the cast ended and offers the film from where it stood. 3. Cast again and stop it from the Google
+  Home app's device card. Report the same. (`web/apps/cast-receiver/src/caf.ts`, `regular-cast.ts`,
+  `guest.ts`)

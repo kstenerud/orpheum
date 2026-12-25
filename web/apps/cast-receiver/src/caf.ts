@@ -120,15 +120,57 @@ export function startReceiver(
 const ownLoad = "orpheumOwnLoad";
 
 /**
+ * Refuses the loads CAF is asked by anyone else (the receiver plays only what its cast hands it), and
+ * hands its stop to onStop, CAF itself unloading nothing (D851 §2).
+ */
+function interceptOthersRequests(player: unknown, messages: unknown, onStop: () => void): void {
+  call(player, "setMessageInterceptor", at(messages, "MessageType", "LOAD"), (load: unknown) =>
+    at(load, "customData", ownLoad) === true ? load : null,
+  );
+  call(player, "setMessageInterceptor", at(messages, "MessageType", "STOP"), () => {
+    onStop();
+    return null;
+  });
+}
+
+/** The media session's own load of the film at positionS, autoplaying nothing; undefined off CAF. */
+function ownLoadAt(positionS: number, messages: unknown): object | undefined {
+  const LoadRequest = at(messages, "LoadRequestData");
+  const MediaInformation = at(messages, "MediaInformation");
+  if (typeof LoadRequest !== "function" || typeof MediaInformation !== "function") {
+    return undefined;
+  }
+  const media: unknown = Reflect.construct(MediaInformation, []);
+  const load: unknown = Reflect.construct(LoadRequest, []);
+  if (typeof media !== "object" || media === null || typeof load !== "object" || load === null) {
+    return undefined;
+  }
+  Reflect.set(media, "contentId", "orpheum");
+  Reflect.set(media, "contentType", "video/mp4");
+  Reflect.set(media, "streamType", at(messages, "StreamType", "BUFFERED"));
+  Reflect.set(load, "media", media);
+  Reflect.set(load, "currentTime", positionS);
+  Reflect.set(load, "autoplay", false);
+  Reflect.set(load, "customData", { [ownLoad]: true });
+  return load;
+}
+
+/**
  * Has CAF hold a media session over video (caf-video.ts) for each film put on it, so that a Google
  * TV's remote, and any control the Cast platform gives (Android's cast notification, the Assistant),
  * works the film: the platform sends them only as media commands to CAF's session
  * (docs/contributors/idiosyncrasies.md). Each film is told to CAF as it loads, at the position the
  * video is at, playing nothing into the video; CAF's play, pause and seek then work the video, which
- * the cast's session follows as its person's. A load asked by anything else, and a stop, are refused:
- * the receiver plays only what its cast hands it. Does nothing where the page is not on a Cast device.
+ * the cast's session follows as its person's. A load asked by anything else is refused: the receiver
+ * plays only what its cast hands it. A stop is the cast's, handed to onStop, which ends it at once as
+ * every Cast app's Stop does (D851 §2); CAF itself unloads nothing. Does nothing where the page is not
+ * on a Cast device.
  */
-export function holdMediaSession(video: HTMLVideoElement, note: (line: string) => void): void {
+export function holdMediaSession(
+  video: HTMLVideoElement,
+  note: (line: string) => void,
+  onStop: () => void,
+): void {
   const framework = at(globalThis, "cast", "framework");
   const messages = at(framework, "messages");
   const LoadRequest = at(messages, "LoadRequestData");
@@ -148,10 +190,7 @@ export function holdMediaSession(video: HTMLVideoElement, note: (line: string) =
   };
   // PAUSE carries PLAY with it.
   call(player, "setSupportedMediaCommands", command("PAUSE") | command("SEEK"), true);
-  call(player, "setMessageInterceptor", at(messages, "MessageType", "LOAD"), (load: unknown) =>
-    at(load, "customData", ownLoad) === true ? load : null,
-  );
-  call(player, "setMessageInterceptor", at(messages, "MessageType", "STOP"), () => null);
+  interceptOthersRequests(player, messages, onStop);
   call(
     player,
     "addEventListener",
@@ -164,18 +203,10 @@ export function holdMediaSession(video: HTMLVideoElement, note: (line: string) =
     if (!Number.isFinite(video.duration)) {
       return;
     }
-    const media: unknown = Reflect.construct(MediaInformation, []);
-    const load: unknown = Reflect.construct(LoadRequest, []);
-    if (typeof media !== "object" || media === null || typeof load !== "object" || load === null) {
+    const load = ownLoadAt(video.currentTime, messages);
+    if (load === undefined) {
       return;
     }
-    Reflect.set(media, "contentId", "orpheum");
-    Reflect.set(media, "contentType", "video/mp4");
-    Reflect.set(media, "streamType", at(messages, "StreamType", "BUFFERED"));
-    Reflect.set(load, "media", media);
-    Reflect.set(load, "currentTime", video.currentTime);
-    Reflect.set(load, "autoplay", false);
-    Reflect.set(load, "customData", { [ownLoad]: true });
     caf.loads();
     Promise.resolve(call(player, "sendLocalMediaRequest", load)).catch((cause: unknown) => {
       caf.loaded();
