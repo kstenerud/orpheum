@@ -49,6 +49,21 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A146 — Wrote arrow-key steps for TV Bro on the owner's TCL, whose remote moves a pointer (2026-12-25)
+
+- **What happened:** VQ567 and VQ568, and the runbook given the owner, walked the TCL's TV Bro by
+  Down, Right and OK. machines.md's "Devices for testing" table already said TV Bro moves a virtual
+  pointer and hands the page no arrows; the lead read it only after writing the steps, and then
+  hedged ("if arrows work") where the table was plain. The pointer's click also showed what the
+  arrow steps would have missed: a clicked field's keyboard came up and went, as its window shrank
+  under a phone's height (the commit "a keyboard that shrinks the window leaves the page as it
+  was").
+- **Caught by:** the owner: "On TV Bro, there's no d-pad navigation, so everything has to be done
+  via virtual pointer."
+- **Gate:** none (A8); the standing order already says to read the table before a VQ item. The
+  rule: a step names the input the device's row gives it, and a check the device cannot make goes
+  to the device that can, not to an "if".
+
 ### A145 — Wrote a fixed unit list into the naming standard without showing the owner that it forced a person to type 21474836480 (2026-12-22)
 
 - **What happened:** the draft naming standard listed `Kbps` and `Bytes` as the only rate and size

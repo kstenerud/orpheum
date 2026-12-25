@@ -7007,26 +7007,25 @@ item, and the owner is given only the steps that table says the lead cannot do (
   with sound. 2. The lead then reads the core's log for a `soundMoved` "measured" with `flushed:true`
   in those casts: a cast that remembered its latency never moves mid-play, and does not count.
   (`web/packages/player/src/audio-shift.ts`)
-- [ ] **VQ567** — No page brings up a television's keyboard by itself (D845; the owner's TCL in
-  TV Bro, 2026-12-25, on Devices). Browser tests confirm focus is not put in the field; only the TV
-  shows whether its keyboard stays down. Verify: the owner, on staging, on the TCL in TV Bro:
-  1. Open Devices from the menu. Report whether the keyboard comes up by itself, and whether the
-  arrows move about the page. 2. Press Down into the code field. Report whether the keyboard comes
-  up then, and whether Back puts it away and it stays away. 3. Open Settings, then Advanced
-  settings. Report whether the keyboard comes up by itself. Where TV Bro moves its pointer, step 2
-  is moving the pointer onto the field without selecting it. (`web/apps/web/src/focus-navigation.ts`)
+- [ ] **VQ567** — No page brings up a television's keyboard by itself, and a field clicked keeps
+  the keyboard it brings up (D845; the owner's TCL in TV Bro, 2026-12-25). TV Bro moves a pointer
+  and hands the page no arrows (machines.md, "Devices for testing"). The owner found on 2026-12-25
+  that Devices no longer brings the keyboard up by itself, and that a clicked field's keyboard came
+  up and went at once; `keyboard-window.browser.test.tsx` holds the cause, the window shrunk under
+  a phone's height. Verify: the owner, on staging, on the TCL in TV Bro: 1. Open Devices and click
+  the code field. Report whether the keyboard comes up and stays, and whether a code typed and its
+  Enter or Go submits it. 2. Open Settings, then Advanced settings past its warning, and click the
+  search. Report whether the keyboard stays, and whether the warning comes back.
+  (`web/apps/web/src/phone-width.ts`, `web/apps/web/src/focus-navigation.ts`)
 - [ ] **VQ568** — An arrow into a text field keeps a television's keyboard down; OK brings it up
-  (D846; the owner's TCL in TV Bro, 2026-12-25). Browser tests confirm the field takes
-  `inputmode="none"` and OK gives it back without submitting; only the TV shows whether TV Bro's
-  WebView honours it and shows the keyboard at OK. Verify: the owner, on staging, on the TCL in TV
-  Bro: 1. Open Devices and press Down into the code field. Report whether the keyboard stays down
-  and Right moves on to the name. 2. Back in the code field, press OK. Report whether the keyboard
-  comes up, and whether typing a code and pressing its Enter or Go submits it. 3. Open Settings,
-  then Advanced settings, and arrow into the search. Report whether the keyboard stays down until
-  OK. Where TV Bro moves its pointer and hands the page no arrows (machines.md, "Devices for
-  testing"), its select is a tap, which chooses the field and rightly brings the keyboard up: report
-  only whether moving the pointer over a field, without selecting, leaves it down, and walk steps 1–3
-  on a Fire TV's Silk in spatial mode instead. (`web/apps/web/src/field-keyboard.ts`)
+  (D846). Browser tests confirm the field takes `inputmode="none"` and OK gives it back without
+  submitting; only a television's browser shows whether it honours that. TV Bro on the TCL hands
+  the page no arrows, so this is a Fire TV's Silk in spatial mode. Verify: the lead, by adb and
+  screenshots, on staging, on Fire TV .150 in Silk: 1. Open Devices and press Down into the code field. Report
+  whether the keyboard stays down and Right moves on to the name. 2. Back in the code field, press
+  OK. Report whether the keyboard comes up, and whether typing a code and its Enter or Go submits
+  it. 3. Open Settings, then Advanced settings, and arrow into the search. Report whether the
+  keyboard stays down until OK. (`web/apps/web/src/field-keyboard.ts`)
 - [ ] **VQ569** — The example posters under Poster size have no frame drawn into them (the owner,
   2026-12-25: ten of the fourteen shared one cream frame, which looked artificial across their eras).
   The ten were cut inside their frames and stretched back to 400×600, a squash of about 3%. A
