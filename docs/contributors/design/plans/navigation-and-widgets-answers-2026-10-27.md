@@ -9364,11 +9364,13 @@ media is asked again once a scan sees its file after the skip, as any refused im
    TV remote works the cast film through CAF's media session"; VQ570 asks his device. The remote keeps
    working while the phone that cast sleeps (the Pixel locked 4+ min, on the Attic TV).
 2. **The cast's card names no film.** The owner (2026-12-25), on sending the title and poster to
-   Android's cast card and Google TV: "yes".
+   Android's cast card and Google TV: "yes". **Built (2026-12-25), the title alone:** D851 §3; the
+   poster is left for later (the owner: "leave the poster alone for now"). VQ572 asks a device.
 3. **The cast notification's Stop is ignored.** The owner (2026-12-25) first said it should ask to
    confirm, as Orpheum's own presses that end a cast do (D822); told that every Cast app stops at
    once on the platform's Stop, chose that: *"Go with your recommendation"*. A Stop from outside
-   Orpheum ends the cast at once, as its remote's stop would (D851 §2).
+   Orpheum ends the cast at once, as its remote's stop would (D851 §2). **Built (2026-12-25):** VQ571 asks
+   a device.
 4. **Data saver and For testers are not on the cast's remote.** The owner (2026-12-25): they are
    about the device cast to. What is there now: the remote's ⚙ has Report a problem alone
    (cast-remote-choices.tsx, ReceiverMore); a receiver's start never says its network is limited
@@ -9386,3 +9388,6 @@ media is asked again once a scan sees its file after the skip, as any refused im
      playback report: what it plays (its own file or converted), the quality and link in kbit/s, the
      tracks it plays; read-only. Frame timing is left out: the receiver would have to report it
      first.
+   **Built (2026-12-25):** the owner chose each device's own quality (D850, amending D769 §1);
+   Data saver on the remote is D850 §3 and §6 (VQ573), For testers D851 §1. The receiver's notes
+   are logged at info (D851 §4).

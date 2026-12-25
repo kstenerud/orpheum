@@ -44091,6 +44091,12 @@ look terrible at qualities that look alright on others"*.
    network cannot be named, are kept for the person by the Cast device's name and given to its
    next cast.
 
+6. **The remote's Data saver, as built** (agreed by the owner, 2026-12-25: *"Agreed to the
+   decisions"*): the television's playback is the one it started last; where it plays a film's own
+   file, the row shows once its playback is offered rungs; it is reached through ⚙, which shows once
+   the television says how it plays; and "Remembered for this network" shows where the television's
+   network is limited and the core can name it.
+
 **Rejected:** the phone's network standing for the television's (an Orpheum cast crosses
 networks); one quality per person (D769 §1, superseded here).
 
@@ -44101,6 +44107,7 @@ networks); one quality per person (D769 §1, superseded here).
   "is ⚙'s first row, and a quality chosen in it is the receiver's, read again after"; VQ573
 - 4: `TestDevices_ACastReceiversDataSaverIsChosenFromThePhoneAndAppliedByTheCore`
 - 5: `TestGuestReceiver_ACastDevicesDataSaverIsKeptForThePersonsNextCastToItsName`
+- 6: `play-castee-data-saver.test.tsx`; VQ573
 
 **Status:** decided; built (2026-12-25).
 
