@@ -40,11 +40,15 @@ import revert_red_trees
 # Where every suite keeps its timings (web/e2e/test-timings.ts), made in the working tree if it is not
 # there yet, so check-pr's runs, the slow ones, are kept where the working tree reads them.
 TIMINGS = ".dev/test-timings"
+# The browser tier's map (browser_map.py), made in the working tree if it is not there yet like TIMINGS:
+# a sandbox remade lacks it, and unlinked, check-pr's full tier made its map in its own tree alone,
+# where no make check read it, so every make check ran the whole tier (gate-audit-log.md, 2026-12-25).
+BROWSER_MAP = ".dev/browser-map"
 # Set, to the tree's path, in the environment of the make that runs in check-pr's tree.
 IN_TREE = "ORPHEUM_CHECK_PR_TREE"
 # What a fresh checkout lacks and check-pr's steps read, or write for the working tree to read (every
 # suite's timings): ignored, so the tree keeps the links.
-SHARED = (".tools", ".dev/browser-map", ".dev/browser-films", TIMINGS)
+SHARED = (".tools", BROWSER_MAP, ".dev/browser-films", TIMINGS)
 # The tree's set-up, as the run's step clock names it.
 SET_UP_STEP = "check-pr-opening-own-tree"
 # The make variables of the make that ran this one, which name its jobserver's descriptors.
@@ -146,7 +150,8 @@ def main(argv: list[str]) -> int:
         tree = folder / "tree"
         began, began_at = time.monotonic(), time.time()
         revert_red_trees.set_kept_tree(source, tree, head)
-        (source / TIMINGS).mkdir(parents=True, exist_ok=True)
+        for made in (TIMINGS, BROWSER_MAP):
+            (source / made).mkdir(parents=True, exist_ok=True)
         link_shared(source, tree)
         clock_the_set_up(began_at, time.time())
         print(f"check-pr: checking {head[:12]} in its own tree, {tree}, set up in "

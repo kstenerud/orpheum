@@ -69,6 +69,9 @@ class ItsOwnTree(unittest.TestCase):
         self.assertEqual((tree / ".tools").resolve(), (repo.root / ".tools").resolve())
         # Every suite's timings, written in its tree, are kept where the working tree reads them.
         self.assertEqual((tree / ".dev" / "test-timings").resolve(), (repo.root / ".dev" / "test-timings").resolve())
+        # The browser map too, though the working tree had none (a sandbox remade): the map its full
+        # tier makes is the one make check reads.
+        self.assertEqual((tree / ".dev" / "browser-map").resolve(), (repo.root / ".dev" / "browser-map").resolve())
         # Ended, it holds nothing: the hooks let tests run again.
         self.assertIsNone(check_pr_snapshot.running(repo.root))
         # The working tree's edit is untouched.
