@@ -893,9 +893,9 @@ CREATE TABLE user (                                        -- class A
   created_at_ms INTEGER NOT NULL,
   removed_at_ms INTEGER,
   admin_note    TEXT,                    -- 0034: who it is for, the admin's alone (D246 section 2)
-  admin_away    TEXT NOT NULL DEFAULT 'never',  -- 0042: an admin's own choice of administering from away (D302, D606); read and written by nothing since the config's admin_from_away (D856 §2)
-  revision    INTEGER NOT NULL DEFAULT 0,  -- raised by every write (sql.md M1; step 0075)
-    CHECK (admin_away IN ('never', 'always'))
+  -- admin_away, an admin's own choice of administering from away (0042, D302, D606), dropped by 0132:
+  -- the server's setting shouldAdministerFromAway decides it for every admin (D856 §2, D860).
+  revision    INTEGER NOT NULL DEFAULT 0   -- raised by every write (sql.md M1; step 0075)
 );
 CREATE UNIQUE INDEX user_live_name ON user(name) WHERE removed_at_ms IS NULL;
 

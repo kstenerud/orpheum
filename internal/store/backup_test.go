@@ -162,13 +162,14 @@ func TestBackupInto_CopiesWhileAWriteHoldsTheWriter(t *testing.T) {
 }
 
 // A copy that fails SQLite's integrity check is refused: here a row the database's own CHECK
-// forbids, which VACUUM INTO copies as it is (D303 §7, M6).
+// forbids, a limited network with no name, which VACUUM INTO copies as it is (D303 §7, M6).
 func TestBackupInto_RefusesACopyThatFailsItsIntegrityCheck(t *testing.T) {
 	t.Parallel()
 	database := openMigrated(t)
 	for _, statement := range []string{
 		"PRAGMA ignore_check_constraints = 1",
-		"INSERT INTO user (name, role_id, created_at_ms, admin_away) VALUES ('mallory', 1, 1, 'sometimes')",
+		"INSERT INTO user (id, name, role_id, created_at_ms) VALUES (77, 'mallory', 1, 1)",
+		"INSERT INTO limited_network (user_id, network, marked_at_ms) VALUES (77, '', 1)",
 		"PRAGMA ignore_check_constraints = 0",
 	} {
 		if _, err := database.writer.ExecContext(t.Context(), statement); err != nil {
