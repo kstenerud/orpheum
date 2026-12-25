@@ -195,6 +195,17 @@ built, not before.
    Should I ask the TUF maintainers (their public forum) whether they see a flaw in §4.1? That
    publishes the question, so it is your call.
 
+### The owner's answers (2026-12-25)
+
+1. *"yes"*: the shape is agreed.
+2. Asked how the security banner is surfaced; answered, open.
+3. *"Are you talking about backing out of a migration automatically? I'm not comfortable with that,
+   as we could cause even more damage."* Nothing here backs out a migration by itself; the question
+   was whether the core should offer a restore on a press, or only say it. Open.
+4. *"I thought we hadn't built automatic installs yet?"* Right: §4.4 and §4.5 are for Part C's
+   build. Open.
+5. *"no"*: no expert is asked directly.
+
 ## Not tried
 
 - No reading of TUF's implementations (python-tuf, go-tuf) to see what a client does in practice
