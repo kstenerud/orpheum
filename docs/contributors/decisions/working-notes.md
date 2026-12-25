@@ -43928,3 +43928,28 @@ plan left (`design/plans/own-session-casts-2026-12-24.md`).
    goes, each replaced by a test of what replaces it, each commit naming them in `Test-Weakened:`.
 
 **Status:** decided.
+
+## D843 — Sign out is destructive: its confirm is red
+
+**Decided by the owner** (2026-12-25: "Sign out is a destructive action, and needs the red
+button"). Sign out's confirm, the shell's and the page a client that did not start shows, draws its
+Sign out as every destructive action's confirm does (`confirm-button.tsx`'s red), no longer plain as
+a harmless action's. `sign-out-question.ts` says it once for both.
+
+**Status:** decided.
+
+## D844 — One setting line: every settable thing is drawn the same way, its control and ⓘ at the end
+
+**Decided by the owner** (2026-12-25: "The settings in settings, updates and backups, network and
+other places need to have the settable widget + info button right-aligned. Otherwise it looks
+messy", and "a setting should be a standard widget, so that any place there's a setting it looks
+the same").
+
+1. **One widget, `SettingLine`** (`setting-line.tsx`), draws a setting wherever one is: its label
+   leading, what is set (a switch, a stepper, a field) ending on one edge, its ⓘ in a column of its
+   own at the line's end, its notes and its action (Use the default, Remove…) under the control.
+   A server setting goes through `SettingRowsView`, which draws `SettingLine`.
+2. **The line is 40rem at most**, on every page, so the edge does not drift with the window.
+3. **Replaces the one-column row** of a key (its field under its name).
+
+**Status:** decided.
