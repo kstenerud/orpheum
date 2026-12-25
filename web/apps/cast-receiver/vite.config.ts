@@ -1,10 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { execFileSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
+import { recordChunkModules } from "@orpheum/sdk-web/chunk-record";
 import { buildMetaName, buildOf, describedCheckout } from "@orpheum/sdk-web/page-build";
 import { defineConfig, loadEnv, type Plugin, type UserConfig } from "vite";
+
+/** The chunk record's writer (@orpheum/sdk-web/chunk-record): node's fs. */
+const fsWriter = {
+  makeDirectory: (directory: string) => mkdirSync(directory, { recursive: true }),
+  writeFileSync,
+};
 
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 
@@ -30,6 +38,11 @@ const env = loadEnv("production", false, "ORPHEUM_");
 const config: UserConfig = defineConfig({
   plugins: [
     buildMeta(buildOf(env["ORPHEUM_BUILD"], () => describedCheckout(repoRoot, execFileSync))),
+    // The browser map's record of the receiver's chunks, by the path under /cast/ a test loaded them at.
+    recordChunkModules(
+      { directory: env["ORPHEUM_BROWSER_MAP_DIR"], build: "cast", repoRoot, served: "cast/" },
+      fsWriter,
+    ),
   ],
   // Served from https://media.<domain>/cast/ (plans/cut-a.md §2).
   base: "/cast/",

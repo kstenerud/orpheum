@@ -5,12 +5,12 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { recordChunkModules } from "@orpheum/sdk-web/chunk-record";
 import { describedCheckout } from "@orpheum/sdk-web/page-build";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type Plugin, type UserConfigFnObject } from "vite";
 
 import { agentHelpFiles, agentHelpSource, buildMetaName, buildOf } from "./src/agent-help";
-import { chunkModules } from "./src/chunk-modules";
 import { devAllowedHosts } from "./src/dev-hosts";
 import { loaderMajorMeta } from "./src/loader-interface";
 import { en } from "./src/locales/en";
@@ -18,27 +18,13 @@ import { privacyMarkdown, privacyTextFile } from "./src/privacy-text";
 
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 
-/**
- * Writes which of the repository's files each built chunk holds into directory, for the browser
- * map (src/chunk-modules.ts); nothing when no directory is given, as outside check-pr's browser run.
- */
-function recordChunkModules(directory: string | undefined, build: string): Plugin {
-  return {
-    name: "orpheum-chunk-modules",
-    apply: "build",
-    writeBundle(_options, bundle) {
-      if (directory === undefined || directory === "") {
-        return;
-      }
-      mkdirSync(directory, { recursive: true });
-      writeFileSync(
-        path.join(directory, `modules-${build}.json`),
-        JSON.stringify(chunkModules(bundle, repoRoot)),
-      );
-    },
-  };
-}
 import { devServerOrigin } from "./src/dev-server";
+
+/** The chunk record's writer (@orpheum/sdk-web/chunk-record): node's fs. */
+const fsWriter = {
+  makeDirectory: (directory: string) => mkdirSync(directory, { recursive: true }),
+  writeFileSync,
+};
 
 /**
  * Writes the setup help for a person's AI agent beside the client's files, from its one source
@@ -101,7 +87,7 @@ function loaderInterface(): Plugin {
 // supports (D271), and a script shared with the app would make it one.
 const serviceWorkerBuild = (mapDirectory: string | undefined) => ({
   envDir: false as const,
-  plugins: [recordChunkModules(mapDirectory, "sw")],
+  plugins: [recordChunkModules({ directory: mapDirectory, build: "sw", repoRoot }, fsWriter)],
   build: {
     target: "es2023",
     emptyOutDir: false,
@@ -129,7 +115,7 @@ const config: UserConfigFnObject = defineConfig(({ command, mode }) => {
   return {
     plugins: [
       react({ compiler: true }),
-      recordChunkModules(mapDirectory, "client"),
+      recordChunkModules({ directory: mapDirectory, build: "client", repoRoot }, fsWriter),
       // Built, the client names its build; the dev loop's names none, and runs no git for it.
       agentHelp(
         command === "build"

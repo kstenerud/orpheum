@@ -7,7 +7,7 @@
  * test that passed writes them to the directory. Revert-red then runs a stylesheet's revert only in
  * the tests whose pages held what its changed rules select. Each test also writes every built script
  * its pages, their workers and the service worker loaded, which with what each chunk holds (the
- * build's record, apps/web/src/chunk-modules.ts) says which tests a source file's revert can reach.
+ * build's record, packages/sdk-web/src/chunk-record.ts) says which tests a source file's revert can reach.
  * Unset, nothing is added to any page.
  */
 

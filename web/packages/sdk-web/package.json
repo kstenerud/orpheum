@@ -11,6 +11,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./page-build": "./src/page-build.ts",
+    "./chunk-record": "./src/chunk-record.ts",
     "./orpheum-logo.svg": "./assets/orpheum-logo.svg"
   },
   "dependencies": {

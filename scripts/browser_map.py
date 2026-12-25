@@ -363,7 +363,8 @@ def tests_reaching(tree: str, base: str, head: str, sheets: list[str]) -> list[s
     return reached(recorded, changes)
 
 
-# What each built chunk holds, as the browser run's build records it (web/apps/web/src/chunk-modules.ts).
+# What each built chunk holds, as the browser run's build records it (web/packages/sdk-web/src/chunk-record.ts):
+# the client's, the service worker's and the cast receiver's, each chunk by its path under the site.
 MODULES_GLOB = "modules-*.json"
 # The service worker's build: every page registers it, so what it holds reaches every test.
 SERVICE_WORKER_MODULES = "modules-sw.json"
