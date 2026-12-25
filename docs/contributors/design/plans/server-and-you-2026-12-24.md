@@ -258,10 +258,9 @@ Kept current at every gate of the playbook; the session's own state is the lead'
 
 ### Now
 
-- **Stage (2026-12-24):** the package filed, the decisions recorded, preflight run, the plans of
-  slices 1, 2 and 7 drafted (below) and agreed (the owner: "Go with your recommendations"), built,
-  merged, gated and on staging. The reconciles of slices 3, 4 and 5 are done (below); their
-  the owner took every recommendation of 3.1–5.5 and 8.1–8.6. Now: slices 3 and 5 build; 4 and 8 follow 3; the owner took every recommendation of 6.1–6.6; 6a follows 3, 4 and 5.
+- **Stage (2026-12-25):** slices 1–8 built, gated and on staging. Stage F: the playbook's Final
+  run (the pages measured again, detect and critique below), the whole audit checklist
+  (design/research/audit-2026-12-25.md), and VQ565 for the walks left. Next: the owner's one look.
 
 ### Decisions recorded
 
@@ -320,6 +319,29 @@ baseline's figures first, then now's:
 Your account is K71's rows, Change password a row that opens its form, and adding a device went to
 Devices (K72); Libraries' rows lost their paths and counts to each library's page (slice 5). The
 admin pages are not measured again: the lead's staging account is a viewer, as at the baseline.
+
+**detect** (impeccable 4.13.16, 2026-12-25), against the 12-19 revamp's baseline of side-tab 4: a
+source scan of the batch's changed UI files finds nothing. On the pages drawn, it finds side-tab on
+every page at 1280 px, from the rail's and the listed pages' current-row stripe, which is the design
+and the baseline's; lines of prose of about 92–95 characters on Network (three paragraphs) and This
+device (one); and a last line of one word on Account, You, Advanced settings and This machine at 1280
+px, and on Network, Devices, Advanced settings, This machine and Updates and backups at 390 px. The
+admin pages were drawn on a throwaway local core of this commit, the lead its admin; the viewer pages
+on staging.
+
+**critique** (one reviewer, the same pages and widths): 25 of 40 on Nielsen's heuristics. Fixed in
+Stage F: Network's discovery paragraph sat under the address's Change button, above its own heading
+("fix(web): Network says what a discovery is beneath Connect's heading, not beneath the address at
+home"); a yes-or-no setting's info button wrapped alone beneath its switch ("fix(web): a yes-or-no
+setting's info button stays on its switch's line"). Dismissed: a loopback address on Devices (the
+throwaway core listened on loopback) and no Server tab on a phone (three tabs, by design). The rest
+are proposals for the owner's look, in the report: Network's prose and jargon (VPS, Mbps); the
+steppers' captions repeating their labels, and a switch not yet answered looking off; the bare
+not-found page; This machine's raw paths; Overview's "No machine is connected" for converting
+video, a bullet on Storage and a commit hash; Change your password beneath Playing; "The server and
+0 machines"; "Settings" in the relay's text not a link; two devices alike on Devices; Back up now
+far from its status. The long lines and one-word last lines are proposed as a reading measure and
+`text-wrap: pretty` on prose.
 
 ### Waiting on the owner
 
