@@ -9,6 +9,8 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"runtime"
+	"strconv"
 	"sync/atomic"
 	"time"
 
@@ -169,30 +171,9 @@ func (keeper *Keeper) Make(ctx context.Context, request Request) (int64, error) 
 	if made >= PerPersonPerHour {
 		return 0, ErrTooMany
 	}
-	gathered := gatheredReport{
-		Salt: NewSalt(), DeviceName: request.DeviceName, DeviceID: request.DeviceID, Page: request.Page,
-		Components: keeper.components(ctx, now),
-	}
-	for _, fact := range request.Device {
-		gathered.Device = append(gathered.Device, gatheredFact(fact))
-	}
-	if request.Playback != nil {
-		gathered.Playback = keeper.playback(ctx, *request.Playback)
-	}
-	if len(request.ClientFailures) > 0 {
-		gathered.ClientFailures = gatherClientFailures(request.ClientFailures)
-	}
-	if keeper.parts.FailedFiles != nil {
-		failed, failedErr := keeper.parts.FailedFiles(ctx)
-		if failedErr != nil {
-			return 0, fmt.Errorf("gather the files that failed: %w", failedErr)
-		}
-		gathered.FailedFiles, gathered.FailedFilesLeftOut = gatherFailedFiles(failed)
-	}
-	gathered.Strangers = gatherStrangers(keeper.parts.Strangers)
-	gathered.Zone = gatherZone(ctx, keeper.parts.Zone, now)
-	if !request.DeviceNow.IsZero() {
-		gathered.DeviceNowMs = request.DeviceNow.UnixMilli()
+	gathered, err := keeper.gather(ctx, request, now)
+	if err != nil {
+		return 0, err
 	}
 	encoded, err := json.Marshal(gathered)
 	if err != nil {
@@ -223,6 +204,61 @@ func (keeper *Keeper) Make(ctx context.Context, request Request) (int64, error) 
 	keeper.parts.Logger.InfoContext(ctx, "made a problem report",
 		append([]any{slogx.EventKey, "problemReportMade"}, attributes...)...)
 	return reportID, nil
+}
+
+// Details is the shareable text of a report gathered now from request and named for userName, as
+// Diagnostics' Copy details gives it (D837 §2), with the core's machine and its Go version beside the
+// device. It is never kept: it counts against no limit, is listed nowhere and raises no notice, and
+// its names are hidden by the scrubber every shareable report's are (D524).
+func (keeper *Keeper) Details(ctx context.Context, request Request, userName string) (string, error) {
+	now := keeper.parts.Clock.Now()
+	gathered, err := keeper.gather(ctx, request, now)
+	if err != nil {
+		return "", err
+	}
+	report := gathered.report(now.UTC(), keeper.parts.Version, request.Words)
+	report.Reporter.UserName, report.Machine = userName, MachineFacts()
+	rendered, err := keeper.render(ctx, report, request.UserID, Options{Form: FormShareable})
+	if err != nil {
+		return "", err
+	}
+	return rendered.Whole, nil
+}
+
+// MachineFacts are the facts of the machine the program runs on: its system, Go version and CPUs.
+func MachineFacts() []Fact {
+	return []Fact{{Name: "System", Value: runtime.GOOS + "/" + runtime.GOARCH + ", " + runtime.Version() + ", " +
+		strconv.Itoa(runtime.NumCPU()) + " CPUs"}}
+}
+
+// gather is what a report made now from request holds, before it is kept or rendered.
+func (keeper *Keeper) gather(ctx context.Context, request Request, now time.Time) (gatheredReport, error) {
+	gathered := gatheredReport{
+		Salt: NewSalt(), DeviceName: request.DeviceName, DeviceID: request.DeviceID, Page: request.Page,
+		Components: keeper.components(ctx, now),
+	}
+	for _, fact := range request.Device {
+		gathered.Device = append(gathered.Device, gatheredFact(fact))
+	}
+	if request.Playback != nil {
+		gathered.Playback = keeper.playback(ctx, *request.Playback)
+	}
+	if len(request.ClientFailures) > 0 {
+		gathered.ClientFailures = gatherClientFailures(request.ClientFailures)
+	}
+	if keeper.parts.FailedFiles != nil {
+		failed, failedErr := keeper.parts.FailedFiles(ctx)
+		if failedErr != nil {
+			return gatheredReport{}, fmt.Errorf("gather the files that failed: %w", failedErr)
+		}
+		gathered.FailedFiles, gathered.FailedFilesLeftOut = gatherFailedFiles(failed)
+	}
+	gathered.Strangers = gatherStrangers(keeper.parts.Strangers)
+	gathered.Zone = gatherZone(ctx, keeper.parts.Zone, now)
+	if !request.DeviceNow.IsZero() {
+		gathered.DeviceNowMs = request.DeviceNow.UnixMilli()
+	}
+	return gathered, nil
 }
 
 // components are the core's recent log as of now, each live node's and the household's own relay's
@@ -458,15 +494,21 @@ func (keeper *Keeper) Download(ctx context.Context, reportID int64, options Opti
 	if row.UserName != nil {
 		report.Reporter.UserName = *row.UserName
 	}
+	var reporter int64
+	if row.UserID != nil {
+		reporter = *row.UserID
+	}
+	return keeper.render(ctx, report, reporter, options)
+}
+
+// render is report in the form options name, the names the database holds now looked for in its free
+// text and the lines of people other than reporter left out.
+func (keeper *Keeper) render(ctx context.Context, report Report, reporter int64, options Options) (Rendered, error) {
 	if knownErr := AddKnown(ctx, keeper.parts.Database, keeper.house(), &report); knownErr != nil {
 		return Rendered{}, knownErr
 	}
 	if foldersErr := AddFolders(ctx, keeper.parts.Database, &report); foldersErr != nil {
 		return Rendered{}, foldersErr
-	}
-	var reporter int64
-	if row.UserID != nil {
-		reporter = *row.UserID
 	}
 	if othersErr := LeaveOutOthersLines(ctx, keeper.parts.Database, &report, reporter); othersErr != nil {
 		return Rendered{}, othersErr

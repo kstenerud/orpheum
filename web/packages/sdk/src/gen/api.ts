@@ -332,6 +332,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/diagnostics/details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The version, the machine and recent errors, every name hidden, as a shareable report made now and not kept (D837 §2) */
+        get: operations["copyDetails"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/failed-files": {
         parameters: {
             query?: never;
@@ -3689,6 +3706,10 @@ export interface components {
             issuer: string;
             /** @description The admin's own password */
             password: string;
+        };
+        CopyDetailsOutputBody: {
+            /** @description The shareable report of now, in Markdown, every name hidden; it is not kept */
+            text: string;
         };
         CreatedOutputBody: {
             /** Format: int64 */
@@ -8410,6 +8431,35 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    copyDetails: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopyDetailsOutputBody"];
+                };
             };
             /** @description Error */
             default: {

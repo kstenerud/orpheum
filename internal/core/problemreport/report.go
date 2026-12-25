@@ -54,6 +54,10 @@ type Report struct {
 	// Device are the device's facts in the order it gave them: a name of the client's, and a value
 	// scrubbed.
 	Device []Fact
+	// Machine are the core's machine's facts (MachineFacts) in a report the server renders for Copy
+	// details (D837 §2), said beside the device's; a report made on the command line has them as its
+	// Device, and one a person makes has none.
+	Machine []Fact
 	// Playback is the playback the report was made from, if any.
 	Playback *Playback
 	// Components are the core and each node, in the order the report lists them.
@@ -264,6 +268,7 @@ type model struct {
 	page     text
 	command  string
 	facts    []factRow
+	machine  []factRow
 	playback []factRow
 	file     []factRow
 	streams  []Stream
@@ -344,6 +349,9 @@ func (builder *builder) build(report Report) *model {
 	builder.playback(built, report.Playback)
 	for _, each := range report.Device {
 		built.facts = append(built.facts, factRow{each.Name, builder.freeText(each.Value)})
+	}
+	for _, each := range report.Machine {
+		built.machine = append(built.machine, factRow{each.Name, builder.freeText(each.Value)})
 	}
 	for _, each := range report.FailedFiles {
 		built.failedFiles = append(built.failedFiles, failedFileModel{file: each, said: builder.freeText(each.Error)})

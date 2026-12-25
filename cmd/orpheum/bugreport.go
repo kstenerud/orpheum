@@ -11,7 +11,6 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"time"
 
@@ -92,8 +91,7 @@ func gatherBugreport(ctx context.Context, call invocation, instanceDir string, n
 	built := thisBuild()
 	report := problemreport.Report{
 		Made: now, Version: built.Version, Salt: problemreport.NewSalt(),
-		Device: []problemreport.Fact{{Name: "System", Value: runtime.GOOS + "/" + runtime.GOARCH + ", " +
-			runtime.Version() + ", " + strconv.Itoa(runtime.NumCPU()) + " CPUs"}},
+		Device: problemreport.MachineFacts(),
 	}
 	core := problemreport.Component{Name: coreComponent, Version: built.Version}
 	config, configReport, err := loadInstanceConfig(instanceDir, kindCore)

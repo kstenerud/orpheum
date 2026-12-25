@@ -1468,6 +1468,18 @@
         ],
         "type": "object"
       },
+      "CopyDetailsOutputBody": {
+        "properties": {
+          "text": {
+            "description": "The shareable report of now, in Markdown, every name hidden; it is not kept",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
       "CreateLibraryInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -13764,6 +13776,43 @@
         "summary": "Set a server setting to default: its starting value, no longer marked modified, so it follows its starting value when a release changes it",
         "tags": [
           "Settings"
+        ],
+        "x-orpheum-capability": "admin"
+      }
+    },
+    "/diagnostics/details": {
+      "get": {
+        "operationId": "copyDetails",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopyDetailsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "The version, the machine and recent errors, every name hidden, as a shareable report made now and not kept (D837 §2)",
+        "tags": [
+          "Running it"
         ],
         "x-orpheum-capability": "admin"
       }

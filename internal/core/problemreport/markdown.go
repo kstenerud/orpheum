@@ -111,6 +111,10 @@ func (built *model) markdown() string {
 		writeLines(&out, "## The device", "")
 	}
 	built.factTable(&out, built.facts)
+	if len(built.machine) > 0 {
+		writeLines(&out, "## The machine", "")
+		built.factTable(&out, built.machine)
+	}
 	built.playbackSection(&out)
 	built.historySection(&out)
 	built.failedFilesSection(&out)

@@ -158,6 +158,22 @@ type DownloadProblemReportOutput struct {
 	}
 }
 
+// CopyDetailsInput is Diagnostics' Copy details, asked by an admin on a device.
+type CopyDetailsInput struct {
+	AuthorizationHeader
+	ClientFacts
+}
+
+// CopyDetailsOutput is GET /diagnostics/details' answer.
+type CopyDetailsOutput struct {
+	Body struct {
+		Text string `doc:"The shareable report of now, in Markdown, every name hidden; it is not kept" json:"text"`
+	}
+}
+
+// copyDetailsPage is the page a Copy details report names: Diagnostics, where its button is.
+const copyDetailsPage = "/diagnostics"
+
 func (server *Server) registerProblemReports() {
 	tags := []string{tagRunningIt}
 	huma.Register(server.humaAPI, huma.Operation{
@@ -189,6 +205,36 @@ func (server *Server) registerProblemReports() {
 		Tags:    tags, DefaultStatus: http.StatusNoContent,
 		Extensions: callableBy(capabilityAdmin),
 	}, server.seeProblemReports)
+	huma.Register(server.humaAPI, huma.Operation{
+		OperationID: "copyDetails", Method: http.MethodGet, Path: "/diagnostics/details",
+		Summary: "The version, the machine and recent errors, every name hidden, as a shareable report " +
+			"made now and not kept (D837 §2)",
+		Tags: tags, Extensions: callableBy(capabilityAdmin),
+	}, server.copyDetails)
+}
+
+func (server *Server) copyDetails(ctx context.Context, input *CopyDetailsInput) (*CopyDetailsOutput, error) {
+	dependencies, principal, err := server.requireAdmin(ctx, input.Authorization)
+	if err != nil {
+		return nil, err
+	}
+	if dependencies.ProblemReports == nil {
+		return nil, server.logInternalError(ctx, "copy the details", errNoProblemReports)
+	}
+	request := problemreport.Request{
+		UserID: principal.UserID, DeviceID: principal.DeviceID, Page: copyDetailsPage,
+		DeviceName: server.problemReportDevice(ctx, dependencies, principal.UserID, principal.DeviceID),
+	}
+	if input.userAgent != "" {
+		request.Device = []problemreport.Fact{{Name: problemReportUserAgentFact, Value: input.userAgent}}
+	}
+	text, err := dependencies.ProblemReports.Details(ctx, request, principal.Name)
+	if err != nil {
+		return nil, server.logInternalError(ctx, "copy the details", err)
+	}
+	output := &CopyDetailsOutput{}
+	output.Body.Text = text
+	return output, nil
 }
 
 func (server *Server) seeProblemReports(ctx context.Context, input *SeeProblemReportsInput) (*struct{}, error) {
