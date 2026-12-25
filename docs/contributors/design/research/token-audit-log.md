@@ -38,6 +38,7 @@ A period's length differs, so the rate is what compares.
 | 12-21 04:30 to 12-22 03:30 | 23 | 81.7M | 3.6M | 36% | 2,396 | 104 | not counted | 44 | not counted over the period |
 | 12-22 03:30 to 12-23 09:15 | 30 | 94.9M | 3.2M | 42% | 3,320 | 112 | not counted | 56 | not counted over the period |
 | 12-23 09:15 to 12-24 07:50 | 22.5 | 36.7M | 1.6M | 59% | 1,729 | 77 | not counted | 30 | not counted over the period |
+| 12-24 07:50 to 12-25 00:10 | 16.5 | 63.3M | 3.8M | 38% | 2,062 | 125 | not counted | 34 | not counted over the period |
 
 The first period's work was uneven, 71% of it on 12-13, so its rate understates a working day's.
 
@@ -286,7 +287,22 @@ past its budget, the guest-by-link build (D816), which had two chunk ceilings to
 **Changed:** nothing for tokens. Fewer, narrower agents and decisions settled in conversation cost
 less than the build days before them; the next build days will show whether the rate holds.
 
-**Seen after (2026-12-25):** to be written.
+**Seen after (2026-12-25):** the rate did not hold: 3.8M an hour, as the build days before
+12-24, once the Server/You slices were built.
+
+## 2026-12-25
+
+**Found:** 63.3M weighted tokens in 16.5 hours, 3.8M an hour. Agents took 62%: the Server/You
+batch's slices 1 to 6a, each a build agent of 130 to 255 calls on a brief of 150 to 260; one ran
+past its budget (slice 5, Libraries, 309 tool calls on 260). The lead took 38%: 2,062 calls (125 an
+hour) and 34 compactions, on merging each slice with its checks, the compose files' wording, and the
+gate audit's proposals F, G and the deleted test file's narrowing, built at the owner's go.
+
+**Changed:** nothing for tokens. A build slice's cost follows its size, and the briefs' budgets
+held for all but one; the lead's compactions, one in every 60 calls, are the cost to watch, as
+each merge reads a slice's diff whole.
+
+**Seen after (2026-12-26):** to be written.
 
 ## Held back, to weigh against what is seen
 

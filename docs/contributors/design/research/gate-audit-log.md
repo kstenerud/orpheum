@@ -168,6 +168,10 @@ leaves none and does not spend the day's mark.
   tier run, as code revert-red does stylesheets, and splits them only when that run goes red. A green
   batch, the usual case, then costs one tier, about 160 s, in place of one tier for each file. Here
   that would have saved about 650 s of the step's 828 s.
+- **Built** (the owner, 2026-12-24: "Go ahead with the gate changes"): `revert_red_browser_owed`,
+  in `perf(revert-red): the browser files revert-red owes are reverted together, and halved when
+  that fails`. A group's pass is kept under a part of its own, never as a file's own probe; a group
+  of one goes to its own probe, so a red is never the group run's.
 - **Again at 21:28 UTC**, after the sandbox was remade: 1862 s against its 1740 s budget, failed in
   code revert-red alone (1572 s); the rest passed. 33 of its 35 files had never been probed: the
   batch landed after the reset, before the background probe reached it. Two causes ate the time:
@@ -182,6 +186,10 @@ leaves none and does not spend the day's mark.
   probing them. Here that would have saved about 250 s. The fixes for the two failures themselves
   (allow the real `node_modules` path in Vite's `server.fs.allow`; settle `in_dev_image.py`'s probe)
   are gate changes, put to the owner the same night.
+- **Built** (the owner, 2026-12-24): narrower than proposed, in `perf(revert-red): a
+  nothing-reverted run that failed is not run again for the next red in its tree`. A failed control
+  is kept in memory for its tree at head, and the next red failing the same tests there is broken at
+  once with the same words; files are not marked broken before their own probe has run.
 
 ### 2026-12-23: make spot
 
@@ -209,6 +217,9 @@ leaves none and does not spend the day's mark.
   the receiver's build can give it the same manifest is not yet looked at), so a receiver change runs
   the specs that open it, not every spec. It saves most of the step's 178 s on a turn that touches
   only the receiver; how much depends on how many specs open the receiver, not yet counted.
+- **Built** (the owner, 2026-12-24), in `fix(browser-map): the cast receiver's build records its
+  chunks, so a player change runs the receiver's specs`. It closed a gap too: a player or SDK change
+  never ran the receiver's specs, since no map knew the receiver loads them.
 - **Again at 21:20 UTC,** asked once more after the sandbox was remade: 9 runs in the last day, median
   89 s, 8 failed (D814's slice, each on a different step). The slowest, 461 s at a load of 4 to 7,
   passed. test-e2e-reached ran everything (163 s) on "no complete browser map": the main checkout has
@@ -218,6 +229,8 @@ leaves none and does not spend the day's mark.
   test file reaches no other test. **Proposal, for the owner:** a deleted test file narrows like any
   other change, to the tests what it imported reaches, and alone reaches none. Saves most of 193 s on
   a turn that deletes a browser test, which is rare: a small saving.
+  **Built** (the owner, 2026-12-24), in `perf(web-tests): a deleted test file narrows the web run
+  like any change`.
 
 ### 2026-12-21: make spot
 
@@ -271,6 +284,16 @@ leaves none and does not spend the day's mark.
     six trees.
   - **The cost:** a module graph read per green; the risk is a test whose module graph misses a
     file it reads at run time.
+  - **Not built (2026-12-25), back to the owner:** studied after the owner's go of 2026-12-24, it
+    does not hold as written. A web file's green is every one of its runs passing, and one of them is
+    the whole client's type check (`revert_red_web`'s `TYPECHECK`), which reads every web file: a
+    green kept by its tests' modules would survive a change elsewhere that makes the revert fail to
+    compile, and a kept green passes a file. Two more holes: the tests a green ran were chosen by the
+    import graph then, so a test added later that imports the file would not make it stale unless
+    every test file is in the key; and `vitest related` follows vitest's own graph, wider than
+    `modules_read`'s. A sound narrowing keys the type check by the files that import the reverted file
+    at any depth and what they import, which is near the whole client for any shared module. The
+    proposal is withdrawn unless the owner wants that measured first.
 
 ### 2026-12-22: make spot
 
