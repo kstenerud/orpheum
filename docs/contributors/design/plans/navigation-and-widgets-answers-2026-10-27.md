@@ -9403,4 +9403,6 @@ needs to be researched properly before a proposal is made, including consulting 
 and freeze attacks, yanking elsewhere (PyPI's PEP 592, `cargo yank`, npm's deprecate and unpublish),
 Sparkle's appcast, staged rollouts and halts on the app stores, and expert writing on withdrawal; it
 fits the answer to the record's forward-only sequence and the 24-hour hold of security-updates.md
-Part C. The proposal goes under `design/research/` and is the owner's to decide.
+Part C. **Written (2026-12-25), after v0.10.0 shipped:**
+[release-withdrawal-2026-12-25.md](../research/release-withdrawal-2026-12-25.md), its §6 the
+owner's questions.
