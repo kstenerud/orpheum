@@ -92,7 +92,7 @@ describe("Report a problem (D524 §2)", () => {
     const names = Array.isArray(facts) ? facts.map((fact: unknown) => factName(fact)) : [];
     expect(names).toEqual(expect.arrayContaining(["Screen", "Window", "Language", "Time zone"]));
     expect(dialogOf(on)?.textContent).toContain(
-      "This household's admin finds it on the System page",
+      "This household's admin finds it under Diagnostics, in Problem reports",
     );
   });
 
@@ -151,7 +151,7 @@ describe("Report a problem (D524 §2)", () => {
     await click(buttonWithText(dialog ?? on.container, "Send"));
     const sent = dialogOf(on);
     expect(sent?.querySelector("output.status-line--success")?.textContent).toContain(
-      "This household's admin finds it on the System page",
+      "This household's admin finds it under Diagnostics, in Problem reports",
     );
     expect(sent?.querySelector("textarea")).toBeNull();
     expect(

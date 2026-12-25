@@ -141,7 +141,7 @@ export interface AccountAudience {
 
 /**
  * You's list, in order (D722 §10, R82, D830 K1): on a phone, Server first for an admin, the tabs
- * having no place for it (R81); Account, Devices, This device and Library ordering; the UI gallery
+ * having no place for it (R81); Account, Devices, This device and Library order; the UI gallery
  * after them for a developer who does not administer, an admin finding it at the foot of Server's
  * list (D722 §9); for someone signed in, Report a problem; on a phone About, which a rail's and a
  * television's panel reach by its wordmark (the owner, 2026-12-16), a phone having no panel; and
@@ -153,7 +153,7 @@ export function accountRows(
 ): readonly AccountRow[] {
   const isPhone = form === "tabs";
   const rows: AccountRow[] = isPhone && audience.isAdmin ? ["server"] : [];
-  // Library ordering has a row of its own (the owner, 2026-12-16).
+  // Library order has a row of its own (the owner, 2026-12-16).
   rows.push("account", "devices", "thisDevice", "libraryOrdering");
   if (audience.showsDeveloperPages && !audience.isAdmin) {
     rows.push("uiGallery");

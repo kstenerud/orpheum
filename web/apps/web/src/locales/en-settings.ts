@@ -49,7 +49,7 @@ export const enSettingsCatalogue = {
     argon2MemoryKib:
       "Passwords are stored as Argon2id hashes, which take memory and time on purpose so that guessing them is slow. More memory makes guessing harder and each sign-in heavier for the server. A change applies to each password the next time its person signs in.",
     artworkCacheCeilingGib:
-      "Posters, backdrops and stills are kept in sizes for each kind of screen. Past this limit, those that can be made again from their source are removed, least recently shown first. A large library takes about 5 to 13 GiB. The System page shows what it holds now and what it recommends.",
+      "Posters, backdrops and stills are kept in sizes for each kind of screen. Past this limit, those that can be made again from their source are removed, least recently shown first. A large library takes about 5 to 13 GiB. Diagnostics' Checks show what it holds now, and the limit to set when it outgrows it.",
     artworkSecondsBeforeEachRetry:
       "Making an image's sizes can fail because its source didn't answer. It's tried again after each of these waits, in seconds, in turn. After the last, it's marked failed.",
     assignedJobLimitHours:
@@ -99,7 +99,7 @@ export const enSettingsCatalogue = {
     invariantsCheckEveryHours:
       "The server checks that its database agrees with itself, for example that nothing points at a title that's gone. It does this at every start, and this often while it runs, writing each problem it finds to its log.",
     jobAttemptLimit:
-      "Background work, such as fetching a title's details or making artwork, is retried when it fails for a reason that may pass. After this many tries it is marked failed and shown on the System page.",
+      "Background work, such as fetching a title's details or making artwork, is retried when it fails for a reason that may pass. After this many tries it is marked failed and shown on Overview.",
     unknownFailuresAlertPerHour:
       "When work fails for a reason the server doesn't recognise, the failure is kept with everything it said, and the thing it was for is left alone until the server next starts. When one kind of work has more of these than this in an hour, an admin's warning sign shows, leading to the list of them, until an hour passes under it.",
     linkShareForQualityPercent:
@@ -191,7 +191,7 @@ export const enSettingsCatalogue = {
   },
   descriptions: {
     addressAtHome:
-      "The server's address in your home, which devices there reach it at directly. It is learned from a device at home that opens the server by its address, or set on the System page; empty until then.",
+      "The server's address in your home, which devices there reach it at directly. It is learned from a device at home that opens the server by its address, or set on the Network page; empty until then.",
     addressAtHomeLearnedFrom:
       "The device the address in your home was learned from. Empty when an admin set it.",
     unavailableRootRescanSeconds:
@@ -209,7 +209,7 @@ export const enSettingsCatalogue = {
     artworkCacheCeilingGib:
       "How much disk the artwork cache may use, in GiB. Past it, images that can be made again are removed.",
     artworkCacheRecommendedHeadroomPercent:
-      "The artwork cache limit the System page recommends, as a share of what is never removed.",
+      "The artwork cache limit Diagnostics' Checks recommend, as a share of what is never removed.",
     artworkCacheSweepEveryHours: "How often the artwork cache is trimmed to its limit.",
     artworkCacheSweepToPercent:
       "How far under its limit the artwork cache is trimmed, so trimming does not run again at once.",
@@ -287,7 +287,7 @@ export const enSettingsCatalogue = {
       "How many unexplained failures of one kind of work in an hour raise the alert. It clears after an hour under.",
     jobFirstRetryDelaySeconds:
       "How long a failed job waits before its first retry. Each later retry waits twice as long.",
-    jobHealthWindowHours: "How far back the System page counts failed jobs.",
+    jobHealthWindowHours: "How far back Overview counts failed jobs.",
     jobLongestRetryDelayHours: "The longest a failing job waits between retries.",
     jobViewMaxJobs: "How many of the newest jobs the job list shows.",
     linkShareForQualityPercent:

@@ -229,7 +229,7 @@ describe("the first-time pages (D527 §3)", () => {
     expect(mounted.container.querySelector('a[href="/network"]')?.textContent).toBe(
       "Connect to a discovery service for outside access",
     );
-    expect(text).toContain("You can also do this later, from Manage → Network.");
+    expect(text).toContain("You can also do this later, from Server → Network.");
     // Two links that say where they go, not a link and a button that read as two settings.
     expect(mounted.container.querySelector("button")).toBeNull();
     mounted.unmount();

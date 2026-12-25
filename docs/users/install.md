@@ -1083,14 +1083,14 @@ Once the first admin is made, Orpheum takes you through two pages. You can skip 
    invitation during the beta. **Keep using Orpheum locally** ends the first-time pages. **Connect
    to a discovery service for outside access** opens **Network**, where you connect it
    ([Connect it to your account](#connect-it-to-your-account)); the menu reaches the same page
-   later, under **Manage**.
+   later, under **Server**.
 
 Posters, descriptions and cast come from TMDB, and are found with nothing to set: Orpheum carries
-its own TMDB key. A key of your own, free from your TMDB account's settings, goes under **Manage**,
+its own TMDB key. A key of your own, free from your TMDB account's settings, goes under **Server**,
 **Settings**, and is used in its place: should TMDB ever stop answering to Orpheum's key, yours
 keeps your server's matching going.
 
-Later, **Manage**, **Libraries**, **Create a library** makes more, with the same offer above its
+Later, **Server**, **Libraries**, **Create a library** makes more, with the same offer above its
 form. The scan finds the films as it goes, and they appear in the libraries as it finds them.
 
 ## From a catalogue
@@ -1103,7 +1103,7 @@ its address at home, as above.
 
 At home, devices reach the server directly. To reach it from away, you pair the server with your
 Orpheum account at orpheum.cc, from the server's **Network** page (in the menu, under
-**Manage**), as an admin at home. Devices away from home then sign in at orpheum.cc with your household's name,
+**Server**), as an admin at home. Devices away from home then sign in at orpheum.cc with your household's name,
 and reach the server over WebRTC, with no port to open.
 
 An account needs an invitation. During the closed beta, the project's owner sends them, to about
@@ -1140,7 +1140,7 @@ another link for the same invitation.
 With the server installed and you its admin, on a computer at home:
 
 1. **Connect.** In Orpheum, at `http://<the machine's address>:8440`, open the menu, then under
-   **Manage**, **Network**, and press **Connect**. If it asks for **Your password**, the one
+   **Server**, **Network**, and press **Connect**. If it asks for **Your password**, the one
    you sign in to Orpheum with, type it and press **Connect** again.
 2. **Link it.** Your browser goes to `account.orpheum.cc`, at **Link your server**. Sign in to your
    account there if it asks. The page names your server and its fingerprint, which the server's
@@ -1178,7 +1178,7 @@ Any device with a current browser can watch: **Chrome or Edge 120, Firefox 140, 
   Scan the code it shows with a phone that is signed in, and tap **Activate**. Or enter the code on
   a signed-in phone or computer under **Devices**, **Activate a device**.
 
-To add someone, open the menu, then under **Manage**, **People**, press **Invite someone**: it makes
+To add someone, open the menu, then under **Server**, **People**, press **Invite someone**: it makes
 a link for them. Each person signs in once at home, or through their own link, before signing in by
 the household works for them
 ([why](setup-problems.md#signing-in-by-household-says-the-household-name-or-password-is-wrong-just-after-the-household-was-given-or-changed)).

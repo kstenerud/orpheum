@@ -659,7 +659,7 @@ describe("settings' words", () => {
   it("says what the address at home is and where it came from, in the person's words (D452 §3)", () => {
     const t = wordsOf();
     expect(settingDescription(t, setting({ key: "addressAtHome" }))).toBe(
-      "The server's address in your home, which devices there reach it at directly. It is learned from a device at home that opens the server by its address, or set on the System page; empty until then.",
+      "The server's address in your home, which devices there reach it at directly. It is learned from a device at home that opens the server by its address, or set on the Network page; empty until then.",
     );
     expect(settingLabel(t, "labels", "addressAtHome")).toBe("Address in the home");
     expect(settingDescription(t, setting({ key: "addressAtHomeLearnedFrom" }))).toBe(

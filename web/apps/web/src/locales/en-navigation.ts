@@ -26,7 +26,7 @@ export const enNavigation = {
     default: "Default",
   },
   yourLibraries: {
-    heading: "Library ordering",
+    heading: "Library order",
     explain: "Drag to reorder",
     showInSidebar: "Show in side bar",
     onlyInLibraries: "Only in libraries",

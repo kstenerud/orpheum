@@ -138,7 +138,7 @@ describe("the account's rows", () => {
     isSignedIn: true,
   };
 
-  it("are Account, Devices, This device, Library ordering, Report a problem and Sign out, a rail's and a television's alike (R82, D838 K1)", () => {
+  it("are Account, Devices, This device, Library order, Report a problem and Sign out, a rail's and a television's alike (R82, D838 K1)", () => {
     const ofRail = [
       "account",
       "devices",

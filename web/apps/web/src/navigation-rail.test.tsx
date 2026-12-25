@@ -459,7 +459,7 @@ describe("the person's own pages on the rail (D724 §4)", () => {
       "Your account (here)",
       "Devices",
       "This device",
-      "Library ordering",
+      "Library order",
       "Report a problem",
       "Sign out",
     ]);

@@ -422,7 +422,7 @@ const enOwn = {
     send: "Send",
     cancel: "Cancel",
     missing: "Say what went wrong",
-    sent: "Sent. This household's admin finds it on the System page.",
+    sent: "Sent. This household's admin finds it under Diagnostics, in Problem reports.",
     tooMany: "You have reported many problems in the last hour. Wait a while, then report again.",
   },
   filingReport: {

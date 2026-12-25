@@ -265,7 +265,7 @@ describe("Your libraries (the owner, 2026-12-15)", () => {
 
   it("shows every library by its name and its kind in words, the favorites above the line, each leading to the library", async () => {
     const { mounted, services } = await pageShown();
-    expect(mounted.container.querySelector("h1")?.textContent).toBe("Library ordering");
+    expect(mounted.container.querySelector("h1")?.textContent).toBe("Library order");
     expect(listDrawn(mounted)).toBe("Series Films | Documentaries Concerts");
     // Two lines say what each part is, the first over the favorites (the owner, 2026-12-16).
     const page = mounted.container.querySelector(".your-libraries");
@@ -324,7 +324,7 @@ describe("moving a library on Your libraries by a pointer (D722 §5)", () => {
     expect(written).toEqual([{ libraryIds: [2, 4, 1, 3], favoriteCount: 3 }]);
     expect(listDrawn(mounted)).toBe("Series Concerts Films | Documentaries");
     expect(services.navigation.route()).toEqual({ screen: "your-libraries" });
-    expect(mounted.container.querySelector("h1")?.textContent).toBe("Library ordering");
+    expect(mounted.container.querySelector("h1")?.textContent).toBe("Library order");
     mounted.unmount();
   });
 
