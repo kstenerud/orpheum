@@ -40,6 +40,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/backups/keys-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose, or change, the password the server's keys are sealed by beside the backup copies, and write them there again (D861 §4) */
+        put: operations["setBackupKeysPassword"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bytes/art/{sourceSha256}/{variant}": {
         parameters: {
             query?: never;
@@ -3410,10 +3427,12 @@ export interface components {
         };
         BackupsOutputBody: {
             backups: components["schemas"]["BackupBody"][] | null;
-            /** @description Where each backup is copied, with the keys (D595) */
+            /** @description Where each backup is copied, without the keys */
             copiesDirectory?: string;
             /** @description Where the backups are, on the server's machine */
             directory: string;
+            /** @description The keys are copied beside the backups, sealed */
+            isKeysPasswordSet: boolean;
             /**
              * Format: int64
              * @description The newest backup the server made, Unix milliseconds
@@ -6446,6 +6465,9 @@ export interface components {
         SetItemPreferencesInputBody: {
             episodeOrdering?: string;
         };
+        SetKeysPasswordInputBody: {
+            password: string;
+        };
         SetMyPreferencesInputBody: {
             isAutoplayOn?: boolean;
             isDialogueBoostOn?: boolean;
@@ -7662,6 +7684,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MadeBackupOutputBody"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setBackupKeysPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetKeysPasswordInputBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

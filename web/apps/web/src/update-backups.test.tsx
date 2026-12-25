@@ -9,10 +9,12 @@ import { focusStartAttribute } from "./focus-navigation.ts";
 import {
   buttonWithText,
   click,
+  enter,
   mount,
   refusal,
   servedBy,
   settleUntil,
+  submit,
   type Heard,
   type Mounted,
 } from "./test-dom.tsx";
@@ -167,14 +169,53 @@ it("makes the backup with the server's keys behind Move to another machine, its 
   expect(container.querySelector('dialog [role="alert"]')?.textContent ?? "").not.toBe("");
 });
 
-it("says each backup is also copied, with the keys, to the folder beside the compose file, only when it is (D595 §8)", async () => {
+it("says each backup is also copied, without the keys, to the folder beside the compose file, only when it is (D595 §8, D861 §4)", async () => {
   const container = await mountBackups(
-    answers([[200, { ...listed, copiesDirectory: "/backups" }]]),
+    answers([[200, { ...listed, copiesDirectory: "/backups", isKeysPasswordSet: false }]]),
   );
   expect(container.textContent).toContain(
-    "A copy of each backup, with the server's keys, is also written to the backups folder beside the compose file (inside the server it is /backups). Keep that folder as private as the PC.",
+    "A copy of each backup, without the server's keys, is also written to the backups folder beside the compose file (inside the server it is /backups). Keep that folder as private as the PC.",
   );
   expect(container.querySelector(".status-line--problem")).toBeNull();
+});
+
+it("says the keys are not copied until an admin chooses their password, and chooses it there (D861 §4)", async () => {
+  const heard: Heard[] = [];
+  const copied = { ...listed, copiesDirectory: "/backups" };
+  const container = await mountBackups(
+    {
+      ...answers([
+        [200, { ...copied, isKeysPasswordSet: false }],
+        [200, { ...copied, isKeysPasswordSet: true }],
+      ]),
+      "PUT /backups/keys-password": [204, undefined],
+    },
+    heard,
+  );
+  const notCopied = container.querySelector(".needs-fixing");
+  expect(notCopied?.textContent).toContain("The server's keys are not copied yet");
+  const field = container.querySelector<HTMLInputElement>('input[autocomplete="new-password"]');
+  expect(field).not.toBeNull();
+  await enter(field, "a long keys password");
+  await submit(field?.closest("form"));
+  expect(heard.filter((each) => each.methodAndPath === "PUT /backups/keys-password")).toEqual([
+    {
+      methodAndPath: "PUT /backups/keys-password",
+      body: { password: "a long keys password" },
+    },
+  ]);
+  await settleUntil(() => buttonWithText(container, "Change password") !== undefined);
+  expect(container.textContent).toContain(
+    "The server's keys are copied beside the backups, locked with the password you chose.",
+  );
+  expect(container.querySelector(".needs-fixing")).toBeNull();
+  expect(field?.value).toBe("");
+});
+
+it("asks no keys' password where there is no copies folder (D861 §4)", async () => {
+  const container = await mountBackups(answers([[200, { ...listed, isKeysPasswordSet: false }]]));
+  expect(container.querySelector('input[type="password"]')).toBeNull();
+  expect(container.textContent).not.toContain("keys are not copied");
 });
 
 it("says nothing of a copies folder when there is none", async () => {

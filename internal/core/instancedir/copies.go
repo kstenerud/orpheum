@@ -45,6 +45,12 @@ func (copies *BackupCopies) Remove(name string) error {
 	return removeFileIn(copies.directory, name)
 }
 
+// Write replaces the file name in the folder atomically, mode 0600, as WritePersistentFile does: the
+// keys' file beside the copies (D861 §4).
+func (copies *BackupCopies) Write(name string, contents []byte) error {
+	return writeFileIn(copies.directory, name, contents)
+}
+
 // RemoveTemporaries removes the temporaries a copy cut short by a crash left in the folder, those of
 // the files isCopy says are the server's copies, and no other file: the folder is the user's.
 func (copies *BackupCopies) RemoveTemporaries(isCopy func(name string) bool) error {

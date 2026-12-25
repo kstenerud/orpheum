@@ -45,10 +45,14 @@
 //     TestWrite_ACopyCutShortLeavesNothingBehind and
 //     TestWrite_LeavesTheSnapshotOfAnotherBackupInTheSameSecondAlone.
 //   - With a backup copies folder (`start --backup-copies`, Windows's compose file, D594, D595), each
-//     backup made once the server has anyone is also written there whole, and that copy holds the
-//     server's keys (the owner, 2026-11-30), while the instance's own scheduled backup still leaves
-//     them out (D289 §2). Enforced by TestMake_CopiesEachBackupWithTheKeysAndTheInstancesOwnStillWithout
-//     and TestMake_WritesNoCopyWhileTheServerHasNoOne.
+//     backup made once the server has anyone is also written there whole, without the server's keys
+//     (D861 §4). Beside the copies stands one keys' file, KeysFileName, the keys sealed by the key
+//     Argon2id made from a password an admin chose, which the server keeps and never the password:
+//     written at every copy and at every change of the password, and not at all until one is chosen.
+//     A restore from the folder names the file, and installs its keys only given the password
+//     (Plan.OpenKeys). Enforced by TestMake_ACopyHoldsNoKeysAndTheKeysFileBesideItOpensWithThePassword,
+//     the secrets package's TestBackupKeys_OpenOnlyWithThePasswordAndRefuseAFileAltered and
+//     TestMake_WritesNoCopyWhileTheServerHasNoOne.
 //   - A copy that fails costs nothing else: the backup stands, and the failure is logged once for
 //     each cause. Enforced by TestMake_ACopyThatFailsLeavesTheBackupStandingAndIsLoggedOnce.
 //   - The last copy's failure is kept in memory, its whole text, for Updates and backups
@@ -58,7 +62,7 @@
 //     no other file of it. Enforced by TestCatchUpCopies_RemovesWhatACopyCutShortLeftAndNoOtherFile.
 //   - Thinning removes the copy of each backup it prunes and no other file of the folder, which is the
 //     user's. Enforced by TestPrune_RemovesAPrunedBackupsCopyAndLeavesEveryOtherFile.
-//   - At start, a folder without a copy of the newest backup asks for a backup, copied with the keys.
+//   - At start, a folder without a copy of the newest backup asks for a backup.
 //     Enforced by TestCatchUpCopies_AsksForABackupWhenTheNewestHasNoCopy.
 //   - The newest backup the server made is judged by its name's time, never a copy kept before a
 //     restore or a migration, and is old past backupAgeWarningHours: one judgement for orpheum

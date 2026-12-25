@@ -642,12 +642,16 @@
             ]
           },
           "copiesDirectory": {
-            "description": "Where each backup is copied, with the keys (D595)",
+            "description": "Where each backup is copied, without the keys",
             "type": "string"
           },
           "directory": {
             "description": "Where the backups are, on the server's machine",
             "type": "string"
+          },
+          "isKeysPasswordSet": {
+            "description": "The keys are copied beside the backups, sealed",
+            "type": "boolean"
           },
           "lastBackupAtMs": {
             "description": "The newest backup the server made, Unix milliseconds",
@@ -661,7 +665,8 @@
         },
         "required": [
           "directory",
-          "backups"
+          "backups",
+          "isKeysPasswordSet"
         ],
         "type": "object"
       },
@@ -9253,6 +9258,20 @@
         },
         "type": "object"
       },
+      "SetKeysPasswordInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "password": {
+            "minLength": 1,
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "type": "object"
+      },
       "SetMyPreferencesInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -12392,6 +12411,46 @@
           }
         ],
         "summary": "Back the persistent directory up now, into the backups directory, as a job the job view shows (D242 §5, D243 §11)",
+        "tags": [
+          "Running it"
+        ],
+        "x-orpheum-capability": "admin"
+      }
+    },
+    "/backups/keys-password": {
+      "put": {
+        "operationId": "setBackupKeysPassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetKeysPasswordInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Choose, or change, the password the server's keys are sealed by beside the backup copies, and write them there again (D861 §4)",
         "tags": [
           "Running it"
         ],

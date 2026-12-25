@@ -10,7 +10,7 @@ import type { components } from "@orpheum/sdk/gen/api";
 
 import { idempotent } from "./idempotent.ts";
 import { useBackgroundChangesPoller } from "./polling.ts";
-import { dataOrThrow } from "./problem.ts";
+import { dataOrThrow, throwIfRefused } from "./problem.ts";
 import { useServices } from "./services.ts";
 import { useRequest, type RequestState } from "./use-request.ts";
 import { useResource, type Resource } from "./use-resource.ts";
@@ -47,6 +47,33 @@ export function useBackupMaking(describeFailure: (cause: unknown) => string): Ba
           }),
         );
         onAsked();
+      });
+    },
+  };
+}
+
+/** Choosing the password the server's keys are sealed by beside the backup copies. */
+export interface KeysPasswordChoosing extends RequestState {
+  /** Chooses, or changes, the keys' password; then runs onChosen. */
+  readonly choosePassword: (password: string, onChosen: () => void) => void;
+}
+
+/**
+ * Choosing the keys' password (PUT /backups/keys-password, D861 §4): the server keeps a key made from
+ * it, never the password, and writes the keys beside the copies again; a refusal said in
+ * describeFailure's words.
+ */
+export function useKeysPasswordChoosing(
+  describeFailure: (cause: unknown) => string,
+): KeysPasswordChoosing {
+  const { api } = useServices();
+  const request = useRequest(describeFailure);
+  return {
+    ...request,
+    choosePassword: (password, onChosen) => {
+      request.runRequest(async () => {
+        throwIfRefused(await api.PUT("/backups/keys-password", { body: { password } }));
+        onChosen();
       });
     },
   };

@@ -178,6 +178,12 @@ func WriteFileBeside(path string, contents []byte) error {
 	return writeFileIn(filepath.Dir(path), filepath.Base(path), contents)
 }
 
+// ReadFileBeside reads the file at path, outside the instance: the keys' file beside the backup a
+// restore takes (D861 §4). A file not there is ErrNotFound.
+func ReadFileBeside(path string) ([]byte, error) {
+	return readFileIn(filepath.Dir(path), filepath.Base(path))
+}
+
 // RemoveFileBeside removes the file at path, which WriteFileBeside wrote; a file already gone is not
 // an error.
 func RemoveFileBeside(path string) error {

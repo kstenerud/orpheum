@@ -108,7 +108,17 @@ export const enUpdate = {
       stay: "Backups stay on this server. If its disk fails, they go with it: copy them somewhere else too.",
       where: "They are kept in {{directory}} on the server's machine.",
       copies:
-        "A copy of each backup, with the server's keys, is also written to the backups folder beside the compose file (inside the server it is {{folder}}). Keep that folder as private as the PC.",
+        "A copy of each backup, without the server's keys, is also written to the backups folder beside the compose file (inside the server it is {{folder}}). Keep that folder as private as the PC.",
+      keysNotCopied:
+        "The server's keys are not copied yet: choose a password for them below. Restoring from a copy without them keeps everything else, but the passwords kept on the server must be entered again.",
+      keysCopied:
+        "The server's keys are copied beside the backups, locked with the password you chose. Restoring from a copy asks for it.",
+      keysPassword: "Password for the keys",
+      keysPasswordHint:
+        "At least 12 characters. Keep it somewhere other than this PC: the server does not keep it, and no one can recover it.",
+      keysChoose: "Choose password",
+      keysChange: "Change password",
+      keysChosen: "Saved. The keys beside the backups now open only with this password.",
       copyFailed:
         "The last copy could not be written to the backups folder: {{reason}}. The backup itself was made.",
       list: "The backups kept ({{count}})",

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/api"
+	"github.com/kstenerud/orpheum/internal/core/backup"
 	"github.com/kstenerud/orpheum/internal/core/instancedir"
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 )
@@ -137,6 +138,39 @@ func TestBackups_SayTheCopiesFolderAndWhyTheLastCopyFailed(t *testing.T) {
 	if written := harness.listBackups(t, admin); written.CopiesDirectory != copies.Directory() ||
 		written.LastCopyFailure != "" {
 		t.Errorf("GET /backups after a copy was written = %+v; want the folder and no failure", written)
+	}
+}
+
+// Until an admin chooses the keys' password, GET /backups says no keys are copied; choosing one writes
+// the keys' file into the copies folder at once and says they are, and one too short is refused
+// (D861 §4).
+func TestBackups_AnAdminChoosesTheKeysPasswordAndTheKeysAreCopied(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	folder := t.TempDir()
+	copies, err := instancedir.OpenBackupCopies(folder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	harness.backups.KeepCopiesIn(copies, nil, nil)
+	if harness.listBackups(t, admin).IsKeysPasswordSet {
+		t.Fatal("GET /backups says the keys are copied before anyone chose their password")
+	}
+	short := harness.do(t, http.MethodPut, "/backups/keys-password", admin, map[string]string{"password": "short"})
+	if short.status != http.StatusBadRequest {
+		t.Errorf("a keys' password too short = %d %s; want 400", short.status, short.body)
+	}
+	chosen := harness.do(t, http.MethodPut, "/backups/keys-password", admin,
+		map[string]string{"password": "a long enough password"})
+	if chosen.status != http.StatusNoContent {
+		t.Fatalf("PUT /backups/keys-password = %d %s", chosen.status, chosen.body)
+	}
+	if !harness.listBackups(t, admin).IsKeysPasswordSet {
+		t.Error("GET /backups does not say the keys are copied once their password is chosen")
+	}
+	if _, err = os.Stat(filepath.Join(folder, backup.KeysFileName)); err != nil {
+		t.Errorf("choosing the keys' password wrote no keys' file: %v", err)
 	}
 }
 

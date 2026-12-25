@@ -20,6 +20,7 @@ const listed: Backups = {
     { name: "backup-20260926T120000Z.tar.gz", sizeBytes: 2_400_000, madeAtMs: madeAtMs - weekMs },
   ],
   lastBackupAtMs: madeAtMs,
+  isKeysPasswordSet: false,
 };
 
 const ignore = (): void => undefined;
@@ -50,6 +51,7 @@ export function GalleryBackups(): JSX.Element {
         onBackUp={ignore}
         onMove={ignore}
         settings={null}
+        keysPassword={null}
       />
       <h3>{t("gallery.backups.old")}</h3>
       <BackupsView
@@ -60,16 +62,18 @@ export function GalleryBackups(): JSX.Element {
         onBackUp={ignore}
         onMove={ignore}
         settings={null}
+        keysPassword={null}
       />
       <h3>{t("gallery.backups.none")}</h3>
       <BackupsView
-        backups={{ directory: listed.directory, backups: [] }}
+        backups={{ directory: listed.directory, backups: [], isKeysPasswordSet: false }}
         isOld={false}
         isArrival={false}
         request={{ ...idle, problem: t("gallery.backups.refusal") }}
         onBackUp={ignore}
         onMove={ignore}
         settings={null}
+        keysPassword={null}
       />
     </section>
   );

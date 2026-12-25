@@ -183,15 +183,18 @@ func (service *Service) prune(ctx context.Context) error {
 }
 
 // CatchUpCopies asks, at the server's start, for a backup when the backup copies folder holds no copy
-// of the newest backup, so the first start after an update already has a copy, with the keys: an
-// older backup without them is not copied as it is (the owner, 2026-11-30). With no backup yet the
-// scheduled one is due at once; a folder it cannot list is logged, and nothing is asked for. First it
-// removes the hidden temporary a copy cut short by a crash left, which no later copy removes.
+// of the newest backup, so the first start after an update already has a copy, and the keys' file
+// beside it once an admin chose its password (D861 §4): a copy is written from a backup's snapshot as
+// it is made, never from the backup kept. With no backup yet the scheduled one is due at once; a folder
+// it cannot list is logged, and nothing is asked for. First it removes the hidden temporary a copy or
+// the keys' file cut short by a crash left, which no later copy removes.
 func (service *Service) CatchUpCopies(ctx context.Context) error {
 	if service.copies == nil {
 		return nil
 	}
-	if err := service.copies.RemoveTemporaries(isMadeByTheServer); err != nil {
+	if err := service.copies.RemoveTemporaries(func(name string) bool {
+		return name == KeysFileName || isMadeByTheServer(name)
+	}); err != nil {
 		service.sayCopy(ctx, err)
 	}
 	files, err := service.directories.ListBackups()

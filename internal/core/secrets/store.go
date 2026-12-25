@@ -35,6 +35,9 @@ const (
 	TURNSecret            Name = "turn_secret"
 	// OwnRelaySecret is the secret a household's own relay made for this core at pairing (D604).
 	OwnRelaySecret Name = "own_relay_secret"
+	// BackupKeysKey is the key Argon2id made from the password an admin chose for the keys' file beside
+	// the backup copies, with its salt and parameters, never the password (D861 §4).
+	BackupKeysKey Name = "backup_keys_key"
 )
 
 // Definition says what a secret is and whether it shows its last characters: the last
@@ -68,6 +71,12 @@ func Registry() []Definition {
 		{
 			Name: OwnRelaySecret, ShowsLastChars: false, IsMadeByServer: true,
 			Description: "the secret the household's own relay made for this server when they were paired",
+		},
+		// The keys' file's key is set through the backups' password (SetBackupKeysPassword), never as a
+		// secret: it is a key, not the password a person types.
+		{
+			Name: BackupKeysKey, ShowsLastChars: false, IsMadeByServer: true,
+			Description: "the key the backup copies' keys' file is sealed by, made from the password an admin chose",
 		},
 		{
 			Name: OpenSubtitlesUsername, ShowsLastChars: false,

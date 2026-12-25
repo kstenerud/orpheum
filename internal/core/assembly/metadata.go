@@ -102,9 +102,9 @@ func newHostProviders(
 			hosts.tmdbAPI.CredentialsChanged(ctx)
 		case secrets.OpenSubtitlesUsername, secrets.OpenSubtitlesPassword:
 			hosts.openSubtitles.CredentialsChanged(ctx)
-		case secrets.TURNSecret, secrets.DNSProviderToken, secrets.OwnRelaySecret:
+		case secrets.TURNSecret, secrets.DNSProviderToken, secrets.OwnRelaySecret, secrets.BackupKeysKey:
 			// No outside host whose failures are counted here uses them: the own relay's secret is
-			// opened by ownrelay itself.
+			// opened by ownrelay itself, and the backup keys' key by the backups.
 		}
 	})
 	return hosts

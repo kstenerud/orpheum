@@ -200,7 +200,8 @@ export const enGallery = {
     networkSettings: "Network's settings: the upload speed unanswered",
     backups: {
       title: "Updates and backups' Backups part",
-      copyFailed: "A copy that could not be written, its copies folder named",
+      copyFailed:
+        "A copy that could not be written, its copies folder named, the keys not copied yet",
       old: "The newest backup old, a backup asked for",
       none: "No backup yet, a refusal said",
       reason: "the folder is read-only",

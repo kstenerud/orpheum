@@ -43,14 +43,17 @@ const inspectingName = "restore-inspecting.db"
 var ErrNoKeyToInclude = errors.New("there is no secret.key to include; the server writes one at its first start")
 
 // Written is a backup made: where it is, and whether it holds the server's keys; and, when a backup
-// copies folder is kept, its copy there, which holds the keys (the owner, 2026-11-30), or why none was
-// written. A copy that fails costs nothing else: the backup stands.
+// copies folder is kept, its copy there, which holds no keys, and whether the keys' file beside it was
+// written, which it is once an admin chose its password (D861 §4), or why either was not. A copy that
+// fails costs nothing else: the backup stands.
 type Written struct {
 	Path        string
 	IncludesKey bool
-	// CopyPath is the copy's path, empty when none was written; CopyErr why one asked for was not.
-	CopyPath string
-	CopyErr  error
+	// CopyPath is the copy's path, empty when none was written; CopyErr why one asked for, or the keys'
+	// file beside it, was not; IsKeysFileWritten whether the keys' file was.
+	CopyPath          string
+	CopyErr           error
+	IsKeysFileWritten bool
 }
 
 // Write backs the persistent directory up into the backups directory: a tarball of its files, its
@@ -76,8 +79,8 @@ type copier interface {
 }
 
 // write writes the backup stem.tar.gz, as Write says, its database's snapshot made by database; and,
-// when copies is not nil, its copy of the same name there, from the same snapshot, with the server's
-// keys (all but the installation id), whatever the backup holds (the owner, 2026-11-30).
+// when copies is not nil, its copy of the same name there, from the same snapshot, without the server's
+// keys, whatever the backup holds: they go beside it, sealed by a password, or not at all (D861 §4).
 func write(
 	ctx context.Context, database copier, directories *instancedir.Directories, stem string, includeKey bool,
 	copies *instancedir.BackupCopies,
@@ -113,7 +116,7 @@ func write(
 	path, err := directories.BackupPath(name)
 	written = Written{Path: path, IncludesKey: includeKey}
 	if copies != nil {
-		written.CopyErr = directories.WriteBackupCopy(copies, name, snapshotName, neverBackedUp())
+		written.CopyErr = directories.WriteBackupCopy(copies, name, snapshotName, serverKeys())
 		if written.CopyErr == nil {
 			written.CopyPath = filepath.Join(copies.Directory(), name)
 		}
@@ -159,6 +162,10 @@ type Plan struct {
 	SnapshotPath             string // where what is replaced is kept, if anything is
 	InstallsKey              bool
 	BinarySchemaVersion      int
+	// KeysFilePath is the keys' file beside a backup that holds no secret.key, empty when there is none;
+	// keys are what it held, once OpenKeys opened it with its password (D861 §4).
+	KeysFilePath string
+	keys         map[string][]byte
 }
 
 // Describe says, in sentences, what the plan will do.
@@ -179,9 +186,16 @@ func (plan Plan) Describe() string {
 		fmt.Fprintf(&text, "The backup is older than this release and is migrated from schema %d to %d on the "+
 			"next start.\n", plan.SourceState.Version, plan.BinarySchemaVersion)
 	}
-	if plan.InstallsKey {
+	switch {
+	case plan.InstallsKey:
 		text.WriteString("The backup holds secret.key, which is installed, so sealed secrets open as before.\n")
-	} else {
+	case plan.KeysFilePath != "":
+		fmt.Fprintf(&text, "Beside it is the server's keys' file, %s, sealed by the password an admin chose for it: "+
+			"with the password, the server's keys are installed, so sealed secrets open as before; without it, "+
+			"this machine's keys, or new ones, are used: sealed secrets from a backup made elsewhere show "+
+			"\"needs re-entering\" and the server is issued a new certificate.\n",
+			plan.KeysFilePath)
+	default:
 		text.WriteString("The backup holds no secret.key: this machine's, or a new one, is used. Sealed secrets " +
 			"from a backup made elsewhere show \"needs re-entering\"; nothing else is lost.\n")
 	}
@@ -222,6 +236,11 @@ func MakePlan(
 		IsDatabaseOnly:  source.isDatabaseOnly,
 		TargetDirectory: directories.PersistentDirectory(), ReplacesExistingDatabase: databaseExists,
 		InstallsKey: slices.Contains(source.names, secrets.KeyFileName), BinarySchemaVersion: binaryVersion,
+	}
+	if !plan.InstallsKey && !plan.IsDatabaseOnly {
+		if plan.KeysFilePath, _, err = keysFileBeside(sourcePath); err != nil {
+			return Plan{}, err
+		}
 	}
 	if databaseExists {
 		plan.SnapshotPath, err = directories.BackupPath(preRestoreStem(now) + archiveSuffix)
@@ -291,8 +310,9 @@ func preRestoreStem(now time.Time) string {
 
 // Restore carries out a plan, with the server stopped: it takes the instance's lock, keeps a
 // backup of what it replaces, key and all, and writes the backup's files into the persistent
-// directory. An older backup is migrated by the ordinary runner on the next start; one below the
-// baseline, which the runner cannot migrate, MakePlan has already refused (D228).
+// directory, and then the keys the plan's keys' file held, when OpenKeys opened it (D861 §4). An older
+// backup is migrated by the ordinary runner on the next start; one below the baseline, which the
+// runner cannot migrate, MakePlan has already refused (D228).
 func Restore(
 	ctx context.Context, directories *instancedir.Directories, plan Plan, now time.Time, options store.OpenOptions,
 ) (err error) {
@@ -307,7 +327,11 @@ func Restore(
 		}
 	}
 	if !plan.IsDatabaseOnly {
-		return directories.RestorePersistentFromArchive(plan.SourcePath, restoringName)
+		err = directories.RestorePersistentFromArchive(plan.SourcePath, restoringName)
+		if err != nil || plan.keys == nil {
+			return err
+		}
+		return installKeys(directories, plan.keys)
 	}
 	return restoreDatabaseOnly(ctx, directories, plan.SourcePath)
 }
@@ -380,6 +404,9 @@ type Service struct {
 	copyMutex   sync.Mutex
 	copyCause   string
 	copyFailure string
+	// keys seals the keys' file written beside each copy, once an admin chose its password; nil for none
+	// (SealKeysWith, D861 §4).
+	keys KeysSealer
 }
 
 // NewService returns the backup service of the server whose database and directories these are.
@@ -405,15 +432,19 @@ func (service *Service) Make(ctx context.Context, includeKey bool) (Written, err
 	if err == nil {
 		service.commitsAtBackup, service.hasBackedUp = commitsAtStart, true
 		if copies != nil {
+			if written.CopyErr == nil {
+				written.IsKeysFileWritten, written.CopyErr = service.writeKeysFile(ctx, copies)
+			}
 			service.sayCopy(ctx, written.CopyErr)
 		}
 	}
 	return written, err
 }
 
-// KeepCopiesIn has every backup the service makes copied to copies, with the server's keys (the owner,
-// 2026-11-30), once anyone uses the server, as hasPeople says: a copy of a server nobody has set up
-// keeps nothing, and would be the newest a restore from the folder takes after a fresh install. A
+// KeepCopiesIn has every backup the service makes copied to copies, without the server's keys, which
+// go beside them sealed by a password once an admin chooses one (D861 §4), once anyone uses the
+// server, as hasPeople says: a copy of a server nobody has set up keeps nothing, and would be the
+// newest a restore from the folder takes after a fresh install. A
 // copy that fails is logged on logger, once for each cause. Set before the server answers requests.
 func (service *Service) KeepCopiesIn(
 	copies *instancedir.BackupCopies, hasPeople func(ctx context.Context) (bool, error), logger *slog.Logger,
@@ -485,7 +516,7 @@ func (service *Service) Directory() string {
 	return service.directories.BackupDirectory()
 }
 
-// CopiesDirectory is the backup copies folder each backup is also written to, with the server's keys,
+// CopiesDirectory is the backup copies folder each backup is also written to, without the server's keys,
 // as the server sees it; empty when there is none (D595 §1).
 func (service *Service) CopiesDirectory() string {
 	if service.copies == nil {

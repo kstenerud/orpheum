@@ -7,19 +7,27 @@ import { useState, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { usePageAttention } from "./attention-list.tsx";
-import { useBackupMaking, useBackupsRead, type Backups } from "./backups.ts";
+import {
+  useBackupMaking,
+  useBackupsRead,
+  useKeysPasswordChoosing,
+  type Backups,
+} from "./backups.ts";
 import { dateTimeText } from "./date-time-text.ts";
 import { arrivalMark } from "./focus-navigation.ts";
+import { FormRow } from "./form-row.tsx";
 import { i18n } from "./i18n.ts";
 import { byteSizeText } from "./number-text.ts";
 import { problemText } from "./problem.ts";
 import { Loaded } from "./loaded.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
+import { PasswordField } from "./password-field.tsx";
 import { Section } from "./section.tsx";
 import { SettingRowsView } from "./server-settings.tsx";
 import { useServerSettings, useSettingChanges } from "./server-config.ts";
 import type { Setting } from "./setting-values.ts";
 import { StatusNote } from "./status-note.tsx";
+import { SubmitButton } from "./submit-button.tsx";
 
 /**
  * The backup settings, in the part's order: how often, with how old the newest may get beside it
@@ -44,8 +52,9 @@ interface BackupRequest {
 /**
  * Backups, on Updates and backups (D242 §5, K47): the newest the server made, Back up now, which asks
  * for one at once without the keys (D835 §4), the settings of how often and how many, where they
- * are, and Move to another machine, the backup with the server's keys behind its warning. Focus
- * arrives on Back up now where the address names the part (K11).
+ * are, with the keys' password where they are also copied (D861 §4), and Move to another machine,
+ * the backup with the server's keys behind its warning. Focus arrives on Back up now where the
+ * address names the part (K11).
  */
 export function UpdateBackups(props: { readonly isArrival: boolean }): JSX.Element {
   const { t } = useTranslation();
@@ -75,6 +84,7 @@ export function UpdateBackups(props: { readonly isArrival: boolean }): JSX.Eleme
               setIsMoving(true);
             }}
             settings={<BackupSettings />}
+            keysPassword={<KeysPassword isSet={value.isKeysPasswordSet} onChosen={reload} />}
           />
         )}
       />
@@ -127,6 +137,8 @@ export function BackupsView(props: {
   readonly onMove: () => void;
   /** The backup settings' rows. */
   readonly settings: ReactNode;
+  /** The form choosing the keys' password, shown where the backups are also copied (D861 §4). */
+  readonly keysPassword: ReactNode;
 }): JSX.Element {
   const { t } = useTranslation();
   const { backups, request } = props;
@@ -154,7 +166,7 @@ export function BackupsView(props: {
       <p>{t("update.backups.schedule")}</p>
       {props.settings}
       <p>{t("update.backups.stay")}</p>
-      <BackupsKept backups={backups} />
+      <BackupsKept backups={backups} keysPassword={props.keysPassword} />
       <p>
         <button type="button" onClick={props.onMove}>
           {t("update.backups.move")}
@@ -206,10 +218,15 @@ function NewestBackup(props: {
 }
 
 /**
- * Where the backups are, and, when each is also copied with the keys to a folder outside the server
- * (Windows, D595 §8), that folder; then the backups kept, newest first, folded under their count.
+ * Where the backups are, and, when each is also copied to a folder outside the server (Windows,
+ * D595 §8), that folder, whether the keys are copied beside them, which they are not until an admin
+ * chooses their password, and the form choosing it (D861 §4); then the backups kept, newest first,
+ * folded under their count.
  */
-function BackupsKept(props: { readonly backups: Backups }): JSX.Element {
+function BackupsKept(props: {
+  readonly backups: Backups;
+  readonly keysPassword: ReactNode;
+}): JSX.Element {
   const { t } = useTranslation();
   const listed = props.backups.backups ?? [];
   const copiesDirectory = props.backups.copiesDirectory ?? "";
@@ -217,7 +234,15 @@ function BackupsKept(props: { readonly backups: Backups }): JSX.Element {
     <>
       <p>{t("update.backups.where", { directory: props.backups.directory })}</p>
       {copiesDirectory === "" ? null : (
-        <p>{t("update.backups.copies", { folder: copiesDirectory })}</p>
+        <>
+          <p>{t("update.backups.copies", { folder: copiesDirectory })}</p>
+          {props.backups.isKeysPasswordSet ? (
+            <p>{t("update.backups.keysCopied")}</p>
+          ) : (
+            <p className="needs-fixing">{t("update.backups.keysNotCopied")}</p>
+          )}
+          {props.keysPassword}
+        </>
       )}
       {listed.length === 0 ? null : (
         <details className="system__fold">
@@ -278,5 +303,48 @@ function MoveToAnotherMachine(props: {
       <p>{t("update.backups.keysWarning")}</p>
       {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
     </ModalDialog>
+  );
+}
+
+/**
+ * The keys' password (D861 §4): the server seals its keys with it in a file beside the backup copies,
+ * keeps a key made from it and never the password, and a restore asks for it. Choosing it again
+ * writes the file again, which only the new one opens.
+ */
+function KeysPassword(props: {
+  readonly isSet: boolean;
+  readonly onChosen: () => void;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const [password, setPassword] = useState("");
+  const [isChosen, setIsChosen] = useState(false);
+  const { isBusy, problem, choosePassword } = useKeysPasswordChoosing((cause) =>
+    problemText(t, cause),
+  );
+  return (
+    <FormRow
+      onSubmit={() => {
+        setIsChosen(false);
+        choosePassword(password, () => {
+          setPassword("");
+          setIsChosen(true);
+          props.onChosen();
+        });
+      }}
+    >
+      <PasswordField
+        label={t("update.backups.keysPassword")}
+        hint={t("update.backups.keysPasswordHint")}
+        value={password}
+        onChange={setPassword}
+        autoComplete="new-password"
+      />
+      <SubmitButton
+        label={props.isSet ? t("update.backups.keysChange") : t("update.backups.keysChoose")}
+        isBusy={isBusy}
+      />
+      {isChosen ? <output>{t("update.backups.keysChosen")}</output> : null}
+      {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
+    </FormRow>
   );
 }

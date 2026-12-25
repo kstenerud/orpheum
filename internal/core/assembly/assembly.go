@@ -305,6 +305,8 @@ func buildAccounts(ctx context.Context, parts Parts, bus *events.Bus) api.Depend
 	// However a session ends, auth tells it once it is committed (D621).
 	authService.TellsSessionsEndedTo(bus.SessionsEnded)
 	backups := backup.NewService(parts.Database, parts.Directories, parts.Clock)
+	// The keys' file beside the copies is sealed by a key the secrets keep, sealed by secret.key (D861 §4).
+	backups.SealKeysWith(secretStore)
 	if parts.BackupCopies != nil {
 		backups.KeepCopiesIn(parts.BackupCopies, func(ctx context.Context) (bool, error) {
 			count, err := authService.CountUsers(ctx)

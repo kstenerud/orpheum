@@ -10,6 +10,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/kstenerud/orpheum/internal/core/backup"
+	"github.com/kstenerud/orpheum/internal/core/secrets"
 )
 
 // BackupBody is one file in the backups directory: a backup, or a copy kept before a restore or a
@@ -33,11 +34,22 @@ type BackupsOutputBody struct {
 	// LastBackupAtMs is when the newest backup the server made was made, as its name says: not a copy
 	// kept before a restore or a migration, which the list holds too; absent while there is none.
 	LastBackupAtMs int64 `doc:"The newest backup the server made, Unix milliseconds" json:"lastBackupAtMs,omitempty"`
-	// CopiesDirectory is where each backup is also written, with the server's keys, and
+	// CopiesDirectory is where each backup is also written, without the server's keys, and
 	// LastCopyFailure why the last copy there was not, while it was not; both absent without a
-	// backup copies folder (D595 §8).
-	CopiesDirectory string `doc:"Where each backup is copied, with the keys (D595)" json:"copiesDirectory,omitempty"`
-	LastCopyFailure string `doc:"Why the last copy was not written (D595 §8)" json:"lastCopyFailure,omitempty"`
+	// backup copies folder (D595 §8). IsKeysPasswordSet says whether the keys are copied beside them,
+	// sealed by a password an admin chose: until one is, no keys are (D861 §4).
+	CopiesDirectory   string `doc:"Where each backup is copied, without the keys" json:"copiesDirectory,omitempty"`
+	LastCopyFailure   string `doc:"Why the last copy was not written (D595 §8)" json:"lastCopyFailure,omitempty"`
+	IsKeysPasswordSet bool   `doc:"The keys are copied beside the backups, sealed" json:"isKeysPasswordSet"`
+}
+
+// SetKeysPasswordInput chooses the password the keys' file beside the backup copies is sealed by. It is
+// write-only, and never kept: the server keeps the key it makes from it (D861 §4).
+type SetKeysPasswordInput struct {
+	AuthorizationHeader
+	Body struct {
+		Password string `json:"password" minLength:"1" writeOnly:"true"`
+	}
 }
 
 // MakeBackupInput asks for a backup now.
@@ -70,6 +82,30 @@ func (server *Server) registerBackups() {
 			"shows (D242 §5, D243 §11)",
 		Extensions: callableBy(capabilityAdmin),
 	}, server.makeBackup)
+	huma.Register(server.humaAPI, huma.Operation{
+		OperationID: "setBackupKeysPassword", Method: http.MethodPut, Path: "/backups/keys-password",
+		Tags: []string{tagRunningIt}, DefaultStatus: http.StatusNoContent,
+		Summary: "Choose, or change, the password the server's keys are sealed by beside the backup copies, " +
+			"and write them there again (D861 §4)",
+		Extensions: callableBy(capabilityAdmin),
+	}, server.setBackupKeysPassword)
+}
+
+// setBackupKeysPassword answers PUT /backups/keys-password.
+func (server *Server) setBackupKeysPassword(ctx context.Context, input *SetKeysPasswordInput) (*struct{}, error) {
+	password := secrets.NewValue(input.Body.Password)
+	dependencies, principal, err := server.requireAdmin(ctx, input.Authorization)
+	if err != nil {
+		return nil, err
+	}
+	err = dependencies.Backups.SetKeysPassword(ctx, password, &principal.UserID)
+	if errors.Is(err, secrets.ErrKeysPasswordTooShort) {
+		return nil, invalidRequestAt(http.StatusBadRequest, "body.password", err.Error())
+	}
+	if err != nil {
+		return nil, server.logInternalError(ctx, "choose the keys' password", err)
+	}
+	return &struct{}{}, nil
 }
 
 func (server *Server) listBackups(ctx context.Context, input *AuthorizationHeader) (*BackupsOutput, error) {
@@ -93,6 +129,9 @@ func (server *Server) backupsListed(ctx context.Context, dependencies *Dependenc
 	}
 	if copies := dependencies.Backups.CopiesDirectory(); copies != "" {
 		output.Body.CopiesDirectory, output.Body.LastCopyFailure = copies, dependencies.Backups.CopyFailure()
+		if output.Body.IsKeysPasswordSet, err = dependencies.Backups.HasKeysPassword(ctx); err != nil {
+			return nil, server.logInternalError(ctx, "read whether the keys are copied", err)
+		}
 	}
 	output.Body.Backups = make([]BackupBody, 0, len(files))
 	for _, file := range files {

@@ -3,6 +3,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"crypto/rand"
 	"encoding/json"
@@ -19,6 +20,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/backup"
 	"github.com/kstenerud/orpheum/internal/core/home"
 	"github.com/kstenerud/orpheum/internal/core/instancedir"
+	"github.com/kstenerud/orpheum/internal/core/secrets"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/deployment"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
@@ -267,10 +269,41 @@ func commandRestore(ctx context.Context, call invocation) int {
 	if write(call.stdout, plan.Describe(), exitSuccess) != exitSuccess {
 		return exitWriteFailure
 	}
+	if plan.KeysFilePath != "" {
+		if plan, err = call.openKeys(plan); err != nil {
+			return call.fail(err)
+		}
+	}
 	if err = backup.Restore(ctx, directories, plan, now, config.openOptions()); err != nil {
 		return call.fail(err)
 	}
 	return write(call.stdout, "Restored. Start the server; it migrates an older backup on the way up.\n", exitSuccess)
+}
+
+// openKeys asks the password of the keys' file beside the backup, at a terminal with echo off,
+// otherwise the first line of standard input, and opens it, so the restore installs the server's keys
+// (D861 §4). An empty password restores without them; a wrong one fails before anything changes.
+func (call invocation) openKeys(plan backup.Plan) (backup.Plan, error) {
+	const asking = "The keys' file's password (empty: restore without the keys): "
+	var password string
+	terminal, isFile := call.stdin.(*os.File)
+	if isFile && isTerminal(terminal) {
+		read, err := readHidden(terminal, call.stderr, asking)
+		if err != nil {
+			return plan, err
+		}
+		password = read
+	} else {
+		line, err := bufio.NewReader(call.stdin).ReadString('\n')
+		if err != nil && !errors.Is(err, io.EOF) {
+			return plan, fmt.Errorf("read the keys' file's password: %w", err)
+		}
+		password = strings.TrimRight(line, "\r\n")
+	}
+	if password == "" {
+		return plan, nil
+	}
+	return plan.OpenKeys(secrets.NewValue(password))
 }
 
 // commandStartOver sets persistent.db aside in the backups directory, with the server stopped, so

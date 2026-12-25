@@ -48,6 +48,10 @@
 //   - Every table that keeps bound values is re-sealed by a rotation, through its BoundTable, which
 //     cmd/orpheum's sealedKeyFile lists: a package that seals a value for its row (SealBound,
 //     SealBoundValue) has its table there. TestArch_EveryValueSealedUnderTheKeyIsRotated.
+//   - The keys' file beside the backup copies opens with the password an admin chose for it and no
+//     other, and is refused when altered, its header too; the server keeps the key Argon2id made from
+//     the password, as the secret BackupKeysKey, never the password (D861 §4).
+//     TestBackupKeys_OpenOnlyWithThePasswordAndRefuseAFileAltered.
 //
 // # Read before changing
 //
@@ -67,6 +71,7 @@
 //   - store.go: the registry of secrets, seal and open, and the "needs re-entering" state after a
 //     restore without the key.
 //   - bound.go: values sealed for a row of another table, which that table keeps.
+//   - backupkeys.go: the keys' file beside the backup copies, its format and its password (D861 §4).
 //   - rotate.go: loading secret.key and rotating it (orpheum secrets rotate), and settling a
 //     rotation stopped part way.
 package secrets

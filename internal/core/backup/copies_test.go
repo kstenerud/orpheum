@@ -19,6 +19,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/secrets"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
+	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
 
 // copiesBench is a populated server's backup service copying to a folder of its own, its clock at
@@ -47,12 +48,14 @@ func newCopiesBench(t *testing.T, folder string, hasPeople bool) copiesBench {
 	return copiesBench{original: original, service: service, copies: copies, clock: now, logged: logged}
 }
 
-// Each backup also lands in the backup copies folder, and the copy holds the server's keys, so a
-// restore from it opens the secrets (the owner, 2026-11-30); the instance's own backup, a scheduled
-// one, still leaves them out (D289 §2).
-func TestMake_CopiesEachBackupWithTheKeysAndTheInstancesOwnStillWithout(t *testing.T) {
+// Each backup also lands in the backup copies folder, and the copy holds none of the server's keys
+// (D861 §4); until an admin chooses the keys' password no keys are copied at all, and after, the keys'
+// file beside the copies opens with that password alone, and a restore given it opens the secrets.
+func TestMake_ACopyHoldsNoKeysAndTheKeysFileBesideItOpensWithThePassword(t *testing.T) {
 	t.Parallel()
 	bench := newCopiesBench(t, t.TempDir(), true)
+	bench.service.SealKeysWith(secrets.NewStore(bench.original.database, bench.original.key, bench.clock, rand.Reader,
+		settings.NewService(bench.original.database, bench.clock, slog.New(slog.NewTextHandler(t.Output(), nil)))))
 	written, err := bench.service.Make(t.Context(), false)
 	if err != nil || written.CopyErr != nil {
 		t.Fatalf("a backup with a copies folder: %v, its copy %v", err, written.CopyErr)
@@ -61,13 +64,50 @@ func TestMake_CopiesEachBackupWithTheKeysAndTheInstancesOwnStillWithout(t *testi
 		t.Fatalf("the copy is at %q, want %q", written.CopyPath, want)
 	}
 	checkHoldsNoKeyAndCiphertextOnly(t, written)
-	names, err := instancedir.ListBackupArchive(written.CopyPath)
-	if err != nil || !slices.Contains(names, secrets.KeyFileName) {
-		t.Fatalf("the copy holds %v (%v); want the server's keys", names, err)
+	keysPath := filepath.Join(bench.copies.Directory(), KeysFileName)
+	if _, statErr := os.Stat(keysPath); written.IsKeysFileWritten || !errors.Is(statErr, os.ErrNotExist) {
+		t.Fatalf("before a keys' password is chosen the keys' file was written (%v, %v)", written.IsKeysFileWritten,
+			statErr)
 	}
+	if err = bench.service.SetKeysPassword(t.Context(), secrets.NewValue("the first password"), nil); err != nil {
+		t.Fatal(err)
+	}
+	if err = bench.service.SetKeysPassword(t.Context(), secrets.NewValue("the chosen password"), nil); err != nil {
+		t.Fatal(err)
+	}
+	bench.clock.Advance(time.Hour)
+	if written, err = bench.service.Make(t.Context(), false); err != nil || written.CopyErr != nil ||
+		!written.IsKeysFileWritten {
+		t.Fatalf("a backup once the keys' password is chosen: %v, its copy %v, keys' file %v", err, written.CopyErr,
+			written.IsKeysFileWritten)
+	}
+	for _, name := range serverKeys() {
+		if names, listErr := instancedir.ListBackupArchive(written.CopyPath); listErr != nil ||
+			slices.Contains(names, name) {
+			t.Fatalf("the copy holds %v (%v); want none of the server's keys", names, listErr)
+		}
+	}
+	checkRestoresTheKeysWithThePassword(t, bench.copies.Directory(), keysPath)
+}
+
+// checkRestoresTheKeysWithThePassword fails t unless a restore from folder names the keys' file at
+// keysPath, which the password it was changed from does not open and the chosen one does, and the
+// restore given it installs the keys the copied secrets open with.
+func checkRestoresTheKeysWithThePassword(t *testing.T, folder, keysPath string) {
+	t.Helper()
 	target := emptyInstance(t)
-	if plan := restore(t, target, written.CopyPath); !plan.InstallsKey {
-		t.Error("a restore from the copy does not install the key")
+	plan, err := MakePlan(t.Context(), target, folder, testTime)
+	if err != nil || plan.KeysFilePath != keysPath || !strings.Contains(plan.Describe(), keysPath) {
+		t.Fatalf("the plan from the copies folder: %v, keys' file %q; want %q named", err, plan.KeysFilePath, keysPath)
+	}
+	if _, err = plan.OpenKeys(secrets.NewValue("the first password")); !errors.Is(err, secrets.ErrWrongKeysPassword) {
+		t.Errorf("the keys' file opened with the password it was changed from: %v", err)
+	}
+	if plan, err = plan.OpenKeys(secrets.NewValue("the chosen password")); err != nil {
+		t.Fatal(err)
+	}
+	if err = Restore(t.Context(), target, plan, testTime, storetest.OpenOptions()); err != nil {
+		t.Fatal(err)
 	}
 	installed, err := target.ReadPersistentFile(secrets.KeyFileName)
 	if err != nil {
@@ -82,7 +122,7 @@ func TestMake_CopiesEachBackupWithTheKeysAndTheInstancesOwnStillWithout(t *testi
 		settings.NewService(restored, clocktest.NewFake(testTime), slog.New(slog.NewTextHandler(t.Output(), nil)))).
 		Open(t.Context(), secrets.TMDBAPIKey)
 	if err != nil {
-		t.Errorf("restored from the copy, the secret does not open: %v", err)
+		t.Errorf("restored from the copy with the keys' password, the secret does not open: %v", err)
 	}
 }
 
@@ -266,17 +306,18 @@ func TestMakePlan_FromAFolderTakesTheNewestBackupAndNamesIt(t *testing.T) {
 }
 
 // A copy cut short by a crash leaves its hidden temporary in the folder, which no later copy removes:
-// the start removes it, and no other file, a hidden one of the user's or another write's temporary
-// among them, as the folder is the user's.
+// the start removes it, and the keys' file's cut short (D861 §4), and no other file, a hidden one of
+// the user's or another write's temporary among them, as the folder is the user's.
 func TestCatchUpCopies_RemovesWhatACopyCutShortLeftAndNoOtherFile(t *testing.T) {
 	t.Parallel()
 	service, _, _ := scheduleBench(t, time.Date(2026, 10, 5, 13, 10, 0, 0, time.UTC))
 	folder := t.TempDir()
 	leftOver := ".backup-20261005T120500Z.tar.gz." + rand.Text()
+	keysLeftOver := "." + KeysFileName + "." + rand.Text()
 	kept := []string{
 		".notes.txt", ".notes.txt." + rand.Text(), ".photo.tar.gz." + rand.Text(), "backup-20261005T120500Z.tar.gz",
 	}
-	for _, name := range append([]string{leftOver}, kept...) {
+	for _, name := range append([]string{leftOver, keysLeftOver}, kept...) {
 		if err := os.WriteFile(filepath.Join(folder, name), []byte("x"), 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -299,6 +340,7 @@ func TestCatchUpCopies_RemovesWhatACopyCutShortLeftAndNoOtherFile(t *testing.T) 
 	}
 	slices.Sort(kept)
 	if !slices.Equal(left, kept) {
-		t.Errorf("the folder after the start holds %v; want %v, the cut-short copy's temporary alone gone", left, kept)
+		t.Errorf("the folder after the start holds %v; want %v, the cut-short temporaries alone gone",
+			left, kept)
 	}
 }
