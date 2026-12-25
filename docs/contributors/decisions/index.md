@@ -95,7 +95,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D86](working-notes.md#d86--adaptation-is-the-client-re-picking-on-a-buffer-signal-and-it-puts-bandwidth-transcoding-on-remote-accesss-critical-path) Adaptation is the client re-picking on a buffer signal, and it puts bandwidth transcoding on remote access's critical path
 - [D87](working-notes.md#d87--a-download-is-a-rendition-plus-a-lease-and-it-is-self-contained) A download is a rendition plus a lease, and it is self-contained
 - [D88](working-notes.md#d88--casting-is-remote-control-of-another-client-which-is-watch-together-with-a-group-of-one) Casting is remote control of another client, which is Watch Together with a group of one — *revisited by D371, D372, D442, D443, D555, D740, D771*
-- [D89](working-notes.md#d89--deletion-is-opt-in-per-library-two-phase-and-names-every-file) Deletion is opt-in per library, two-phase, and names every file — *revisited by D143, D144, D145*
+- [D89](working-notes.md#d89--deletion-is-opt-in-per-library-two-phase-and-names-every-file) Deletion is opt-in per library, two-phase, and names every file — *revisited by D143, D144, D145, D859*
 - [D90](working-notes.md#d90--playback-presentation-is-a-persisted-per-user-preference-set-and-captions-have-a-statutory-floor) Playback presentation is a persisted per-user preference set, and captions have a statutory floor
 - [D91](working-notes.md#d91--a-metrics-endpoint-off-by-default-and-local-when-on) A `/metrics` endpoint, off by default and local when on
 - [D92](working-notes.md#d92--a-failed-rendition-falls-to-the-next-one-and-the-client-remembers-the-server-still-has-no-device-database) A failed rendition falls to the next one, and the client remembers; the server still has no device database
@@ -135,7 +135,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D127](working-notes.md#d127--the-node-dials-out-a-unix-socket-is-the-default-and-the-file-channel-is-the-fallback) The node dials out; a Unix socket is the default and the file channel is the fallback — *revisited by D129, D193*
 - [D128](working-notes.md#d128--the-artefact-channel-is-the-real-payload-and-the-node-keeps-what-it-makes) The artefact channel is the real payload, and the node keeps what it makes — *revisited by D193*
 - [D129](working-notes.md#d129--zstd-on-the-node-channel-gzip-on-the-client-channel-and-nothing-on-a-socket) zstd on the node channel, gzip on the client channel, and nothing on a socket
-- [D130](working-notes.md#d130--a-role-is-a-named-policy-object-users-are-assigned-to-one-never-configured-individually) A role is a named policy object; users are assigned to one, never configured individually — *revisited by D131, D154, D174*
+- [D130](working-notes.md#d130--a-role-is-a-named-policy-object-users-are-assigned-to-one-never-configured-individually) A role is a named policy object; users are assigned to one, never configured individually — *revisited by D131, D154, D174, D859*
 - [D131](working-notes.md#d131--a-restriction-is-a-vector-not-a-ceiling-templates-are-seeds-and-they-say-what-they-hid) A restriction is a vector, not a ceiling; templates are seeds and they say what they hid
 - [D132](working-notes.md#d132--authoring-a-role-is-a-preview-loop-and-an-item-the-rules-cannot-judge-is-denied-not-shown) Authoring a role is a preview loop, and an item the rules cannot judge is denied, not shown
 - [D133](working-notes.md#d133--the-pending-items-alert-which-is-how-the-queue-actually-drains) The pending-items alert, which is how the queue actually drains — *revisited by D134*
@@ -864,6 +864,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D856](working-notes.md#d856--whether-an-admin-administers-from-away-is-the-servers-config-allowed-unless-it-says-not-amending-d302-and-d606) Whether an admin administers from away is the server's config, allowed unless it says not, amending D302 and D606
 - [D857](working-notes.md#d857--an-admins--on-a-titles-page-offers-look-again) An admin's ⋮ on a title's page offers Look again
 - [D858](working-notes.md#d858--over-an-episode-a-chromecasts-cast-offers-androids-cast-controls--and-) Over an episode, a Chromecast's cast offers Android's cast controls ⏮ and ⏭
+- [D859](working-notes.md#d859--a-role-has-no-capability-for-watching-from-away-downloading-or-deleting-media) A role has no capability for watching from away, downloading or deleting media
 
 ## Archived
 

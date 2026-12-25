@@ -6043,6 +6043,8 @@ receiver. If it needs a seventh method, that is worth knowing before the surface
 
 ## D89 — Deletion is opt-in per library, two-phase, and names every file
 
+> **Withdrawn 2026-12-25 by [D859](#d859--a-role-has-no-capability-for-watching-from-away-downloading-or-deleting-media) §3:** media is never deleted from within the app.
+
 **Decided** (2026-09-19). Audit: [audit-2026-09-19.md](../design/research/audit-2026-09-19.md) §11.
 
 The tree contains no mention of deleting media — not "trash", not "recycle", not "delete". The
@@ -8368,6 +8370,8 @@ slow enough to notice.
 ---
 
 ## D130 — A role is a named policy object; users are assigned to one, never configured individually
+
+> **Amended 2026-12-25 by [D859](#d859--a-role-has-no-capability-for-watching-from-away-downloading-or-deleting-media):** `remoteAccess`, `download` and `deleteMedia` leave the capability set.
 
 **Decided** (2026-09-21), by the project owner. **Corrects
 [D125](#d125--access-is-role-based-with-two-roles-a-watch-together-guest-is-not-a-principal)**,
@@ -44308,3 +44312,22 @@ last section): *"yes put it in this release."*
 - 1: `caf-media-session.test.ts`'s "offers ⏭ and ⏮ only where the cast can move that way, each making its move"; `up-next.test.ts`'s "tells which ways the cast can move from each film, none as each starts"; `regular-cast.test.ts`'s "hands each cast it takes the naming and the moves it was given (D858)"
 - 2: `film-moves.test.ts`'s "move the cast on or back at the core, each only where it can go that way"; `film-moves.test.ts`'s "move nothing with no cast taken, and note a move the core refuses"
 - 3: `caf-media-session.test.ts`'s "offers ⏭ and ⏮ only where the cast can move that way, each making its move"; `caf-media-session.test.ts`'s "lets a queue update that jumps nowhere through to CAF"
+
+## D859 — A role has no capability for watching from away, downloading or deleting media
+
+**Decided by the owner** (2026-12-25), when the lead found that the role page offered three
+capabilities nothing checks: *"I don't care about restricting remote access or downloading, and I'm
+not going to allow deleting media from within the app."* Amends
+[D130](#d130--a-role-is-a-named-policy-object-users-are-assigned-to-one-never-configured-individually)'s
+capability set, and withdraws
+[D89](#d89--deletion-is-opt-in-per-library-two-phase-and-names-every-file).
+
+1. **`remoteAccess`, `download` and `deleteMedia` leave the closed set**, and with them the role
+   page's "Watch from outside the house", "Download" and "Delete media". Nothing ever checked them:
+   every person reached the server from away whatever their role said, which a ticked box
+   promised otherwise.
+2. **Every role, built in or made by an admin, loses them** in a migration step, so a role saved
+   again is not refused for a capability that is gone.
+3. **Media is never deleted from within the app.** D89's deletion is not built and will not be;
+   a file is removed where it lives, and the library notices it gone. A download, when built
+   (D87), is open to everyone a library reaches.
