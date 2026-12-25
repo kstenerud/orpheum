@@ -370,7 +370,7 @@ for a browser that cannot play HEVC, is converted by the processor alone, at 720
 server is first set, and a 4K film may not keep up.
 
 **From away from home**, your router forwards to the Mac: give the Mac a fixed address in your
-router first. The server asks the router itself once you name the router on the **System** page;
+router first. The server asks the router itself once you name the router on the **Network** page;
 until you do, its log says the router is not known. A router with UPnP and NAT-PMP turned off
 answers no such request: make the forward by hand.
 A forward made by hand on the router points the outside HTTPS port at the Mac's
@@ -464,7 +464,7 @@ back. Keep the folder as private as the PC itself: whoever has a copy has the se
 4. **Start it**: `docker compose up -d`.
 
 **From away from home**, your router forwards to the PC: give the PC a fixed address in your router
-first. The server asks the router itself once you name the router on the **System** page. A
+first. The server asks the router itself once you name the router on the **Network** page. A
 forward made by hand on the router points the outside HTTPS port at the PC's
 port `8445`, never `8444` or `8440`: Docker hands the server every request from one address, so
 only the port tells it that a request came from outside.
@@ -607,7 +607,7 @@ apply.
 OpenMediaVault's own web interface uses port 80, and 443 when its HTTPS is on; omv-extras' guide
 moves it to 8443 to free them. Orpheum uses none of these: its plain page is on 8440 and its HTTPS
 on 8444. If something else uses 8440, add `ORPHEUM_HTTP_PORT=` with a free port to your values
-below. The HTTPS port is changed later, on the server's **System** page.
+below. The HTTPS port is changed later, on the server's **Network** page.
 
 #### Add the compose file
 
@@ -674,7 +674,7 @@ omv-extras' **remotemount** plugin, the steps above hold, with these differences
   then apply. (Leave out `ro` if the server is to write there; it only reads.) A share mounted the
   default way (`hard`, or NFS 4.1 and later) makes the server wait for good whenever the other NAS
   is off or rebooting ([why](setup-problems.md#films-on-a-nas-stop-playing-when-the-nas-is-off-or-system-warns-mounted-to-wait-for-its-server-for-good)),
-  and the server's **System** page warns of it.
+  and the server's **This machine** page (Server › Diagnostics) warns of it.
 
   `vers=3` needs NFS version 3 turned on in the other NAS's NFS settings. Where it is off, applying
   the mount fails with `mount.nfs: requested NFS version or transport protocol is not supported`,
@@ -774,11 +774,11 @@ plays. Such a playback stops to wait, again and again. Choosing a lower quality 
 not help, because a lower quality is a re-encode too.
 
 **One protection fewer.** Such a model's system is older too (Linux 4.4), and Orpheum runs on it
-with one protection fewer. The **System** page says so for the media machine: "FFmpeg runs without
+with one protection fewer. The **This machine** page (Server › Diagnostics) says so for the media machine: "FFmpeg runs without
 part of its sandbox, which this machine's kernel does not offer", and that Landlock, which limits
 the files FFmpeg may open, needs Linux 5.13 or newer. DSM cannot provide it, so leave it: films play
 as they would with it, and the rest of the sandbox still holds. Other Synology models whose DSM runs
-a Linux older than 5.13 lack Landlock too, and the System page says so in the same way: DSM 7.2 runs
+a Linux older than 5.13 lack Landlock too, and This machine says so in the same way: DSM 7.2 runs
 Linux 3.10 or 4.4 on most models and 5.10 on the newest
 ([a table of them](https://github.com/007revad/Synology_Information_Wiki/blob/main/pages/Linux-Kernel-in-each-platform-arch.md),
 2026-11-25), so expect the note on any Synology.
@@ -884,7 +884,7 @@ Linux 3.10 or 4.4 on most models and 5.10 on the newest
 
    If the page does not open from your other devices and DSM's firewall is on (**Control Panel →
    Security → Firewall**), allow port 8440 (TCP) and the HTTPS port, 8444 unless you changed it on
-   the **System** page (TCP and UDP).
+   the **Network** page (TCP and UDP).
 
 To change a value later: **Project**, select `orpheum`, **Action → Stop**, then its **YAML
 Configurations**. Change the line, press **Save**, then **Action → Build**, which makes the
@@ -997,7 +997,7 @@ own, because a container gets only the groups it is given. Without a GPU, films 
 are encoded in software.
 
 With more than one card, the node encodes with VAAPI on the first one that works. To choose another,
-pick it under **Card for VAAPI** in the node's part of the **System** page; the node starts again to
+pick it under **Card for VAAPI** in the node's part of the **This machine** page (Server › Diagnostics); the node starts again to
 try it. If the card chosen does not work, video is encoded in software and the page says so: choose
 **Automatic** to go back to the first card that works.
 

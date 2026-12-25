@@ -111,7 +111,7 @@ flowchart LR
 ```
 
 **If your kernel cannot lock FFmpeg in.** Some older or unusual Linux kernels lack Landlock or
-seccomp. Orpheum then says so on its System page, rather than pretending. If the kernel has these
+seccomp. Orpheum then says so on its This machine page, rather than pretending. If the kernel has these
 features but locking fails, the node stops and waits for an admin to choose **Run without
 confinement**. An admin who wants the stricter rule can set the server to refuse unconfined runs
 altogether.

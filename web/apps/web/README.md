@@ -66,7 +66,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
 - **Anyone signed in reports a problem to the household's admin, who alone reads it** (D524 §2,
   §4): _Report a problem_ is among the person's own rows for a person signed in and in the player's ⚙, which
   adds where the film stood as it was chosen; it sends their words, the page, the device's facts
-  and the page's own recent failures (`recentFailures`, D590 §2) (`src/problem-report.tsx`). The System page lists the reports, and each downloads shareable or
+  and the page's own recent failures (`recentFailures`, D590 §2) (`src/problem-report.tsx`). Diagnostics › Problem reports lists them, and each downloads shareable or
   full at a press of one or the other, neither the default, the other library's names only in the
   full form and only when asked. A report that suggests a file's sound offset (the Sound menu's
   Tell the admin, D537 §5) says it, and its Apply to everyone, at a confirmed press, sets the file's
@@ -287,7 +287,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   fix is no banner, only Manage's Updates and backups entry and its pill.
   `src/security-update-note.test.tsx`.
 - **Backups are Updates and backups' second part** (D835 §3, K47; `src/update-backups.tsx`): the
-  newest backup the server made (`lastBackupAtMs`), said as needing fixing where Needs attention
+  newest backup the server made (`lastBackupAtMs`), said as needing fixing where Overview
   has `backupOld`; Back up now, which asks for one at once without the keys; the settings of how
   often and how many; that backups stay on the server; and Move to another machine, the backup with
   the server's keys behind its warning. `/update?part=backups`, where the attention lines lead, has
@@ -295,7 +295,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
 - **Failures of unknown cause piling up raise an admin's Attention and have no banner** (D517,
   D722 §8; `useAttentionCount`, `src/attention-count.ts`): while any kind's alert is raised,
   GET /needs-attention says `unknownFailureAlertCount` above 0 and the navigation's Attention
-  counts it, leading to Needs attention, which lists them below. `src/cast-start-sign.test.tsx`.
+  counts it, leading to Overview, whose line leads to Diagnostics › Unexplained failures. `src/cast-start-sign.test.tsx`.
 - **What needs an admin is said by the navigation, to an admin alone** (D722 §8;
   `src/attention-count.ts`, `src/navigation-place-items.tsx`, `src/navigation-panel.tsx`,
   `src/navigation-parts.tsx`): while anything does, a waiting update among it, the rail carries
@@ -303,21 +303,38 @@ The web client: the browser and phone interface, served embedded by the core. MP
   panel holds a row saying the same, and a phone's You tab carries the warning's mark and says
   the count after what it does (R81). A television shows none of it. Nobody
   else's page asks the server for it. The shell's first read carries an admin's count
-  (`attentionCount`), not the lists, which Needs attention and Admin's list read themselves (D723
+  (`attentionCount`), not the lists, which Overview and Admin's list read themselves (D723
   §5). `src/navigation-rail.test.tsx`,
   `src/navigation-tabs.test.tsx`, `src/navigation-television.browser.test.tsx`,
   `src/app.test.tsx`.
-- **Needs attention lists what needs the admin by the page it is fixed on** (D538 §12;
-  `src/needs-attention.tsx`, `src/attention-lines.ts`): GET /needs-attention's `pages`, one
-  section to a page in the menu's order, named as the menu names it, with the way to it, then one
-  line to each item, a link to the exact place, a problem with the warning icon. A doctor's
-  finding says its check and what to do, never its detail, and leads to the check on System
-  (D831 §5). Titles to check names up to five titles of a kind, without the kind's count line;
-  above five, the count line alone (D831 §8). A kind this app does not know is skipped; with nothing, it says "Nothing needs your attention." The navigation's
-  Attention counts from the pages where the server sends them, and each place in Admin's list is marked
-  while its page has anything, the icon at its end and ", needs attention" in its name, no number
-  (`src/listed-page.tsx`). `src/cast-start-sign.test.tsx`, `src/listed-page.test.tsx`.
-- **Needs attention lists the failures of unknown cause in full** (D509 §4, D511 §6;
+- **Overview lists what needs the admin in one flat list, then the server at a glance** (D538 §12,
+  D831 K10–K15; `src/overview.tsx`, `src/attention-lines.ts`, `src/attention-list.tsx`): Server's
+  first page, at `/overview` (`/needs-attention` moves there). GET /needs-attention's items, the
+  problems first, with the warning icon, then the notices, each a link to the exact place it is
+  fixed: a doctor's finding to its check on Diagnostics › Checks (`/diagnostics/checks?check=`),
+  work failing to Activity's failed jobs, a service not answering to Activity, a machine's fault, a
+  full disk, stuck work and a machine too slow to convert to This machine (`/system?node=`),
+  unexplained failures and new problem reports to their Diagnostics pages. No line names a path nor
+  the server's raw text: a folder is said by its last part (K15). Titles to check names up to five
+  titles of a kind and no count line (K12). A kind this app does not know is skipped; with nothing,
+  it says "Nothing needs you." in one line (K10). At a glance (K13): one line to each real disk, the
+  media's first, then the prepared videos', then Orpheum's own (`realDisks`); how each machine
+  converts video, named only where two or more do (K7); the last backup; the version; and the jobs
+  running now (GET /jobs's `activity`). The navigation's Attention counts from the pages where the
+  server sends them, and each place in Admin's list is marked while its page has anything, the icon
+  at its end and ", needs attention" in its name, no number (`src/listed-page.tsx`).
+  `src/cast-start-sign.test.tsx`, `src/overview.test.tsx`, `src/listed-page.test.tsx`.
+- **Diagnostics is an index of its pages, Copy details first** (D837 K60–K66;
+  `src/diagnostics.tsx`): at `/diagnostics`, Server's last entry, with Activity (`/jobs`) and This
+  machine (`/system`) beneath it. Copy details, its main button, copies GET /diagnostics/details's
+  text, the shareable report of now (K61); a browser that refuses is shown it to select. Then one
+  row to each page with its one-line summary: Checks (`/diagnostics/checks`, doctor's findings,
+  `src/system-findings.tsx`), Activity, Problem reports, Unexplained failures, Resource use (the
+  day's CPU drawn as a line above the same hours in a table, K66), This machine, Debug tools
+  (`/diagnostics/debug-tools`; `/developer` moves there), and the UI gallery while the developer's
+  pages are shown. Each page has Diagnostics in its trail. Resource use and problem reports come in
+  Diagnostics' one read (GET /diagnostics). `src/diagnostics.test.tsx`, `src/system.test.tsx`.
+- **Unexplained failures lists the failures of unknown cause in full** (D509 §4, D511 §6, K14;
   `src/unknown-failures.tsx`): one entry per kind, its count in the last hour and since the start,
   when one last failed and whether its alert is raised, opening on each failure's subject, times,
   version, and error and output whole in a monospace block that wraps, never cut. Copy report copies
@@ -340,14 +357,14 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `CopyButton`; a browser that
   refuses is shown it to select. `src/failed-files.test.tsx`, `src/failed-files.browser.test.tsx`.
 - **A debug tool shows only to an admin who turned them on for this device, and only in the Debug
-  drawer** (R72; D755 §4): Show debug tools is on Server › Developer (`src/developer.tsx`), an admin's
+  drawer** (R72; D755 §4): Show debug tools is on Server › Diagnostics › Debug tools (`src/diagnostics.tsx`), an admin's
   alone, kept in this browser (`isToolsShownKey`, `src/debug-tools.tsx`), never on the account; a
   viewer, or a guest by link, never sees one, whatever the device keeps. A control or readout for
   testing is drawn through `InDebugDrawer`, which portals it into the drawer's panel, opened from the
   Debug button in the corner (`DebugDrawer`); nothing of it is drawn inline on a page. Report a
   problem and For testers stay every person's. In the drawer: the player's How it plays, Play the
   original file (for one playback, D538 §10) and the bare player, the receiver's original while
-  casting, Show cast log, the System page's own videos, Watch Together's leader view
+  casting, Show cast log, the server's own videos (on Debug tools), Watch Together's leader view
   (`src/together-debug.tsx`) and the debug link (D380, `src/link-debug-tools.tsx`): a cap on the
   tab's download rate, applied in the player's chunk fetch so every carrier is capped alike, and a
   drop of its connection for 10, 30 or 60 s, which closes the tab's sockets and refuses its requests,
@@ -1854,7 +1871,7 @@ for anything a person sees, [standards/ui.md](../../../docs/contributors/standar
 - The screens: `browse.tsx` (films and series), `title.tsx`, `series.tsx`, `library-browse.tsx`
   (the Libraries page, D349, with `alphabet-rail.tsx`; a list's Sort and filter is
   `listing-tools.tsx`, D417), `identify.tsx` (needs a match), `libraries.tsx` (the admin's list of libraries and "Rescan everything", D361 §1, D357), `library-manage.tsx` (one library's page: its folders, scans, its "Rescan", retiring a folder and deleting the library, each confirmed by `confirm-button.tsx`, D361 §2), `create-library.tsx` (the page creating one; its form's fields and defaults are `library-draft.ts`'s), `welcome.tsx` (the first admin's first-time pages after being made, at /welcome and /welcome/discovery: libraries, then what a discovery gives, ending in a link home and one to Remote access, D528 §1; posters have no page, Orpheum ships its own TMDB key, D527 §1.3, §3), `library-offer.tsx` and `library-offer-kinds.ts` (the first of them offers a library for each folder of a media folder, its kind guessed from the folder's name), `file-browser.tsx` (the file browser's rows, path bar and states, D539 §1) with `file-browser-choose.tsx` (its Choose dialog, D539 §2) and `library-folders.tsx` (its Browse of a library's folders, D539 §3), `match-correction.tsx` (an admin's "Identified incorrectly" on a film's, an episode's or a series' page, and its dialog of Enter manually and Report this, D301 §2, D306 §3), `rescan-action.tsx` (an admin's Rescan in a video page's "…", D535 §3, §5), `more-actions.tsx` (a page's "…" of rarely used actions), `files.tsx` (what
-  the scanner saw), `settings.tsx` (keys, passwords and server settings), `jobs.tsx` (the job view), `system.tsx` (the System page: the server's facts, doctor's findings, and each machine's software, sandbox, hardware encoding, disks and recent prepares, D225; what works is folded or left out, D831), `system-findings.tsx` (doctor's findings: a check not ok open and first, those that passed in one closed fold, `/system?check=` opening and focusing one), `network.tsx` (the Network page, D528 §1, D834 §5: `network-warnings.tsx`'s warnings first, each a sentence with its action and its raw text folded, none inside Connection details, K42; the address at home with Change; the discovery; administering from away, `network-admin-away.tsx`, changed from home alone; the upload speed and the router port; and, last, Connection details: the standing's facts, the certificate's expiry, the house's network and reaching it from outside), `node-confinement.tsx` (a machine's FFmpeg sandbox, on the System page), `about.tsx`,
+  the scanner saw), `settings.tsx` (keys, passwords and server settings), `jobs.tsx` (the job view), `system.tsx` (This machine, D837 K64: the server's facts, its database and when it started, and each machine's faults, software, sandbox, hardware encoding, disks and recent prepares, D225; what works is folded or left out, D831), `system-findings.tsx` (doctor's findings: a check not ok open and first, those that passed in one closed fold, `/diagnostics/checks?check=` opening and focusing one), `network.tsx` (the Network page, D528 §1, D834 §5: `network-warnings.tsx`'s warnings first, each a sentence with its action and its raw text folded, none inside Connection details, K42; the address at home with Change; the discovery; administering from away, `network-admin-away.tsx`, changed from home alone; the upload speed and the router port; and, last, Connection details: the standing's facts, the certificate's expiry, the house's network and reaching it from outside), `node-confinement.tsx` (a machine's FFmpeg sandbox, on This machine), `about.tsx`,
   `sign-in.tsx`, `play.tsx` (the player, with `play-opened.ts`, how it opens its playback,
   `player-tracks.tsx`, the track and sound choices every piece over or under the film reads,
   `player-commands.ts`, its answers to a remote, and

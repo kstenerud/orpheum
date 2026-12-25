@@ -57,23 +57,22 @@ function listed(mounted: Mounted): (string | null)[] {
 
 // What needs attention is the list's first row, and the page Server opens (the owner, 2026-12-16).
 // Needs a match and Files with problems are beneath Libraries, not in the list (D832 §2).
+// Activity and This machine are beneath Diagnostics, not in the list (K1, K60).
 const everyPage = [
-  "/needs-attention",
+  "/overview",
   "/libraries",
   "/users",
-  "/settings",
-  "/jobs",
-  "/system",
   "/network",
   "/update",
-  "/developer",
+  "/settings",
+  "/diagnostics",
 ];
 
 describe("Admin in a window with room (D722 §9)", () => {
-  it("says how many things need the admin on its first row, Needs attention, and nothing there while none does (the owner, 2026-12-16)", async () => {
+  it("says how many things need the admin on its first row, Overview, and nothing there while none does (the owner, 2026-12-16)", async () => {
     const pillOf = async (attentionCount: number): Promise<(string | null | undefined)[]> => {
       const mounted = await mount(shellAt("/system", "system", { read: { attentionCount } }).tree);
-      const row = mounted.container.querySelector('.listed-pages__list a[href="/needs-attention"]');
+      const row = mounted.container.querySelector('.listed-pages__list a[href="/overview"]');
       const said = [
         row?.querySelector(".listed-pages__pill--attention")?.textContent,
         row?.getAttribute("aria-label"),
@@ -81,13 +80,13 @@ describe("Admin in a window with room (D722 §9)", () => {
       mounted.unmount();
       return said;
     };
-    expect(await pillOf(4)).toEqual(["4", "Needs attention, 4 issues"]);
-    expect(await pillOf(1)).toEqual(["1", "Needs attention, 1 issue"]);
+    expect(await pillOf(4)).toEqual(["4", "Overview, 4 issues"]);
+    expect(await pillOf(1)).toEqual(["1", "Overview, 1 issue"]);
     expect(await pillOf(0)).toEqual([undefined, null]);
   });
 
   it("names itself over two columns: the list of its pages in order, the one shown marked, and that page beside it", async () => {
-    const mounted = await mount(shellAt("/system", "system").tree);
+    const mounted = await mount(shellAt("/diagnostics", "diagnostics").tree);
     const frame = mounted.container.querySelector("main .listed-pages--beside");
     expect(frame?.querySelector("p.listed-pages__name")?.textContent).toBe("Server");
     // The page keeps its own heading: Admin's name is no second one.
@@ -97,7 +96,8 @@ describe("Admin in a window with room (D722 §9)", () => {
     );
     expect(listed(mounted)).toEqual(everyPage);
     const current = mounted.container.querySelectorAll('.listed-pages__list [aria-current="page"]');
-    expect(Array.from(current, (row) => row.getAttribute("href"))).toEqual(["/system"]);
+    // This machine is beneath Diagnostics: its row is the one marked (K60).
+    expect(Array.from(current, (row) => row.getAttribute("href"))).toEqual(["/diagnostics"]);
     expect(current[0]?.classList.contains("listed-pages__row--current")).toBe(true);
     expect(
       frame?.querySelector(".listed-pages__columns > .listed-pages__page > .screen"),
@@ -107,11 +107,11 @@ describe("Admin in a window with room (D722 §9)", () => {
     mounted.unmount();
   });
 
-  it("ends its list with Developer, then the UI gallery for the developer audience", async () => {
+  it("ends its list with Diagnostics, then the UI gallery for the developer audience", async () => {
     const mounted = await mount(
       shellAt("/ui-gallery", "ui-gallery", { showsDeveloperPages: true }).tree,
     );
-    expect(listed(mounted).slice(-3)).toEqual(["/update", "/developer", "/ui-gallery"]);
+    expect(listed(mounted).slice(-3)).toEqual(["/settings", "/diagnostics", "/ui-gallery"]);
     // The gallery is one of Admin's pages for whoever has Admin: framed, and marked.
     expect(
       mounted.container
@@ -125,7 +125,7 @@ describe("Admin in a window with room (D722 §9)", () => {
     const { tree, services } = shellAt("/about", "admin");
     services.navigation.go({ screen: "admin" });
     const mounted = await mount(tree);
-    expect(services.navigation.route()).toEqual({ screen: "needs-attention" });
+    expect(services.navigation.route()).toEqual({ screen: "overview" });
     // Back leaves Admin: its own address is no step of its own to come back to.
     expect(services.navigation.behind()).toEqual([{ screen: "about" }]);
     mounted.unmount();
@@ -189,7 +189,7 @@ describe("Admin in a window with room (D722 §9)", () => {
     const { tree, services } = shellAt("/admin", "admin", { isAdmin: false });
     const mounted = await mount(tree);
     expect(mounted.container.querySelector(".listed-pages")).toBeNull();
-    expect(services.navigation.route()).toEqual({ screen: "needs-attention" });
+    expect(services.navigation.route()).toEqual({ screen: "overview" });
     mounted.unmount();
   });
 });
@@ -218,7 +218,7 @@ describe("Admin on a phone (D722 §9)", () => {
   });
 
   it("shows a page its list names whole, under a link up to Admin, and no list beside it, You marked (R81)", async () => {
-    const mounted = await mount(shellAt("/system", "system").tree);
+    const mounted = await mount(shellAt("/diagnostics", "diagnostics").tree);
     expect(mounted.container.querySelector(".listed-pages__list")).toBeNull();
     const up = mounted.container.querySelector("main .up-trail a");
     expect(up?.textContent).toBe("‹ Server");
@@ -286,7 +286,7 @@ describe("Server and You on a television", () => {
   it("opens the first page at Server's own address", async () => {
     const { tree, services } = shellAt("/admin", "admin");
     const mounted = await mount(tree);
-    expect(services.navigation.route()).toEqual({ screen: "needs-attention" });
+    expect(services.navigation.route()).toEqual({ screen: "overview" });
     mounted.unmount();
   });
 });

@@ -192,12 +192,10 @@ describe("what needs an admin, on the rail (D722 §8; the owner, 2026-12-16)", (
     expect(server(mounted)?.getAttribute("aria-label")).toBe("Server, 3 issues");
     expect(badge(server(mounted))?.textContent).toBe("!");
     expect(badge(server(mounted))?.getAttribute("aria-hidden")).toBe("true");
-    expect(
-      mounted.container.querySelector('.navigation__rail a[href="/needs-attention"]'),
-    ).toBeNull();
+    expect(mounted.container.querySelector('.navigation__rail a[href="/overview"]')).toBeNull();
     await click(buttonNamed(mounted.container, "Open menu"));
     const panel = panelOpened(mounted);
-    expect(panel.querySelector('a[href="/needs-attention"]')).toBeNull();
+    expect(panel.querySelector('a[href="/overview"]')).toBeNull();
     expect(badge(panel.querySelector('a[href="/admin"]'))).not.toBeNull();
     mounted.unmount();
   });
@@ -249,8 +247,8 @@ describe("what needs an admin, on the rail (D722 §8; the owner, 2026-12-16)", (
   it("has Server where the person is at the page of what needs them", async () => {
     const mounted = await mount(
       shellAt(
-        "/needs-attention",
-        { isAdmin: true, currentScreen: "needs-attention" },
+        "/overview",
+        { isAdmin: true, currentScreen: "overview" },
         needing({ diagnostics: 1 }),
       ).tree,
     );

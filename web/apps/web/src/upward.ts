@@ -111,6 +111,15 @@ function seriesCrumb(seriesId: number, name: string, season?: number): Crumb {
   };
 }
 
+/** Diagnostics' index, which its pages, Activity and This machine go up to (K60). */
+export function diagnosticsCrumb(t: TFunction): Crumb {
+  return {
+    label: t("nav.diagnostics"),
+    to: { screen: "diagnostics" },
+    isIt: (route) => route.screen === "diagnostics" && route.page === undefined,
+  };
+}
+
 /** The admin's list of libraries, which a library's own page and creating one go up to (D361). */
 export function adminLibrariesCrumb(t: TFunction): Crumb {
   return {

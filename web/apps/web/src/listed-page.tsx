@@ -54,7 +54,7 @@ export function ListedPage(props: ListedPageTold): JSX.Element {
   if (props.isAdmins && route.screen === "update") {
     return <UpdatePlace route={route} name={name} isCurrent={isCurrent} />;
   }
-  if (props.isAdmins && route.screen === "needs-attention") {
+  if (props.isAdmins && route.screen === "overview") {
     return <AttentionPlace route={route} name={name} isCurrent={isCurrent} />;
   }
   const pages = attentionPagesOf(route, props.isAdmins);

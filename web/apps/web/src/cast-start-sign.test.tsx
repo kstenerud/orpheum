@@ -12,13 +12,21 @@ import type { AttentionItem, AttentionPageKey } from "./attention-pages.ts";
 import { hostedDetailsKey } from "./hosted-details.ts";
 import { heldAnswer } from "./use-resource.ts";
 import { LiveProvider } from "./live.tsx";
-import { NeedsAttention } from "./needs-attention.tsx";
+import { Overview } from "./overview.tsx";
 import { NowPlayingPlace, SessionPanel } from "./now-playing.tsx";
 import { NowPlayingPill } from "./now-playing-chips.tsx";
 import { isSessionPanelOpen } from "./session-panel-open.ts";
 import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
 import { areStartDialogsLoaded } from "./start-dialog-code.tsx";
-import { fire, mount, servedBy, settleUntil, type Heard, type Mounted } from "./test-dom.tsx";
+import {
+  fire,
+  mount,
+  servedBy,
+  settleUntil,
+  type Answers,
+  type Heard,
+  type Mounted,
+} from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
 
@@ -48,6 +56,31 @@ const nothingWrong = {
   stoodAsideAtMs: 0,
 };
 const somethingWrong = { ...nothingWrong, waitingRootCount: 1, unreadCount: 2 };
+
+/** What Overview's At a glance reads beside the list (K13): a server with no disk, backup or job. */
+const glance: Answers = {
+  "GET /system": [
+    200,
+    {
+      server: {
+        build: {
+          name: "v0.4.0",
+          version: "v0.4.0",
+          commit: "0f6c5cc1",
+          hasUncommittedChanges: false,
+        },
+        host: { platform: "linux/amd64", kernel: "6.12.107" },
+        goVersion: "go1.26.1",
+        startedAtMs: 1_790_000_000_000,
+        isMultipathTcpOn: false,
+      },
+      findings: [],
+      nodes: [],
+    },
+  ],
+  "GET /backups": [200, { directory: "/srv/orpheum/backups", backups: [] }],
+  "GET /jobs": [200, { jobs: [] }],
+};
 
 /** How many things need the admin, as the navigation's Attention counts them (D722 §8). */
 function Counted(): JSX.Element {
@@ -202,7 +235,7 @@ it("counts for an admin what needs them, each thing of a server before the pages
   expect(countIn(mounted.container)).toBe("0");
 });
 
-it("lists what needs the admin by the page it is fixed on, in the menu's order, each line leading to its place, the problems marked (D538 §12)", async () => {
+it("lists what needs the admin in one flat list, the problems first and marked, each line leading to its place and naming no path (D538 §12, K11, K15)", async () => {
   const counts = {
     ...nothingWrong,
     pages: pagesOf({
@@ -221,33 +254,28 @@ it("lists what needs the admin by the page it is fixed on, in the menu's order, 
     }),
   };
   mounted = await mount(
-    withServices(<NeedsAttention />, servedBy({ "GET /needs-attention": [200, counts] })),
+    withServices(<Overview />, servedBy({ ...glance, "GET /needs-attention": [200, counts] })),
   );
   const { container } = mounted;
   expect(container.querySelector(".page__job")?.textContent).toBe(
     "What needs you, and where to fix it.",
   );
-  const sections = [...container.querySelectorAll("section")];
-  expect(sections.map((each) => each.querySelector("h2")?.textContent.trim())).toEqual([
-    "Needs a match",
-    "Libraries",
-    "System",
+  // One list, no section to a page, no "Go to" (K11): the problems, marked, then the notice.
+  const lines = [...container.querySelectorAll(".attention-list > li")];
+  expect(lines.map((each) => each.querySelector(".warning-icon") !== null)).toEqual([
+    true,
+    true,
+    false,
   ]);
-  expect(sections.every((each) => each.querySelector("h2 .warning-icon") !== null)).toBe(true);
-  expect(sections.map((each) => linkOf(each.querySelector("a")))).toEqual([
-    ["Go to Needs a match", "/identify"],
-    ["Go to Libraries", "/libraries"],
-    ["Go to System", "/system"],
-  ]);
+  expect(container.textContent).not.toContain("Go to");
   const waiting = lineSaying(container, "waits for you");
+  // The folder by its own name, never its path (K15).
   expect(linkOf(waiting?.querySelector("a") ?? null)).toEqual([
-    "Films: the scan of /media/films waits for you before removing 2 files.",
+    "Films: the scan of films waits for you before removing 2 files.",
     "/libraries/3",
   ]);
-  expect(waiting?.querySelector(".warning-icon")).not.toBeNull();
-  const match = lineSaying(container, "choose its match");
-  expect(linkOf(match?.querySelector("a") ?? null)[1]).toBe("/identify");
-  expect(match?.querySelector(".warning-icon")).toBeNull();
+  expect(lines[2]?.textContent).toContain("choose its match");
+  expect(linkOf(lines[2]?.querySelector("a") ?? null)[1]).toBe("/identify");
   const failing = lineSaying(container, "4 jobs failed in the last 24 hours.");
   expect(linkOf(failing?.querySelector("a") ?? null)[1]).toBe("/jobs?state=failed");
 });
@@ -260,12 +288,12 @@ it("says nothing needs the admin while no page has anything of a kind it knows (
   for (const pages of [pagesOf({}), newer]) {
     mounted = await mount(
       withServices(
-        <NeedsAttention />,
-        servedBy({ "GET /needs-attention": [200, { ...nothingWrong, pages }] }),
+        <Overview />,
+        servedBy({ ...glance, "GET /needs-attention": [200, { ...nothingWrong, pages }] }),
       ),
     );
-    expect(mounted.container.textContent).toContain("Nothing needs your attention.");
-    expect(mounted.container.querySelector("section")).toBeNull();
+    expect(mounted.container.textContent).toContain("Nothing needs you.");
+    expect(mounted.container.querySelector(".attention-list")).toBeNull();
     mounted.unmount();
     mounted = undefined;
   }
@@ -306,9 +334,9 @@ it("reads what needs the admin once for the navigation's count and the page of i
     withServices(
       <>
         <Counted />
-        <NeedsAttention />
+        <Overview />
       </>,
-      servedBy({ "GET /needs-attention": [200, counts] }, heard),
+      servedBy({ ...glance, "GET /needs-attention": [200, counts] }, heard),
     ),
   );
   expect(mounted.container.textContent).toContain("Films: 2 files or folders could not be read.");
@@ -324,7 +352,7 @@ it("tells an admin of a series whose episodes were likely read wrongly, by name,
     pages: pagesOf({ titlesToCheck: [{ kind: "seriesReadWrongly", isProblem: true, count: 1 }] }),
   };
   mounted = await mount(
-    withServices(<NeedsAttention />, servedBy({ "GET /needs-attention": [200, readWrongly] })),
+    withServices(<Overview />, servedBy({ ...glance, "GET /needs-attention": [200, readWrongly] })),
   );
   expect(mounted.container.textContent).not.toContain(
     "1 series may have had its file names read wrongly.",
@@ -341,7 +369,7 @@ it("tells an admin of a film whose video has no sound, by name, leading to it, a
     pages: pagesOf({ titlesToCheck: [{ kind: "filmsWithoutSound", isProblem: true, count: 1 }] }),
   };
   mounted = await mount(
-    withServices(<NeedsAttention />, servedBy({ "GET /needs-attention": [200, silent] })),
+    withServices(<Overview />, servedBy({ ...glance, "GET /needs-attention": [200, silent] })),
   );
   expect(mounted.container.textContent).not.toContain(
     "1 film has no sound track, so it plays in silence.",
@@ -367,7 +395,7 @@ it("tells an admin of a library whose rescan gave up, leading to the library (th
     }),
   };
   mounted = await mount(
-    withServices(<NeedsAttention />, servedBy({ "GET /needs-attention": [200, gaveUp] })),
+    withServices(<Overview />, servedBy({ ...glance, "GET /needs-attention": [200, gaveUp] })),
   );
   expect(mounted.container.querySelector('li a[href="/libraries/3"]')?.textContent).toBe(
     "Films: its rescan gave up, because the library changed every time it was read.",
@@ -385,13 +413,19 @@ it("names up to five titles of a kind, and above five says only how many (D831 �
     pages: pagesOf({ titlesToCheck: [{ kind: "filmsWithoutSound", isProblem: true, count }] }),
   });
   mounted = await mount(
-    withServices(<NeedsAttention />, servedBy({ "GET /needs-attention": [200, withFilms(5)] })),
+    withServices(
+      <Overview />,
+      servedBy({ ...glance, "GET /needs-attention": [200, withFilms(5)] }),
+    ),
   );
   expect(mounted.container.querySelectorAll('a[href^="/titles/"]')).toHaveLength(5);
   expect(mounted.container.textContent).not.toContain("films have no sound track");
   mounted.unmount();
   mounted = await mount(
-    withServices(<NeedsAttention />, servedBy({ "GET /needs-attention": [200, withFilms(6)] })),
+    withServices(
+      <Overview />,
+      servedBy({ ...glance, "GET /needs-attention": [200, withFilms(6)] }),
+    ),
   );
   expect(mounted.container.querySelectorAll('a[href^="/titles/"]')).toHaveLength(0);
   expect(mounted.container.textContent).toContain(
@@ -413,7 +447,7 @@ it("tells an admin of a newer version, leading to Update", async () => {
     pages: pagesOf({ update: [{ kind: "updateAvailable", isProblem: false, version: "v0.4.0" }] }),
   };
   mounted = await mount(
-    withServices(<NeedsAttention />, servedBy({ "GET /needs-attention": [200, newer] })),
+    withServices(<Overview />, servedBy({ ...glance, "GET /needs-attention": [200, newer] })),
   );
   const line = mounted.container.querySelector('li a[href="/update"]');
   expect(line?.textContent).toBe("v0.4.0 is available.");
@@ -438,7 +472,7 @@ it("tells the serving copy's admin that a copy of the server was refused, from w
     }),
   };
   mounted = await mount(
-    withServices(<NeedsAttention />, servedBy({ "GET /needs-attention": [200, refused] })),
+    withServices(<Overview />, servedBy({ ...glance, "GET /needs-attention": [200, refused] })),
   );
   const line = mounted.container.querySelector('li a[href="/network"]');
   expect(line?.textContent).toContain("A copy of this server tried to start from 203.0.113.9 at");
@@ -454,7 +488,7 @@ it("tells a refused copy's admin that another copy serves, leading to Network to
     }),
   };
   mounted = await mount(
-    withServices(<NeedsAttention />, servedBy({ "GET /needs-attention": [200, stoodAside] })),
+    withServices(<Overview />, servedBy({ ...glance, "GET /needs-attention": [200, stoodAside] })),
   );
   const line = mounted.container.querySelector('li a[href="/network"]');
   expect(line?.textContent).toContain("Another copy of this server serves.");
@@ -475,7 +509,7 @@ it("tells an admin the key was changed by a copy of an old one, counting it, lea
   ];
   const listed = { ...found, pages: pagesOf({ network }) };
   mounted = await mount(
-    withServices(<NeedsAttention />, servedBy({ "GET /needs-attention": [200, listed] })),
+    withServices(<Overview />, servedBy({ ...glance, "GET /needs-attention": [200, listed] })),
   );
   const line = mounted.container.querySelector('li a[href="/network"]');
   expect(line?.textContent).toBe(

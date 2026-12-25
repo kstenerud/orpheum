@@ -13,7 +13,8 @@ import type { Jobs as JobsComponent } from "./jobs.tsx";
 import type { System as SystemComponent } from "./system.tsx";
 import type { Network as NetworkComponent } from "./network.tsx";
 import type { HowToUpdate as HowToUpdateComponent } from "./update-page.tsx";
-import type { NeedsAttention as NeedsAttentionComponent } from "./needs-attention.tsx";
+import type { Overview as OverviewComponent } from "./overview.tsx";
+import type { Diagnostics as DiagnosticsComponent } from "./diagnostics.tsx";
 import type { Users as UsersComponent } from "./users.tsx";
 import type { UserPage as UserPageComponent } from "./user.tsx";
 import type { Libraries as LibrariesComponent } from "./libraries.tsx";
@@ -85,8 +86,11 @@ const loadNetwork = async (): Promise<{ default: typeof NetworkComponent }> => (
 const loadHowToUpdate = async (): Promise<{ default: typeof HowToUpdateComponent }> => ({
   default: (await import("./update-page.tsx")).HowToUpdate,
 });
-const loadNeedsAttention = async (): Promise<{ default: typeof NeedsAttentionComponent }> => ({
-  default: (await import("./needs-attention.tsx")).NeedsAttention,
+const loadOverview = async (): Promise<{ default: typeof OverviewComponent }> => ({
+  default: (await import("./overview.tsx")).Overview,
+});
+const loadDiagnostics = async (): Promise<{ default: typeof DiagnosticsComponent }> => ({
+  default: (await import("./diagnostics.tsx")).Diagnostics,
 });
 const loadUsers = async (): Promise<{ default: typeof UsersComponent }> => ({
   default: (await import("./users.tsx")).Users,
@@ -161,7 +165,7 @@ const loadCalibrateDisplay = async (): Promise<{ default: typeof CalibrateDispla
  * The screens whose code loads only when one is first shown, each with what only it needs: a
  * title's and a series' pages, which make a film ready to play, the player and hls.js with it,
  * a cast's ready page, the server's settings and the admin's other screens (D361's libraries, users,
- * jobs, matching, what needs attention, System, Remote access and How to update, which only an admin opens),
+ * jobs, matching, Overview, Diagnostics, This machine, Remote access and How to update, which only an admin opens),
  * and the UI gallery, the gallery's words with it (gallery-words.ts). They were
  * all in the one script every page loaded before it drew, most of it hls.js, which a TV parses
  * slowly (the audit of 2026-10-25, W1); app.tsx shows each in a LaterScreen: Loading… meanwhile,
@@ -207,9 +211,10 @@ export let HowToUpdate: LazyScreenOf<typeof HowToUpdateComponent> = lazyScreen(
   "update",
   loadHowToUpdate,
 );
-export let NeedsAttention: LazyScreenOf<typeof NeedsAttentionComponent> = lazyScreen(
-  "needs-attention",
-  loadNeedsAttention,
+export let Overview: LazyScreenOf<typeof OverviewComponent> = lazyScreen("overview", loadOverview);
+export let Diagnostics: LazyScreenOf<typeof DiagnosticsComponent> = lazyScreen(
+  "diagnostics",
+  loadDiagnostics,
 );
 export let Users: LazyScreenOf<typeof UsersComponent> = lazyScreen("users", loadUsers);
 export let UserPage: LazyScreenOf<typeof UserPageComponent> = lazyScreen("user", loadUserPage);
@@ -371,7 +376,8 @@ export function resetLazyScreensForTests(): void {
   System = lazyScreen("system", loadSystem);
   Network = lazyScreen("network", loadNetwork);
   HowToUpdate = lazyScreen("update", loadHowToUpdate);
-  NeedsAttention = lazyScreen("needs-attention", loadNeedsAttention);
+  Overview = lazyScreen("overview", loadOverview);
+  Diagnostics = lazyScreen("diagnostics", loadDiagnostics);
   Users = lazyScreen("users", loadUsers);
   UserPage = lazyScreen("user", loadUserPage);
   Libraries = lazyScreen("libraries", loadLibraries);

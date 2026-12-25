@@ -96,25 +96,52 @@ describe("parseRoute and routeHref", () => {
     expect(parseRoute("/settings/elsewhere", "")).toEqual({ screen: "not-found" });
   });
 
-  it("gives the System page an address for each of doctor's checks, by its slug (ruling K3, D831)", () => {
+  it("gives Checks an address for each of doctor's checks, by its slug (ruling K3, D831, K62)", () => {
     expect(systemCheckSlug("Hardware encoding on node local")).toBe(
       "hardware-encoding-on-node-local",
     );
     expect(systemCheckSlug(" disk: /srv ")).toBe("disk-srv");
-    const route = { screen: "system", check: "disk-srv" } as const;
-    expect(routeHref(route)).toBe("/system?check=disk-srv");
-    expect(parseRoute("/system", "?check=disk-srv")).toEqual(route);
-    expect(parseRoute("/system/", "?check=")).toEqual({ screen: "system" });
+    const route = { screen: "diagnostics", page: "checks", check: "disk-srv" } as const;
+    expect(routeHref(route)).toBe("/diagnostics/checks?check=disk-srv");
+    expect(parseRoute("/diagnostics/checks", "?check=disk-srv")).toEqual(route);
+    expect(parseRoute("/diagnostics/checks", "?check=")).toEqual({
+      screen: "diagnostics",
+      page: "checks",
+    });
   });
 
-  it("opens Overview's and Diagnostics' addresses on today's pages until their own are built (D837)", () => {
-    expect(parseRoute("/overview", "")).toEqual({ screen: "needs-attention" });
-    expect(parseRoute("/diagnostics/", "")).toEqual({ screen: "system" });
-    for (const slug of ["checks", "problem-reports", "unexplained-failures", "resource-use"]) {
-      expect(parseRoute(`/diagnostics/${slug}`, "")).toEqual({ screen: "system" });
+  it("opens Overview, Diagnostics and each of its pages at their own addresses (K11, K60)", () => {
+    expect(parseRoute("/overview", "")).toEqual({ screen: "overview" });
+    expect(parseRoute("/diagnostics/", "")).toEqual({ screen: "diagnostics" });
+    for (const page of [
+      "checks",
+      "problem-reports",
+      "unexplained-failures",
+      "resource-use",
+      "debug-tools",
+    ] as const) {
+      expect(parseRoute(`/diagnostics/${page}`, "")).toEqual({ screen: "diagnostics", page });
+      expect(routeHref({ screen: "diagnostics", page })).toBe(`/diagnostics/${page}`);
     }
-    expect(parseRoute("/diagnostics/debug-tools", "")).toEqual({ screen: "developer" });
     expect(parseRoute("/diagnostics/elsewhere", "")).toEqual({ screen: "not-found" });
+  });
+
+  it("moves the old addresses to the pages that took their place (the plan's slice 6b)", () => {
+    expect(parseRoute("/needs-attention", "")).toEqual({ screen: "overview" });
+    expect(parseRoute("/developer", "")).toEqual({ screen: "diagnostics", page: "debug-tools" });
+    expect(parseRoute("/system", "?check=disk-srv")).toEqual({
+      screen: "diagnostics",
+      page: "checks",
+      check: "disk-srv",
+    });
+    // The Compose files point at the System page: it still answers, as This machine (K64).
+    expect(parseRoute("/system", "")).toEqual({ screen: "system" });
+  });
+
+  it("gives This machine an address for one machine's facts (K64)", () => {
+    const route = { screen: "system", node: "local" } as const;
+    expect(routeHref(route)).toBe("/system?node=local");
+    expect(parseRoute("/system", "?node=local")).toEqual(route);
   });
 
   it("gives Updates and backups' Backups part an address of its own (K11)", () => {

@@ -208,14 +208,14 @@ describe("the place the person is at", () => {
 
   it("is Libraries in any library on a phone, and You at Server's pages and Devices there (R81)", () => {
     expect(word(currentPlace(tabs, { screen: "browse", library: 9 }))).toBe("libraries");
-    expect(word(currentPlace(tabs, { screen: "needs-attention" }))).toBe("manage");
+    expect(word(currentPlace(tabs, { screen: "overview" }))).toBe("manage");
     expect(word(currentPlace(tabs, { screen: "devices" }))).toBe("manage");
     expect(word(currentPlace(rail, { screen: "devices" }))).toBe("manage");
   });
 
   it("is Admin at each of the admin's pages, what needs attention among them (the owner, 2026-12-16)", () => {
     for (const route of [
-      { screen: "needs-attention" },
+      { screen: "overview" },
       { screen: "identify" },
       { screen: "libraries" },
       { screen: "library", libraryId: 4 },
@@ -281,7 +281,11 @@ describe("Admin's pages (D722 §9, D725 §1)", () => {
   });
 
   it("are named by its list where each is a page of its own, never a page beneath one or Admin itself", () => {
-    expect(isListedByAdmin({ screen: "system" })).toBe(true);
+    expect(isListedByAdmin({ screen: "diagnostics" })).toBe(true);
+    expect(isListedByAdmin({ screen: "overview" })).toBe(true);
+    // This machine and Activity are beneath Diagnostics (K60).
+    expect(isListedByAdmin({ screen: "system" })).toBe(false);
+    expect(isListedByAdmin({ screen: "jobs" })).toBe(false);
     expect(isListedByAdmin({ screen: "ui-gallery" })).toBe(true);
     expect(isListedByAdmin({ screen: "settings" })).toBe(true);
     expect(isListedByAdmin({ screen: "settings", page: "advanced" })).toBe(false);

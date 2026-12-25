@@ -703,3 +703,29 @@ export function AboutPlaceIcon(): JSX.Element {
 export function SignOutIcon(): JSX.Element {
   return <NavigationIcon d="M14 4h6v16h-6M10 8l-4 4 4 4M6 12h10" />;
 }
+
+/**
+ * A line of use over time, the points given in its box of width by height, in the text's colour
+ * (system-resource-use.tsx's chart of the processor's use, D837 K60).
+ */
+export function UsageLineIcon(props: {
+  readonly className: string;
+  readonly width: number;
+  readonly height: number;
+  /** The line's points, "x,y" apart by spaces, inside the box. */
+  readonly points: string;
+}): JSX.Element {
+  return (
+    <Icon
+      className={props.className}
+      viewBox={`0 0 ${String(props.width)} ${String(props.height)}`}
+    >
+      <polyline
+        points={props.points}
+        fill="none"
+        stroke="currentColor"
+        vectorEffect="non-scaling-stroke"
+      />
+    </Icon>
+  );
+}

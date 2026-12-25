@@ -130,7 +130,7 @@ RootlessKit 3.2.0 alone lost the address even so; 3.3.0 fixed it (`rootlesskit -
 ## The installer says Landlock "cannot be seen from here"
 
 In a container, as in Proxmox's, the installer cannot read the host's list of security modules,
-so it cannot tell. The server checks for itself: its **System** page warns if FFmpeg runs
+so it cannot tell. The server checks for itself: its **This machine** page (Server › Diagnostics) warns if FFmpeg runs
 unconfined. To check the host itself, run `cat /sys/kernel/security/lsm` on it (on Proxmox, the
 host's shell, not the container's): the list must include `landlock`; if it does not,
 `cat /proc/cmdline` shows whether the kernel was started with `lsm=landlock,…`.
@@ -153,16 +153,16 @@ processor.
   card: `nvidia-smi` says "Driver/library version mismatch". Restart the machine. A CDI spec made
   by hand also names the driver's files as they were, so make it again after any driver update
   (the toolkit 1.18 and later keeps its own up to date), then run the installer again.
-- **To check that it worked:** the server's System page names the media node's encoder, "NVIDIA
+- **To check that it worked:** the server's This machine page names the media node's encoder, "NVIDIA
   NVENC".
 
 ## System says the media node is locked
 
 The node runs FFmpeg on every film it reads, and a crafted file can attack FFmpeg, so a release node
 runs it inside Landlock and seccomp. On a kernel without one of them the node runs without it, and
-the System page says, calmly, which kernel brings it (since 2026-11-09). It starts locked
+the This machine page says, calmly, which kernel brings it (since 2026-11-09). It starts locked
 only when the kernel has a mechanism but putting it in force failed, which a container runtime's
-own policy usually causes: it connects to the server, and the System page says what failed, but it
+own policy usually causes: it connects to the server, and the This machine page says what failed, but it
 reads no films and runs no FFmpeg. Its log (`docker compose logs orpheum-node`, in the server's
 directory) says `confinement is not in force; the node is locked` with the node's policy.
 
@@ -175,7 +175,7 @@ directory) says `confinement is not in force; the node is locked` with the node'
 - **Blocked by the runtime** (a lock): the container runtime refused it, as an AppArmor or seccomp
   profile of its own may; run the node with the compose file's own settings.
 - **If you cannot fix the kernel** and accept the risk, an admin, at home, presses **Run without
-  confinement** on the System page. The node then starts its work unconfined, the System page says
+  confinement** on the This machine page (or from Overview). The node then starts its work unconfined, that page says
   who allowed it and when, and **Withdraw** locks it again. (Setting `confinement_policy = "report"`
   under `[node]` in the node's config does the same for good, without asking.)
 
@@ -211,7 +211,7 @@ Linux network stack waiting longer between each retry; nothing in Orpheum can sh
 the machine that mounts the share should cut the wait to a few seconds (not yet tested here).
 
 If the films reach the server through a virtual machine or container that passes on a share from
-its host (virtiofs, 9p), the System page notes that it cannot see how the share behind is mounted:
+its host (virtiofs, 9p), the This machine page notes that it cannot see how the share behind is mounted:
 set these options where the share is actually mounted, on the host. With virtiofs, also give its daemon a
 pool of threads (`--thread-pool-size=16`, or your VM manager's equivalent): without one, a single
 read waiting on the NAS holds up every other file request from the VM.
@@ -373,4 +373,4 @@ OpenMediaVault, **Storage > Shared Folders**, the media folder, **Permissions**:
 
 The node needs `/dev/dri` and the render group's number ([install.md](install.md#hardware-encoding)):
 uncomment `devices` and `group_add` in the node's part of the file and set `RENDER_GID`, then **Up**.
-The System page names the node's encoder once it uses the GPU.
+The This machine page (Server › Diagnostics) names the node's encoder once it uses the GPU.

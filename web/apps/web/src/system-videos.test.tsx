@@ -6,7 +6,8 @@ import "./i18n.ts";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { DebugToolsContext } from "./debug-tools.tsx";
-import { System } from "./system.tsx";
+import { Diagnostics } from "./diagnostics.tsx";
+import { IsAdminContext } from "./is-admin.ts";
 import { SystemVideos } from "./system-videos.tsx";
 import {
   debugPanelIf,
@@ -42,7 +43,7 @@ const made = {
   ],
 };
 
-describe("the server's own videos on the System page (D435 §7)", () => {
+describe("the server's own videos, a debug tool (D435 §7, K65)", () => {
   it("lists each video and where it is kept, and makes them again on the admin's word", async () => {
     const heard: Heard[] = [];
     mounted = await mount(
@@ -67,12 +68,14 @@ describe("the server's own videos on the System page (D435 §7)", () => {
     );
   });
 
-  it("is a debug tool: the System page shows it in the Debug drawer only while Show debug tools is on (R72)", async () => {
+  it("is a debug tool: Diagnostics' Debug tools shows it in the Debug drawer only while Show debug tools is on (R72, K65)", async () => {
     mounted = await mount(
       withServices(
-        <DebugToolsContext value={debugPanelIf(true)}>
-          <System />
-        </DebugToolsContext>,
+        <IsAdminContext value={true}>
+          <DebugToolsContext value={debugPanelIf(true)}>
+            <Diagnostics page="debug-tools" />
+          </DebugToolsContext>
+        </IsAdminContext>,
         servedBy({
           "GET /system": [500, { title: "down" }],
           "GET /backups": [500, { title: "down" }],

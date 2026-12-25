@@ -5,6 +5,14 @@
   overflow-x: auto;
 }
 
+/* The day's CPU line: the column's width, a few lines tall. */
+.resource-use__chart {
+  display: block;
+  inline-size: 100%;
+  /* The drawing's own proportion, 240 by 60, so it fills the width undistorted. */
+  aspect-ratio: 4;
+}
+
 .resource-use__scroll th,
 .resource-use__scroll td {
   padding: 0.2em 0.6em;

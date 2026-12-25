@@ -52,9 +52,9 @@ describe("Manage's places", () => {
     expect(heard.filter((each) => each.methodAndPath === "GET /needs-attention")).toHaveLength(1);
     expect(settings()?.querySelector(".listed-pages__mark .warning-icon")).not.toBeNull();
     expect(settings()?.textContent).toBe("Settings");
-    const system = menu.querySelector('.listed-pages__list a[href="/system"]');
-    expect(system?.getAttribute("aria-label")).toBeNull();
-    expect(system?.querySelector(".warning-icon")).toBeNull();
+    const network = menu.querySelector('.listed-pages__list a[href="/network"]');
+    expect(network?.getAttribute("aria-label")).toBeNull();
+    expect(network?.querySelector(".warning-icon")).toBeNull();
     mounted.unmount();
   });
 });

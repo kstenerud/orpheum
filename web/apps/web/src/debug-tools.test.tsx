@@ -48,6 +48,10 @@ async function appAt(path: string, isAdmin: boolean): Promise<Mounted> {
           "GET /home": [200, { continueWatching: [] }],
           "GET /needs-attention": [200, { pages: {} }],
           "GET /system/update": [200, { version: "dev", checkedAtMs: 0 }],
+          "GET /system/videos": [
+            200,
+            { nodeName: "nas", folder: "/var/orpheum/system-videos", videos: [] },
+          ],
           "GET /me/own-link": [404, {}],
           "GET /me/preferences": [200, { isDialogueBoostOn: false, isAutoplayOn: true }],
         },
@@ -84,8 +88,8 @@ describe("debug tools (R72: an admin's, per device, in one Debug drawer)", () =>
     expect(panel.textContent).toBe("a debug readout");
   });
 
-  it("are turned on by an admin on Server › Developer, kept on this device alone", async () => {
-    mounted = await appAt("/developer", true);
+  it("are turned on by an admin on Server › Diagnostics › Debug tools, kept on this device alone", async () => {
+    mounted = await appAt("/diagnostics/debug-tools", true);
     await settleUntil(() => debugToolsBox() !== undefined);
     expect(debugToolsBox()?.checked).toBe(false);
     expect(drawerOpener()).toBeUndefined();
@@ -99,7 +103,7 @@ describe("debug tools (R72: an admin's, per device, in one Debug drawer)", () =>
 
   it("are not offered to a viewer, nor shown to one on a device whose switch is on", async () => {
     localStorage.setItem(isToolsShownKey, "1");
-    for (const path of ["/developer", "/account"]) {
+    for (const path of ["/diagnostics/debug-tools", "/account"]) {
       mounted = await appAt(path, false);
       await settleUntil(() => mounted?.container.textContent !== "");
       expect(debugToolsBox()).toBeUndefined();

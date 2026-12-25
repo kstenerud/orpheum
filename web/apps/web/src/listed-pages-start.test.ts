@@ -12,7 +12,7 @@ const withRoom = { isListDrawnAlone: false, isListANote: false };
 describe("the page a frame's own address opens (D722 §9, D725 §1)", () => {
   it("is Admin's or Manage's first where the list has room beside a page", () => {
     expect([firstPageOf("admin", withRoom), firstPageOf("manage", withRoom)]).toEqual([
-      { screen: "needs-attention" },
+      { screen: "overview" },
       { screen: "account" },
     ]);
   });

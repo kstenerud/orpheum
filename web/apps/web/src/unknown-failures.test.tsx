@@ -6,7 +6,8 @@ import "./i18n.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AppShell } from "./app-shell.tsx";
-import { NeedsAttention } from "./needs-attention.tsx";
+import { Diagnostics } from "./diagnostics.tsx";
+import { Overview } from "./overview.tsx";
 import {
   buttonWithText,
   click,
@@ -43,8 +44,6 @@ const nothingWrong = {
   rekeyEquivocatedAtMs: 0,
   stoodAsideAtMs: 0,
 };
-
-const noUpdate = { "GET /system/update": [200, { version: "v0.9.0", checkedAtMs: 1 }] } as const;
 
 /** An error and an output longer than any line, which the page must show whole. */
 const longError = `provider answered: not JSON ${"x".repeat(400)} (end of error)`;
@@ -115,16 +114,9 @@ async function mountPage(
   return await mount(
     withServices(
       <IsAdminContext value={isAdmin}>
-        <NeedsAttention />
+        <Diagnostics page="unexplained-failures" />
       </IsAdminContext>,
-      servedBy(
-        {
-          "GET /needs-attention": [200, nothingWrong],
-          ...noUpdate,
-          "GET /unknown-failures": [200, failures],
-        },
-        heard,
-      ),
+      servedBy({ "GET /unknown-failures": [200, failures] }, heard),
     ),
   );
 }
@@ -134,10 +126,10 @@ function kindEntries(page: Mounted): Element[] {
   return [...page.container.querySelectorAll(".unknown-failures > ul > li")];
 }
 
-// D509 §4, D511 §6: the Needs attention page lists the failures of unknown cause per kind, with its
-// counts, when one last failed and whether its alert is raised, each kind opening on its failures in
-// full; nobody but an admin sees them, nor is the server asked for them (D511 §7).
-describe("the Needs attention page's failures of unknown cause", () => {
+// D509 §4, D511 §6, K14: Diagnostics › Unexplained failures lists the failures of unknown cause per
+// kind, with its counts, when one last failed and whether its alert is raised, each kind opening on
+// its failures in full; nobody but an admin sees them, nor is the server asked for them (D511 §7).
+describe("Diagnostics' Unexplained failures", () => {
   it("lists each kind with its counts, when one last failed and whether its alert is raised", async () => {
     mounted = await mountPage(true, report);
     const entries = kindEntries(mounted);
@@ -150,7 +142,7 @@ describe("the Needs attention page's failures of unknown cause", () => {
     expect(readings).toContain("Reading new files");
     expect(readings).toContain("0 in the last hour, 2 since the server started");
     expect(readings).not.toContain("Its alert is raised.");
-    expect(mounted.container.textContent).not.toContain("Nothing needs your attention.");
+    expect(mounted.container.textContent).not.toContain("No work has failed");
   });
 
   it("opens each kind on its failures, the error and the output in full", async () => {
@@ -198,25 +190,39 @@ describe("the Needs attention page's failures of unknown cause", () => {
     );
   });
 
-  // D517 §2: the warning sign is lit for the alert alone, and the page it leads to lists the
-  // failures, never "Nothing needs your attention."
-  it("lists the failures where the warning sign was lit for their alert alone", async () => {
+  // D517 §2: the warning sign is lit for the alert alone, and the page it leads to, Overview, says
+  // it and leads to the failures, never "Nothing needs you." (K11).
+  it("says the failures where the warning sign was lit for their alert alone, leading to them", async () => {
+    const alerted = {
+      ...nothingWrong,
+      unknownFailureAlertCount: 1,
+      pages: {
+        diagnostics: {
+          isProblem: true,
+          itemCount: 1,
+          items: [{ kind: "unknownFailures", isProblem: true, count: 2 }],
+        },
+      },
+    };
     mounted = await mount(
       withServices(
         <IsAdminContext value={true}>
-          <NeedsAttention />
+          <Overview />
         </IsAdminContext>,
         servedBy({
-          "GET /needs-attention": [200, { ...nothingWrong, unknownFailureAlertCount: 1 }],
-          ...noUpdate,
-          "GET /unknown-failures": [200, report],
+          "GET /needs-attention": [200, alerted],
+          "GET /system": [503, {}],
+          "GET /backups": [503, {}],
+          "GET /jobs": [503, {}],
         }),
       ),
     );
     const page = mounted;
-    await settleUntil(() => kindEntries(page).length === 2);
-    expect(page.container.textContent).toContain("Failures of unknown cause");
-    expect(page.container.textContent).not.toContain("Nothing needs your attention.");
+    const line = page.container.querySelector('a[href="/diagnostics/unexplained-failures"]');
+    expect(line?.textContent).toBe(
+      "2 kinds of work failed in a way the server doesn't know how to handle.",
+    );
+    expect(page.container.textContent).not.toContain("Nothing needs you.");
   });
 
   // D517 §1, §2: the shell lights the warning sign for the alert and draws no banner of it.
@@ -254,7 +260,9 @@ describe("the Needs attention page's failures of unknown cause", () => {
   it("is no group while there are none", async () => {
     mounted = await mountPage(true, { ...report, kinds: [] });
     expect(mounted.container.querySelector(".unknown-failures")).toBeNull();
-    expect(mounted.container.textContent).toContain("Nothing needs your attention.");
+    expect(mounted.container.textContent).toContain(
+      "No work has failed in a way the server cannot explain.",
+    );
   });
 
   it("shows anyone but an admin nothing of them, and asks the server nothing for them", async () => {

@@ -140,7 +140,7 @@ export interface AccountAudience {
 }
 
 /**
- * You's list, in order (D722 §10, R82, D838 K1): on a phone, Server first for an admin, the tabs
+ * You's list, in order (D722 §10, R82, D830 K1): on a phone, Server first for an admin, the tabs
  * having no place for it (R81); Account, Devices, This device and Library ordering; the UI gallery
  * after them for a developer who does not administer, an admin finding it at the foot of Server's
  * list (D722 §9); for someone signed in, Report a problem; on a phone About, which a rail's and a
@@ -176,7 +176,7 @@ export function accountRows(
  */
 const adminScreens: readonly Route["screen"][] = [
   "admin",
-  "needs-attention",
+  "overview",
   "identify",
   "libraries",
   "library",
@@ -190,14 +190,14 @@ const adminScreens: readonly Route["screen"][] = [
   "system",
   "network",
   "update",
-  "developer",
+  "diagnostics",
 ];
 
 /**
  * The first page of Admin's list, which Admin's own address opens in a window with room
  * (listed-pages-start.ts's firstPageOf).
  */
-export const firstAdminPage: Route = { screen: "needs-attention" };
+export const firstAdminPage: Route = { screen: "overview" };
 
 /**
  * The first of the person's own pages, which Manage's own address opens in a window with room for
@@ -219,16 +219,16 @@ export function isAdminScreen(screen: Route["screen"], hasAdmin: boolean): boole
   return adminScreens.includes(screen) || (hasAdmin && screen === "ui-gallery");
 }
 
-/** The screens Admin's list names, each a page of its own. */
+/**
+ * The screens Admin's list names, each a page of its own (D830 K1): Activity and This machine are
+ * Diagnostics' (K60), beneath it with its crumb.
+ */
 const listedScreens: readonly Route["screen"][] = [
-  "needs-attention",
+  "overview",
   "libraries",
   "users",
-  "jobs",
-  "system",
   "network",
   "update",
-  "developer",
   "ui-gallery",
 ];
 
@@ -237,7 +237,7 @@ const listedScreens: readonly Route["screen"][] = [
  * one, a library's or a setting's, which has a trail of its own up to the page the list names.
  */
 export function isListedByAdmin(route: Route): boolean {
-  if (route.screen === "settings") {
+  if (route.screen === "settings" || route.screen === "diagnostics") {
     return route.page === undefined;
   }
   return listedScreens.includes(route.screen);

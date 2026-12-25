@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * Each thing that needs an admin in words, with the exact place it is fixed at (D538 §12): the
- * Needs attention page's lines and each page's Needs you say it so.
+ * Each thing that needs an admin in words, with the exact place it is fixed at (D538 §12): Overview's
+ * lines and each page's Needs you say it so, never a path nor a server's raw text (K15).
  */
 
 import type { TFunction } from "i18next";
@@ -21,9 +21,21 @@ export interface AttentionLine {
 /** The values an item's words name, each from the item; what it does not give, empty. */
 type Values = Readonly<Record<string, string | number>>;
 
-/** Where a kind's items are fixed. */
+/**
+ * Where a kind's items are fixed (the plan's §7, 6b): a library's own page, Activity at its failed
+ * jobs or at its whole, This machine at the machine named (the plan's answer 6.3), or a page.
+ */
 type Place =
-  "library" | "identify" | "system" | "jobs" | "failed-files" | "settings" | "update" | "network";
+  | "library"
+  | "identify"
+  | "failed-jobs"
+  | "activity"
+  | "machine"
+  | "diagnostics"
+  | "failed-files"
+  | "settings"
+  | "update"
+  | "network";
 
 /** How a kind's line is made: where it leads, whether its words count, and any values of its own. */
 interface KindLine {
@@ -51,7 +63,7 @@ const kindLines: Readonly<Record<AttentionItem["kind"], KindLine>> = {
   // Its check and what to do, never its detail, which may hold a path (K15, D831 §5); leading to
   // the check itself.
   finding: {
-    place: "system",
+    place: "diagnostics",
     values: (_t, item) => ({
       check: item.finding?.check ?? "",
       action: item.finding?.action ?? "",
@@ -59,33 +71,38 @@ const kindLines: Readonly<Record<AttentionItem["kind"], KindLine>> = {
     ending: (item) => (item.finding?.action === undefined ? "Unsaid" : ""),
     to: (item) =>
       item.finding === undefined
-        ? { screen: "system" }
-        : { screen: "system", check: systemCheckSlug(item.finding.check) },
+        ? { screen: "diagnostics", page: "checks" }
+        : { screen: "diagnostics", page: "checks", check: systemCheckSlug(item.finding.check) },
   },
   workFailing: {
-    place: "jobs",
+    place: "failed-jobs",
     isCounted: true,
     values: (_t, item) => ({ hours: item.windowHours ?? 0 }),
   },
+  // Its name, never its reason, which is the server's raw text (K15); Activity says it.
   destinationDown: {
-    place: "system",
-    values: (_t, item) => ({
-      name: item.destination?.name ?? "",
-      reason: item.destination?.reason ?? "",
-    }),
+    place: "activity",
+    values: (_t, item) => ({ name: item.destination?.name ?? "" }),
   },
-  diskFull: { place: "system", values: (t, item) => ({ room: diskRoomText(t, item) }) },
+  diskFull: { place: "machine", values: (t, item) => ({ room: diskRoomText(t, item) }) },
   certificateMissing: { place: "network" },
-  unknownFailures: { place: "system", isCounted: true },
+  unknownFailures: {
+    place: "diagnostics",
+    isCounted: true,
+    to: () => ({ screen: "diagnostics", page: "unexplained-failures" }),
+  },
   failedFiles: { place: "failed-files", isCounted: true },
-  // Where problem reports are listed today, until Diagnostics has its own page (slice 6b).
-  problemReportNew: { place: "system", isCounted: true },
-  machineLocked: { place: "system" },
-  machineOutdated: { place: "system" },
-  machineSilent: { place: "system" },
+  problemReportNew: {
+    place: "diagnostics",
+    isCounted: true,
+    to: () => ({ screen: "diagnostics", page: "problem-reports" }),
+  },
+  machineLocked: { place: "machine" },
+  machineOutdated: { place: "machine" },
+  machineSilent: { place: "machine" },
   // How many runs wait on a disk that does not answer, never their paths (K15).
-  workStuck: { place: "system", isCounted: true },
-  tooSlowToConvert: { place: "system" },
+  workStuck: { place: "machine", isCounted: true },
+  tooSlowToConvert: { place: "machine" },
   wrongLinks: { place: "network", isCounted: true },
   keyRefused: { place: "settings" },
   keyMissing: { place: "settings" },
@@ -121,9 +138,20 @@ const kindLines: Readonly<Record<AttentionItem["kind"], KindLine>> = {
   },
 };
 
+/** The places that are a page and no more, by the page's screen. */
+const pagePlaces = {
+  identify: "identify",
+  activity: "jobs",
+  diagnostics: "diagnostics",
+  "failed-files": "failed-files",
+  update: "update",
+  network: "network",
+} as const;
+
 /**
  * The exact place an item is fixed at: a library's own page for a library's; Settings for
- * a key's, at the key where the item names it (D836); the failed jobs for jobs failing.
+ * a key's, at the key where the item names it (D836); the failed jobs for jobs failing; This machine
+ * at the machine an item names.
  */
 function placeOf(place: Place, item: AttentionItem): Route {
   if (place === "settings") {
@@ -131,27 +159,38 @@ function placeOf(place: Place, item: AttentionItem): Route {
       ? { screen: "settings", setting: item.name }
       : { screen: "settings" };
   }
-  if (place === "jobs") {
+  if (place === "failed-jobs") {
     return { screen: "jobs", isFailedOnly: true };
   }
+  if (place === "machine") {
+    return item.nodeName === undefined || item.nodeName === ""
+      ? { screen: "system" }
+      : { screen: "system", node: item.nodeName };
+  }
   if (place !== "library") {
-    return { screen: place };
+    return { screen: pagePlaces[place] };
   }
   return item.libraryId === undefined
     ? { screen: "libraries" }
     : { screen: "library", libraryId: item.libraryId };
 }
 
-/** What an item's words can name, from its own fields. */
+/**
+ * A folder by its own name, the last part of its path, never the path itself (K15): "films" of
+ * "/media/films".
+ */
+function folderName(path: string | undefined): string {
+  return (path ?? "").split(/[\\/]/u).findLast((part) => part !== "") ?? "";
+}
+
+/** What an item's words can name, from its own fields; never a path nor raw text (K15). */
 function valuesOf(item: AttentionItem, language: string): Values {
   return {
     libraryName: item.libraryName ?? "",
-    rootPath: item.rootPath ?? "",
+    folder: folderName(item.rootPath),
     nodeName: item.nodeName ?? "",
-    mountPath: item.mountPath ?? "",
     name: item.name ?? "",
     version: item.version ?? "",
-    detail: item.detail ?? "",
     until: item.until ?? "",
     since: item.problemBeganAtMs === undefined ? "" : dateTimeText(item.problemBeganAtMs, language),
   };

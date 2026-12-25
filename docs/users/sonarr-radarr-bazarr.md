@@ -21,8 +21,8 @@ your house's network alone.
   A tool in a container on Docker's own network on the server's machine calls from Docker's
   address, which the server does not count as at home, and gets `404`.
 - The server answers `202` to every request it takes, whether or not the paths are in a library,
-  so a tool's own test says only that the server was reached. **Needs attention** in the server's
-  settings says when a tool's last three requests named no library's folder, and when one asked
+  so a tool's own test says only that the server was reached. **Overview**, the first of
+  Server's pages, says when a tool's last three requests named no library's folder, and when one asked
   for more scans than the server takes.
 
 ## Sonarr and Radarr

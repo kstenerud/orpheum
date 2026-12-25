@@ -3,9 +3,11 @@
 
 import "./i18n.ts";
 
+import type { JSX } from "react";
 import { afterEach, expect, it } from "vitest";
 
 import { Screen } from "./app.tsx";
+import { Diagnostics } from "./diagnostics.tsx";
 import { parseRoute } from "./router.ts";
 import { System, type SystemNode, type SystemReport } from "./system.tsx";
 import { mount, servedBy, settleUntil, type Heard, type Mounted } from "./test-dom.tsx";
@@ -129,18 +131,31 @@ async function shown(
   node: SystemNode,
   network: readonly [number, object] = noNetworkSettings,
 ): Promise<string> {
-  return await shownOf(report(node), undefined, network);
+  return await shownOf(report(node), network);
 }
 
-/** The System page drawn from a report, arrived at the check whose slug check is, if any. */
+/** The System page, This machine, drawn from a report. */
 async function shownOf(
   answer: SystemReport,
-  check?: string,
+  network: readonly [number, object] = noNetworkSettings,
+): Promise<string> {
+  return await drawnOf(<System />, answer, network);
+}
+
+/** Diagnostics' Checks drawn from a report, arrived at the check whose slug check is, if any. */
+async function checksOf(answer: SystemReport, check?: string): Promise<string> {
+  return await drawnOf(<Diagnostics page="checks" check={check} />, answer);
+}
+
+/** A page drawn from the System report, served what else it may read. */
+async function drawnOf(
+  page: JSX.Element,
+  answer: SystemReport,
   network: readonly [number, object] = noNetworkSettings,
 ): Promise<string> {
   mounted = await mount(
     withServices(
-      <System check={check} />,
+      page,
       servedBy({
         "GET /system": [200, answer],
         "GET /problem-reports": [200, { reports: [] }],
@@ -173,9 +188,9 @@ function drawnFold(selector: string): HTMLDetailsElement {
   return found;
 }
 
-it("the System page says nothing of what works: no empty queue, no zero, each passing check folded (ruling K3, D831)", async () => {
+it("Checks says nothing of what works: no empty queue, no zero, each passing check folded (ruling K3, D831, K62)", async () => {
   const quiet = report(connected);
-  const text = await shownOf({
+  const text = await checksOf({
     ...quiet,
     findings: [
       {
@@ -205,10 +220,12 @@ it("the System page says nothing of what works: no empty queue, no zero, each pa
   ]);
   expect(checks.every((each) => !(each as HTMLDetailsElement).open)).toBe(true);
   expect(drawn("#system-check-database").textContent).toContain("the schema is current");
+  // The doctor's check of a machine's encoding says what it encodes with, on Checks now (K62).
+  expect(text).toContain("encodes use h264_vaapi");
 });
 
-it("the System page draws a check that warns open and before those that passed (ruling K3, D831)", async () => {
-  await shownOf({
+it("Checks draws a check that warns open and before those that passed (ruling K3, D831, K62)", async () => {
+  await checksOf({
     ...report(connected),
     findings: [
       {
@@ -240,18 +257,18 @@ it("the System page draws a check that warns open and before those that passed (
   );
 });
 
-it("the System page arrived at a check opens it, its fold too, and gives it the focus (ruling K3, D831)", async () => {
-  await shownOf(report(connected), "hardware-encoding-on-node-local");
+it("Checks arrived at a check opens it, its fold too, and gives it the focus (ruling K3, D831, K62)", async () => {
+  await checksOf(report(connected), "hardware-encoding-on-node-local");
   const check = drawnFold("#system-check-hardware-encoding-on-node-local");
   expect(check.open).toBe(true);
   expect(check.getAttribute("data-focus-start")).toBe("arrival");
   expect(check.closest<HTMLDetailsElement>(".system__fold")?.open).toBe(true);
   mounted?.unmount();
-  await shownOf(report(connected));
+  await checksOf(report(connected));
   expect(mounted?.container.querySelector("[data-focus-start='arrival']")).toBeNull();
 });
 
-it("the app opens System at a check's address with that check open (ruling K3, D831)", async () => {
+it("the app opens a check's old address on System at Checks, with that check open (ruling K3, D831, K62)", async () => {
   mounted = await mount(
     withServices(
       <Screen route={parseRoute("/system", "?check=hardware-encoding-on-node-local")} />,
@@ -302,8 +319,8 @@ it("the System page folds a machine's encoder trials and keeps its verdict open 
   expect(verdict?.textContent).toContain("Video is encoded on the GPU");
 });
 
-it("the System page has a section of what the server and each node used of their machines", async () => {
-  const text = await shown(connected);
+it("Resource use has a section of what the server and each node used of their machines (K66)", async () => {
+  const text = await drawnOf(<Diagnostics page="resource-use" />, report(connected));
   const headings = [...(mounted?.container.querySelectorAll("h2") ?? [])].map(
     (each) => each.textContent,
   );
@@ -319,7 +336,7 @@ it("the System page leaves the house's network, the address at home and reaching
   ]);
   const headings = (): string[] =>
     [...(mounted?.container.querySelectorAll("h2, h3") ?? [])].map((each) => each.textContent);
-  await settleUntil(() => headings().includes("Resource use"));
+  await settleUntil(() => mounted?.container.querySelector('[aria-busy="true"]') === null);
   expect(headings()).not.toContain("The house's network");
   expect(headings()).not.toContain("Address in your home");
   expect(headings()).not.toContain("Reached from outside");
@@ -345,7 +362,6 @@ it("the System page answers whether a machine sees its GPU, may open it, and enc
   expect(text).toContain("NVIDIA NVENC: did not work: Cannot load libcuda.so.1");
   expect(text).toContain("1.5 TB free of 4 TB");
   expect(text).toContain("persistent.db");
-  expect(text).toContain("encodes use h264_vaapi");
 });
 
 it("the System page names a machine that encodes on an AMD card through VAAPI (D332)", async () => {
@@ -642,11 +658,11 @@ it("the System page leaves what is not answering to Activity, and each outside s
   expect(text).not.toContain("left today");
 });
 
-it("the System page reads its report, and Diagnostics' read carries what the resource use and problem reports read, so it asks for nothing more (the client-server audit's finding 10)", async () => {
+it("Resource use reads Diagnostics' read, which carries what the resource use and problem reports read, so it asks for nothing more (the client-server audit's finding 10)", async () => {
   const heard: Heard[] = [];
   mounted = await mount(
     withServices(
-      <System />,
+      <Diagnostics page="resource-use" />,
       servedBy(
         {
           "GET /system": [200, report(connected)],
@@ -671,6 +687,30 @@ it("the System page reads its report, and Diagnostics' read carries what the res
   expect(headings).not.toContain("Now playing");
   expect(heard.map((each) => `${each.methodAndPath}${each.query ?? ""}`).toSorted()).toEqual([
     "GET /diagnostics",
-    "GET /system",
   ]);
+});
+
+it("This machine reads its report alone: what it no longer shows, it no longer reads (K64)", async () => {
+  const heard: Heard[] = [];
+  mounted = await mount(
+    withServices(<System />, servedBy({ "GET /system": [200, report(connected)] }, heard)),
+  );
+  await settleUntil(() => mounted?.container.querySelector('[aria-busy="true"]') === null);
+  const headings = [...mounted.container.querySelectorAll("h2")].map((each) => each.textContent);
+  expect(headings).not.toContain("Resource use");
+  expect(heard.map((each) => each.methodAndPath)).toEqual(["GET /system"]);
+});
+
+it("This machine at one machine's address shows that machine alone (K64)", async () => {
+  const other: SystemNode = { ...connected, name: "garage" };
+  mounted = await mount(
+    withServices(
+      <System node="garage" />,
+      servedBy({ "GET /system": [200, { ...report(connected), nodes: [connected, other] }] }),
+    ),
+  );
+  await settleUntil(() => mounted?.container.querySelector('[aria-busy="true"]') === null);
+  const text = mounted.container.textContent;
+  expect(text).toContain("garage");
+  expect(text).not.toContain("local:");
 });

@@ -444,7 +444,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     let isLookedAt = false;
     let readsAfterTheLook = 0;
     // The walk's server, which once the list is looked at no longer counts its files.
-    const services = testServices("token", "/needs-attention", async (request) => {
+    const services = testServices("token", "/overview", async (request) => {
       await Promise.resolve();
       const { pathname } = new URL(request.url);
       if (request.method === "PUT" && pathname.endsWith("/last-look")) {
@@ -468,6 +468,6 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     await expect.poll(() => readsAfterTheLook).toBeGreaterThan(0);
     await press("{Escape}");
     await expect.poll(focusedName).toBe("v0.4.0 is available.");
-    expect(services.navigation.route()).toEqual({ screen: "needs-attention" });
+    expect(services.navigation.route()).toEqual({ screen: "overview" });
   });
 });

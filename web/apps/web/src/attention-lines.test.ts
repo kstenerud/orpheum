@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { attentionLine } from "./attention-lines.ts";
 import type { AttentionItem } from "./attention-pages.ts";
+import type { Route } from "./router.ts";
 import { i18n } from "./i18n.ts";
 
 const gib = 2 ** 30;
@@ -56,7 +57,7 @@ describe("an outside tool's requests for scans (D619 §6)", () => {
 });
 
 describe("a doctor's check that warns or fails (K15, D831 §5)", () => {
-  it("says the check and what to do, never its detail, and leads to the check on System", () => {
+  it("says the check and what to do, never its detail, and leads to the check on Diagnostics' Checks (K62)", () => {
     const t = i18n.t.bind(i18n);
     const finding = {
       check: "Disk space on node attic",
@@ -68,7 +69,11 @@ describe("a doctor's check that warns or fails (K15, D831 §5)", () => {
     const line = attentionLine(t, { kind: "finding", isProblem: true, finding }, "en");
     expect(line?.text).toBe("Disk space on node attic: free some space on the disk");
     expect(line?.text).not.toContain("/srv");
-    expect(line?.to).toEqual({ screen: "system", check: "disk-space-on-node-attic" });
+    expect(line?.to).toEqual({
+      screen: "diagnostics",
+      page: "checks",
+      check: "disk-space-on-node-attic",
+    });
     const unsaid = {
       check: finding.check,
       verdict: finding.verdict,
@@ -171,5 +176,115 @@ describe("a machine's disk too full to prepare videos (D543)", () => {
     expect(attentionLine(t, diskFull(), "en")?.text).toBe(
       "attic's disk is too full to prepare videos: it has not said how full it is.",
     );
+  });
+});
+
+/** An item of the kind with every field the server may send, paths and raw text among them. */
+function fullItem(kind: AttentionItem["kind"]): AttentionItem {
+  return {
+    kind,
+    isProblem: true,
+    count: 2,
+    windowHours: 24,
+    problemBeganAtMs: 5000,
+    libraryId: 3,
+    libraryName: "Films",
+    rootPath: "/srv/media/films",
+    mountPath: "/srv/media",
+    nodeName: "attic",
+    name: "192.0.2.7",
+    version: "v0.4.0",
+    detail: "open /srv/media/films: permission denied",
+    destination: {
+      destination: "tmdbApi",
+      name: "TMDB",
+      reason: "dial tcp 192.0.2.9:443: connection refused",
+      downAtMs: 5000,
+      isChecking: false,
+    },
+    finding: {
+      check: "Disk space on node attic",
+      verdict: "warn",
+      sentence: "A disk on node attic is nearly full.",
+      detail: "/srv/media/films is 97% full",
+      action: "free some space on the disk",
+    },
+  };
+}
+
+const library = { screen: "library", libraryId: 3 } as const;
+const machine = { screen: "system", node: "attic" } as const;
+const network = { screen: "network" } as const;
+const settings = { screen: "settings" } as const;
+const update = { screen: "update" } as const;
+const backups = { screen: "update", part: "backups" } as const;
+const identify = { screen: "identify" } as const;
+
+/** Where each kind leads (the plan's slice 6b): every kind the server names has its place. */
+const placeOfKind: Readonly<Record<AttentionItem["kind"], Route>> = {
+  folderOffline: library,
+  diskOffline: library,
+  folderWaiting: library,
+  unread: library,
+  rescanGaveUp: library,
+  scansLimited: library,
+  scansUnmatched: library,
+  needsMatch: identify,
+  seriesReadWrongly: identify,
+  filmsWithoutSound: identify,
+  finding: { screen: "diagnostics", page: "checks", check: "disk-space-on-node-attic" },
+  workFailing: { screen: "jobs", isFailedOnly: true },
+  destinationDown: { screen: "jobs" },
+  diskFull: machine,
+  machineLocked: machine,
+  machineOutdated: machine,
+  machineSilent: machine,
+  workStuck: machine,
+  tooSlowToConvert: machine,
+  unknownFailures: { screen: "diagnostics", page: "unexplained-failures" },
+  problemReportNew: { screen: "diagnostics", page: "problem-reports" },
+  failedFiles: { screen: "failed-files" },
+  certificateMissing: network,
+  wrongLinks: network,
+  stoodAside: network,
+  copyRefused: network,
+  rekeyEquivocated: network,
+  addressesExpired: network,
+  removed: network,
+  deadEnds: network,
+  protocolEnding: network,
+  homePortExposed: network,
+  keyRefused: settings,
+  keyMissing: settings,
+  secretNeedsReentry: { screen: "settings", setting: "192.0.2.7" },
+  traktNotAnswering: settings,
+  traktAppRefused: settings,
+  traktClockApart: settings,
+  updateAvailable: update,
+  updateWaitsOnDiscovery: update,
+  securityFix: update,
+  updateCheckFailed: update,
+  composePinned: update,
+  composeNewer: update,
+  backupOld: backups,
+  backupCopyFailed: backups,
+};
+
+describe("every kind of what needs the admin (K11, K15)", () => {
+  const kinds = Object.keys(placeOfKind) as AttentionItem["kind"][];
+
+  it.each(kinds)("%s leads to the exact place it is fixed at", (kind) => {
+    const line = attentionLine(i18n.t.bind(i18n), fullItem(kind), "en");
+    expect(line?.to).toEqual(placeOfKind[kind]);
+  });
+
+  it.each(kinds)("%s names no path nor the server's raw text", (kind) => {
+    const text = attentionLine(i18n.t.bind(i18n), fullItem(kind), "en")?.text ?? "";
+    expect(text).not.toBe("");
+    expect(text).not.toContain("/srv");
+    expect(text).not.toContain("permission denied");
+    expect(text).not.toContain("connection refused");
+    expect(text).not.toContain("97% full");
+    expect(text).not.toContain("{{");
   });
 });

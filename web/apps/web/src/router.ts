@@ -163,22 +163,28 @@ export type Route =
   /** The jobs, or arrived at the ended ones with State set to Failed (pages-spec-3). */
   | { readonly screen: "jobs"; readonly isFailedOnly?: true }
   /**
-   * The System page, arrived at one of doctor's checks, opened and focused, where one is named by
-   * its slug (systemCheckSlug), as a Needs attention line leads to it (D831).
+   * This machine (K64): the server and each machine's facts and parts, only the machine named where
+   * node names one, as an Overview line of a machine leads to it (the plan's answer 6.3).
    */
-  | { readonly screen: "system"; readonly check?: string }
+  | { readonly screen: "system"; readonly node?: string }
+  /**
+   * Diagnostics (K60): its index, or one of its pages; Checks arrived at one of doctor's checks,
+   * opened and focused, where one is named by its slug (systemCheckSlug), as an Overview line of a
+   * finding leads to it (D831, K62).
+   */
+  | { readonly screen: "diagnostics"; readonly page?: DiagnosticsPage; readonly check?: string }
   /**
    * How devices reach the server, at home and from away, linking it to a discovery (D528 §1): named
    * Network (D538 §11), and reached at its old address too (moves).
    */
   | { readonly screen: "network" }
-  | { readonly screen: "developer" }
   /**
    * Updates and backups, for an admin (security-updates.md Part B, D835 §4): arrived at its Backups
    * part, its Back up now focused, where a Needs attention line of a backup leads (K11).
    */
   | { readonly screen: "update"; readonly part?: "backups" }
-  | { readonly screen: "needs-attention" }
+  /** Overview (K11): what needs the admin, in one list, and the server at a glance. */
+  | { readonly screen: "overview" }
   /**
    * Admin, an admin's (D722 §9, at its own address by D725 §1): on a phone the list of its pages,
    * and in a wider window the first of them, the list standing beside every one.
@@ -222,6 +228,17 @@ export type Route =
   /** The client's own parts with made-up data, for seeing how they look; no menu leads to it. */
   | { readonly screen: "ui-gallery" }
   | { readonly screen: "not-found" };
+
+/** Diagnostics' pages beneath its index (K60), each at /diagnostics/<page>. */
+const diagnosticsPages = [
+  "checks",
+  "problem-reports",
+  "unexplained-failures",
+  "resource-use",
+  "debug-tools",
+] as const;
+/** One of Diagnostics' pages beneath its index. */
+export type DiagnosticsPage = (typeof diagnosticsPages)[number];
 
 /** Where an item of a kind leads: a series' page, else a title's (a film, an episode, an extra). */
 export function itemRoute(kind: string, id: number): Route {
@@ -282,12 +299,11 @@ const shapes: readonly Shape[] = [
   {
     pattern: /^\/system\/?$/u,
     toRoute: (_: number, search: URLSearchParams): Route => {
-      const check = search.get("check") ?? "";
-      return check === "" ? { screen: "system" } : { screen: "system", check };
+      const node = search.get("node") ?? "";
+      return node === "" ? { screen: "system" } : { screen: "system", node };
     },
   },
   { pattern: /^\/network\/?$/u, toRoute: () => ({ screen: "network" }) },
-  { pattern: /^\/developer\/?$/u, toRoute: () => ({ screen: "developer" }) },
   {
     pattern: /^\/update\/?$/u,
     toRoute: (_: number, search: URLSearchParams): Route =>
@@ -295,16 +311,17 @@ const shapes: readonly Shape[] = [
         ? { screen: "update", part: "backups" }
         : { screen: "update" },
   },
-  { pattern: /^\/needs-attention\/?$/u, toRoute: () => ({ screen: "needs-attention" }) },
-  // Overview and Diagnostics' addresses (D831, D837), routed to today's pages until their own are
-  // built (slice 6b): a stranger's report may name them already (client-routes.json).
-  { pattern: /^\/overview\/?$/u, toRoute: () => ({ screen: "needs-attention" }) },
-  { pattern: /^\/diagnostics\/debug-tools\/?$/u, toRoute: () => ({ screen: "developer" }) },
-  {
-    pattern:
-      /^\/diagnostics(?:\/(?:checks|problem-reports|unexplained-failures|resource-use))?\/?$/u,
-    toRoute: () => ({ screen: "system" }),
-  },
+  { pattern: /^\/overview\/?$/u, toRoute: () => ({ screen: "overview" }) },
+  { pattern: /^\/diagnostics\/?$/u, toRoute: () => ({ screen: "diagnostics" }) },
+  ...diagnosticsPages.map((page) => ({
+    pattern: new RegExp(`^/diagnostics/${page}/?$`, "u"),
+    toRoute: (_: number, search: URLSearchParams): Route => {
+      const check = page === "checks" ? (search.get("check") ?? "") : "";
+      return check === ""
+        ? { screen: "diagnostics", page }
+        : { screen: "diagnostics", page, check };
+    },
+  })),
   { pattern: /^\/admin\/?$/u, toRoute: () => ({ screen: "admin" }) },
   { pattern: /^\/manage\/?$/u, toRoute: () => ({ screen: "manage" }) },
   { pattern: /^\/users\/?$/u, toRoute: () => ({ screen: "users" }) },
@@ -463,6 +480,16 @@ const moves: readonly Move[] = [
   { pattern: /^\/account\/?$/u, to: "/devices", hasItsQuery: true, whenQueryHas: "code" },
   // D838 K70: Switch user or sign out is gone; Sign out is You's last row, Switch household Account's.
   { pattern: /^\/switch-user\/?$/u, to: "/account", hasItsQuery: false },
+  // Slice 6b (D831, K60): Needs attention is Overview; Developer is Diagnostics' Debug tools; a
+  // System page's check is at Diagnostics' Checks, System without one staying This machine.
+  { pattern: /^\/needs-attention\/?$/u, to: "/overview", hasItsQuery: false },
+  { pattern: /^\/developer\/?$/u, to: "/diagnostics/debug-tools", hasItsQuery: false },
+  {
+    pattern: /^\/system\/?$/u,
+    to: "/diagnostics/checks",
+    hasItsQuery: true,
+    whenQueryHas: "check",
+  },
 ];
 
 /**
@@ -607,11 +634,22 @@ function failedJobsHref(route: Route): string | undefined {
   return route.screen === "jobs" && route.isFailedOnly === true ? "/jobs?state=failed" : undefined;
 }
 
-/** The address of the System page at one of its checks, or undefined for another route or none. */
-function systemCheckHref(route: Route): string | undefined {
-  return route.screen === "system" && route.check !== undefined
-    ? `/system?${new URLSearchParams({ check: route.check }).toString()}`
+/** The address of This machine at one machine, or undefined for another route or every machine. */
+function systemNodeHref(route: Route): string | undefined {
+  return route.screen === "system" && route.node !== undefined
+    ? `/system?${new URLSearchParams({ node: route.node }).toString()}`
     : undefined;
+}
+
+/** The address of one of Diagnostics' pages, at a check of Checks where one is named. */
+function diagnosticsPageHref(route: Route): string | undefined {
+  if (route.screen !== "diagnostics" || route.page === undefined) {
+    return undefined;
+  }
+  const path = `/diagnostics/${route.page}`;
+  return route.check === undefined
+    ? path
+    : `${path}?${new URLSearchParams({ check: route.check }).toString()}`;
 }
 
 /** The address of Updates and backups at its Backups part, or undefined for another route. */
@@ -631,15 +669,16 @@ export function systemCheckSlug(check: string): string {
 }
 
 /**
- * The address of a first-time page, of Settings', of the failed jobs, of the System page at a check
- * or of a page under This device, or undefined for another.
+ * The address of a first-time page, of Settings', of the failed jobs, of This machine at a machine,
+ * of one of Diagnostics' pages or of a page under This device, or undefined for another.
  */
 function pageRouteHref(route: Route): string | undefined {
   return (
     welcomeRouteHref(route) ??
     settingsRouteHref(route) ??
     failedJobsHref(route) ??
-    systemCheckHref(route) ??
+    systemNodeHref(route) ??
+    diagnosticsPageHref(route) ??
     updateBackupsHref(route) ??
     thisDevicePageHref(route)
   );

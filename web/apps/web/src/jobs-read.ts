@@ -21,7 +21,7 @@ import { useResource } from "./use-resource.ts";
 export type Job = components["schemas"]["JobBody"];
 
 /** How the work goes as a whole: the queue's health, what is down, and what each machine runs. */
-export type JobsActivity = components["schemas"]["JobsActivityBody"];
+type JobsActivity = components["schemas"]["JobsActivityBody"];
 
 /** The job view's jobs, and the activity their first page carried. */
 export interface JobsList {

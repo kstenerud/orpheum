@@ -202,8 +202,10 @@ module. No part reads the user agent itself.
   the foot of Advanced settings, out of Needs you, the menu's mark and the header's sign.
 - A main-menu entry whose page has a problem shows the warning icon at the end of its row, and its
   accessible name gains ", needs attention". The icon is a mark, not a button.
-- The header's warning sign leads to the Needs attention page (D538 §12, D280 §4), which lists every
-  problem grouped by its home page, each line linking to where it is fixed.
+- The header's warning sign leads to Overview, Server's first page (D538 §12, D280 §4, D831 K11),
+  which lists every problem in one flat list, the problems before the notices, each line linking to
+  the exact place it is fixed and naming no path nor the server's raw text (K15). With nothing, it
+  says "Nothing needs you." in one line (K10).
 - The menu, the sign and each page read the same counts, so they never disagree.
 - **Something that should work and did not, here and now, is said in the tab's notice** (D758):
   `showNotice` in `src/notice.ts`, a dialog with one OK that a press outside, Escape or Back closes

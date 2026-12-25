@@ -345,6 +345,10 @@ describe("App", () => {
             },
           },
         ],
+        // Overview's At a glance, which this test does not look at (K13).
+        "GET /system": [503, {}],
+        "GET /backups": [503, {}],
+        "GET /jobs": [503, {}],
       },
       [],
       "token",
@@ -359,8 +363,11 @@ describe("App", () => {
     expect(mounted.container.textContent).toContain(
       "97 films and series need you to choose their match.",
     );
+    // The line itself leads to the page (K11).
     const toMatches = [...mounted.container.querySelectorAll("a")].find(
-      (link) => link.textContent === "Go to Needs a match" && link.closest("main") !== null,
+      (link) =>
+        link.textContent === "97 films and series need you to choose their match." &&
+        link.closest("main") !== null,
     );
     expect(toMatches?.getAttribute("href")).toBe("/identify");
     mounted.unmount();

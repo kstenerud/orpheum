@@ -36,7 +36,8 @@ import {
   Libraries,
   LibraryBrowse,
   LibraryPage,
-  NeedsAttention,
+  Overview,
+  Diagnostics,
   Play,
   Register,
   Series,
@@ -66,7 +67,6 @@ import {
   useDebugSwitch,
 } from "./debug-tools.tsx";
 import { usePanel } from "./for-testers-panel.ts";
-import { Developer } from "./developer.tsx";
 import { chipsOf } from "./list-filters.ts";
 import { BackgroundChangesContext } from "./polling.ts";
 import type { Route } from "./router.ts";
@@ -563,7 +563,7 @@ function adminScreen(route: Route): JSX.Element | undefined {
     return <Settings page={route.page} setting={route.setting} />;
   }
   if (route.screen === "system") {
-    return <System check={route.check} />;
+    return <System node={route.node} />;
   }
   if (route.screen === "network") {
     return <Network />;
@@ -571,11 +571,11 @@ function adminScreen(route: Route): JSX.Element | undefined {
   if (route.screen === "update") {
     return <HowToUpdate part={route.part} />;
   }
-  if (route.screen === "developer") {
-    return <Developer />;
+  if (route.screen === "diagnostics") {
+    return <Diagnostics page={route.page} check={route.check} />;
   }
-  if (route.screen === "needs-attention") {
-    return <NeedsAttention />;
+  if (route.screen === "overview") {
+    return <Overview />;
   }
   return usersScreen(route) ?? workScreen(route) ?? librariesScreen(route);
 }

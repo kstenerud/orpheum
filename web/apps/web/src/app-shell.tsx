@@ -54,12 +54,10 @@ interface Destination {
     | "libraries"
     | "users"
     | "settings"
-    | "jobs"
-    | "system"
-    | "needsAttention"
+    | "overview"
+    | "diagnostics"
     | "network"
     | "update"
-    | "developer"
     | "uiGallery";
   /** Who it shows to: an admin, or anyone while the admin has the pages for development turned on. */
   readonly audience: "admin" | "developer";
@@ -78,10 +76,10 @@ function isAt(destination: Destination, screen: Route["screen"]): boolean {
 }
 
 const destinations: readonly Destination[] = [
-  // What needs the admin, first in Server's list (the owner, 2026-12-16).
+  // Server's list (D830 K1): Overview, what needs the admin, first (the owner, 2026-12-16).
   {
     route: firstAdminPage,
-    labelKey: "needsAttention",
+    labelKey: "overview",
     audience: "admin",
     group: "admin",
   },
@@ -94,9 +92,6 @@ const destinations: readonly Destination[] = [
     beneath: ["library", "new-library", "files", "identify", "failed-files"],
   },
   { route: { screen: "users" }, labelKey: "users", audience: "admin", group: "admin" },
-  { route: { screen: "settings" }, labelKey: "settings", audience: "admin", group: "admin" },
-  { route: { screen: "jobs" }, labelKey: "jobs", audience: "admin", group: "admin" },
-  { route: { screen: "system" }, labelKey: "system", audience: "admin", group: "admin" },
   {
     route: { screen: "network" },
     labelKey: "network",
@@ -105,8 +100,15 @@ const destinations: readonly Destination[] = [
   },
   // Always there, with its pill while an update is known (D462 §8, D722 §9).
   { route: { screen: "update" }, labelKey: "update", audience: "admin", group: "admin" },
-  // This device's debug switch (R72), an admin's alone (D755 §4).
-  { route: { screen: "developer" }, labelKey: "developer", audience: "admin", group: "admin" },
+  { route: { screen: "settings" }, labelKey: "settings", audience: "admin", group: "admin" },
+  // Activity and This machine beneath it, with its crumb (K60, K63, K64).
+  {
+    route: { screen: "diagnostics" },
+    labelKey: "diagnostics",
+    audience: "admin",
+    group: "admin",
+    beneath: ["jobs", "system"],
+  },
   {
     route: { screen: "ui-gallery" },
     labelKey: "uiGallery",

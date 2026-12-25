@@ -90,7 +90,8 @@ describe("what the first page loads before it draws (the efficiency audit of 202
       "./jobs.tsx",
       "./system.tsx",
       "./update-page.tsx",
-      "./needs-attention.tsx",
+      "./overview.tsx",
+      "./diagnostics.tsx",
       "./users.tsx",
       "./user.tsx",
       "./libraries.tsx",
@@ -676,7 +677,7 @@ const ceilingsInKilobytes = {
   /** Every other page that plays nothing. */
   other: 398, // from 397, 2026-12-23: a TV's four margins (D814), <1 kB, no dependency
   /** A page that plays: it carries hls.js and the player. */
-  playing: 739, // from 738, 2026-12-24: You's Devices row and Sign out row (D838 K1, K70), <1 kB
+  playing: 740, // from 739, 2026-12-25: Overview and Diagnostics in the shell (D830 K1, D837 K60), <1 kB
 } as const;
 
 /** The ceiling of a page, by its path from web/. */
@@ -704,9 +705,10 @@ describe("what each page weighs before it runs, as built", () => {
 // Sound menu draws and which reached the player for the sound's timing: the page loaded hls.js, and
 // 1640 KB of script, to show a list of reports (2026-12-06). It sets it through
 // everyones-sound-offset.ts, which reaches no player.
-describe("what the System page loads before it draws", () => {
+// The problem reports are on Diagnostics now (K60), which must load no player either.
+describe("what Diagnostics loads before it draws", () => {
   it("is no player and no hls.js", () => {
-    const loadedBy = loadedAtStart("./system.tsx");
+    const loadedBy = loadedAtStart("./diagnostics.tsx");
     expect(loadedBy.has("./system-problem-reports.tsx")).toBe(true);
     expect(loadedBy.has("./everyones-sound-offset.ts")).toBe(true);
     const unwanted = [...loadedBy.keys()].filter(

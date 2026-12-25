@@ -6,11 +6,10 @@ import type { TFunction } from "i18next";
 import type { components } from "@orpheum/sdk/gen/api";
 import type { JSX } from "react";
 import { Page } from "./page.tsx";
+import { diagnosticsCrumb } from "./upward.ts";
 import { useTranslation } from "react-i18next";
 
 import { BusyGroup } from "./busy-group.tsx";
-import { InDebugDrawer } from "./debug-tools.tsx";
-import { SystemVideos } from "./system-videos.tsx";
 import { camelKey } from "./catalogue-key.ts";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { dateTimeText } from "./date-time-text.ts";
@@ -20,19 +19,14 @@ import { NodeConfinementView } from "./node-confinement.tsx";
 import { NodeCardChoice, chosenEncoderText, namedCardThatFailed } from "./system-card.tsx";
 import { NodeStuckView } from "./node-stuck.tsx";
 import { NodeUnconfinedLeave } from "./node-unconfined.tsx";
-import { SystemProblemReports } from "./system-problem-reports.tsx";
-import { SystemResourceUse } from "./system-resource-use.tsx";
 import { NodeDevices, NodeFaults } from "./system-work.tsx";
-import { Findings } from "./system-findings.tsx";
 import { byteSizeText } from "./number-text.ts";
 import { problemText } from "./problem.ts";
 import { useNodeRetiring, useSystemPageRead } from "./system-report.ts";
 import { Loaded } from "./loaded.tsx";
-import { DiagnosticsSectionsContext } from "./page-sections.ts";
-import { useDiagnosticsRead } from "./diagnostics-read.ts";
 import { StatusNote } from "./status-note.tsx";
 
-/** Everything the server knows about itself and each machine, as the System page shows it (D225). */
+/** Everything the server knows about itself and each machine, as This machine shows it (D225, K64). */
 export type SystemReport = components["schemas"]["SystemOutputBody"];
 /** One machine that reads media and runs FFmpeg, as it last described itself. */
 export type SystemNode = components["schemas"]["SystemNodeBody"];
@@ -43,19 +37,18 @@ type Build = components["schemas"]["BuildBody"];
 type Host = components["schemas"]["HostBody"];
 
 /**
- * The System page, loaded from the server, and retiring a machine from it; arrived at one of
- * doctor's checks, by its slug, where check names one.
+ * This machine (K64), loaded from the server, and retiring a machine from it; only the machine node
+ * names, where it names one (the plan's answer 6.3).
  */
-export function System(props: { readonly check?: string | undefined }): JSX.Element {
+export function System(props: { readonly node?: string | undefined }): JSX.Element {
   const { t } = useTranslation();
-  const read = useDiagnosticsRead();
   const { report, reload } = useSystemPageRead();
   const retiring = useNodeRetiring((cause) => problemText(t, cause));
   const retireNode = (nodeName: string): void => {
     retiring.retireNode(nodeName, reload);
   };
   return (
-    <DiagnosticsSectionsContext value={read}>
+    <>
       {retiring.problem === undefined ? null : (
         <StatusNote told={{ kind: "problem", text: retiring.problem }} />
       )}
@@ -65,31 +58,27 @@ export function System(props: { readonly check?: string | undefined }): JSX.Elem
           render={(value) => (
             <SystemView
               report={value}
-              check={props.check}
+              node={props.node}
               onRetireNode={retireNode}
               onChanged={reload}
             />
           )}
         />
       </BusyGroup>
-      <SystemResourceUse />
-      <SystemProblemReports />
-      <InDebugDrawer>
-        <SystemVideos />
-      </InDebugDrawer>
-    </DiagnosticsSectionsContext>
+    </>
   );
 }
 
 /**
- * The one place an admin sees what the server is and how it is doing (D225): its own versions,
- * disks and databases; what doctor finds; and for each machine, its software, its sandbox,
- * whether it encodes on its GPU, and what its recent prepares used.
+ * Where an admin sees what the server and its machines are (D225, K64, K17): the server's version,
+ * disks, databases and when it started; and for each machine, its software, its sandbox, its faults,
+ * whether it encodes on its GPU, and what its recent prepares used. What doctor finds is Diagnostics'
+ * Checks' (K62).
  */
 export function SystemView(props: {
   readonly report: SystemReport;
-  /** The slug of the check to open and focus as the page is drawn, if any. */
-  readonly check?: string | undefined;
+  /** The one machine to show, by name, where one is named; every machine otherwise. */
+  readonly node?: string | undefined;
   readonly onRetireNode: (nodeName: string) => void;
   /** Something the admin did here changed the report: read it again. */
   readonly onChanged?: () => void;
@@ -97,11 +86,14 @@ export function SystemView(props: {
   const { t } = useTranslation();
   const { server } = props.report;
   const nodes = props.report.nodes ?? [];
+  const shown = props.node === undefined ? nodes : nodes.filter((node) => node.name === props.node);
   return (
-    <Page heading={t("system.heading")}>
+    <Page
+      heading={t("system.heading")}
+      upward={{ crumbs: [diagnosticsCrumb(t)], here: t("system.heading") }}
+    >
       <ServerFacts server={server} />
-      <Findings findings={props.report.findings ?? []} arrival={props.check} />
-      {nodes.map((node) => (
+      {shown.map((node) => (
         <NodeFacts
           key={node.name}
           node={node}
@@ -125,8 +117,6 @@ function ServerFacts(props: { readonly server: SystemReport["server"] }): JSX.El
       <h2 id="system-server">{t("system.server")}</h2>
       <dl>
         <BuildFacts build={server.build} />
-        <dt>{t("system.goVersion")}</dt>
-        <dd>{server.goVersion}</dd>
         <HostFacts host={server.host} />
         <dt>{t("system.startedAt")}</dt>
         <dd>{dateTimeText(server.startedAtMs, i18n.language)}</dd>

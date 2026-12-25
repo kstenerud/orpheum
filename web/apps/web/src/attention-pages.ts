@@ -27,27 +27,12 @@ export const attentionPageOrder: readonly AttentionPageKey[] = [
   "update",
 ];
 
-/**
- * Each page's name in the catalogue, under nav: the menu's own, so a page's section and its mark
- * name it as the menu does. Diagnostics' items are System's until Diagnostics has its page.
- */
-export const attentionPageName: Readonly<
-  Record<AttentionPageKey, "identify" | "libraries" | "settings" | "system" | "network" | "update">
-> = {
-  titlesToCheck: "identify",
-  librarySetup: "libraries",
-  settings: "settings",
-  diagnostics: "system",
-  network: "network",
-  update: "update",
-};
-
-/** Where each page is, which its section's "Go to" leads to. */
+/** Where each page is, which its mark in Server's list stands on. */
 export const attentionPageRoute: Readonly<Record<AttentionPageKey, Route>> = {
   titlesToCheck: { screen: "identify" },
   librarySetup: { screen: "libraries" },
   settings: { screen: "settings" },
-  diagnostics: { screen: "system" },
+  diagnostics: { screen: "diagnostics" },
   network: { screen: "network" },
   update: { screen: "update" },
 };

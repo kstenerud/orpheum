@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { camelKey } from "./catalogue-key.ts";
 import { dateTimeText, timeText } from "./date-time-text.ts";
 import { i18n } from "./i18n.ts";
+import { UsageLineIcon } from "./icons.tsx";
 import { Loaded } from "./loaded.tsx";
 import { byteSizeText, tenthsText } from "./number-text.ts";
 import { useResourceUseRead, type ResourceUse } from "./resource-use.ts";
@@ -75,6 +76,7 @@ function ProcessUse(props: {
           memory: memoryText(t, summary),
         })}
       </p>
+      <CpuChart hours={props.hours} />
       {props.hours.length === 0 ? null : (
         <details className="system__fold">
           <summary>{t("system.resourceUse.hours", { count: props.hours.length })}</summary>
@@ -105,6 +107,40 @@ function ProcessUse(props: {
     </section>
   );
 }
+
+/**
+ * The last day's CPU use as a line, the oldest hour on the left (K66): a picture of the hours the
+ * table beneath gives in words, so hidden from a screen reader, which reads the table. The top is
+ * one whole core, or the busiest hour where it used more.
+ */
+function CpuChart(props: { readonly hours: readonly Hour[] }): JSX.Element | null {
+  const measured = props.hours
+    .filter((hour) => hour.cpuPercent !== undefined)
+    .toReversed()
+    .map((hour) => hour.cpuPercent ?? 0);
+  if (measured.length < 2) {
+    return null;
+  }
+  const top = Math.max(100, ...measured);
+  const step = chartWidth / (measured.length - 1);
+  const points = measured
+    .map(
+      (percent, index) =>
+        `${String(index * step)},${String(chartHeight - (percent / top) * chartHeight)}`,
+    )
+    .join(" ");
+  return (
+    <UsageLineIcon
+      className="resource-use__chart"
+      width={chartWidth}
+      height={chartHeight}
+      points={points}
+    />
+  );
+}
+
+const chartWidth = 240;
+const chartHeight = 60;
 
 type Translate = ReturnType<typeof useTranslation>["t"];
 

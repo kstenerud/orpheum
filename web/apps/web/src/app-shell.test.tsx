@@ -76,8 +76,10 @@ describe("AppShell", () => {
     // Needs a match is beneath Libraries, not among the destinations (D832 §2).
     expect(markup).not.toContain('href="/identify"');
     expect(markup).toContain('href="/settings"');
-    expect(markup).toContain('href="/jobs"');
-    expect(markup).toContain('href="/system"');
+    expect(markup).toContain('href="/overview"');
+    // Activity and This machine are beneath Diagnostics, not among the destinations (K60).
+    expect(markup).toContain('href="/diagnostics"');
+    expect(markup).not.toContain('href="/jobs"');
   });
 
   it("gives Calibrate display the whole screen: no navigation beside it, no bar under it (D814 C7)", () => {
@@ -134,7 +136,7 @@ describe("AppShell", () => {
     expect(markup).toContain('href="/browse"');
   });
 
-  it("lists Network under Admin, after System and before Update (D528 §1, D538 §11)", async () => {
+  it("lists Network under Admin, after People and before Update (D528 §1, D538 §11, D830 K1)", async () => {
     const shell = (
       <AppShell
         isAdmin={true}
@@ -147,7 +149,7 @@ describe("AppShell", () => {
     );
     const menu = await drawnOnAdmin(shell);
     expect(menu).toMatch(
-      /href="\/system"[^]*?href="\/network"[^>]*>[^]*?Network[^]*?href="\/update"/u,
+      /href="\/users"[^]*?href="\/network"[^>]*>[^]*?Network[^]*?href="\/update"/u,
     );
   });
 

@@ -12,19 +12,30 @@ import { Link } from "./link.tsx";
 import { useNeedsAttention } from "./needs-attention-read.ts";
 
 /**
- * What needs an admin on one page, one line to an item (D538 §12): a problem with the warning icon,
- * which the server puts before the notices, each line a link to the exact place it is fixed at. An
- * item of a kind this app does not know is skipped (D432 §2); more lines (a title's own) may follow.
- * The Needs attention page lists each page's so, and each page's Needs you its own.
+ * What needs an admin, one line to an item (D538 §12): the problems with the warning icon, then the
+ * lines of the caller's own, then the notices, each line a link to the exact place it is fixed at. An
+ * item of a kind this app does not know is skipped (D432 §2). Overview lists everything so in one
+ * list (K11), and each page's Needs you its own.
  */
 export function AttentionList(props: {
   readonly items: readonly AttentionItem[];
-  /** Lines of the page's own that follow the items' (Titles to check's titles, by name). */
+  /** Problem lines of the caller's own, after the items' problems (the titles, by name). */
   readonly children?: ReactNode;
 }): JSX.Element {
-  const { t, i18n } = useTranslation();
   return (
     <ul className="attention-list">
+      <AttentionLines items={props.items.filter((item) => item.isProblem)} />
+      {props.children}
+      <AttentionLines items={props.items.filter((item) => !item.isProblem)} />
+    </ul>
+  );
+}
+
+/** Items' lines, each a link to where it is fixed, a problem's with the warning icon. */
+function AttentionLines(props: { readonly items: readonly AttentionItem[] }): JSX.Element {
+  const { t, i18n } = useTranslation();
+  return (
+    <>
       {props.items.map((item, index) => {
         const line = attentionLine(t, item, i18n.language);
         if (line === undefined) {
@@ -36,13 +47,12 @@ export function AttentionList(props: {
           </li>
         );
       })}
-      {props.children}
-    </ul>
+    </>
   );
 }
 
 /**
- * A page's own items of what needs the admin (D538 §12), as the Needs attention page and the menu's
+ * A page's own items of what needs the admin (D538 §12), as Overview and the menu's
  * marks read them (D478): those of a kind this app knows, none while they are read or failed.
  */
 export function usePageAttention(page: AttentionPageKey): readonly AttentionItem[] {

@@ -63,7 +63,7 @@ wrong, and what fixed it.
 - Passwords, an invitation link, a link from **Invite someone**, a recovery code, any key or token.
 - The titles of the films and series, the names of people in the household, and the home's
   addresses. "A film" and "the second account" are enough.
-- A problem report made with `unsafe`: it names everything. One made by the System page, or with
+- A problem report made with `unsafe`: it names everything. One made on Server › Diagnostics › Problem reports, or with
   `safe` from a terminal ([how](setup-problems.md#asked-for-a-problem-report-and-the-core-does-not-start-so-system-cannot-make-one)),
   replaces each title, path and name by a tag and may go with the sheet. Read it first.
 
