@@ -44331,3 +44331,10 @@ capability set, and withdraws
 3. **Media is never deleted from within the app.** D89's deletion is not built and will not be;
    a file is removed where it lives, and the library notices it gone. A download, when built
    (D87), is open to everyone a library reaches.
+
+**Status:** decided; **built** (2026-12-25).
+
+**Proven by:**
+- 1: `capabilities_test.go`'s "TestCreateRole_RefusesTheCapabilitiesNothingChecks"
+- 2: `unchecked_capabilities_step_test.go`'s "TestMigrate_EveryRoleLosesTheCapabilitiesNothingCheckedByStep0131"
+- 3: `capabilities_test.go`'s "TestCreateRole_RefusesTheCapabilitiesNothingChecks", no role can be given `deleteMedia`
