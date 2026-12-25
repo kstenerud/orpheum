@@ -7014,3 +7014,12 @@ item, and the owner is given only the steps that table says the lead cannot do (
   arrows move about the page. 2. Press Down into the code field. Report whether the keyboard comes
   up then, and whether Back puts it away and it stays away. 3. Open Settings, then Advanced
   settings. Report whether the keyboard comes up by itself. (`web/apps/web/src/focus-navigation.ts`)
+- [ ] **VQ568** — An arrow into a text field keeps a television's keyboard down; OK brings it up
+  (D846; the owner's TCL in TV Bro, 2026-12-25). Browser tests confirm the field takes
+  `inputmode="none"` and OK gives it back without submitting; only the TV shows whether TV Bro's
+  WebView honours it and shows the keyboard at OK. Verify: the owner, on staging, on the TCL in TV
+  Bro: 1. Open Devices and press Down into the code field. Report whether the keyboard stays down
+  and Right moves on to the name. 2. Back in the code field, press OK. Report whether the keyboard
+  comes up, and whether typing a code and pressing its Enter or Go submits it. 3. Open Settings,
+  then Advanced settings, and arrow into the search. Report whether the keyboard stays down until
+  OK. (`web/apps/web/src/field-keyboard.ts`)

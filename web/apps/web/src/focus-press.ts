@@ -5,6 +5,8 @@
  * §6.1): the input layer's press, beside its arrows' moves (focus-navigation.ts).
  */
 
+import { isKeyboardHeld, openTheKeyboard } from "./field-keyboard.ts";
+
 /** The input types whose value is typed. */
 const typedInputTypes: readonly string[] = [
   "text",
@@ -39,7 +41,8 @@ function isEntersOwn(element: HTMLElement): boolean {
 }
 
 /**
- * Presses what has focus, as OK on a remote or a controller does: a list's choices opened by a key,
+ * Presses what has focus, as OK on a remote or a controller does: a text field an arrow reached has
+ * its keyboard brought up (field-keyboard.ts), a list's choices opened by a key,
  * its next chosen by a controller, anything else clicked. A key's Enter is left to the browser where it acts on its own (a link, a button, a
  * text field submitting its form), and a controller's OK does nothing to a text field, whose typing
  * is the keyboard's; a checkbox, which a browser's Enter does not tick, is clicked. Whether it
@@ -52,6 +55,11 @@ export function pressFocused(isFromAController: boolean): boolean {
   }
   if (focused instanceof HTMLSelectElement) {
     return isFromAController ? chooseNext(focused) : openChoices(focused);
+  }
+  if (isKeyboardHeld(focused)) {
+    // A field an arrow reached: OK chooses it, its keyboard coming up, and submits nothing (D846).
+    openTheKeyboard(focused);
+    return true;
   }
   if (!isFromAController && isEntersOwn(focused)) {
     return false;

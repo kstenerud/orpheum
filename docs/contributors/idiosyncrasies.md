@@ -1935,11 +1935,16 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   (`X11; Linux x86_64 ... Chrome/156`, staging's log, 2026-12-25), so the app treats it as a
   computer, not a television: no television margins, and so no display calibration (D814).
 - **What we do:** no page or dialog puts focus in a text field by itself (D845, `arrivalIn` in
-  `web/apps/web/src/focus-navigation.ts`); only the person's press, tap or arrow does. Nothing
-  done about the user agent.
+  `web/apps/web/src/focus-navigation.ts`), and a field an arrow reaches holds its keyboard down with
+  `inputmode="none"`, which Chrome on Android honours, until OK, a tap or typing chooses it (D846,
+  `web/apps/web/src/field-keyboard.ts`). OK shows it with `navigator.virtualKeyboard.show()`
+  ([Chrome's VirtualKeyboard API](https://developer.chrome.com/docs/web-platform/virtual-keyboard)),
+  not a blur and a focus again, which would trip the field's own blur (closing a device's rename).
+  Nothing done about the user agent.
 - **Evidence:** [owner] 2026-12-25, Devices in TV Bro; tests "is never Devices' code
   field, which waits for the person" and "is none of the sign-in form's, whose fields wait for the
-  person (D845)" (`arrival.browser.test.tsx`); on the TV, VQ567.
+  person (D845)" (`arrival.browser.test.tsx`), and `field-keyboard.browser.test.tsx`; on the TV,
+  VQ567 and VQ568.
 
 ### Android: echo cancellation puts the phone in a call, which turns the film down and takes the volume buttons
 

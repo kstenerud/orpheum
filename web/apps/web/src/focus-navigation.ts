@@ -28,6 +28,7 @@ import {
   type FocusEngine,
   type Placed,
 } from "./focus-engine.ts";
+import { holdTheKeyboard } from "./field-keyboard.ts";
 import { caretOf, holdsArrowsAttribute } from "./focus-own-arrows.ts";
 import { isFocusMovedOn, watchWhileDrawn } from "./focus-memory.ts";
 import { measuredFrom, runsOnTo } from "./focus-run.ts";
@@ -377,20 +378,25 @@ function isFreeToTake(
  * counts a script's focus as a key's only when focus was already shown").
  */
 export function focusAfterNoPress(element: HTMLElement, options: FocusOptions = {}): void {
+  holdTheKeyboard(element);
   element.focus({ ...options, focusVisible: isOnTelevision() });
 }
 
 /**
  * Focuses element by script, its ring left to the browser's own rule (shown after a key, not after a
  * pointer), and nothing where there is no element. Every focus the app gives goes through this
- * module, by this or one of its neighbours, so what a focus shows is decided in one place (the
+ * module, by this or one of its neighbours, so what a focus shows, and that a text field's keyboard
+ * waits for OK or a tap (field-keyboard.ts, D846), is decided in one place (the
  * architecture audit of 2026-12-05, item 11; the lint refuses `.focus()` anywhere else).
  */
 export function focusWithTheBrowsersRing(
   element: HTMLElement | null | undefined,
   options: FocusOptions = {},
 ): void {
-  element?.focus(options);
+  if (element !== null && element !== undefined) {
+    holdTheKeyboard(element);
+    element.focus(options);
+  }
 }
 
 /**
@@ -398,6 +404,7 @@ export function focusWithTheBrowsersRing(
  * move the page made by itself, not the person's key.
  */
 export function focusWithNoRing(element: HTMLElement, options: FocusOptions = {}): void {
+  holdTheKeyboard(element);
   element.focus({ ...options, focusVisible: false });
 }
 
@@ -426,6 +433,7 @@ export function focusAPlace(place: HTMLElement | null | undefined): void {
  * D732–D735, 2026-12-18).
  */
 export function focusAndShow(element: HTMLElement, isShownAsAKeys: boolean): void {
+  holdTheKeyboard(element);
   element.focus(
     isShownAsAKeys || isOnTelevision()
       ? { preventScroll: true, focusVisible: true }
