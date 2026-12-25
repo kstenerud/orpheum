@@ -14,7 +14,7 @@ A pass is also kept on disk, by the worktree, the commit its tree holds, the kin
 (Go's and Node's versions), so check-pr-failed and a full re-run at the same commit do not pay for
 it again: these runs were most of 1670 s of a check-pr's probing that no timing named (the caching
 audit's finding 5, 2026-10-28). Each is timed as a run of its own kind, "<kind>, nothing reverted".
-A failure is never kept: it is asked again.
+A failure is never kept on disk: a later run asks again.
 
 **A pass serves every worktree** (the test-regime audit of 2026-10-31, R5): the trees are made alike,
 from the same commit, so a kind's clean pass in one is kept for all, in memory and on disk, by the
@@ -176,7 +176,13 @@ def failed_pass_clean(failed: list, run: Callable[[list[str]], subprocess.Comple
     the same few tests a red of each file that uses them failed (dependency-graph-audit-2026-12-20.md,
     step 4). A pass at head shows the test does not fail there, which is what the run asks; what it
     no longer asks again for each red is whether the test fails under this moment's load, which one
-    run seldom showed. A failure is never kept."""
+    run seldom showed.
+
+    A failure is kept in memory alone, for its tree at head (the gate audit's Proposal G, the owner,
+    2026-12-24): five web files' reds each ran the same failing tests again with nothing reverted, all
+    failing on one broken import, about 250 s of 370 (gate-audit-log.md, 2026-12-23). The next red
+    failing the same tests in that tree is broken at once, by what the first run printed; it is the
+    answer the run would have given. Another tree, a later check-pr, asks again."""
     if not failed:
         return None, ""
     path = kept_path(tree) if tree and head else None
@@ -184,21 +190,37 @@ def failed_pass_clean(failed: list, run: Callable[[list[str]], subprocess.Comple
         kind = f"the tests named, {context}: " + " ".join(attempt.command)
         with _LOCK:
             known = head and _CLEAN.get((f"{tree}@{head}", kind))
+            said = _FAILED_OUTPUT.get((f"{tree}@{head}", kind), "") if known is False else ""
+        if known is False:
+            return False, said
         if known or (path is not None and _kept(path).get(_key(head, kind))):
             continue
         try:
             done = run(attempt.command)
         except subprocess.TimeoutExpired:
+            _remember_failure(tree, head, kind, "it ran past its timeout")
             return False, "it ran past its timeout"
         if done.returncode != 0:
             output = (done.stdout or "") + (done.stderr or "")
-            return False, "\n".join(output.strip().splitlines()[-KEPT_LINES:])
+            said = "\n".join(output.strip().splitlines()[-KEPT_LINES:])
+            _remember_failure(tree, head, kind, said)
+            return False, said
         with _LOCK:
             if head:
                 _CLEAN[(f"{tree}@{head}", kind)] = True
             if path is not None:
                 _keep(path, head, kind)
     return True, ""
+
+
+def _remember_failure(tree: str, head: str, kind: str, said: str) -> None:
+    """Keeps in memory, for tree at head, that the run of kind failed with nothing reverted, and what
+    it said: the next red failing the same tests there is broken by it, without the run again."""
+    if not head:
+        return
+    with _LOCK:
+        _CLEAN[(f"{tree}@{head}", kind)] = False
+        _FAILED_OUTPUT[(f"{tree}@{head}", kind)] = said
 
 
 # How many of a suite's failed web test files a red runs again with nothing reverted, when the suite

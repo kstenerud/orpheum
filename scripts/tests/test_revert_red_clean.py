@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # ABOUTME: Tests for revert_red_clean.py: a clean run is asked once per tree and kind, a pass is kept on
-# ABOUTME: disk for the same commit and toolchain, and a failure is never kept.
+# ABOUTME: disk for the same commit and toolchain, and a failure is kept in memory for its tree alone.
 import os
 import shutil
 import subprocess
@@ -128,16 +128,46 @@ class FailedAgain(unittest.TestCase):
         clean.failed_pass_clean(self.runs(), run, tree, "def456", '{"FOO": "1"}')
         self.assertEqual(run.call_count, 6)
 
-    def test_a_failed_test_that_failed_again_is_asked_again(self):
-        tree = tempfile.mkdtemp(prefix="revert-red-clean-fails-")
+    def test_a_failed_test_that_failed_is_broken_at_once_in_its_tree_and_asked_again_elsewhere(self):
+        # The gate audit's Proposal G (gate-audit-log.md, 2026-12-23): five reds ran the same failing
+        # tests again with nothing reverted, each failing on one broken import.
+        trees = []
+        for _ in range(2):
+            tree = tempfile.mkdtemp(prefix="revert-red-clean-fails-")
+            self.addCleanup(shutil.rmtree, tree, ignore_errors=True)
+            subprocess.run(["git", "init", "-q", tree], check=True, env=os.environ | HERMETIC)
+            trees.append(tree)
+        clean._CLEAN.clear()
+        clean._FAILED_OUTPUT.clear()
+        self.addCleanup(clean._CLEAN.clear)
+        self.addCleanup(clean._FAILED_OUTPUT.clear)
+        failing = mock.Mock(return_value=subprocess.CompletedProcess([], 1, "", "Denied ID"))
+        self.assertEqual(clean.failed_pass_clean(self.runs(), failing, trees[0], "abc123", "{}"),
+                         (False, "Denied ID"))
+        self.assertEqual(clean.failed_pass_clean(self.runs(), failing, trees[0], "abc123", "{}"),
+                         (False, "Denied ID"), "the first run's words, without the run")
+        self.assertEqual(failing.call_count, 1)
+        # Another tree, another commit, another environment: each asks again.
+        clean.failed_pass_clean(self.runs(), failing, trees[1], "abc123", "{}")
+        clean.failed_pass_clean(self.runs(), failing, trees[0], "def456", "{}")
+        clean.failed_pass_clean(self.runs(), failing, trees[0], "abc123", '{"FOO": "1"}')
+        self.assertEqual(failing.call_count, 4)
+        # Never on disk: a later check-pr asks again.
+        clean._CLEAN.clear()
+        clean.failed_pass_clean(self.runs(), failing, trees[0], "abc123", "{}")
+        self.assertEqual(failing.call_count, 5)
+
+    def test_a_timeout_is_kept_as_a_failure_in_its_tree(self):
+        tree = tempfile.mkdtemp(prefix="revert-red-clean-slow-")
         self.addCleanup(shutil.rmtree, tree, ignore_errors=True)
         subprocess.run(["git", "init", "-q", tree], check=True, env=os.environ | HERMETIC)
         clean._CLEAN.clear()
         self.addCleanup(clean._CLEAN.clear)
-        failing = mock.Mock(return_value=subprocess.CompletedProcess([], 1, "", "red"))
-        clean.failed_pass_clean(self.runs(), failing, tree, "abc123", "{}")
-        clean.failed_pass_clean(self.runs(), failing, tree, "abc123", "{}")
-        self.assertEqual(failing.call_count, 2)
+        slow = mock.Mock(side_effect=subprocess.TimeoutExpired(["go"], 1))
+        clean.failed_pass_clean(self.runs(), slow, tree, "abc123", "{}")
+        self.assertEqual(clean.failed_pass_clean(self.runs(), slow, tree, "abc123", "{}"),
+                         (False, "it ran past its timeout"))
+        self.assertEqual(slow.call_count, 1)
 
     def test_with_no_failed_tests_named_the_kinds_clean_run_decides(self):
         self.assertEqual(clean.failed_pass_clean([], mock.Mock()), (None, ""))
