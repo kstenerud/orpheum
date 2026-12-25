@@ -9,16 +9,14 @@ import { useTranslation } from "react-i18next";
 import { useClientSettingsRead } from "./client-settings-read.ts";
 import { CopyButton } from "./copy-button.tsx";
 import { DebugToolsSetting, InDebugDrawer } from "./debug-tools.tsx";
-import { useDiagnosticsRead } from "./diagnostics-read.ts";
+import { useDiagnosticsDetails, useDiagnosticsRead } from "./diagnostics-read.ts";
 import { IsAdminContext } from "./is-admin.ts";
 import { Link } from "./link.tsx";
 import { Loaded } from "./loaded.tsx";
 import { Page } from "./page.tsx";
 import { DiagnosticsSectionsContext } from "./page-sections.ts";
-import { dataOrThrow } from "./problem.ts";
 import { useProblemReportsRead } from "./problem-reports.ts";
 import type { DiagnosticsPage, Route } from "./router.ts";
-import { useServices } from "./services.ts";
 import { useShellPart } from "./shell-read.ts";
 import { StatusNote } from "./status-note.tsx";
 import { Findings } from "./system-findings.tsx";
@@ -28,7 +26,7 @@ import { SystemResourceUse } from "./system-resource-use.tsx";
 import { SystemVideos } from "./system-videos.tsx";
 import { reportedKinds, UnknownFailures } from "./unknown-failures.tsx";
 import { useUnknownFailures } from "./unknown-failures-read.ts";
-import { useResource, type Resource } from "./use-resource.ts";
+import type { Resource } from "./use-resource.ts";
 import { diagnosticsCrumb, type Upward } from "./upward.ts";
 
 /** The pages that show what Diagnostics' one read carries: the index, Problem reports, Resource use. */
@@ -296,12 +294,7 @@ function DiagnosticsIndex(): JSX.Element {
  */
 function CopyDetails(): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
-  const [details] = useResource(
-    "diagnostics-details",
-    async () => dataOrThrow(await api.GET("/diagnostics/details")).text,
-    { isSingleUse: true },
-  );
+  const details = useDiagnosticsDetails();
   const [isTextShown, setIsTextShown] = useState(false);
   if (details.state !== "loaded") {
     return (

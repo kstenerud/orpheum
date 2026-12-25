@@ -11,7 +11,7 @@ import { useMemo } from "react";
 import { pageReadOf, type DiagnosticsSections, type PageRead } from "./page-sections.ts";
 import { dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.ts";
-import { useResource } from "./use-resource.ts";
+import { useResource, type Resource } from "./use-resource.ts";
 
 /** Diagnostics' sections as its read carries them, for DiagnosticsSectionsContext. */
 export function useDiagnosticsRead(): PageRead<DiagnosticsSections> {
@@ -24,4 +24,18 @@ export function useDiagnosticsRead(): PageRead<DiagnosticsSections> {
     { isSingleUse: true },
   );
   return useMemo(() => pageReadOf<DiagnosticsSections>(read), [read]);
+}
+
+/**
+ * Copy details' text (K61), GET /diagnostics/details: the shareable report of now, read once each
+ * time the page opens, so it says what is true when it is copied.
+ */
+export function useDiagnosticsDetails(): Resource<string> {
+  const { api } = useServices();
+  const [details] = useResource(
+    "diagnostics-details",
+    async () => dataOrThrow(await api.GET("/diagnostics/details")).text,
+    { isSingleUse: true },
+  );
+  return details;
 }

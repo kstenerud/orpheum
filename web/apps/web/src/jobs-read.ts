@@ -75,3 +75,20 @@ export function useJobs(describe: (cause: unknown) => string): JobsRead {
   };
   return { jobs, cancel, isBusy, problem };
 }
+
+/**
+ * How many jobs run now on every machine, from the activity GET /jobs's first page carries: the
+ * work running, not the plays (D643 §2). Overview's Running now line (K13).
+ */
+export function useRunningNow(): Resource<number> {
+  const { api } = useServices();
+  const [running] = useResource(
+    "overview-running",
+    async () => {
+      const page = dataOrThrow(await api.GET("/jobs", { params: { query: { limit: 1 } } }));
+      return (page.activity?.nodes ?? []).reduce((sum, node) => sum + node.runningCount, 0);
+    },
+    { poller: useBackgroundChangesPoller() },
+  );
+  return running;
+}

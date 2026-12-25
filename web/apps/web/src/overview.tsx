@@ -14,19 +14,16 @@ import { useBackupsRead } from "./backups.ts";
 import { dateTimeText } from "./date-time-text.ts";
 import { arrivalMark } from "./focus-navigation.ts";
 import { i18n } from "./i18n.ts";
+import { useRunningNow } from "./jobs-read.ts";
 import { Loaded } from "./loaded.tsx";
 import { useNeedsAttention, type NeedsAttentionCounts } from "./needs-attention-read.ts";
 import { byteSizeText } from "./number-text.ts";
 import { Page } from "./page.tsx";
-import { useBackgroundChangesPoller } from "./polling.ts";
-import { dataOrThrow } from "./problem.ts";
 import { ProblemTitles, unnamedItems } from "./problem-titles.tsx";
 import { Section } from "./section.tsx";
-import { useServices } from "./services.ts";
 import { StatusNote } from "./status-note.tsx";
 import type { SystemReport } from "./system.tsx";
 import { useSystemPageRead } from "./system-report.ts";
-import { useResource } from "./use-resource.ts";
 
 type Disk = components["schemas"]["DiskBody"];
 type SystemNode = components["schemas"]["SystemNodeBody"];
@@ -112,23 +109,6 @@ function AtAGlance(): JSX.Element {
       </dl>
     </Section>
   );
-}
-
-/**
- * How many jobs run now on every machine, from the activity GET /jobs's first page carries: the
- * work running, not the plays (D643 §2).
- */
-function useRunningNow() {
-  const { api } = useServices();
-  const [running] = useResource(
-    "overview-running",
-    async () => {
-      const page = dataOrThrow(await api.GET("/jobs", { params: { query: { limit: 1 } } }));
-      return (page.activity?.nodes ?? []).reduce((sum, node) => sum + node.runningCount, 0);
-    },
-    { poller: useBackgroundChangesPoller() },
-  );
-  return running;
 }
 
 function lastBackupText(t: TFunction, atMs: number | undefined): string {
