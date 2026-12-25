@@ -44094,7 +44094,15 @@ look terrible at qualities that look alright on others"*.
 **Rejected:** the phone's network standing for the television's (an Orpheum cast crosses
 networks); one quality per person (D769 §1, superseded here).
 
-**Status:** decided; building.
+**Proven by:**
+- 1: `TestLimitedNetworkCapKbps_IsEachDevicesOwnTheDefaultUntilChosen`
+- 2: `TestSetNetworkLimited_IsKeptForThePersonUntilForgottenOrRemoved`
+- 3: `TestDevices_ADevicesDataSaverListsItsPlaybacksRungs`; `play-castee-data-saver.test.tsx`'s
+  "is ⚙'s first row, and a quality chosen in it is the receiver's, read again after"; VQ573
+- 4: `TestDevices_ACastReceiversDataSaverIsChosenFromThePhoneAndAppliedByTheCore`
+- 5: `TestGuestReceiver_ACastDevicesDataSaverIsKeptForThePersonsNextCastToItsName`
+
+**Status:** decided; built (2026-12-25).
 
 ## D851 — A cast's remote has For testers over its television, a Stop from outside Orpheum ends the cast at once, and the cast carries its film's title and poster
 
