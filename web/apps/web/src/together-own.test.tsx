@@ -147,4 +147,25 @@ describe("the Play page's film played alone through the device's own session (D8
     expect(server.heard).toContainEqual(expect.objectContaining({ command: "pause" }));
     unmount();
   });
+
+  /** The welcome of an own session holding file 5 for want of a player, a cast's receiver gone with its cast (D375). */
+  const heldForWantOfAPlayer = {
+    ...welcome(5),
+    group: { state: "paused", isHeldPlaying: true, positionMs: 9000, rate: 1, fileId: 5 },
+  };
+
+  it("pauses the film its session holds to play on, as it comes back from a cast's end paused, so the hold never plays it (D555 §5, F23)", async () => {
+    const { server, unmount } = await playedAlone(document.createElement("video"));
+    await server.say(heldForWantOfAPlayer);
+    expect(server.heard).toContainEqual(expect.objectContaining({ command: "pause" }));
+    expect(server.heard).not.toContainEqual(expect.objectContaining({ command: "changeItem" }));
+    unmount();
+  });
+
+  it("leaves the session's hold to play on a film that comes back playing, as this tab's Stop takes it back (D564 §1)", async () => {
+    const { server, unmount } = await playedAlone(playingVideo());
+    await server.say(heldForWantOfAPlayer);
+    expect(server.heard).not.toContainEqual(expect.objectContaining({ command: "pause" }));
+    unmount();
+  });
 });

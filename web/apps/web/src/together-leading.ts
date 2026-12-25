@@ -8,6 +8,7 @@ import type { TogetherConnection } from "@orpheum/sdk/together-connection";
 import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { followGroup } from "@orpheum/sdk/together-follow-group";
 import { putOnCommands } from "@orpheum/sdk/together-put-on";
+import { otherPlayersOf } from "@orpheum/sdk/together-roster";
 import { use, useEffect, useRef } from "react";
 
 import { resumes } from "./router.ts";
@@ -82,8 +83,16 @@ export function useLeadingPlayer(leading: LeadingPlayer): void {
         { fileId, itemId, video, startPositionMs, putOnPositionMs, isPutOnPaused },
         isFirst,
       );
+    } else if (isFirst && isOwnSession === true && isHeldOnToPlay(connection.snapshot())) {
+      // The film its own session holds still, played by a player gone: a cast's receiver, its cast
+      // ended. Opened here paused, as a cast's end alone brings it back (D555 §5), it is not played on
+      // by the session's hold as this player comes (D375 §2); its pause is its person's (D840 §1).
+      if (isPutOnPausedOf({ video, isPutOnPaused })) {
+        connection.command({ command: "pause" });
+      }
     }
   }, [
+    isOwnSession,
     connection,
     isWelcomed,
     fileId,
@@ -110,6 +119,21 @@ export function useLeadingPlayer(leading: LeadingPlayer): void {
             isOwnSession,
           }),
     [connection, fileId, video, delivery, readSound, readPicture, playbackId, isOwnSession],
+  );
+}
+
+/**
+ * Whether the own session of snapshot holds its film to play, playing or held for want of a player
+ * to play on as one comes (D375), while no other player is in it and it is not opened to others
+ * (D840 §1, D841 §3): a person's pause is no hold.
+ */
+function isHeldOnToPlay(snapshot: TogetherSnapshot): boolean {
+  const { group } = snapshot;
+  return (
+    group !== undefined &&
+    (group.state !== "paused" || group.isHeldPlaying) &&
+    snapshot.isOpen !== true &&
+    otherPlayersOf(snapshot).length === 0
   );
 }
 

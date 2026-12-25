@@ -249,6 +249,20 @@ session reaching the sender after its pause would start it. **Next step:** trace
 pause and any later play in the run (the player's commands and the own session's messages) under
 load, before any change; it may be a bug of D840 and D841's build, not of the test.
 
+**Read (2026-12-25, third):** a bug of the app, reproduced 5 of 12 (`--repeat-each 12 --workers
+4`, chromium). The servers' logs show one sequence in every run, passing or failing: the
+receiver's Stop takes the one player out of the sender's own session, which holds paused for want
+of a player (`event=everyoneLeft`, `heldPlaying=true`, D375); the sender's swapped-back video joins
+as its leader, the hold resumes it (`state=waiting event=resumedOnReturn`) and 100 to 250 ms later
+it plays (`event=leaderPlays`). The leading player put nothing on, the session already holding its
+film, so its start paused was never said; a pass had only caught the moment before the resume.
+D555 §5 has a cast's end paused for a person alone.
+
+**Fixed 2026-12-25** (`fix(web): a film swapped back paused from a cast is not played on by its
+own session's hold`): a player that comes to its own session holding its film to play on, no
+other player in it and not opened, says its pause, a paused start being its person's (D840 §1).
+With it, 12 of 12 passed under the same load.
+
 ### F22 — `web/apps/web/src/poster-rows.browser.test.tsx`, "goes Up from a long row's 7th poster to the row of one over it, not the longer row past it", and `kept-page-rows.browser.test.tsx`, "finds Home as tall as it left it on Back, the window where it was"
 
 **Seen as:** `expect.poll(() => isDrawn(`${NEXT_UP} .poster-card__link`)).toBe(true)` timing out,
