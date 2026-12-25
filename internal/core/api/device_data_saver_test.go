@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 	"testing"
 
@@ -99,6 +100,47 @@ func TestDevices_ACastReceiversDataSaverIsChosenFromThePhoneAndAppliedByTheCore(
 	if ceiling != shared {
 		t.Errorf("after its network was said not limited, its chunk says a ceiling of %q; want its share's, %q",
 			ceiling, shared)
+	}
+}
+
+// A device's data saver lists the rungs its playback in progress is offered, lowest first, each its
+// rate and height, for a remote with no picture of its own to choose its quality from: none while it
+// plays the film's own file, though the start keeps a ladder for its player to go over to, until its
+// player asks for the ladder's chunks (D850 §3).
+func TestDevices_ADevicesDataSaverListsItsPlaybacksRungs(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	harness.keepFilmOnesTimeline(t)
+	device := harness.thisDevice(t, user)
+	if direct := harness.play(t, user, chrome(1)); direct.Delivery != "direct" {
+		t.Fatalf("film 1 started %+v; want it played as it is", direct)
+	}
+	if rungs := harness.deviceDataSaver(t, user, device).Body.Rungs; len(rungs) != 0 {
+		t.Errorf("playing the film's own file, its data saver lists %+v; want no rungs", rungs)
+	}
+	twin := chrome(1)
+	twin["hasGivenUpOwnPicture"] = true
+	laddered := harness.play(t, user, twin)
+	if rungs := harness.deviceDataSaver(t, user, device).Body.Rungs; len(rungs) != 0 {
+		t.Errorf("before its player asks for the ladder's chunks, its data saver lists %+v; want no rungs", rungs)
+	}
+	chunks := api.Prefix + "/bytes/media/chunks/" + laddered.MediaToken
+	if read := harness.getBytePath(t, chunks+"/master.m3u8", user, true, ""); read.status != http.StatusOK {
+		t.Fatalf("GET its master playlist = %d %s", read.status, read.body)
+	}
+	// The chunk asked for is still being made, which its ask says (425); asked for, it is fetched.
+	if read := harness.getBytePath(t, chunks+"/q400k360p/00001.m4s", user, true, ""); read.status != http.StatusOK &&
+		read.status != http.StatusTooEarly {
+		t.Fatalf("GET its first chunk = %d %s", read.status, read.body)
+	}
+	// Film 1's picture says no width, so its playlist gives its rungs no height (chunks'
+	// TestLadder_EachRungSaysItsPicturesHeight holds the heights).
+	rungs := harness.deviceDataSaver(t, user, device).Body.Rungs
+	want := []api.OfferedRung{{Kbps: 496}, {Kbps: 796}, {Kbps: 1296}, {Kbps: 2096}}
+	if !slices.Equal(rungs, want) {
+		t.Errorf("on its ladder, its data saver lists %+v; want %+v, lowest first", rungs, want)
 	}
 }
 

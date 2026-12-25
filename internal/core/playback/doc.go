@@ -336,7 +336,11 @@
 //     start on a network not limited is uncapped. A phone's start says whether its network is
 //     limited; a cast receiver's is decided by the core (D850 §4). The cap is the playback's ceiling,
 //     told with each chunk, so a quality or a network's word changed while it plays reaches its player
-//     at the next chunk (ChangeDataCap); one playing its own file is not moved off it.
+//     at the next chunk (ChangeDataCap); one playing its own file is not moved off it. A device's
+//     data saver lists the rungs of the ladder its latest playback plays (LadderOfDevice), for a
+//     cast's remote, which has no picture to read them from, to choose the receiver's quality by
+//     (D850 §3); none while it plays its own file.
+//     TestDevices_ADevicesDataSaverListsItsPlaybacksRungs (internal/core/api),
 //     TestDeliveryUnderCap_IsTheLadderButForAnOriginalChosenWithinTheCap,
 //     TestWithinDataCap_IsTheLowerOfTheUploadLeftAndTheCap,
 //     TestCeilingOf_IsTheDataCapWhereNothingLowerHoldsIt,

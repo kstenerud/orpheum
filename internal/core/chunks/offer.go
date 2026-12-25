@@ -553,11 +553,13 @@ func (film cutFilm) soundMediaOf(offered offer, playback Playback, picture Strea
 	return sounds
 }
 
-// Rung is one picture a playback is offered, as its master playlist names it: its stream's name
-// and its average rate with its sound's, in kbit/s, as a player reads its level's (D286 §5).
+// Rung is one picture a playback is offered, as its master playlist names it: its stream's name,
+// its average rate with its sound's, in kbit/s, as a player reads its level's (D286 §5), and its
+// picture's height as its RESOLUTION says it, 0 where it says none (D850 §3).
 type Rung struct {
 	StreamName  string
 	AverageKbps int64
+	Height      int
 }
 
 // Ladder is every picture a playback is offered, lowest rate first: what the server may lower it
@@ -574,9 +576,11 @@ func (service *Service) Ladder(ctx context.Context, playback Playback) ([]Rung, 
 	}
 	rungs := make([]Rung, 0, len(offered.pictures))
 	for _, picture := range offered.pictures {
+		soundKbps := film.soundKbpsWith(offered, playback, picture)
 		rungs = append(rungs, Rung{
 			StreamName:  picture.Name(),
-			AverageKbps: film.averageWithSoundKbps(picture, film.soundKbpsWith(offered, playback, picture)),
+			AverageKbps: film.averageWithSoundKbps(picture, soundKbps),
+			Height:      film.variantOf(picture, soundKbps).height,
 		})
 	}
 	slices.SortStableFunc(rungs, func(one, other Rung) int { return cmp.Compare(one.AverageKbps, other.AverageKbps) })

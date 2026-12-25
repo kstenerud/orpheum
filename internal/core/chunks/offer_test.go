@@ -59,6 +59,30 @@ func TestMasterPlaylist_OffersThePictureAndEachQualityBelowTheFilmsOwnWithEveryS
 	}
 }
 
+// Each rung of a ladder says its picture's height as its master playlist's RESOLUTION says it, lowest
+// first, for a remote with no picture of its own to name the qualities it chooses by (D850 §3).
+func TestLadder_EachRungSaysItsPicturesHeight(t *testing.T) {
+	t.Parallel()
+	service, _ := chunksFixture(t, newFakeQueue(), fakeNode{})
+	settingsService, isService := service.settings.(*settings.Service)
+	if !isService {
+		t.Fatal("the fixture's settings are not the settings service")
+	}
+	settingstest.Set(t, settingsService, settings.ChunkQualities, `"3000k@720p,1200k@480p,700k@432p"`)
+	playback := Playback{FileID: 1, IsSourcePictureDecodable: true, HasStartingAudio: true, StartingAudioTrackIndex: 1}
+	ladder, err := service.Ladder(t.Context(), playback)
+	if err != nil {
+		t.Fatal(err)
+	}
+	heights := make([]int, 0, len(ladder))
+	for _, rung := range ladder {
+		heights = append(heights, rung.Height)
+	}
+	if want := []int{432, 480, 720, 1080}; !slices.Equal(heights, want) {
+		t.Errorf("the ladder's heights = %v (%+v); want %v, lowest first", heights, ladder, want)
+	}
+}
+
 func TestMasterPlaylist_AFilmWithNoGridIsReadThroughForOne(t *testing.T) {
 	t.Parallel()
 	service, reader := chunksFixture(t, newFakeQueue(), fakeNode{})

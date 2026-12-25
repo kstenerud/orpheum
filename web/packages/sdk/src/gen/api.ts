@@ -3881,6 +3881,8 @@ export interface components {
              * @description The device's quality for limited networks, kbit/s, a picture's average with its sound's: what a film it plays on a limited network plays under; 0 for no limit
              */
             limitedNetworkCapKbps: number;
+            /** @description The qualities the device's playback in progress is offered, lowest first, the film's own picture among them; none where it plays nothing, plays the film's own file, or has not begun its chunks */
+            rungs: components["schemas"]["OfferedRung"][];
         };
         DeviceReaderLimitInputBody: {
             deviceKey: string;
@@ -5244,6 +5246,18 @@ export interface components {
             slotCount: number;
             /** Format: int64 */
             waitingCount: number;
+        };
+        OfferedRung: {
+            /**
+             * Format: int64
+             * @description Its picture's height in pixels; absent where its playlist gives none
+             */
+            height?: number;
+            /**
+             * Format: int64
+             * @description Its picture's average rate with its sound's, kbit/s: the quality that chooses it
+             */
+            kbps: number;
         };
         OpenTogetherOutputBody: {
             details: components["schemas"]["TogetherDetailsOutputBody"];

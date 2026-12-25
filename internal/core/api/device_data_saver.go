@@ -11,6 +11,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/kstenerud/orpheum/internal/core/auth"
+	"github.com/kstenerud/orpheum/internal/core/chunks"
 	"github.com/kstenerud/orpheum/internal/core/live"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
@@ -76,7 +77,26 @@ type DeviceDataSaverOutput struct {
 		// IsNetworkNamed is whether the core can name that network, so a word on it is kept for every
 		// device of the person's there (D769); one it cannot is the device's alone (D850 §3).
 		IsNetworkNamed bool `doc:"Whether the server can name the network it last saw the device at: a word on a named network holds for every device of yours there, one on a network it cannot name for this device alone" json:"isNetworkNamed"` //nolint:lll // one struct tag
+		// Rungs are the qualities its playback in progress is offered, for a sender with no picture of
+		// its own to choose one from (D850 §3).
+		Rungs []OfferedRung `doc:"The qualities the device's playback in progress is offered, lowest first, the film's own picture among them; none where it plays nothing, plays the film's own file, or has not begun its chunks" json:"rungs" nullable:"false"` //nolint:lll // one struct tag
 	}
+}
+
+// OfferedRung is one quality a playback is offered, as its master playlist says it, and a device's
+// quality for limited networks may be chosen at.
+type OfferedRung struct {
+	Kbps   int64 `doc:"Its picture's average rate with its sound's, kbit/s: the quality that chooses it" json:"kbps"`
+	Height int   `doc:"Its picture's height in pixels; absent where its playlist gives none" json:"height,omitempty" required:"false"` //nolint:lll // one struct tag
+}
+
+// offeredRungsOf are ladder's rungs as the API says them.
+func offeredRungsOf(ladder []chunks.Rung) []OfferedRung {
+	rungs := make([]OfferedRung, 0, len(ladder))
+	for _, rung := range ladder {
+		rungs = append(rungs, OfferedRung{Kbps: rung.AverageKbps, Height: rung.Height})
+	}
+	return rungs
 }
 
 func (server *Server) registerDeviceDataSavers() {
@@ -111,6 +131,7 @@ func (server *Server) getMyDeviceDataSaver(ctx context.Context, input *DeviceInp
 		}
 		output.Body.IsNetworkLimited = &isLimited
 	}
+	output.Body.Rungs = offeredRungsOf(dependencies.Playback.LadderOfDevice(principal.UserID, input.DeviceID))
 	return output, nil
 }
 

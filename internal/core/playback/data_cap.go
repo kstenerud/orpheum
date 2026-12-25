@@ -4,7 +4,9 @@ package playback
 
 import (
 	"context"
+	"slices"
 
+	"github.com/kstenerud/orpheum/internal/core/chunks"
 	"github.com/kstenerud/orpheum/internal/core/decide"
 )
 
@@ -49,6 +51,31 @@ func (service *Service) ChangeDataCap(ctx context.Context, userID, deviceID int6
 		}
 	}
 	return nil
+}
+
+// LadderOfDevice is the ladder of the playback userID's device deviceID started last, of those in
+// progress, lowest rate first, for its data saver to be chosen from where the device shows none of
+// its own, a cast's receiver (D850 §3): nil where it plays nothing, or plays the film's own file. A
+// start on the film's own file, which keeps its ladder for its player to go over to, has it once its
+// player has asked for a file of the ladder's chunks.
+func (service *Service) LadderOfDevice(userID, deviceID int64) []chunks.Rung {
+	service.tokens.mutex.Lock()
+	defer service.tokens.mutex.Unlock()
+	var last *tokenPlayback
+	for _, known := range service.tokens.playbackByToken {
+		if deviceID == 0 || known.userID != userID || known.deviceID != deviceID {
+			continue
+		}
+		// Of two started at once, by the clock's reading, the later is the one the core numbered later.
+		if last == nil || known.startedAt.After(last.startedAt) ||
+			(known.startedAt.Equal(last.startedAt) && known.playbackID > last.playbackID) {
+			last = known
+		}
+	}
+	if last == nil || (last.decision.Delivery == decide.Direct && last.firstsFetched == 0) {
+		return nil
+	}
+	return slices.Clone(last.ladder)
 }
 
 // deliveryUnderCap is the delivery a playback prefers under a data cap of capKbps, 0 for none, of a

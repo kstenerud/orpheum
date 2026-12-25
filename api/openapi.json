@@ -1857,11 +1857,19 @@
             "format": "int64",
             "minimum": 0,
             "type": "integer"
+          },
+          "rungs": {
+            "description": "The qualities the device's playback in progress is offered, lowest first, the film's own picture among them; none where it plays nothing, plays the film's own file, or has not begun its chunks",
+            "items": {
+              "$ref": "#/components/schemas/OfferedRung"
+            },
+            "type": "array"
           }
         },
         "required": [
           "limitedNetworkCapKbps",
-          "isNetworkNamed"
+          "isNetworkNamed",
+          "rungs"
         ],
         "type": "object"
       },
@@ -5771,6 +5779,24 @@
         },
         "required": [
           "nodes"
+        ],
+        "type": "object"
+      },
+      "OfferedRung": {
+        "properties": {
+          "height": {
+            "description": "Its picture's height in pixels; absent where its playlist gives none",
+            "format": "int64",
+            "type": "integer"
+          },
+          "kbps": {
+            "description": "Its picture's average rate with its sound's, kbit/s: the quality that chooses it",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kbps"
         ],
         "type": "object"
       },
