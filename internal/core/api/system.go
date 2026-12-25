@@ -62,7 +62,7 @@ type Sized interface {
 	SizeBytes(ctx context.Context) (uint64, error)
 }
 
-// System is what the System page shows of the server itself (D225).
+// System is what This machine shows of the server itself (D225).
 type System struct {
 	// Build is what the server's binary was built from.
 	Build     build.Provenance
@@ -349,7 +349,7 @@ func preparedBody(usage *nodeproto.PreparedUsage) *PreparedBody {
 func (server *Server) registerSystem() {
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "getSystem", Method: http.MethodGet, Path: "/system", Tags: []string{tagRunningIt},
-		Summary:    "Every fact about the server and each node, with doctor's findings: the System page (D225)",
+		Summary:    "Every fact about the server and each node, with doctor's findings: This machine (D225)",
 		Extensions: callableBy(capabilityAdmin),
 	}, server.getSystem)
 	server.registerAddressAtHome()
@@ -377,7 +377,7 @@ type DeviceReaderLimitInput struct {
 	AuthorizationHeader
 	Name string `doc:"The node's configured name" minLength:"1" path:"name"`
 	Body struct {
-		// DeviceKey is the node's name for the device, as the System page lists it.
+		// DeviceKey is the node's name for the device, as This machine lists it.
 		DeviceKey string `json:"deviceKey" minLength:"1"`
 		// ReaderLimit is how many may read it at once.
 		ReaderLimit int `json:"readerLimit" maximum:"64" minimum:"1"`
@@ -388,7 +388,7 @@ type DeviceReaderLimitInput struct {
 type ClearReaderLimitInput struct {
 	AuthorizationHeader
 	Name      string `doc:"The node's configured name" minLength:"1" path:"name"`
-	DeviceKey string `doc:"The node's name for the device, as the System page lists it" minLength:"1" query:"deviceKey" required:"true"` //nolint:lll // one struct tag
+	DeviceKey string `doc:"The node's name for the device, as This machine lists it" minLength:"1" query:"deviceKey" required:"true"` //nolint:lll // one struct tag
 }
 
 func (server *Server) setReaderLimit(ctx context.Context, input *DeviceReaderLimitInput) (*struct{}, error) {
@@ -457,7 +457,7 @@ func (server *Server) getSystem(ctx context.Context, input *SystemInput) (*Syste
 	return output, nil
 }
 
-// systemNode is everything the System page shows of one node.
+// systemNode is everything This machine shows of one node.
 func (server *Server) systemNode(
 	ctx context.Context, dependencies *Dependencies, node library.NodeRoots,
 ) (SystemNodeBody, error) {

@@ -55,7 +55,7 @@ type Hour struct {
 	Running map[string]int
 }
 
-// Report is what the System page shows: each process's summary, and its hours of the last day,
+// Report is what Resource use shows: each process's summary, and its hours of the last day,
 // newest first.
 type Report struct {
 	Summaries []Summary

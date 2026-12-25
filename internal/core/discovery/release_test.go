@@ -475,7 +475,7 @@ func TestRelease_HoldsBackAReleaseItsDiscoveryCannotServe(t *testing.T) {
 // The core reads its discovery's answer in every version it knows: a discovery of v0.8.44 answers
 // version 1 to a question asking version 2, as it knows no other (D785 §1). One that answers what
 // the core cannot read, a newer version or no discovery's answer, holds every release back and is
-// the release check's problem, which Needs attention shows, until it is read again (D785 §5).
+// the release check's problem, which Overview shows, until it is read again (D785 §5).
 func TestRelease_ReadsEveryVersionOfItsDiscoverysAnswerAndHoldsBackOnOneItCannot(t *testing.T) {
 	t.Parallel()
 	built := connected(t)

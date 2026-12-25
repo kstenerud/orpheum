@@ -345,7 +345,7 @@ func TestStep_AskedToForwardElsewhereMapsTheMachinesAddressAndPublishedPort(t *t
 }
 
 // Where the machine's address is given but no router is known (Docker's VM on a Mac or Windows with
-// none named on the System page), PCP and NAT-PMP have no router to ask and are not tried: the report
+// none named on the Network page), PCP and NAT-PMP have no router to ask and are not tried: the report
 // says the router is not known, once, and nothing of a PCP exchange with no address (a beta tester's
 // log, 2026-11-30: "pcp: reach the router at invalid AddrPort").
 func TestStep_WithNoRouterKnownAsksNeitherPCPNorNATPMP(t *testing.T) {

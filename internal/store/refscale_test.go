@@ -540,7 +540,7 @@ func fullScansAllowed() map[string]string {
 			"ones, a used one dropped (D403)",
 		"ListGenresWithCounts": "a household has a few dozen genres, from TMDB and the NFOs; the list's Genre " +
 			"chip counts each once as it opens",
-		"ListUnknownFailures": "the Needs attention page and its report show every failure of unknown cause " +
+		"ListUnknownFailures": "Overview and its report show every failure of unknown cause " +
 			"in full, a row each thing whose work failed so, gone once it succeeds (D511 section 6)",
 		"ListFilesProbedBefore": "the older-probes sweep lists once a start, on each node, every file a probe " +
 			"raise may concern, and asks the raises of each kept probe: which files a raise concerns is the " +
@@ -557,7 +557,7 @@ func fullScansAllowed() map[string]string {
 			"at that change and driven from every watched mark, each a look at its title's files (D671 " +
 			"section 7)",
 		"ListWithheldRoots": "a household has a handful of library folders, each with one row of its last " +
-			"scan's state; the System page lists those whose removals wait (D208 section 3)",
+			"scan's state; This machine lists those whose removals wait (D208 section 3)",
 		"ListFilteredItemIDs": "a list's genre, person, decade or unwatched filter reads the films and series " +
 			"once, as a short search reads every name (D48): a household's titles take milliseconds",
 	}

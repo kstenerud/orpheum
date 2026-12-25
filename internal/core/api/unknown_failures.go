@@ -34,7 +34,7 @@ type UnknownFailuresOutput struct {
 }
 
 // UnknownFailuresBody is every failure of unknown cause the server keeps, by kind, with everything
-// each said, for the Needs attention page and to be taken out as a report (D509 §3, D511 §5).
+// each said, for Overview and to be taken out as a report (D509 §3, D511 §5).
 type UnknownFailuresBody struct {
 	Version  string                   `doc:"The server's version" json:"version"`
 	StartID  string                   `doc:"This start of the server" json:"startId"`

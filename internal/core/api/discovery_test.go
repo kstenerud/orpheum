@@ -361,7 +361,7 @@ func TestDiscovery_AnAdminComparesTheDiscoverysIdentityBeforeEnrolling(t *testin
 
 // An admin's Connect enrols the core with the discovery named when it has none, and answers the
 // account page with the token the discovery made, which brings the browser back to this server's
-// System page; it asks the admin's password only when the core holds no away-from-home key for them,
+// the Network page; it asks the admin's password only when the core holds no away-from-home key for them,
 // and makes the key from it; a page that sent no origin is refused naming it, and only an admin
 // connects (D527 §2.1, §2.2).
 func TestDiscovery_ConnectEnrolsWhenNeededAndAnswersTheAccountPageThatLinksIt(t *testing.T) {

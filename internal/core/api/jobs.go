@@ -80,7 +80,7 @@ type JobsInput struct {
 }
 
 // JobsOutput is a page of the job view: the newest jobs first, the pages ending at the newest
-// jobViewMaxJobs; and how many jobs failed lately, for the Jobs page's Needs you (D538 §12).
+// jobViewMaxJobs; and how many jobs failed lately, for Activity (D538 §12).
 type JobsOutput struct {
 	Body struct {
 		Jobs       []JobBody `json:"jobs"`

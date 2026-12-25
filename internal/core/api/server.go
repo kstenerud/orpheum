@@ -86,7 +86,7 @@ type Dependencies struct {
 	FilingReports *identify.FilingReports
 	// Refresher queues a person's refresh of a title or series (D213).
 	Refresher *identify.Refresher
-	// UnknownFailures are the failures of unknown cause, for the alert, the Needs attention page and
+	// UnknownFailures are the failures of unknown cause, for the alert, Overview and
 	// the export (D509, D511).
 	UnknownFailures *unexpected.Recorder
 	// FailedFiles gathers the admin's list of files that failed (D583); nil lists none.
@@ -125,7 +125,7 @@ type Dependencies struct {
 	Releases Releases
 	// Installation is this build and how it was installed, which the Update page's steps name.
 	Installation Installation
-	// Network keeps the house's network settings the System page sets (D462 §2); nil when the config
+	// Network keeps the house's network settings the Network page sets (D462 §2); nil when the config
 	// file alone sets them.
 	Network NetworkSettings
 	// Restart stops the server so its container's restart policy starts it again, once the request
@@ -155,13 +155,13 @@ type Dependencies struct {
 	Jobs *jobs.Queue
 	// Trakt is each person's own link to their Trakt account (D610); nil where it is not wired.
 	Trakt *trakt.Links
-	// Providers are each outside host's provider service, for the System page (D231 §5).
+	// Providers are each outside host's provider service, for This machine (D231 §5).
 	Providers []*providers.Service
 	// NodeReports is what each connected node said about itself, for the admin to see.
 	NodeReports NodeReports
-	// NodeWork is what the core saw of the work it gave each node, for the System page.
+	// NodeWork is what the core saw of the work it gave each node, for This machine.
 	NodeWork NodeWork
-	// System is what the System page shows of the server itself (D225).
+	// System is what This machine shows of the server itself (D225).
 	System System
 	// ConfigFileKeys is the config file's keys as the server runs with them, for /config to show.
 	ConfigFileKeys []ConfigFileKey
@@ -241,7 +241,7 @@ type Server struct {
 	// plain port, not the away port, so that the router forwards the internet there and no address
 	// counts as at home (judgeTheHomePort; D593 §5). In memory alone, false at start.
 	homePortExposed atomic.Bool
-	// scanAsks is what the outside tools' requests for scans said, for Needs attention (D619 §6).
+	// scanAsks is what the outside tools' requests for scans said, for Overview (D619 §6).
 	scanAsks scanAsks
 	// addressAtHome is the address at home a request teaches, and the ports that teach it
 	// (SetAddressAtHome; D452 §3, §4); none until named.

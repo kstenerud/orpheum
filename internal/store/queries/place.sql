@@ -58,7 +58,7 @@ ORDER BY unavailable_place.node_id, unavailable_place.path;
 
 -- name: ListOfflinePlaces :many
 -- The places of live libraries' roots, on live nodes and not retired, that cannot be read now, and
--- since when: what the System page says is offline until an admin retires it or it comes back (D41,
+-- since when: what This machine says is offline until an admin retires it or it comes back (D41,
 -- D231 section 7). A place whose path is its root's is the root; any other, a disk inside it.
 SELECT library.id AS library_id, library.name AS library_name, node.name AS node_name,
   unavailable_place.root_path, unavailable_place.path, unavailable_place.unavailable_since_at_ms

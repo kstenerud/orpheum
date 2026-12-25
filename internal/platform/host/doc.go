@@ -14,7 +14,7 @@
 //
 // # Read before changing
 //
-//   - D225: the System page shows each machine's operating system.
+//   - D225: This machine shows each machine's operating system.
 //
 // # Where to change
 //

@@ -552,7 +552,7 @@ func NewSalt() []byte {
 
 // AddKnown sets report's Known to every name database holds that can say whose the report is, and
 // house, the household's name, when not empty, and adds the other libraries' roots to its
-// OtherRoots. A download from the System page and a report made on the command line (D524 §5) both
+// OtherRoots. A download from Copy details on Diagnostics and a report made on the command line (D524 §5) both
 // look the names up by it.
 func AddKnown(ctx context.Context, database *store.Database, house string, report *Report) error {
 	names, err := database.Read().ListProblemReportKnownNames(ctx)

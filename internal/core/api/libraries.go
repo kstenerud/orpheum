@@ -372,7 +372,7 @@ func metadataSourceOf(kind, asked string) (string, error) {
 }
 
 // NodeBody is one node, and the roots it configured when it is connected (D107). What else it
-// says about itself is the System page's (D225).
+// says about itself is This machine's (D225).
 type NodeBody struct {
 	Name        string   `json:"name"`
 	IsConnected bool     `doc:"Whether it is connected now: polling for its commands, or heard within nodeSilentAfterSeconds" json:"isConnected"` //nolint:lll // one struct tag

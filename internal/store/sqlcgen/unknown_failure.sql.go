@@ -45,7 +45,7 @@ FROM unknown_failure
 ORDER BY kind, last_failed_at_ms DESC, subject
 `
 
-// Every one, a kind's together, its newest first: the Needs attention page's and the export's.
+// Every one, a kind's together, its newest first: Overview's and the export's.
 func (q *Queries) ListUnknownFailures(ctx context.Context) ([]UnknownFailure, error) {
 	rows, err := q.db.QueryContext(ctx, listUnknownFailures)
 	if err != nil {

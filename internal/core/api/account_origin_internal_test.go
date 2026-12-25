@@ -8,7 +8,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/discovery"
 )
 
-// The System page is told where the discovery's households keep their admin accounts, as its signed
+// The Network page is told where the discovery's households keep their admin accounts, as its signed
 // document names it, so it can link the admin there for a key; a discovery with none sends none.
 func TestDiscoveryStatusBody_CarriesTheAccountOrigin(t *testing.T) {
 	t.Parallel()

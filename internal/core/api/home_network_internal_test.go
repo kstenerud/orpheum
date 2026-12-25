@@ -19,7 +19,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/home"
 )
 
-// The System page is told the server's home addresses and whether their certificate is held, as the
+// The Network page is told the server's home addresses and whether their certificate is held, as the
 // discovery status holds them (D292 §6, D297 §6).
 func TestDiscoveryStatusBody_CarriesTheHomeAddressesAndWhetherTheyAreReady(t *testing.T) {
 	t.Parallel()
@@ -33,7 +33,7 @@ func TestDiscoveryStatusBody_CarriesTheHomeAddressesAndWhetherTheyAreReady(t *te
 	}
 }
 
-// The System page is told the house's networks, how each was had, and for a learnt one by which
+// The Network page is told the house's networks, how each was had, and for a learnt one by which
 // device and when (D356 §10); none is an empty list.
 func TestDiscoveryStatusBody_CarriesTheHouseNetworks(t *testing.T) {
 	t.Parallel()
@@ -57,7 +57,7 @@ func TestDiscoveryStatusBody_CarriesTheHouseNetworks(t *testing.T) {
 	}
 }
 
-// The System page is told the last week's dead ends by cause, as the discovery counted them, the
+// The Network page is told the last week's dead ends by cause, as the discovery counted them, the
 // commonest first; a discovery that keeps no causes gives an empty list, never null (D398 §7).
 func TestDiscoveryStatusBody_CarriesTheDeadEndsCausesCommonestFirst(t *testing.T) {
 	t.Parallel()

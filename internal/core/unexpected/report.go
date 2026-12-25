@@ -19,7 +19,7 @@ type Alert struct {
 	LastHour int64
 }
 
-// Kind is one kind's failures of unknown cause, for the Needs attention page and the export
+// Kind is one kind's failures of unknown cause, for Overview and the export
 // (D509 §4, D511 §6).
 type Kind struct {
 	Kind string
@@ -105,9 +105,9 @@ func (counted *kindCount) isRaised(now time.Time, threshold int64) bool {
 	return false
 }
 
-// Report is every failure of unknown cause persistent.db keeps, with each kind's counts: the Needs
-// attention page's and the admin's export (D511 §6). The kinds counted this start with none kept,
-// their failures resolved since, are listed with their counts and no failures.
+// Report is every failure of unknown cause persistent.db keeps, with each kind's counts: Overview's
+// and the admin's export (D511 §6). The kinds counted this start with none kept, their failures resolved
+// since, are listed with their counts and no failures.
 func (recorder *Recorder) Report(ctx context.Context) (Report, error) {
 	threshold, err := recorder.threshold(ctx)
 	if err != nil {

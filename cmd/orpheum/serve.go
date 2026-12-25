@@ -45,7 +45,7 @@ import (
 	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
-// composeFileOf is the compose file the System page is told of: the version that started the server,
+// composeFileOf is the compose file Updates and backups is told of: the version that started the server,
 // the newest and what each brings, and on a compose route the newest file with the household's own
 // values filled in (D462 §4): the media folders its config names, runsAs, the uid:gid the server
 // runs as, zone, its time zone, and the ports it was started on.
@@ -427,7 +427,7 @@ func wireCore(
 
 // addNetworkAndSystem gives dependencies what the config and the opened services alone make: the
 // network settings and the restart, where the config can change them, the reachability check, the
-// relay's credentials, and the System page's facts.
+// relay's credentials, and This machine's facts.
 func addNetworkAndSystem(
 	dependencies *api.Dependencies, config Config, opened openedServices, logger *slog.Logger,
 ) error {

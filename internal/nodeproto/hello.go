@@ -183,7 +183,7 @@ type HelloReply struct {
 
 // LockedReport is what a locked node says, each tick, in place of a hello (D450 §1): a node whose
 // config requires confinement, on a kernel that lacks a mechanism of it, reads no media and runs no
-// FFmpeg until an admin lets it run without it. It says who it is and what it lacks, so the System page
+// FFmpeg until an admin lets it run without it. It says who it is and what it lacks, so This machine
 // can show the admin the risk.
 type LockedReport struct {
 	// ProtocolVersion is the version of this protocol the node speaks, as a hello's.

@@ -4,7 +4,7 @@
 // it and shouldMapPorts is on (D273 §7): IPv4 forwarded by PCP, then NAT-PMP, then UPnP IGD, and
 // each global IPv6 address let through the router's firewall by UPnP IGD 2. Each is spoken here, on
 // the standard library alone, and each mapping is renewed before it lapses and removed when no
-// longer wanted. What it opened becomes the discovery's mapped candidates and the System page's
+// longer wanted. What it opened becomes the discovery's mapped candidates and the Network page's
 // report.
 //
 // # Invariants
@@ -45,7 +45,7 @@
 //
 // # Read before changing
 //
-//   - D273 §7: mapping on by default, said on the System page, and switched off by a setting.
+//   - D273 §7: mapping on by default, said on the Network page, and switched off by a setting.
 //   - RFC 6887 (PCP), RFC 6886 (NAT-PMP), UPnP IGD 1 and 2 (WANIPConnection,
 //     WANIPv6FirewallControl).
 //

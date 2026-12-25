@@ -45,7 +45,7 @@ VALUES (sqlc.arg(node_id), sqlc.arg(accepted_by_user_id), sqlc.arg(accepted_at_m
 ON CONFLICT (node_id) DO NOTHING;
 
 -- name: GetUnconfinedLeave :one
--- Who let a node run unconfined, and when, for its polls and the System page (D450 section 1).
+-- Who let a node run unconfined, and when, for its polls and This machine (D450 section 1).
 SELECT node_unconfined_leave.accepted_at_ms, user.name AS accepted_by
 FROM node_unconfined_leave
 JOIN user ON user.id = node_unconfined_leave.accepted_by_user_id

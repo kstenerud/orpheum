@@ -107,7 +107,7 @@
 //   - The one exception is the outside tools' request for scans, POST /libraries/scan-paths
 //     (takeScanPaths, D619): answered from home alone, and from away or with an Origin header as a
 //     route that does not exist; 202 whatever its paths matched; 429 with Retry-After past 60
-//     requests a minute or 600 paths an hour from one address, which Needs attention shows, as it
+//     requests a minute or 600 paths an hour from one address, which Overview shows, as it
 //     does an address whose last 3 requests matched no library folder.
 //     TestScanPaths_AnsweredFromHomeAloneAndNeverToABrowser,
 //     TestScanPaths_RefusesAnAddressPastItsLimitsAndSaysSo,

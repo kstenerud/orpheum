@@ -414,7 +414,7 @@ func (service *Service) dialSignalling(ctx context.Context, baseURL, token strin
 
 // askStandingSoon has the step loop ask the discovery at once how the core stands, saying whether it
 // will: the caller logs why. The discovery refusing the core's signalling connection asks it: a lapsed subscription
-// closes the connection at once and refuses each redial, and the System page then says so within
+// closes the connection at once and refuses each redial, and the Network page then says so within
 // seconds, not at the next heartbeat up to heartbeatEvery later (VQ371). So do the connection open
 // again after it was lost, and a client offering a relayed candidate while the core holds no fresh
 // relay credential (AskStandingForRelay): a discovery restarted with its relay set up anew is read

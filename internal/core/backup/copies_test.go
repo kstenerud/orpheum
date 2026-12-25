@@ -109,7 +109,7 @@ func TestMake_ACopyThatFailsLeavesTheBackupStandingAndIsLoggedOnce(t *testing.T)
 	}
 }
 
-// The last copy's failure is kept, its whole text, for the System page to show, and cleared by a
+// The last copy's failure is kept, its whole text, for Updates and backups to show, and cleared by a
 // copy written after it (D595 §8); a service with no copies folder names none.
 func TestCopyFailure_IsKeptUntilACopyIsWrittenAgain(t *testing.T) {
 	t.Parallel()

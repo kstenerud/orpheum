@@ -78,7 +78,7 @@ func TestNeedsAttention_PagesListEachPlaceOfflineWithItsMachineAndPath(t *testin
 }
 
 // D538 §12, D837: Diagnostics' items put its problems before its checks: the jobs failed within the
-// job health window (the Jobs page's count) are a problem; the doctor's warnings after them are not.
+// job health window (Activity's count) are a problem; the doctor's warnings after them are not.
 // An admin's shell read carries how many of the pages' items are counted, and not the pages (D723 §5);
 // GET /needs-attention carries the same total beside them (D723 §7).
 func TestNeedsAttention_PagesPutDiagnosticsWorkFailingBeforeItsChecks(t *testing.T) {

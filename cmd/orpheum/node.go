@@ -162,8 +162,8 @@ func waitWhileLocked(
 	ctx context.Context, config Config, confinement []confine.State, tick <-chan time.Time, logger *slog.Logger,
 ) bool {
 	logger.ErrorContext(ctx, "node.confinement_policy forbids running without a mechanism that is not in "+
-		"force: this node reads no media and runs no FFmpeg until an admin lets it run without it on the "+
-		"System page; fix what is missing to run confined (D112, D450 §1, D454 §3)",
+		"force: this node reads no media and runs no FFmpeg until an admin lets it run without it on "+
+		"This machine; fix what is missing to run confined (D112, D450 §1, D454 §3)",
 		slogx.EventKey, "nodeLocked", "policy", config.Node.ConfinementPolicy)
 	report := nodeproto.LockedReport{
 		Name: config.Node.Name, Build: thisBuild(), Confinement: confinementReport(confinement),

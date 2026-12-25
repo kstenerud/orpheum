@@ -159,7 +159,7 @@ func nodeConfigKeys() []configKey {
 			`"report" runs FFmpeg with what confinement the kernel offers and says what is missing; "available" ` +
 				`does too where the kernel lacks a mechanism, but starts the node locked where one the kernel has ` +
 				`cannot be put in force; "require" starts a node that lacks any locked, running no FFmpeg until ` +
-				`an admin lets it run unconfined on the System page (D273 §5, D450 §1, D454 §3)`,
+				`an admin lets it run unconfined on This machine (D273 §5, D450 §1, D454 §3)`,
 		},
 		{tableNode, "probe_timeout_seconds", "60", "seconds ffprobe gets for one file before it is stopped"},
 		{

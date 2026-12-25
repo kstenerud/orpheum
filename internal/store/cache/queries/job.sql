@@ -183,7 +183,7 @@ WHERE state IN ('done', 'failed', 'cancelled') AND finished_at < CAST(sqlc.arg(b
 
 -- name: CountJobsByKind :many
 -- Each kind's queued jobs, when the oldest of them was queued (0 when none is), and how many failed
--- since a time: the queue's health, as the System page shows it (D233 section 8).
+-- since a time: the queue's health, as Activity shows it (D233 section 8).
 SELECT kind,
        CAST(SUM(state = 'queued') AS INTEGER) AS queued_count,
        CAST(COALESCE(MIN(CASE WHEN state = 'queued' THEN created_at END), 0) AS INTEGER) AS oldest_queued_at,

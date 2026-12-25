@@ -43,7 +43,7 @@ const (
 // pathField is the log's field naming a connection's path.
 const pathField = "path"
 
-// Paths are every path, in the order the System page lists them.
+// Paths are every path, in the order the Network page lists them.
 func Paths() []Path {
 	return []Path{
 		PathDirectIPv6, PathDirectIPv4, PathPunchedIPv6, PathPunchedIPv4, PathHairpinnedIPv4, PathRelayed, PathFailed,

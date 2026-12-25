@@ -580,7 +580,7 @@ func (service *Service) wait(ctx context.Context, key settings.Key) time.Duratio
 }
 
 // enrolAgain enrols the core again with its discovery, which no longer holds it, and returns the wait
-// before the next step: the new code shows on the System page (the protocol's §2.2, C12).
+// before the next step: the new code shows on the Network page (the protocol's §2.2, C12).
 func (service *Service) enrolAgain(ctx context.Context, issuer string) time.Duration {
 	service.parts.Logger.WarnContext(ctx, "discovery: the discovery no longer holds the core; enrolling again",
 		slogx.EventKey, "discoveryEnrollingAgain",

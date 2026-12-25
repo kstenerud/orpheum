@@ -81,7 +81,7 @@ type hostProviders struct {
 	tmdbAPI, tmdbImages, openSubtitles *coreproviders.Service
 }
 
-// all are the services, in the order the System page lists them.
+// all are the services, in the order This machine lists them.
 func (hosts hostProviders) all() []*coreproviders.Service {
 	return []*coreproviders.Service{hosts.tmdbAPI, hosts.tmdbImages, hosts.openSubtitles}
 }

@@ -46,7 +46,7 @@ WHERE work.kind = 'movie'
 `
 
 // How many live films ListFilmsWithoutSound's rows are of, each counted once however many of its
-// files lack sound: Needs attention's true total, which its listed films stop short of (D432 section 4).
+// files lack sound: Overview's true total, which its listed films stop short of (D432 section 4).
 func (q *Queries) CountFilmsWithoutSound(ctx context.Context) (int64, error) {
 	row := q.db.QueryRowContext(ctx, countFilmsWithoutSound)
 	var count int64
@@ -625,8 +625,8 @@ type ListFilmsWithoutSoundRow struct {
 }
 
 // The live films whose video file was read and holds a picture but no audio track, with the film's
-// name, at most max_rows: a video-only download whose sound was never merged in, which Needs
-// attention lists among the problem films (the owner, 2026-11-02).
+// name, at most max_rows: a video-only download whose sound was never merged in, which Overview
+// lists among the problem films (the owner, 2026-11-02).
 func (q *Queries) ListFilmsWithoutSound(ctx context.Context, maxRows int64) ([]ListFilmsWithoutSoundRow, error) {
 	rows, err := q.db.QueryContext(ctx, listFilmsWithoutSound, maxRows)
 	if err != nil {

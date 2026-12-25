@@ -450,7 +450,7 @@ ORDER BY place.path;
 
 -- name: ListUnreadablePaths :many
 -- What scans could not read in live libraries' folders, each under the first library that covers it,
--- with the platform's error, owner, group and mode (D163 section 8): what the System page lists with
+-- with the platform's error, owner, group and mode (D163 section 8): what This machine lists with
 -- the fix (D277 section 3); and the known files whose last read failed, which keep their filing, with
 -- that failure's code (D669 section 2).
 SELECT library.id AS library_id, library.name AS library_name, node.name AS node_name, place.node_id,

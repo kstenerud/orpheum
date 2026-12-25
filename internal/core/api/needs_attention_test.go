@@ -132,7 +132,7 @@ func TestNeedsAttention_ListsTheFilmsWhoseFileHasNoSound(t *testing.T) {
 }
 
 // The owner, 2026-11-13: a rescan that gave up, its library's files changing every time they were
-// read, puts its library on Needs attention, named, with when it gave up; nothing is listed while no
+// read, puts its library on Overview, named, with when it gave up; nothing is listed while no
 // rescan has given up. That a later finished rescan takes it away is identify's
 // (TestRescan_ALibraryThatNeverStopsChangingGivesUpWithTheWriteThatChangesIt).
 func TestNeedsAttention_ListsTheLibrariesWhoseRescanGaveUp(t *testing.T) {
@@ -160,7 +160,7 @@ func TestNeedsAttention_ListsTheLibrariesWhoseRescanGaveUp(t *testing.T) {
 	}
 }
 
-// Needs attention lists at most 100 films without sound, and counts them all (D432 §4), the count a
+// Overview lists at most 100 films without sound, and counts them all (D432 §4), the count a
 // true total of more films than the files its list reads (filmsWithoutSoundRead, 500).
 func TestNeedsAttention_ListsAHundredAndCountsThemAll(t *testing.T) {
 	t.Parallel()

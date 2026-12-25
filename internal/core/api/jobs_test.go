@@ -323,8 +323,8 @@ func TestJobs_ASeasonsComparisonNamesItsSeason(t *testing.T) {
 	}
 }
 
-// The Jobs page's Needs you reads with its jobs how many failed within the job health window, the
-// System page's (D538 §12, D233 §8): two failed two hours ago count in a day's window, not an hour's.
+// Activity reads with its jobs how many failed within the job health window (D538 §12, D233 §8): two
+// failed two hours ago count in a day's window, not an hour's.
 func TestJobs_TheViewCountsTheJobsFailedWithinTheHealthWindow(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)

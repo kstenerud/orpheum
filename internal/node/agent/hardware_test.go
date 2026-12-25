@@ -16,7 +16,7 @@ import (
 
 // Hardware found once the trials the card refused an encode session at the start were tried again is
 // said to the core at once, in a hello under the same start, without waiting for a tick and without
-// ending the node's run, so the core and the System page have the answer (D668).
+// ending the node's run, so the core and This machine have the answer (D668).
 func TestAgent_HardwareTakenIsSaidAtOnceInAHelloUnderTheSameStart(t *testing.T) {
 	t.Parallel()
 	core, socket := startFakeCore(t)

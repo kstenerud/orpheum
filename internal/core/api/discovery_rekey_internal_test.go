@@ -11,7 +11,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/discovery"
 )
 
-// A change of key that did not complete is refused saying which of the ways it ended, so the System
+// A change of key that did not complete is refused saying which of the ways it ended, so the Network
 // page can say each in its own words (D618 §1): a discovery that answers no change of key, one that
 // refused it, one the change did not reach, and a core not enrolled at all.
 func TestRekeyRefusal_SaysWhichWayTheChangeEnded(t *testing.T) {

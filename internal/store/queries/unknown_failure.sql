@@ -17,7 +17,7 @@ ON CONFLICT (kind, subject) DO UPDATE SET
   failure_count = unknown_failure.failure_count + 1, start_id = excluded.start_id;
 
 -- name: ListUnknownFailures :many
--- Every one, a kind's together, its newest first: the Needs attention page's and the export's.
+-- Every one, a kind's together, its newest first: Overview's and the export's.
 SELECT kind, subject, error_text, output, version, first_failed_at_ms, last_failed_at_ms, failure_count, start_id
 FROM unknown_failure
 ORDER BY kind, last_failed_at_ms DESC, subject;

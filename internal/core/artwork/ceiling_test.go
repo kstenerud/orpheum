@@ -188,7 +188,7 @@ func TestSweep_HighWaterWhenWhatIsNeverEvictedExceedsTheCeiling(t *testing.T) {
 	}
 }
 
-// Where a sweep stops and what the System page recommends are settings (the constants sweep,
+// Where a sweep stops and what This machine recommends are settings (the constants sweep,
 // 2026-10-20): swept to half the ceiling, four posters' on-request sizes of 0.3 GiB under a 1 GiB
 // ceiling leave one, where the starting 90% would leave three; and at a headroom of 200%, 2.5 GiB never evicted
 // recommends 5 GiB.

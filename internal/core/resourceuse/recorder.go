@@ -55,7 +55,7 @@ type Sources struct {
 }
 
 // Recorder records, once a minute, what the core and each connected node used of their machines,
-// beside what they were doing, and reads it back for the System page.
+// beside what they were doing, and reads it back for Resource use.
 type Recorder struct {
 	database *store.Cache
 	clock    clock.Clock

@@ -38,7 +38,7 @@ func TestLinkFailures_OneWrongSecretMakesItsAddressWaitFiveSeconds(t *testing.T)
 	}
 }
 
-// The core's count is every wrong secret in the last hour, from anywhere, for the System page; it
+// The core's count is every wrong secret in the last hour, from anywhere, for the Network page; it
 // limits nothing (D778 §2).
 func TestLinkFailures_TheCoreCountsTheHoursWrongSecretsAndLimitsNothingByThem(t *testing.T) {
 	t.Parallel()

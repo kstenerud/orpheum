@@ -49,8 +49,8 @@ is no default.
 // keeps is far less (D524 §3), and a file appended to for years is not read whole.
 const coreLogTailBytes = 64 << 20
 
-// commandBugreport prints a problem report made on the command line, by the builder the System
-// page's download is made by, from the config, the database and the core's log file alone: doctor's
+// commandBugreport prints a problem report made on the command line, by the builder Copy details
+// is made by, from the config, the database and the core's log file alone: doctor's
 // findings, the version, the machine, what the database says, and the core's recent log where it
 // writes it to a file (D524 §5). It opens the database without migrating or writing to it, and asks
 // no node.
@@ -176,7 +176,7 @@ func bugreportDatabase(ctx context.Context, config Config, report *problemreport
 }
 
 // nodeNotAsked is why a report made on the command line has no node's log.
-const nodeNotAsked = "not asked: a report made on the command line asks no node; one made on the System page " +
+const nodeNotAsked = "not asked: a report made on the command line asks no node; one made on Diagnostics " +
 	"while the core runs asks each for its own"
 
 // nodesAbsent is every node, named absent: why, and that the command line would ask none anyway. Its

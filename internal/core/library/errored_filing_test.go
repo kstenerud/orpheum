@@ -12,7 +12,7 @@ import (
 )
 
 // A video a library's pass already filed that the node then cannot read keeps its filing and its
-// filings, so its title stays on disk, with the failure kept beside them for the System page, and
+// filings, so its title stays on disk, with the failure kept beside them for the Libraries page, and
 // the next listing reads it again, unchanged as it is (D669 §2): an episode copied in was read
 // while still written, filed errored and "not on disk" until a person scanned again (the owner,
 // 2026-12-10). It was errored and no kind's video (D163, D363 §6) before.
@@ -51,7 +51,7 @@ func TestIngest_AVideoWhoseFirstReadFailsIsReadAgain(t *testing.T) {
 }
 
 // wantKeptWithItsFailure checks the place's filing, its read failure and its filings' kinds, as
-// "filing|failure|kind", and that the System page lists it with its failure's code.
+// "filing|failure|kind", and that the Libraries page lists it with its failure's code.
 func (world *harness) wantKeptWithItsFailure(fileID int64, want string) {
 	world.t.Helper()
 	got := storetest.QueryRaw(world.t, world.database.Path(),
@@ -66,6 +66,6 @@ func (world *harness) wantKeptWithItsFailure(fileID int64, want string) {
 	}
 	if len(listed) != 1 || listed[0].FilingReason == nil ||
 		*listed[0].FilingReason != string(nodeproto.CodePermissionDenied) {
-		world.t.Errorf("the System page lists %+v, want the file with its failure", listed)
+		world.t.Errorf("the Libraries page lists %+v, want the file with its failure", listed)
 	}
 }

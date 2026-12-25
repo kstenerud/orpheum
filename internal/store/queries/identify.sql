@@ -556,8 +556,8 @@ LIMIT sqlc.arg(max_rows);
 
 -- name: ListFilmsWithoutSound :many
 -- The live films whose video file was read and holds a picture but no audio track, with the film's
--- name, at most max_rows: a video-only download whose sound was never merged in, which Needs
--- attention lists among the problem films (the owner, 2026-11-02).
+-- name, at most max_rows: a video-only download whose sound was never merged in, which Overview
+-- lists among the problem films (the owner, 2026-11-02).
 SELECT work.id AS work_id, CAST(coalesce(work_text.name, '') AS TEXT) AS work_name, place.path
 FROM work
 JOIN item ON item.id = work.id AND item.removed_at_ms IS NULL
@@ -575,7 +575,7 @@ LIMIT sqlc.arg(max_rows);
 
 -- name: CountFilmsWithoutSound :one
 -- How many live films ListFilmsWithoutSound's rows are of, each counted once however many of its
--- files lack sound: Needs attention's true total, which its listed films stop short of (D432 section 4).
+-- files lack sound: Overview's true total, which its listed films stop short of (D432 section 4).
 SELECT COUNT(DISTINCT work.id)
 FROM work
 JOIN item ON item.id = work.id AND item.removed_at_ms IS NULL

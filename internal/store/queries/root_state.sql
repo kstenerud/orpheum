@@ -81,7 +81,7 @@ WHERE node_id = sqlc.arg(node_id) AND mount_path = sqlc.arg(mount_path);
 
 -- name: ListWithheldRoots :many
 -- The roots of live libraries, on live nodes and not retired, whose last scan's removals wait for
--- the admin, with why and since when: what the System page says waits (D208 section 3, D277
+-- the admin, with why and since when: what This machine says waits (D208 section 3, D277
 -- section 2).
 SELECT library.id AS library_id, library.name AS library_name, node.name AS node_name, library_root.node_id,
   library_root.node_path, root_state.withheld_reason,

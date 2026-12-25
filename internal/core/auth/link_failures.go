@@ -10,7 +10,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 )
 
-// LinkFailureWindow is the hour the core's count of wrong link secrets covers, which the System page
+// LinkFailureWindow is the hour the core's count of wrong link secrets covers, which the Network page
 // shows (D778 §2).
 const LinkFailureWindow = time.Hour
 
@@ -20,7 +20,7 @@ const LinkWait = 5 * time.Second
 
 // LinkFailures keeps the wrong secrets given for a link where the core reads one: per address
 // (clientnet.Of, an IPv4 address or an IPv6 /64) the time of the last, which makes the address wait
-// LinkWait, and at the core a count over LinkFailureWindow for the System page (D778 §1, §2). Nothing
+// LinkWait, and at the core a count over LinkFailureWindow for the Network page (D778 §1, §2). Nothing
 // is limited by the core's count. It holds no request open, and is safe for concurrent use.
 type LinkFailures struct {
 	addresses *failureLimiter

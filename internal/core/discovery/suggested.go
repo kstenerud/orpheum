@@ -11,7 +11,7 @@ import "github.com/kstenerud/orpheum/discovery/trust"
 // Suggestion is the discovery a core's admin is offered first: its issuer, and the genesis of its
 // root chain, whose hash is its identity. A core enrolling with the suggested issuer takes its chain
 // only from this genesis, never from one the issuer shows (the root key audit's §3.8). A fork or a
-// household that wants none offers none: the System page then asks for an issuer with no default.
+// household that wants none offers none: the Network page then asks for an issuer with no default.
 type Suggestion struct {
 	Issuer  string
 	Genesis trust.Signed

@@ -62,8 +62,8 @@ func TestStep_TheExitPathWalksGraceFrozenAndReleasedAndARenewalRestoresTheCore(t
 }
 
 // A lapse closes the core's signalling connection at once and refuses each redial (403). The refusal
-// has the core ask how it stands at once, not at its next heartbeat up to five minutes later, so the
-// System page says frozen within seconds (VQ371); a discovery refusing every redial while it says the
+// has the core ask how it stands at once, not at its next heartbeat up to five minutes later, so
+// the Network page says frozen within seconds (VQ371); a discovery refusing every redial while it says the
 // core is claimed is asked at most once each standingAskEvery, however fast the redials come.
 func TestSignal_ARefusedRedialAsksHowTheCoreStandsAtOnceAndAtMostOnceAWhile(t *testing.T) {
 	t.Parallel()

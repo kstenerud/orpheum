@@ -15,7 +15,7 @@ ON CONFLICT (at, process, node_name) DO NOTHING;
 DELETE FROM resource_use WHERE at < ?;
 
 -- name: ListResourceUseSince :many
--- Every row since a time, oldest first: the hours the System page shows are made of them.
+-- Every row since a time, oldest first: the hours Resource use shows are made of them.
 SELECT at, process, node_name, scope, cpu_micros, elapsed_ms, held_bytes, cache_bytes, peak_bytes, plays,
   running_json
 FROM resource_use

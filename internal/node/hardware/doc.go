@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Package hardware is what the node's machine has, as the System page shows it (D225): the GPU
+// Package hardware is what the node's machine has, as This machine shows it (D225): the GPU
 // devices it can see, with the driver behind each and whether the node's user may open it; and the
 // devices its roots are on, and how each reads, which the core schedules by (D240 §5). How full a
 // disk is, is internal/platform/diskspace's.
@@ -33,7 +33,7 @@
 //
 // # Read before changing
 //
-//   - D225: the System page, and what M3's shows of hardware encoding.
+//   - D225: This machine, and what M3's shows of hardware encoding.
 //   - D240 §5: the devices the core schedules readers on, and how their kinds are told.
 //
 // # Where to change

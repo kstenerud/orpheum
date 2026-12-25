@@ -213,7 +213,7 @@ func TestScanPaths_TakesThePathsOfAPlainBodyAndOfSonarrsAndRadarrsEvents(t *test
 }
 
 // One address may ask 60 scans a minute and name 600 paths an hour; past either it is answered 429
-// with when to retry, scans nothing, and Needs attention says so for an hour (D619 §5, §6).
+// with when to retry, scans nothing, and Overview says so for an hour (D619 §5, §6).
 func TestScanPaths_RefusesAnAddressPastItsLimitsAndSaysSo(t *testing.T) {
 	t.Parallel()
 	server, told, now := scanStage(t)
@@ -240,11 +240,11 @@ func TestScanPaths_RefusesAnAddressPastItsLimitsAndSaysSo(t *testing.T) {
 		Kind: attentionScansLimited, IsProblem: true, Name: "192.168.1.30", ProblemBeganAtMs: now.Now().UnixMilli(),
 	}
 	if !slices.Equal(limited, attentionPage{want}) {
-		t.Errorf("Needs attention says %+v; want %+v", limited, want)
+		t.Errorf("Overview says %+v; want %+v", limited, want)
 	}
 	now.Advance(time.Hour)
 	if shown := server.scanAsks.attention(now.Now()); len(shown) != 0 {
-		t.Errorf("an hour on, Needs attention says %+v; want nothing", shown)
+		t.Errorf("an hour on, Overview says %+v; want nothing", shown)
 	}
 	paths := `{"paths":["/m/` + strings.Repeat(`","/m/`, 99) + `"]}`
 	for i := range 100 {
@@ -263,7 +263,7 @@ func TestScanPaths_RefusesAnAddressPastItsLimitsAndSaysSo(t *testing.T) {
 	}
 }
 
-// An address whose last 3 requests naming paths matched no library folder is in Needs attention,
+// An address whose last 3 requests naming paths matched no library folder is in Overview,
 // though each was answered as one that matched, until one matches; a request naming no path, such
 // as a webhook's Test, changes nothing (D619 §6).
 func TestScanPaths_SaysWhenAnAddressAsksOnlyForFoldersInNoLibrary(t *testing.T) {
@@ -273,7 +273,7 @@ func TestScanPaths_SaysWhenAnAddressAsksOnlyForFoldersInNoLibrary(t *testing.T) 
 	told.isUnheld = true
 	for index := range 3 {
 		if shown := server.scanAsks.attention(now.Now()); len(shown) != 0 {
-			t.Errorf("after %d unmatched requests Needs attention says %+v; want nothing", index, shown)
+			t.Errorf("after %d unmatched requests Overview says %+v; want nothing", index, shown)
 		}
 		answer := askScans(t, server, scanPathsPath, scanFromHome, scanPlainBody, nil)
 		if answer.Code != matched.Code || answer.Body.String() != matched.Body.String() {
@@ -286,11 +286,11 @@ func TestScanPaths_SaysWhenAnAddressAsksOnlyForFoldersInNoLibrary(t *testing.T) 
 		{Kind: attentionScansUnmatched, IsProblem: true, Name: "192.168.1.30"},
 	}
 	if shown := server.scanAsks.attention(now.Now()); !slices.Equal(shown, want) {
-		t.Errorf("Needs attention says %+v; want %+v", shown, want)
+		t.Errorf("Overview says %+v; want %+v", shown, want)
 	}
 	told.isUnheld = false
 	askScans(t, server, scanPathsPath, scanFromHome, scanPlainBody, nil)
 	if shown := server.scanAsks.attention(now.Now()); len(shown) != 0 {
-		t.Errorf("after a matched request Needs attention says %+v; want nothing", shown)
+		t.Errorf("after a matched request Overview says %+v; want nothing", shown)
 	}
 }

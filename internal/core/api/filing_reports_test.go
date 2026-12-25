@@ -16,7 +16,7 @@ import (
 
 // An admin's report of a work filed wrongly is a Markdown file on the server's disk, naming each of
 // its files by its path in the library, what the path was read as and how it was filed, and the
-// System page reads it back; nothing leaves the server, and no one else may ask (D306 §3).
+// Libraries page reads it back; nothing leaves the server, and no one else may ask (D306 §3).
 func TestFilingReport_IsMarkdownOnTheServersDiskThatTheAdminReadsBack(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)

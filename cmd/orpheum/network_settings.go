@@ -15,7 +15,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/deployment"
 )
 
-// networkSettings are the house's network settings the System page keeps (D462 §2), in the core's
+// networkSettings are the house's network settings the Network page keeps (D462 §2), in the core's
 // network.toml, which every start, or the install script's every run, writes into the config. The
 // ones the server runs with are the config's.
 type networkSettings struct {
@@ -106,7 +106,7 @@ func (settings *networkSettings) bindProblems(network deployment.Network) api.Ne
 	return problems
 }
 
-// networkProblems are deployment.Network.Problems' lines, each naming the System page's setting the
+// networkProblems are deployment.Network.Problems' lines, each naming the Network page's setting the
 // values file's key it starts with is.
 func networkProblems(lines []string) api.NetworkErrors {
 	problems := make(api.NetworkErrors, 0, len(lines))

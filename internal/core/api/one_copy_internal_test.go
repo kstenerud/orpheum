@@ -9,7 +9,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/discovery"
 )
 
-// D437 §4: the refused copy's and the serving copy's warnings reach the System page's discovery
+// D437 §4: the refused copy's and the serving copy's warnings reach the Network page's discovery
 // section and the needs-attention menu, in Unix milliseconds, and nothing while there is none.
 func TestOneCopy_BothWarningsReachTheDiscoveryStatusAndNeedsAttention(t *testing.T) {
 	stoodAside := time.UnixMilli(1_790_000_000_000)
@@ -39,7 +39,7 @@ func TestOneCopy_BothWarningsReachTheDiscoveryStatusAndNeedsAttention(t *testing
 	}
 }
 
-// D618 §3: a change of the key not made here reaches the System page's discovery section and the
+// D618 §3: a change of the key not made here reaches the Network page's discovery section and the
 // needs-attention menu, in Unix milliseconds, and nothing while none is found.
 func TestOneCopy_AChangeOfKeyNotMadeHereReachesTheDiscoveryStatusAndNeedsAttention(t *testing.T) {
 	foundAt := time.UnixMilli(1_790_000_900_000)

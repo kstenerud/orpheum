@@ -250,7 +250,7 @@ func TestStep_EachStateWaitsAsItsOwnSettingSays(t *testing.T) {
 	}
 }
 
-// The heartbeat's answer counts the week's dead ends by cause, which the status keeps for the System
+// The heartbeat's answer counts the week's dead ends by cause, which the status keeps for the Network
 // page as the discovery counted them (D398 §7).
 func TestStep_KeepsTheDeadEndsCausesTheHeartbeatsAnswerCounts(t *testing.T) {
 	t.Parallel()
@@ -604,7 +604,7 @@ func (fake *fakeDiscovery) refuse(code string) {
 }
 
 // A core whose discovery refuses it as a copy of another instance, connected and still answering,
-// says so on its System page and stands aside: it asks no more, until its admin asks again or it
+// says so on its the Network page and stands aside: it asks no more, until its admin asks again or it
 // restarts (D437 §3). Each run of the core names an instance of its own (D293 §1), and every session
 // names the installation (D437 §5).
 func TestStep_ACoreRefusedAsACopyStandsAsideUntilAskedAgainOrRestarted(t *testing.T) {

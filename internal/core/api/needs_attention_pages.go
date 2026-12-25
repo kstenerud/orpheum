@@ -22,7 +22,7 @@ import (
 
 // AttentionPagesBody is what needs an admin by the page it belongs to and is fixed on, the table of
 // D538 §12 (pages-spec "What counts as needing attention"): the menu marks each page that has any,
-// the Needs attention page lists every item under its page, and each page's Needs you shows its
+// Overview lists every item under its page, and each page's Needs you shows its
 // own. A page with nothing is absent; a later server may add pages, which a client skips.
 type AttentionPagesBody struct {
 	// LibrarySetup: library folders and disks offline, scans waiting before removing files, what

@@ -74,7 +74,7 @@ func TestOMVCompose_KeepsTheDeploymentsGuardsAndStartsFromItsCommandLine(t *test
 	}
 	for _, moved := range []string{"--lan-address", "--lan-https-port", "--lan-webrtc-port", "--router"} {
 		if strings.Contains(text, moved) {
-			t.Errorf("%s passes %s, which the System page sets (D462 §2)", omvComposeFile, moved)
+			t.Errorf("%s passes %s, which the Network page sets (D462 §2)", omvComposeFile, moved)
 		}
 	}
 }

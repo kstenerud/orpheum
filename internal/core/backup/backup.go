@@ -376,7 +376,7 @@ type Service struct {
 	hasPeople func(ctx context.Context) (bool, error)
 	logger    *slog.Logger
 	// copyMutex guards copyCause, why the last copy failed, empty after one written, so each cause
-	// is logged once, and copyFailure, that failure's whole text, which the System page shows (D595 §8).
+	// is logged once, and copyFailure, that failure's whole text, which Updates and backups shows (D595 §8).
 	copyMutex   sync.Mutex
 	copyCause   string
 	copyFailure string

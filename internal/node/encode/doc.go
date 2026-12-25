@@ -18,7 +18,7 @@
 //   - The node tries NVENC, then VAAPI, else encodes with x264 (D663 §1); Quick Sync is never tried,
 //     an Intel chip's one path being VAAPI (D663 §2). Each encodes a test picture here, confined as a
 //     run of chunks is, with the GPU granted (cut-a §6, D332), each trial kept with FFmpeg's words
-//     when it failed, for the System page (D225 §3). Enforced by
+//     when it failed, for This machine (D225 §3). Enforced by
 //     TestChooseEncoder_TakesTheFirstHardwareEncoderThatWorksConfinedOrX264,
 //     TestChooseEncoder_EachTrialSaysWhyItFailedInFFmpegsWords,
 //     TestChooseEncoder_AnAMDCardEncodesThroughVAAPIAfterNVENC and
@@ -45,7 +45,7 @@
 //   - VAAPI is tried on each of the node's render nodes in turn, and encodes on the first whose trial
 //     passes where it alone works of the GPU candidates (D599 §1); a card an admin named is the only
 //     hardware the node encodes on, VAAPI on it when its trial passes and x264 when it fails, never
-//     another card or NVENC; every trial still runs, for the System page (D599 §2). An encode on VAAPI
+//     another card or NVENC; every trial still runs, for This machine (D599 §2). An encode on VAAPI
 //     opens its card. Enforced by TestChooseEncoder_TriesVAAPIOnEachCardAndTakesTheFirstThatWorks,
 //     TestChooseEncoder_ANamedCardIsUsedOrTheNodeEncodesInSoftware and
 //     TestQualityArguments_OnVAAPIOpenTheEncodingsCard. NVENC opens its library's first device.
@@ -119,7 +119,7 @@
 //
 //   - cut-a §6 and D332: the encoders and their order. D663: VAAPI before Quick Sync (§1), Quick Sync
 //     retired (§2), NVENC on its card (§3), and the measured choice between GPUs that work (§4).
-//   - D225 §3: the System page shows what the encoder trials found.
+//   - D225 §3: This machine shows what the encoder trials found.
 //   - D217 §3 and D226 §4: the mixes, and the gain each carries. D336 §2, §5: a sound's range.
 //   - D344: these were the whole-film prepare's, which is retired; chunks use them now.
 //

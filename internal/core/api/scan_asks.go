@@ -21,8 +21,8 @@ const (
 	scanCallersHeld       = 100
 )
 
-// scanAsks is what the outside tools' requests for scans said, by calling address: what Needs
-// attention says of them. Safe for concurrent use; its zero value is ready.
+// scanAsks is what the outside tools' requests for scans said, by calling address: what Overview
+// says of them. Safe for concurrent use; its zero value is ready.
 type scanAsks struct {
 	mutex   sync.Mutex
 	callers map[string]*scanCaller

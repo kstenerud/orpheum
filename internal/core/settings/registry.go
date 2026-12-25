@@ -238,7 +238,7 @@ func buildRegistry() []Definition {
 			Key: ShouldMapPorts, Kind: KindBool, StartJSON: json.RawMessage("true"), IsImportant: true,
 			Description: "whether the core asks the home router to open its HTTPS port to the internet, by PCP, " +
 				"NAT-PMP or UPnP, while a discovery publishes it (D273 §7)",
-			StartSource: "D273 §7, the owner: on by default, said on the System page, and can be turned off",
+			StartSource: "D273 §7, the owner: on by default, said on the Network page, and can be turned off",
 		},
 		{
 			Key: ShouldScanOnNodeHello, Kind: KindBool, StartJSON: json.RawMessage("true"),

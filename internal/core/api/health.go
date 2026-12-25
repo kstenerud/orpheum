@@ -19,7 +19,7 @@ type HealthOutput struct {
 	}
 }
 
-// tagRunningIt groups what an admin runs the server with: health, doctor, the System page.
+// tagRunningIt groups what an admin runs the server with: health, doctor, Checks.
 const tagRunningIt = "Running it"
 
 func (server *Server) registerHealth() {

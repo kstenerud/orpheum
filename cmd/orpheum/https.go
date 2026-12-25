@@ -232,7 +232,7 @@ func serveHTTPS(
 	}
 }
 
-// certificateExpiry is the System page's view of the certificates: nil for a server with no public
+// certificateExpiry is the Network page's view of the certificates: nil for a server with no public
 // name, never a nil service in a non-nil interface.
 func certificateExpiry(certificates *servedCertificates) api.CertificateExpiry {
 	if certificates.own == nil {

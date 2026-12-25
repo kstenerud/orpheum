@@ -59,7 +59,7 @@ func TestFirstStart_WritesTheDeploymentFromItsFlagsWhenThereIsNone(t *testing.T)
 		values.LAN.HTTPSPort != startHTTPSPort || values.LAN.WebRTCPort != startHTTPSPort || values.LAN.Router != "" ||
 		!slices.Equal(values.Media.Roots, []string{startMedia}) {
 		t.Errorf("the values file written = %+v; want a release with no address at home, which is learned, start's "+
-			"HTTPS and WebRTC port and no router until the System page sets them, and the media at %s", values,
+			"HTTPS and WebRTC port and no router until the Network page sets them, and the media at %s", values,
 			startMedia)
 	}
 	checkFirstStartCore(t, dir)
@@ -172,7 +172,7 @@ func TestStart_AnEmptyOrUnsetMediaFolderIsNoneAndEachIsCleaned(t *testing.T) {
 }
 
 // A flag this release does not take is logged and skipped with its value, so a newer compose file, or
-// v0.3.3's with the flags D462 §2 moved to the System page, still starts (D462 §10.10); a route it does
+// v0.3.3's with the flags D462 §2 moved to the Network page, still starts (D462 §10.10); a route it does
 // not know is taken as docker's, said.
 func TestStart_SkipsAFlagItDoesNotTakeAndTakesAnUnknownRouteAsDockers(t *testing.T) {
 	t.Parallel()
@@ -197,7 +197,7 @@ func TestStart_SkipsAFlagItDoesNotTakeAndTakesAnUnknownRouteAsDockers(t *testing
 }
 
 // The core's config names the version of the compose file that started it, 1 for a file that names
-// none, as every file released before the flag did, so the System page can say when a newer one
+// none, as every file released before the flag did, so Updates and backups can say when a newer one
 // brings something; a version below 1 is no compose file's, and start refuses it (D461 §3).
 func TestStart_TheCoreSaysTheComposeFilesVersion(t *testing.T) {
 	t.Parallel()
@@ -221,7 +221,7 @@ func TestStart_TheCoreSaysTheComposeFilesVersion(t *testing.T) {
 	told, err := composeFileOf(ServerConfig{ComposeVersion: 1}, "1000:100", "UTC")
 	if err != nil || told.Running != 1 || told.Newest != deployment.ComposeFileVersion ||
 		!reflect.DeepEqual(told.Changes, deployment.ComposeFileChanges()) {
-		t.Errorf("the System page is told of compose file %+v; want version 1, the newest %d and its changes",
+		t.Errorf("Updates and backups is told of compose file %+v; want version 1, the newest %d and its changes",
 			told, deployment.ComposeFileVersion)
 	}
 	var stderr bytes.Buffer
@@ -303,7 +303,7 @@ func anyStrings(t *testing.T, value any) []string {
 	return texts
 }
 
-// The address at home is learned once the core runs, or set on the System page (D452 §5, D462 §2), so
+// The address at home is learned once the core runs, or set on the Network page (D452 §5, D462 §2), so
 // a start writes the deployment without it; the core takes every port on every address of this
 // machine's network, the address at home never alone, as it moves (D454 §5, D462 §10.11), and this
 // machine's on its loopback.
@@ -389,7 +389,7 @@ func TestStart_AMacsCoreTakesTheAwayPortAndNoOtherDoes(t *testing.T) {
 	}
 }
 
-// The network settings are the System page's: a start keeps the ones there, and the first takes them
+// The network settings are the Network page's: a start keeps the ones there, and the first takes them
 // once from the values file an earlier release's start wrote, so an update keeps a household's ports
 // and router (D462 §10.6).
 func TestStart_TakesTheNetworkSettingsOnceFromTheValuesFileThenKeepsThem(t *testing.T) {
@@ -422,13 +422,13 @@ func TestStart_TakesTheNetworkSettingsOnceFromTheValuesFileThenKeepsThem(t *test
 	coreConfig, _ := writtenConfig(t, filepath.Join(dir, "core"), kindCore)
 	if listen, router := coreConfig["https"]["listen"], coreConfig["discovery"]["router"]; listen != ":9544" ||
 		router != "" {
-		t.Errorf("the core's HTTPS listen and router after the System page set them = %v, %q; want :9544 and none, "+
+		t.Errorf("the core's HTTPS listen and router after the Network page set them = %v, %q; want :9544 and none, "+
 			"not the values file's", listen, router)
 	}
 }
 
 // A kept port this machine will not let the core take falls back to start's default, said, so the
-// server still starts and the System page shows the one it took is not the one kept (D462 §10.11).
+// server still starts and the Network page shows the one it took is not the one kept (D462 §10.11).
 func TestStart_APortThatWillNotBindFallsBackToItsDefault(t *testing.T) {
 	t.Parallel()
 	dir, runDir := t.TempDir(), filepath.Join(testutil.SocketDirectory(t), "run")

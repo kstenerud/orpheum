@@ -34,7 +34,7 @@ type UnconfinedLeave struct {
 }
 
 // takeLocked answers a locked node's report (D450 §1): it enrols the node by name, as a hello does,
-// keeps what it lacks for the System page, and says whether an admin lets it run unconfined.
+// keeps what it lacks for This machine, and says whether an admin lets it run unconfined.
 func (service *Service) takeLocked(writer http.ResponseWriter, request *http.Request) {
 	ctx := request.Context()
 	var report nodeproto.LockedReport
@@ -68,7 +68,7 @@ func (service *Service) takeLocked(writer http.ResponseWriter, request *http.Req
 	service.mutex.Unlock()
 	if !wasLocked {
 		service.logger.WarnContext(ctx, "a node started locked: its kernel lacks confinement its config requires, "+
-			"so it runs no FFmpeg until an admin lets it on the System page",
+			"so it runs no FFmpeg until an admin lets it on This machine",
 			slogx.EventKey, "nodeLocked", "nodeName", report.Name, "nodeId", node.ID,
 			"confinement", report.Confinement, "build", report.Build.String())
 	}

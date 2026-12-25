@@ -13,7 +13,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
-// Problem is what is wrong with Trakt for everyone on this server, as the admin's Needs attention
+// Problem is what is wrong with Trakt for everyone on this server, as the admin's Overview
 // and each person's card say it: nothing, Trakt not answering, or Trakt refusing this server's app.
 type Problem string
 

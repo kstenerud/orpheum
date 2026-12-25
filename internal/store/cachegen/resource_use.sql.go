@@ -71,7 +71,7 @@ WHERE at >= ?
 ORDER BY at, process, node_name
 `
 
-// Every row since a time, oldest first: the hours the System page shows are made of them.
+// Every row since a time, oldest first: the hours Resource use shows are made of them.
 func (q *Queries) ListResourceUseSince(ctx context.Context, at int64) ([]ResourceUse, error) {
 	rows, err := q.db.QueryContext(ctx, listResourceUseSince, at)
 	if err != nil {

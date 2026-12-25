@@ -174,7 +174,7 @@ type ListWithheldRootsRow struct {
 }
 
 // The roots of live libraries, on live nodes and not retired, whose last scan's removals wait for
-// the admin, with why and since when: what the System page says waits (D208 section 3, D277
+// the admin, with why and since when: what This machine says waits (D208 section 3, D277
 // section 2).
 func (q *Queries) ListWithheldRoots(ctx context.Context) ([]ListWithheldRootsRow, error) {
 	rows, err := q.db.QueryContext(ctx, listWithheldRoots)

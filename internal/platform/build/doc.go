@@ -14,7 +14,7 @@
 //
 // # Read before changing
 //
-//   - D225: the System page shows each build and catches a node whose build differs.
+//   - D225: This machine shows each build and catches a node whose build differs.
 //
 // # Where to change
 //

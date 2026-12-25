@@ -573,8 +573,8 @@ func TestWrite_TheCoreAsksTheRouterTheValuesName(t *testing.T) {
 }
 
 // The core's config says how the deployment was installed: the install script's Write says script,
-// and a compose file's start names compose to WriteConfigs, so the System page shows only that way's
-// steps to update (D450 §2); with the compose file's version, which the System page compares with
+// and a compose file's start names compose to WriteConfigs, so Updates and backups shows only that way's
+// steps to update (D450 §2); with the compose file's version, which Updates and backups compares with
 // the newest (D461 §3), and none for the script.
 func TestWriteConfigs_TheCoreSaysHowTheDeploymentWasInstalled(t *testing.T) {
 	t.Parallel()

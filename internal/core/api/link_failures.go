@@ -27,7 +27,7 @@ func linkWaits(dependencies *Dependencies, address string) error {
 }
 
 // linkSecretRefused counts a wrong secret for a link from address, so the address waits, and is its
-// refusal (D778 §1). Nothing is logged of it: a flood of them would flood the log, and the System
+// refusal (D778 §1). Nothing is logged of it: a flood of them would flood the log, and the Network
 // page shows the core's count.
 func linkSecretRefused(dependencies *Dependencies, address string) error {
 	dependencies.Auth.LinkFailures().Fail(address)

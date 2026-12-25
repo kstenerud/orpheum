@@ -399,7 +399,7 @@ const measureTimeout = 2 * time.Minute
 // encoding a second of test picture confined as a run of chunks is, and chooses among those that work,
 // or x264 when none does (D332 §1, D599 §1). With a card named, it chooses VAAPI on that card when its
 // trial works and x264 when it does not, never another, and measures nothing (D599 §2); every trial
-// still runs, for the System page. NVENC is tried first scaled on its card, its kernel compiled into
+// still runs, for This machine. NVENC is tried first scaled on its card, its kernel compiled into
 // kernelCache, a folder of the node's own (tryOnCard); where that fails, or kernelCache is empty, it
 // is tried with the picture on the CPU, and encodes so (D663 §3). Of the GPU candidates that work,
 // NVENC and VAAPI on each card, one is chosen as it is, unmeasured; two or more are each measured and

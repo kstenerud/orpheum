@@ -84,7 +84,7 @@ func TestWrite_ThisMachinesPortIsPublishedOnItsLoopbackAlone(t *testing.T) {
 }
 
 // The network settings are the app's on both routes (D462 §10.6): the first write takes them once
-// from the values file, and every write after keeps what the System page set, the values file's
+// from the values file, and every write after keeps what the Network page set, the values file's
 // changing nothing, so production's router and ports survive and a household sets them in one place.
 func TestWrite_TakesTheNetworkSettingsOnceFromTheValuesFileThenKeepsThem(t *testing.T) {
 	t.Parallel()
@@ -107,7 +107,7 @@ func TestWrite_TakesTheNetworkSettingsOnceFromTheValuesFileThenKeepsThem(t *test
 	}
 	core := decodeTOML(t, filepath.Join(dir, coreConfig))
 	if core["webrtc"]["udp_port"] != int64(9545) || core["discovery"]["router"] != "" {
-		t.Errorf("the core's WebRTC port and router after the System page set them = %v, %q; want 9545 and none",
+		t.Errorf("the core's WebRTC port and router after the Network page set them = %v, %q; want 9545 and none",
 			core["webrtc"]["udp_port"], core["discovery"]["router"])
 	}
 }

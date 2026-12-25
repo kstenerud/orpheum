@@ -121,7 +121,7 @@ type Services struct {
 	// sealed as Build ends (D621).
 	events *events.Bus
 	// API is what the API answers with. Its caller adds what the config alone makes: the discovery,
-	// the port mapping, the reachability check, the voice relay, the System page's facts and the
+	// the port mapping, the reachability check, the voice relay, This machine's facts and the
 	// config file's keys.
 	API api.Dependencies
 	// NodeChannel is the core's side of the node channel, which each node dials; nil when a test

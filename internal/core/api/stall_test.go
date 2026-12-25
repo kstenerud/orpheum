@@ -139,7 +139,7 @@ func TestNodeWork_ItsNodeStartingAgainIsTriedAgainAndNeverTheTargetsFailure(t *t
 	}
 }
 
-// The System page shows how many jobs were given up once a node lost their work five times in a
+// Activity shows how many jobs were given up once a node lost their work five times in a
 // row, counted for the node that lost them (D640).
 func TestSystem_ShowsHowManyJobsANodeLostTooOftenWereGivenUp(t *testing.T) {
 	t.Parallel()
@@ -148,7 +148,7 @@ func TestSystem_ShowsHowManyJobsANodeLostTooOftenWereGivenUp(t *testing.T) {
 	harness.shelveFilms(t)
 	harness.shelveAudioStreams(t)
 	harness.nodes.commanded = make(chan nodeproto.Command, 1)
-	// The node has said its roots and a status, so the System page shows its work.
+	// The node has said its roots and a status, so This machine shows its work.
 	harness.nodes.roots, harness.nodes.held = []string{"/media"}, []nodeproto.HeldAttempt{}
 	if given := harness.system(t, admin).Body.Nodes[0].GivenUpForLossesCount; given != 0 {
 		t.Fatalf("before any job was given up the node gave up %d; want none", given)

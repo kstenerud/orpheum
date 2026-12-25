@@ -170,7 +170,7 @@ func (links *Links) Start(ctx context.Context, userID int64) (State, error) {
 	}
 	started, err := links.client.StartDevice(ctx)
 	if err == nil || errors.Is(err, ErrAppRefused) {
-		// Learnt at once, so the card and Needs attention say it; Trakt not answering is not asked
+		// Learnt at once, so the card and Overview say it; Trakt not answering is not asked
 		// again here, on the person's request, but by Tick.
 		links.noteAnswer(ctx, err)
 	}

@@ -226,7 +226,7 @@ func wholeReadsAllowed() map[string]string {
 			"its free text, every title, root, library, person, device and node (D524)",
 		"ListNodeFolders": "a problem report's download lists every folder of the live nodes, by id and path, a " +
 			"household's handful of roots and library folders (proposals-2026-12-02 E1)",
-		"ListUnknownFailures": "an admin's export and Needs attention page show every failure of unknown cause, " +
+		"ListUnknownFailures": "an admin's export and Overview show every failure of unknown cause, " +
 			"as many as the kinds and subjects that failed (D509 section 3)",
 		"ListPlayerFailures": "an admin's list of the files that failed reads every player's failure kept as its " +
 			"file's fault, as many as the files and codes that failed (D590 section 1)",
@@ -247,7 +247,7 @@ func wholeReadsAllowed() map[string]string {
 		"MoveProgressHidesToItem": few + "people; a title merged into another gives it each one's hiding, " +
 			"found by its key",
 		"cache.SummarizeResourceUse": "every row kept is what it sums: a minute's row for the core and each node, " +
-			"pruned past a month, read when an admin opens the System page",
+			"pruned past a month, read when an admin opens This machine",
 		"ListWatchedLiveFiles": "every file anyone watched is what it lists, by the covering index of play " +
 			"position's files, once a minute, for their work's rung above the background (D324)",
 		"ListLibrariesAtOrUnderRoot": few + "roots; a scan finds the libraries under its root once",
@@ -262,8 +262,8 @@ func wholeReadsAllowed() map[string]string {
 		"ListCheckedRoots":          few + "roots; the scan schedule reads each one's last scan every 15 minutes",
 		"ListUnavailablePlaces": few + "roots and disks in them; the unavailable ones' sweep reads them " +
 			"every unavailableRootRescanSeconds (D328)",
-		"ListOfflinePlaces": few + "roots and disks in them; the System page lists those offline (D328)",
-		"ListWithheldRoots": few + "roots; the System page lists those whose scans wait for the admin",
+		"ListOfflinePlaces": few + "roots and disks in them; This machine lists those offline (D328)",
+		"ListWithheldRoots": few + "roots; This machine lists those whose scans wait for the admin",
 		"ListLiveNodes":     few + "nodes",
 		"GetTraktLibraryMark": "the mark of every film's, series' and episode's ids, read once at each linked " +
 			"person's hourly ask, so a title identified since their last read reads their Trakt again (D746)",
@@ -334,11 +334,11 @@ func wholeReadsAllowed() map[string]string {
 		"ListFilesOfWork": "the series' orderings, which are few, for the aired one; an admin's report of a " +
 			"work's filing, which is rare (D306 section 3)",
 		"ListUnnumberedEpisodeFiles": "the series' orderings, which are few (one or two a series), each searched " +
-			"for its positions; Needs attention looks for episodes read wrongly (D306 section 6)",
+			"for its positions; Overview looks for episodes read wrongly (D306 section 6)",
 		"ListFilmsWithoutSound": "every film's files are checked for a sound track, by index each; Needs " +
 			"attention reads it once a look, and the list stops at its bound",
 		"CountFilmsWithoutSound": "every film's files are checked for a sound track, by index each, as the list " +
-			"is; Needs attention counts once a look, for its true total (D432 section 4)",
+			"is; Overview counts once a look, for its true total (D432 section 4)",
 		"ListUnreadablePaths":   few + "nodes, which the errored files are joined to",
 		"ListLibraryRootStates": few + "roots and nodes",
 		"ListLiveRealmKeys":     few + "people, whose realm keys a discovery lists",
@@ -397,7 +397,7 @@ func wholeReadsAllowed() map[string]string {
 			"name once, as search does (D48); " + folders + "the titles crediting its people",
 		"ListRefreshRequests":   "the refresh sweep reads every request a person made, a handful",
 		"ListLiveLocators":      few + "signed-in devices, one locator each; a discovery lists them",
-		"cache.CountJobsByKind": "the System page counts the queue, which pruning holds to what ended lately",
+		"cache.CountJobsByKind": "Activity counts the queue, which pruning holds to what ended lately",
 		"cache.ListJobs":        "the job view walks the newest jobs by id and stops at its LIMIT",
 		// Whole-library sweeps the derivation split makes incremental.
 		"ListItemsDueRecheck":                   sweep + "the recheck sweep reads every image",
@@ -541,7 +541,7 @@ func weakSearchesAllowed() map[string]string {
 		"ListLibraryRecordedTimes": library + snapshot,
 		"CountLibraryFilings":      library + "the count of its files by how each is filed",
 		"ListUncoveredFilesUnder":  library + "a retired folder's places no other library covers",
-		"ListLiveFilesByNode":      node + "the System page's files of a node",
+		"ListLiveFilesByNode":      node + "This machine's files of a node",
 		"ListLiveFileIDsOfNode": node + "its hello with another FFmpeg build forgets the failures FFmpeg " +
 			"made of its files (D535 §9)",
 		"DeletePlaySpansOfUser":     person + "their removal",

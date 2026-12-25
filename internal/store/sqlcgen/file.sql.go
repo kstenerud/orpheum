@@ -1717,7 +1717,7 @@ type ListUnreadablePathsRow struct {
 }
 
 // What scans could not read in live libraries' folders, each under the first library that covers it,
-// with the platform's error, owner, group and mode (D163 section 8): what the System page lists with
+// with the platform's error, owner, group and mode (D163 section 8): what This machine lists with
 // the fix (D277 section 3); and the known files whose last read failed, which keep their filing, with
 // that failure's code (D669 section 2).
 // Each half by its own index, place_errored's and place_read_failed's, never the whole table (D303).

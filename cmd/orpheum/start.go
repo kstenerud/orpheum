@@ -31,7 +31,7 @@ const startUsage = `usage: orpheum start [--media <folder>]... [--http-port <por
 
 Runs the core of a deployment whose directory is mounted at ` + deploymentMount + ` and its run/ at
 ` + deploymentRun + `, as one compose file starts it (deploy/omv/compose.yaml). At every start it writes the
-values file and the core's and the node's configs from these flags, the network settings the System
+values file and the core's and the node's configs from these flags, the network settings the Network
 page keeps and this image's templates, making the instances the first time and keeping them, the
 database and everything else (D449, D462 §2). A flag this release does not take is logged and
 skipped, so a newer compose file still starts it (D462 §10.10). While no admin exists, the setup code
@@ -54,8 +54,8 @@ is also in ` + setupCodeFile + ` in the directory.
                        pinned one (D462 §10.7)
 `
 
-// startHTTPSPort is the port a compose file's deployment takes HTTPS and WebRTC on at home until the
-// System page sets another, and the one it falls back to when that will not bind (D462 §10.11).
+// startHTTPSPort is the port a compose file's deployment takes HTTPS and WebRTC on at home until
+// the Network page sets another, and the one it falls back to when that will not bind (D462 §10.11).
 const startHTTPSPort = deployment.ComposeHTTPSPort
 
 // startOptions are what a start writes a deployment from: what values.toml's [media] and [http] say,
@@ -190,7 +190,7 @@ var errNoDeployment = errors.New("the deployment's directory is not there; the c
 
 // startDeployment writes the deployment in dir, its instances' run directories in runDir, from
 // options, at every start (D449 §1): the instances the first time, kept after, and the core's and the
-// node's configs and the values file each time, from the options, the network settings the System
+// node's configs and the values file each time, from the options, the network settings the Network
 // page keeps and this binary's templates, as `write-deployment` writes them on each install (D272
 // §7). The values file is written last, so it never says what the configs do not. A kept port that
 // binds will not falls back to its default, each said in what it returns (D462 §10.11).
@@ -235,7 +235,7 @@ func startDeployment(dir, runDir, hostName string, options startOptions, binds f
 	return fellBack, deployment.WriteStartValues(dir, values)
 }
 
-// startSeed is the network settings a deployment starts with before the System page keeps any: the
+// startSeed is the network settings a deployment starts with before the Network page keeps any: the
 // ones the values file an earlier start wrote names, else values' (D462 §10.6).
 func startSeed(dir string, values deployment.Values) deployment.Network {
 	text, err := os.ReadFile(filepath.Join(dir, deployment.ValuesFile)) //nolint:gosec // G304: the deployment's own

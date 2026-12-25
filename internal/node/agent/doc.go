@@ -107,7 +107,7 @@
 //     TestAgent_APollsAnswerNamingAnotherCardEndsTheStart.
 //   - Hardware the node found again (TakeHardware), a trial its card refused a session at the start
 //     answered (D668), ends the session and starts the next at once, its hello saying the hardware
-//     under the same start, so the core and the System page have it; the node's run goes on, and its
+//     under the same start, so the core and This machine have it; the node's run goes on, and its
 //     work with it, as at any session's end. TestAgent_HardwareTakenIsSaidAtOnceInAHelloUnderTheSameStart.
 //   - Losing the core ends the session and the next tick starts another.
 //     TestAgent_SaysHelloAgainAfterLosingTheCore. Only the session's own requests, a status and

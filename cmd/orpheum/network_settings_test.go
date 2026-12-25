@@ -24,7 +24,7 @@ func deployedConfig() Config {
 	}
 }
 
-// The System page's settings are kept in the core's network.toml once each is good and each port
+// The Network page's settings are kept in the core's network.toml once each is good and each port
 // changed binds; a port the server holds now is not tried, and a refusal names its setting and keeps
 // nothing (D462 §2, §10.11).
 func TestNetworkSettings_KeepsGoodSettingsOnceEachChangedPortBinds(t *testing.T) {

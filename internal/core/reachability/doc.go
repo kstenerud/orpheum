@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Package reachability checks the server's path from outside in, for the System page (D243 §7):
+// Package reachability checks the server's path from outside in, for the Network page (D243 §7):
 // its public name and where it points, HTTPS through the name back to this server, and the voice
 // relay's port over UDP and TCP. A failure names its hop (remote-access.md, "Am I reachable?"):
 // the name, nothing answering at its address (the VPS, its forwards or the tunnel), the

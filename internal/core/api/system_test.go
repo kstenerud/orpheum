@@ -82,7 +82,7 @@ func TestSystem_ShowsTheServersFactsEachNodesAndDoctorsFindings(t *testing.T) {
 		http.StatusForbidden, api.CodeForbidden)
 }
 
-// checkServerFacts checks the server's own facts on the System page.
+// checkServerFacts checks the server's own facts on This machine.
 func checkServerFacts(t *testing.T, server api.ServerBody) {
 	t.Helper()
 	if server.Build.Name != "v0.3.0" || server.Host.Platform == "" || server.Host.Kernel == "" ||
@@ -92,7 +92,7 @@ func checkServerFacts(t *testing.T, server api.ServerBody) {
 	}
 }
 
-// checkLocalFacts checks what the connected node said about itself, as the System page shows it.
+// checkLocalFacts checks what the connected node said about itself, as This machine shows it.
 func checkLocalFacts(t *testing.T, local api.SystemNodeBody) {
 	t.Helper()
 	checkBuildAndHost(t, local)
@@ -106,7 +106,7 @@ func checkLocalFacts(t *testing.T, local api.SystemNodeBody) {
 	checkStuck(t, local.Stuck)
 }
 
-// checkStuck checks the connected node's work waiting on a disk, as the System page shows it.
+// checkStuck checks the connected node's work waiting on a disk, as This machine shows it.
 func checkStuck(t *testing.T, stuck []api.StuckBody) {
 	t.Helper()
 	if len(stuck) != 1 || stuck[0].Program != "ffprobe" || stuck[0].Paths[0] != "/media/films/A.mkv" ||
@@ -125,7 +125,7 @@ func checkBuildAndHost(t *testing.T, local api.SystemNodeBody) {
 	}
 }
 
-// checkHardware checks the connected node's hardware encoding, as the System page shows it.
+// checkHardware checks the connected node's hardware encoding, as This machine shows it.
 func checkHardware(t *testing.T, hardware *api.HardwareBody) {
 	t.Helper()
 	if hardware == nil || hardware.ChosenEncoder != "h264_vaapi" || len(hardware.GPUs) != 1 ||
@@ -240,7 +240,7 @@ func TestSystemNode_TheDocumentNamesEveryConnectionANodeCanHave(t *testing.T) {
 	}
 }
 
-// The System page lists what each node's roots are on, with how many may read each at once and
+// This machine lists what each node's roots are on, with how many may read each at once and
 // whether an admin set that; an admin sets or clears a device's limit by the node's and the
 // device's names (D240 §5).
 func TestSystem_ListsEachNodesDevicesAndAnAdminSetsADevicesReaderLimit(t *testing.T) {
@@ -416,7 +416,7 @@ func TestNetwork_ShowsWhenThePublicNamesCertificateExpires(t *testing.T) {
 	}
 }
 
-// The System page notes a machine whose kernel has MPTCP on, read from the kernel's switch, and
+// This machine notes a machine whose kernel has MPTCP on, read from the kernel's switch, and
 // nothing of it where the switch is off (D454 §4).
 func TestSystem_NotesAMachineWhoseKernelHasMPTCPOn(t *testing.T) {
 	t.Parallel()
@@ -512,8 +512,8 @@ func TestSchema_NamesEveryEncoderANodeMayReport(t *testing.T) {
 	}
 }
 
-// An admin names one of the cards a node found for its VAAPI encodes, or Automatic, and the System
-// page shows the card named beside the card the node chose by; a card the node did not find, a node
+// An admin names one of the cards a node found for its VAAPI encodes, or Automatic, and This machine
+// shows the card named beside the card the node chose by; a card the node did not find, a node
 // that is not there and a member who is not an admin are refused (D599 §2).
 func TestSystem_AnAdminNamesANodesCardAndThePageShowsIt(t *testing.T) {
 	t.Parallel()

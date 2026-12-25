@@ -15,7 +15,7 @@ import (
 // a continent away answers in well under a second.
 const reachabilityDialWait = 5 * time.Second
 
-// newReachability is the System page's check of the server's public name and the voice relay's
+// newReachability is the Network page's check of the server's public name and the voice relay's
 // port, from outside in (D243 §7): either is left unchecked when the config has none.
 func newReachability(config Config, opened openedServices) *reachability.Checker {
 	relayAddress := relayAddressOf(config)

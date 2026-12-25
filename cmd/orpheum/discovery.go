@@ -349,10 +349,10 @@ var errRouterUnnamed = errors.New("the core runs in a container, whose default r
 	"bridge, not the house's router: name the router as lan.router in the deployment's values file and " +
 	"write the deployment again")
 
-// errRouterUnnamedInTheVM is a core in Docker's VM, on a Mac or Windows, whose System page names no router: its
-// default route's gateway is the VM's, which maps nothing for the house (D593 §4).
+// errRouterUnnamedInTheVM is a core in Docker's VM, on a Mac or Windows, whose Network page names no router:
+// its default route's gateway is the VM's, which maps nothing for the house (D593 §4).
 var errRouterUnnamedInTheVM = errors.New("the core runs in Docker's VM on this Mac or Windows machine, " +
-	"whose default route is the VM's gateway, not the house's router: name the router on the System page")
+	"whose default route is the VM's gateway, not the house's router: name the router on the Network page")
 
 // routesFile is Linux's IPv4 routing table.
 const routesFile = "/proc/net/route"

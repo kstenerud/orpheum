@@ -106,7 +106,7 @@ type ProblemReportsOutput struct {
 	Body ProblemReportsOutputBody
 }
 
-// ProblemReportsOutputBody is ProblemReportsOutput's body, which the System page's first read
+// ProblemReportsOutputBody is ProblemReportsOutput's body, which Problem reports's first read
 // carries too (the client-server audit's finding 10).
 type ProblemReportsOutputBody struct {
 	Reports []ProblemReportSummaryBody `doc:"Newest first, for the 60 days each is kept" json:"reports"`
@@ -354,7 +354,7 @@ func (server *Server) listProblemReports(
 	return server.problemReportsListed(ctx, dependencies)
 }
 
-// problemReportsListed is GET /problem-reports' answer, which the System page's first read carries
+// problemReportsListed is GET /problem-reports' answer, which Problem reports's first read carries
 // too.
 func (server *Server) problemReportsListed(
 	ctx context.Context, dependencies *Dependencies,

@@ -11,7 +11,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 )
 
-// The System page shows a locked node as locked, with what its kernel lacks; an admin's leave to run it
+// This machine shows a locked node as locked, with what its kernel lacks; an admin's leave to run it
 // unconfined is given in the admin's name, and shown with who gave it and when (D450 §1).
 func TestUnconfined_AnAdminLetsALockedNodeRun(t *testing.T) {
 	t.Parallel()

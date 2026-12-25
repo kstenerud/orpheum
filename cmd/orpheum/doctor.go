@@ -107,7 +107,7 @@ func diagnose(ctx context.Context, config Config, logger *slog.Logger, now time.
 }
 
 // confinementOfThisMachine is what this machine can confine FFmpeg with, as a node here would
-// report it in its hello, judged by the one check the server's System page makes of each node
+// report it in its hello, judged by the one check the server's Checks make of each node
 // (api.ConfinementFinding, D112).
 func confinementOfThisMachine(states []confine.State) finding {
 	judged := api.ConfinementFinding("this machine", confinementReport(states))
@@ -288,7 +288,7 @@ func checkSecrets(
 	}
 }
 
-// checkBackups judges the newest backup as the server's Needs attention does: through
+// checkBackups judges the newest backup as the server's Overview does: through
 // backup.NewestOf and IsOld, so the two never disagree about whether it is old (D835 §3).
 func checkBackups(directories *instancedir.Directories, now time.Time, oldBackupAge *time.Duration) finding {
 	files, err := directories.ListBackups()
@@ -329,7 +329,7 @@ func unusedFindings(ctx context.Context, settingsService *settings.Service) []fi
 		}
 		findings = append(findings, finding{
 			api.VerdictWarning, "setting " + row.String() + " is unused; " + why,
-			"if it is not needed, delete it on the System page, under \"Settings this release does not read\", " +
+			"if it is not needed, delete it in Advanced settings, under \"Settings this release does not read\", " +
 				"or with DELETE /api/v1/config/unused/" + row.Key,
 		})
 	}

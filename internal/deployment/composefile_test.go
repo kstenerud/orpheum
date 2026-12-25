@@ -14,7 +14,7 @@ var composeVersionArgument = regexp.MustCompile(`(?m)^\s+- --compose-version\n\s
 
 // The compose files a household is sent to paste are the version this release says they are, a file
 // naming none being version 1, so a household's server compares its file with the right one; and
-// each version after the first says what it brings, for the System page to tell a household whose
+// each version after the first says what it brings, for Updates and backups to tell a household whose
 // file is older (D461 §3).
 func TestComposeFileVersion_IsThePublishedFilesAndEachLaterOneSaysWhatItBrings(t *testing.T) {
 	t.Parallel()

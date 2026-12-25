@@ -33,7 +33,7 @@ type addressAtHome struct {
 
 // SetAddressAtHome names the address at home, which a direct request from home teaches by naming the
 // server by its address on one of teachingPorts, or by a name that resolves to one (D452 §3, §4), and
-// which the System page shows and an admin sets. Nil names none: nothing is learned.
+// which the Network page shows and an admin sets. Nil names none: nothing is learned.
 func (server *Server) SetAddressAtHome(keeper *home.AddressAtHome, teachingPorts ...uint16) {
 	if keeper == nil {
 		server.addressAtHome.Store(nil)

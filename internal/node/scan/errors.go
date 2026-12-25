@@ -87,7 +87,7 @@ func (log *errorLog) flush() error {
 }
 
 // classify maps an error to the project's closed vocabulary (D40). A probe the platform refused to
-// open for permission is a permission failure, not a probe's: the System page gives the advice on
+// open for permission is a permission failure, not a probe's: This machine gives the advice on
 // ownership and mode to that alone (the first beta install, 2026-11-19, #19b).
 func classify(cause error) nodeproto.ErrorCode {
 	switch {

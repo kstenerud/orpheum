@@ -54,7 +54,7 @@ const (
 	SettingRouter     = "router"
 )
 
-// NetworkSettings keeps the house's network settings the System page sets (D462 §2), which the
+// NetworkSettings keeps the house's network settings the Network page sets (D462 §2), which the
 // server's next start takes: on a compose route its restart, on the install script's its next run.
 type NetworkSettings interface {
 	State() (NetworkState, error)
@@ -63,7 +63,7 @@ type NetworkSettings interface {
 	Set(ctx context.Context, network Network) error
 }
 
-// NetworkBody is one set of the house's network settings, as the System page shows and sets them.
+// NetworkBody is one set of the house's network settings, as the Network page shows and sets them.
 type NetworkBody struct {
 	HTTPSPort  int    `doc:"The HTTPS port devices at home reach the server on by its name at home" json:"httpsPort" maximum:"65535" minimum:"1"`     //nolint:lll // one struct tag
 	WebRTCPort int    `doc:"The UDP port WebRTC is taken on at home" json:"webrtcPort" maximum:"65535" minimum:"1"`                                   //nolint:lll // one struct tag
@@ -99,7 +99,7 @@ func (server *Server) registerNetwork() {
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "getSystemNetwork", Method: http.MethodGet, Path: "/system/network",
 		Tags:       []string{tagRunningIt},
-		Summary:    "The house's network settings the System page keeps, and the ones the server runs with (D462 §2)",
+		Summary:    "The house's network settings the Network page keeps, and the ones the server runs with (D462 §2)",
 		Extensions: callableBy(capabilityAdmin),
 	}, server.getSystemNetwork)
 	huma.Register(server.humaAPI, huma.Operation{
@@ -160,7 +160,7 @@ func networkRefusal(problems NetworkErrors) *Error {
 	return invalidRequestAt(http.StatusBadRequest, "body."+setting, problems.Error())
 }
 
-// networkState is the network settings as the System page shows them.
+// networkState is the network settings as the Network page shows them.
 func (server *Server) networkState(ctx context.Context, dependencies *Dependencies) (*NetworkStateOutput, error) {
 	if dependencies.Network == nil {
 		return nil, errNoNetworkSettings

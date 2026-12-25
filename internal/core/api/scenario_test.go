@@ -263,7 +263,7 @@ func (harness testHarness) retire(t *testing.T, admin, method, path string, body
 	return retired
 }
 
-// system is the System page, as an admin sees it.
+// system is This machine, as an admin sees it.
 func (harness testHarness) system(t *testing.T, admin string) api.SystemOutput {
 	t.Helper()
 	answer := harness.do(t, http.MethodGet, "/system", admin, nil)

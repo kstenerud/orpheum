@@ -74,7 +74,7 @@ type AddressParts struct {
 	Database *store.Database
 	Logger   *slog.Logger
 	// Seed is the address the config names (discovery.address_at_home_seed, from the install script's
-	// values), kept as set when none is learned or set yet, so the System page is its one source from
+	// values), kept as set when none is learned or set yet, so the Network page is its one source from
 	// then on (D462 §2, §10.6); invalid for none.
 	Seed netip.Addr
 	// Resolve looks a name up: net.DefaultResolver's, or a test's (D452 §4).
@@ -312,7 +312,7 @@ func (keeper *AddressAtHome) isTheVMs(address netip.Addr) bool {
 // GuessMayBeWrong is whether the address at home is only guessed and a request from home has named the
 // server, since the start, by a private IPv4 address no interface holds: Docker in a VM, whose
 // default route is the VM's, which no device in the house reaches (D588 §2). It is kept in memory
-// alone: the next such request, the admin's own opening the System page, says it again.
+// alone: the next such request, the admin's own opening the Network page, says it again.
 func (keeper *AddressAtHome) GuessMayBeWrong() bool {
 	return keeper != nil && keeper.Known().Origin == OriginGuessed && keeper.namedUnheld.Load()
 }

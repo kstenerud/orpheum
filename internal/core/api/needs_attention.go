@@ -28,7 +28,7 @@ type NeedsAttentionOutput struct {
 // warning sign shows while any is counted, and leads to the page that lists them (D280).
 type NeedsAttentionBody struct {
 	// RootCount and DiskCount are how many library folders, and disks mounted inside one, are
-	// offline, as the System page lists them.
+	// offline, as This machine lists them.
 	RootCount int `json:"rootCount"`
 	DiskCount int `json:"diskCount"`
 	// WaitingRootCount is how many library folders' scans wait for the admin before removing
@@ -242,7 +242,7 @@ func addRescansGivenUp(ctx context.Context, output *NeedsAttentionOutput, rescan
 	return nil
 }
 
-// addOneCopyWarnings puts the discovery's warnings of a copy into output, as the System page shows
+// addOneCopyWarnings puts the discovery's warnings of a copy into output, as the Network page shows
 // them: this core refused as a copy of another that serves, and a copy of it refused (D437 §4); and
 // its key changed by a copy of an old one (D618 §3).
 func addOneCopyWarnings(output *NeedsAttentionOutput, status discovery.Status) {

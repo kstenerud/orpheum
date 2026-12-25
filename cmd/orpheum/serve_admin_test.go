@@ -140,14 +140,14 @@ func TestServe_TheSystemPageShowsTheServersVersionDirectoriesAndDatabases(t *tes
 		names = append(names, provider.Name)
 	}
 	if want := []string{"TMDB", "TMDB's image server", "OpenSubtitles"}; !slices.Equal(names, want) {
-		t.Errorf("the System page's providers are %q, want each outside host's: %q (D231 §5)", names, want)
+		t.Errorf("This machine's providers are %q, want each outside host's: %q (D231 §5)", names, want)
 	}
 	facts := page.Server
 	if facts.Build.Name != version || facts.Host.Platform == "" || len(facts.Disks) != 2 ||
 		facts.Disks[0].Path != config.Instance.PersistentDir ||
 		facts.Disks[1].Path != config.Instance.CacheDir || facts.Disks[0].TotalBytes <= 0 ||
 		len(facts.Databases) != 2 || facts.Databases[0].SizeBytes <= 0 || facts.StartedAtMs <= 0 {
-		t.Errorf("the System page's server = %+v; want this build, its data and cache disks, and both databases "+
+		t.Errorf("This machine's server = %+v; want this build, its data and cache disks, and both databases "+
 			"(D225)", facts)
 	}
 	if err := server.stop(); err != nil {
@@ -155,9 +155,9 @@ func TestServe_TheSystemPageShowsTheServersVersionDirectoriesAndDatabases(t *tes
 	}
 }
 
-// A server with no discovery says so, and that it asks its router for nothing: the System page's
+// A server with no discovery says so, and that it asks its router for nothing: the Network page's
 // Discovery section is wired to the discovery and the port mapping (D273 §7), and offers the build's
-// suggested discovery, the System page's one source of it (D391 §7).
+// suggested discovery, the Network page's one source of it (D391 §7).
 func TestServe_TheDiscoverySectionSaysNoDiscoveryAndNoPortMapping(t *testing.T) {
 	t.Parallel()
 	config, path := testConfig(t)

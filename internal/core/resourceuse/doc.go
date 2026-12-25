@@ -3,7 +3,7 @@
 // Package resourceuse records, once a minute, what the core and each connected node use of their
 // machines: CPU time, memory held and cached, and the most held, as internal/platform/selfuse reads
 // it, the node's in its status. Beside each minute's figures it keeps what the process was doing: on
-// the core's, the playbacks playing; on a node's, the work it runs by kind. The System page shows each
+// the core's, the playbacks playing; on a node's, the work it runs by kind. Resource use shows each
 // process's summary over the month kept and its hours of the last day, so that what a server needs
 // can be judged from what one used (the owner, 2026-11-03; toolkit.md).
 //

@@ -84,7 +84,7 @@ type Mapping struct {
 	ExpiresAt time.Time
 }
 
-// Report is what the System page says of port mapping.
+// Report is what the Network page says of port mapping.
 type Report struct {
 	// IsWanted is whether the core is asking: the setting on and a discovery publishing it.
 	IsWanted  bool

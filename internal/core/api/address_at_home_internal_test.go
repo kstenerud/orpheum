@@ -88,7 +88,7 @@ func TestMarkingHome_ARequestFromHomeNamingTheServersAddressTeachesIt(t *testing
 	}
 }
 
-// The System page is told the address at home and where it came from; an admin's set reaches it, and
+// The Network page is told the address at home and where it came from; an admin's set reaches it, and
 // one that is no private IPv4 address is refused (D452 §4).
 func TestHomeAddress_TheSystemPageShowsItAndAnAdminSetsIt(t *testing.T) {
 	t.Parallel()
@@ -171,7 +171,7 @@ func TestHomeAddress_TheSetupPageIsOfferedTheAddressTheBrowserReachedItAt(t *tes
 	}
 }
 
-// The System page is told a guessed address may be wrong once a direct request from home has named
+// The Network page is told a guessed address may be wrong once a direct request from home has named
 // the server by a private address no interface of it holds, as a browser does on a Mac whose Docker
 // runs in a VM (D588 §2); before it, the guess is shown undoubted.
 func TestHomeAddress_TheSystemPageIsToldTheGuessMayBeWrong(t *testing.T) {
@@ -184,12 +184,12 @@ func TestHomeAddress_TheSystemPageIsToldTheGuessMayBeWrong(t *testing.T) {
 		Interfaces: interfaces, DefaultRoute: func() netip.Addr { return vmAddress }, LearnsOnlyHeld: true,
 	})
 	if body := server.addressAtHomeBody(); body.Origin != "guessed" || body.IsGuessDoubted {
-		t.Errorf("before any request, the System page's address at home is %+v; want the guess, not doubted", body)
+		t.Errorf("before any request, the Network page's address at home is %+v; want the guess, not doubted", body)
 	}
 	server.markingHome(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})).ServeHTTP(
 		httptest.NewRecorder(), requestTo(t, "192.168.111.30:40000", "192.168.111.18:8440", 8440, false))
 	if body := server.addressAtHomeBody(); body.Address != "192.168.139.2" || !body.IsGuessDoubted {
-		t.Errorf("after a request named the Mac's address, the System page's address at home is %+v; "+
+		t.Errorf("after a request named the Mac's address, the Network page's address at home is %+v; "+
 			"want the guess, which may be wrong", body)
 	}
 }

@@ -504,7 +504,7 @@ func (spent *QuotaSpentError) Error() string {
 	return "the day's downloads are spent until " + spent.ResetAt.UTC().Format(time.RFC3339)
 }
 
-// State is what a provider knows of its host, for the System page (D231 §12).
+// State is what a provider knows of its host, for This machine (D231 §12).
 type State struct {
 	Name        string
 	Destination jobs.Destination

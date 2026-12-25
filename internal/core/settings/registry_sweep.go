@@ -73,7 +73,7 @@ func upkeepSweepDefinitions() []Definition {
 				"keeps failing retries about this often until jobAttemptLimit (D231 §10)"),
 			"D231: a day, as jobFirstRetryDelaySeconds' description says"),
 		sourced(durationSetting(JobHealthWindowHours, time.Hour, "24", 1, 720,
-			"hours back the System page's job health counts each kind's failed jobs (D233 §8)"),
+			"hours back Activity's job health counts each kind's failed jobs (D233 §8)"),
 			"D233 §8: a day"),
 		sourced(durationSetting(RetentionSweepEveryHours, time.Hour, "24", 1, 168,
 			"hours between the sweeps that forget what is kept a number of days past its days: ended "+
@@ -304,7 +304,7 @@ func artworkCacheDefinitions() []Definition {
 				"run again at the next write (D212 §6)"),
 			"D212 §6: 90%"),
 		sourced(integerSetting(ArtworkCacheRecommendedHeadroomPercent, "115", 100, 300,
-			"the ceiling the System page recommends for the artwork cache, in percent of what is never "+
+			"the ceiling This machine recommends for the artwork cache, in percent of what is never "+
 				"evicted (D212 §7)"),
 			"D212 §7: what is never evicted, plus 15%"),
 	}

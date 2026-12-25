@@ -314,7 +314,7 @@
 //     TestReportedProgressOf_IsWhereTheNodeLastSaidAJobsWorkIs.
 //
 //   - A device's reader limit an admin set wins over its kind's setting until cleared, in the hello's
-//     reply, each poll's answer and the System page (D240 §5).
+//     reply, each poll's answer and This machine (D240 §5).
 //     TestSetReaderLimit_ADevicesSetLimitWinsOverItsKindsUntilCleared.
 //
 //   - The reply to a hello gives each device it lists the reader limit of its kind's setting
@@ -331,7 +331,7 @@
 //     TestHello_ANodeOnAnotherProtocolIsRefusedAndItsWorkWaitsUntilItIsUpdated,
 //     TestExchange_ARefusalParksTheJobUntilTheNodeIsUpdatedAndStopsNothing.
 //
-//   - A node's last hello and last status are kept whole, for the System page (D225): its
+//   - A node's last hello and last status are kept whole, for This machine (D225): its
 //     hardware, disks and prepared directory. TestFacts_KeepTheHellosHardwareAndTheLastStatussDisks.
 //
 //   - A node is connected while a long-poll for its commands is open or it was heard within

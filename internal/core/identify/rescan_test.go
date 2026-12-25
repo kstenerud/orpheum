@@ -482,7 +482,7 @@ func TestRescan_ALibraryThatNeverStopsChangingGivesUpWithTheWriteThatChangesIt(t
 	if err != nil || len(progress) != 0 {
 		t.Errorf("rescans after giving up: %+v, %v; want none", progress, err)
 	}
-	// Needs attention lists the library, named, while no later rescan of it has finished.
+	// Overview lists the library, named, while no later rescan of it has finished.
 	wantGivenUp(t, rescan, lib.libraryID, "given up", 1)
 	isStarted, err := rescan.rescans.RescanLibrary(t.Context(), lib.libraryID, false)
 	if err != nil || !isStarted {

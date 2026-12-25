@@ -525,7 +525,7 @@ type RescanGivenUp struct {
 }
 
 // GivenUp are the libraries whose rescan gave up and no later rescan of which has finished, which
-// Needs attention lists (the owner, 2026-11-13), by library id; a library deleted since is not.
+// Overview lists (the owner, 2026-11-13), by library id; a library deleted since is not.
 func (rescans *Rescans) GivenUp(ctx context.Context) ([]RescanGivenUp, error) {
 	rows, err := rescans.matcher.cache.Read().ListRescansGivenUp(ctx)
 	if err != nil {
@@ -692,7 +692,7 @@ func (matcher *Matcher) takeEndedRescan(
 }
 
 // deleteEndedRescan deletes the rescan if it is ended, and answers it and true, or false while it still waits.
-// One given up puts its library on Needs attention until a later rescan of it finishes.
+// One given up puts its library on Overview until a later rescan of it finishes.
 func (matcher *Matcher) deleteEndedRescan(
 	ctx context.Context, queries *cachegen.Queries, rescanID int64, givenUp error,
 ) (cachegen.Rescan, bool, error) {

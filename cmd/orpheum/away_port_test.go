@@ -87,7 +87,7 @@ func TestPortMappingParts_OnAMacAskTheNamedRouterForTheAddressAtHome(t *testing.
 	parts := portMappingParts(config, openedServices{}, func() discovery.Status { return discovery.Status{} },
 		slog.New(slog.DiscardHandler))
 	if _, err := parts.Gateway(); !errors.Is(err, errRouterUnnamedInTheVM) ||
-		!strings.Contains(err.Error(), "System page") {
+		!strings.Contains(err.Error(), "the Network page") {
 		t.Errorf("on a Mac naming no router, the gateway is %v; want the error saying to name it", err)
 	}
 	if parts.ForwardTo == nil {

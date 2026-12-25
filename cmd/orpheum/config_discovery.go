@@ -24,7 +24,7 @@ type DiscoveryConfig struct {
 	// discovery as configured candidates (the protocol's §2.4; discovery-core.md K5; N11).
 	ConfiguredAddresses []string `toml:"configured_addresses"`
 	// AddressAtHomeSeed is the machine's address on the house's network the install script's values
-	// name, "192.168.1.20", kept as the address at home once when none is learned or set; the System
+	// name, "192.168.1.20", kept as the address at home once when none is learned or set; the Network
 	// page is its one source from then on (D462 §2, §10.6). Empty for none.
 	AddressAtHomeSeed string `toml:"address_at_home_seed"`
 	// SendInterfaceAddresses is whether the core sends the addresses of the interfaces it sees: true
@@ -55,7 +55,7 @@ func discoveryConfigKeys() []configKey {
 		{
 			tableDiscovery, "address_at_home_seed", `""`,
 			"the machine's address on the house's network, \"192.168.1.20\", kept as the address at home once " +
-				"when none is learned or set; the System page sets it from then on",
+				"when none is learned or set; the Network page sets it from then on",
 		},
 		{
 			tableDiscovery, "send_interface_addresses", "true",

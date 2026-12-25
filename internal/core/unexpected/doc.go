@@ -39,6 +39,6 @@
 // # Where to change
 //
 //   - recorder.go: recording, unavailability, the start's retry. report.go: the alert and the
-//     report the Needs attention page and the export give. The job queue's give-up records through
+//     report Overview and the export give. The job queue's give-up records through
 //     it (internal/core/jobs), and internal/core/api serves the alert and the report.
 package unexpected

@@ -133,7 +133,7 @@ func isUnder(name, wildcard string) bool {
 }
 
 // ExpiresAt is when the owner's own name's certificate expires, or the discovery's when the server
-// has only that: the System page's view.
+// has only that: the Network page's view.
 func (served *servedCertificates) ExpiresAt() (time.Time, bool) {
 	held := served.all()
 	if len(held) == 0 {

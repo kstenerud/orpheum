@@ -94,7 +94,7 @@ func TestTogether_ALinkSaysWhetherItAdmitsBeforeItsForm(t *testing.T) {
 
 // Only a secret no link the core holds has is a wrong one (D780 §1): a link used, withdrawn or past
 // its lifetime is refused 404 at the check and the join alike, but its address does not wait, so a
-// live link from it straight after is admitted, and the System page counts none of them; an unknown
+// live link from it straight after is admitted, and the Network page counts none of them; an unknown
 // secret still makes its address wait, and is counted. The refusal is logged at debug (D780 §3).
 func TestTogether_ALinkTheCoreHoldsThatAdmitsNoOneIsNoWrongSecret(t *testing.T) {
 	t.Parallel()

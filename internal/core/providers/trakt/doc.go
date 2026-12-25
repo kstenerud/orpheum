@@ -183,7 +183,7 @@
 //     request is made: Answers alone is asked, at a wait doubling from a minute to an hour, longer
 //     for Trakt's Retry-After; it is logged once as it begins and once as it ends; no link ends;
 //     writes wait in the queue (trakt_write) and are sent after; Unlink ends the link here without a revoke;
-//     a start fails (asking nothing while the app is refused); the admin's Needs attention and
+//     a start fails (asking nothing while the app is refused); the admin's Overview and
 //     each card say it, Trakt not answering only after a quarter of an hour.
 //     TestOutage_TraktNotAnsweringIsAskedAloneAndWhatWasWatchedIsSentAfter,
 //     TestOutage_ABlipIsNotSaid, TestOutage_ARateLimitDoublesItsWaitAndHonoursRetryAfter,

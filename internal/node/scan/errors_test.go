@@ -13,7 +13,7 @@ import (
 )
 
 // A probe whose file the platform refused to open for permission is a permission failure, which the
-// System page advises on ownership and mode for; one FFmpeg could not read is a probe's, which it
+// This machine advises on ownership and mode for; one FFmpeg could not read is a probe's, which it
 // does not (the first beta install, 2026-11-19, #19b).
 func TestClassify_AProbeRefusedForPermissionIsAPermissionFailure(t *testing.T) {
 	t.Parallel()

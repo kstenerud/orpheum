@@ -106,7 +106,7 @@ type GetUnconfinedLeaveRow struct {
 	AcceptedBy   string
 }
 
-// Who let a node run unconfined, and when, for its polls and the System page (D450 section 1).
+// Who let a node run unconfined, and when, for its polls and This machine (D450 section 1).
 func (q *Queries) GetUnconfinedLeave(ctx context.Context, nodeID int64) (GetUnconfinedLeaveRow, error) {
 	row := q.db.QueryRowContext(ctx, getUnconfinedLeave, nodeID)
 	var i GetUnconfinedLeaveRow

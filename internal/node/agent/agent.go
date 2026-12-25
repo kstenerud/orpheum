@@ -258,7 +258,7 @@ var errSessionTaskPanicked = errors.New("a task of the node's session panicked")
 
 // TakeHardware has the node say hello again at once with hardware and capabilities, what it found
 // for encoding once the trials its card refused an encode session at the start were tried again
-// (D668), so the core and the System page have the answer. The session ends for it, and the next
+// (D668), so the core and This machine have the answer. The session ends for it, and the next
 // begins under the same start (D238 §3): the runs going and those held go on as after any session's
 // end (D233 §2).
 func (agent *Agent) TakeHardware(hardware nodeproto.Hardware, capabilities []string) {

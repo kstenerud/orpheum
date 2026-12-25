@@ -36,7 +36,7 @@ const (
 const holderAwayUnnamed = time.Minute
 
 // AskAgain has a core that stood aside, refused as a copy, ask its discovery again now: what its
-// admin does on the System page once the other copy has stopped (D437 §3). A core that does not stand
+// admin does on the Network page once the other copy has stopped (D437 §3). A core that does not stand
 // aside is unchanged.
 func (service *Service) AskAgain(ctx context.Context) Status {
 	service.mutex.Lock()

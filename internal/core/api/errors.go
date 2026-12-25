@@ -47,7 +47,7 @@ const (
 	// faster than playback (D250 §6): the player's playback stops, and says why.
 	CodeNoRoomToMake Code = "noRoomToMake"
 	// CodeDiskFull is a chunk its machine has no disk room to prepare (chunks.ErrDiskFull): the
-	// player stops at once and says so, and an admin is told on Needs attention (D543). Its next
+	// player stops at once and says so, and an admin is told on Overview (D543). Its next
 	// ask once the machine reports room is made.
 	CodeDiskFull Code = "diskFull"
 	// CodePlaybackGone is a playback the server no longer has: it restarted since the playback began,

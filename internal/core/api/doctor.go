@@ -34,7 +34,7 @@ type FindingBody struct {
 	Action   string  `json:"action,omitempty"`
 }
 
-// collectFindings lists what the running server finds wrong with itself, for the System page.
+// collectFindings lists what the running server finds wrong with itself, for Checks.
 func (server *Server) collectFindings(ctx context.Context, dependencies *Dependencies) ([]FindingBody, error) {
 	findings := []FindingBody{artworkFinding(dependencies)}
 	if server.rtc != nil {
@@ -147,7 +147,7 @@ func preparedFinding(nodeName string, usage nodeproto.PreparedUsage) FindingBody
 // ConfinementFinding is FFmpeg's confinement where it runs, judged from the mechanisms a node
 // reports, or would report, in its hello: a warning naming each mechanism not in force, with what
 // would put it there, because a user whose safety depends on it deserves to know (D112). A report
-// with no mechanism in it is a warning too. It is the one judgement of confinement: the System page
+// with no mechanism in it is a warning too. It is the one judgement of confinement: This machine
 // uses it for each node, and the doctor command for this machine. The place,
 // where, reads "node devnas" or "this machine".
 func ConfinementFinding(where string, confinement []nodeproto.Confinement) FindingBody {

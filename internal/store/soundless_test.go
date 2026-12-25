@@ -11,7 +11,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
 
-// TestFilmsWithoutSound_ArePictureFilesWithNoAudioAndACoverIsNoPicture checks Needs attention's
+// TestFilmsWithoutSound_ArePictureFilesWithNoAudioAndACoverIsNoPicture checks Overview's
 // films without sound, listed and counted: a film whose file holds a picture and no audio track is
 // one, whether its picture is its only video stream, follows a cover or precedes one; a film whose
 // file's only video stream is its cover holds no picture, and one with sound is none.

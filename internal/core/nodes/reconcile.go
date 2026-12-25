@@ -198,7 +198,7 @@ func (all *Exchanges) brokeAnInvariant(ctx context.Context, nodeID int64, what s
 }
 
 // BrokenInvariants is how many differences between what the core gave a node and what it held this
-// core has reconciled, for the System page (Phase 6).
+// core has reconciled, for This machine (Phase 6).
 func (all *Exchanges) BrokenInvariants(nodeID int64) int {
 	all.mutex.Lock()
 	defer all.mutex.Unlock()
@@ -222,7 +222,7 @@ func (all *Exchanges) LossesGivenUp(_ context.Context, jobID int64) {
 }
 
 // GivenUpForLosses is how many jobs this core gave up once a node lost their work
-// jobqueue.LossesInARowGivenUp times in a row, for the System page (D640).
+// jobqueue.LossesInARowGivenUp times in a row, for This machine (D640).
 func (all *Exchanges) GivenUpForLosses(nodeID int64) int {
 	all.mutex.Lock()
 	defer all.mutex.Unlock()

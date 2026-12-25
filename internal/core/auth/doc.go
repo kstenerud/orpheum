@@ -250,7 +250,7 @@
 //
 //   - One wrong secret for a link makes its address, an IPv4 address or an IPv6 /64, wait LinkWait,
 //     in which its caller answers every request for a link from it as wrong, unread; nothing is
-//     limited per core, and AtTheCore is the core's count over LinkFailureWindow for the System page
+//     limited per core, and AtTheCore is the core's count over LinkFailureWindow for the Network page
 //     (D778 §1, §2). TestLinkFailures_OneWrongSecretMakesItsAddressWaitFiveSeconds and
 //     TestLinkFailures_TheCoreCountsTheHoursWrongSecretsAndLimitsNothingByThem.
 //

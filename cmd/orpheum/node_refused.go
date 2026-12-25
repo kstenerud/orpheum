@@ -136,7 +136,7 @@ func startTryingRefusedAgain(ctx context.Context, retaker *choiceRetaker, settin
 // take has the node use choice, its encoder chosen again (D668): its probes logged as a start's are,
 // and the choice at INFO; a changed encoder taken by the chunk maker for the runs that start from now
 // and by the speed trials, and its speed measured, as is a speed the card refused a measure; and the
-// node's hello said again with it, so the core and the System page have the answer.
+// node's hello said again with it, so the core and This machine have the answer.
 func (retaker *choiceRetaker) take(ctx context.Context, choice encode.Choice) {
 	if choice.IsMeasured {
 		logEncodersMeasured(ctx, choice, retaker.logger)
@@ -170,7 +170,7 @@ func (retaker *choiceRetaker) measureSpeed(ctx context.Context) {
 func (retaker *choiceRetaker) isRefused() bool { return retaker.detected.isEncodeSpeedRefused }
 
 // measureAgain measures the node's encode speed again, the card having refused it a session, and
-// where it is answered says the node's hello again with it, so the core and the System page have the
+// where it is answered says the node's hello again with it, so the core and This machine have the
 // speed (refusedSpeed, D668 §3).
 func (retaker *choiceRetaker) measureAgain(ctx context.Context) {
 	retaker.measureSpeed(ctx)

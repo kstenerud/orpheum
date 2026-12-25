@@ -67,7 +67,7 @@ type CountJobsByKindRow struct {
 }
 
 // Each kind's queued jobs, when the oldest of them was queued (0 when none is), and how many failed
-// since a time: the queue's health, as the System page shows it (D233 section 8).
+// since a time: the queue's health, as Activity shows it (D233 section 8).
 func (q *Queries) CountJobsByKind(ctx context.Context, failedSince *int64) ([]CountJobsByKindRow, error) {
 	rows, err := q.db.QueryContext(ctx, countJobsByKind, failedSince)
 	if err != nil {

@@ -102,7 +102,7 @@ func (service *Service) dropAckedAndListPending(nodeID, ackedSeq int64) ([]nodep
 const maxStatusBytes = 4 << 20
 
 // takeStatus takes a known node's status, at most maxStatusBytes of JSON: what it holds is reconciled
-// with what it was given (D234 §6), and the last is kept in memory for the System page and the
+// with what it was given (D234 §6), and the last is kept in memory for This machine and the
 // doctor, never in persistent.db, where a report every few seconds would take the one writer for a
 // value nothing reads back (D303, M8).
 func (service *Service) takeStatus(writer http.ResponseWriter, request *http.Request) {
