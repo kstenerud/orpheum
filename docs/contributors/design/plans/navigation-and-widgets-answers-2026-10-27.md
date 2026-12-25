@@ -9349,3 +9349,36 @@ SVG is told apart from a broken image; then either (a) an SVG logo is skipped qu
 does not take, or (b) it is rasterised to the logo's sizes (FFmpeg cannot: a new rasteriser would be
 a dependency, the owner's decision), or (c) it is served as an SVG, sanitised. And a refused image is
 not reported as a problem while the item has artwork of that kind from another source.
+
+**The owner (2026-12-25): "Skip svg"**, option (a): no rasteriser, no new dependency. To build: the
+node tells an SVG by its content and skips it quietly, reporting nothing.
+
+### This release: a beta tester's Chromecast feedback (2026-12-25)
+
+1. **His Chromecast's remote did nothing while a film was cast.** Built: "fix(cast-receiver): a Google
+   TV remote works the cast film through CAF's media session"; VQ570 asks his device. The remote keeps
+   working while the phone that cast sleeps (the Pixel locked 4+ min, on the Attic TV).
+2. **The cast's card names no film.** The owner (2026-12-25), on sending the title and poster to
+   Android's cast card and Google TV: "yes".
+3. **The cast notification's Stop is ignored.** The owner (2026-12-25): it asks to confirm, as every
+   press that ends a cast does (D822). Proposed, the owner's to say: CAF's STOP shows D822's "Stop
+   casting?" on the TV, answered by its remote's OK (Stop) or Back (Keep playing), and the same
+   question on the remote's page wherever the cast's remote is open; either answer answers both;
+   unanswered in 30 s, the cast plays on.
+4. **Data saver and For testers are not on the cast's remote.** The owner (2026-12-25): they are
+   about the device cast to. What is there now: the remote's ⚙ has Report a problem alone
+   (cast-remote-choices.tsx, ReceiverMore); a receiver's start never says its network is limited
+   (D769), so a cast always plays with no cap; its playback report carries its delivery, quality,
+   link, sound and picture, not its frame timing. Proposed, the owner's to say:
+   - **Data saver over the TV.** The remote's ⚙ opens the same Data saver pop-up, its switch "This
+     network is limited" for the TV's network, not the phone's: kept by the core for the network it
+     sees the TV at (D769 §3), so it holds for every device of the person's there; where that
+     address names no network (a relayed TV), for this cast alone. The quality is the person's one
+     quality for limited networks, as on every device (D769), so a change there changes it
+     everywhere. The core applies it to the receiver's starts from what it remembers of the TV's
+     network, and a change while the film plays is sent to the receiver, which keeps to the new cap
+     from its next chunk, as a phone does.
+   - **For testers over the TV.** The remote's ⚙ opens For testers with the TV's lines from its
+     playback report: what it plays (its own file or converted), the quality and link in kbit/s, the
+     tracks it plays; read-only. Frame timing is left out: the receiver would have to report it
+     first.
