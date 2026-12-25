@@ -43982,7 +43982,8 @@ field; a click or Tab puts it there.
 keyboard either. Only if they actively select it. Otherwise navigation will be a mess of move,
 press the back key to close the keyboard, move.").
 
-1. **Focus reaching a text field by script holds its keyboard down,** an arrow's move or a page's
+1. **Focus reaching a text field by script holds its keyboard down** (off a television: D847),
+   an arrow's move or a page's
    own focus alike: the field takes `inputmode="none"` until the person chooses it
    (`holdTheKeyboard`, `web/apps/web/src/field-keyboard.ts`, called by every focus
    `focus-navigation.ts` gives). A field that already has focus keeps the keyboard the person
@@ -43998,3 +43999,20 @@ nothing; typing first, then Enter, submits as before.
 
 **Status:** decided.
 
+## D847 — A television's browser holds no text field's keyboard
+
+**Decided by the owner** (2026-12-25, choosing it of three after the lead's walk of VQ568 on the
+Fire TV).
+
+1. **On a television (`isOnTelevision`) focus by script holds no keyboard:** `holdTheKeyboard`
+   (`web/apps/web/src/field-keyboard.ts`) leaves the field as it is.
+2. **Why:** Silk on a Fire TV keeps OK on a text field for itself and hands the page nothing, so a
+   field held with `inputmode="none"` could never be opened by remote; and it already does what D846
+   asks, raising no keyboard on an arrow's focus and opening it on OK (idiosyncrasies.md, "Silk on
+   Fire TV keeps OK on a text field for itself").
+3. **Amends** D846 §1, which held every field focus by script reached.
+
+**Rejected:** dropping the hold everywhere (a phone's script focus would bring its keyboard up
+again); releasing without the D846 work.
+
+**Status:** decided.

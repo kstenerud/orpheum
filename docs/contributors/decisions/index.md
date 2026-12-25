@@ -851,7 +851,8 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D843](working-notes.md#d843--sign-out-is-destructive-its-confirm-is-red) Sign out is destructive: its confirm is red
 - [D844](working-notes.md#d844--one-setting-line-every-settable-thing-is-drawn-the-same-way-its-control-and--at-the-end) One setting line: every settable thing is drawn the same way, its control and ⓘ at the end
 - [D845](working-notes.md#d845--no-page-or-dialog-puts-focus-in-a-text-field-by-itself) No page or dialog puts focus in a text field by itself — *revisited by D846*
-- [D846](working-notes.md#d846--a-text-fields-keyboard-waits-until-the-person-chooses-the-field) A text field's keyboard waits until the person chooses the field
+- [D846](working-notes.md#d846--a-text-fields-keyboard-waits-until-the-person-chooses-the-field) A text field's keyboard waits until the person chooses the field — *revisited by D847*
+- [D847](working-notes.md#d847--a-televisions-browser-holds-no-text-fields-keyboard) A television's browser holds no text field's keyboard
 
 ## Archived
 
