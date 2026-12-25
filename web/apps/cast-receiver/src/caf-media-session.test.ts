@@ -177,7 +177,8 @@ describe("CAF's media session over the receiver's video", () => {
   });
 
   // The owner, 2026-12-25: the cast notification and the Google Home app name the film (D851 §3).
-  it("names an episode by its series, season and number, and a film by its name", () => {
+  // The owner, 2026-12-25: the notification's second line was the stream's address (D855).
+  it("names an episode by its series, season and number, and a film by its name, its year or nothing under it", () => {
     const player = stubCaf();
     const video = document.createElement("video");
     const names = holdMediaSession(
@@ -187,19 +188,23 @@ describe("CAF's media session over the receiver's video", () => {
     );
     names(episode);
     filmLoaded(video);
-    names({ ...episode, playbackId: 13, plays: { itemId: 8, kind: "film" } });
+    names({ ...episode, playbackId: 13, titleYear: 1927, plays: { itemId: 8, kind: "film" } });
     filmLoaded(video);
-    const [episodeLoad, filmLoad] = player.loads.map(
+    names({ ...episode, playbackId: 14, plays: { itemId: 9, kind: "film" } });
+    filmLoaded(video);
+    const [episodeLoad, filmLoad, noYearLoad] = player.loads.map(
       (load) => Reflect.get(load, "media") as object,
     );
     expect(Reflect.get(episodeLoad ?? {}, "metadata")).toEqual({
       title: "file 7",
+      subtitle: "series 3",
       seriesTitle: "series 3",
       season: 2,
       episode: 5,
     });
     expect(Reflect.get(episodeLoad ?? {}, "metadata")).toBeInstanceOf(TvShow);
-    expect(Reflect.get(filmLoad ?? {}, "metadata")).toEqual({ title: "file 7" });
+    expect(Reflect.get(filmLoad ?? {}, "metadata")).toEqual({ title: "file 7", subtitle: "1927" });
+    expect(Reflect.get(noYearLoad ?? {}, "metadata")).toEqual({ title: "file 7", subtitle: "" });
     expect(Reflect.get(filmLoad ?? {}, "metadata")).toBeInstanceOf(Movie);
   });
 

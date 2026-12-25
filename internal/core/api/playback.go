@@ -146,6 +146,9 @@ type StartPlaybackOutputBody struct {
 	// TitleName is the name of the title the file is, which the player shows above the picture;
 	// absent for a file filed as no title. Never the file's path: a viewer sees it too (D246 §3).
 	TitleName string `json:"titleName,omitempty"`
+	// TitleYear is the title's year, which a cast's notification shows under a film's name (D855);
+	// absent for none.
+	TitleYear int64 `json:"titleYear,omitempty"`
 	// OnLadder is the film's ladder and where on it the playback starts, its player moving along it
 	// by itself (D260); absent for a film not cut yet, or one that cannot be, which plays as Delivery
 	// says.
@@ -429,6 +432,7 @@ func (server *Server) namedOutput(
 	}
 	output := startedOutput(started)
 	output.Body.TitleName = work.Name
+	output.Body.TitleYear = work.Year
 	output.Body.DurationMs = work.DurationMs
 	if output.Body.Segments, err = segmentBodies(ctx, dependencies, fileID); err != nil {
 		return nil, library.FileWork{}, server.libraryError(ctx, "read the segments of what a playback plays", err)

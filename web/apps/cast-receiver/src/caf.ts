@@ -169,8 +169,9 @@ function interceptRequests(
 
 /**
  * The film's metadata as the Cast platform shows it, on its notification and the Google Home app
- * (D851 §3): an episode's name with its series, season and number, or a film's name; undefined where
- * the core named none, or CAF has no metadata of that kind.
+ * (D851 §3): an episode's name with its series, season and number, or a film's name; under the name,
+ * an episode's series or a film's year, empty for none, never the stream's address Android falls back
+ * to (D855); undefined where the core named none, or CAF has no metadata of that kind.
  */
 function metadataOf(film: PlaybackDecision | undefined, messages: unknown): object | undefined {
   const name = film?.titleName ?? "";
@@ -183,10 +184,21 @@ function metadataOf(film: PlaybackDecision | undefined, messages: unknown): obje
     return undefined;
   }
   Reflect.set(metadata, "title", name);
+  Reflect.set(metadata, "subtitle", underTheName(film));
   if (episode !== undefined) {
     placeEpisode(metadata, episode);
   }
   return metadata;
+}
+
+/** What the Cast platform shows under film's name: an episode's series, a film's year, else nothing (D855). */
+function underTheName(film: PlaybackDecision | undefined): string {
+  const series = film?.plays?.episode?.seriesName;
+  if (series !== undefined) {
+    return series;
+  }
+  const year = film?.titleYear ?? 0;
+  return year > 0 ? String(year) : "";
 }
 
 /** An object made by CAF's class maker, undefined where CAF has no such class. */

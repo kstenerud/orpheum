@@ -10126,6 +10126,10 @@
           "titleName": {
             "type": "string"
           },
+          "titleYear": {
+            "format": "int64",
+            "type": "integer"
+          },
           "tracks": {
             "$ref": "#/components/schemas/TracksBody"
           },

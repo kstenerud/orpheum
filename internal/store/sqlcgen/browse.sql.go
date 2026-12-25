@@ -219,6 +219,7 @@ func (q *Queries) GetEpisodePlace(ctx context.Context, workID int64) (GetEpisode
 
 const getFilesWork = `-- name: GetFilesWork :one
 SELECT place.path, work.id AS work_id, work.kind AS work_kind, item_text.name,
+  (SELECT item.year FROM item WHERE item.id = work.id) AS year,
   CAST(coalesce((SELECT file_probe.duration_ms FROM file_probe WHERE file_probe.file_id = file.id), 0) AS INTEGER)
     AS duration_ms
 FROM file
@@ -246,6 +247,7 @@ type GetFilesWorkRow struct {
 	WorkID     *int64
 	WorkKind   *string
 	Name       *string
+	Year       *int64
 	DurationMs int64
 }
 
@@ -253,7 +255,8 @@ type GetFilesWorkRow struct {
 // filed, the title it was opened as (opened_as) where it is filed as that one, else a film's or an
 // episode's before an other video's (D363 section 5): one file filed both as a film and as an
 // episode plays as whichever a person opened (B0 question 20). Then its own place's path, and how
-// long it plays, 0 before it is probed. An opened_as of 0 opened it as no title in particular.
+// long it plays, 0 before it is probed, and its title's year, which a cast's notification shows under
+// a film's name (D855). An opened_as of 0 opened it as no title in particular.
 func (q *Queries) GetFilesWork(ctx context.Context, arg GetFilesWorkParams) (GetFilesWorkRow, error) {
 	row := q.db.QueryRowContext(ctx, getFilesWork, arg.OpenedAs, arg.ID)
 	var i GetFilesWorkRow
@@ -262,6 +265,7 @@ func (q *Queries) GetFilesWork(ctx context.Context, arg GetFilesWorkParams) (Get
 		&i.WorkID,
 		&i.WorkKind,
 		&i.Name,
+		&i.Year,
 		&i.DurationMs,
 	)
 	return i, err

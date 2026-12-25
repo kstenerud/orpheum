@@ -188,6 +188,7 @@ type decision struct {
 	Levelling         api.LevellingBody `json:"levelling"`
 	FileSoundOffsetMs int64             `json:"fileSoundOffsetMs"`
 	TitleName         string            `json:"titleName"`
+	TitleYear         int64             `json:"titleYear"`
 	DurationMs        int64             `json:"durationMs"`
 	OnLadder          *api.LadderBody   `json:"onLadder"`
 	// IsOriginalWaitingForTheLink is the original chosen on a link remembered short of it.
@@ -349,6 +350,23 @@ func TestPlayback_NamesTheTitleItPlaysAndNeverAPath(t *testing.T) {
 	harness.fileFilmAsTitle(t, "Metropolis")
 	if named := harness.play(t, user, chrome(1)); named.TitleName != "Metropolis" {
 		t.Errorf("the title's name = %q, want Metropolis", named.TitleName)
+	}
+}
+
+// The decision says the title's year, which a cast's notification shows under a film's name in place
+// of the stream's address (D855 §1); none for a title with no year.
+func TestPlayback_SaysTheTitlesYear(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	harness.fileFilmAsTitle(t, "Metropolis")
+	if unknown := harness.play(t, user, chrome(1)); unknown.TitleYear != 0 {
+		t.Errorf("a title with no year says %d; want none", unknown.TitleYear)
+	}
+	storetest.ExecRaw(t, harness.databasePath, "UPDATE item SET year = 1927 WHERE id = 10")
+	if known := harness.play(t, user, chrome(1)); known.TitleYear != 1927 {
+		t.Errorf("the title's year = %d, want 1927", known.TitleYear)
 	}
 }
 

@@ -565,6 +565,8 @@ type FileWork struct {
 	// LibraryName is LibraryID's name, which the Play page's trail shows (D367 §8); "" for none.
 	LibraryName string
 	DurationMs  int64
+	// Year is its title's year, which a cast's notification shows under a film's name (D855); 0 for none.
+	Year int64
 }
 
 // Opened is a file as a person opened it: the file, and the title they opened it from, 0 for none
@@ -596,6 +598,7 @@ func (browser *Browser) WorkOfFile(ctx context.Context, reach auth.Reach, opened
 	work := FileWork{
 		TitleID: ptr.ValueOrZero(row.WorkID), TitleKind: ptr.ValueOrZero(row.WorkKind),
 		Name: ptr.ValueOrZero(row.Name), Path: row.Path, DurationMs: row.DurationMs,
+		Year: ptr.ValueOrZero(row.Year),
 	}
 	for _, libraryID := range libraryIDs {
 		if reach.Reaches(&libraryID) {

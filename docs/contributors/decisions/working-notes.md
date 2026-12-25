@@ -44234,7 +44234,11 @@ nothing under it, and Android falls back to the media's address.
    by the receiver. The playback decision carries the film's year for it.
 2. **A film with no year has nothing there**, an empty subtitle, never the address.
 
-**Status:** decided.
+**Status:** decided; **built** (`caf.ts`'s `metadataOf`; the playback decision's `titleYear`).
+
+**Proven by:**
+- 1: `TestPlayback_SaysTheTitlesYear`; `caf-media-session.test.ts`'s "names an episode by its series, season and number, and a film by its name, its year or nothing under it"
+- 2: `caf-media-session.test.ts`'s "names an episode by its series, season and number, and a film by its name, its year or nothing under it"
 
 ## D856 — Whether an admin administers from away is the server's config, allowed unless it says not, amending D302 and D606
 

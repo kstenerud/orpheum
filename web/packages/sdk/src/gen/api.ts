@@ -6770,6 +6770,8 @@ export interface components {
             startingAudioStreamId?: number;
             subtitles: components["schemas"]["SubtitleTrackBody"][] | null;
             titleName?: string;
+            /** Format: int64 */
+            titleYear?: number;
             tracks: components["schemas"]["TracksBody"];
             /** @description Where the bytes are: the file, or its ladder's master playlist */
             url: string;
