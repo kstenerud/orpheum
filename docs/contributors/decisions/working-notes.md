@@ -43193,7 +43193,17 @@ as its membership ends, the owner (2026-12-24): *"go with a"*, the latter.
    read from the one place that says who is here, not checked again by the poster.
 3. **No poster reads its answer's status**: no `fetch` of art, no CORS for it.
 
-**Status:** not built; after the release, with the next batch, unless the owner asks for it before.
+**Status:** decided; **built** (2026-12-25). Which page asked was not pinned down by reproduction:
+a guest by link's page whose own connection hears the end already left, and a receiver's tab is
+signed in, so answered 200 or 404, never 401. The gap that fits was read in the code: a guest by
+link's bar acted on the session's end only for a signed-in guest, so a page whose own connection was
+closed or reconnecting kept the ended membership, and its bar's poster was refused every 30 s. The
+bar's end now reaches the page's own (§1).
+
+**Proven by:**
+- 1: `now-playing-guest.test.tsx`'s "ends a guest by link's page as the bar's own connection hears the session end, to the page saying it ended (D774 §4, D818 §1)"
+- 2: `poster.test.tsx`'s "asks nothing again on a page with neither a sign-in nor a membership"
+- 3: `poster.test.tsx`'s "asks again by an image alone, never by a fetch reading the answer's status"
 
 ## D819 — A choice of a cast's film sound the receiver never answers is let go, and Volume down from muted turns the sound on a step quieter
 
@@ -44401,4 +44411,14 @@ backup copy holds the keys (§4).
    a server whose admin already answered keeping the answer; where it is offered, what is sent is
    said.
 
-**Status:** decided.
+**Status:** decided; **built** (2026-12-25). Check now still checks while the hourly check is off; a
+setting that cannot be read means no check. A session's year is a constant, not a setting. A restore
+of the keys' file is the command line's alone; copies made before hold the keys still.
+
+**Proven by:**
+- 1: `seed_starts_test.go`'s "TestSeed_RaisesAnArgon2CostBelowItsFloorAndSetRefusesOne"
+- 2: `auth_test.go`'s "TestAuthenticate_EndsASessionAYearAfterItsSignInHoweverMuchItIsUsed"
+- 3: `seed_starts_test.go`'s "TestSeed_AServerWhoseAdminNeverChoseMovesToThePortMappingOffAndTheUpdateCheckOn"
+- 4: `copies_test.go`'s "TestMake_ACopyHoldsNoKeysAndTheKeysFileBesideItOpensWithThePassword"
+- 5: `auth_test.go`'s "TestSignIn_AFailureIsCountedOnTheAccountUntilItsNextSuccessAndToldWithoutThePassword"
+- 6: `release_test.go`'s "TestRelease_TheHourlyCheckRunsOnlyWhileShouldCheckForUpdatesIsOn"
