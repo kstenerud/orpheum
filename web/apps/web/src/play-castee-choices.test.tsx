@@ -127,6 +127,8 @@ describe("the cast's remote choosing what the receiver shows, and its ⏮ (D440 
         "GET /items/2": [200, metropolis],
         "GET /files/4/segments": [200, { segments: [] }],
         "GET /me/devices/2/data-saver": [200, noRungs],
+        // ⚙ reads the person's devices for Rename this screen… (D817 §1): the receiver not among them.
+        "GET /me/devices": [200, { devices: [] }],
         ...answers,
       },
       heard,

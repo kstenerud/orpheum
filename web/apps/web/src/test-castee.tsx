@@ -134,12 +134,14 @@ export const noRungs = {
 
 /**
  * What the remote reads for film 4 besides the cast: its title, for its way up, its segments, none,
- * and, as ⚙ opens, its receiver's data saver (noRungs).
+ * and, as ⚙ opens, its receiver's data saver (noRungs) and the person's devices, the receiver not
+ * among them, so ⚙ offers no Rename this screen… (D817 §1).
  */
 export const filmReads: Answers = {
   "GET /items/2": [200, metropolis],
   "GET /files/4/segments": [200, { segments: [] }],
   "GET /me/devices/2/data-saver": [200, noRungs],
+  "GET /me/devices": [200, { devices: [] }],
 };
 
 /** What the remote reads once the cast has moved on to Cat: the cast again, Cat's title and segments. */

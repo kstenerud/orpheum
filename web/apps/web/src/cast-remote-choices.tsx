@@ -15,6 +15,7 @@ import { useTranslation } from "react-i18next";
 
 import { audioTrackLabel } from "./audio-tracks.tsx";
 import { useDataSaverFromTheRemote } from "./cast-remote-data-saver.tsx";
+import { useRenameFromTheRemote } from "./cast-remote-rename.tsx";
 import { useReportFromTheRemote } from "./cast-remote-report.tsx";
 import { useTestersFromTheRemote } from "./cast-remote-testers.tsx";
 import { ListEntry } from "./list-box.tsx";
@@ -56,9 +57,9 @@ export function noOverlay(): void {
  * wherever it says a film channel, the Voices ↔ Film slider while this page's session has others'
  * voices to mix (ReceiverSoundMenu, D820 §1); 💬 Audio & subtitles, the receiver's
  * sound tracks, subtitle tracks, their timing while a subtitle is on, and Find subtitles (R61); ⚙,
- * Data saver over the receiver (D850 §3), For testers and Report a problem, with no Sound (D774 §12).
- * Each choice is sent to the receiver in the cast's
- * session (D434), which carries it out as its own press and says how it stands after: a Fire TV's
+ * Data saver over the receiver (D850 §3), For testers, Report a problem and Rename this screen… where
+ * it is one of the person's own devices (D817 §1), with no Sound (D774 §12). Each choice is sent to
+ * the receiver in the cast's session (D434), which carries it out as its own press and says how it stands after: a Fire TV's
  * own controls are hidden while it is controlled (D407 §12; the owner, VQ116's run). Neither the bare
  * player nor Start over: the bar's ⏮ covers the start (the owner, 2026-11-07). A menu with nothing in
  * it is not drawn (the owner: "Any button that would have nothing in its submenu should not display
@@ -82,6 +83,7 @@ export function RemoteMenus(props: {
   const [isFinding, setIsFinding] = useState(false);
   const { sending } = useLive();
   const saving = useDataSaverFromTheRemote();
+  const renaming = useRenameFromTheRemote();
   const fileId = sending?.fileId ?? 0;
   // Each choice the person keeps, kept here where the receiver cannot keep it (cast-remote-keep.ts).
   const { connection, problem } = useKeptByTheSender(props.connection, sending);
@@ -93,6 +95,7 @@ export function RemoteMenus(props: {
       {saving.dialog}
       {reporting.dialog}
       {testing.dialog}
+      {renaming.dialog}
       <ReceiverSoundMenu
         sound={playback?.sound}
         connection={connection}
@@ -115,6 +118,7 @@ export function RemoteMenus(props: {
         dataSaver={saving.entry}
         testers={testing.entry}
         report={reporting.entry}
+        rename={renaming.entry}
       />
       {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
       {connection === undefined || !isFinding ? null : (
@@ -188,9 +192,9 @@ function useReceiverAudioChoices(
 
 /**
  * ⚙ over the receiver's film: Data saver over the receiver (D850 §3), For testers over it (D851 §1),
- * then Report a problem, its Sound in 🔊 (D774 §12); and the original, where its file can play as it
- * is, in the Debug drawer (R72), not the menu; no How it plays on the remote (R44); nothing until the
- * receiver says how it plays or that the original can.
+ * then Report a problem, its Sound in 🔊 (D774 §12), then Rename this screen… (D817 §1); and the
+ * original, where its file can play as it is, in the Debug drawer (R72), not the menu; no How it
+ * plays on the remote (R44); nothing until the receiver says how it plays or that the original can.
  */
 function ReceiverMore(props: {
   readonly playback: PlaybackReport | undefined;
@@ -201,8 +205,10 @@ function ReceiverMore(props: {
   readonly testers: JSX.Element | null;
   /** ⚙'s Report a problem, in the menu where the receiver has said how it plays. */
   readonly report: JSX.Element | null;
+  /** ⚙'s Rename this screen…, where the screen is one of the person's own devices (D817 §1). */
+  readonly rename: JSX.Element | null;
 }): JSX.Element | null {
-  const { playback, connection, dataSaver, testers, report } = props;
+  const { playback, connection, dataSaver, testers, report, rename } = props;
   const original =
     connection !== undefined && playback?.picture?.canPlayOriginal === true
       ? connection
@@ -217,6 +223,7 @@ function ReceiverMore(props: {
           {dataSaver}
           {testers}
           {report}
+          {rename}
         </MoreMenuOf>
       )}
       {original === undefined ? null : (

@@ -75,7 +75,6 @@ export function television(changes: Partial<Device> = {}): Device {
     isByCode: false,
     isThisDevice: false,
     soundOffsetMs: 0,
-    isNameChosen: true,
     ...changes,
   };
 }

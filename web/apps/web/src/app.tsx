@@ -6,7 +6,6 @@ import { useTranslation } from "react-i18next";
 
 import { ReloadWhenOutdated } from "./reload-when-outdated.tsx";
 import { AppShell, linkGuestsFrame } from "./app-shell.tsx";
-import { NameThisScreen } from "./name-this-screen-code.tsx";
 import { useLibraryOrderWrite } from "./library-order-moving.ts";
 import type { LibraryOrder } from "./navigation-places.ts";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
@@ -299,16 +298,13 @@ function SignedIn(): JSX.Element {
  * screen shares, read alongside who is signed in (me), which may still be loading.
  */
 /**
- * What every signed-in page draws over itself: Name this screen, asked as a cast is taken (D773 §4),
- * and the Debug drawer, while the admin's switch is on (R72, D755 §4).
+ * What every signed-in page draws over itself: the Debug drawer, while the admin's switch is on (R72,
+ * D755 §4). Nothing asks for a screen's name as a cast starts (D817 §2).
  */
-function OverEveryPage(props: { readonly debugPanel: HTMLElement | undefined }): JSX.Element {
-  return (
-    <>
-      <NameThisScreen />
-      {props.debugPanel === undefined ? null : <DebugDrawer panel={props.debugPanel} />}
-    </>
-  );
+function OverEveryPage(props: {
+  readonly debugPanel: HTMLElement | undefined;
+}): JSX.Element | null {
+  return props.debugPanel === undefined ? null : <DebugDrawer panel={props.debugPanel} />;
 }
 
 function PersonSignedIn(props: {

@@ -6667,7 +6667,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   5. Open a guest link to a session playing a film in another browser on the computer, and tap in:
      report the same as steps 1–3 for the guest's page (D816).
   (`web/apps/web/src/play.css`, `web/apps/web/src/app-shell.tsx`)
-- [ ] **VQ545** — Name this screen is asked once, on the phone, as a cast is taken by a screen of the
+- [x] **VQ545** — Name this screen is asked once, on the phone, as a cast is taken by a screen of the
   person's own they never named (D773 §4, R22). Verify: the owner, on staging, from the iPhone to the
   Fire TV in Silk, then to a Chromecast:
   1. Cast a film from the iPhone to the Fire TV and press OK there: report whether the iPhone asks
@@ -6678,7 +6678,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   4. Cast to the Chromecast: report whether nothing is asked (it keeps its own name).
   5. On another screen never named, press Skip, or outside the dialog: report whether it keeps its
      name and is not asked at the next cast.
-  (`web/apps/web/src/name-this-screen-code.tsx`, `web/apps/web/src/screen-naming.ts`)
+  Withdrawn 2026-12-25: D817 §2 removes the question; a screen is renamed from its cast's ⚙ instead.
 - [x] **VQ546** — On the Fire TV in Silk, the remote reaches every button of Calibrate display and
   leaves each one, and a focus ring never covers the button beside it (D814 C7, C10; the owner,
   2026-12-24). Before this, You's list of pages stood unseen under the page and took Left. Verify: the

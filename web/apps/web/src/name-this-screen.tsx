@@ -5,56 +5,54 @@ import "./cast-words.ts";
 import { useId, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
+import type { Device } from "./accounts.ts";
 import { TextField } from "./field.tsx";
 import { submitWith } from "./form-row.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
-import { useScreenNaming, type ScreenNaming } from "./screen-naming.ts";
+import { useMyDeviceChanges } from "./my-devices.ts";
+import { problemText } from "./problem.ts";
 import { StatusNote } from "./status-note.tsx";
 import { SubmitButton } from "./submit-button.tsx";
+import { useRequest } from "./use-request.ts";
 
 /**
- * Name this screen of the screen deviceId, while screen-naming.ts says it is to be asked; nothing
- * otherwise. Shown by name-this-screen-code.tsx, in a chunk of its own, once the screen takes a cast.
+ * Rename this screen (D773 §4, D817 §1), opened from the cast's remote's ⚙ (cast-remote-rename.tsx):
+ * its field filled with the name the screen has, Cancel, then Save. Save renames the device as Your
+ * devices does (D752 §6), so the name reaches every open list at once, and closes; a rename refused
+ * says why and stays open. Cancel, Escape, Back and a press outside keep the name as it is.
  */
-export function NameThisScreenOf(props: { readonly deviceId: number }): JSX.Element | null {
-  const naming = useScreenNaming(props.deviceId);
-  return naming === undefined ? null : <NameThisScreenDialog naming={naming} />;
-}
-
-/**
- * Name this screen (D773 §4, R22): its field filled with the name the screen has, Skip, then Save.
- * Skip keeps that name; Escape, Back and a press outside skip too.
- */
-function NameThisScreenDialog(props: { readonly naming: ScreenNaming }): JSX.Element {
+export function NameThisScreenDialog(props: {
+  readonly device: Device;
+  readonly onClose: () => void;
+}): JSX.Element {
   const { t } = useTranslation();
-  const { naming } = props;
+  const { device, onClose } = props;
   const formId = useId();
-  const [name, setName] = useState(naming.device.name);
+  const [name, setName] = useState(device.name);
+  const changes = useMyDeviceChanges();
+  const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
+  const save = (): void => {
+    const kept = name.trim();
+    runRequest(async () => {
+      await changes.rename(device.id, kept === "" ? device.name : kept);
+      onClose();
+    });
+  };
   return (
     <ModalDialog
       label={t("cast.nameThisScreen.heading")}
       heading={t("cast.nameThisScreen.heading")}
-      onClose={naming.skip}
+      onClose={onClose}
       footer={
         <>
-          <button type="button" onClick={naming.skip}>
-            {t("cast.nameThisScreen.skip")}
+          <button type="button" onClick={onClose}>
+            {t("cast.nameThisScreen.cancel")}
           </button>
-          <SubmitButton
-            label={t("cast.nameThisScreen.save")}
-            isBusy={naming.isBusy}
-            form={formId}
-          />
+          <SubmitButton label={t("cast.nameThisScreen.save")} isBusy={isBusy} form={formId} />
         </>
       }
     >
-      <form
-        id={formId}
-        noValidate
-        onSubmit={submitWith(() => {
-          naming.save(name);
-        })}
-      >
+      <form id={formId} noValidate onSubmit={submitWith(save)}>
         <p>{t("cast.nameThisScreen.explain")}</p>
         <TextField
           label={t("cast.nameThisScreen.name")}
@@ -62,9 +60,7 @@ function NameThisScreenDialog(props: { readonly naming: ScreenNaming }): JSX.Ele
           value={name}
           onChange={setName}
         />
-        {naming.problem === undefined ? null : (
-          <StatusNote told={{ kind: "problem", text: naming.problem }} />
-        )}
+        {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
       </form>
     </ModalDialog>
   );

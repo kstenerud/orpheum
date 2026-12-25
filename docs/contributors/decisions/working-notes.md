@@ -41592,12 +41592,8 @@ I'm in Berlin.").
   screen: `play-group-cast.test.tsx`'s "leaves the film to the device it casts to, which follows
   the group in its place, holding the group's controls (D371 §4)". That the host sees and controls
   none of it holds by absence (Watching with draws no guest's screen) and has no test of its own.
-- 4: internal/core/auth/devices_test.go (TestDevices_ANameIsChosenOnlyOnceItsPersonRenamesIt);
-  internal/core/api/accounts_test.go (TestDevices_ADeviceSaysItsNameIsChosenOnceItsPersonRenamesIt);
-  internal/store/device_name_chosen_step_test.go (TestMigrate_EveryDeviceStandsUnnamedByItsPersonAfterStep0128);
-  web/apps/web/src/name-this-screen.test.tsx ("asks, its name filled in, as a cast is taken by a
-  screen whose name its person never chose, and Save names it"; "keeps the name the screen has at
-  Skip, its person's choice from then, so it is not asked again"); on devices, VQ545
+- 4: internal/store/device_name_chosen_step_test.go (TestMigrate_EveryDeviceStandsUnnamedByItsPersonAfterStep0128).
+  The question's own tests, and VQ545, went with the question (D817 §2); the dialog's are D817's.
 - 6: not a behaviour; the check waits as VQ504
 
 **Status:** §1 built (2026-12-21); §5 built (2026-12-23, by the batch's guest work, checked against
@@ -43164,7 +43160,12 @@ the owner (2026-12-24): *"go with option 1."*
 3. **Whether a person chose a device's name** (`device.name_chosen_at_ms`, migration 0128) is read by
    nothing once the question is gone; the reads go, the column stays (migrations are append-only).
 
-**Status:** not built.
+**Status:** decided; **built** (2026-12-25).
+
+**Proven by:**
+- 1: web/apps/web/src/cast-remote-rename.test.tsx's "is offered in ⚙ for a screen of the person's own, its name filled in, and Save renames it as Your devices does", "is not offered for a Chromecast, which keeps its own name", "is not offered for a screen not among the person's own devices" and "is not offered on a guest's remote"
+- 2: web/apps/web/src/cast-remote-rename.test.tsx's "asks for no name as it starts"
+- 3: not a behaviour: `GET /me/devices` no longer carries `isNameChosen`, and `ListLiveDevicesOfUser` no longer reads the column; Rename still sets it (internal/store/queries/device.sql)
 
 ## D818 — A page whose Watch Together membership ended leaves the screen it was on, and a poster stops asking once nothing on the page may see it
 

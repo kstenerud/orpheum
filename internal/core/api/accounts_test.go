@@ -127,32 +127,6 @@ func TestDevices_APersonListsRenamesAndRemovesTheirOwnAndAnAdminAnyones(t *testi
 	}
 }
 
-func TestDevices_ADeviceSaysItsNameIsChosenOnceItsPersonRenamesIt(t *testing.T) {
-	t.Parallel()
-	harness := newHarness(t)
-	admin := harness.createAdminAndSignIn(t)
-	this := harness.thisDevice(t, admin)
-	isNameChosen := func() bool {
-		t.Helper()
-		var mine api.DevicesOutput
-		listed := harness.do(t, http.MethodGet, "/me/devices", admin, nil)
-		if err := json.Unmarshal([]byte(listed.body), &mine.Body); err != nil || len(mine.Body.Devices) != 1 {
-			t.Fatalf("GET /me/devices = %d %s", listed.status, listed.body)
-		}
-		return mine.Body.Devices[0].IsNameChosen
-	}
-	if isNameChosen() {
-		t.Fatal("a device signed in names itself, yet its name lists as its person's choice (D773 §4)")
-	}
-	if renamed := harness.do(t, http.MethodPut, "/me/devices/"+itoa(this), admin,
-		map[string]string{"name": "Lounge TV"}); renamed.status != http.StatusNoContent {
-		t.Fatalf("rename = %d %s", renamed.status, renamed.body)
-	}
-	if !isNameChosen() {
-		t.Error("a device its person renamed does not list its name as chosen, so Name this screen asks again")
-	}
-}
-
 func itoa(id int64) string { return strconv.FormatInt(id, 10) }
 
 func TestSession_ARemovedDeviceIsToldItWasSignedOutAndMeNamesTheDevice(t *testing.T) {

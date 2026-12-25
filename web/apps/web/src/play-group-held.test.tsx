@@ -153,8 +153,6 @@ const castServed = {
   "GET /files/5/trickplay": [404, {}],
   "GET /me/casts": [200, { casts: [] }],
   "GET /files/5/up-next": [200, {}],
-  // Name this screen reads the person's devices as the cast is taken (D773 §4): none to ask of.
-  "GET /me/devices": [200, { devices: [] }],
 } as const;
 
 describe("a guest held while their device casts the group's film (the owner, staging, 2026-12-22)", () => {

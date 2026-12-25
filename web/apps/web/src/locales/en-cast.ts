@@ -126,15 +126,16 @@ export const enCast = {
       volumeUp: "Volume up",
     },
     /**
-     * Name this screen (D773 §4, R22): asked on the sender, once, as a cast is taken by a screen of
-     * the person's whose name its browser gave itself, never one they chose (name-this-screen.tsx).
+     * Rename this screen (D773 §4, D817 §1): the cast's remote's ⚙ entry, where the screen taking the
+     * cast is one of the person's own devices, and its dialog (name-this-screen.tsx).
      */
     nameThisScreen: {
-      heading: "Name this screen",
+      open: "Rename this screen…",
+      heading: "Rename this screen",
       explain: "Give the screen showing your cast a name, so you can tell it apart in Play on.",
       name: "Name",
       save: "Save",
-      skip: "Skip",
+      cancel: "Cancel",
     },
   },
 };
