@@ -161,3 +161,13 @@ it("says at the field that the address is missing and sends nothing, its button 
   expect(document.activeElement).toBe(container.querySelector("input"));
   expect(heard).toEqual([]);
 });
+
+it("folds the form to change a known address, and opens it while none is known (D834 §5)", async () => {
+  const known = await shown({ address: "192.168.1.22", origin: "guessed", isGuessDoubted: false });
+  expect(known.querySelector("details")?.open).toBe(false);
+  expect(known.querySelector("details form")).not.toBeNull();
+  mounted?.unmount();
+  mounted = undefined;
+  const unknown = await shown({ address: "", origin: "", isGuessDoubted: false });
+  expect(unknown.querySelector("details")?.open).toBe(true);
+});
