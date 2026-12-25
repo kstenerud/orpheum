@@ -58,8 +58,12 @@ type Record struct {
 	// SBOM's hash (D810 §2) and its install script's (D811), nil when none names any. Plain lines an
 	// older core skips; a core decides nothing from them (D810 §3).
 	Provenance map[string]Provenance
-	Pulls      []string
-	Locations  []string
+	// Withdrawn are the releases the owner withdrew, by tag (D852 §1), and Schemas each release's
+	// database schema version (§3); plain lines an older core skips, nil when none.
+	Withdrawn map[string]Withdrawal
+	Schemas   map[string]int
+	Pulls     []string
+	Locations []string
 }
 
 // Fix is a security fix a version lacks: the first release that has it, and what it fixes, in a
@@ -78,6 +82,8 @@ type Told struct {
 	Security *Fix
 	// Needs are what Latest needs of the discovery, none when it needs nothing (D586 §4).
 	Needs Needs
+	// Withdrawn is the version's own withdrawal, nil when it is not withdrawn (D852 §2).
+	Withdrawn *Withdrawn
 }
 
 // recordSchema is the release record's lines, format 1.
@@ -96,6 +102,9 @@ func recordSchema() trust.Schema {
 		{Name: buildKey, IsRepeated: true},
 		{Name: sbomKey, IsRepeated: true},
 		{Name: installKey, IsRepeated: true},
+		{Name: withdrawnKey, IsRepeated: true},
+		{Name: adviceKey, IsRepeated: true},
+		{Name: schemaKey, IsRepeated: true},
 		{Name: "pull", IsRepeated: true},
 		{Name: "location", IsRepeated: true},
 	}}
@@ -107,7 +116,7 @@ var digestPattern = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 // Errors Released, Parse and Open return.
 var (
 	ErrNotARelease     = errors.New("not a release's tag: v<major>.<minor>.<patch>, perhaps with -<pre-release>")
-	ErrOlder           = errors.New("older than the record's latest release")
+	ErrOlder           = errors.New("older than the record's newest release")
 	ErrNotADigest      = errors.New("not an image's digest: sha256: and 64 hexadecimal digits")
 	ErrDigestChanged   = errors.New("a released version's digest never changes: a rebuilt release takes a new version")
 	ErrNotARecord      = errors.New("not a release record")
@@ -156,6 +165,7 @@ func Parse(payload []byte) (Record, error) {
 		return Record{}, err
 	}
 	record.Provenance = parseProvenanceLines(lines)
+	record.Withdrawn, record.Schemas = parseWithdrawalLines(lines)
 	if record.Images[record.Latest] == "" {
 		return Record{}, fmt.Errorf("%w: the latest, %s, has no image", ErrNotARecord, record.Latest)
 	}
@@ -201,6 +211,7 @@ func (record Record) Payload() ([]byte, error) {
 		}
 	}
 	maps.Copy(lines, provenanceLines(record.Provenance))
+	maps.Copy(lines, record.withdrawalLines())
 	return recordSchema().Write(lines)
 }
 
@@ -271,6 +282,7 @@ func (record Record) For(version string) Told {
 	if fix, isPending := record.pendingFor(version); isPending {
 		told.Security = &fix
 	}
+	told.Withdrawn = record.withdrawnFor(version)
 	return told
 }
 
@@ -297,18 +309,14 @@ func (record Record) Released(tag, digest, securitySummary string, pulls []strin
 	if known, isKnown := record.Images[tag]; isKnown && known != digest {
 		return record, fmt.Errorf("%s: %w", tag, ErrDigestChanged)
 	}
-	if order, isRelease := Compare(tag, record.Latest); isRelease && order < 0 {
-		return record, fmt.Errorf("%s is %w, %s", tag, ErrOlder, record.Latest)
+	if record.IsWithdrawn(tag) {
+		return record, fmt.Errorf("%s: %w", tag, ErrWithdrawn)
 	}
-	next := record
-	next.Images, next.Pending = maps.Clone(record.Images), maps.Clone(record.Pending)
-	next.Needs, next.Provenance = maps.Clone(record.Needs), maps.Clone(record.Provenance)
-	if next.Images == nil {
-		next.Images, next.Pending = map[string]string{}, map[string]Fix{}
+	// Against the newest named, withdrawn or not, so that a version is never released again (D852 §1).
+	if newest := record.newestNamed(); isNewer(newest, tag) {
+		return record, fmt.Errorf("%s is %w, %s", tag, ErrOlder, newest)
 	}
-	if next.Pending == nil {
-		next.Pending = map[string]Fix{}
-	}
+	next := record.cloned()
 	if securitySummary != "" {
 		for older := range next.Images {
 			if _, isPending := next.Pending[older]; !isPending && older != tag {
@@ -317,12 +325,11 @@ func (record Record) Released(tag, digest, securitySummary string, pulls []strin
 		}
 	}
 	next.Images[tag], next.Latest = digest, tag
+	advisedToUpdate(next.Withdrawn, tag)
 	if len(pulls) > 0 {
 		next.Pulls = slices.Clone(pulls)
 	}
-	next.Sequence++
-	next.Issued, next.Expires = now.UTC().Truncate(time.Second), now.UTC().Truncate(time.Second).Add(recordLasts)
-	return next.pruned(), nil
+	return next.signedAgain(now).pruned(), nil
 }
 
 // checkReleasing refuses a tag that is no release's, a digest that is none, and a security summary

@@ -14,6 +14,7 @@ import (
 	"github.com/kstenerud/orpheum/discovery/release"
 	"github.com/kstenerud/orpheum/discovery/trust"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/store"
 )
 
 // Exit statuses: a usage error is told apart from a release refused.
@@ -42,6 +43,11 @@ func run(arguments []string, now time.Time, stdout, stderr io.Writer) int {
 	rootVersion := flags.Int64("root-version", 0, "the publisher chain's version the record is signed under; "+
 		"omitted, the record's own")
 	built := provenanceFlags(flags)
+	withdrawal := withdrawalFlags(flags)
+	ofSchema := flags.Bool("schema-of-source", false, "the release runs the database schema of the source this "+
+		"program is built from, so that a core on a release withdrawn later knows whether going back to it "+
+		"needs the copy kept before migrating (D852 §3): the release workflow, which runs the tag's own "+
+		"source, passes it")
 	var pulls, locations, needed []string
 	flags.Func("needs", "what the release needs of the discovery its core is enrolled with, "+
 		"<boundary>=<major>, discovery-core=2: a core is offered it only once its discovery speaks that "+
@@ -52,33 +58,36 @@ func run(arguments []string, now time.Time, stdout, stderr io.Writer) int {
 	flags.Func("pull", "an image repository the release may be pulled from, registry.example/orpheum; "+
 		"repeated; omitted, the record's own", appendTo(&pulls))
 	flags.Func("location", "a place the record is served; repeated; omitted, the record's own", appendTo(&locations))
-	if err := flags.Parse(arguments); err != nil || *path == "" || *tag == "" || *digest == "" || flags.NArg() != 0 {
+	isParsed := isParsedWithRecord(flags, arguments, path)
+	if isParsed && withdrawal.isAsked() {
+		return withdrawal.run(*path, now, stdout, stderr)
+	}
+	if !isParsed || *tag == "" || *digest == "" {
 		return write(stderr, "usage: release-record --record <file> --version <tag> --digest <sha256:...> "+
 			"[--security <summary>] [--needs <boundary>=<major>]... [--needs-of-source] [--id <op1-...>] "+
 			"[--commit <sha>] [--build <url>] [--sbom <sha256:...>] [--install <sha256:...>] "+
 			"[--root-version <n>] "+
-			"[--pull <repository>]... [--location <url>]...\n", exitUsage)
+			"[--pull <repository>]... [--location <url>]... [--schema-of-source]\n"+
+			"   or: release-record --record <file> --withdraw <tag> --why <one line> "+
+			"--advice wait|update|back=<tag>|stop|own [--advice-text <one line>]\n"+
+			"   or: release-record --record <file> --restore <tag>\n", exitUsage)
 	}
 	if *ofSource {
 		needed = append(needed, sourceNeeds()...)
 	}
+	schema, err := schemaOf(*ofSchema)
+	if err != nil {
+		return write(stderr, fmt.Sprintf("release-record: the source's schema: %v\n", err), exitFailure)
+	}
 	record, err := release.Read(*path)
 	if err == nil {
-		if *identity != "" {
-			record.ID = *identity
-		}
 		if *rootVersion > 0 && *rootVersion < record.RootVersion {
 			return write(stderr, fmt.Sprintf("release-record: --root-version %d is older than the record's own, %d: "+
 				"no core would take the record. Set the workflow's PUBLISHER_ROOT_VERSION to %d, or leave it unset\n",
 				*rootVersion, record.RootVersion, record.RootVersion), exitFailure)
 		}
-		if *rootVersion > 0 {
-			record.RootVersion = *rootVersion
-		}
-		if len(locations) > 0 {
-			record.Locations = locations
-		}
-		record, err = released(record, releasing{*tag, *digest, *security, pulls, needed, *built}, now)
+		record = renamed(record, *identity, *rootVersion, locations)
+		record, err = released(record, releasing{*tag, *digest, *security, pulls, needed, *built, schema}, now)
 	}
 	if err == nil {
 		err = release.Write(*path, record)
@@ -87,12 +96,45 @@ func run(arguments []string, now time.Time, stdout, stderr io.Writer) int {
 		return write(stderr, fmt.Sprintf("release-record: %v\n", err), exitFailure)
 	}
 	return write(stdout, fmt.Sprintf("%s: latest %s, sequence %d; %d releases named, %d with a security fix pending\n"+
-		"Check the digest, then sign it with an everyday key of the publisher root:\n"+
+		"Check the digest, then %s", *path, record.Latest, record.Sequence, len(record.Images), len(record.Pending),
+		howToSign(*path)), exitSuccess)
+}
+
+// howToSign says how to sign the record at path, and check, keep and publish it.
+func howToSign(path string) string {
+	return fmt.Sprintf("sign it with an everyday key of the publisher root:\n"+
 		"  ssh-keygen -Y sign -n %s -f <the key's stub> %s\n"+
 		"and check, keep and publish it:\n"+
 		"  go run ./cmd/discovery-sign check --ledger <ledger> --kind release --payload %s --publish <dir>\n",
-		*path, record.Latest, record.Sequence, len(record.Images), len(record.Pending), trust.NamespaceRelease, *path,
-		*path), exitSuccess)
+		trust.NamespaceRelease, path, path)
+}
+
+// isParsedWithRecord parses arguments into flags, and is whether they parse, name the record's file
+// at *path, once parsed, and leave nothing over.
+func isParsedWithRecord(flags *flag.FlagSet, arguments []string, path *string) bool {
+	return flags.Parse(arguments) == nil && *path != "" && flags.NArg() == 0
+}
+
+// renamed is record under identity, signed under rootVersion and served at locations, each given.
+func renamed(record release.Record, identity string, rootVersion int64, locations []string) release.Record {
+	if identity != "" {
+		record.ID = identity
+	}
+	if rootVersion > 0 {
+		record.RootVersion = rootVersion
+	}
+	if len(locations) > 0 {
+		record.Locations = locations
+	}
+	return record
+}
+
+// schemaOf is the database schema of the source this program is built from when isAsked, else 0.
+func schemaOf(isAsked bool) (int, error) {
+	if !isAsked {
+		return 0, nil
+	}
+	return store.SchemaVersion()
 }
 
 // provenanceFlags registers where a release came from, its --commit, --build, --sbom and --install, on
@@ -122,6 +164,8 @@ type releasing struct {
 	tag, digest, security string
 	pulls, needs          []string
 	built                 release.Provenance
+	// schema is the database schema the release runs, 0 when not given.
+	schema int
 }
 
 // errNoInstallScript is a release with no install script after one that had one: households would
@@ -151,7 +195,10 @@ func released(record release.Record, each releasing, now time.Time) (release.Rec
 	if next, err = next.Needing(each.tag, needs, each.security != "", previous); err != nil {
 		return record, err
 	}
-	return next.Built(each.tag, each.built)
+	if next, err = next.Built(each.tag, each.built); err != nil || each.schema == 0 {
+		return next, err
+	}
+	return next.Schema(each.tag, each.schema)
 }
 
 // appendTo is a flag that appends each value it is given to values.

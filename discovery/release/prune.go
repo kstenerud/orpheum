@@ -22,7 +22,7 @@ const (
 )
 
 // pruned is the record naming its newest KeptReleases releases alone: each older one's image,
-// pending fix, needs and provenance are dropped.
+// pending fix, needs, provenance, withdrawal and schema are dropped.
 func (record Record) pruned() Record {
 	tags := newestFirst(slices.Collect(maps.Keys(record.Images)))
 	if len(tags) <= KeptReleases {
@@ -33,6 +33,8 @@ func (record Record) pruned() Record {
 		delete(record.Pending, tag)
 		delete(record.Needs, tag)
 		delete(record.Provenance, tag)
+		delete(record.Withdrawn, tag)
+		delete(record.Schemas, tag)
 	}
 	return record
 }

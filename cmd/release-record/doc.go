@@ -11,6 +11,14 @@
 //	  [--commit <40 hex>] [--build https://…] [--sbom sha256:…]   (where the release came from, D810 §2:
 //	  its source commit, the run that built it, and release-sbom's hash of its SBOM)
 //	  [--install sha256:…]   (the hash of the install script the release attaches, D812 §1)
+//	  [--schema-of-source]   (the database schema the release runs, which the workflow passes, D852 §3)
+//
+// It withdraws a release, the owner's advice given every time and never a default (D852 §3), and
+// undoes a withdrawal:
+//
+//	go run ./cmd/release-record --record release --withdraw v0.3.2 --why "one line for an admin" \
+//	  --advice wait|update|back=v0.3.1|stop [--advice-text "the owner's own line, after or alone"]
+//	go run ./cmd/release-record --record release --restore v0.3.2
 //
 // and says how to sign it with an everyday key of the publisher root: `ssh-keygen -Y sign -n
 // orpheum-release-v1`, then `go run ./cmd/discovery-sign check --kind release`, which publishes it. It
@@ -37,12 +45,16 @@
 //   - Once a release has named an install script, a release with none, or with one not well formed,
 //     writes nothing and exits non-zero (D812 §2).
 //     TestRun_RefusesAReleaseWithNoInstallScriptOnceOneHadOne.
+//   - --withdraw writes the owner's advice, --advice-text alone the owner's own; a withdrawal without
+//     advice writes nothing and exits non-zero; --restore undoes one; --schema-of-source writes the
+//     schema of the source (D852). TestRun_WithdrawsWithTheOwnersAdviceAndRestores.
 //
 // # Read before changing
 //
-//   - docs/contributors/design/plans/security-updates.md; D393 §2; D810; D812.
+//   - docs/contributors/design/plans/security-updates.md; D393 §2; D810; D812; D852.
 //
 // # Where to change
 //
-//   - main.go: the flags; discovery/release: the record and a release's change to it.
+//   - main.go: the flags; withdraw.go: withdrawing and restoring; discovery/release: the record and a
+//     release's change to it.
 package main

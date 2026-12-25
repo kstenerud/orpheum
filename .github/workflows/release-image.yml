@@ -211,8 +211,11 @@ jobs:
           fi
           security="$(printf '%s\n' "$message" | sed -n 's/^Security:[[:space:]]*//p' | head -n 1)"
           # What the release needs of the discovery is the protocol major the tag's own source speaks
-          # (D586 §4), so a core is not offered it past its discovery; no number is written here.
-          set -- --record release --version "$TAG" --digest "$digest" --pull "$image" --needs-of-source
+          # (D586 §4), so a core is not offered it past its discovery; no number is written here. So is
+          # the database schema it runs, so a core told to go back to it knows whether that needs the
+          # copy kept before migrating (D852 §3).
+          set -- --record release --version "$TAG" --digest "$digest" --pull "$image" --needs-of-source \
+            --schema-of-source
           if [ -n "$security" ]; then set -- "$@" --security "$security"; fi
           if [ -n "$PUBLISHER_ID" ]; then set -- "$@" --id "$PUBLISHER_ID"; fi
           set -- "$@" --root-version "$root_version"

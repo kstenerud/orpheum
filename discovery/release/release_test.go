@@ -231,7 +231,7 @@ func TestNeeds_AreWrittenAsAPlainLineThatAnOlderCoreSkips(t *testing.T) {
 	if told := read.For("v0.3.1"); !reflect.DeepEqual(told.Needs, release.Needs{"discovery-core": "2", "loader": "1"}) {
 		t.Errorf("For(v0.3.1).Needs = %v; want the latest's", told.Needs)
 	}
-	readsAsAnOlderCore(t, payload)
+	readsAsAnOlderCore(t, payload, "v0.3.3")
 	for _, line := range []string{"needs v0.3.3", "needs latest discovery-core=2"} {
 		malformed := strings.Replace(string(payload), "needs v0.3.3 discovery-core=2 loader=1", line, 1)
 		if _, parseErr := release.Parse([]byte(malformed)); !errors.Is(parseErr, release.ErrNotARecord) {
@@ -316,7 +316,7 @@ func TestPayload_WritesANeedTheCoreCannotReadAsItWasRead(t *testing.T) {
 
 // readsAsAnOlderCore checks that the schema of format 1 as a core before D586 read it takes payload,
 // reading every line it knows and skipping the needs and the provenance (D810 §2).
-func readsAsAnOlderCore(t *testing.T, payload []byte) {
+func readsAsAnOlderCore(t *testing.T, payload []byte, latest string) {
 	t.Helper()
 	older := trust.Schema{Type: "release", Format: 1, Fields: []trust.Field{
 		{Name: "id", IsRequired: true},
@@ -331,7 +331,7 @@ func readsAsAnOlderCore(t *testing.T, payload []byte) {
 		{Name: "location", IsRepeated: true},
 	}}
 	lines, err := older.Parse(payload)
-	if err != nil || lines.One("latest") != "v0.3.3" || len(lines["image"]) != 4 || len(lines["pending"]) != 2 ||
+	if err != nil || lines.One("latest") != latest || len(lines["image"]) != 4 || len(lines["pending"]) != 2 ||
 		len(lines["pull"]) != 1 || lines["needs"] != nil || lines["commit"] != nil || lines["build"] != nil ||
 		lines["sbom"] != nil {
 		t.Errorf("an older core read %v, %v; want every line it knows, no needs and no provenance", lines, err)
@@ -418,7 +418,7 @@ func TestProvenance_IsWrittenAsPlainLinesThatAnOlderCoreSkips(t *testing.T) {
 	if err != nil || !reflect.DeepEqual(read, record) || read.Provenance["v0.3.3"] != built {
 		t.Errorf("read back %+v, %v; want %+v", read, err, record)
 	}
-	readsAsAnOlderCore(t, payload)
+	readsAsAnOlderCore(t, payload, "v0.3.3")
 }
 
 // A provenance line a core cannot read costs it nothing more than the line (D810 §3): a value not

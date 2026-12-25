@@ -24,6 +24,9 @@
 //	build v0.4.0 https://…            (the run that built its image)
 //	sbom v0.4.0 sha256:…              (its sbom.cdx.json's hash)
 //	install v0.4.0 sha256:…           (its orpheum-install.sh's hash, D811)
+//	withdrawn v0.4.0 <time> <why>     (a release the owner withdrew, D852 §1)
+//	advice v0.4.0 back v0.3.2 <words> (what an admin on it should do: wait, update, back <tag>, stop, own)
+//	schema v0.3.2 96                  (a release's database schema version, D852 §3)
 //	pull ghcr.io/kstenerud/orpheum    (where an image may be pulled: mirrors, the digest is the release)
 //	location https://…                (where the record is served)
 //
@@ -62,6 +65,22 @@
 //     TestBuilt_KeepsWhatIsNotGivenAndRefusesWhatIsNotWellFormed.
 //   - A released version's source commit, once the record names it, is refused another; its build's
 //     URL may be replaced, a retried run's (D813). TestBuilt_ARecordedCommitNeverChangesButTheBuildMay.
+//   - A withdrawal is the next record (D852 §1): the latest moves back to the newest release not
+//     withdrawn, the withdrawn release's image kept, so its digest still never changes; it is undone
+//     by the next. TestWithdrawing_MovesTheLatestBackAndKeepsTheImage.
+//   - Every withdrawal carries the owner's advice, never a default, which the record can follow
+//     (D852 §3); the last release not withdrawn is never withdrawn, and a withdrawn version is never
+//     released again. Releasing a newer version advises every withdrawn release before it to update
+//     to it (§4). TestWithdrawing_RefusesAWithdrawalWithNoAdviceOrOneItCannotFollow,
+//     TestWithdrawing_NeverLeavesNoReleaseAndNeverAdvisesAWithdrawnOne,
+//     TestReleased_AdvisesTheWithdrawnToUpdateAndNeverReleasesThemAgain.
+//   - A core on a withdrawn release is told when, why and the advice, and, advised back, the older
+//     release's digest and schema; no other core is told of it.
+//     TestFor_TellsACoreOnAWithdrawnReleaseWhatTheOwnerAdvises.
+//   - The withdrawal and schema lines are plain lines, the format staying 1, which a core that
+//     predates them skips; a line a core cannot read is dropped, never the record refused; with them
+//     the record stays under half the cap. TestWithdrawn_IsWrittenAsPlainLinesThatAnOlderCoreSkips,
+//     TestWithdrawing_TheRecordStaysUnderTheCap.
 //   - Versions are compared as semantic versions, a pre-release before its release.
 //     TestCompare_OrdersAsSemanticVersions.
 //   - Imports nothing from internal/. Enforced by TestArch_PublicPackagesImportNothingInternal.
@@ -71,12 +90,14 @@
 //   - docs/contributors/design/plans/security-updates.md; D393 §2, §6, §8; the audit's F2, F4, F11.
 //   - D586 §4, §8: a core is offered no release its discovery does not support.
 //   - D810: a release's provenance in its record; D813: its commit never changes.
+//   - D852: withdrawing a release, with the owner's advice.
 //
 // # Where to change
 //
 //   - release.go: the record, its lines, opening a signed one, telling a core, a release's change.
 //   - needs.go: what a release needs of the discovery, and whether a discovery meets it.
 //   - provenance.go: where a release came from, its commit, build and SBOM hash.
+//   - withdrawn.go: withdrawing a release, its advice, and each release's database schema.
 //   - prune.go: the newest releases kept, and the fix a release dropped lacks.
 //   - version.go: comparing versions.
 package release
