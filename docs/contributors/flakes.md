@@ -215,6 +215,10 @@ have the test wait for the seek as it waits for the command (`settleUntil`), not
 - 2026-12-25 12:11 UTC, the lead's end-of-turn `make check-browser` on main, Firefox, no agent
   running; 873 of 874 browser tests passed. The tree's change was the pad poll's, which the file
   does not reach.
+- 2026-12-25 18:49 UTC, the lead's end-of-turn `make check` on main, Firefox, beside a full
+  `make check-pr` in the background; 873 of 874 browser tests passed. Seen at line 97 as `the frame
+  has the window's focus: false: expected 'none' to be 'numeric'`: the frame had lost the window's
+  focus, as suspected below.
 
 **Suspected cause:** the inputmode is given back on the field's blur event, which Firefox does not
 fire in a frame that lost the window's focus to another page opening mid-run (idiosyncrasies.md, "A
