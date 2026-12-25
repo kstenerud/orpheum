@@ -856,7 +856,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D848](working-notes.md#d848--home-and-a-librarys-list-have-no-gear) Home and a library's list have no gear
 - [D849](working-notes.md#d849--a-film-its-nfo-identified-has-its-providers-images) A film its NFO identified has its provider's images
 - [D850](working-notes.md#d850--each-device-keeps-its-own-quality-for-limited-networks-a-casts-television-its-own-set-from-the-casts-remote-amending-d769-1) Each device keeps its own quality for limited networks, a cast's television its own, set from the cast's remote, amending D769 §1
-- [D851](working-notes.md#d851--a-casts-remote-has-for-testers-over-its-television-its-notifications-stop-asks-first-and-the-cast-carries-its-films-title-and-poster) A cast's remote has For testers over its television, its notification's Stop asks first, and the cast carries its film's title and poster
+- [D851](working-notes.md#d851--a-casts-remote-has-for-testers-over-its-television-a-stop-from-outside-orpheum-ends-the-cast-at-once-and-the-cast-carries-its-films-title-and-poster) A cast's remote has For testers over its television, a Stop from outside Orpheum ends the cast at once, and the cast carries its film's title and poster
 
 ## Archived
 

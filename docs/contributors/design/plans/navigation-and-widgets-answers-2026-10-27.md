@@ -9361,11 +9361,10 @@ node tells an SVG by its content and skips it, reported to no one but logged (th
    working while the phone that cast sleeps (the Pixel locked 4+ min, on the Attic TV).
 2. **The cast's card names no film.** The owner (2026-12-25), on sending the title and poster to
    Android's cast card and Google TV: "yes".
-3. **The cast notification's Stop is ignored.** The owner (2026-12-25): it asks to confirm, as every
-   press that ends a cast does (D822). Proposed, the owner's to say: CAF's STOP shows D822's "Stop
-   casting?" on the TV, answered by its remote's OK (Stop) or Back (Keep playing), and the same
-   question on the remote's page wherever the cast's remote is open; either answer answers both;
-   unanswered in 30 s, the cast plays on.
+3. **The cast notification's Stop is ignored.** The owner (2026-12-25) first said it should ask to
+   confirm, as Orpheum's own presses that end a cast do (D822); told that every Cast app stops at
+   once on the platform's Stop, chose that: *"Go with your recommendation"*. A Stop from outside
+   Orpheum ends the cast at once, as its remote's stop would (D851 §2).
 4. **Data saver and For testers are not on the cast's remote.** The owner (2026-12-25): they are
    about the device cast to. What is there now: the remote's ⚙ has Report a problem alone
    (cast-remote-choices.tsx, ReceiverMore); a receiver's start never says its network is limited

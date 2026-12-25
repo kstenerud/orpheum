@@ -44096,18 +44096,22 @@ networks); one quality per person (D769 §1, superseded here).
 
 **Status:** decided; building.
 
-## D851 — A cast's remote has For testers over its television, its notification's Stop asks first, and the cast carries its film's title and poster
+## D851 — A cast's remote has For testers over its television, a Stop from outside Orpheum ends the cast at once, and the cast carries its film's title and poster
 
 **Decided by the owner** (2026-12-25), after a beta tester's Chromecast report: For testers is
-about the device cast to; the Stop of Android's cast notification asks to confirm (*"2: the
-confirmation"*); the film's title and poster go to Android's cast card and Google TV (*"1: yes"*).
+about the device cast to; the film's title and poster go to Android's cast card and Google TV (*"1: yes"*).
 
 1. **For testers on the cast's remote** shows the television's lines from the playback report it
    sends (D371 §4): its delivery, its quality and link in kbit/s, and the tracks it plays;
    read-only. The frame-timing note waits until the receiver reports it.
-2. **CAF's STOP asks first** (D822): the television shows "Stop casting?", Stop on its remote's OK
-   and Keep playing on Back, and the cast's remote shows the same question wherever it is open;
-   either answer answers both, and unanswered for 30 s the cast plays on.
+2. **A Stop from outside Orpheum ends the cast at once**, as every Cast app's does: CAF's STOP, sent
+   by Android's cast notification, the Google Home app, the television's own controls or the
+   Assistant, ends the cast as a stop on its remote would, its television going home and its remote
+   told the cast ended. It asks nothing: a Google TV remote's OK and Back never reach the receiver
+   (idiosyncrasies.md), and the platform's ■ is the platform's, where a person expects it to stop.
+   Orpheum's own presses that end a cast still ask first (D822). The owner first said it should ask
+   (*"2: the confirmation"*), then, told how Cast apps take a Stop, chose this (2026-12-25: *"Go with
+   your recommendation"*).
 3. **The CAF media session's load names the film** (its title, its series and episode where it is
    one, and its poster), so Android's cast card and the television's own overlays show it.
 
