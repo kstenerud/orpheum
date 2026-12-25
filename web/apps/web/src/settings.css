@@ -61,6 +61,13 @@
   inline-size: 100%;
 }
 
+/* A yes-or-no setting's switch takes the row's width less its info button's, so that button stays at
+   its end on the same line, as a number's field leaves it (the switch alone is as wide as its row). */
+.settings__row .switch {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
 /*
  * Whether a key is set, after its name (no placeholder, ui.md §14), and a number or text not yet
  * answered, under its control: a state, said quietly.
