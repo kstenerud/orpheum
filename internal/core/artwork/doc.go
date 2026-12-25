@@ -41,6 +41,9 @@
 //
 //   - An image the node refuses, or the source no longer has, is recorded with no hash, so it is
 //     not fetched again and an older image stays shown. TestService_RecordsARefusalAndKeepsTheOlderImage.
+//     One the node skipped, an SVG, is held so too, but is no fault: logged at INFO by its job and
+//     item, warned of nowhere (the owner, 2026-12-25: "Skip svg").
+//     TestService_LogsASkippedImageWarnsOfNoneAndDoesNotAskForItAgain.
 //
 //   - A size is noted as one that cannot be made only for a cause known to block it: its source too
 //     small for it, gone or changed. A cut the node refused, and an answer with no size asked for in

@@ -220,6 +220,9 @@ func (service *Service) isHeld(ctx context.Context, want wantedImage) (bool, err
 func (service *Service) keep(
 	ctx context.Context, want wantedImage, sourceSha256Hex string, result nodeproto.ArtworkResult,
 ) error {
+	if result.Skipped != "" {
+		return service.recordSkip(ctx, want, result.Skipped)
+	}
 	if result.Refusal != "" {
 		return service.recordRefusal(ctx, want, "the node refused it: "+result.Refusal)
 	}
@@ -269,6 +272,16 @@ func (service *Service) recordRefusal(ctx context.Context, want wantedImage, why
 		slogx.EventKey, "imageStoreFailed", "itemId", want.itemID,
 		"source", want.source, "sourceRef", want.ref.SourceRef, "reason", why)
 	return service.record(ctx, want, nil, &refusal{why: why})
+}
+
+// recordSkip records an image of a kind the node does not take, an SVG, as refused, so it is not
+// fetched again until a person's refresh asks, as a refusal is; but it is no fault of the image's,
+// so it is logged at INFO, by its job and item, and reported to no one (the owner, 2026-12-25: "Skip
+// svg", "It should still log the skip").
+func (service *Service) recordSkip(ctx context.Context, want wantedImage, skipped nodeproto.ArtSkip) error {
+	service.parts.Logger.InfoContext(ctx, "an image of a kind not taken was skipped",
+		slogx.EventKey, "imageSkipped", "jobId", want.job.ID, "itemId", want.itemID, "skipped", string(skipped))
+	return service.record(ctx, want, nil, &refusal{why: "skipped: an image of kind " + string(skipped)})
 }
 
 // RecordFailure records a make_artwork_sizes job that failed as its images' own failure (D231 §4,

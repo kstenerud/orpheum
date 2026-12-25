@@ -150,4 +150,14 @@ type ArtworkResult struct {
 	// HasNoFrame, with Refusal, is a Video whose stretch holds no picture that is not black: the
 	// video's own answer, which the core keeps and does not ask again (D362 §5).
 	HasNoFrame bool `json:"hasNoFrame,omitempty"`
+	// Skipped, with Refusal, is an image of a kind the node does not take, told by its content, not
+	// its name: no fault of the image's, which the core logs and reports to no one.
+	Skipped ArtSkip `json:"skipped,omitempty"`
 }
+
+// ArtSkip is the kind of an image the node skips rather than refuses.
+type ArtSkip string
+
+// ArtSkipSVG is an SVG, whatever its name says: the bundled FFmpeg decodes none, and a rasteriser
+// would be a dependency (the owner, 2026-12-25: "Skip svg").
+const ArtSkipSVG ArtSkip = "svg"

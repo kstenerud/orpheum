@@ -403,6 +403,43 @@ func TestService_RecordsARefusalAndKeepsTheOlderImage(t *testing.T) {
 	}
 }
 
+// An image the node skipped, an SVG named .png, is logged at INFO by its job and item, warned of
+// nowhere, and held as a refusal is, so its job ends and it is not asked for again; a broken image
+// beside it is still warned of (the owner, 2026-12-25: "Skip svg", "It should still log the skip").
+func TestService_LogsASkippedImageWarnsOfNoneAndDoesNotAskForItAgain(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t, fakeFetcher{"/logo.png": []byte("svg"), "/broken.png": []byte("broken")})
+	log := &testutil.Log{}
+	bench.service.parts.Logger = slog.New(slog.NewTextHandler(log, nil))
+	bench.node.answer = func(command nodeproto.Artwork) nodeproto.ArtworkResult {
+		if string(command.SourceImage) == "svg" {
+			return nodeproto.ArtworkResult{Refusal: "an SVG, which is not taken", Skipped: nodeproto.ArtSkipSVG}
+		}
+		return nodeproto.ArtworkResult{Refusal: "not an image FFmpeg reads"}
+	}
+	bench.handle(t, Ref{Kind: library.ArtLogo, SourceRef: "/logo.png"},
+		Ref{Kind: library.ArtLogo, SourceRef: "/broken.png"})
+	skipped := log.CountLines("level=INFO", "imageSkipped", "jobId=1", "itemId="+strconv.FormatInt(bench.itemID, 10),
+		"skipped=svg")
+	if skipped != 1 || log.CountLines("imageSkipped", "/logo.png") != 0 {
+		t.Errorf("%d INFO lines of the skip by its job and item, want 1, naming no path:\n%s", skipped, log)
+	}
+	if warned := log.CountLines("level=WARN", "/logo.png"); warned != 0 {
+		t.Errorf("the skipped SVG was warned of %d times, want none:\n%s", warned, log)
+	}
+	if warned := log.CountLines("level=WARN", "imageStoreFailed", "/broken.png"); warned != 1 {
+		t.Errorf("the broken image was warned of %d times, want once:\n%s", warned, log)
+	}
+	if rows := bench.rows(t); len(rows) != 2 || rows[0].SourceSha256 != nil || rows[1].SourceSha256 != nil {
+		t.Errorf("rows %+v; want the skipped and the refused logo held with no hash", rows)
+	}
+	sent := len(bench.node.sent)
+	bench.handle(t, Ref{Kind: library.ArtLogo, SourceRef: "/logo.png"})
+	if len(bench.node.sent) != sent {
+		t.Error("a skipped image was sent to the node again")
+	}
+}
+
 func TestService_WaitsForANode(t *testing.T) {
 	t.Parallel()
 	bench := newBench(t, fakeFetcher{"/poster.jpg": []byte("x")})

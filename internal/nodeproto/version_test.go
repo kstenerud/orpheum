@@ -294,6 +294,9 @@ var wireShapeByVersion = map[int]string{
 	// gave up on it, or got stuck, not a bare since (D784); a log line's time is loggedAtMs and a
 	// probe's bit rates bitRateKbps (D784 §6): a node of 97 would read none of them.
 	98: "83ac719b54d3a346e1d75233bf3f25b44ff92b295d5fbaa8da04128e6f69d31c",
+	// 99: an artwork answer says an image was skipped, an SVG the node does not take, which the core
+	// logs and reports to no one (the owner, 2026-12-25): a node of 98 would answer it refused.
+	99: "aad28223249e6af665ee94b28d88e2a277dde6de9b1d9e686cbb918504b94a31",
 }
 
 // TestProtocolVersion_IsRaisedWithAnyChangeToTheWire holds that the messages' shape is the one this
@@ -600,6 +603,15 @@ var routesByVersion = map[int][]string{
 	// 98 names the wire's instants …AtMs and its places in the film …PositionMs (D783); the routes
 	// are 97's.
 	98: {
+		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
+		"PathBytesProbe /bytes/v1/probe",
+		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",
+		"PathChanged /node/v1/changed", "PathCommands /node/v1/commands", "PathHello /node/v1/hello",
+		"PathLocked /node/v1/locked", "PathProgress /node/v1/progress", "PathResult /node/v1/result",
+		"PathStatus /node/v1/status", "PathTrickplaySheet /node/v1/trickplay-sheet",
+	},
+	// 99 adds an artwork answer's skipped, an SVG the node does not take; the routes are 98's.
+	99: {
 		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
 		"PathBytesProbe /bytes/v1/probe",
 		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",

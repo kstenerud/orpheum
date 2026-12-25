@@ -9354,6 +9354,10 @@ not reported as a problem while the item has artwork of that kind from another s
 node tells an SVG by its content and skips it, reported to no one but logged (the owner, 2026-12-25:
 "It should still log the skip").
 
+Built: "fix(artwork): an SVG named as any image is skipped, logged and reported to no one". The skip is
+held as a refusal is, so it is not fetched again until a person's refresh asks; an SVG beside the
+media is asked again once a scan sees its file after the skip, as any refused image there is.
+
 ### This release: a beta tester's Chromecast feedback (2026-12-25)
 
 1. **His Chromecast's remote did nothing while a film was cast.** Built: "fix(cast-receiver): a Google

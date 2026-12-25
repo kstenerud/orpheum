@@ -38,7 +38,8 @@ func (agent *Agent) artworkWork(
 			return
 		}
 		for _, result := range results {
-			if result.Refusal != "" {
+			// A skipped image is no fault of its own: the core logs it, and nothing warns of it.
+			if result.Refusal != "" && result.Skipped == "" {
 				agent.logger.WarnContext(ctx, "refused an image",
 					slogx.EventKey, "imageRefused", "jobId", held.jobID, "key", result.Key,
 					"refusal", result.Refusal)

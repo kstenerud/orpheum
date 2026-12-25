@@ -140,7 +140,8 @@
 //     result path; an artwork command's — each image's sizes, or why none, re-encoded in turn and
 //     answered once for all, each naming its image's key — is the artwork store's one way in
 //     (D212 §8). TestAgent_ReEncodesArtworkAndPostsTheAnswer,
-//     TestAgent_ReEncodesAJobsImagesAndAnswersOnceForAll.
+//     TestAgent_ReEncodesAJobsImagesAndAnswersOnceForAll. A refused image is warned of; a skipped
+//     one, an SVG, is not, the core's to log. TestAgent_WarnsOfARefusedImageButNotOfASkippedOne.
 //   - A run of chunks runs only on the file the core named, a regular file under one of the node's
 //     roots whose payload hash is still the one named (D100), opened and checked by
 //     internal/node/namedfile; how far it is and how it ended are posted to the core. One encode

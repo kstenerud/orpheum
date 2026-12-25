@@ -20,6 +20,10 @@
 //     the output is our own WebP, the first frame only, with none of the source's metadata.
 //     TestDerive_RefusesWhatIsNotAnImageOrTooLarge,
 //     TestDerive_AJPEGPosterBecomesOurOwnWebPAtEverySizeItIsLargeEnoughFor (integration tier).
+//   - An SVG, told by its content and not its name, is skipped before any run, never decoded: an
+//     answer saying so (nodeproto.ArtSkipSVG) with no size, not a refusal of a broken image, which
+//     is still refused (the owner, 2026-12-25: "Skip svg"). TestIsSVG_TellsAnSVGByItsContent,
+//     TestDerive_SkipsAnSVGAndRefusesABrokenImage.
 //   - Nothing is scaled up; posters and backdrops are cropped to their exact shape, logos fit
 //     their box; every image gets its shape's smallest size. TestPlan_NeverUpscalesAndAlwaysMakesTheSmallest,
 //     TestDerive_ALandscapeSourceIsCroppedToTheExactShape (integration tier).

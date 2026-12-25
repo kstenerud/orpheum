@@ -3,11 +3,13 @@
 package artwork
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/node/confine"
@@ -48,6 +50,10 @@ func NewDeriver(runner *execx.Runner, timeout time.Duration) *Deriver {
 // FFmpeg on a pipe, never as a name, and only the pipe protocol is allowed.
 func (deriver *Deriver) Derive(ctx context.Context, command nodeproto.Artwork) nodeproto.ArtworkResult {
 	result := nodeproto.ArtworkResult{Images: []nodeproto.ArtImage{}}
+	if isSVG(command.SourceImage) {
+		result.Skipped, result.Refusal = nodeproto.ArtSkipSVG, "an SVG, which is not taken"
+		return result
+	}
 	width, height, err := deriver.dimensions(ctx, command.SourceImage)
 	switch {
 	case err != nil:
@@ -96,7 +102,41 @@ func (deriver *Deriver) dimensions(ctx context.Context, source []byte) (width, h
 	return probed.Streams[0].Width, probed.Streams[0].Height, nil
 }
 
-// encode makes one size: the first frame only, every metadata block dropped, our WebP out.
+// maxSniffedBytes bounds how far into a source isSVG reads for its first element: past the
+// declaration, a doctype and the comments an editor writes before it.
+const maxSniffedBytes = 64 << 10
+
+// isSVG reports whether a source is an SVG by its content, whatever its name says (a beta tester's
+// logos were SVGs named .png): its first element, after a byte order mark, white space, the XML
+// declaration, processing instructions, a doctype and comments, is svg.
+func isSVG(source []byte) bool {
+	rest := bytes.TrimPrefix(source[:min(len(source), maxSniffedBytes)], []byte("\xEF\xBB\xBF"))
+	for {
+		rest = bytes.TrimLeft(rest, " \t\r\n")
+		var end string
+		switch {
+		case bytes.HasPrefix(rest, []byte("<?")):
+			end = "?>"
+		case bytes.HasPrefix(rest, []byte("<!--")):
+			end = "-->"
+		case bytes.HasPrefix(rest, []byte("<!")):
+			end = ">"
+			if subset := bytes.IndexByte(rest, '['); subset >= 0 && subset < bytes.IndexByte(rest, '>') {
+				end = "]>" // a doctype's internal subset, its declarations each ending in >
+			}
+		default:
+			return len(rest) > len("<svg") && bytes.EqualFold(rest[:len("<svg")], []byte("<svg")) &&
+				strings.IndexByte(" \t\r\n>/", rest[len("<svg")]) >= 0
+		}
+		closing := bytes.Index(rest, []byte(end))
+		if closing < 0 {
+			return false
+		}
+		rest = rest[closing+len(end):]
+	}
+}
+
+// encode makes one size:the first frame only, every metadata block dropped, our WebP out.
 func (deriver *Deriver) encode(ctx context.Context, source []byte, filter string, quality int) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, deriver.perRunTimeout)
 	defer cancel()
