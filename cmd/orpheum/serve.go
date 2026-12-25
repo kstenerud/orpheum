@@ -337,6 +337,19 @@ func tellTheUpdatePage(dependencies *api.Dependencies, server ServerConfig) {
 	installation.ImageTag, installation.Directory = server.ImageTag, server.InstallDirectory
 }
 
+// databaseUsableBy is whether database, as it stands after migrating, is usable by a release of a
+// schema, which the Update page says of going back to a release (D852 §3); nil, unknown, when its
+// state cannot be read.
+func databaseUsableBy(ctx context.Context, database *store.Database, logger *slog.Logger) func(schema int) bool {
+	state, err := database.State(ctx)
+	if err != nil {
+		logger.WarnContext(ctx, "serve: the Update page cannot say whether an older release can use the database",
+			slogx.EventKey, "updateSchemaStateUnreadable", "err", err)
+		return nil
+	}
+	return state.UsableBy
+}
+
 // loadKeyAndSalt loads the secret key and the key salt, each made at the first start: the one seals
 // the secrets (D194 §4), the other salts each person's version-2 key (D527 §2.2).
 func loadKeyAndSalt(ctx context.Context, opened openedServices, logger *slog.Logger) (secrets.Key, []byte, error) {
@@ -412,6 +425,7 @@ func wireCore(
 	// What the discovery's release record says of this version, for the admins (security-updates.md).
 	dependencies.Releases, dependencies.Installation.Version = opened.discovery, thisBuild().Version
 	tellTheUpdatePage(&dependencies, config.Server)
+	dependencies.Installation.IsDatabaseUsableBy = databaseUsableBy(ctx, opened.database, logger)
 	runsAs := strconv.Itoa(os.Getuid()) + ":" + strconv.Itoa(os.Getgid())
 	zone := outside.machineZone.Name()
 	if dependencies.Installation.ComposeFile, err = composeFileOf(config.Server, runsAs, zone); err != nil {

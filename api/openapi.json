@@ -11801,6 +11801,9 @@
           "version": {
             "description": "This server's version: a release's tag, or dev for a build of none, which knows of no update",
             "type": "string"
+          },
+          "withdrawn": {
+            "$ref": "#/components/schemas/WithdrawnBody"
           }
         },
         "required": [
@@ -12172,6 +12175,57 @@
         "required": [
           "path",
           "count"
+        ],
+        "type": "object"
+      },
+      "WithdrawnBody": {
+        "properties": {
+          "advice": {
+            "description": "What the publisher advises: wait for a fix, update to the latest, go back to an older release, stop the server until a fix, or own, its words alone",
+            "enum": [
+              "wait",
+              "update",
+              "back",
+              "stop",
+              "own"
+            ],
+            "type": "string"
+          },
+          "back": {
+            "description": "With back, the older release to go back to",
+            "type": "string"
+          },
+          "backCommand": {
+            "description": "With back, what installs it, run as the update's command is; empty when the record does not say where to pull it",
+            "type": "string"
+          },
+          "backSchema": {
+            "description": "With back, the database schema it runs, which names the copy kept before migrating, pre-migrate-v\u003cn\u003e.sqlite; 0 when unknown",
+            "format": "int64",
+            "type": "integer"
+          },
+          "isRestoreNeeded": {
+            "description": "With back, whether the database must first be restored from the copy kept before migrating, as the older release cannot use it as it stands; true when unknown",
+            "type": "boolean"
+          },
+          "why": {
+            "description": "Why, in a line for the admin",
+            "type": "string"
+          },
+          "withdrawnAtMs": {
+            "description": "Unix milliseconds the publisher withdrew this server's release",
+            "format": "int64",
+            "type": "integer"
+          },
+          "words": {
+            "description": "The publisher's own advice, one line, after the canned one or alone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "withdrawnAtMs",
+          "why",
+          "advice"
         ],
         "type": "object"
       }

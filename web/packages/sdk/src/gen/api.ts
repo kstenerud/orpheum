@@ -7392,6 +7392,7 @@ export interface components {
             staleAtMs?: number;
             /** @description This server's version: a release's tag, or dev for a build of none, which knows of no update */
             version: string;
+            withdrawn?: components["schemas"]["WithdrawnBody"];
         };
         UpNextBody: {
             episode: components["schemas"]["NextUpBody"];
@@ -7535,6 +7536,33 @@ export interface components {
             count: number;
             /** @enum {string} */
             path: "directIpv6" | "directIpv4" | "punchedIpv6" | "punchedIpv4" | "hairpinnedIpv4" | "relayed" | "failed";
+        };
+        WithdrawnBody: {
+            /**
+             * @description What the publisher advises: wait for a fix, update to the latest, go back to an older release, stop the server until a fix, or own, its words alone
+             * @enum {string}
+             */
+            advice: "wait" | "update" | "back" | "stop" | "own";
+            /** @description With back, the older release to go back to */
+            back?: string;
+            /** @description With back, what installs it, run as the update's command is; empty when the record does not say where to pull it */
+            backCommand?: string;
+            /**
+             * Format: int64
+             * @description With back, the database schema it runs, which names the copy kept before migrating, pre-migrate-v<n>.sqlite; 0 when unknown
+             */
+            backSchema?: number;
+            /** @description With back, whether the database must first be restored from the copy kept before migrating, as the older release cannot use it as it stands; true when unknown */
+            isRestoreNeeded?: boolean;
+            /** @description Why, in a line for the admin */
+            why: string;
+            /**
+             * Format: int64
+             * @description Unix milliseconds the publisher withdrew this server's release
+             */
+            withdrawnAtMs: number;
+            /** @description The publisher's own advice, one line, after the canned one or alone */
+            words?: string;
         };
     };
     responses: never;

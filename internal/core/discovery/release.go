@@ -52,6 +52,9 @@ type Release struct {
 	// discovery cannot serve, an install script's or a compose file's alike (D586 §4). Nil when
 	// nothing is held back, and while what the discovery speaks is unknown.
 	HeldBack *HeldBack
+	// Withdrawn is the owner's withdrawal of Version, with the owner's advice to its admins (D852);
+	// nil while Version is not withdrawn.
+	Withdrawn *release.Withdrawn
 	// CheckedAt is when a record that holds was last read; zero before the first.
 	CheckedAt time.Time
 	// LatestSince is when this run first knew Latest as the latest, on the monotonic clock.
@@ -334,7 +337,7 @@ func (service *Service) adoptRecord(ctx context.Context, held publisherHeld, now
 	known := Release{
 		Latest: told.Latest, Digest: told.Digest, Location: told.Location, Security: told.Security,
 		CheckedAt: was.CheckedAt, LatestSince: was.LatestSince, Problem: strings.Join(problems, "; "),
-		isCaughtUp: was.isCaughtUp || isReached,
+		isCaughtUp: was.isCaughtUp || isReached, Withdrawn: told.Withdrawn,
 	}
 	// An unknown discovery, nil, holds nothing back: every discovery before D586 lacks the question.
 	// One whose answer cannot be read holds every release back (D785 §5).
@@ -365,6 +368,7 @@ func (service *Service) adoptRecord(ctx context.Context, held publisherHeld, now
 			slogx.EventKey, "publisherTrustStateKeepFailed", "err", err)
 	}
 	service.toldRelease(ctx, was, known)
+	service.toldWithdrawn(ctx, was, known)
 }
 
 // setReleaseChecked records a reading at now, the next after wait.
@@ -395,6 +399,10 @@ func (service *Service) Release() Release {
 		heldBack := HeldBack{Version: known.HeldBack.Version, Needs: maps.Clone(known.HeldBack.Needs)}
 		known.HeldBack = &heldBack
 	}
+	if known.Withdrawn != nil {
+		withdrawn := *known.Withdrawn
+		known.Withdrawn = &withdrawn
+	}
 	return known
 }
 
@@ -416,5 +424,20 @@ func (service *Service) toldRelease(ctx context.Context, was, known Release) {
 			slogx.EventKey, "newerReleaseHeldBack",
 			"version", service.parts.Version, "heldBack", known.HeldBack.Version,
 			"needs", strings.Join(known.HeldBack.Needs.Pairs(), " "))
+	}
+}
+
+// toldWithdrawn logs the owner's withdrawal of this version newly told, or its advice changed, and
+// one undone.
+func (service *Service) toldWithdrawn(ctx context.Context, was, known Release) {
+	switch {
+	case known.Withdrawn != nil && (was.Withdrawn == nil || was.Withdrawn.Withdrawal != known.Withdrawn.Withdrawal):
+		advice := known.Withdrawn.Advice
+		service.parts.Logger.WarnContext(ctx, "discovery: the owner withdrew this release; the admins are shown "+
+			"what to do", slogx.EventKey, "releaseWithdrawn", "version", service.parts.Version,
+			"why", known.Withdrawn.Why, "advice", string(advice.Kind), "back", advice.Back, "words", advice.Words)
+	case known.Withdrawn == nil && was.Withdrawn != nil:
+		service.parts.Logger.InfoContext(ctx, "discovery: the owner undid the withdrawal of this release",
+			slogx.EventKey, "releaseWithdrawalUndone", "version", service.parts.Version)
 	}
 }

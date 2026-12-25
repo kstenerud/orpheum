@@ -194,6 +194,10 @@ type Installation struct {
 	// ImageTag is the image tag the compose file runs, a pinned one said on the Update page (D462
 	// §10.7); empty when no compose file started it.
 	ImageTag string
+	// IsDatabaseUsableBy is whether the database, as it stands, is usable by a release that runs schema,
+	// so that going back to it needs no restore (D852 §3); nil when unknown, when a restore is said to
+	// be needed.
+	IsDatabaseUsableBy func(schema int) bool
 }
 
 // health is the state /health reports. It is safe for concurrent use.

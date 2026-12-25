@@ -10,6 +10,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"github.com/kstenerud/orpheum/discovery/release"
 	"github.com/kstenerud/orpheum/internal/core/discovery"
 )
 
@@ -41,6 +42,23 @@ type HeldBackBody struct {
 	IsSuggested bool `doc:"Whether the discovery is the one this build suggests, the known Orpheum service, which the project updates" json:"isSuggested"` //nolint:lll // one struct tag
 }
 
+// WithdrawnBody is the publisher's withdrawal of the server's own release, and what the publisher
+// advises its admins to do (D852).
+type WithdrawnBody struct {
+	WithdrawnAtMs int64  `doc:"Unix milliseconds the publisher withdrew this server's release" json:"withdrawnAtMs"`
+	Why           string `doc:"Why, in a line for the admin" json:"why"`
+	Advice        string `doc:"What the publisher advises: wait for a fix, update to the latest, go back to an older release, stop the server until a fix, or own, its words alone" enum:"wait,update,back,stop,own" json:"advice"` //nolint:lll // one struct tag
+	Words         string `doc:"The publisher's own advice, one line, after the canned one or alone" json:"words,omitempty"`                                                                                                         //nolint:lll // one struct tag
+	// Back is the release to go back to, with the advice back alone; BackCommand installs it as
+	// Command installs an update.
+	Back        string `doc:"With back, the older release to go back to" json:"back,omitempty"`
+	BackCommand string `doc:"With back, what installs it, run as the update's command is; empty when the record does not say where to pull it" json:"backCommand,omitempty"`           //nolint:lll // one struct tag
+	BackSchema  int    `doc:"With back, the database schema it runs, which names the copy kept before migrating, pre-migrate-v<n>.sqlite; 0 when unknown" json:"backSchema,omitempty"` //nolint:lll // one struct tag
+	// IsRestoreNeeded is whether going back needs the database restored from the copy kept before
+	// migrating: the release cannot use it as it stands, or whether it can is unknown.
+	IsRestoreNeeded bool `doc:"With back, whether the database must first be restored from the copy kept before migrating, as the older release cannot use it as it stands; true when unknown" json:"isRestoreNeeded,omitempty"` //nolint:lll // one struct tag
+}
+
 // UpdateBody is what the server knows of an update for its admins (security-updates.md Part B): a
 // security fix its version lacks, shown on every page, or a newer release, shown on its settings.
 type UpdateBody struct {
@@ -51,11 +69,13 @@ type UpdateBody struct {
 	Security *SecurityFixBody `json:"security,omitempty"`
 	// HeldBack is the newest release while the discovery cannot serve it: Latest and Command are then
 	// empty, so that nothing is offered to install (D586 §4); absent when nothing waits.
-	HeldBack    *HeldBackBody `json:"heldBack,omitempty"`
-	Command     string        `doc:"What installs the update, run on the server's machine as the user who installed it (D314); empty with no update" json:"command,omitempty"`                  //nolint:lll // one struct tag
-	CheckedAtMs int64         `doc:"Unix milliseconds a signed release record was last read; 0 before one has" json:"checkedAtMs"`                                                              //nolint:lll // one struct tag
-	StaleAtMs   int64         `doc:"Unix milliseconds the release record held expired, since when the server cannot confirm it knows of every fix; 0 while current" json:"staleAtMs,omitempty"` //nolint:lll // one struct tag
-	Problem     string        `doc:"What the last reading of the release record found wrong, for the admin" json:"problem,omitempty"`                                                           //nolint:lll // one struct tag
+	HeldBack *HeldBackBody `json:"heldBack,omitempty"`
+	// Withdrawn is the publisher's withdrawal of this server's release; absent while it stands.
+	Withdrawn   *WithdrawnBody `json:"withdrawn,omitempty"`
+	Command     string         `doc:"What installs the update, run on the server's machine as the user who installed it (D314); empty with no update" json:"command,omitempty"`                  //nolint:lll // one struct tag
+	CheckedAtMs int64          `doc:"Unix milliseconds a signed release record was last read; 0 before one has" json:"checkedAtMs"`                                                              //nolint:lll // one struct tag
+	StaleAtMs   int64          `doc:"Unix milliseconds the release record held expired, since when the server cannot confirm it knows of every fix; 0 while current" json:"staleAtMs,omitempty"` //nolint:lll // one struct tag
+	Problem     string         `doc:"What the last reading of the release record found wrong, for the admin" json:"problem,omitempty"`                                                           //nolint:lll // one struct tag
 	// InstallRoute is how the server was installed, so the page shows only that way's steps to update
 	// (D450 §2).
 	InstallRoute string `doc:"How the server was installed: script (the install script) or the route of the compose file it runs; absent when unknown, when every route's steps apply" enum:"script,omv,synology,portainer,casaos,docker,mac,windows" json:"installRoute,omitempty"` //nolint:lll // one struct tag
@@ -178,17 +198,53 @@ func updateOutput(dependencies *Dependencies, known discovery.Release) *UpdateOu
 		body.HeldBack = heldBackBody(*known.HeldBack, status)
 	}
 	body.InstallRoute = dependencies.Installation.Route
+	if known.Withdrawn != nil {
+		body.Withdrawn = withdrawnBody(*known.Withdrawn, dependencies.Installation.IsDatabaseUsableBy)
+	}
 	// The script's folder written out, so the command is right as copied (the owner, 2026-11-17):
 	// without it the script installs over ~/orpheum, which a server elsewhere is not.
-	if body.Command != "" && dependencies.Installation.Directory != "" {
-		body.Command += " -s -- --dir " + shellWord(dependencies.Installation.Directory)
-		body.InstallDirectory = dependencies.Installation.Directory
+	if directory := dependencies.Installation.Directory; directory != "" {
+		body.Command = inDirectory(body.Command, directory)
+		isBack := body.Withdrawn != nil && body.Withdrawn.BackCommand != ""
+		if isBack {
+			body.Withdrawn.BackCommand = inDirectory(body.Withdrawn.BackCommand, directory)
+		}
+		if body.Command != "" || isBack {
+			body.InstallDirectory = directory
+		}
 	}
 	body.ComposeFile = newerComposeFile(dependencies.Installation.ComposeFile)
 	if tag := dependencies.Installation.ImageTag; tag != "" && tag != latestTag {
 		body.PinnedTag = tag
 	}
 	return &UpdateOutput{Body: body}
+}
+
+// inDirectory is command, an install script's, installing in directory; empty for none.
+func inDirectory(command, directory string) string {
+	if command == "" {
+		return ""
+	}
+	return command + " -s -- --dir " + shellWord(directory)
+}
+
+// withdrawnBody is the withdrawal as the API sends it: going back, its command from where the signed
+// record says the release may be pulled, by its digest, and a restore needed unless isUsableBy says
+// the database is usable by the release's schema.
+func withdrawnBody(withdrawn release.Withdrawn, isUsableBy func(schema int) bool) *WithdrawnBody {
+	advice := withdrawn.Advice
+	body := &WithdrawnBody{
+		WithdrawnAtMs: withdrawn.At.UnixMilli(), Why: withdrawn.Why, Advice: string(advice.Kind), Words: advice.Words,
+	}
+	if advice.Kind != release.AdviceBack {
+		return body
+	}
+	body.Back, body.BackSchema = advice.Back, withdrawn.BackSchema
+	if withdrawn.Location != "" && withdrawn.BackDigest != "" {
+		body.BackCommand = "docker run --rm " + withdrawn.Location + "@" + withdrawn.BackDigest + " install-script | sh"
+	}
+	body.IsRestoreNeeded = withdrawn.BackSchema == 0 || isUsableBy == nil || !isUsableBy(withdrawn.BackSchema)
+	return body
 }
 
 // heldBackBody is the release held back, as the API sends it, with the discovery that status names.
