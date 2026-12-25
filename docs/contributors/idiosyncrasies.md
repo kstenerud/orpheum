@@ -87,6 +87,7 @@ User-Agent (D263; the User-Agent is logged only).
 | The browser test file after one that went full screen could not size the window. | [A real full-screen window outlasts its test file](#a-real-full-screen-window-outlasts-its-test-file) |
 | A browser test file's Play pages drew the top bar over an empty page and timed out, a different file each run, in either browser; each passed alone. | [A browser test file's tab and its storage outlive it, for the files after it in that tab](#a-browser-test-files-tab-and-its-storage-outlive-it-for-the-files-after-it-in-that-tab) |
 | On a phone, a slow drag on the player's scrub bar lost the overlay from under the finger. | [Chrome on Android ends a touch drag on a range with pointerup, never pointercancel, and its seeks land only as the drag rests](#chrome-on-android-ends-a-touch-drag-on-a-range-with-pointerup-never-pointercancel-and-its-seeks-land-only-as-the-drag-rests) |
+| On a Fire TV in Silk, OK in a text field an arrow had reached brought no keyboard up, and the page heard nothing. | [Silk on Fire TV keeps OK on a text field for itself, and opens no keyboard where inputmode is none](#silk-on-fire-tv-keeps-ok-on-a-text-field-for-itself-and-opens-no-keyboard-where-inputmode-is-none) |
 | On a Fire TV in Silk, OK on a sign-in's checkbox signed in, as though Sign in had been pressed. | [Enter on a focused checkbox submits its form, and does not tick it](#enter-on-a-focused-checkbox-submits-its-form-and-does-not-tick-it) |
 | On a Fire TV in Silk, holding OK on a cast's receiver took control back, as OK pressed twice. | [Silk on Fire TV sends a held OK's repeats as fresh presses, unmarked and with no key up](#silk-on-fire-tv-sends-a-held-oks-repeats-as-fresh-presses-unmarked-and-with-no-key-up) |
 | On a Fire TV in Silk, holding Up left the page for Silk's own address bar and menu. | [Silk on Fire TV takes a held Up for its own address bar and menu](#silk-on-fire-tv-takes-a-held-up-for-its-own-address-bar-and-menu) |
@@ -2610,6 +2611,24 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   [click is a PointerEvent](https://caniuse.com/mdn-api_element_click_event_type_pointerevent). A
   W3C Pointer Events issue suggests the same remedy: remember the last `pointerup`'s type and read it
   in the click.
+
+### Silk on Fire TV keeps OK on a text field for itself, and opens no keyboard where inputmode is none
+
+- **Technology:** Silk 138 on a Fire TV stick (AFTSSS), spatial navigation mode, measured
+  2026-12-25.
+- **Symptom:** in a text field an arrow had reached, held with `inputmode="none"` (D846), OK did
+  nothing: no keyboard came up, so nothing could be typed by remote.
+- **Cause:** Silk takes OK (`KEYCODE_DPAD_CENTER`) on a focused text field as its own, to open its
+  keyboard, and hands the page no key down, key up, click or pointer event for it; `inputmode="none"`
+  then keeps that keyboard down. On a button the same OK reaches the page as Enter (keyCode 13) and a
+  click. Silk raises no keyboard on an arrow's focus by itself: with no `inputmode` set, an arrow into
+  the field left it down, and OK opened it.
+- **What we do:** a television's browser holds no keyboard (`holdTheKeyboard`,
+  `web/apps/web/src/field-keyboard.ts`, D847).
+- **Evidence:** [repro] the stick over adb and DevTools, every event type logged on the document:
+  OK on the held field logged nothing and `dumpsys input_method` said `mInputShown=false`;
+  `KEYCODE_NUMPAD_ENTER` did reach the page as Enter; with the attribute taken away, OK brought Silk's
+  keyboard up. VQ568.
 
 ### Enter on a focused checkbox submits its form, and does not tick it
 

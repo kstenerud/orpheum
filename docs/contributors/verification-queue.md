@@ -7028,6 +7028,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
   OK. Report whether the keyboard comes up, and whether typing a code and its Enter or Go submits
   it. 3. Open Settings, then Advanced settings, and arrow into the search. Report whether the
   keyboard stays down until OK. (`web/apps/web/src/field-keyboard.ts`)
+  Walked 2026-12-25, build v0.9.1-165: step 1 passed; step 2 failed, OK bringing no keyboard up,
+  since Silk keeps OK on a text field and `inputmode="none"` stopped its keyboard (idiosyncrasies.md).
+  D847 holds nothing on a television; re-walk all three steps once it is on staging, step 3 signed in
+  as an admin (a tester's Advanced settings has no search).
 - [x] **VQ569** — The example posters under Poster size have no frame drawn into them (the owner,
   2026-12-25: ten of the fourteen shared one cream frame, which looked artificial across their eras).
   The ten were cut inside their frames and stretched back to 400×600, a squash of about 3%. A

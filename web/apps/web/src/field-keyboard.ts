@@ -6,9 +6,14 @@
  * (`inputmode="none"`, which a phone's and a television's browser honour and a desktop's ignores), so
  * a remote moving through a form is never stopped by a keyboard it must close with Back at each field
  * (the owner, 2026-12-25). Every script focus goes through focus-navigation.ts, which holds it here.
+ *
+ * A television's browser holds nothing: it already waits for OK before its keyboard comes up, and
+ * Silk on a Fire TV keeps OK on a text field for itself, never passing it to the page, so a field
+ * held there could never be opened (D847).
  */
 
 import { caretOf } from "./focus-own-arrows.ts";
+import { isOnTelevision } from "./input-mode.ts";
 
 /** The fields whose keyboard is held, each with the inputmode it had before, null for none. */
 const heldInputModes = new WeakMap<HTMLElement, string | null>();
@@ -18,10 +23,11 @@ let isListening = false;
 
 /**
  * Holds element's keyboard down as focus arrives on it by script, where it is a text field that has
- * no focus yet: one that has it keeps the keyboard the person opened.
+ * no focus yet, off a television: one that has it keeps the keyboard the person opened.
  */
 export function holdTheKeyboard(element: HTMLElement): void {
   if (
+    isOnTelevision() ||
     caretOf(element) === undefined ||
     heldInputModes.has(element) ||
     document.activeElement === element
