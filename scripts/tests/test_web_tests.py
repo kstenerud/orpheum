@@ -392,6 +392,21 @@ class ReachedRunTest(unittest.TestCase):
                               lambda base, changed, suite, typescript, by: (None, "a.css is not a source"), why)
         self.assertEqual((why.run, why.reason), ("related", "a.css is not a source"))
 
+    def test_a_deleted_test_file_reaches_no_other_test_and_a_deleted_source_every_one(self) -> None:
+        # One deleted browser test ran every browser-mode test, 193 s (the gate audit of 2026-12-23).
+        gone = [("D", "web/apps/web/src/gone.browser.test.tsx")]
+        root = str(self.repo.root)
+        self.assertEqual(web_tests.command_for(gone, root, web_tests.BROWSER, "base", None), [])
+        self.assertEqual(web_tests.command_for(gone, root, web_tests.UNIT, "base", None),
+                         [*web_tests.UNIT.named, "apps/web/src/reads.test.ts"], "the tests reading sources by path")
+        reached = ["apps/web/src/b.test.ts"]
+        self.assertEqual(web_tests.command_for([*gone, *self.changes], root, web_tests.UNIT, "base",
+                                               lambda base, changed, suite, typescript, by: (reached, "")),
+                         [*web_tests.UNIT.named, "apps/web/src/b.test.ts", "apps/web/src/reads.test.ts"],
+                         "beside a change, the change's tests")
+        self.assertEqual(web_tests.command_for([("D", "web/apps/web/src/a.ts")], root, web_tests.UNIT, "base", None),
+                         web_tests.UNIT.whole)
+
     def test_a_run_of_none_records_the_pass(self) -> None:
         ran: list[list[str]] = []
 

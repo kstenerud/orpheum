@@ -11,8 +11,8 @@ suite last passed on is recorded, as area_stamp.py records it; against it:
 
 - nothing under web/ changed: nothing runs, as before;
 - something every test reads changed (a package manifest, the lockfile, the vitest or TypeScript
-  configuration), a file was deleted (a test still importing it would fail, and no graph reaches it
-  any more), or there is no record: the whole suite;
+  configuration), a source was deleted (a test still importing it would fail, and no graph reaches it
+  any more), or there is no record: the whole suite; a deleted test file reaches no other test;
 - otherwise the tests web_test_reach.cjs finds the changed files reach: what uses the declarations
   they changed, followed by name through re-exports, and what loads them when their loading changed,
   each suite's own run by name; and the tests
@@ -176,6 +176,13 @@ def command_for(changes: list[tuple[str, str]], root: str, suite: Suite = UNIT, 
     if not changes:
         return None
     why.changed = [path for _, path in changes]
+    # A deleted test file reaches no other test, as nothing imports a test: deleted, one browser test
+    # ran every browser-mode test, 193 s (the gate audit of 2026-12-23; the owner's go, 2026-12-24).
+    changes = [(status, path) for status, path in changes if not (status == "D" and path.endswith(TEST_FILE))]
+    if not changes:
+        why.run, why.reason = "reached", "only test files were deleted; the tests that read sources by path"
+        named = sorted(reader for reader in web_source_readers(root) if suite.holds(reader))
+        return [*suite.named, *named] if named else []
     for status, path in changes:
         if status == "D" or Path(path).name.startswith(EVERY_TEST_READS):
             why.run, why.reason = "whole", f"{path} was deleted" if status == "D" else f"every test reads {path}"
