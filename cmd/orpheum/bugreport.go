@@ -16,6 +16,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/problemreport"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/platform/host"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 )
@@ -91,7 +92,7 @@ func gatherBugreport(ctx context.Context, call invocation, instanceDir string, n
 	built := thisBuild()
 	report := problemreport.Report{
 		Made: now, Version: built.Version, Salt: problemreport.NewSalt(),
-		Device: problemreport.MachineFacts(),
+		Device: problemreport.MachineFacts(host.Describe()),
 	}
 	core := problemreport.Component{Name: coreComponent, Version: built.Version}
 	config, configReport, err := loadInstanceConfig(instanceDir, kindCore)

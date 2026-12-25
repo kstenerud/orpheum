@@ -19,6 +19,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/platform/host"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
@@ -217,7 +218,7 @@ func (keeper *Keeper) Details(ctx context.Context, request Request, userName str
 		return "", err
 	}
 	report := gathered.report(now.UTC(), keeper.parts.Version, request.Words)
-	report.Reporter.UserName, report.Machine = userName, MachineFacts()
+	report.Reporter.UserName, report.Machine = userName, MachineFacts(host.Describe())
 	rendered, err := keeper.render(ctx, report, request.UserID, Options{Form: FormShareable})
 	if err != nil {
 		return "", err
@@ -225,10 +226,25 @@ func (keeper *Keeper) Details(ctx context.Context, request Request, userName str
 	return rendered.Whole, nil
 }
 
-// MachineFacts are the facts of the machine the program runs on: its system, Go version and CPUs.
-func MachineFacts() []Fact {
-	return []Fact{{Name: "System", Value: runtime.GOOS + "/" + runtime.GOARCH + ", " + runtime.Version() + ", " +
+// MachineFacts are the facts of the machine the program runs on, whose operating system is system:
+// its platform, Go version and CPUs, and its operating system in full, as This machine's "In full"
+// shows it (the inventory's row of them: all of it in Copy details). A fact system does not say is
+// left out.
+func MachineFacts(system host.System) []Fact {
+	facts := []Fact{{Name: "System", Value: runtime.GOOS + "/" + runtime.GOARCH + ", " + runtime.Version() + ", " +
 		strconv.Itoa(runtime.NumCPU()) + " CPUs"}}
+	for _, fact := range []Fact{
+		{Name: "Distributor", Value: system.Distribution},
+		{Name: "Description", Value: system.Description},
+		{Name: "Release", Value: system.Release},
+		{Name: "Codename", Value: system.Codename},
+		{Name: "Kernel", Value: system.Kernel},
+	} {
+		if fact.Value != "" {
+			facts = append(facts, fact)
+		}
+	}
+	return facts
 }
 
 // gather is what a report made now from request holds, before it is kept or rendered.

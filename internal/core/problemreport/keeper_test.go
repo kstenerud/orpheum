@@ -16,6 +16,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/problemreport"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
+	"github.com/kstenerud/orpheum/internal/platform/host"
 	"github.com/kstenerud/orpheum/internal/platform/localtime"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
@@ -500,5 +501,34 @@ func TestDownload_TheDevicesSectionListsTheReportersDeviceAndEachItsLinesName(t 
 		if strings.Contains(shareable, name) {
 			t.Errorf("the shareable report names device %q:\n%s", name, shareable)
 		}
+	}
+}
+
+// The inventory's row of a machine's operating system: all of it in Copy details, a fact the
+// machine does not say left out.
+func TestMachineFacts_SayTheOperatingSystemInFull(t *testing.T) {
+	t.Parallel()
+	facts := problemreport.MachineFacts(host.System{
+		Distribution: "Debian GNU/Linux", Description: "Debian GNU/Linux 13 (trixie)", Release: "13",
+		Kernel: "6.12.48", Platform: "linux/amd64",
+	})
+	named := map[string]string{}
+	for _, fact := range facts {
+		named[fact.Name] = fact.Value
+	}
+	if !strings.Contains(named["System"], " CPUs") {
+		t.Errorf("System = %q, want its platform, Go version and CPUs", named["System"])
+	}
+	want := map[string]string{
+		"Distributor": "Debian GNU/Linux", "Description": "Debian GNU/Linux 13 (trixie)", "Release": "13",
+		"Kernel": "6.12.48",
+	}
+	for name, value := range want {
+		if named[name] != value {
+			t.Errorf("%s = %q, want %q", name, named[name], value)
+		}
+	}
+	if _, isThere := named["Codename"]; isThere || len(facts) != len(want)+1 {
+		t.Errorf("facts = %v, want no Codename, which the machine did not say", facts)
 	}
 }
