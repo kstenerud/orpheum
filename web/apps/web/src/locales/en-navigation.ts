@@ -19,7 +19,6 @@ export const enNavigation = {
     home: "Home",
   },
   magnification: {
-    open: "Display",
     label: "Poster size",
     smaller: "Smaller posters",
     larger: "Larger posters",
@@ -31,16 +30,7 @@ export const enNavigation = {
     showInSidebar: "Show in side bar",
     onlyInLibraries: "Only in libraries",
     kindOther: "Other videos",
-  },
-  libraryConfigure: {
-    open: "Configure",
-    heading: "{{library}}",
     showOnHome: "Show on Home",
-    showOnHomeText:
-      "Home shows what you are watching and what is new from this library. Off, it adds nothing to Home and stays here.",
-    yoursAlone: "These are your own choices; no one else's pages change.",
-    manage: "Manage this library",
-    close: "Close",
   },
   /** A dialog's own words (modal-dialog.tsx). */
   dialog: {

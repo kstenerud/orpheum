@@ -9,7 +9,7 @@
  *
  * A property of this screen, not of the person: kept in this browser's storage (client-keys.ts), and
  * applied at the start of the client and of the loader (applyMagnificationHere), before either draws.
- * Set on the This device page or from the gear of a page of posters (magnification-setting.tsx).
+ * Set on the This device page (magnification-setting.tsx).
  */
 
 import { useSyncExternalStore } from "react";

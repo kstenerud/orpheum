@@ -2,17 +2,14 @@
 
 import "./home.css";
 
-import { Cluster } from "./layout.tsx";
 import { use, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { EntryPoster, type BrowseKind } from "./browse.tsx";
-import { topLineAttribute } from "./focus-containers.ts";
 import { ContinueWatching } from "./continue-watching.tsx";
 import { useHomeRead, type HomeRows } from "./home-read.ts";
 import { useRememberedRowsShown, type HomeRowKind } from "./home-rows-shown.ts";
 import { useLibrariesReached } from "./libraries-reached.ts";
-import { MagnificationButton } from "./magnification-setting.tsx";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { PosterWaiting } from "./poster.tsx";
 import { PosterRow } from "./poster-row.tsx";
@@ -39,13 +36,10 @@ export function Home(): JSX.Element {
   useWarmsPlay();
   return (
     <section className="home" aria-labelledby="home-heading">
-      <div className="home__bar" data-focus-container="" {...{ [topLineAttribute]: "" }}>
-        <Cluster space="4" justify="space-between">
-          <h1 id="home-heading" className="home__heading">
-            {t("home.heading")}
-          </h1>
-          <MagnificationButton />
-        </Cluster>
+      <div className="home__bar">
+        <h1 id="home-heading" className="home__heading">
+          {t("home.heading")}
+        </h1>
       </div>
       <NoLibrariesYet />
       {home.state === "loading" && rowsShownBefore.length > 0 ? (

@@ -31,7 +31,6 @@ import {
   type Route,
   type SortOrder,
 } from "./router.ts";
-import { LibraryConfigure } from "./library-configure.tsx";
 import { IsAdminContext } from "./is-admin.ts";
 import { routeFor, useAutoSelectFirstLibrary, type BrowseState } from "./library-browse-route.ts";
 import { useLibrariesReached, sortedLibraries, type LibraryBody } from "./libraries-reached.ts";
@@ -203,7 +202,7 @@ function LibraryBrowseResolved(props: {
   }
   const state = withFirstLibrary(props.state, sorted);
   const resolved = resolveBrowse(state, sorted, t);
-  return <LibraryBrowseLayout state={state} libraryOptions={sorted} resolved={resolved} />;
+  return <LibraryBrowseLayout state={state} resolved={resolved} />;
 }
 
 /**
@@ -259,7 +258,6 @@ function useLibraryCriteria(
  */
 function LibraryBrowseLayout(props: {
   readonly state: BrowseState;
-  readonly libraryOptions: readonly LibraryBody[];
   readonly resolved: ResolvedBrowse;
 }): JSX.Element {
   const { criteria, state, listedResolved } = useLibraryCriteria(props.state, props.resolved);
@@ -274,12 +272,7 @@ function LibraryBrowseLayout(props: {
     <RailStandContext value={rail.standAt}>
       <section className="browse browse__layout" aria-labelledby="browse-heading">
         <div ref={listRef}>
-          <LibraryBrowseBar
-            state={state}
-            libraryOptions={props.libraryOptions}
-            resolved={listedResolved}
-            criteria={criteria}
-          />
+          <LibraryBrowseBar state={state} resolved={listedResolved} criteria={criteria} />
           <LibraryBrowseBody
             state={state}
             resolved={listedResolved}
@@ -322,19 +315,19 @@ function viewChoicesOf(state: BrowseState, resolved: ResolvedBrowse, t: TFunctio
 
 /**
  * The page's top row: the library's name at the left, and at the right (the owner, 2026-10-30) its
- * view where it offers one, its configure on one library's page, and its Sort and filter (D417).
+ * view where it offers one and its Sort and filter (D417). It has no gear: the poster size is set on
+ * This device, Show on Home on Your libraries, and an admin manages a library from Server →
+ * Libraries (the owner, 2026-12-25).
  * Another library is the banner's Libraries menu's to choose (app-shell.tsx; the owner, 2026-10-28),
  * so the page has no library chooser of its own.
  */
 function LibraryBrowseBar(props: {
   readonly state: BrowseState;
-  readonly libraryOptions: readonly LibraryBody[];
   readonly resolved: ResolvedBrowse;
   readonly criteria: ShownCriteria;
 }): JSX.Element {
   const { t } = useTranslation();
   const { state, resolved } = props;
-  const chosen = props.libraryOptions.find((library) => library.id === resolved.libraryId);
   return (
     <div className="browse__bar" data-focus-container="" {...{ [topLineAttribute]: "" }}>
       <h1 id="browse-heading">{resolved.currentLabel}</h1>
@@ -347,7 +340,6 @@ function LibraryBrowseBar(props: {
             isAView
           />
         ) : null}
-        {chosen === undefined ? null : <LibraryConfigure library={chosen} />}
         <ListCriteriaButton criteria={props.criteria} sorts={resolved.sortOptions} />
       </ListingTools>
     </div>

@@ -371,6 +371,22 @@ describe("home (the owner, 2026-10-25)", () => {
     expect(mounted.container.querySelector("h1")?.textContent).toBe("Home");
   });
 
+  // The owner, 2026-12-25: the poster size is on This device, so Home has no gear of its own.
+  it("has no gear: its top line is its heading alone", async () => {
+    const services = servedBy(
+      {
+        "GET /home": [200, { continueWatching: [] }],
+        "GET /libraries": [200, { libraries: [{ id: 1, name: "Films", kind: "film" }] }],
+      },
+      [],
+      "token",
+    );
+    mounted = await mount(withServices(<Home />, services));
+    const bar = mounted.container.querySelector(".home__bar");
+    expect(bar?.querySelectorAll("button, [role=button]")).toHaveLength(0);
+    expect(bar?.textContent).toBe("Home");
+  });
+
   it("leads an admin to make a library where there is none (staging, 2026-11-01)", async () => {
     const services = servedBy(
       {

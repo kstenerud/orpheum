@@ -133,13 +133,6 @@ async function sortOptions(container: HTMLElement): Promise<HTMLElement[]> {
   return [...(chooser?.querySelectorAll<HTMLElement>('dialog li [role="button"]') ?? [])];
 }
 
-/** The bar's gear, a library's Configure. */
-function configureButton(container: HTMLElement): HTMLButtonElement | null {
-  return container.querySelector<HTMLButtonElement>(
-    '.browse__bar :is(button, [role=button])[aria-label="Configure"]',
-  );
-}
-
 describe("the Libraries page (D349)", () => {
   let mounted: Mounted | undefined;
   afterEach(() => {
@@ -494,34 +487,25 @@ describe("the Libraries page (D349)", () => {
     expect(new URLSearchParams(folder?.query).get("order")).toBe("ascending");
   });
 
-  it("offers a library's own Configure on its list, for everyone (the owner, 2026-10-27)", async () => {
+  // The owner, 2026-12-25: what the gear held is elsewhere (This device, Your libraries, Server →
+  // Libraries), so a library's list has none.
+  it("offers no gear on a library's list", async () => {
     mounted = await mountBrowse(
       { library: 1 },
       {
         "GET /libraries": [200, { libraries: [library(1, "Films")] }],
         "GET /items": titlesPage(),
-        // Configure takes the person's choices from who is signed in (D480 §2).
-        "GET /me": [
-          200,
-          {
-            id: 1,
-            name: "owner",
-            role: "user",
-            isAdmin: false,
-            canManageAccount: true,
-            canHostWatchTogether: false,
-            hasNoLibrary: false,
-            preferences: { isDialogueBoostOn: false },
-          },
-        ],
       },
     );
     await settleUntil(() => mounted?.container.querySelector(".poster-grid") !== null);
-    const configure = configureButton(mounted.container);
-    expect(configure?.closest(".browse__bar")).not.toBeNull();
-    await click(configure);
-    await settleUntil(() => mounted?.container.querySelector("dialog input") !== null);
-    expect(mounted.container.querySelector("dialog")?.textContent).toContain("Show on Home");
+    const tools = [
+      ...(mounted.container
+        .querySelector(".browse__bar")
+        ?.querySelectorAll("button, [role=button]") ?? []),
+    ];
+    expect(tools.map((each) => each.getAttribute("aria-label") ?? each.textContent)).not.toContain(
+      "Configure",
+    );
   });
 
   it("shows the alphabet rail only sorted by name or file name, never by newest or recorded", async () => {

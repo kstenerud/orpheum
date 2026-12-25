@@ -1,9 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
-/* Home's name and its gear at the far right of the line, as the listing pages' tools stand
-   (Cluster's space-between, home.tsx; D714 §1). A remote's Down from the gear lands in the first
-   row however few posters that holds (topLineAttribute, D714 §2). The rule itself is only the
-   gap under that line. */
+/* Home's name, alone on its line: the poster size is set on This device (the owner, 2026-12-25).
+   The rule itself is only the gap under that line. */
 .home__bar {
   margin-block-end: var(--space-4);
 }

@@ -261,25 +261,22 @@ describe.each(screens)("rows and lists by a remote's keys, on $name", ({ width, 
     expect(document.activeElement?.classList.contains("poster-card__link")).toBe(true);
   });
 
-  it("lands on the poster at Down from above Continue Watching where a remote presses (D808)", async () => {
+  // Home's top line has nothing to focus since its gear went (the owner, 2026-12-25), so Up from its
+  // first row has nowhere to go and stays on the poster, never on a "…" (D808).
+  it("stays on the poster at Up from Continue Watching, the top of Home, where a remote presses (D808)", async () => {
     vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(fireTvSilk);
     await page.viewport(width, height);
     walking = await mountAfterTheOpening(walkServices(withContinueWatching, "/"));
     await expect.poll(focusedCard).toBe("Metropolis");
-    expect(await pressUntil("{ArrowUp}", () => !isFocusIn(".continue-watching"))).toBe(true);
-    await userEvent.keyboard("{ArrowDown}");
+    await userEvent.keyboard("{ArrowUp}");
     expect(focusedCard()).toBe("Metropolis");
     expect(document.activeElement?.classList.contains("poster-card__link")).toBe(true);
   });
 
-  it("sets Home's gear level with its heading, the first row one gap of the scale's fourth step under them", async () => {
+  it("sets the first row one gap of the scale's fourth step under Home's heading", async () => {
     await page.viewport(width, height);
     walking = await mountApp(walkServices(withContinueWatching, "/"));
-    await expect.poll(() => isDrawn('.home__bar [aria-label="Display"]')).toBe(true);
-    const heading = rectOf(".home__heading");
-    const gear = rectOf('.home__bar [aria-label="Display"]');
-    const middleOf = (box: DOMRect): number => box.top + box.height / 2;
-    expect(Math.abs(middleOf(gear) - middleOf(heading))).toBeLessThanOrEqual(1);
+    await expect.poll(() => isDrawn(".home__heading")).toBe(true);
     const rootSize = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
     const under = rectOf(".home__bar + *").top - rectOf(".home__bar").bottom;
     expect(Math.abs(under - rootSize)).toBeLessThanOrEqual(1);

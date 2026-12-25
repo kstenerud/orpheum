@@ -119,7 +119,7 @@ function LibraryRow(props: {
         </Link>
         {shown.isShownOnHome === undefined ? null : (
           <Switch
-            label={t("libraryConfigure.showOnHome")}
+            label={t("yourLibraries.showOnHome")}
             isOn={shown.isShownOnHome}
             onSwitch={shown.setShownOnHome}
           />

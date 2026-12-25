@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * Whether a person shows a library on Home (library-configure.tsx's dialog, D366 §5): their own
+ * Whether a person shows a library on Home (Your libraries, D366 §5): their own
  * choice leaving it out, read from who is signed in (GET /me's preferences, D480 §2) and changed on
  * the server at once (PUT /me/preferences), who is signed in read again after it. Home is the one
  * place a library is left out of: the Films and Series pages it could be left out of too are gone

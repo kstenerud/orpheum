@@ -28,7 +28,7 @@ import {
 import type { Direction } from "./input-buttons.ts";
 
 /**
- * The attribute on a page's top line, its heading and its tools (Home's gear, a listing's Sort and
+ * The attribute on a page's top line, its heading and its tools (a listing's view and its Sort and
  * filter): Down from a control in it lands in the row under it, whatever the row's length, on its
  * nearest control across (D714 §2), not in a longer row further down where the one under it is
  * short or lies to one side. The row under it is the focus container (or the page's content) holding

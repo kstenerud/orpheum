@@ -1335,14 +1335,13 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   however far down, goes back to the list behind by its whole address (`upward.ts`'s `libraryCrumb`,
   `navigation.ts`'s `below`); the navigation's libraries are bare addresses, the lists at their defaults
   (Films and Series are gone, D722). `src/upward.test.ts`, `src/up-trail.test.tsx`, `src/app-shell.test.tsx`.
-- **A person configures each library for themselves on its own list** (the owner, 2026-10-27): a
-  library's Configure on the Libraries page, for everyone, opens a dialog of their own choices, kept
-  on their account, the one place they are made: Show on Home (D366 §5), every library on Home until
-  left out (`leftOutOfHomeLibraryIds`), the server drawing every row of `GET /home` that way
-  (D476 §6). Show in Films or Series (D349 §8) went with those pages (D722): the server ignores a
-  choice stored before. Escape or a remote's Back closes it.
-  `src/library-configure.tsx`; `src/library-configure.test.tsx`, `src/library-browse.test.tsx`,
-  `src/home.test.tsx`.
+- **A page of posters has no gear** (the owner, 2026-12-25): what one held is set elsewhere, the
+  poster size on This device, Show on Home (D366 §5) on Your libraries, and an admin manages a
+  library from Server → Libraries. Show on Home is each person's own, kept on their account: every
+  library is on Home until left out (`leftOutOfHomeLibraryIds`), the server drawing every row of
+  `GET /home` that way (D476 §6). Show in Films or Series (D349 §8) went with those pages (D722):
+  the server ignores a choice stored before. `src/home.test.tsx`, `src/library-browse.test.tsx`,
+  `src/your-libraries.test.tsx`.
 - **A list's sort and filters are one Sort and filter pop-up** (D417): the
   Libraries page has one button, a summary of what is set beside it, opening a name field,
   Genre, Decade and Unwatched (films and series), the sort, and Clear, which drops the filters and
@@ -1432,8 +1431,8 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   width between a floor and a ceiling (`--font-size-poster-caption`, `src/tokens.css`), a
   television's larger. Nothing else is sized by it. The count is kept in this browser
   (`orpheum.magnification.postersARow`), not on the server, and applied at the start of the client and of the
-  loader, before either draws. Set on This device or from the gear of a page of posters (Home,
-  a library; `src/magnification-setting.tsx`), it takes effect at once. A poster's
+  loader, before either draws. Set on This device (`src/magnification-setting.tsx`), it takes
+  effect at once. A poster's
   img tells the browser the width drawn (`posterTileSizes`, `src/art-shown.ts`). A television's
   posters give up the rail's share of the width, the room between the rail and the page, 2.5% of
   its screen's width (`televisionPageGap`), and the set's margins at the left and the right (D814).
@@ -1878,7 +1877,7 @@ for anything a person sees, [standards/ui.md](../../../docs/contributors/standar
   `player-overlay.tsx` over the film in full screen and `page-controls.tsx` under it otherwise, with
   `player-menus.tsx` (the overlay's 🔊, 💬 Audio & subtitles and ⚙ menus),
   `convenience-area.tsx` (the offers and when the film ends), `play-up.tsx` (Up and the trail),
-  `timeline.tsx`, `icon-button.tsx` and `player-icons.tsx`; every other icon is in `icons.tsx`), `autoplay-setting.tsx` (the person's autoplay, on their account), `library-configure.tsx` (a library's Configure: the person's own Show on Home, D366 §5), `upward.ts` (where each page sits, D367), `up-trail.tsx` (the trail and Up), `episode-reached.ts` (the episode a series' page returns to), `route-chooser.tsx` (a drop-down of routes, or of choices a page keeps), `drop-down-place.ts` (where a drop-down's list opens), `phone-width.ts` (a phone's width, the stylesheets' breakpoint), `drop-down.tsx` (the one drop-down: a chooser's and the menu's, a pop-up holding a list), `popover.tsx` (a pop-up at its button, as wide as what it holds, with no Close, D408 §2), `stepper.tsx` (the one way to set a number: a field between − and +, D538 §9), `switch.tsx` (a setting applied at once), `checkbox.tsx` (a form's checkbox and radio rows), `ui-gallery-forms.tsx` (the gallery's form parts), `test-parts.ts` (what the form parts' browser tests share), `list-box.tsx` (a pop-up's list and its options, a place of context either side of the one focused, D408 §3), `copy-button.tsx` (the one Copy: its button, and its note saying the text was copied or the copy refused), `layout.tsx` (the layout primitives, `Stack` and `Cluster`, their gaps from the space scale), `page.tsx`, `section.tsx` and `action-row.tsx` (the layout parts: a page, its sections, the buttons that end them, D538 §1), `pill.tsx` and `offer-card.tsx` (a note and an offer over a film), `grid-list.tsx` (a list whose rows share lined-up columns, each one pressable), `modal-layer.ts` (what a dialog and a pop-up share: the browser's modal, its closes, focus given back), `sort-choices.ts` (each sort either way, D366 §2), `watched-mark.tsx` (the watched check, and marking by hand with its Undo, D370), `watching.ts` (the film a tab watches: its page's warm-up
+  `timeline.tsx`, `icon-button.tsx` and `player-icons.tsx`; every other icon is in `icons.tsx`), `autoplay-setting.tsx` (the person's autoplay, on their account), `upward.ts` (where each page sits, D367), `up-trail.tsx` (the trail and Up), `episode-reached.ts` (the episode a series' page returns to), `route-chooser.tsx` (a drop-down of routes, or of choices a page keeps), `drop-down-place.ts` (where a drop-down's list opens), `phone-width.ts` (a phone's width, the stylesheets' breakpoint), `drop-down.tsx` (the one drop-down: a chooser's and the menu's, a pop-up holding a list), `popover.tsx` (a pop-up at its button, as wide as what it holds, with no Close, D408 §2), `stepper.tsx` (the one way to set a number: a field between − and +, D538 §9), `switch.tsx` (a setting applied at once), `checkbox.tsx` (a form's checkbox and radio rows), `ui-gallery-forms.tsx` (the gallery's form parts), `test-parts.ts` (what the form parts' browser tests share), `list-box.tsx` (a pop-up's list and its options, a place of context either side of the one focused, D408 §3), `copy-button.tsx` (the one Copy: its button, and its note saying the text was copied or the copy refused), `layout.tsx` (the layout primitives, `Stack` and `Cluster`, their gaps from the space scale), `page.tsx`, `section.tsx` and `action-row.tsx` (the layout parts: a page, its sections, the buttons that end them, D538 §1), `pill.tsx` and `offer-card.tsx` (a note and an offer over a film), `grid-list.tsx` (a list whose rows share lined-up columns, each one pressable), `modal-layer.ts` (what a dialog and a pop-up share: the browser's modal, its closes, focus given back), `sort-choices.ts` (each sort either way, D366 §2), `watched-mark.tsx` (the watched check, and marking by hand with its Undo, D370), `watching.ts` (the film a tab watches: its page's warm-up
   and letting go of the last film's playbacks, D258), `sound.tsx` (the person's own sound choices: the boost's switch and the dynamic range),
   `audio-tracks.tsx` (the audio track menu, D230), `ladder-sound.ts` (each ladder sound's level, the boost's centre, and a track chosen in a file played as it is; which ladder sound plays is the player's), `watch-together.tsx` (the host's Watch Together
   controls, in the session sheet's Watching with: links with notes, members, ending it), `play-join.tsx` (a guest's way in by their link, around

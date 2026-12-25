@@ -200,10 +200,9 @@ describe("Down and Up between Home's rows of posters, on a Fire TV's page in Sil
     await vi.waitFor(() => {
       expect(isFocusIn(CONTINUE_WATCHING)).toBe(true);
     }, FOCUS_MOVES);
+    // Nothing above it: Home's top line has no gear (the owner, 2026-12-25).
     await userEvent.keyboard("{ArrowUp}");
-    await vi.waitFor(() => {
-      expect(isFocusIn(".home__bar")).toBe(true);
-    }, FOCUS_MOVES);
+    expect(isFocusIn(CONTINUE_WATCHING)).toBe(true);
   });
 });
 
