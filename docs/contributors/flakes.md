@@ -489,6 +489,8 @@ time the interest is said is the code's to answer.
   test lock held by it alone, no agent and no other web test run beside it, the machine's load at
   19.6 (other sandboxes' work); line 373 now, the same wait for the stall's report. The first with
   no other vitest run beside it: what the runs share is less likely the cause than load as such.
+- 2026-12-25, the lead's pre-commit `make spot` on main (the Controllers seen commit), no agent
+  running; the same wait for the stall's report timed out.
 
 **Read 2026-12-21 (the code):** the two are one step: `PlaybackSession.attachOn` makes the reports
 (`reportsOf` → `startPlayReports` → `watchStalls`) and then says the interest (`sayInterest`), in one

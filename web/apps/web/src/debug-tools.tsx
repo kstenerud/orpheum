@@ -18,7 +18,7 @@ import { useTranslation } from "react-i18next";
 
 import { browserStorage, type StringStorage } from "./browser-storage.ts";
 import { useKeepsThePanelAtHome, useShowsThePanelHere } from "./for-testers-panel.ts";
-import { KeysHeard } from "./keys-heard.tsx";
+import { ControllersSeen, KeysHeard } from "./keys-heard.tsx";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 
 /** Where this browser keeps whether an admin's debug switch is on (Server › Developer, R72). */
@@ -128,6 +128,7 @@ export function DebugDrawer(props: { readonly panel: HTMLElement }): JSX.Element
     <>
       {createPortal(<CastLogSetting />, props.panel)}
       {createPortal(<KeysHeard />, props.panel)}
+      {createPortal(<ControllersSeen />, props.panel)}
       <div ref={homeRef} hidden />
       <button
         type="button"

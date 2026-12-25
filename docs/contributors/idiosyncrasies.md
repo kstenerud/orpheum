@@ -1602,6 +1602,26 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
 - **Evidence:** [owner] 2026-10-25, staging, `/lab/input`, runs `ONCULPN4` (D-input) and `QJRWQSNT`
   (X-input); plans/tv-device-tests.md §5.
 
+### Chromium on Android gives a page using the Gamepad API a joystick remote's arrows as buttons
+
+- **Symptom:** on the owner's TCL (Google TV), TV Bro 3.2.0 on Android System WebView 159, its
+  Direct navigation mode on: the remote's arrows did nothing on any page of the app, and the Debug
+  drawer's Keys heard listed none of them, though the page had the keys; OK reached the page as
+  Enter (13). On keyjs.dev, which does not use the Gamepad API, Down was heard as ArrowDown (40).
+- **Cause (from the code, not yet seen on the TV):** Chromium's `GamepadList.dispatchKeyEvent`
+  takes `KEYCODE_DPAD_UP/DOWN/LEFT/RIGHT` from any input device whose sources include
+  `SOURCE_JOYSTICK` once a page has the Gamepad API active, records them as the device's buttons and
+  consumes them: no keydown reaches the page. `KEYCODE_DPAD_CENTER` is not a gamepad button, so OK
+  still arrives as Enter. The app polls `navigator.getGamepads()` and listens for
+  `gamepadconnected` (input-pad-poll.ts), which turns the API on. TV Bro itself hands the arrows to
+  the WebView untouched in Direct mode (its `CursorLayout.dispatchKeyEvent`, 3.2.1).
+  [source] <https://github.com/chromium/chromium/blob/main/device/gamepad/android/java/src/org/chromium/device/gamepad/GamepadList.java>
+- **What we do:** the Debug drawer's Controllers seen lists what the Gamepad API gives, to confirm
+  that the remote appears as a controller and which buttons its arrows are; the fix waits on that
+  readout.
+- **Evidence:** [owner] 2026-12-25, the TCL, Keys heard after Direct-mode presses (only Enter
+  listed), TV Bro's About page; TV Bro's source at 3.2.1.
+
 ### Silk on Fire TV sends a held OK's repeats as fresh presses, unmarked and with no key up
 
 - **Symptom:** on a cast's receiver, holding OK on the remote took the cast's control back, as two

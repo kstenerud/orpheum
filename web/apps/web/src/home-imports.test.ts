@@ -674,13 +674,13 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // dependency came with it. Meant: a setting looks the same wherever it is.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
-  "apps/web/src/loader-main.tsx": 139, // from 138, 2026-12-24: the Backups part's words (D835), <1 kB
+  "apps/web/src/loader-main.tsx": 140, // from 139, 2026-12-25: Controllers seen's words, <1 kB
   /** The client's entry, which Home draws from. */
-  "apps/web/src/client-main.tsx": 326, // from 325, 2026-12-24: arrows by hand (D814 §7), <1 kB
+  "apps/web/src/client-main.tsx": 327, // from 326, 2026-12-25: Controllers seen, <1 kB
   /** Every other page that plays nothing. */
   other: 398, // from 397, 2026-12-23: a TV's four margins (D814), <1 kB, no dependency
   /** A page that plays: it carries hls.js and the player. */
-  playing: 741, // from 740, 2026-12-25: one setting line (D844), <1 kB, no dependency
+  playing: 742, // from 741, 2026-12-25: Controllers seen (pads-heard.ts), <1 kB, no dependency
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

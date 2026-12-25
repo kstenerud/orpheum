@@ -272,6 +272,15 @@ const enOwn = {
       browsers: "left to the browser",
       stopped: "stopped on its way",
     },
+    controllersSeen: "Controllers seen",
+    noControllerSeen: "No controller seen since this page opened.",
+    controllerSeen:
+      "Controller {{index}}: {{id}}; mapping {{mapping}}; {{axes}} axes; holding {{held}}",
+    noMapping: "none",
+    holdsNothing: "nothing",
+    padButton: "Controller {{index}}: button {{button}}",
+    padStick: "Controller {{index}}: stick {{direction}}",
+    padAxis: "Controller {{index}}: axis {{axis}} at {{value}}",
   },
   activate: {
     heading: "Activate a device",

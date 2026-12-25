@@ -28,7 +28,7 @@ import {
 } from "./input-pads.ts";
 
 /** One pad as the poll last read it. */
-interface PadState {
+export interface PadState {
   readonly index: number;
   readonly id: string;
   readonly mapping: string;
