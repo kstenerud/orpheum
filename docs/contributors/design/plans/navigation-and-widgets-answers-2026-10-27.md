@@ -9391,3 +9391,16 @@ media is asked again once a scan sees its file after the skip, as any refused im
    **Built (2026-12-25):** the owner chose each device's own quality (D850, amending D769 §1);
    Data saver on the remote is D850 §3 and §6 (VQ573), For testers D851 §1. The receiver's notes
    are logged at info (D851 §4).
+
+### After v0.10.0: a proposal for withdrawing a release (the owner, 2026-12-25)
+
+Asked whether a bad release can be unpublished, the lead answered no: the signed release record
+only moves forward (the writer refuses an older release, a core a lower sequence), and the remedies
+are a quick next release or a backup restored. The owner: *"After this release I want a proposal for
+withdrawing a release. It's fine if it requires something that we build into next release. This
+needs to be researched properly before a proposal is made, including consulting expert opinion."*
+**Queued for after v0.10.0 ships.** The research covers The Update Framework (TUF) and its rollback
+and freeze attacks, yanking elsewhere (PyPI's PEP 592, `cargo yank`, npm's deprecate and unpublish),
+Sparkle's appcast, staged rollouts and halts on the app stores, and expert writing on withdrawal; it
+fits the answer to the record's forward-only sequence and the 24-hour hold of security-updates.md
+Part C. The proposal goes under `design/research/` and is the owner's to decide.
