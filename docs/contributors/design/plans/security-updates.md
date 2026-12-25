@@ -155,6 +155,21 @@ admin while a fix is pending, with the command, Update now (the How to update pa
 Snooze for a day (this browser, that fix). The settings page's Updates row shows the version and a
 newer one, the only place a plain release shows.
 
+**Withdrawing a release (D852).** The next signed record withdraws it: `withdrawn <tag> <time> <why>`
+and `advice <tag> <kind> [<back>] [<words>]` lines, `latest` moved back to the newest release not
+withdrawn, the withdrawn release's `image` line kept. `release-record --withdraw <tag> --why "<line>"
+--advice wait|update|back=<tag>|stop|own [--advice-text "<line>"]` writes it, refused with no advice,
+with `update` and no newer release, or with `back` to one withdrawn or not older; `--restore <tag>`
+undoes it. A newer release turns every withdrawn one before it to `update` (§4). Where D852 §3 named a
+`migrates` line, the record instead carries each release's database schema (`schema <tag> <n>`,
+written by the release workflow's `--schema-of-source`), and the core asks its own database whether
+the release to go back to can open it: a restore is said when it cannot, or when the schema is
+unknown. `discovery-sign release` shows each withdrawal, why and its advice before it asks to sign.
+The core keeps the withdrawal of its own version (`discovery.Release.Withdrawn`) and logs it once;
+`GET /system/update` carries it as `withdrawn`, with going back's command by digest. A `releaseWithdrawn`
+problem leads to Updates and backups, which says the advice; the banner (`withdrawn-note.tsx`) stands
+above every page for an admin, snoozed for a day per version, never dismissed.
+
 **Not yet:** the publisher root's genesis is made at the owner's day-one ceremony and compiled in;
 until then a release build reads no record, and says so. The paid service (orpheum-connect) is to
 serve the record and the publisher's chain at their paths. The banner's

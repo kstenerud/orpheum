@@ -275,6 +275,33 @@ func TestRelease_RefusesARegistryTheLastReleaseWasNotPulledFrom(t *testing.T) {
 	}
 }
 
+// A record that withdraws a release shows the owner, before the signing question, the release
+// withdrawn, why, and the advice its admins are given (D852), so no withdrawal is signed unseen.
+func TestRelease_AWithdrawalIsShownBeforeItIsSigned(t *testing.T) {
+	t.Parallel()
+	digest := "sha256:" + strings.Repeat("ab12", 16)
+	folder, fake, world := releaseFolder(t, digest, digest)
+	released, err := release.Parse(nextRecord(t, world, "v1.0.1", digest))
+	if err != nil {
+		t.Fatal(err)
+	}
+	advice := release.Advice{Kind: release.AdviceBack, Back: "v1.0.0", Words: "A fix is a week away."}
+	withdrawn, err := released.Withdrawing("v1.0.1", "It loses watch history.", advice, released.Issued)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "record")
+	if err = release.Write(path, withdrawn); err != nil {
+		t.Fatal(err)
+	}
+	status, said := guidedRunIn(t, fake, world, "no\n", "release", "v1.0.0", "--folder", folder, "--record", path)
+	want := "  withdrawn: v1.0.1, since " + trust.TimeText(released.Issued) + ": It loses watch history.\n" +
+		`             advice: back to v1.0.0, then "A fix is a week away."`
+	if status != exitSuccess || !strings.Contains(said, want) {
+		t.Fatalf("release = %d: %s; want the withdrawal shown:\n%s", status, said, want)
+	}
+}
+
 // nextRecord is the record after the one served, releasing tag at digest.
 func nextRecord(t *testing.T, world *fakeWorld, tag, digest string) []byte {
 	t.Helper()

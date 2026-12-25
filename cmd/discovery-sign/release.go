@@ -147,8 +147,8 @@ func (guide *guided) confirmRelease(run releaseRun) (bool, error) {
 		return false, err
 	}
 	say := guide.say
-	say.sayf("This release record says:\n  version:  %s\n  expires:  %s\n%s", record.Latest,
-		trust.TimeText(record.Expires), securityNote(record))
+	say.sayf("This release record says:\n  version:  %s\n  expires:  %s\n%s%s", record.Latest,
+		trust.TimeText(record.Expires), securityNote(record), withdrawnNote(record))
 	say.sayf("The digest is the fingerprint of the exact software cores will install:")
 	say.sayf("  the record:   %s", digest)
 	for _, pull := range record.Pulls {

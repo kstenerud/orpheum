@@ -6,9 +6,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/kstenerud/orpheum/discovery/release"
 	"github.com/kstenerud/orpheum/discovery/trust"
@@ -23,6 +25,36 @@ func securityNote(record release.Record) string {
 		}
 	}
 	return "  security: none (an ordinary release)"
+}
+
+// withdrawnNote says each release the record withdraws, why, and the advice its admins are given
+// (D852), each on lines of its own after a newline, so the owner signs a withdrawal seen: "" when it
+// withdraws none.
+func withdrawnNote(record release.Record) string {
+	tags := slices.Sorted(maps.Keys(record.Withdrawn))
+	var note strings.Builder
+	for _, tag := range tags {
+		withdrawal := record.Withdrawn[tag]
+		fmt.Fprintf(&note, "\n  withdrawn: %s, since %s: %s\n             advice: %s", tag,
+			trust.TimeText(withdrawal.At), withdrawal.Why, adviceText(withdrawal.Advice))
+	}
+	return note.String()
+}
+
+// adviceText is advice as the owner gave it: the canned fix, going back naming its release, then the
+// owner's own words, quoted.
+func adviceText(advice release.Advice) string {
+	if advice.Kind == release.AdviceOwn {
+		return fmt.Sprintf("%q", advice.Words)
+	}
+	text := string(advice.Kind)
+	if advice.Kind == release.AdviceBack {
+		text += " to " + advice.Back
+	}
+	if advice.Words != "" {
+		text += fmt.Sprintf(", then %q", advice.Words)
+	}
+	return text
 }
 
 // signRecord signs, checks and keeps record, and publishes.

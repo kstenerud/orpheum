@@ -167,6 +167,33 @@ again before the last one expires.
 
 A version's digest never changes: a rebuilt release takes a new version.
 
+### Withdrawing a release
+
+When a release turns out to do harm, withdraw it. Every server on it then shows its admins a banner
+saying why, and your advice on what to do. No server goes back or changes its database by itself.
+
+1. Fetch the record servers read now:
+   `curl -fsS -o ~/withdraw-record https://orpheum.cc/.well-known/orpheum/release`
+2. Withdraw the release, here v1.2.3, from the Orpheum source:
+   `go run ./cmd/release-record --record ~/withdraw-record --withdraw v1.2.3 --why "<one line an admin reads>" --advice <advice>`.
+   The advice is required; choose one:
+   - `wait`: stay on it, a fix is coming;
+   - `update`: update to the newest release, which must be newer and not withdrawn;
+   - `back=v1.2.2`: go back to that older release. The banner adds the steps to restore the database,
+     when going back needs them;
+   - `stop`: stop the server until a fix is out;
+   - `own`, with `--advice-text "<your words, one line>"`: your words alone.
+
+   `--advice-text` may also follow any of the others. It prints the latest release now offered.
+3. Sign and publish it:
+   `go run ./cmd/discovery-sign release <the latest it printed> --record ~/withdraw-record --folder ~/orpheum-security`.
+   Check that the `withdrawn:` and `advice:` lines it shows are what you meant, then answer `yes`.
+4. Release the fix as a new version, as usual. A withdrawn version is never released again. Once the
+   new version is out, every withdrawn release before it is advised to update to it.
+
+To undo a withdrawal made by mistake, do steps 1 and 3 with step 2 as
+`go run ./cmd/release-record --record ~/withdraw-record --restore v1.2.3`.
+
 ## Staging and self-hosters
 
 Staging (`orpheum.dev`) has its own keys, plain key files with no YubiKey, so a leaked
