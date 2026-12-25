@@ -49,6 +49,19 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A148 — Called a film's frame above "No poster" a possible layout bug, when the web README describes it (2026-12-25)
+
+- **What happened:** reading a beta tester's screenshot of a film that found no poster, the lead
+  told the owner that the frame in the top half of the "No poster" card "may be … or a layout bug"
+  and offered to look into it after the poster question. It is the designed fallback: a film with no
+  poster gets the full-size "No poster" card with a picture from the video in its top half, so there
+  is something to show, and `web/apps/web/README.md` says so. The belief came from judging the look
+  by eye, without searching the README for the card's own words, "No poster".
+- **Caught by:** the owner: "The screenshot + no poster is what orpheum does when it can't find any
+  poster."
+- **Gate:** none can catch a judgement made by eye. The check is cheap: before calling something on
+  screen a bug, search the package README for the words it shows (AGENTS.md "Start here" 2).
+
 ### A147 — Wrapped every commit in the test lock, so a docs commit waited behind a browser run (2026-12-25)
 
 - **What happened:** the lead ran each commit as `python3 scripts/gate_lock.py --as test git commit`.
