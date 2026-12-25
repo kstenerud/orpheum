@@ -44295,4 +44295,9 @@ last section): *"yes put it in this release."*
 3. **The presses arrive as a `QUEUE_UPDATE` with a jump of ±1**; any other update goes on to CAF
    (idiosyncrasies.md).
 
-**Status:** decided.
+**Status:** decided; **built** (`caf.ts`'s `holdMediaSession`, `film-moves.ts`, `up-next.ts`'s ways).
+
+**Proven by:**
+- 1: `caf-media-session.test.ts`'s "offers ⏭ and ⏮ only where the cast can move that way, each making its move"; `up-next.test.ts`'s "tells which ways the cast can move from each film, none as each starts"; `regular-cast.test.ts`'s "hands each cast it takes the naming and the moves it was given (D858)"
+- 2: `film-moves.test.ts`'s "move the cast on or back at the core, each only where it can go that way"; `film-moves.test.ts`'s "move nothing with no cast taken, and note a move the core refuses"
+- 3: `caf-media-session.test.ts`'s "offers ⏭ and ⏮ only where the cast can move that way, each making its move"; `caf-media-session.test.ts`'s "lets a queue update that jumps nowhere through to CAF"
