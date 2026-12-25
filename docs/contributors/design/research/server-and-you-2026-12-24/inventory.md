@@ -94,18 +94,18 @@ built.
 
 | Today | After | Slice |
 | --- | --- | --- |
-| Signed in as | Account's first row, with the household | 8 |
-| What a device signed in by code may not do | K73 | 8 |
-| Activate a device: code, name, check code, warning, scanned code, Cast to it | Devices (K72) | 8 |
-| Play the next episode | Account | 8 |
-| Change password | Account, a row that opens the form | 8 |
+| Signed in as | Account's first row, with the household | 8, done |
+| What a device signed in by code may not do | K73 | 8, done |
+| Activate a device: code, name, check code, warning, scanned code, Cast to it | Devices (K72) | 8, done |
+| Play the next episode | Account | 8, done |
+| Change password | Account, a row that opens the form | 8, done |
 | Administering from away | Network (K43) | 3, done |
-| Your server at home; your own link | Devices (K72) | 8 |
-| Trakt: link, linked as, unlink, what is sent, the disclaimer Trakt asks for | Account. **The disclaimer stays word for word** | 8 |
-| Your devices: five and All, rename, remove, dates, by code, sign out elsewhere | Devices; actions in the row's "…", the dates in full there | 8 |
-| This device: name, install, audio delay, poster size, controller, subtitles, timing test, screen edges on a TV; not listed as theirs | K74, every state | 8 |
-| Poster size: − and +, Default, each still at its end | K74, with a row of made-up films under it (K76) | 8 |
-| Library ordering | K75 | 8 |
+| Your server at home; your own link | Devices (K72) | 8, done |
+| Trakt: link, linked as, unlink, what is sent, the disclaimer Trakt asks for | Account. **The disclaimer stays word for word** | 8, done |
+| Your devices: five and All, rename, remove, dates, by code, sign out elsewhere | Devices; actions in the row's "…", the dates in full there | 8, done |
+| This device: name, install, audio delay, poster size, controller, subtitles, timing test, screen edges on a TV; not listed as theirs | K74, every state | 8, done |
+| Poster size: − and +, Default, each still at its end | K74, with a row of made-up films under it (K76) | 8, done |
+| Library ordering | K75 | 8, done |
 | Report a problem | As now | – |
-| Switch user or sign out | K70, K71 | 8 |
+| Switch user or sign out | K70, K71 | 8, done |
 | About, Privacy | As now | – |

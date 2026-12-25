@@ -166,4 +166,5 @@ the owner can change it. Never settle a Confirm by your own reading when the cod
   - The control stands above the row, so its buttons stay under the finger as the row grows.
   - The gear's dialog on a page of posters gets no row: the posters behind it are the reading.
 - **K75. Library order** is today's page with a library's name, its Show on Home and its "…" on one row
-  at phone width. *Confirm.*
+  at phone width. *Confirm.* Amended (plan §7 8.4; the owner, 2026-12-24: "Yes"): one row while the
+  name fits, the name on a line of its own when it does not, never cut (VQ501's 16-letter name).

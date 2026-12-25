@@ -6942,3 +6942,30 @@ item, and the owner is given only the steps that table says the lead cannot do (
      rows take focus in order.
   (`web/apps/web/src/libraries.tsx`, `web/apps/web/src/libraries-to-fix.tsx`,
   `web/apps/web/src/library-root-states.tsx`)
+- [ ] **VQ562** — You and Devices work by remote and on a phone (slice 8, D838). The tests stand in
+  for the layout and the focus; only a device shows the wrapping, the example posters' size and a
+  code typed by remote. Verify: the lead, on staging, a lead-tests account, the Pixel's Chrome and the
+  stick's TV browser:
+  1. On the Pixel, open You. Report whether Sign out is the last row, drawn as a dangerous row, and
+     whether nothing arrives on it.
+  2. On the Pixel held upright, open Library order. Report whether a short library name stays on one
+     row with its controls and a 16-letter one goes on a line of its own, never cut (K75 amended).
+  3. On the TV, open Devices. Report whether focus arrives in the code field and a code typed by
+     remote adds a device.
+  4. On the Pixel, open This device and move Poster size. Report whether the example posters change
+     size as it moves and none takes focus.
+  (`web/apps/web/src/devices.tsx`, `web/apps/web/src/account.tsx`,
+  `web/apps/web/src/example-posters.tsx`)
+- [ ] **VQ563** — The three problems slice 6a added read right on a real install (D838 §6a). The tests
+  hold each kind to its count and its condition; only a real server shows whether the lines read
+  well beside the others and whether a real stuck disk, a slow machine or a guesser raises them.
+  Verify: the lead, on staging, an admin of lead-tests:
+  1. Send more than 30 requests with a wrong link secret within an hour. Report whether Diagnostics
+     lists "wrong link secrets came in the last hour" with the count, and the menu's count rises by
+     one, not by the number of requests.
+  2. On staging's node, make a library folder's disk stop answering (a FUSE mount that blocks, then
+     a scan). Report whether "runs on … are stuck on a disk that does not answer" appears once for
+     the machine, with its count, and goes when the mount answers.
+  3. Report whether "too slow to convert films" stays absent on staging's NUC, which converts in
+     time; and, if a slower machine is to hand, whether it appears there.
+  (`web/apps/web/src/locales/en-attention.ts`, `internal/core/api/needs_attention_pages.go`)

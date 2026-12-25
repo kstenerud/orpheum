@@ -464,10 +464,10 @@ needs you".
 | 3 Network | on main, gated (2026-12-24); device checks VQ559 |
 | 4 Updates and backups | on main, gated (2026-12-24); device checks VQ560 |
 | 5 Libraries | on main, gated (2026-12-24); device checks VQ561 |
-| 6a Overview and Diagnostics, server | not started |
+| 6a Overview and Diagnostics, server | being built: the attention regroup and three kinds on main (2026-12-25) |
 | 6b Overview and Diagnostics, client | not started |
 | 7 People | on main, gated, on staging (2026-12-24) |
-| 8 You | being built |
+| 8 You | on main (2026-12-24); gated with the fixes check-pr found (2026-12-25) |
 
 ### Slice reports
 

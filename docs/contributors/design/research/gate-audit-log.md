@@ -38,6 +38,48 @@ leaves none and does not spend the day's mark.
 
 ## Entries
 
+### 2026-12-25: make check
+
+- **Runs:** 22 in the day, median 110 s, 10 failed. The slowest, 717 s against a budget of 90 s
+  (2026-12-24 23:25, main checkout), at a load of 48.6 to 32.8 with agents' runs beside it, failed in
+  the browser tier (218 s of the browser steps' 296 s); web-test 195 s, go-vet 167 s, web-format-check
+  158 s, go-test 147 s.
+- **Needed, or tossed?** Two scopes were widened, both closed by gate changes committed after it ran.
+  web-test and the related browser tests ran every test because `system-backups.test.tsx` was
+  deleted: "perf(web-tests): a deleted test file narrows the web run like any change" ends that.
+  test-e2e-reached ran every spec, both passes, for want of a complete browser map, which the
+  receiver's chunks had kept incomplete since 12-23: "fix(browser-map): the cast receiver's build
+  records its chunks, so a player change runs the receiver's specs" is meant to complete it. The next
+  run after a browser change shows whether it does. go-fmt, the generated checks and web-typecheck
+  trusted their passes. The rest is the load. No new proposal.
+
+### 2026-12-25: make check-pr
+
+- **Runs:** 9 in the day, median 413 s, 3 failed. The slowest, 1749 s (2026-12-24 10:00, v0.9.1's
+  batch, passed), is the one the 12-24 entry already audits. Revert-red took 1441 s of it: 85 files, 54
+  stale, 29 kept.
+- **Needed, or tossed?** Most of the stale verdicts' "changed since" lists name cast-receiver files
+  (`device.ts`, `device.test.ts`, `guest-…`) for web-client files such as `modal-dialog.tsx`, whose
+  probe then ran 201 s of "the tests using what it changed". Whether a receiver file is read by those
+  tests the record does not say, because a verdict's dependency set is kept but not why each file
+  is in it. Two of the slowest probes were the cost Proposal G removes (a nothing-reverted run
+  repeated for the next red), and the browser probes are the cost F batches. Both were built after
+  this run ("perf(revert-red): …"). The 2026-12-25 00:03 run failed on F23 and F4, both read in
+  flakes.md, and two files found with nothing to notice, tested since.
+- **Proposal, for the owner:** revert-red's audit line names, for one stale file, which test reads
+  the file that made it stale. That shows whether the web's dependency set is too wide. It is a
+  report change, saving nothing until it finds a wide set.
+
+### 2026-12-25: make spot
+
+- **Runs:** 209 in the day, median 32 s, 68 failed, most in agents' worktrees. 36 runs, 338 s, ran on
+  a tree an earlier run had passed; 14, 412 s, ran again on a tree that had failed. The slowest, 115
+  s (2026-12-24 11:20), failed: vitest on 71 related files 81 s, go test of 4 packages 60 s, the web
+  type check 45 s. Each step tested what its change reached.
+- **Needed, or tossed?** The 338 s on passed trees is the waste 12-22's proposal names, still not
+  decided: spot keeps its pass keyed by the working tree, and a run on a passed tree ends at once.
+  It would save about 340 s a day at today's rate, down from 1000 s on 12-23.
+
 ### 2026-12-24: make check-pr
 
 - **Runs:** 2 in the day, median 1806 s, 1 failed. The slowest, 1862 s against a budget of 1740 s
