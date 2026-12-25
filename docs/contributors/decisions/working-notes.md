@@ -44061,3 +44061,54 @@ paths); a person's look again (asked of the owner, not decided, and the NFO's ma
 `internal/core/artwork/frames_test.go` (TestTake_AFilmItsNFOIdentifiedGetsAFrameStillThoughItsFetchForImagesFailed).
 
 **Status:** decided; it has code.
+
+## D850 — Each device keeps its own quality for limited networks, a cast's television its own, set from the cast's remote, amending D769 §1
+
+**Decided by the owner** (2026-12-25), after a beta tester found no Data saver on a cast's remote:
+*"For both, it would be about the device being cast to"*; *"The quality is per device, and a cast-to
+device is a device, so the settings should be kept there"*; and, asked whether that meant cast
+devices alone or every device, *"Every device"*, and *"D769 was unintentional. Different devices could
+look terrible at qualities that look alright on others"*.
+
+1. **Each device has its own quality for limited networks**, kept by the core at the device's scope
+   (D103, D493), chosen in that device's Data saver; a new device starts at the default
+   (DefaultLimitedNetworkCapKbps). **Amends D769 §1**, which kept one quality per person. A step
+   of the migrations gives each live device of a person the quality the person had.
+2. **The limited networks stay each person's** (D769 §3–§5): a network marked limited is limited
+   for every device of the person on it.
+3. **A cast's television is a device:** its Data saver is on the cast's remote, in ⚙, and sets the
+   television's quality and whether the television's network is limited, never the phone's. The
+   network is the one the core sees the television at, not the remote's: a cast of Orpheum's own
+   reaches a device of the person's on any network (D337). Where the core can name no network for
+   the television (through the TURN relay), its "limited" is kept for the television in the core,
+   as a browser keeps its own (D769 §4).
+4. **The core applies it to the television's starts itself**, from its memory of the television's
+   network and the television's quality, as the receiver cannot read its network's kind; a change
+   while its film plays reaches the receiver, which keeps to the new cap from its next chunk, as a
+   phone's player does.
+5. **A Google Cast device's are kept by its name**, as its sound's range is (D602 §1): its
+   receiver is a device made for one cast (D465 §1), so its quality, and its "limited" where its
+   network cannot be named, are kept for the person by the Cast device's name and given to its
+   next cast.
+
+**Rejected:** the phone's network standing for the television's (an Orpheum cast crosses
+networks); one quality per person (D769 §1, superseded here).
+
+**Status:** decided; building.
+
+## D851 — A cast's remote has For testers over its television, its notification's Stop asks first, and the cast carries its film's title and poster
+
+**Decided by the owner** (2026-12-25), after a beta tester's Chromecast report: For testers is
+about the device cast to; the Stop of Android's cast notification asks to confirm (*"2: the
+confirmation"*); the film's title and poster go to Android's cast card and Google TV (*"1: yes"*).
+
+1. **For testers on the cast's remote** shows the television's lines from the playback report it
+   sends (D371 §4): its delivery, its quality and link in kbit/s, and the tracks it plays;
+   read-only. The frame-timing note waits until the receiver reports it.
+2. **CAF's STOP asks first** (D822): the television shows "Stop casting?", Stop on its remote's OK
+   and Keep playing on Back, and the cast's remote shows the same question wherever it is open;
+   either answer answers both, and unanswered for 30 s the cast plays on.
+3. **The CAF media session's load names the film** (its title, its series and episode where it is
+   one, and its poster), so Android's cast card and the television's own overlays show it.
+
+**Status:** decided; building.
