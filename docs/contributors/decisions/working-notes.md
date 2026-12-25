@@ -44149,3 +44149,35 @@ about the device cast to; the film's title and poster go to Android's cast card 
   `sender-notes.test.ts`, which expect their notes at info
 
 **Status:** decided; §1, §2, §3's title and §4 built (2026-12-25); §3's poster deferred by the owner.
+
+## D852 — A release is withdrawn by the next signed record, and a core on it tells its admin what the owner advises
+
+**Decided by the owner** (2026-12-25), on the researched proposal
+(design/research/release-withdrawal-2026-12-25.md): *"1: yes"* to its shape.
+
+1. **A withdrawal is the next signed record** (the proposal's §4.1): a `withdrawn <version> <time>
+   <why>` line, `latest` moved to the newest release not withdrawn, the withdrawn release's `image`
+   line kept. `release-record --withdraw` and `--restore`; a withdrawn version is never released
+   again, so its fix takes a new version.
+2. **A core on a withdrawn release tells its admins**, with a banner above every page built as the
+   security banner is (security-updates.md Part B): admins only; *"Remind me tomorrow"* hides it in
+   that browser for a day; it is never dismissed for good while the core runs the withdrawn version
+   (the owner, 2026-12-25: *"1: agreed"*).
+3. **What it advises is the owner's, at every withdrawal; never a default** (the owner, 2026-12-25:
+   *"I want it to be easy for me to specify how they fix. Canned fixes or my own specific wording.
+   Never a default."*). `--withdraw` is refused without `--advice` (`wait`, `update`, `back
+   <version>`, `stop`) or `--advice-text "<one line>"`, or both. `update` is refused without a newer
+   release not withdrawn; `back` to a release withdrawn or not older. Where a migration lies between
+   the withdrawn release and `back`'s, the record says so (a `migrates` line) and the banner adds
+   the restore steps and the data lost, which are facts, not advice.
+4. **A newer release is the advice once it exists**: the banner then gives its update command
+   (the owner, 2026-12-25: *"If I release a new version, then I'm already stating that their best
+   bet is to upgrade now."*).
+5. **Nothing backs out a migration by itself, nor offers it on a press**: the banner explains and
+   links the steps (the owner, 2026-12-25: *"I'm not comfortable with that, as we could cause even
+   more damage."*). The core never installs an older release by itself.
+6. **Auto-install's pause and a shorter expiry** (the proposal's §4.4, §4.5) wait for Part C's
+   build, which is not built.
+7. No expert is consulted directly (the owner, 2026-12-25: *"no"*).
+
+**Status:** decided; to build in the next release.

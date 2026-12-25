@@ -206,6 +206,8 @@ built, not before.
    build. Open.
 5. *"no"*: no expert is asked directly.
 
+Decided as D852, with the advice the owner gives at each withdrawal (decisions/working-notes.md).
+
 ## Not tried
 
 - No reading of TUF's implementations (python-tuf, go-tuf) to see what a client does in practice
