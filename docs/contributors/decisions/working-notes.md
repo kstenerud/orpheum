@@ -44275,7 +44275,12 @@ should decide it, a line in the server's config or each admin's own, the owner c
 3. **Home is still home** for everything else that asks (the address at home, the local-network
    notices): `home_networks` and `not_home_networks` stand.
 
-**Status:** decided.
+**Status:** decided; **built** (2026-12-25).
+
+**Proven by:**
+- 1: `scope_test.go`'s "TestAdmin_AdministersFromAwayUnlessTheConfigKeepsItHome"; `config_test.go`'s "TestLoadConfig_AdminFromAwayIsTheFilesOrAllowed"
+- 2: `scope_test.go`'s "TestAdmin_AdministersFromAwayUnlessTheConfigKeepsItHome"; `network.test.tsx`'s "offers an admin no choice of their own of administering from away: it is the server's config (D856 §2)"
+- 3: `away_port_internal_test.go`'s "TestMarkingHome_TheAwayPortIsAwayFromAnyAddress"; `home_port_exposed_internal_test.go`'s "TestEchoReachability_AProbeOnTheHomePortMarksEveryAddressAway"
 
 ## D857 — An admin's ⋮ on a title's page offers Look again
 
