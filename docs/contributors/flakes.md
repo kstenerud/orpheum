@@ -80,43 +80,6 @@ was laid, ended by `fix(web): a pop-up is laid at its button in the commit that 
 same passing headers. Ended the same day: `known_flakes.py` reads only failure lines, leaving out vitest's printed blocks
 and each runner's line for a pass; on the 06:49 log it names F6 alone.
 
-### F5 — `input-pages.browser.test.tsx`, "opens Switch user or sign out from You's list", in Firefox
-
-**Seen as:** `opens Switch user or sign out from You's list by OK with focus on the page`
-
-`AssertionError: expected false to be true` at `input-pages.browser.test.tsx:133`: pressing Left
-until focus is in `.listed-pages__list` never got it there.
-
-**Occurrences:**
-- Before 2026-12-21, in CI (the lead's handoff, "input-pages Switch user (Firefox, CI)"); no log kept.
-- 2026-12-21 04:56 UTC, `make check`'s browser-mode tests in the main checkout, at a load of 8.4
-  falling to 6.4; the one failure of 124 files. The screenshot is in
-  `.dev/browser-mode-results/failure-screenshots/input-pages.browser.test.tsx/`.
-
-**Seen 2026-12-21 (the screenshot):** the You page drawn with its five rows, and the focus ring still
-on **You** in the rail. OK on You opened the page but left focus on the rail, which the test allows
-for (`if (!isFocusIn(".listed-pages__list"))`); its fallback then presses Left, which from the rail
-cannot reach the page, so once OK leaves focus behind the test can only fail.
-
-- 2026-12-21 10:44 UTC, `make check`'s browser steps in the main checkout, at a load falling from
-  ~14 to 7; the one failure of 952 tests, at the same line (133), the test since renamed "…, and
-  Right from the rail goes back to it".
-
-**Seen 2026-12-21 (the code):** focus moves into the list as the frame is entered (listed-pages-focus.ts
-`menuRowIn`), and Server's test beside it waits for that with a poll; this test checked the moment
-the list was drawn, then pressed Left, which from the rail cannot reach it. The check is now a poll,
-with no fallback (`test(web): Switch user's walk waits for focus to land in You's list`); it passed
-in both browsers.
-
-**Next step:** if it fails again at the poll, focus never reached the list: then the code, not the
-test, loses the race, and the entry stays until that is fixed. If it does not recur by the next
-`make check-pr`, remove the entry.
-
-**Named falsely:** 2026-12-21 06:49 UTC, `make check` named F5 for F6's failure: its name is in the
-stderr headers vitest prints for this file's passing tests (F3's **Named falsely**).
-2026-12-25 01:58 UTC, `make check-pr` named F5 for a failure of revert-red's (F24 and a missing
-test): F5's old name is in the log's Test-Renamed line, which says the test was renamed.
-
 ### F4 — `together.spec.ts`, "the group plays on from one episode into the next together" (D339), in Chromium
 
 **Seen as:** `plays on from one episode into the next together`
