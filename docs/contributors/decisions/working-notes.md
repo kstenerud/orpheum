@@ -44278,8 +44278,8 @@ should decide it, a line in the server's config or each admin's own, the owner c
 **Status:** decided; **built** (2026-12-25).
 
 **Proven by:**
-- 1: `scope_test.go`'s "TestAdmin_AdministersFromAwayUnlessTheConfigKeepsItHome"; `config_test.go`'s "TestLoadConfig_AdminFromAwayIsTheFilesOrAllowed"
-- 2: `scope_test.go`'s "TestAdmin_AdministersFromAwayUnlessTheConfigKeepsItHome"; `network.test.tsx`'s "offers an admin no choice of their own of administering from away: it is the server's config (D856 §2)"
+- 1: `scope_test.go`'s "TestAdmin_AdministersFromAwayWhileTheServersSettingAllowsIt", as D860 amends it
+- 2: `scope_test.go`'s "TestAdmin_AdministersFromAwayWhileTheServersSettingAllowsIt"; `network.test.tsx`'s "offers an admin no choice of their own of administering from away: it is the server's setting (D856 §2, D860 §1)"
 - 3: `away_port_internal_test.go`'s "TestMarkingHome_TheAwayPortIsAwayFromAnyAddress"; `home_port_exposed_internal_test.go`'s "TestEchoReachability_AProbeOnTheHomePortMarksEveryAddressAway"
 
 ## D857 — An admin's ⋮ on a title's page offers Look again
@@ -44362,7 +44362,14 @@ machinery if that machinery isn't the right way to do it."* Amends D856 §1; D85
 4. **Turning it off from away asks first**, saying that the admin's own administration here ends
    until they are at home, where alone it can be turned on again.
 
-**Status:** decided.
+**Status:** decided; **built** (2026-12-25), as the setting `shouldAdministerFromAway`; failing to read it,
+an admin away does not administer.
+
+**Proven by:**
+- 1: `scope_test.go`'s "TestAdmin_AdministersFromAwayWhileTheServersSettingAllowsIt"
+- 2: `config_test.go`'s "TestLoadConfig_AdminFromAwayIsAnUnknownKey"
+- 3: `admin_away_dropped_step_test.go`'s "TestMigrate_APersonHasNoSettingForAdministeringFromAwayAfterStep0132"
+- 4: `network.test.tsx`'s "asks an admin away before administering from away is turned off, and sends it only once confirmed (D860 §4)"
 
 ## D861 — The server's security defaults and floors before the next release
 
