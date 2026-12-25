@@ -126,7 +126,8 @@ why they are banned.
   paragraphs should be a list.
 - Every fenced code block names its language.
 - Bold states the rule; the sentences after it give the reason. A document's lead sentence in a
-  section should survive being read alone.
+  section should survive being read alone. Under `docs/users/`, [user-docs.md](user-docs.md)
+  replaces this rule and adds its own for pages written for users.
 - Write for the reader's task: direct, specific, no marketing words, no emoji. The owner is "the
   owner", referred to as they/them.
 - **The owner's library is never named** (agent-failures A70). What someone watches is personal
