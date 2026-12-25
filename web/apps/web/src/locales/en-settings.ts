@@ -373,7 +373,7 @@ export const enSettingsCatalogue = {
       "How long a device may go unused before it is signed out. However much it is used, it is signed out a year after signing in.",
     sessionLastUsedWriteIntervalSeconds: "How often a session's last use is written down.",
     shouldCheckForUpdates:
-      "Whether the server checks for a new release. The check fetches the publisher's signed list of releases and tells your discovery service which release this server runs.",
+      "Whether the server checks for a new release, at its start and hourly. Each check fetches the publisher's signed list of releases, and asks your discovery service whether it can serve this server, telling it which release this server runs and which version of the discovery protocol it speaks. Off, nothing is fetched or sent, except when an admin presses Check now.",
     shouldAdministerFromAway:
       "Whether an admin administers the server from any network, or from the house's alone.",
     shouldMapPorts:

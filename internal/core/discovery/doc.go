@@ -126,6 +126,10 @@
 //     TestRelease_ADiscoveryWithoutTheCallKnowsNothingAndAFailureAsksAgainInAnHour.
 //   - An admin's Check now reads the record at once, at most once a minute, and the hourly check
 //     counts on from it (D462 §8). TestRelease_AnAdminChecksNowAtMostOnceAMinute.
+//   - The hourly check, and the "are we compatible?" it asks with, runs only while
+//     shouldCheckForUpdates is on, read at each look; turned off, the core fetches no record and
+//     tells its discovery nothing of its release until an admin's Check now (D861 §6).
+//     TestRelease_TheHourlyCheckRunsOnlyWhileShouldCheckForUpdatesIsOn.
 //   - With the release check the core asks its discovery "are we compatible?" and keeps the release
 //     it runs and what it speaks; a discovery before D586, which lacks the route, is unknown, and one
 //     that cannot answer keeps what it last said (D586 §6). TestRelease_AsksItsDiscoveryWhatItSpeaks.

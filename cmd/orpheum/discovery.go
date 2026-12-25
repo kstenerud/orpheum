@@ -61,8 +61,8 @@ func discoveryParts(
 ) discovery.Parts {
 	voiceRelay := relayForFound(newICEIssuer(config, opened, logger), logger)
 	return discovery.Parts{
-		Files: opened.directories, Settings: opened.settings, HTTP: opened.outboundClient,
-		Clock:  clock.System{},
+		Files: opened.directories, Settings: opened.settings, Switches: opened.settings,
+		HTTP: opened.outboundClient, Clock: clock.System{},
 		Logger: logger, Version: thisBuild().Version, APIMajor: api.PrefixMajor, Suggested: discovery.Suggested(),
 		Publisher:  discovery.Publisher(),
 		Candidates: heartbeatCandidates(config, mapped.Candidates, opened.addressAtHome.Address),

@@ -13,6 +13,7 @@ import (
 
 	"github.com/kstenerud/orpheum/discovery/release"
 	"github.com/kstenerud/orpheum/discovery/trust"
+	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
@@ -161,6 +162,23 @@ func (service *Service) CheckReleaseNow(ctx context.Context) (Release, error) {
 	service.mutex.Unlock()
 	service.checkRelease(ctx, service.Status())
 	return service.Release(), nil
+}
+
+// isCheckingForUpdates is whether the hourly release check runs: shouldCheckForUpdates, read at each
+// look so an admin's change holds at once (D861 §6). One that cannot be read runs none this look, so
+// an admin's off is never overridden; the next look reads it again.
+func (service *Service) isCheckingForUpdates(ctx context.Context) bool {
+	if service.parts.Switches == nil {
+		return true
+	}
+	isOn, err := service.parts.Switches.Bool(ctx, settings.ShouldCheckForUpdates)
+	if err != nil {
+		service.parts.Logger.WarnContext(ctx, "discovery: could not read whether to check for updates; "+
+			"checking none this time",
+			slogx.EventKey, "releaseCheckUnread", "err", err)
+		return false
+	}
+	return isOn
 }
 
 // checkRelease reads the signed release record at the core's start and hourly, an hour after a reading

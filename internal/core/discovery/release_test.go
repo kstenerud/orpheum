@@ -3,6 +3,7 @@
 package discovery
 
 import (
+	"context"
 	"errors"
 	"maps"
 	"slices"
@@ -15,6 +16,7 @@ import (
 	"github.com/kstenerud/orpheum/discovery/release"
 	"github.com/kstenerud/orpheum/discovery/trust"
 	"github.com/kstenerud/orpheum/discovery/trust/trusttest"
+	"github.com/kstenerud/orpheum/internal/core/settings"
 )
 
 // aSecurityRelease is a release record by which a core at v0.1.0 lacks a security fix.
@@ -141,6 +143,53 @@ func TestRelease_ACoreWithNoDiscoveryReadsTheRecordAtItsStart(t *testing.T) {
 	built.service.step(ctx)
 	if asked := built.releaseAsked(); len(asked) != 2 {
 		t.Errorf("unenrolled, an hour on: read %d times; want twice", len(asked))
+	}
+}
+
+// switches is a settings reader whose shouldCheckForUpdates is isOn, or which fails with err.
+type switches struct {
+	isOn bool
+	err  error
+}
+
+func (read *switches) Bool(context.Context, settings.Key) (bool, error) {
+	return read.isOn, read.err
+}
+
+// The hourly check runs only while shouldCheckForUpdates is on, read at each look (D861 §6): off, or
+// unreadable, the core fetches no record and asks its discovery nothing; turned on, the next look
+// checks; an admin's Check now still checks.
+func TestRelease_TheHourlyCheckRunsOnlyWhileShouldCheckForUpdatesIsOn(t *testing.T) {
+	t.Parallel()
+	built := connected(t)
+	ctx := t.Context()
+	read := &switches{isOn: false}
+	built.service.parts.Switches = read
+	built.setRelease(aSecurityRelease())
+	compatAsks := func() int {
+		built.fake.mutex.Lock()
+		defer built.fake.mutex.Unlock()
+		return len(built.fake.compatAsks)
+	}
+	asksBefore := compatAsks()
+	built.service.step(ctx)
+	read.isOn, read.err = true, errors.New("the database is gone")
+	built.clock.Advance(releaseCheckEvery)
+	built.service.step(ctx)
+	if asked, known := built.releaseAsked(), built.service.Release(); len(asked) != 0 ||
+		compatAsks() != asksBefore || known.Latest != "" {
+		t.Fatalf("off, then unreadable: read the record %d times, asked what the discovery speaks %d times, "+
+			"knows %+v; want nothing fetched or sent", len(asked), compatAsks()-asksBefore, known)
+	}
+	read.err = nil
+	built.service.step(ctx)
+	if asked, known := built.releaseAsked(), built.service.Release(); len(asked) != 1 || known.Latest != "v0.2.1" {
+		t.Fatalf("turned on: read %d times and knows %+v; want read at the next look", len(asked), known)
+	}
+	read.isOn = false
+	built.clock.Advance(time.Minute)
+	if _, err := built.service.CheckReleaseNow(ctx); err != nil || len(built.releaseAsked()) != 2 {
+		t.Errorf("off, an admin's Check now: %v, read %d times; want it read", err, len(built.releaseAsked()))
 	}
 }
 

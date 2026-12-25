@@ -61,12 +61,20 @@ type Durations interface {
 	Duration(ctx context.Context, key settings.Key) (time.Duration, error)
 }
 
+// Switches reads an on-or-off setting: settings.Service.
+type Switches interface {
+	Bool(ctx context.Context, key settings.Key) (bool, error)
+}
+
 // Parts are what the service is built from.
 type Parts struct {
 	Files Files
 	// Settings are the server's settings, read for how long the loop waits between its looks in each
 	// state; nil uses the starting values.
 	Settings Durations
+	// Switches are the server's settings, read for whether the hourly release check runs
+	// (shouldCheckForUpdates, D861 §6); nil runs it, as the setting starts.
+	Switches Switches
 	Key      identity.Key
 	// HTTP is the one client every call to another host goes through.
 	HTTP   *http.Client
@@ -536,8 +544,11 @@ func (service *Service) step(ctx context.Context) time.Duration {
 		return standingAsideWait
 	}
 	// The release record is the publisher's, served from its own places too: a core with no
-	// discovery, or one it cannot reach, reads it at its start and hourly all the same (D462 §8).
-	service.checkRelease(ctx, status)
+	// discovery, or one it cannot reach, reads it at its start and hourly all the same (D462 §8),
+	// while an admin leaves the update check on (D861 §6).
+	if service.isCheckingForUpdates(ctx) {
+		service.checkRelease(ctx, status)
+	}
 	if status.BaseURL == "" {
 		return service.wait(ctx, settings.DiscoveryEndedCheckEverySeconds)
 	}
