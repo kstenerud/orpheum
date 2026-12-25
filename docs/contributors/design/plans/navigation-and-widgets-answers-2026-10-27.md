@@ -9473,7 +9473,12 @@ Plans to write, the owner's to decide:
   **Deferred by the owner** (2026-12-25): it needs research and much design. The page is to edit each setting on it directly, not point to where it is set; some settings are not to be editable there; and some likely want better defaults. Its findings wait with it.
 - **Ops and paperwork:** the provider plan (this file, 2026-12-23) with its monthly reminder, in
   orpheum-ops; the request for Trakt's production access (this file, 2026-12-17); the list of films
-  the frame scan found, for the owner's eye (VQ493).
+  the frame scan found, for the owner's eye (VQ493). Written (2026-12-25): the provider plan in
+  orpheum-ops, providers.md, with the exact change to the session-start hook that makes its
+  monthly review owed, for the lead to make (a gate file); the Trakt request,
+  [trakt-production-access.md](trakt-production-access.md), with text to paste into Trakt's form
+  and its open questions for the owner. The VQ493 list was already done:
+  [woven-fields-found-2026-12-25.md](../research/woven-fields-found-2026-12-25.md).
 
 Not taken: dropping data-saver rungs near the same size.
 
