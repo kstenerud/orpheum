@@ -104,6 +104,21 @@ func (service *Service) answerFailureAt(ctx context.Context, began time.Time) {
 // opinion to tune but the owner's limit, which sessionIdleExpiryHours' own ceiling matches (D861 §2).
 const sessionLongestLife = 365 * 24 * time.Hour
 
+// isSessionAlive is the one rule for whether a session signed in at issuedAtMs and last used at
+// lastUsedAtMs is alive at now: it ends a year after its sign-in however much it is used (D861 §2,
+// amending D154 §3), and before that once unused for longer than idleExpiry (D154 §3). The sign-in
+// stands in for the use of a session never used. Authenticate and the device locators both ask it.
+func isSessionAlive(issuedAtMs int64, lastUsedAtMs *int64, now time.Time, idleExpiry time.Duration) bool {
+	if now.Sub(time.UnixMilli(issuedAtMs)) > sessionLongestLife {
+		return false
+	}
+	lastUsedAt := issuedAtMs
+	if lastUsedAtMs != nil {
+		lastUsedAt = *lastUsedAtMs
+	}
+	return now.Sub(time.UnixMilli(lastUsedAt)) <= idleExpiry
+}
+
 // sessionIdleExpiry reads how long a session may go unused.
 func (service *Service) sessionIdleExpiry(ctx context.Context) (time.Duration, error) {
 	idleExpiry, err := service.settings.Duration(ctx, settings.SessionIdleExpiryHours)

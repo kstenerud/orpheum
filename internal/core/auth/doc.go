@@ -238,8 +238,10 @@
 //   - A session unused for the idle expiry ends. Enforced by
 //     TestAuthenticate_EndsASessionUnusedForTheIdleExpiry.
 //
-//   - A session ends a year after its sign-in however much it is used (D861 §2). Enforced by
-//     TestAuthenticate_EndsASessionAYearAfterItsSignInHoweverMuchItIsUsed.
+//   - A session ends a year after its sign-in however much it is used (D861 §2), and its device
+//     locator with it: one rule, isSessionAlive, decides for Authenticate and the locators alike.
+//     Enforced by TestAuthenticate_EndsASessionAYearAfterItsSignInHoweverMuchItIsUsed and
+//     TestLiveLocators_EndWithASessionsYear.
 //
 //   - What a discovery finds the core by is kept as hashes, never as a secret: a link's locate hash,
 //     salted with its origin (D776 §4, §12), and a session's locator's hash; a link's root key, by

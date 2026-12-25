@@ -9,50 +9,58 @@ import (
 	"context"
 )
 
-const getLiveSessionOfLocator = `-- name: GetLiveSessionOfLocator :one
-SELECT locator.session_secret_sha256 FROM locator
+const getUnrevokedSessionOfLocator = `-- name: GetUnrevokedSessionOfLocator :one
+SELECT locator.session_secret_sha256, "grant".issued_at_ms, "grant".last_used_at_ms FROM locator
 CROSS JOIN "grant" ON "grant".secret_sha256 = locator.session_secret_sha256
 WHERE locator.hash = ?1 AND "grant".kind = 'session' AND "grant".revoked_at_ms IS NULL
-  AND "grant".last_used_at_ms >= ?2
 `
 
-type GetLiveSessionOfLocatorParams struct {
-	Hash      []byte
-	IdleSince *int64
+type GetUnrevokedSessionOfLocatorRow struct {
+	SessionSecretSha256 []byte
+	IssuedAtMs          int64
+	LastUsedAtMs        *int64
 }
 
-// The live session a locator belongs to, by the locator's hash: what an offer made under it is
-// proven under is that session's hash.
-func (q *Queries) GetLiveSessionOfLocator(ctx context.Context, arg GetLiveSessionOfLocatorParams) ([]byte, error) {
-	row := q.db.QueryRowContext(ctx, getLiveSessionOfLocator, arg.Hash, arg.IdleSince)
-	var session_secret_sha256 []byte
-	err := row.Scan(&session_secret_sha256)
-	return session_secret_sha256, err
+// The session a locator belongs to, by the locator's hash, if not revoked, with when it was signed
+// in and last used, from which the core decides whether it is alive (auth's isSessionAlive): what
+// an offer made under it is proven under is that session's hash.
+func (q *Queries) GetUnrevokedSessionOfLocator(ctx context.Context, hash []byte) (GetUnrevokedSessionOfLocatorRow, error) {
+	row := q.db.QueryRowContext(ctx, getUnrevokedSessionOfLocator, hash)
+	var i GetUnrevokedSessionOfLocatorRow
+	err := row.Scan(&i.SessionSecretSha256, &i.IssuedAtMs, &i.LastUsedAtMs)
+	return i, err
 }
 
-const listLiveLocators = `-- name: ListLiveLocators :many
-SELECT locator.hash FROM locator
+const listUnrevokedLocators = `-- name: ListUnrevokedLocators :many
+SELECT locator.hash, "grant".issued_at_ms, "grant".last_used_at_ms FROM locator
 CROSS JOIN "grant" ON "grant".secret_sha256 = locator.session_secret_sha256
-WHERE "grant".kind = 'session' AND "grant".revoked_at_ms IS NULL AND "grant".last_used_at_ms >= ?1
+WHERE "grant".kind = 'session' AND "grant".revoked_at_ms IS NULL
 ORDER BY locator.hash
 `
 
-// The locators of every live session: not revoked, and used since idle_since.
+type ListUnrevokedLocatorsRow struct {
+	Hash         []byte
+	IssuedAtMs   int64
+	LastUsedAtMs *int64
+}
+
+// The locators of every session not revoked, with when it was signed in and last used, from which
+// the core decides which are alive (auth's isSessionAlive).
 // Driven from locator, one row per signed-in device, never from grant, which keeps every grant ever
 // issued: CROSS JOIN fixes the order, which the planner cannot know without statistics (D303).
-func (q *Queries) ListLiveLocators(ctx context.Context, idleSince *int64) ([][]byte, error) {
-	rows, err := q.db.QueryContext(ctx, listLiveLocators, idleSince)
+func (q *Queries) ListUnrevokedLocators(ctx context.Context) ([]ListUnrevokedLocatorsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listUnrevokedLocators)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := [][]byte{}
+	items := []ListUnrevokedLocatorsRow{}
 	for rows.Next() {
-		var hash []byte
-		if err := rows.Scan(&hash); err != nil {
+		var i ListUnrevokedLocatorsRow
+		if err := rows.Scan(&i.Hash, &i.IssuedAtMs, &i.LastUsedAtMs); err != nil {
 			return nil, err
 		}
-		items = append(items, hash)
+		items = append(items, i)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err

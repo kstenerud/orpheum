@@ -395,7 +395,7 @@ func wholeReadsAllowed() map[string]string {
 		"FindPeopleSubstring": "a grouped search's query too short for either full-text index reads every " +
 			"name once, as search does (D48); " + folders + "the titles crediting its people",
 		"ListRefreshRequests":   "the refresh sweep reads every request a person made, a handful",
-		"ListLiveLocators":      few + "signed-in devices, one locator each; a discovery lists them",
+		"ListUnrevokedLocators": few + "signed-in devices, one locator each; a discovery lists them",
 		"cache.CountJobsByKind": "Activity counts the queue, which pruning holds to what ended lately",
 		"cache.ListJobs":        "the job view walks the newest jobs by id and stops at its LIMIT",
 		// Whole-library sweeps the derivation split makes incremental.
@@ -425,9 +425,9 @@ func TestQueryPlans_ASmallTableDrivesItsJoin(t *testing.T) {
 	t.Parallel()
 	database := openMigrated(t)
 	drivenBy := map[string][]string{
-		"ListRefreshRequests": {"refresh_request"},
-		"ListLiveLocators":    {"locator"},
-		"ListFailedFileFacts": {"loudness", "subtitle_text", "video_timeline", "whole_file_hash"},
+		"ListRefreshRequests":   {"refresh_request"},
+		"ListUnrevokedLocators": {"locator"},
+		"ListFailedFileFacts":   {"loudness", "subtitle_text", "video_timeline", "whole_file_hash"},
 	}
 	for _, query := range queriesIn(t, "queries") {
 		tables, isChecked := drivenBy[query.name]

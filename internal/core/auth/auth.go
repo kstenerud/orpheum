@@ -665,19 +665,11 @@ func (service *Service) sessionPrincipal(
 	if err != nil {
 		return Principal{}, fmt.Errorf("look up the session: %w", err)
 	}
-	// A session ends a year after its sign-in however much it is used (D861 §2, amending D154 §3).
-	if now.Sub(time.UnixMilli(grant.IssuedAtMs)) > sessionLongestLife {
-		return Principal{}, ErrSessionExpired
+	lastUsedAtMs := grant.LastUsedAtMs
+	if remembered, ok := service.uses.latest(hash); ok && (lastUsedAtMs == nil || remembered > *lastUsedAtMs) {
+		lastUsedAtMs = &remembered
 	}
-	// Before that, it ends on idle (D154 §3). issued_at stands in for a session never used.
-	lastUsedAt := grant.IssuedAtMs
-	if grant.LastUsedAtMs != nil {
-		lastUsedAt = *grant.LastUsedAtMs
-	}
-	if remembered, ok := service.uses.latest(hash); ok && remembered > lastUsedAt {
-		lastUsedAt = remembered
-	}
-	if now.Sub(time.UnixMilli(lastUsedAt)) > idleExpiry {
+	if !isSessionAlive(grant.IssuedAtMs, lastUsedAtMs, now, idleExpiry) {
 		return Principal{}, ErrSessionExpired
 	}
 	user, err := liveUser(ctx, queries, *grant.UserID)

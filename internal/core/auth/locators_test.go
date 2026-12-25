@@ -12,6 +12,7 @@ import (
 
 	"github.com/kstenerud/orpheum/discovery/link"
 	"github.com/kstenerud/orpheum/discovery/proof"
+	"github.com/kstenerud/orpheum/internal/store"
 )
 
 // locateHashOf is the locate hash of a link given out, from its own text (D776 §12).
@@ -172,6 +173,45 @@ func TestRegister_ARegistrationLinkBecomesItsPersonsOwnLinkAndRevokesTheLast(t *
 	}
 	if _, isLive := lives[locateHashOf(t, second.Link)]; !isLive {
 		t.Error("the new link, used, does not locate; want it her own link now")
+	}
+}
+
+// A session past its year leads no discovery to the core, however much it was used (D861 §2): its
+// locator is neither listed nor found, as an idle one's is not.
+func TestLiveLocators_EndWithASessionsYear(t *testing.T) {
+	t.Parallel()
+	fixture := newFixture(t)
+	ctx := t.Context()
+	fixture.createUser(t, "owner", "right", RoleAdmin)
+	issued, err := fixture.service.SignIn(ctx, "owner", "right", "192.0.2.1", NewDevice{Name: "laptop"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for day := 1; day <= 365; day++ {
+		fixture.clock.Advance(24 * time.Hour)
+		if _, err = fixture.service.Authenticate(ctx, issued.Token); err != nil {
+			t.Fatalf("a session used daily, %d days after its sign-in: %v", day, err)
+		}
+		if day%30 == 0 {
+			if err = fixture.service.FlushSessionUses(ctx); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if err = fixture.service.FlushSessionUses(ctx); err != nil {
+		t.Fatal(err)
+	}
+	hash := link.LocatorHash(issued.Locator)
+	if got, listErr := fixture.service.LiveLocators(ctx); listErr != nil || !slices.Equal(got, []string{hash}) {
+		t.Fatalf("a year after its sign-in, used daily, the live locators are %v, %v; want the session's", got, listErr)
+	}
+	fixture.clock.Advance(time.Minute)
+	if got, listErr := fixture.service.LiveLocators(ctx); listErr != nil || len(got) != 0 {
+		t.Errorf("a year and a minute after its sign-in, the live locators are %v, %v; want none", got, listErr)
+	}
+	raw, _ := decodedHash(hash)
+	if _, findErr := fixture.service.sessionOfLocator(ctx, raw); !errors.Is(findErr, store.ErrNotFound) {
+		t.Errorf("a year and a minute after its sign-in, its locator finds %v; want store.ErrNotFound", findErr)
 	}
 }
 

@@ -136,13 +136,16 @@ func (service *Service) LiveLocators(ctx context.Context) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	rows, err := service.database.Read().ListLiveLocators(ctx, new(service.clock.Now().Add(-idleExpiry).UnixMilli()))
+	rows, err := service.database.Read().ListUnrevokedLocators(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list the live locators: %w", err)
 	}
+	now := service.clock.Now()
 	hashes := make([]string, 0, len(rows))
-	for _, hash := range rows {
-		hashes = append(hashes, base64.RawURLEncoding.EncodeToString(hash))
+	for _, row := range rows {
+		if isSessionAlive(row.IssuedAtMs, row.LastUsedAtMs, now, idleExpiry) {
+			hashes = append(hashes, base64.RawURLEncoding.EncodeToString(row.Hash))
+		}
 	}
 	return hashes, nil
 }
@@ -359,12 +362,15 @@ func (service *Service) sessionOfLocator(ctx context.Context, raw []byte) ([]byt
 	if err != nil {
 		return nil, err
 	}
-	session, err := store.OrNotFound(service.database.Read().GetLiveSessionOfLocator(ctx,
-		sqlcgen.GetLiveSessionOfLocatorParams{
-			Hash: raw, IdleSince: new(service.clock.Now().Add(-idleExpiry).UnixMilli()),
-		}))
+	row, err := store.OrNotFound(service.database.Read().GetUnrevokedSessionOfLocator(ctx, raw))
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return nil, fmt.Errorf("look up a locator: %w", err)
 	}
-	return session, err
+	if err != nil {
+		return nil, err
+	}
+	if !isSessionAlive(row.IssuedAtMs, row.LastUsedAtMs, service.clock.Now(), idleExpiry) {
+		return nil, store.ErrNotFound
+	}
+	return row.SessionSecretSha256, nil
 }
