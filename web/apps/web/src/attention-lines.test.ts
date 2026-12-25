@@ -103,6 +103,18 @@ describe("a backup old or its copy failed (D835 §3, K11, K15)", () => {
   });
 });
 
+describe("the server's version withdrawn by its publisher (D852 §2)", () => {
+  it("says the version was withdrawn, at Updates and backups", () => {
+    const line = attentionLine(
+      i18n.t.bind(i18n),
+      { kind: "releaseWithdrawn", isProblem: true, version: "v0.3.1" },
+      "en",
+    );
+    expect(line?.text).toBe("Your version, v0.3.1, was withdrawn.");
+    expect(line?.to).toEqual({ screen: "update" });
+  });
+});
+
 describe("Trakt down for the whole server", () => {
   it("says Trakt refuses this server's app once, on Settings", () => {
     const t = i18n.t.bind(i18n);

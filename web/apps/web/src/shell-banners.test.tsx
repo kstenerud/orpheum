@@ -9,7 +9,7 @@ import { isNoteDismissedKey as isLocalNetworkNoteDismissedKey } from "./local-ne
 import { isNoteDismissedKey as isPlainHttpNoteDismissedKey } from "./plain-http-note.tsx";
 import { LinkGuestsBanners, ShellBanners } from "./shell-banners.tsx";
 import { buttonNamed, click, mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
-import { snoozedKey } from "./update.tsx";
+import { snoozedKey, withdrawnSnoozedKey } from "./update.tsx";
 import { withServices } from "./test-services.tsx";
 import type { Update } from "./update-read.ts";
 
@@ -33,6 +33,7 @@ describe("the shell's banners (D538 §1)", () => {
       localStorage.removeItem(key);
     }
     localStorage.removeItem(snoozedKey);
+    localStorage.removeItem(withdrawnSnoozedKey);
   });
 
   /** The banners' words shown, top to bottom. */
@@ -64,6 +65,29 @@ describe("the shell's banners (D538 §1)", () => {
     await click(buttonNamed(banners[1] ?? current.container, "Dismiss"));
     expect(shown()).toHaveLength(2);
     expect(shown()[1]).toContain("Your browser is asking to reach devices on your network.");
+  });
+
+  it("shows the server's version withdrawn first, above a security update pending (D852 §2)", async () => {
+    const withdrawn: Update = {
+      ...pending,
+      withdrawn: {
+        withdrawnAtMs: 1_793_000_000_000,
+        why: "A scan loses watched marks.",
+        advice: "wait",
+      },
+    };
+    mounted = await mount(
+      withServices(<ShellBanners isAdmin={true} />, {
+        ...servedBy({ "GET /system/update": [200, withdrawn] }),
+      }),
+    );
+    const current = mounted;
+    await settleUntil(() => current.container.textContent.includes("was withdrawn"));
+    const [first, second] = shown();
+    expect(first).toContain(
+      "This server's version, v0.3.1, was withdrawn: A scan loses watched marks.",
+    );
+    expect(second).toContain("A security update is available (v0.3.2)");
   });
 
   it("shows a guest by link only the local network's, none of the server's, the testers' or plain http's (D816)", async () => {
