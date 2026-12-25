@@ -364,14 +364,18 @@ describe("a changed setting's Use the default (the owner, 2026-11-23, revamp que
       await expect.poll(() => document.activeElement).toBe(shownDefaultButton());
       await settleAnswers();
       expect(resets(heard)).toBe(0);
-      // A remote: Down from the trail into the time zone's row, Right along it to the button, OK
-      // asks, Right to Use the default, OK puts it back.
+      // A remote: Down from the trail into the time zone's row, Right along it to its ⓘ at the
+      // line's end, Down to the button under it (D844), OK asks, Right to Use the default, OK puts
+      // it back.
       trailUp().focus();
       const isInRow = (): boolean =>
         (document.activeElement?.closest("#setting-timeZone") ?? null) !== null;
       expect(await arrowUntil("ArrowDown", isInRow)).toBe(true);
+      const isOnInfo = (): boolean =>
+        document.activeElement?.closest("#setting-timeZone .setting-line__info") !== null;
+      expect(await arrowUntil("ArrowRight", isOnInfo, 4)).toBe(true);
       const isOnButton = (): boolean => document.activeElement === shownDefaultButton();
-      expect(await arrowUntil("ArrowRight", isOnButton, 4)).toBe(true);
+      expect(await arrowUntil("ArrowDown", isOnButton, 1)).toBe(true);
       expect(isRingShown()).toBe(true);
       await userEvent.keyboard("{Enter}");
       await expect.poll(confirm).not.toBeNull();
