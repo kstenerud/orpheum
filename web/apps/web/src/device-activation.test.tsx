@@ -5,8 +5,8 @@ import "./i18n.ts";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { Account } from "./account.tsx";
 import { ActivateDevice } from "./device-activation.tsx";
+import { Devices } from "./devices.tsx";
 import {
   buttonWithText,
   click,
@@ -42,11 +42,11 @@ async function type(container: HTMLElement, label: string, text: string): Promis
 /** The person signed in, as GET /me answers. */
 const owner = { id: 1, name: "owner", role: "admin", isAdmin: true, canHostWatchTogether: true };
 
-/** The account page, served by answers, with a television's code and name entered. */
+/** The Devices page (D838 K72), served by answers, with a television's code and name entered. */
 async function accountWithCodeEntered(answers: Answers, heard: Heard[]): Promise<Mounted> {
   const shown = await mount(
     withServices(
-      <Account />,
+      <Devices />,
       servedBy(
         {
           "GET /me/devices": [200, { devices: [] }],
@@ -217,14 +217,16 @@ describe("activating a device by the code it shows (D288)", () => {
 describe("activating a device whose QR code was scanned (D321)", () => {
   const scannedAddress = "/account?code=abcd-efgh&key=rTBVo-NI60s-RZ3ENfKqkw";
 
-  it("reads the scanned code from the account's address, and writes it back the same", () => {
+  it("reads the scanned code from the account's address, and writes it back as Devices' (D838 K72)", () => {
     const route = parseRoute("/account", "?code=abcd-efgh&key=rTBVo-NI60s-RZ3ENfKqkw");
     expect(route).toEqual({
-      screen: "account",
+      screen: "devices",
       scanned: { code: "abcd-efgh", keyHash: "rTBVo-NI60s-RZ3ENfKqkw" },
     });
-    expect(routeHref(route)).toBe(scannedAddress);
-    expect(parseRoute("/account", "?code=abcd-efgh")).toEqual({ screen: "account" });
+    const written = "/devices?code=abcd-efgh&key=rTBVo-NI60s-RZ3ENfKqkw";
+    expect(routeHref(route)).toBe(written);
+    expect(parseRoute("/devices", "?code=abcd-efgh&key=rTBVo-NI60s-RZ3ENfKqkw")).toEqual(route);
+    expect(parseRoute("/account", "?code=abcd-efgh")).toEqual({ screen: "devices" });
   });
 
   it("enters it at once with the key's hash, asks one question with no check code, and activates on a tap", async () => {
@@ -245,7 +247,7 @@ describe("activating a device whose QR code was scanned (D321)", () => {
       heard,
     );
     const navigation = createNavigation(fakePlace(scannedAddress));
-    mounted = await mount(withServices(<Account />, { ...services, navigation }));
+    mounted = await mount(withServices(<Devices />, { ...services, navigation }));
     const { container } = mounted;
     await settleUntil(() => container.textContent.includes("Tizen asked for a code."));
     expect(heard.find((each) => each.methodAndPath === "POST /pairings/code")?.body).toEqual({
@@ -267,7 +269,7 @@ describe("activating a device whose QR code was scanned (D321)", () => {
       isMatch: true,
     });
     // The address no longer carries the code, so a reload enters nothing again.
-    expect(navigation.route()).toEqual({ screen: "account" });
+    expect(navigation.route()).toEqual({ screen: "devices" });
   });
 });
 
@@ -293,7 +295,7 @@ describe("casting to a device whose QR code was scanned instead of claiming it (
     const navigation = createNavigation(
       fakePlace("/account?code=abcd-efgh&key=rTBVo-NI60s-RZ3ENfKqkw"),
     );
-    mounted = await mount(withServices(<Account />, { ...services, navigation }));
+    mounted = await mount(withServices(<Devices />, { ...services, navigation }));
     const { container } = mounted;
     await settleUntil(() => container.textContent.includes("Tizen asked for a code."));
     await click(buttonWithText(container, "Cast to this device"));
