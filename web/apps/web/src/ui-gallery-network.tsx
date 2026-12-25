@@ -51,6 +51,7 @@ const everyWarning: DiscoveryStanding = {
   isHomePortExposed: true,
   awayPort: 443,
   deadEndsLastWeek: 3,
+  wrongLinkSecretsLastHour: 0,
   problem: "connection refused",
   portMapping: {
     isWanted: true,

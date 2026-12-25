@@ -55,7 +55,7 @@ function PageSection(props: {
         >
           {props.page === "titlesToCheck" ? <ProblemTitles value={props.value} /> : null}
         </AttentionList>
-        {props.page === "system" ? <UnknownFailures report={props.unknownFailures} /> : null}
+        {props.page === "diagnostics" ? <UnknownFailures report={props.unknownFailures} /> : null}
       </div>
     </Section>
   );
@@ -73,7 +73,7 @@ function pagesNeeding(
   return attentionPageOrder.filter(
     (page) =>
       itemsOf(value.pages, page).some(isKnown) ||
-      (page === "system" && reportedKinds(unknownFailures).length > 0),
+      (page === "diagnostics" && reportedKinds(unknownFailures).length > 0),
   );
 }
 

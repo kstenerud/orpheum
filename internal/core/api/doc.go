@@ -34,7 +34,7 @@
 //   - A wrong secret for a link, in /registration/link, /registration, Watch Together's join and link
 //     check and /link-proof, is answered 404 and counted; for auth.LinkWait after it every such
 //     request from its address is answered the same 404 unread, a right secret too, with nothing to
-//     say which it was; /system shows the core's count (D778 §1, §2).
+//     say which it was; GET /system/discovery shows the core's count (D778 §1, §2).
 //     TestLinkFailures_AWrongSecretIs404AndItsAddressGetsOnly404ForFiveSeconds.
 //
 //   - A client reaching the core directly by a link is answered by /link-proof with the core's id and
@@ -251,6 +251,14 @@
 //     TestNetwork_ShowsWhenThePublicNamesCertificateExpires,
 //     TestNeedsAttention_TheCertificateWaitingIsNetworksProblem.
 //
+//   - GET /system/discovery carries how many wrong link secrets came in the last hour, and /system
+//     does not; thirty or more are Network's problem (D834 §6). A connected machine's stuck work is
+//     Diagnostics' problem, its runs counted and no path named (K15), and its being too slow to
+//     convert is Diagnostics' notice (D837 §8).
+//     TestNeedsAttention_ThirtyWrongLinkSecretsInAnHourAreNetworksProblem,
+//     TestNeedsAttention_AMachinesStuckWorkIsDiagnosticsProblemWithoutItsPaths,
+//     TestNeedsAttention_AMachineTooSlowToConvertIsDiagnosticsNotice.
+//
 //   - /me tells an admin, and nobody else, whether the request came from home, so the admin-away
 //     switch says before it is pressed that it is changed at home alone (D834 §4).
 //     TestMe_TellsAnAdminWhetherTheyAreAtHome.
@@ -306,9 +314,11 @@
 //     which the status tray's warning sign shows (D280). TestNeedsAttention_CountsTheFoldersAndDisksOffline.
 //     Beside the counts, never in their place, the same read lists everything that needs an admin
 //     by the page it is fixed on, each item with where it links, problems first (D538 §12); a part
-//     of it that cannot be read leaves the pages out and the counts answering.
+//     of it that cannot be read leaves the pages out and the counts answering. The count the
+//     navigation shows is the pages' problems and the notices that end when an admin looks, never a
+//     standing notice (D831).
 //     TestNeedsAttention_PagesListEachPlaceOfflineWithItsMachineAndPath,
-//     TestNeedsAttention_PagesPutSystemsWorkFailingBeforeItsChecks,
+//     TestNeedsAttention_PagesPutDiagnosticsWorkFailingBeforeItsChecks,
 //     TestNeedsAttention_PagesCountTitlesToCheckAsNotices,
 //     TestAttentionPage_ListsItsProblemsFirstAndAHundredAtMost,
 //     TestAttentionPages_NetworkListsWhatTheDiscoverySaysNeedsTheAdmin,

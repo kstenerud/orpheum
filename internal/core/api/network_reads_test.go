@@ -65,8 +65,8 @@ func TestNeedsAttention_TheCertificateWaitingIsNetworksProblem(t *testing.T) {
 	if pages.Network == nil || !pages.Network.IsProblem || !hasItem(pages.Network, want) {
 		t.Errorf("Network = %+v; want the certificate not yet obtained, a problem", pages.Network)
 	}
-	if pages.System != nil && hasKind(pages.System, "certificateMissing") {
-		t.Errorf("System = %+v; want the certificate on Network alone", pages.System)
+	if pages.Diagnostics != nil && hasKind(pages.Diagnostics, "certificateMissing") {
+		t.Errorf("Diagnostics = %+v; want the certificate on Network alone", pages.Diagnostics)
 	}
 	withPublicName(harness, "", nil)
 	if network := attentionPages(t, harness, admin).Network; network != nil && hasKind(network, "certificateMissing") {

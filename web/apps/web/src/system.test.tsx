@@ -96,7 +96,6 @@ function report(node: SystemNode): SystemReport {
       host: { platform: "linux/amd64", kernel: "6.12.107" },
       goVersion: "go1.26.1",
       startedAtMs: 1_790_000_000_000,
-      wrongLinkSecretsLastHour: 0,
       isMultipathTcpOn: false,
       disks: [
         { path: "/var/lib/orpheum", totalBytes: 500_000_000_000, availableBytes: 250_000_000_000 },
@@ -144,29 +143,6 @@ async function shownOf(
   );
   return mounted.container.textContent;
 }
-
-it("the System page says how many links did not work in the last hour (D778 §2)", async () => {
-  const counted = report(connected);
-  mounted = await mount(
-    withServices(
-      <System />,
-      servedBy({
-        "GET /system": [
-          200,
-          { ...counted, server: { ...counted.server, wrongLinkSecretsLastHour: 7 } },
-        ],
-        "GET /problem-reports": [200, { reports: [] }],
-        "GET /system/resource-use": noResourceUse,
-        "GET /config/unused": [200, { unusedSettings: [] }],
-        "GET /system/discovery": noDiscovery,
-        "GET /system/network": noNetworkSettings,
-      }),
-    ),
-  );
-  const terms = [...mounted.container.querySelectorAll("dt")];
-  const term = terms.find((each) => each.textContent === "Links that didn't work in the last hour");
-  expect(term?.nextElementSibling?.textContent).toBe("7");
-});
 
 /** The element the selector names on the page drawn, which must be there. */
 function drawn(selector: string): HTMLElement {

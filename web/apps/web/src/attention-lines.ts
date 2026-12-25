@@ -81,6 +81,10 @@ const kindLines: Readonly<Record<AttentionItem["kind"], KindLine>> = {
   machineLocked: { place: "system" },
   machineOutdated: { place: "system" },
   machineSilent: { place: "system" },
+  // How many runs wait on a disk that does not answer, never their paths (K15).
+  workStuck: { place: "system", isCounted: true },
+  tooSlowToConvert: { place: "system" },
+  wrongLinks: { place: "network", isCounted: true },
   keyRefused: { place: "settings" },
   keyMissing: { place: "settings" },
   secretNeedsReentry: {

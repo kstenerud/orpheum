@@ -67,7 +67,7 @@ func TestLinkProof_ProvesTheCoresKeyToTheLinksHolder(t *testing.T) {
 
 // A wrong secret is answered 404, and for auth.LinkWait after it every request for a link from the
 // same address is answered the same, unread, a right secret too, at any of the core's link
-// endpoints; nothing says which it was. The System page shows the core's count (D778 §1, §2).
+// endpoints; nothing says which it was. Network shows the core's count (D778 §1, §2).
 func TestLinkFailures_AWrongSecretIs404AndItsAddressGetsOnly404ForFiveSeconds(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
@@ -94,9 +94,9 @@ func TestLinkFailures_AWrongSecretIs404AndItsAddressGetsOnly404ForFiveSeconds(t 
 	if right := byLink(invitation.Link.Secret); !strings.Contains(right.body, `"isInvitation":true`) {
 		t.Errorf("a right secret once the wait is over = %d %s, want it answered", right.status, right.body)
 	}
-	if system := harness.do(t, http.MethodGet, "/system", admin, nil); !strings.Contains(system.body,
+	if system := harness.do(t, http.MethodGet, "/system/discovery", admin, nil); !strings.Contains(system.body,
 		`"wrongLinkSecretsLastHour":1`) {
-		t.Errorf("GET /system = %s, want the one wrong link secret counted, not the requests that waited",
+		t.Errorf("GET /system/discovery = %s, want the one wrong link secret counted, not the requests that waited",
 			system.body)
 	}
 }

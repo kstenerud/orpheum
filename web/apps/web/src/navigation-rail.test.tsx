@@ -186,7 +186,7 @@ describe("what needs an admin, on the rail (D722 §8; the owner, 2026-12-16)", (
 
   it("is a sign on Server's icon while something needs them, Server saying how much, with no place of its own, and the same sign in the panel", async () => {
     const mounted = await mount(
-      shellAt("/browse?library=1", { isAdmin: true }, needing({ system: 2, titlesToCheck: 1 }))
+      shellAt("/browse?library=1", { isAdmin: true }, needing({ diagnostics: 2, titlesToCheck: 1 }))
         .tree,
     );
     expect(server(mounted)?.getAttribute("aria-label")).toBe("Server, 3 issues");
@@ -204,7 +204,7 @@ describe("what needs an admin, on the rail (D722 §8; the owner, 2026-12-16)", (
 
   it("says how much needs them at the panel's Server row too, and nothing more than its name while nothing does", async () => {
     const needed = await mount(
-      shellAt("/browse?library=1", { isAdmin: true }, needing({ system: 2, titlesToCheck: 1 }))
+      shellAt("/browse?library=1", { isAdmin: true }, needing({ diagnostics: 2, titlesToCheck: 1 }))
         .tree,
     );
     await click(buttonNamed(needed.container, "Open menu"));
@@ -213,7 +213,7 @@ describe("what needs an admin, on the rail (D722 §8; the owner, 2026-12-16)", (
     expect(row?.textContent).toContain("Server");
     needed.unmount();
     const quiet = await mount(
-      shellAt("/browse?library=1", { isAdmin: true }, needing({ system: 0 })).tree,
+      shellAt("/browse?library=1", { isAdmin: true }, needing({ diagnostics: 0 })).tree,
     );
     await click(buttonNamed(quiet.container, "Open menu"));
     expect(panelOpened(quiet).querySelector('a[href="/admin"]')?.getAttribute("aria-label")).toBe(
@@ -232,7 +232,7 @@ describe("what needs an admin, on the rail (D722 §8; the owner, 2026-12-16)", (
 
   it("is gone while nothing needs the admin, from the rail and the panel, and is never anyone else's", async () => {
     const quiet = await mount(
-      shellAt("/browse?library=1", { isAdmin: true }, needing({ system: 0 })).tree,
+      shellAt("/browse?library=1", { isAdmin: true }, needing({ diagnostics: 0 })).tree,
     );
     expect(badge(server(quiet))).toBeNull();
     expect(server(quiet)?.getAttribute("aria-label")).toBe("Server");
@@ -240,7 +240,7 @@ describe("what needs an admin, on the rail (D722 §8; the owner, 2026-12-16)", (
     expect(badge(panelOpened(quiet))).toBeNull();
     quiet.unmount();
     const viewer = await mount(
-      shellAt("/browse?library=1", { isAdmin: false }, needing({ system: 2 })).tree,
+      shellAt("/browse?library=1", { isAdmin: false }, needing({ diagnostics: 2 })).tree,
     );
     expect(badge(viewer.container)).toBeNull();
     viewer.unmount();
@@ -251,7 +251,7 @@ describe("what needs an admin, on the rail (D722 §8; the owner, 2026-12-16)", (
       shellAt(
         "/needs-attention",
         { isAdmin: true, currentScreen: "needs-attention" },
-        needing({ system: 1 }),
+        needing({ diagnostics: 1 }),
       ).tree,
     );
     expect(server(mounted)?.getAttribute("aria-current")).toBe("page");

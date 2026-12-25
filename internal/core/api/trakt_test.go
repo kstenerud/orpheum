@@ -422,8 +422,8 @@ func TestTrakt_TheClockApartFromTraktsIsOneItemOnSettings(t *testing.T) {
 		harness.clock.Advance(time.Hour)
 		harness.trakt.Tick(t.Context())
 		pages := attentionPages(t, harness, admin)
-		if kindsIn(pages.System, "traktClockApart") != 0 {
-			t.Errorf("System lists %+v; want Trakt's clock on Settings alone", pages.System)
+		if kindsIn(pages.Diagnostics, "traktClockApart") != 0 {
+			t.Errorf("Diagnostics lists %+v; want Trakt's clock on Settings alone", pages.Diagnostics)
 		}
 		if pages.Settings == nil {
 			return nil
@@ -484,8 +484,8 @@ func TestTrakt_ARefusedAppIsOneItemAndTheLinkStays(t *testing.T) {
 	if refused := kindsIn(pages.Settings, "traktAppRefused"); refused != 1 {
 		t.Errorf("Settings lists %+v; want one traktAppRefused", pages.Settings)
 	}
-	if refused := kindsIn(pages.System, "traktAppRefused"); refused != 0 {
-		t.Errorf("System lists %+v; want Trakt's refusal on Settings alone", pages.System)
+	if refused := kindsIn(pages.Diagnostics, "traktAppRefused"); refused != 0 {
+		t.Errorf("Diagnostics lists %+v; want Trakt's refusal on Settings alone", pages.Diagnostics)
 	}
 	before, _ := harness.traktFake.counts()
 	if started := harness.do(t, http.MethodPost, "/me/trakt/link", admin, nil); started.status != http.StatusConflict {

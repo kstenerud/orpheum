@@ -149,9 +149,6 @@ type ServerBody struct {
 	// IsMultipathTCPOn says the machine's kernel has MPTCP on. Orpheum opens no MPTCP socket, so it is
 	// a note on what the machine's other programs may open, not a fault of the server's (D454 §4).
 	IsMultipathTCPOn bool `json:"isMultipathTcpOn"`
-	// WrongLinkSecretsLastHour is how many wrong secrets for the server's links, from anywhere, came
-	// in the last hour (D778 §2).
-	WrongLinkSecretsLastHour int64 `json:"wrongLinkSecretsLastHour"`
 }
 
 // BuildBody is what a binary was built from (D225).
@@ -432,7 +429,6 @@ func (server *Server) getSystem(ctx context.Context, input *SystemInput) (*Syste
 	if err != nil {
 		return nil, server.logInternalError(ctx, "measure the databases", err)
 	}
-	output.Body.Server.WrongLinkSecretsLastHour = dependencies.Auth.LinkFailures().AtTheCore()
 	output.Body.Findings, err = server.collectFindings(ctx, dependencies)
 	if err != nil {
 		return nil, err

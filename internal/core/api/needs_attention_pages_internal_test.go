@@ -87,28 +87,35 @@ func TestAttentionPages_BackupsSayNothingWithoutABackupsService(t *testing.T) {
 	}
 }
 
-// The count an admin's shell carries is the items of every page (D723 §5); where the pages could not
-// be read, the counts beside them, a warning of a copy as one more, as the navigation counted them
-// before the pages (attention-count.ts).
-func TestAttentionCount_IsEveryPagesItemsOrTheCountsWithoutThem(t *testing.T) {
+// The count an admin's shell carries is every page's problems and the notices that end when an admin
+// looks, never a standing notice (D723 §5, D831); where the pages could not be read, the problems'
+// counts beside them, a warning of a copy as one more, and the files failed unseen.
+func TestAttentionCount_IsThePagesProblemsOrTheCountsWithoutThem(t *testing.T) {
 	t.Parallel()
 	body := NeedsAttentionBody{
 		RootCount: 1, DiskCount: 2, WaitingRootCount: 3, UnreadCount: 4, MatchCount: 5, SeriesReadWronglyCount: 6,
 		FilmsWithoutSoundCount: 7, RescansGivenUp: []RescanGivenUpBody{{}, {}}, UnknownFailureAlertCount: 8,
+		FailedFilesUnseenCount: 9,
 	}
-	if got := attentionCountOf(&body); got != 38 {
-		t.Errorf("without the pages, the count = %d; want the counts', 38", got)
+	if got := attentionCountOf(&body); got != 29 {
+		t.Errorf("without the pages, the count = %d; want the problems' counts and the files failed, 29", got)
 	}
 	body.CopyRefusedAtMs = 9000
-	if got := attentionCountOf(&body); got != 39 {
-		t.Errorf("without the pages, a copy refused, the count = %d; want 39, the copy one more", got)
+	if got := attentionCountOf(&body); got != 30 {
+		t.Errorf("without the pages, a copy refused, the count = %d; want 30, the copy one more", got)
 	}
-	body.Pages = &AttentionPagesBody{
-		TitlesToCheck: &AttentionPageBody{ItemCount: 1}, LibrarySetup: &AttentionPageBody{ItemCount: 2},
-		Settings: &AttentionPageBody{ItemCount: 3}, System: &AttentionPageBody{ItemCount: 4},
-		Network: &AttentionPageBody{ItemCount: 5}, Update: &AttentionPageBody{ItemCount: 6},
+	page := attentionPage{
+		{Kind: attentionWorkFailing, IsProblem: true},
+		{Kind: attentionUpdateAvailable},
+		{Kind: attentionComposePinned},
+		{Kind: attentionFailedFiles},
+		{Kind: attentionDeadEnds},
 	}
-	if got := attentionCountOf(&body); got != 21 {
-		t.Errorf("with the pages, the count = %d; want their items, 21", got)
+	if got := page.counted(); got != 2 {
+		t.Errorf("a problem, files failed and three standing notices count %d; want 2", got)
+	}
+	body.Pages = &AttentionPagesBody{counted: 7}
+	if got := attentionCountOf(&body); got != 7 {
+		t.Errorf("with the pages, the count = %d; want theirs, 7", got)
 	}
 }

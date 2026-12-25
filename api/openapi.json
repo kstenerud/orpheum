@@ -417,7 +417,10 @@
               "traktAppRefused",
               "traktClockApart",
               "backupOld",
-              "backupCopyFailed"
+              "backupCopyFailed",
+              "workStuck",
+              "tooSlowToConvert",
+              "wrongLinks"
             ],
             "type": "string",
             "x-extensible-enum": [
@@ -462,7 +465,10 @@
               "traktAppRefused",
               "traktClockApart",
               "backupOld",
-              "backupCopyFailed"
+              "backupCopyFailed",
+              "workStuck",
+              "tooSlowToConvert",
+              "wrongLinks"
             ]
           },
           "libraryId": {
@@ -539,6 +545,9 @@
       },
       "AttentionPagesBody": {
         "properties": {
+          "diagnostics": {
+            "$ref": "#/components/schemas/AttentionPageBody"
+          },
           "librarySetup": {
             "$ref": "#/components/schemas/AttentionPageBody"
           },
@@ -546,9 +555,6 @@
             "$ref": "#/components/schemas/AttentionPageBody"
           },
           "settings": {
-            "$ref": "#/components/schemas/AttentionPageBody"
-          },
-          "system": {
             "$ref": "#/components/schemas/AttentionPageBody"
           },
           "titlesToCheck": {
@@ -2114,6 +2120,10 @@
               "null"
             ]
           },
+          "wrongLinkSecretsLastHour": {
+            "format": "int64",
+            "type": "integer"
+          },
           "zone": {
             "type": "string"
           }
@@ -2129,6 +2139,7 @@
           "published",
           "deadEndsLastWeek",
           "deadEndCauses",
+          "wrongLinkSecretsLastHour",
           "probe",
           "lastHeartbeatAtMs",
           "stoodAsideAtMs",
@@ -8965,10 +8976,6 @@
             "description": "Unix milliseconds",
             "format": "int64",
             "type": "integer"
-          },
-          "wrongLinkSecretsLastHour": {
-            "format": "int64",
-            "type": "integer"
           }
         },
         "required": [
@@ -8978,8 +8985,7 @@
           "startedAtMs",
           "disks",
           "databases",
-          "isMultipathTcpOn",
-          "wrongLinkSecretsLastHour"
+          "isMultipathTcpOn"
         ],
         "type": "object"
       },

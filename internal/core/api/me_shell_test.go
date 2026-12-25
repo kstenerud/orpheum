@@ -104,8 +104,8 @@ func TestMe_TheShellsReadCarriesWhatTheShellReadsApart(t *testing.T) {
 		harness.wantPart(t, label+" client settings", shell["clientSettings"], "/client-settings", admin)
 		harness.wantPart(t, label+" libraries", shell["libraries"], "/libraries", admin)
 		if got, want := string(shell["attentionCount"]),
-			strconv.Itoa(itemsInAll(attentionPages(t, harness, admin))); got != want {
-			t.Errorf("%s attention count = %s; want GET /needs-attention's items in all, %s", label, got, want)
+			strconv.Itoa(countedInAll(attentionPages(t, harness, admin))); got != want {
+			t.Errorf("%s attention count = %s; want GET /needs-attention's counted items, %s", label, got, want)
 		}
 		harness.wantPart(t, label+" update", shell["update"], "/system/update", admin)
 	}

@@ -295,7 +295,7 @@ describe("the job view", () => {
     const services = servedBy({
       "GET /needs-attention": [
         200,
-        { pages: { system: { isProblem: true, itemCount: 1, items: [failing] } } },
+        { pages: { diagnostics: { isProblem: true, itemCount: 1, items: [failing] } } },
       ],
       "GET /jobs": [200, { jobs: [making, failed, done] }],
     });

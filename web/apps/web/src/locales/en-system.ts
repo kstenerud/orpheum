@@ -26,7 +26,6 @@ export const enSystem = {
     platform: "Platform",
     startedAt: "Started",
     // A link opened with a secret the server has no live link for, counted by the server (D778 §2).
-    wrongLinkSecrets: "Links that didn't work in the last hour",
     adminAway: {
       heading: "Administering from away from home",
       text: "Your own choice, for you alone, on unless you turn it off. On, anyone with your name and password can administer this server from anywhere, so use a strong password. Off, away from home you see this server as anyone else does.",

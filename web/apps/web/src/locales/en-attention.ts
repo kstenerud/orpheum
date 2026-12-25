@@ -47,6 +47,12 @@ export const enAttention = {
     machineLocked: "{{nodeName}} is locked: it will not run until its confinement is fixed.",
     machineOutdated: "{{nodeName}} runs an older build than the server.",
     machineSilent: "{{nodeName}} has not answered since {{since}}.",
+    workStuck: "{{count}} runs on {{nodeName}} are stuck on a disk that does not answer.",
+    workStuckOne: "1 run on {{nodeName}} is stuck on a disk that does not answer.",
+    tooSlowToConvert:
+      "{{nodeName}} is too slow to convert films, so it only plays what needs no converting.",
+    wrongLinks: "{{count}} wrong link secrets came in the last hour. Someone may be guessing.",
+    wrongLinksOne: "1 wrong link secret came in the last hour. Someone may be guessing.",
     keyRefused: "{{name}} refused its key or login.",
     keyMissing: "{{name}} has no key or login set, so the server can't use it.",
     secretNeedsReentry: "{{name}} must be entered again.",

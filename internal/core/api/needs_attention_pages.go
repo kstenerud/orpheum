@@ -30,9 +30,9 @@ type AttentionPagesBody struct {
 	LibrarySetup *AttentionPageBody `json:"librarySetup,omitempty"`
 	// TitlesToCheck: films and series waiting for a match, series read wrongly, films without sound.
 	TitlesToCheck *AttentionPageBody `json:"titlesToCheck,omitempty"`
-	// System: a doctor's problem or check, work failing, a destination not answering, failures of
-	// unknown cause, a machine locked, outdated or silent.
-	System *AttentionPageBody `json:"system,omitempty"`
+	// Diagnostics: a doctor's problem or check, work failing, a destination not answering, failures
+	// of unknown cause, a machine locked, outdated or silent (D837).
+	Diagnostics *AttentionPageBody `json:"diagnostics,omitempty"`
 	// Settings: an outside service refusing its key or missing it, a secret to enter again, Trakt
 	// refusing this server's app, not answering or its clock far from this server's (D836).
 	Settings *AttentionPageBody `json:"settings,omitempty"`
@@ -43,6 +43,8 @@ type AttentionPagesBody struct {
 	// another server enrolled in its place, dead ends in the last week, the protocol ending, the
 	// house's HTTPS port open to the internet, the public name's certificate not obtained (D834 §5).
 	Network *AttentionPageBody `json:"network,omitempty"`
+	// counted is how many of every page's items the navigation counts: each page's counted, summed.
+	counted int
 }
 
 // AttentionPageBody is one page's items: its problems first, then its notices.
@@ -56,16 +58,17 @@ type AttentionPageBody struct {
 // fields its kind names, the rest absent.
 type AttentionItemBody struct {
 	// Kind is what it is; a later server may add kinds, which a client skips (D432 §2).
-	Kind      string `enum:"folderOffline,diskOffline,folderWaiting,unread,rescanGaveUp,needsMatch,seriesReadWrongly,filmsWithoutSound,finding,workFailing,destinationDown,diskFull,certificateMissing,unknownFailures,failedFiles,machineLocked,machineOutdated,machineSilent,keyRefused,keyMissing,secretNeedsReentry,updateAvailable,updateWaitsOnDiscovery,securityFix,updateCheckFailed,composePinned,composeNewer,stoodAside,copyRefused,rekeyEquivocated,addressesExpired,removed,deadEnds,protocolEnding,homePortExposed,scansLimited,scansUnmatched,traktNotAnswering,traktAppRefused,traktClockApart,backupOld,backupCopyFailed" json:"kind"` //nolint:lll // one struct tag
+	Kind      string `enum:"folderOffline,diskOffline,folderWaiting,unread,rescanGaveUp,needsMatch,seriesReadWrongly,filmsWithoutSound,finding,workFailing,destinationDown,diskFull,certificateMissing,unknownFailures,failedFiles,machineLocked,machineOutdated,machineSilent,keyRefused,keyMissing,secretNeedsReentry,updateAvailable,updateWaitsOnDiscovery,securityFix,updateCheckFailed,composePinned,composeNewer,stoodAside,copyRefused,rekeyEquivocated,addressesExpired,removed,deadEnds,protocolEnding,homePortExposed,scansLimited,scansUnmatched,traktNotAnswering,traktAppRefused,traktClockApart,backupOld,backupCopyFailed,workStuck,tooSlowToConvert,wrongLinks" json:"kind"` //nolint:lll // one struct tag
 	IsProblem bool   `doc:"A problem, shown first and in the problem style; otherwise a notice" json:"isProblem"`
 	// Count is how many: files waiting removal (folderWaiting), files and folders unread (unread),
 	// titles (needsMatch, seriesReadWrongly, filmsWithoutSound), jobs failed (workFailing), kinds
 	// of work alerting (unknownFailures), dead ends (deadEnds), seconds this server's clock is from
-	// Trakt's (traktClockApart).
+	// Trakt's (traktClockApart), runs stuck on a machine (workStuck), wrong secrets for the server's
+	// links in the last hour (wrongLinks).
 	Count int64 `json:"count,omitempty"`
 	// ProblemBeganAtMs is when its problem began: offline, waiting, given up, down, last heard, stood aside,
 	// refused, expired, removed, last refused for its limit (scansLimited), the newest backup made
-	// (backupOld).
+	// (backupOld), the first run stuck given up on (workStuck).
 	ProblemBeganAtMs int64 `json:"problemBeganAtMs,omitempty"`
 	// LibraryID and LibraryName name its library; NodeName its machine; RootPath its library
 	// folder; MountPath the disk inside it (diskOffline). A folder's anchor is its machine and path.
@@ -76,7 +79,7 @@ type AttentionItemBody struct {
 	MountPath   string `json:"mountPath,omitempty"`
 	// Finding is a doctor's finding not ok (finding): a fail is a problem, a warn a check.
 	Finding *FindingBody `json:"finding,omitempty"`
-	// Destination is the destination down (destinationDown), as the System page lists it.
+	// Destination is the destination down (destinationDown), as Activity lists it.
 	Destination *DestinationBody `json:"destination,omitempty"`
 	// Prepared is the prepared directory of the machine whose disk is too full to prepare videos
 	// (diskFull), as its last status said it; absent when it has not said.
@@ -141,6 +144,9 @@ const (
 	attentionTraktClockApart    = "traktClockApart"
 	attentionBackupOld          = "backupOld"
 	attentionBackupCopyFailed   = "backupCopyFailed"
+	attentionWorkStuck          = "workStuck"
+	attentionTooSlowToConvert   = "tooSlowToConvert"
+	attentionWrongLinks         = "wrongLinks"
 )
 
 // attentionPage is one page's items as they are gathered.
@@ -169,26 +175,22 @@ func boolRank(is bool) int {
 }
 
 // attentionPages is what needs an admin by page (D538 §12), from the counts body already holds and
-// the reads the System, Update and Network pages make. It reads more than the tray's counts, so a
+// the reads the Diagnostics, Update and Network pages make. It reads more than the tray's counts, so a
 // part that cannot be read leaves the pages out, logged, and the counts still answer as before.
 func (server *Server) attentionPages(
 	ctx context.Context, dependencies *Dependencies, body *NeedsAttentionBody, places attentionPlaces,
 ) *AttentionPagesBody {
-	pages := &AttentionPagesBody{}
-	pages.LibrarySetup = append(libraryAttention(body, places),
-		server.scanAsks.attention(dependencies.Clock.Now())...).body()
-	pages.TitlesToCheck = titlesAttention(body).body()
-	system, err := server.systemAttention(ctx, dependencies, body)
-	pages.System = system.body()
+	librarySetup := append(libraryAttention(body, places), server.scanAsks.attention(dependencies.Clock.Now())...)
+	titles := titlesAttention(body)
+	diagnostics, err := server.diagnosticsAttention(ctx, dependencies, body)
+	var keys, update attentionPage
 	if err == nil {
-		var keys attentionPage
 		keys, err = settingsAttention(ctx, dependencies)
-		pages.Settings = keys.body()
 	}
 	if err == nil {
 		var backups attentionPage
 		backups, err = backupAttention(ctx, dependencies)
-		pages.Update = append(updateAttention(dependencies), backups...).body()
+		update = append(updateAttention(dependencies), backups...)
 	}
 	if err != nil {
 		server.logger.WarnContext(ctx, "what needs an admin by page was left out; the counts still answer",
@@ -200,8 +202,35 @@ func (server *Server) attentionPages(
 	if dependencies.Discovery != nil {
 		network = append(networkAttention(dependencies.Discovery.Status()), server.homePortAttention()...)
 	}
-	pages.Network = append(network, certificateAttention(dependencies.System)...).body()
+	network = append(network, certificateAttention(dependencies.System)...)
+	network = append(network, wrongLinksAttention(dependencies)...)
+	pages := &AttentionPagesBody{
+		LibrarySetup: librarySetup.body(), TitlesToCheck: titles.body(), Diagnostics: diagnostics.body(),
+		Settings: keys.body(), Update: update.body(), Network: network.body(),
+	}
+	for _, page := range []attentionPage{librarySetup, titles, diagnostics, keys, update, network} {
+		pages.counted += page.counted()
+	}
 	return pages
+}
+
+// counted is how many of the page's items the navigation counts (D831, the plan's question 6.2): its
+// problems, and the notices that end when an admin looks. A standing notice, a newer version or a
+// pinned tag, is shown and not counted, or "Nothing needs you" would never show.
+func (page attentionPage) counted() int {
+	count := 0
+	for _, item := range page {
+		if item.IsProblem || isEndedByLooking(item.Kind) {
+			count++
+		}
+	}
+	return count
+}
+
+// isEndedByLooking is whether a notice of kind ends when an admin looks at its list, and so is
+// counted as a problem is.
+func isEndedByLooking(kind string) bool {
+	return kind == attentionFailedFiles
 }
 
 // attentionPlaces are the library places the tray's counts were read from, listed again by page.
@@ -288,10 +317,11 @@ func titlesAttention(body *NeedsAttentionBody) attentionPage {
 	return page
 }
 
-// systemAttention is System's items: the doctor's findings not ok, the jobs failed within the job
+// diagnosticsAttention is Diagnostics' items: the doctor's findings not ok, the jobs failed within the job
 // health window, each destination down, each machine whose disk is too full to prepare videos, the
-// failures of unknown cause alerting, and each machine locked, outdated or silent.
-func (server *Server) systemAttention(
+// failures of unknown cause alerting, each machine locked, outdated or silent, each connected one's
+// work stuck and each too slow to convert (D837 §8).
+func (server *Server) diagnosticsAttention(
 	ctx context.Context, dependencies *Dependencies, body *NeedsAttentionBody,
 ) (attentionPage, error) {
 	var page attentionPage
@@ -411,7 +441,7 @@ func machineAttentionKind(connection nodes.Connection) (string, bool) {
 }
 
 // machinesAttention is an item for each media machine locked, outdated or silent, since it was last
-// heard from.
+// heard from, and each connected one's work stuck and slowness (machineWorkAttention).
 func machinesAttention(ctx context.Context, dependencies *Dependencies) (attentionPage, error) {
 	listed, err := dependencies.Libraries.NodeRoots(ctx)
 	if err != nil {
@@ -422,6 +452,13 @@ func machinesAttention(ctx context.Context, dependencies *Dependencies) (attenti
 		connection, lastHeard := dependencies.NodeReports.NodeConnection(ctx, node.ID)
 		kind, isAttention := machineAttentionKind(connection)
 		if !isAttention {
+			if connection == nodes.Connected {
+				work, err := machineWorkAttention(ctx, dependencies, node.ID, node.Name)
+				if err != nil {
+					return nil, err
+				}
+				page = append(page, work...)
+			}
 			continue
 		}
 		item := AttentionItemBody{Kind: kind, IsProblem: true, NodeName: node.Name}
@@ -431,6 +468,55 @@ func machinesAttention(ctx context.Context, dependencies *Dependencies) (attenti
 		page = append(page, item)
 	}
 	return page, nil
+}
+
+// machineWorkAttention is a connected machine's work stuck on a disk that does not answer, a problem
+// counted by its runs without their paths (D233 §10, K15), and its being too slow to convert, a
+// notice, since films are refused for it (D457).
+func machineWorkAttention(
+	ctx context.Context, dependencies *Dependencies, nodeID int64, nodeName string,
+) (attentionPage, error) {
+	var page attentionPage
+	if facts, found := dependencies.NodeReports.Facts(nodeName); found && facts.Status != nil &&
+		len(facts.Status.Stuck) > 0 {
+		item := AttentionItemBody{Kind: attentionWorkStuck, IsProblem: true, NodeName: nodeName}
+		for _, stuck := range facts.Status.Stuck {
+			item.Count++
+			if item.ProblemBeganAtMs == 0 || stuck.GaveUpAtMs < item.ProblemBeganAtMs {
+				item.ProblemBeganAtMs = stuck.GaveUpAtMs
+			}
+		}
+		page = append(page, item)
+	}
+	if dependencies.Chunks == nil {
+		return page, nil
+	}
+	isSlow, err := dependencies.Chunks.IsTooSlowToEncode(ctx, nodeID)
+	if err != nil {
+		return nil, fmt.Errorf("judge a node's encode speed: %w", err)
+	}
+	if isSlow {
+		page = append(page, AttentionItemBody{Kind: attentionTooSlowToConvert, NodeName: nodeName})
+	}
+	return page, nil
+}
+
+// wrongLinksAt is how many wrong secrets for the server's links in the last hour make a problem on
+// Network: someone may be guessing (D834 §6). It is fixed, not a setting (the plan's question 6.1):
+// an address waits auth.LinkWait after a wrong one, so one address tries at most about 720 an hour.
+const wrongLinksAt = 30
+
+// wrongLinksAttention is Network's problem while the core has counted wrongLinksAt or more wrong
+// secrets for its links in the last hour, from anywhere; nothing otherwise.
+func wrongLinksAttention(dependencies *Dependencies) attentionPage {
+	if dependencies.Auth == nil {
+		return nil
+	}
+	count := dependencies.Auth.LinkFailures().AtTheCore()
+	if count < wrongLinksAt {
+		return nil
+	}
+	return attentionPage{{Kind: attentionWrongLinks, IsProblem: true, Count: count}}
 }
 
 // settingsAttention is Settings' items: each outside service whose key was refused, or missing when

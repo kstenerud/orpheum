@@ -22,14 +22,14 @@ export const attentionPageOrder: readonly AttentionPageKey[] = [
   "titlesToCheck",
   "librarySetup",
   "settings",
-  "system",
+  "diagnostics",
   "network",
   "update",
 ];
 
 /**
  * Each page's name in the catalogue, under nav: the menu's own, so a page's section and its mark
- * name it as the menu does.
+ * name it as the menu does. Diagnostics' items are System's until Diagnostics has its page.
  */
 export const attentionPageName: Readonly<
   Record<AttentionPageKey, "identify" | "libraries" | "settings" | "system" | "network" | "update">
@@ -37,7 +37,7 @@ export const attentionPageName: Readonly<
   titlesToCheck: "identify",
   librarySetup: "libraries",
   settings: "settings",
-  system: "system",
+  diagnostics: "system",
   network: "network",
   update: "update",
 };
@@ -47,7 +47,7 @@ export const attentionPageRoute: Readonly<Record<AttentionPageKey, Route>> = {
   titlesToCheck: { screen: "identify" },
   librarySetup: { screen: "libraries" },
   settings: { screen: "settings" },
-  system: { screen: "system" },
+  diagnostics: { screen: "system" },
   network: { screen: "network" },
   update: { screen: "update" },
 };

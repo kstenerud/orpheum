@@ -61,20 +61,23 @@ type DiscoveryStatusBody struct {
 	DeadEndsLastWeek int      `doc:"How many times a client found no path to the server in the last week" json:"deadEndsLastWeek"` //nolint:lll // one struct tag
 	// DeadEndCauses are those dead ends by the cause each page reported, the commonest first; none
 	// from a discovery that keeps no causes, whose count is shown alone (D398 §7).
-	DeadEndCauses        []DeadEndCauseBody   `json:"deadEndCauses"`
-	Probe                []DiscoveryProbeBody `json:"probe"`
-	LastHeartbeatAtMs    int64                `doc:"Unix milliseconds; 0 before the first" json:"lastHeartbeatAtMs"`
-	Problem              string               `doc:"Why the last call to the discovery failed; empty when it did not" json:"problem,omitempty"`                                                                                                                   //nolint:lll // one struct tag
-	StoodAsideAtMs       int64                `doc:"Unix milliseconds the discovery refused this server as a copy of another that serves, after which it asks no more until an admin asks again or it restarts (D437 §3); 0 while it asks" json:"stoodAsideAtMs"` //nolint:lll // one struct tag
-	CopyRefusedFrom      string               `doc:"The address a copy of this server last tried to start from, refused because this one serves (D437 §4); empty while none has" json:"copyRefusedFrom,omitempty"`                                                //nolint:lll // one struct tag
-	CopyRefusedAtMs      int64                `doc:"Unix milliseconds of that refusal; 0 while none" json:"copyRefusedAtMs"`                                                                                                                                      //nolint:lll // one struct tag
-	RekeyEquivocatedAtMs int64                `doc:"Unix milliseconds the server found its key changed twice from the same old key, one change not made here, the old key in other hands (D618 §3); 0 while none is found" json:"rekeyEquivocatedAtMs"`           //nolint:lll // one struct tag
-	DeprecatedUntil      string               `doc:"When the discovery stops speaking this core's protocol, when it said so" json:"deprecatedUntil,omitempty"`                                                                                                    //nolint:lll // one struct tag
-	ClientOrigin         string               `doc:"Where the discovery serves its client, which the server's links lead to" json:"clientOrigin,omitempty"`                                                                                                       //nolint:lll // one struct tag
-	HomeAddresses        []string             `doc:"The server's addresses at home, which reach it directly in the house (D292 §6); none until the discovery publishes it" json:"homeAddresses"`                                                                  //nolint:lll // one struct tag
-	IsHomeAddressReady   bool                 `doc:"Whether the certificate the home addresses need is held: until it is, a browser at home reaches the server the long way, which gives no admin (D297 §6)" json:"isHomeAddressReady"`                           //nolint:lll // one struct tag
-	Fingerprint          string               `doc:"The identity key's fingerprint as a person reads it, in safe32 groups" json:"fingerprint"`                                                                                                                    //nolint:lll // one struct tag
-	PortMapping          PortMappingBody      `json:"portMapping"`
+	DeadEndCauses []DeadEndCauseBody `json:"deadEndCauses"`
+	// WrongLinkSecretsLastHour is how many wrong secrets for the server's links, from anywhere, came
+	// in the last hour (D778 §2), beside the discovery as Network shows it (D834 §6).
+	WrongLinkSecretsLastHour int64                `json:"wrongLinkSecretsLastHour"`
+	Probe                    []DiscoveryProbeBody `json:"probe"`
+	LastHeartbeatAtMs        int64                `doc:"Unix milliseconds; 0 before the first" json:"lastHeartbeatAtMs"`
+	Problem                  string               `doc:"Why the last call to the discovery failed; empty when it did not" json:"problem,omitempty"`                                                                                                                   //nolint:lll // one struct tag
+	StoodAsideAtMs           int64                `doc:"Unix milliseconds the discovery refused this server as a copy of another that serves, after which it asks no more until an admin asks again or it restarts (D437 §3); 0 while it asks" json:"stoodAsideAtMs"` //nolint:lll // one struct tag
+	CopyRefusedFrom          string               `doc:"The address a copy of this server last tried to start from, refused because this one serves (D437 §4); empty while none has" json:"copyRefusedFrom,omitempty"`                                                //nolint:lll // one struct tag
+	CopyRefusedAtMs          int64                `doc:"Unix milliseconds of that refusal; 0 while none" json:"copyRefusedAtMs"`                                                                                                                                      //nolint:lll // one struct tag
+	RekeyEquivocatedAtMs     int64                `doc:"Unix milliseconds the server found its key changed twice from the same old key, one change not made here, the old key in other hands (D618 §3); 0 while none is found" json:"rekeyEquivocatedAtMs"`           //nolint:lll // one struct tag
+	DeprecatedUntil          string               `doc:"When the discovery stops speaking this core's protocol, when it said so" json:"deprecatedUntil,omitempty"`                                                                                                    //nolint:lll // one struct tag
+	ClientOrigin             string               `doc:"Where the discovery serves its client, which the server's links lead to" json:"clientOrigin,omitempty"`                                                                                                       //nolint:lll // one struct tag
+	HomeAddresses            []string             `doc:"The server's addresses at home, which reach it directly in the house (D292 §6); none until the discovery publishes it" json:"homeAddresses"`                                                                  //nolint:lll // one struct tag
+	IsHomeAddressReady       bool                 `doc:"Whether the certificate the home addresses need is held: until it is, a browser at home reaches the server the long way, which gives no admin (D297 §6)" json:"isHomeAddressReady"`                           //nolint:lll // one struct tag
+	Fingerprint              string               `doc:"The identity key's fingerprint as a person reads it, in safe32 groups" json:"fingerprint"`                                                                                                                    //nolint:lll // one struct tag
+	PortMapping              PortMappingBody      `json:"portMapping"`
 	// IsHomePortExposed is whether the discovery's outside probe last came in by the house's HTTPS
 	// port, not the away port: the router forwards the internet there, and until it no longer does,
 	// nothing counts as at home (D593 §5). Never on a deployment with no away port.
@@ -290,13 +293,17 @@ func (server *Server) getDiscovery(ctx context.Context, input *AuthorizationHead
 
 // standingBody is the Network page's report: the discovery's status, with what the core itself
 // knows beside it: the router's openings, the WebRTC paths, whether the house's HTTPS port answers
-// the internet (D593 §5), and the public name's certificate (D834 §5).
+// the internet (D593 §5), the public name's certificate (D834 §5), and how many wrong secrets for its
+// links came in the last hour (D834 §6).
 func (server *Server) standingBody(dependencies *Dependencies, status discovery.Status) DiscoveryStatusBody {
 	body := discoveryStatusBody(status)
 	body.PortMapping = portMappingBody(dependencies.PortMapping.Report())
 	body.WebRTCPaths = server.webrtcPathsBody()
 	body.IsHomePortExposed, body.AwayPort = server.homePortExposed.Load(), int(server.awayPort.Load())
 	body.Certificate = certificateBody(dependencies.System)
+	if dependencies.Auth != nil {
+		body.WrongLinkSecretsLastHour = dependencies.Auth.LinkFailures().AtTheCore()
+	}
 	return body
 }
 

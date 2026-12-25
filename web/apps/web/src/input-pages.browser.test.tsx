@@ -169,7 +169,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
       items: [{ kind: "failedFiles", isProblem: false, count: 3 }],
     };
     walking = await mountAfterTheOpening(
-      walkServices({ ...anAdmin, "GET /needs-attention": { pages: { system } } }),
+      walkServices({ ...anAdmin, "GET /needs-attention": { pages: { diagnostics: system } } }),
     );
     await expect.poll(() => isFocusOnFirst(".poster-grid .poster-card__link")).toBe(true);
     expect(await pressUntil("{ArrowLeft}", () => isFocusIn(".navigation__rail"))).toBe(true);

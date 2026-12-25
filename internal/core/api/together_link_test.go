@@ -148,9 +148,9 @@ func TestTogether_ALinkTheCoreHoldsThatAdmitsNoOneIsNoWrongSecret(t *testing.T) 
 	wantError(t, join(withdrawn.Body.Secret, "Ash"), http.StatusNotFound, api.CodeNotFound)
 	wantAdmitted("a withdrawn link")
 
-	if system := harness.do(t, http.MethodGet, "/system", admin, nil); !strings.Contains(system.body,
+	if system := harness.do(t, http.MethodGet, "/system/discovery", admin, nil); !strings.Contains(system.body,
 		`"wrongLinkSecretsLastHour":0`) {
-		t.Errorf("GET /system = %s; want no wrong link secret counted for links the core holds", system.body)
+		t.Errorf("GET /system/discovery = %s; want no wrong link secret counted for links the core holds", system.body)
 	}
 
 	wantError(t, check("no-such-link"), http.StatusNotFound, api.CodeNotFound)
@@ -159,9 +159,9 @@ func TestTogether_ALinkTheCoreHoldsThatAdmitsNoOneIsNoWrongSecret(t *testing.T) 
 			waited.status, waited.body)
 	}
 	harness.clock.Advance(auth.LinkWait)
-	if system := harness.do(t, http.MethodGet, "/system", admin, nil); !strings.Contains(system.body,
+	if system := harness.do(t, http.MethodGet, "/system/discovery", admin, nil); !strings.Contains(system.body,
 		`"wrongLinkSecretsLastHour":1`) {
-		t.Errorf("GET /system = %s; want the unknown secret counted", system.body)
+		t.Errorf("GET /system/discovery = %s; want the unknown secret counted", system.body)
 	}
 }
 

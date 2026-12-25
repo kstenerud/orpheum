@@ -206,7 +206,7 @@ it("lists what needs the admin by the page it is fixed on, in the menu's order, 
   const counts = {
     ...nothingWrong,
     pages: pagesOf({
-      system: [{ kind: "workFailing", isProblem: true, count: 4, windowHours: 24 }],
+      diagnostics: [{ kind: "workFailing", isProblem: true, count: 4, windowHours: 24 }],
       librarySetup: [
         {
           kind: "folderWaiting",
@@ -255,7 +255,7 @@ it("lists what needs the admin by the page it is fixed on, in the menu's order, 
 it("says nothing needs the admin while no page has anything of a kind it knows (D432 §2)", async () => {
   // A kind a newer server sends, which this app's types do not name.
   const newer = {
-    system: { isProblem: true, itemCount: 1, items: [{ kind: "newerKind", isProblem: true }] },
+    diagnostics: { isProblem: true, itemCount: 1, items: [{ kind: "newerKind", isProblem: true }] },
   };
   for (const pages of [pagesOf({}), newer]) {
     mounted = await mount(

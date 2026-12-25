@@ -3299,7 +3299,7 @@ export interface components {
             /** @description A problem, shown first and in the problem style; otherwise a notice */
             isProblem: boolean;
             /** @enum {string} */
-            kind: "folderOffline" | "diskOffline" | "folderWaiting" | "unread" | "rescanGaveUp" | "needsMatch" | "seriesReadWrongly" | "filmsWithoutSound" | "finding" | "workFailing" | "destinationDown" | "diskFull" | "certificateMissing" | "unknownFailures" | "failedFiles" | "machineLocked" | "machineOutdated" | "machineSilent" | "keyRefused" | "keyMissing" | "secretNeedsReentry" | "updateAvailable" | "updateWaitsOnDiscovery" | "securityFix" | "updateCheckFailed" | "composePinned" | "composeNewer" | "stoodAside" | "copyRefused" | "rekeyEquivocated" | "addressesExpired" | "removed" | "deadEnds" | "protocolEnding" | "homePortExposed" | "scansLimited" | "scansUnmatched" | "traktNotAnswering" | "traktAppRefused" | "traktClockApart" | "backupOld" | "backupCopyFailed";
+            kind: "folderOffline" | "diskOffline" | "folderWaiting" | "unread" | "rescanGaveUp" | "needsMatch" | "seriesReadWrongly" | "filmsWithoutSound" | "finding" | "workFailing" | "destinationDown" | "diskFull" | "certificateMissing" | "unknownFailures" | "failedFiles" | "machineLocked" | "machineOutdated" | "machineSilent" | "keyRefused" | "keyMissing" | "secretNeedsReentry" | "updateAvailable" | "updateWaitsOnDiscovery" | "securityFix" | "updateCheckFailed" | "composePinned" | "composeNewer" | "stoodAside" | "copyRefused" | "rekeyEquivocated" | "addressesExpired" | "removed" | "deadEnds" | "protocolEnding" | "homePortExposed" | "scansLimited" | "scansUnmatched" | "traktNotAnswering" | "traktAppRefused" | "traktClockApart" | "backupOld" | "backupCopyFailed" | "workStuck" | "tooSlowToConvert" | "wrongLinks";
             /** Format: int64 */
             libraryId?: number;
             libraryName?: string;
@@ -3326,10 +3326,10 @@ export interface components {
             items: components["schemas"]["AttentionItemBody"][] | null;
         };
         AttentionPagesBody: {
+            diagnostics?: components["schemas"]["AttentionPageBody"];
             librarySetup?: components["schemas"]["AttentionPageBody"];
             network?: components["schemas"]["AttentionPageBody"];
             settings?: components["schemas"]["AttentionPageBody"];
-            system?: components["schemas"]["AttentionPageBody"];
             titlesToCheck?: components["schemas"]["AttentionPageBody"];
             update?: components["schemas"]["AttentionPageBody"];
         };
@@ -3930,6 +3930,8 @@ export interface components {
             /** @description The discovery an admin is offered first; empty when this build suggests none (D391 §7) */
             suggestedIssuer?: string;
             webrtcPaths: components["schemas"]["WebRTCPathBody"][] | null;
+            /** Format: int64 */
+            wrongLinkSecretsLastHour: number;
             zone?: string;
         };
         DiskBody: {
@@ -6302,8 +6304,6 @@ export interface components {
              * @description Unix milliseconds
              */
             startedAtMs: number;
-            /** Format: int64 */
-            wrongLinkSecretsLastHour: number;
         };
         SessionDescriptionBody: {
             sdp: string;

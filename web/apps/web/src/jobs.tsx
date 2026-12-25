@@ -79,7 +79,7 @@ export function isCancellable(job: Job): boolean {
  */
 export function Jobs(props: { readonly isFailedOnly?: boolean }): JSX.Element {
   const { t } = useTranslation();
-  const failing = usePageAttention("system").filter((item) => item.kind === "workFailing");
+  const failing = usePageAttention("diagnostics").filter((item) => item.kind === "workFailing");
   const isFailedOnly = props.isFailedOnly === true;
   const jobsRead = useJobs((cause) => problemText(t, cause, { conflict: t("jobs.alreadyEnded") }));
   const { jobs, isBusy, problem } = jobsRead;

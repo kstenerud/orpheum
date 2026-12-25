@@ -191,24 +191,17 @@ func (server *Server) needsAttention(
 }
 
 // attentionCountOf is how many things body says need the admin, as the navigation's Attention says
-// it and the shell's read carries it (D722 §8, D723 §5): the items of every page; where the pages could
-// not be read, the counts beside them, a warning of a copy as one more. GET /needs-attention carries it
-// too, so the client counts for itself only a server's answer from before it (D723 §7, attention-count.ts).
+// it and the shell's read carries it (D722 §8, D723 §5): the problems of every page and the notices
+// that end when an admin looks (attentionPage.counted); where the pages could not be read, the
+// problems' counts beside them, a warning of a copy as one more, and the files failed unseen. GET
+// /needs-attention carries it too, so the client counts for itself only a server's answer from before
+// it (D723 §7, attention-count.ts).
 func attentionCountOf(body *NeedsAttentionBody) int {
 	if pages := body.Pages; pages != nil {
-		count := 0
-		for _, page := range []*AttentionPageBody{
-			pages.TitlesToCheck, pages.LibrarySetup, pages.Settings, pages.System, pages.Network, pages.Update,
-		} {
-			if page != nil {
-				count += page.ItemCount
-			}
-		}
-		return count
+		return pages.counted
 	}
-	count := body.RootCount + body.DiskCount + body.WaitingRootCount + body.UnreadCount + body.MatchCount +
-		body.SeriesReadWronglyCount + body.FilmsWithoutSoundCount + len(body.RescansGivenUp) +
-		body.UnknownFailureAlertCount
+	count := body.RootCount + body.DiskCount + body.WaitingRootCount + body.UnreadCount +
+		len(body.RescansGivenUp) + body.UnknownFailureAlertCount + body.FailedFilesUnseenCount
 	if body.StoodAsideAtMs > 0 || body.CopyRefusedAtMs > 0 || body.RekeyEquivocatedAtMs > 0 {
 		count++
 	}

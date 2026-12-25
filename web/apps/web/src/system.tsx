@@ -25,7 +25,7 @@ import { SystemResourceUse } from "./system-resource-use.tsx";
 import { NodeDevices, NodeWorkView, QueueHealth } from "./system-work.tsx";
 import { DownDestinations } from "./system-outside.tsx";
 import { Findings } from "./system-findings.tsx";
-import { byteSizeText, tenthsText } from "./number-text.ts";
+import { byteSizeText } from "./number-text.ts";
 import { problemText } from "./problem.ts";
 import { useNodeRetiring, useSystemPageRead } from "./system-report.ts";
 import { Loaded } from "./loaded.tsx";
@@ -131,14 +131,6 @@ function ServerFacts(props: { readonly server: SystemReport["server"] }): JSX.El
         <HostFacts host={server.host} />
         <dt>{t("system.startedAt")}</dt>
         <dd>{dateTimeText(server.startedAtMs, i18n.language)}</dd>
-        {/* Each a guess, or a link that expired or was withdrawn: the server cannot tell (D778 §2);
-            none says nothing (the plan's answer 1.4). */}
-        {server.wrongLinkSecretsLastHour === 0 ? null : (
-          <>
-            <dt>{t("system.wrongLinkSecrets")}</dt>
-            <dd>{tenthsText(server.wrongLinkSecretsLastHour, i18n.language)}</dd>
-          </>
-        )}
         {(server.databases ?? []).map((database) => (
           <DatabaseSize key={database.name} name={database.name} bytes={database.sizeBytes} />
         ))}

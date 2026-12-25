@@ -77,31 +77,32 @@ func TestNeedsAttention_PagesListEachPlaceOfflineWithItsMachineAndPath(t *testin
 	}
 }
 
-// D538 §12: System's items put its problems before its checks: the jobs failed within the job
-// health window (the Jobs page's count) are a problem; the doctor's warnings after them are not.
-// An admin's shell read carries how many items the pages hold in all, and not the pages (D723 §5);
+// D538 §12, D837: Diagnostics' items put its problems before its checks: the jobs failed within the
+// job health window (the Jobs page's count) are a problem; the doctor's warnings after them are not.
+// An admin's shell read carries how many of the pages' items are counted, and not the pages (D723 §5);
 // GET /needs-attention carries the same total beside them (D723 §7).
-func TestNeedsAttention_PagesPutSystemsWorkFailingBeforeItsChecks(t *testing.T) {
+func TestNeedsAttention_PagesPutDiagnosticsWorkFailingBeforeItsChecks(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
 	failTwoJobs(t, harness)
-	page := attentionPages(t, harness, admin).System
+	page := attentionPages(t, harness, admin).Diagnostics
 	if page == nil || !page.IsProblem || len(page.Items) == 0 || page.ItemCount != len(page.Items) {
-		t.Fatalf("System = %+v; want its problems", page)
+		t.Fatalf("Diagnostics = %+v; want its problems", page)
 	}
 	failing := api.AttentionItemBody{Kind: "workFailing", IsProblem: true, Count: 2, WindowHours: 24}
 	if first := page.Items[0]; first != failing {
-		t.Errorf("System's first item = %+v; want two jobs failed in 24 hours, a problem", first)
+		t.Errorf("Diagnostics' first item = %+v; want two jobs failed in 24 hours, a problem", first)
 	}
 	for index, item := range page.Items[1:] {
 		if item.IsProblem || item.Kind != "finding" || item.Finding == nil ||
 			item.Finding.Verdict != api.VerdictWarning {
-			t.Errorf("System's item %d = %+v; want only the doctor's warnings after the problem", index+1, item)
+			t.Errorf("Diagnostics' item %d = %+v; want only the doctor's warnings after the problem", index+1, item)
 		}
 	}
-	if got, want := shellAttentionCount(t, harness, admin), itemsInAll(attentionPages(t, harness, admin)); got != want {
-		t.Errorf("GET /me?shell=true's attention count = %d; want every page's items, %d", got, want)
+	counted := countedInAll(attentionPages(t, harness, admin))
+	if got, want := shellAttentionCount(t, harness, admin), counted; got != want {
+		t.Errorf("GET /me?shell=true's attention count = %d; want every page's problems, %d", got, want)
 	}
 	if got, want := needsAttentionCount(t, harness, admin), shellAttentionCount(t, harness, admin); got != want {
 		t.Errorf("GET /needs-attention's attentionCount = %d; want the shell's, %d", got, want)
@@ -123,7 +124,7 @@ func needsAttentionCount(t *testing.T, harness testHarness, token string) int {
 }
 
 // D543: a machine whose prepared directory is parked for want of room, a run refused for its disk,
-// is a problem on System, named with its disk's free space and floor as its last status said them,
+// is a problem on Diagnostics, named with its disk's free space and floor as its last status said them,
 // in place of the destination down; it clears once its status shows room and unparks it.
 func TestNeedsAttention_PagesSayAMachinesDiskIsTooFullUntilItHasRoom(t *testing.T) {
 	t.Parallel()
@@ -137,20 +138,20 @@ func TestNeedsAttention_PagesSayAMachinesDiskIsTooFullUntilItHasRoom(t *testing.
 	harness.queue.Park(t.Context(), jobs.Parking{
 		Destination: jobs.PreparedDirectoryDestination(1), Reason: "its disk has no room", AwaitsSignal: true,
 	})
-	system := attentionPages(t, harness, admin).System
+	system := attentionPages(t, harness, admin).Diagnostics
 	if system == nil {
-		t.Fatal("System lists nothing; want the machine's disk too full")
+		t.Fatal("Diagnostics lists nothing; want the machine's disk too full")
 	}
 	full := diskFullOn(t, system)
 	if full == nil || !full.IsProblem || full.NodeName != "local" || full.ProblemBeganAtMs == 0 ||
 		full.Prepared == nil || full.Prepared.DiskAvailableBytes != 2<<30 || full.Prepared.DiskMinFreeBytes != 5<<30 ||
 		full.Prepared.DiskUsedPercent != 90 || full.Prepared.DiskUsedLimitPercent != 95 {
-		t.Fatalf("System's disk too full = %+v; want local's, a problem, with 2 GiB free of a 5 GiB floor", full)
+		t.Fatalf("Diagnostics' disk too full = %+v; want local's, a problem, with 2 GiB free of a 5 GiB floor", full)
 	}
 	harness.queue.Unpark(t.Context(), jobs.PreparedDirectoryDestination(1))
-	if cleared := attentionPages(t, harness, admin).System; cleared != nil {
+	if cleared := attentionPages(t, harness, admin).Diagnostics; cleared != nil {
 		if item := diskFullOn(t, cleared); item != nil {
-			t.Errorf("System once the machine has room lists %+v; want it cleared", item)
+			t.Errorf("Diagnostics once the machine has room lists %+v; want it cleared", item)
 		}
 	}
 }
@@ -165,20 +166,26 @@ func diskFullOn(t *testing.T, page *api.AttentionPageBody) *api.AttentionItemBod
 			full = &item
 		}
 		if item.Kind == "destinationDown" {
-			t.Errorf("System lists %+v; want the machine's disk said as too full, not as a destination down", item)
+			t.Errorf("Diagnostics lists %+v; want the machine's disk said as too full, not as a destination down", item)
 		}
 	}
 	return full
 }
 
-// itemsInAll is how many items every page of pages holds.
-func itemsInAll(pages *api.AttentionPagesBody) int {
+// countedInAll is how many items of every page of pages the navigation counts (D831): the problems
+// and the notices that end when an admin looks. Each page's items are listed in full.
+func countedInAll(pages *api.AttentionPagesBody) int {
 	count := 0
 	for _, page := range []*api.AttentionPageBody{
-		pages.TitlesToCheck, pages.LibrarySetup, pages.Settings, pages.System, pages.Network, pages.Update,
+		pages.TitlesToCheck, pages.LibrarySetup, pages.Settings, pages.Diagnostics, pages.Network, pages.Update,
 	} {
-		if page != nil {
-			count += page.ItemCount
+		if page == nil {
+			continue
+		}
+		for _, item := range page.Items {
+			if item.IsProblem || item.Kind == "failedFiles" || item.Kind == "problemReportNew" {
+				count++
+			}
 		}
 	}
 	return count
@@ -225,8 +232,8 @@ func failTwoJobs(t *testing.T, harness testHarness) {
 	harness.clock.Advance(2 * time.Hour)
 }
 
-// D538 §12: Titles to check's items are notices, counted as the tray counts them: a film with no
-// sound still plays, without it.
+// D538 §12, D831: Titles to check's items are notices, shown and not counted: a film with no sound
+// still plays, without it, and a standing notice would keep "Nothing needs you" from showing.
 func TestNeedsAttention_PagesCountTitlesToCheckAsNotices(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
@@ -247,5 +254,8 @@ func TestNeedsAttention_PagesCountTitlesToCheckAsNotices(t *testing.T) {
 	want := api.AttentionItemBody{Kind: "filmsWithoutSound", Count: 1}
 	if page == nil || page.IsProblem || page.ItemCount != 1 || len(page.Items) != 1 || page.Items[0] != want {
 		t.Errorf("Titles to check = %+v; want one film without sound, a notice", page)
+	}
+	if got := shellAttentionCount(t, harness, admin); got != 0 {
+		t.Errorf("with a film without sound alone, the attention count = %d; want 0, a notice not counted", got)
 	}
 }
