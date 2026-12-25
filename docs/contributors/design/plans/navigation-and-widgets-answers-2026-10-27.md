@@ -9351,7 +9351,8 @@ a dependency, the owner's decision), or (c) it is served as an SVG, sanitised. A
 not reported as a problem while the item has artwork of that kind from another source.
 
 **The owner (2026-12-25): "Skip svg"**, option (a): no rasteriser, no new dependency. To build: the
-node tells an SVG by its content and skips it quietly, reporting nothing.
+node tells an SVG by its content and skips it, reported to no one but logged (the owner, 2026-12-25:
+"It should still log the skip").
 
 ### This release: a beta tester's Chromecast feedback (2026-12-25)
 
