@@ -15,6 +15,7 @@ internal/core/discovery/suggested_test.go | the one shipped source that names th
 internal/core/problemreport/shape_keys_test.go | the keys a report may carry, over every logger call of the module
 internal/core/together/unlock_test.go | the hub's mutex is never held across a send
 internal/nodeproto/answers_test.go | every command of the wire is answered
+internal/nodeproto/idle_test.go | the core, the work list and the makers read the one list of idle work
 internal/nodeproto/limits_test.go | the core and the agent read the one table of limits
 internal/nodeproto/version_test.go | the protocol version moves with the wire's shape
 internal/store/discard_test.go | every table says what a discard does with it
