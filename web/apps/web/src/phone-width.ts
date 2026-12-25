@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
+import { caretOf } from "./focus-own-arrows.ts";
 import { matchesMedia, useIsTouchPointer, useIsUpright, watchQuery } from "./input-mode.ts";
 
 /**
@@ -34,14 +35,36 @@ export function usePhoneWidth(): boolean {
  */
 const shortWindowQuery = "(max-height: 499px)";
 
-/** Whether the window is as short as a phone's on its side now; false where the page cannot ask. */
+/** The window's shortness as last read with no text field focused, which a keyboard leaves alone. */
+let wasShortWithoutKeyboard: boolean | undefined;
+
+/**
+ * Whether the window is as short as a phone's on its side now; false where the page cannot ask. Not
+ * while a text field has focus: its keyboard shrinks the window (D566), and a television's, TV Bro's
+ * on the owner's TCL, took a 540-pixel window under 500, so the frame laid its pages out again as a
+ * phone's, the field went with them and its keyboard closed, and Advanced settings asked again
+ * (the owner, 2026-12-25). The reading from before the field took focus holds until it leaves.
+ */
 function isShortWindow(): boolean {
-  return matchesMedia(shortWindowQuery);
+  const focused = document.activeElement;
+  const isTyping = focused !== null && caretOf(focused) !== undefined;
+  if (!isTyping || wasShortWithoutKeyboard === undefined) {
+    wasShortWithoutKeyboard = matchesMedia(shortWindowQuery);
+  }
+  return wasShortWithoutKeyboard;
 }
 
-/** Hears the window's height cross a phone's on its side, where the page can ask. */
+/**
+ * Hears the window's height cross a phone's on its side, where the page can ask, and focus leave a
+ * field, where a height that changed under its keyboard is read again.
+ */
 function onShortWindowChange(changed: () => void): () => void {
-  return watchQuery(shortWindowQuery, changed);
+  const stopWatching = watchQuery(shortWindowQuery, changed);
+  document.addEventListener("focusout", changed);
+  return () => {
+    stopWatching();
+    document.removeEventListener("focusout", changed);
+  };
 }
 
 /**

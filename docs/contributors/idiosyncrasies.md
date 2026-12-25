@@ -72,6 +72,7 @@ User-Agent (D263; the User-Agent is logged only).
 | A name typed in a list's Sort and filter, then Escape, left the pop-up open and the name cleared. | [Escape in a search field with text clears it, and does not close the dialog around it](#escape-in-a-search-field-with-text-clears-it-and-does-not-close-the-dialog-around-it) |
 | A film full screen in Chrome on a phone held upright stayed upright; Firefox turned it to landscape. | [Chrome on Android leaves a phone upright when a page goes full screen](#chrome-on-android-leaves-a-phone-upright-when-a-page-goes-full-screen) |
 | On a phone held upright, the player's Report a problem showed for a moment and went, with the Settings menu it came from. | [A phone's keyboard turns the page's orientation to landscape](#a-phones-keyboard-turns-the-pages-orientation-to-landscape) |
+| In TV Bro, a clicked text field's keyboard came up and went at once; Advanced settings asked its warning again. | [A phone's keyboard turns the page's orientation to landscape](#a-phones-keyboard-turns-the-pages-orientation-to-landscape) |
 | Opening a drop-down mid-page scrolled the page up to its top first; closing it scrolled back to the button, not to where the page was. | [A modal dialog given position relative is laid out at the page's top, not the screen's](#a-modal-dialog-given-position-relative-is-laid-out-at-the-pages-top-not-the-screens) |
 | In Firefox a click on a control drawn over the film opened no menu; the film popped out, its place saying "This video is playing in Picture-in-Picture mode". | [Firefox's picture-in-picture toggle takes a click through the page's own controls over a video](#firefoxs-picture-in-picture-toggle-takes-a-click-through-the-pages-own-controls-over-a-video) |
 | On a Fire TV in Silk, Left and Right in an open drop-down left it open, focus on a place, where Chromium and Firefox close it. | [Silk on Fire TV: Left and Right in an open drop-down did not close it (unexplained)](#silk-on-fire-tv-left-and-right-in-an-open-drop-down-did-not-close-it-unexplained) |
@@ -3127,7 +3128,12 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
 - **What we do:** whether the device is held upright is read from the screen
   (`screen.orientation.type`, the Screen Orientation API), on a finger's pointer; the window's query
   only where the browser has no `screen.orientation` (Safari before 16.4)
-  (`web/apps/web/src/input-mode.ts`, `isUpright`).
+  (`web/apps/web/src/input-mode.ts`, `isUpright`). The same shrink met the window's height: TV Bro
+  on the owner's TCL, its window some 540 px tall, went under the 500 px of a phone on its side as a
+  clicked field's keyboard came up; You's frame laid its pages out again, the field lost focus and
+  its keyboard closed at once, and Advanced settings asked its warning again (the owner,
+  2026-12-25). While a text field has focus the height reading from before it holds
+  (`web/apps/web/src/phone-width.ts`, `isShortWindow`; `keyboard-window.browser.test.tsx`).
 - **Evidence:** **[measured]** the Pixel 3a's Chrome 159 through its DevTools (2026-12-11): the
   textarea focused, `resize` to 392×383, then React removed the dialog and the Settings button was a
   new element; no `cancel`, no Back; `upright.test.tsx` fails on the window's query alone. **[web]**
