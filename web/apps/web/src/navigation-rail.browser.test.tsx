@@ -11,7 +11,7 @@ import "./base.css";
 import "./i18n.ts";
 
 import type { JSX } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { AppShell } from "./app-shell.tsx";
@@ -708,16 +708,19 @@ describe("the rail under a keyboard's arrows, in a real browser", () => {
     await expect.poll(() => panel()?.hidden).toBe(false);
     expect(document.activeElement?.getAttribute("href")).toBe("/browse?library=2");
     expect(document.activeElement?.matches(".navigation__row--current")).toBe(true);
+    // What is read at Escape is the focus call, the ring asked for (focusAndShow), not
+    // `:focus-visible`: in the full Firefox run the frame can lack the window's focus, and then draws
+    // no ring for any script's focus (flakes.md F10, settled 2026-12-25; idiosyncrasies.md, "A page
+    // opening in Firefox takes the focus from the test frame opened before it").
+    const focusCalls = vi.spyOn(HTMLElement.prototype, "focus");
     await userEvent.keyboard("{Escape}");
     await expect.poll(() => panel()?.hidden).toBe(true);
-    expect(document.activeElement?.textContent).toBe("first");
-    // Whether the frame had the window's focus, which Firefox takes from it as another page opens
-    // and with it the ring (flakes.md F10; idiosyncrasies.md, "A page opening in Firefox takes the
-    // focus from the test frame opened before it").
-    expect(
-      document.activeElement?.matches(":focus-visible"),
-      `the frame has the window's focus: ${String(document.hasFocus())}`,
-    ).toBe(true);
+    const first = document.activeElement;
+    expect(first?.textContent).toBe("first");
+    const last = focusCalls.mock.contexts.findLastIndex((context) => context === first);
+    expect(last, "Escape gave focus back by a script's call").toBeGreaterThanOrEqual(0);
+    expect(focusCalls.mock.calls[last]?.[0]?.focusVisible, "the ring was asked for").toBe(true);
+    focusCalls.mockRestore();
     // A press, in a window short enough to scroll: focus back on what had it, the page where the
     // person scrolled it and no ring.
     await page.viewport(1280, 240);

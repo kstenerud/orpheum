@@ -538,4 +538,6 @@ If it did not, the fix the idiosyncrasy's entry names is `television-arrival-rin
 focus call's options rather than the ring, which changes what the test asserts and is the owner's
 to allow (AGENTS.md rule 5).
 
-**Next step:** read the failure's message the next time it fails (above).
+**Fixed 2026-12-25** (`test(web): the rail's Escape is read by the ring it asks for, not the one
+Firefox draws`), with the owner's leave (rule 5): the test reads Escape's focus call, `focusVisible:
+true` asked, as `television-arrival-ring` does.
