@@ -133,12 +133,9 @@ export const enPeople = {
     refused: "That cannot be done: the name is taken, someone holds the role, or it is built in.",
     capability: {
       administer: "Run the server (sees every library)",
-      deleteMedia: "Delete media",
-      download: "Download",
       editMetadata: "Fix identification and information",
       hostWatchTogether: "Host Watch Together",
       linkTrakt: "Link their own Trakt account",
-      remoteAccess: "Watch from outside the house",
     },
   },
 };

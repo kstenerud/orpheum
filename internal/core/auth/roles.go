@@ -16,11 +16,11 @@ import (
 
 // Capabilities is the closed set a role's capabilities come from (D130): what its members may do
 // beyond browsing and playing the libraries it reaches. A role that administers reaches every
-// library (D243 §4).
+// library (D243 §4). Each is one something checks: none limits watching from away, downloading or
+// deleting media (D859).
 func Capabilities() []string {
 	return []string{
-		capabilityAdminister, "deleteMedia", "download", capabilityEditMetadata, capabilityHostWatchTogether,
-		capabilityLinkTrakt, "remoteAccess",
+		capabilityAdminister, capabilityEditMetadata, capabilityHostWatchTogether, capabilityLinkTrakt,
 	}
 }
 
