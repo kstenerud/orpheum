@@ -4,7 +4,9 @@
 
 # Safety and Security View
 
-- **Status:** SKETCH — 2026-12-25, written at the owner's request; nothing decided, nothing built.
+- **Status:** DEFERRED — 2026-12-25, by the owner, the day it was written: it needs research and much design. The page is to edit each setting on it directly, not point to where it is set; some settings are not to be editable there; and some likely want better defaults
+  (§0). Nothing decided, nothing built. Taking it up again starts from that research, not
+  from §3–§8 as written.
 - **Depends on:** [D856](../../decisions/working-notes.md) (administration from away, decided and
   not yet built) for one line of §3.
 - **Decisions:** none of its own. It applies [D130](../../decisions/working-notes.md),
@@ -13,6 +15,17 @@
   [D538](../../decisions/working-notes.md), [D830](../../decisions/working-notes.md) and
   [D836](../../decisions/working-notes.md), and would need the owner to amend ui.md rule 16 and
   D830 (§7, question 1).
+
+## 0. Deferred
+
+> OK, it sounds like this security page is going to take a lot more work. Let's defer it, because
+> it's going to take research and a lot of design as I'll want it to support editing things
+> directly, not pointing to where they are set. And there are probably things that I don't want
+> editable there. And there are probably settings that could use btter defaults.
+
+The sketch below points to where each setting is changed; the page the owner wants changes it in
+place. Which settings it may change, and which defaults to change first, are the research it waits
+on. The D859 capabilities this sketch lists left the server on 2026-12-25.
 
 ## 1. The owner's request
 

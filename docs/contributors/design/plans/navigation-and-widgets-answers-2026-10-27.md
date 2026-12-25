@@ -9469,8 +9469,8 @@ In this release:
 
 Plans to write, the owner's to decide:
 - **A safety & security view**, a top-level server admin page gathering the settings that bear on
-  security. Written (2026-12-25): [safety-and-security-view.md](safety-and-security-view.md),
-  with its open questions for the owner.
+  security. Written (2026-12-25): [safety-and-security-view.md](safety-and-security-view.md).
+  **Deferred by the owner** (2026-12-25): it needs research and much design. The page is to edit each setting on it directly, not point to where it is set; some settings are not to be editable there; and some likely want better defaults. Its findings wait with it.
 - **Ops and paperwork:** the provider plan (this file, 2026-12-23) with its monthly reminder, in
   orpheum-ops; the request for Trakt's production access (this file, 2026-12-17); the list of films
   the frame scan found, for the owner's eye (VQ493).
