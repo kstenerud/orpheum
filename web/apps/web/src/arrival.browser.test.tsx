@@ -307,9 +307,9 @@ describe("a page's arrival", () => {
   });
 
   // A text field, its first keys typing into it: its own arrival at the app's opening too.
-  it("is Your account's code field", async () => {
+  it("is Devices' code field", async () => {
     await page.viewport(1280, 800);
-    walking = await mountApp(walkServices(signedIn, "/account"));
+    walking = await mountApp(walkServices(signedIn, "/devices"));
     await expect
       .poll(() => document.activeElement?.classList.contains("device-activation__code-field"), {
         message: focused(),
