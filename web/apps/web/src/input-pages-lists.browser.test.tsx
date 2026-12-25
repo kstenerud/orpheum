@@ -40,6 +40,11 @@ import {
   type Walking,
 } from "./test-walk.tsx";
 
+/** Whether focus is on the list's Sort and filter's field. */
+function isOnCriteriaName(): boolean {
+  return document.activeElement?.classList.contains("list-criteria__name") === true;
+}
+
 const { press, pressUntil, drawn } = remoteWalk({
   expect,
   keyboard: async (keys) => {
@@ -213,7 +218,8 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     button?.focus();
     await press("{Enter}");
     await drawn("dialog input.list-criteria__name");
-    expect(document.activeElement?.classList.contains("list-criteria__name")).toBe(true);
+    // The field's keyboard waits for the person (D845): Up goes into it.
+    expect(await pressUntil("{ArrowUp}", isOnCriteriaName, 6)).toBe(true);
     await press("metro");
     // Closed, what was typed goes to the address (useListCriteria), the list narrowed by it.
     await press("{Escape}");
@@ -265,7 +271,8 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     button?.focus();
     await press("{Enter}");
     await drawn("dialog input.list-criteria__name");
-    expect(document.activeElement?.classList.contains("list-criteria__name")).toBe(true);
+    // The field's keyboard waits for the person (D845): Up goes into it.
+    expect(await pressUntil("{ArrowUp}", isOnCriteriaName, 6)).toBe(true);
     await press("hea");
     // Clear is there once something narrows the list: the last control.
     await drawn(".list-criteria__clear");

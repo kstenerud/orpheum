@@ -356,10 +356,10 @@ describe.each(screens)("the app by a game controller, on $name", ({ width, heigh
     expect(document.activeElement?.classList.contains("list-criteria__button")).toBe(true);
     const criteria = document.activeElement;
     await pressPad(pad, padButtons.ok);
-    // Its pop-up opens on its field; the sort is a chooser further down it.
-    await expect
-      .poll(() => document.activeElement?.classList.contains("list-criteria__name"))
-      .toBe(true);
+    // Its pop-up opens on a control past its field, whose keyboard waits for the person (D845); the
+    // sort is a chooser further down it.
+    await expect.poll(() => isFocusIn(".list-criteria")).toBe(true);
+    expect(document.activeElement?.classList.contains("list-criteria__name")).toBe(false);
     // The sort's chooser, found by the field its button is described by.
     const sortChooser = (): Element | undefined =>
       [...document.querySelectorAll(".list-criteria .route-chooser")]

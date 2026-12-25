@@ -77,6 +77,16 @@ export const arrivalMark: { readonly [focusStartAttribute]: typeof arrivalValue 
 };
 
 /**
+ * Whether element is no text field. Focus is never put in one for the person as a page or a dialog
+ * opens (D845): focus there brings up a television's or a phone's keyboard, and the page gave it
+ * back each time Back put the keyboard away (the owner, 2026-12-25, TV Bro on Devices). The person's
+ * own move, an arrow or a press, still goes into one.
+ */
+function isNoTextField(element: HTMLElement): boolean {
+  return caretOf(element) === undefined;
+}
+
+/**
  * Where focus goes into an element marked as a start: the element itself where it takes focus; else
  * its first empty text field, a form's first to fill in; else its first control.
  */
@@ -101,9 +111,22 @@ function firstMarkedIn(root: ParentNode, selector: string): HTMLElement | undefi
   return undefined;
 }
 
-/** Where focus goes as the page or dialog root opens: its marked arrival, where it has drawn it. */
-export function arrivalIn(root: ParentNode): HTMLElement | undefined {
+/**
+ * The page's or dialog's marked arrival as marked, a text field too: where the engine's Down stops
+ * on its way past it (arrivalPassedOver), the person's own move.
+ */
+function markedArrivalIn(root: ParentNode): HTMLElement | undefined {
   return firstMarkedIn(root, `[${focusStartAttribute}="${arrivalValue}"]`);
+}
+
+/**
+ * Where focus goes as the page or dialog root opens: its marked arrival, where it has drawn it; none
+ * where that is a text field (isNoTextField), which waits for the person to move to it, focus left
+ * where it was (D845).
+ */
+export function arrivalIn(root: ParentNode): HTMLElement | undefined {
+  const marked = markedArrivalIn(root);
+  return marked !== undefined && isNoTextField(marked) ? marked : undefined;
 }
 
 /**
@@ -206,14 +229,14 @@ export const openingMark: { readonly [focusStartAttribute]: typeof openingValue 
 /**
  * Where focus goes as the app opens on the page root, before any press: the top bar's Home mark
  * (openingMark) in place of the page's own arrival, once that is drawn, so all the keyboard's moving
- * starts from the mark. The page's own arrival where it is a text field, which the first keys type
- * into (Your account's code), or where the page is drawn under no top bar; none, as before, where
- * the page marks no arrival, as the Play page, whose picture takes focus for its keys. Undefined
- * while the mark waits inert for the shell's first read (app-shell.tsx BannerNav).
+ * starts from the mark. The page's own arrival where the page is drawn under no top bar; none, as
+ * before, where the page marks no arrival, as the Play page, whose picture takes focus for its keys,
+ * or marks a text field (D845). Undefined while the mark waits inert for the shell's first read
+ * (app-shell.tsx BannerNav).
  */
 export function openingArrivalIn(root: ParentNode): HTMLElement | undefined {
   const own = arrivalIn(root);
-  if (own === undefined || caretOf(own) !== undefined) {
+  if (own === undefined) {
     return own;
   }
   const opening = document.querySelector<HTMLElement>(`[${focusStartAttribute}="${openingValue}"]`);
@@ -237,13 +260,17 @@ export const dangerousMark: { readonly [dangerousActionAttribute]: "" } = {
 
 /**
  * Where focus goes as the dialog root opens (D421): its marked arrival, where it has one; else its
- * first control not marked a dangerous action, nor its standard Close; else, every choice it offers
- * being dangerous, none (undefined), and focus rests on the dialog itself.
+ * first control not marked a dangerous action, nor its standard Close, nor a text field (D845);
+ * else, every choice it offers being dangerous, none (undefined), and focus rests on the dialog
+ * itself.
  */
 export function choiceArrivalIn(root: HTMLElement): HTMLElement | undefined {
   return (
     arrivalIn(root) ??
-    firstFocusTargetIn(root, (target) => target.closest(`[${dangerousActionAttribute}]`) === null)
+    firstFocusTargetIn(
+      root,
+      (target) => isNoTextField(target) && target.closest(`[${dangerousActionAttribute}]`) === null,
+    )
   );
 }
 
@@ -558,7 +585,7 @@ function arrivalPassedOver(
   if (direction !== "down" || from.closest(`[${beforeArrivalAttribute}]`) === null) {
     return undefined;
   }
-  const arrival = arrivalIn(region);
+  const arrival = markedArrivalIn(region);
   const isPassed =
     arrival !== undefined &&
     arrival !== next &&

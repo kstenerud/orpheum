@@ -97,6 +97,7 @@ User-Agent (D263; the User-Agent is logged only).
 | A caption lifted above the play page's controls lay on the scrub bar in Chrome and Firefox. | [No browser tried places a caption by its bottom edge](#no-browser-tried-places-a-caption-by-its-bottom-edge) |
 | A TCL TV in TV Bro failed a film's HEVC picture: "Failed to execute 'appendBuffer' on 'SourceBuffer': The HTMLMediaElement.error attribute is not null". | [A TCL TV in TV Bro says it plays HEVC and fails to decode it](#a-tcl-tv-in-tv-bro-says-it-plays-hevc-and-fails-to-decode-it) |
 | A TCL TV in TV Bro plays every film's sound about half a second after its picture, whatever the codec; YouTube there is in time. | [A TCL TV in TV Bro plays a page's sound about half a second late, and the browser cannot tell](#a-tcl-tv-in-tv-bro-plays-a-pages-sound-about-half-a-second-late-and-the-browser-cannot-tell) |
+| On a TCL TV in TV Bro, opening Devices brought up the keyboard; Back put it away and it came up again. | [TV Bro brings up its keyboard for a field the page focuses, and says it is a desktop computer](#tv-bro-brings-up-its-keyboard-for-a-field-the-page-focuses-and-says-it-is-a-desktop-computer) |
 | A run's raw file held 0 to 3.9 s where its chunk was 0 to 2 s, or a copied picture's first frame was shown at its decode time, once a filter lengthening the last packet was added. | [A second `setts` after an encode's moves the segment muxer's cuts, and a `setts` naming no times sets each shown time to its decode time](#a-second-setts-after-an-encodes-moves-the-segment-muxers-cuts-and-a-setts-naming-no-times-sets-each-shown-time-to-its-decode-time) |
 | A read-through over a share that dropped mid-film was answered as complete, its loudness that of part of the film. | [FFmpeg whose input read fails part way exits 0 with an answer made of what it read](#ffmpeg-whose-input-read-fails-part-way-exits-0-with-an-answer-made-of-what-it-read) |
 | A guest who opened her link from Telegram on an iPhone was told "This browser can't play from the server"; the same link in Safari played. | [An app's built-in browser on iOS runs no service worker](#an-apps-built-in-browser-on-ios-runs-no-service-worker) |
@@ -1921,6 +1922,24 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   profile, level or free instances. No report of a TCL or MediaTek TV's WebView failing HEVC over MSE
   was found (searched 2026-11-06).
 
+
+### TV Bro brings up its keyboard for a field the page focuses, and says it is a desktop computer
+
+- **Technology:** the owner's TCL TV ("Smart TV Pro", Android 14), TV Bro on its WebView (Chrome 156).
+- **Symptom:** opening Devices, whose code field was the page's arrival, brought up the on-screen
+  keyboard. Back put it away and blurred the field, and the page's arrival watcher, finding focus on
+  nothing, focused the field again, which brought the keyboard back: the page could not be left
+  except by holding Back.
+- **Cause:** TV Bro's WebView shows its keyboard for any focus on a text field, a script's
+  `focus()` too, as a phone's browser does. Its user agent is a desktop's
+  (`X11; Linux x86_64 ... Chrome/156`, staging's log, 2026-12-25), so the app treats it as a
+  computer, not a television: no television margins, and so no display calibration (D814).
+- **What we do:** no page or dialog puts focus in a text field by itself (D845, `arrivalIn` in
+  `web/apps/web/src/focus-navigation.ts`); only the person's press, tap or arrow does. Nothing
+  done about the user agent.
+- **Evidence:** [owner] 2026-12-25, Devices in TV Bro; tests "is never Devices' code
+  field, which waits for the person" and "is none of the sign-in form's, whose fields wait for the
+  person (D845)" (`arrival.browser.test.tsx`); on the TV, VQ567.
 
 ### Android: echo cancellation puts the phone in a call, which turns the film down and takes the volume buttons
 

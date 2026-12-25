@@ -191,7 +191,8 @@ function isShown(
  * "Only those someone set", a setting set to its default among them (K53); then each section with
  * something to show, in the server's order, folded beneath its heading, folded at first on a
  * television and open elsewhere, a search opening what it finds. The address in the home is a link
- * to Network, which sets it (K54). Focus arrives on the setting the address names, else the search.
+ * to Network, which sets it (K54). Focus arrives on the setting the address names; else the search is marked
+ * as the arrival, where focus waits for the person to go to it (D845).
  * What it reads is given, so the gallery draws it too.
  */
 export function AdvancedView(props: {

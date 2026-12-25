@@ -48,13 +48,33 @@ function criteriaButton(): HTMLElement | undefined {
   return document.querySelector<HTMLElement>("main .list-criteria__button") ?? undefined;
 }
 
-/** Opens the Sort and filter from its button by Enter, and waits for its field; the button. */
+/** Whether focus is on the Sort and filter's field. */
+function isOnTheField(): boolean {
+  return document.activeElement?.classList.contains("list-criteria__name") === true;
+}
+
+/**
+ * Opens the Sort and filter from its button by Enter, and waits for its field, which focus is not
+ * put in (D845); the button.
+ */
 async function openedByEnter(): Promise<HTMLElement | undefined> {
   await expect.poll(() => isDrawn("main .list-criteria__button")).toBe(true);
   const button = criteriaButton();
   button?.focus();
   await userEvent.keyboard("{Enter}");
   await expect.poll(() => isDrawn("dialog input.list-criteria__name")).toBe(true);
+  await expect.poll(() => isFocusIn(".list-criteria")).toBe(true);
+  expect(isOnTheField()).toBe(false);
+  return button;
+}
+
+/** Opens the Sort and filter by Enter, then goes Up into its field, the person's own move; the button. */
+async function openedOnTheField(): Promise<HTMLElement | undefined> {
+  const button = await openedByEnter();
+  for (let presses = 0; presses < 6 && !isOnTheField(); presses += 1) {
+    await userEvent.keyboard("{ArrowUp}");
+  }
+  expect(isOnTheField()).toBe(true);
   return button;
 }
 
@@ -70,11 +90,10 @@ describe("a list's Sort and filter, on a phone's 360 px screen", () => {
     sendFailuresTo(() => undefined);
   });
 
-  it("opens within the screen's width, focus on its field, every control inside it", async () => {
+  it("opens within the screen's width, focus past its field, every control inside it", async () => {
     await page.viewport(360, 640);
     walking = await mountApp(walkServices(filmsList, "/browse?library=1"));
-    await openedByEnter();
-    expect(document.activeElement?.classList.contains("list-criteria__name")).toBe(true);
+    await openedOnTheField();
     const box = document.querySelector("dialog")?.getBoundingClientRect();
     expect(box?.left).toBeGreaterThanOrEqual(0);
     expect(box?.right).toBeLessThanOrEqual(window.innerWidth);
@@ -121,7 +140,7 @@ describe("a list's Sort and filter, on a phone's 360 px screen", () => {
     const sent: string[] = [];
     sendFailuresTo((text) => sent.push(text));
     walking = await mountApp(walkServices(filmsList, "/browse?library=1"));
-    const button = await openedByEnter();
+    const button = await openedOnTheField();
     const field = document.querySelector<HTMLInputElement>("input.list-criteria__name");
     await userEvent.keyboard("wing");
     expect(field?.selectionStart).toBe(4);
@@ -156,7 +175,7 @@ describe("a list's Sort and filter, on a phone's 360 px screen", () => {
     const navigation = createNavigation(place, false);
     navigation.go({ screen: "browse", library: 1 });
     walking = await mountApp({ ...walkServices(filmsList), navigation });
-    const button = await openedByEnter();
+    const button = await openedOnTheField();
     await userEvent.keyboard("wing");
     place.history.back();
     await expect.poll(() => document.querySelector("dialog")).toBeNull();

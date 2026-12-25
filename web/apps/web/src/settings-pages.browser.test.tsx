@@ -31,6 +31,7 @@ import {
   type Heard,
   type Mounted,
 } from "./test-dom.tsx";
+import { measuredAtRest } from "./test-at-rest.ts";
 import { isRingShown, partWidths, tapOn } from "./test-parts.ts";
 import { withInputLayer } from "./test-input-layer.tsx";
 import type { Setting } from "./setting-values.ts";
@@ -229,12 +230,16 @@ describe("Settings' short page, Advanced settings' warning and Advanced settings
       await userEvent.click(wallButton("Cancel"));
       await expect.poll(wall).toBeNull();
       await expect.poll(heading).toBe("Settings");
-      // A tap asks again; Show advanced settings shows them, focus on the search.
+      // A tap asks again; Show advanced settings shows them, focus never put in the search, whose
+      // keyboard waits for the person (D845).
       tapOn(link("Advanced settings"));
       await expect.poll(wall).not.toBeNull();
       tapOn(wallButton("Show advanced settings"));
       await expect.poll(heading).toBe("Advanced settings");
-      await expect.poll(() => document.activeElement).toBe(searchField());
+      await expect.poll(searchField).not.toBeNull();
+      expect(await measuredAtRest(expect, () => document.activeElement === searchField())).toBe(
+        false,
+      );
       await userEvent.click(trailUp());
       await expect.poll(heading).toBe("Settings");
       // The keyboard: it asks again, and unticked, never again.
@@ -246,13 +251,17 @@ describe("Settings' short page, Advanced settings' warning and Advanced settings
       await userEvent.click(ask ?? document.body);
       await userEvent.click(wallButton("Show advanced settings"));
       await expect.poll(heading).toBe("Advanced settings");
-      await expect.poll(() => isRingShown() || document.activeElement === searchField()).toBe(true);
+      expect(await measuredAtRest(expect, () => document.activeElement === searchField())).toBe(
+        false,
+      );
       await userEvent.click(trailUp());
       await expect.poll(heading).toBe("Settings");
       await userEvent.click(link("Advanced settings"));
       await expect.poll(heading).toBe("Advanced settings");
       expect(wall()).toBeNull();
-      expect(isFocusOnSomething()).toBe(true);
+      // A remote's first press goes into the search, the person's own move.
+      await userEvent.keyboard("{ArrowDown}");
+      expect(document.activeElement).toBe(searchField());
     },
   );
 

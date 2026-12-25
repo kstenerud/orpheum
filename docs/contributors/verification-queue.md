@@ -7007,3 +7007,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
   with sound. 2. The lead then reads the core's log for a `soundMoved` "measured" with `flushed:true`
   in those casts: a cast that remembered its latency never moves mid-play, and does not count.
   (`web/packages/player/src/audio-shift.ts`)
+- [ ] **VQ567** — No page brings up a television's keyboard by itself (D845; the owner's TCL in
+  TV Bro, 2026-12-25, on Devices). Browser tests confirm focus is not put in the field; only the TV
+  shows whether its keyboard stays down. Verify: the owner, on staging, on the TCL in TV Bro:
+  1. Open Devices from the menu. Report whether the keyboard comes up by itself, and whether the
+  arrows move about the page. 2. Press Down into the code field. Report whether the keyboard comes
+  up then, and whether Back puts it away and it stays away. 3. Open Settings, then Advanced
+  settings. Report whether the keyboard comes up by itself. (`web/apps/web/src/focus-navigation.ts`)

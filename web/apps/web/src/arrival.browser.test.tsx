@@ -18,6 +18,7 @@ import { page, userEvent } from "vitest/browser";
 
 import { createSession } from "./session.ts";
 import { directDecision } from "./test-fixtures.ts";
+import { measuredAtRest } from "./test-at-rest.ts";
 import { computedAs } from "./test-parts.ts";
 import {
   filmDetail,
@@ -115,6 +116,13 @@ function announced(): string {
 /** Whether the navigation's Home has focus, where it starts as the app opens: the rail's. */
 function isOnHomeMark(): boolean {
   return document.activeElement?.matches('.navigation__rail a[href="/"]') === true;
+}
+
+/** Whether what has focus is a text field, which brings up a television's or a phone's keyboard. */
+function isInATextField(): boolean {
+  return (
+    document.activeElement?.matches('input[type="text"], input[type="search"], textarea') === true
+  );
 }
 
 /** Waits until what has focus is inside what selector names. */
@@ -306,15 +314,16 @@ describe("a page's arrival", () => {
     await expect.poll(focusedName, { message: focused() }).toBe("Rename");
   });
 
-  // A text field, its first keys typing into it: its own arrival at the app's opening too.
-  it("is Devices' code field", async () => {
+  // Focus put in a text field brings up a television's keyboard, which Back put away only for the
+  // page to give the field focus again (the owner, 2026-12-25, TV Bro): the field waits (D845).
+  it("is never Devices' code field, which waits for the person", async () => {
     await page.viewport(1280, 800);
-    walking = await mountApp(walkServices(signedIn, "/devices"));
+    walking = await mountAfterTheOpening(walkServices(signedIn, "/devices"));
     await expect
-      .poll(() => document.activeElement?.classList.contains("device-activation__code-field"), {
-        message: focused(),
-      })
-      .toBe(true);
+      .poll(() => document.querySelector(".device-activation__code-field"))
+      .not.toBeNull();
+    const { isInField } = await measuredAtRest(expect, () => ({ isInField: isInATextField() }));
+    expect(isInField, focused()).toBe(false);
   });
 
   it("is the Libraries page's first library", async () => {
@@ -337,13 +346,15 @@ describe("a page's arrival", () => {
     await arrivesIn("details");
   });
 
-  it("is the sign-in form's first empty field", async () => {
+  it("is none of the sign-in form's, whose fields wait for the person (D845)", async () => {
     await page.viewport(1280, 800);
     const services = walkServices({ "GET /client-settings": {} });
     walking = await mountApp({ ...services, session: createSession(undefined) });
-    await expect
-      .poll(() => document.activeElement?.getAttribute("name"), { message: focused() })
-      .toBe("name");
+    await expect.poll(() => document.querySelector('input[name="name"]')).not.toBeNull();
+    const { isInForm } = await measuredAtRest(expect, () => ({
+      isInForm: (document.activeElement?.closest(".credentials-form__form") ?? null) !== null,
+    }));
+    expect(isInForm, focused()).toBe(false);
   });
 });
 

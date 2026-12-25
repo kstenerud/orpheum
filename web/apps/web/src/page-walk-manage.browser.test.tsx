@@ -52,9 +52,7 @@ describe("every page by a remote's arrows, on a Fire TV's page in Silk", () => {
     expect(document.activeElement).toBe(show());
     await userEvent.keyboard("{Enter}");
     await expect.poll(() => document.querySelector("dialog[open]")).toBeNull();
-    await expect
-      .poll(() => document.activeElement?.matches('main input[type="search"]'))
-      .toBe(true);
+    // The search's keyboard waits for the person (D845): the walk's first arrow goes into it.
     expect(await unreachedOnThePage(tools)).toEqual([]);
   });
 

@@ -91,15 +91,15 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     ).toBe(true);
   });
 
-  it("goes Right on Devices from the code, its arrival, to the name and Activate, Down to every control, the devices past five behind All devices", async () => {
+  it("goes Right on Devices from the code, the first arrow's, to the name and Activate, Down to every control, the devices past five behind All devices", async () => {
     await page.viewport(width, height);
     walking = await mountApp(
       walkServices({ ...signedIn, "GET /me/devices": { devices: devices(7) } }, "/devices"),
     );
     await drawn("details.your-devices__all");
-    await expect
-      .poll(() => document.activeElement?.classList.contains("device-activation__code-field"))
-      .toBe(true);
+    // The code's keyboard waits for the person (D845): the first arrow goes into it.
+    await press("{ArrowDown}");
+    expect(document.activeElement?.classList.contains("device-activation__code-field")).toBe(true);
     expect(await unreachedInMain()).toEqual([]);
     document.querySelector<HTMLElement>(".device-activation__code-field")?.focus();
     await press("{ArrowRight}");
@@ -125,7 +125,8 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     const signedOut = { ...services, session: createSession(undefined) };
     walking = await mountApp(signedOut);
     await drawn("input[name=name]");
-    expect(await unreachedInMain()).toEqual([]);
+    // Its fields' keyboard waits for the person (D845): the first arrow goes into the form.
+    expect(await unreachedInMain({ hasArrival: false })).toEqual([]);
     document.querySelector<HTMLElement>("input[name=name]")?.focus();
     await press("karl");
     expect(document.querySelector<HTMLInputElement>("input[name=name]")?.value).toBe("karl");
