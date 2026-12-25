@@ -4,7 +4,6 @@ package api
 
 import (
 	"context"
-	"strings"
 
 	"github.com/kstenerud/orpheum/internal/core/library"
 )
@@ -143,8 +142,7 @@ func holderOf(roots []RootBody, nodeName, path string) *RootBody {
 		if first == nil {
 			first = root
 		}
-		within := path == root.RootPath || strings.HasPrefix(path, strings.TrimSuffix(root.RootPath, "/")+"/")
-		if within && (holder == nil || len(root.RootPath) > len(holder.RootPath)) {
+		if isUnder(path, root.RootPath) && (holder == nil || len(root.RootPath) > len(holder.RootPath)) {
 			holder = root
 		}
 	}

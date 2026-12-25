@@ -65,7 +65,7 @@ func linkFailureKey(address string) string {
 }
 
 // AtTheCore is how many wrong secrets for links the core was given in the last hour, from anywhere:
-// the System page shows it (D778 §2).
+// Network shows it (D778 §2).
 func (failures *LinkFailures) AtTheCore() int64 {
 	failures.mutex.Lock()
 	defer failures.mutex.Unlock()

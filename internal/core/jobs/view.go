@@ -117,7 +117,7 @@ func (queue *Queue) SetProgress(ctx context.Context, id int64, fraction float64)
 type KindHealth = jobqueue.KindHealth
 
 // Health is each kind's queued jobs, the oldest of them, and its jobs failed within
-// jobHealthWindowHours, a day to start (D233 §8), for the System page.
+// jobHealthWindowHours, a day to start (D233 §8), for Activity.
 func (queue *Queue) Health(ctx context.Context) ([]KindHealth, error) {
 	window, err := queue.settings.Duration(ctx, settings.JobHealthWindowHours)
 	if err != nil {

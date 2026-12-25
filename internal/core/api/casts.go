@@ -259,12 +259,12 @@ func (server *Server) castMovesTo(
 }
 
 // startCast starts casting from the asking device to another of the person's, connected now, which
-// is handed it on its live connection: a session of one in Watch Together's hub, which the receiver
-// leads and the sender commands (D88, D337), playing the video given, if any, and every one the
-// person plays after it until it ends (D364). A device that receives a cast is no device's target
-// until that cast ends, receiving_a_cast (D386 §1), and one that casts to the asker, directly or
-// through others, is not its target, casting_here; the cast the sender controlled before ends, as
-// stopped (D337 §6).
+// is handed it on its live connection: the cast plays in the sender device's own session in Watch
+// Together's hub, the receiver joined to it and the sender commanding (D88, D337, D841), playing the
+// video given, if any, and every one the person plays after it until it ends (D364). A device that
+// receives a cast is no device's target until that cast ends, receiving_a_cast (D386 §1), and one
+// that casts to the asker, directly or through others, is not its target, casting_here; the cast the
+// sender controlled before ends, as stopped (D337 §6).
 func (server *Server) startCast(ctx context.Context, input *StartCastInput) (*StartCastOutput, error) {
 	dependencies, principal, err := server.requireSignedIn(ctx, input.Authorization)
 	if err != nil {

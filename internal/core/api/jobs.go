@@ -141,7 +141,7 @@ func (server *Server) listJobs(ctx context.Context, input *JobsInput) (*JobsOutp
 	limit := min(input.Limit, maxJobs-listedBefore)
 	output := &JobsOutput{}
 	output.Body.Jobs = []JobBody{}
-	if countErr := server.countFailedJobs(ctx, dependencies, output, input.Cursor == ""); countErr != nil {
+	if countErr := server.readJobsHealth(ctx, dependencies, output, input.Cursor == ""); countErr != nil {
 		return nil, countErr
 	}
 	if limit < 1 {
@@ -180,9 +180,9 @@ func (server *Server) listJobs(ctx context.Context, input *JobsInput) (*JobsOutp
 	return output, nil
 }
 
-// countFailedJobs puts into output how many jobs failed within the job health window, and the window;
+// readJobsHealth puts into output how many jobs failed within the job health window, and the window;
 // and, for the first page, how the work goes as a whole.
-func (server *Server) countFailedJobs(
+func (server *Server) readJobsHealth(
 	ctx context.Context, dependencies *Dependencies, output *JobsOutput, isFirstPage bool,
 ) error {
 	window, err := dependencies.Settings.Duration(ctx, settings.JobHealthWindowHours)

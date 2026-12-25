@@ -285,7 +285,7 @@
 //     TestScenario_ARootOnANewDeviceWithEveryFileCompletesAndKeepsTheNewDevice.
 //
 //   - A scan held back for the admin that read the root leaves it available; only its removals
-//     wait, and Waiting names them for the System page, as UnreadPaths names what scans could not
+//     wait, and Waiting names them for the Libraries page, as UnreadPaths names what scans could not
 //     read (D277).
 //     TestScenario_AHeldBackScanThatReadTheRootLeavesItPlayableAndOneThatSawNoneDoesNot,
 //     TestLibraries_SaysWhatAHeldBackScanWouldRemoveAndWhatCouldNotBeRead.

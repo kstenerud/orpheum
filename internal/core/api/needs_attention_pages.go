@@ -523,19 +523,21 @@ func machineWorkAttention(
 	return page, nil
 }
 
-// wrongLinksAt is how many wrong secrets for the server's links in the last hour make a problem on
-// Network: someone may be guessing (D834 §6). It is fixed, not a setting (the plan's question 6.1):
-// an address waits auth.LinkWait after a wrong one, so one address tries at most about 720 an hour.
-const wrongLinksAt = 30
+// wrongLinkSecretsPerHourForProblem is how many wrong secrets for the server's links in the last
+// hour make a problem on Network: someone may be guessing (D834 §6). It is fixed, not a setting (the
+// plan's question 6.1): an address waits auth.LinkWait after a wrong one, so one address tries at
+// most about 720 an hour.
+const wrongLinkSecretsPerHourForProblem = 30
 
-// wrongLinksAttention is Network's problem while the core has counted wrongLinksAt or more wrong
-// secrets for its links in the last hour, from anywhere; nothing otherwise.
+// wrongLinksAttention is Network's problem while the core has counted
+// wrongLinkSecretsPerHourForProblem or more wrong secrets for its links in the last hour, from
+// anywhere; nothing otherwise.
 func wrongLinksAttention(dependencies *Dependencies) attentionPage {
 	if dependencies.Auth == nil {
 		return nil
 	}
 	count := dependencies.Auth.LinkFailures().AtTheCore()
-	if count < wrongLinksAt {
+	if count < wrongLinkSecretsPerHourForProblem {
 		return nil
 	}
 	return attentionPage{{Kind: attentionWrongLinks, IsProblem: true, Count: count}}
