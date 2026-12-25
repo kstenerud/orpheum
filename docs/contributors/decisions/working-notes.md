@@ -44181,3 +44181,30 @@ about the device cast to; the film's title and poster go to Android's cast card 
 7. No expert is consulted directly (the owner, 2026-12-25: *"no"*).
 
 **Status:** decided; to build in the next release.
+
+## D853 — A withdrawn release's way back reads each release's schema from the record, not a migrates line, amending D852 §3
+
+**Decided by the owner** (2026-12-25), on the lead's report of the build: *"Approved on the
+difference from D852 §3"*.
+
+1. **The record names each release's database schema** (`schema <version> <n>`), which the release
+   workflow writes from the tag's own source, in place of D852 §3's `migrates` line.
+2. **Each core decides from its own database** whether the release `back` names can open it: the
+   restore steps and the data lost are said when it cannot, or when that release's schema is unknown.
+   A `migrates` line said one thing for every server; a server's own schema is the fact.
+
+**Status:** decided; to build in the next release.
+
+## D854 — Play pressed while a Chromecast connects waits for it, and a cast made while a Play page plays here takes that film over
+
+**Decided by the owner** (2026-12-25), on the lead's proposal from the beta tester's report (plans:
+navigation-and-widgets-answers-2026-10-27.md, "Play pressed while a Chromecast is still connecting"):
+*"do the chromecast stuff in whatever order is convenient"*.
+
+1. **Play pressed while a Chromecast is connecting waits for the cast**, saying so, and then sends
+   the film to it, rather than playing in the browser.
+2. **A cast made with no film while a Play page plays here takes that film over**, at its position,
+   as a cast started from the remote does.
+
+**Status:** decided; to build in the current batch (`web/apps/web/src/play-or-send-on.tsx`,
+`play-goes.ts`), VQ574 to confirm it on a Chromecast.

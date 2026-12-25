@@ -162,7 +162,7 @@ withdrawn, the withdrawn release's `image` line kept. `release-record --withdraw
 with `update` and no newer release, or with `back` to one withdrawn or not older; `--restore <tag>`
 undoes it. A newer release turns every withdrawn one before it to `update` (§4). Where D852 §3 named a
 `migrates` line, the record instead carries each release's database schema (`schema <tag> <n>`,
-written by the release workflow's `--schema-of-source`), and the core asks its own database whether
+written by the release workflow's `--schema-of-source`; D853), and the core asks its own database whether
 the release to go back to can open it: a restore is said when it cannot, or when the schema is
 unknown. `discovery-sign release` shows each withdrawal, why and its advice before it asks to sign.
 The core keeps the withdrawal of its own version (`discovery.Release.Withdrawn`) and logs it once;

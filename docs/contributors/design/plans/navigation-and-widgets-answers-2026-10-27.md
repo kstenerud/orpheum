@@ -9392,7 +9392,7 @@ media is asked again once a scan sees its file after the skip, as any refused im
    Data saver on the remote is D850 §3 and §6 (VQ573), For testers D851 §1. The receiver's notes
    are logged at info (D851 §4).
 
-### Next batch: Play pressed while a Chromecast is still connecting plays in the browser (a beta tester, 2026-12-25)
+### Play pressed while a Chromecast is still connecting plays in the browser (a beta tester, 2026-12-25; folded into the batch, D854)
 
 The beta tester, on v0.10.0 from a desktop browser: *"Initially, it started playing in the browser
 even though the cast was connected both according to the TV and the browser. But stopping the

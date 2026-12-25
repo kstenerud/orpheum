@@ -857,7 +857,9 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D849](working-notes.md#d849--a-film-its-nfo-identified-has-its-providers-images) A film its NFO identified has its provider's images
 - [D850](working-notes.md#d850--each-device-keeps-its-own-quality-for-limited-networks-a-casts-television-its-own-set-from-the-casts-remote-amending-d769-1) Each device keeps its own quality for limited networks, a cast's television its own, set from the cast's remote, amending D769 §1
 - [D851](working-notes.md#d851--a-casts-remote-has-for-testers-over-its-television-a-stop-from-outside-orpheum-ends-the-cast-at-once-and-the-cast-carries-its-films-title-and-poster) A cast's remote has For testers over its television, a Stop from outside Orpheum ends the cast at once, and the cast carries its film's title and poster
-- [D852](working-notes.md#d852--a-release-is-withdrawn-by-the-next-signed-record-and-a-core-on-it-tells-its-admin-what-the-owner-advises) A release is withdrawn by the next signed record, and a core on it tells its admin what the owner advises
+- [D852](working-notes.md#d852--a-release-is-withdrawn-by-the-next-signed-record-and-a-core-on-it-tells-its-admin-what-the-owner-advises) A release is withdrawn by the next signed record, and a core on it tells its admin what the owner advises — *revisited by D853*
+- [D853](working-notes.md#d853--a-withdrawn-releases-way-back-reads-each-releases-schema-from-the-record-not-a-migrates-line-amending-d852-3) A withdrawn release's way back reads each release's schema from the record, not a migrates line, amending D852 §3
+- [D854](working-notes.md#d854--play-pressed-while-a-chromecast-connects-waits-for-it-and-a-cast-made-while-a-play-page-plays-here-takes-that-film-over) Play pressed while a Chromecast connects waits for it, and a cast made while a Play page plays here takes that film over
 
 ## Archived
 
