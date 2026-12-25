@@ -7007,7 +7007,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   with sound. 2. The lead then reads the core's log for a `soundMoved` "measured" with `flushed:true`
   in those casts: a cast that remembered its latency never moves mid-play, and does not count.
   (`web/packages/player/src/audio-shift.ts`)
-- [ ] **VQ567** — No page brings up a television's keyboard by itself, and a field clicked keeps
+- [x] **VQ567** — No page brings up a television's keyboard by itself, and a field clicked keeps
   the keyboard it brings up (D845; the owner's TCL in TV Bro, 2026-12-25). TV Bro moves a pointer
   and hands the page no arrows (machines.md, "Devices for testing"). The owner found on 2026-12-25
   that Devices no longer brings the keyboard up by itself, and that a clicked field's keyboard came
@@ -7017,6 +7017,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
   Enter or Go submits it. 2. Open Settings, then Advanced settings past its warning, and click the
   search. Report whether the keyboard stays, and whether the warning comes back.
   (`web/apps/web/src/phone-width.ts`, `web/apps/web/src/focus-navigation.ts`)
+  **Verified 2026-12-25** by the owner, on the TCL in TV Bro (staging): no page brings the keyboard
+  up by itself, a clicked field's keyboard stays, and Advanced settings' warning does not come back.
 - [ ] **VQ568** — An arrow into a text field keeps a television's keyboard down; OK brings it up
   (D846). Browser tests confirm the field takes `inputmode="none"` and OK gives it back without
   submitting; only a television's browser shows whether it honours that. TV Bro on the TCL hands
@@ -7026,9 +7028,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
   OK. Report whether the keyboard comes up, and whether typing a code and its Enter or Go submits
   it. 3. Open Settings, then Advanced settings, and arrow into the search. Report whether the
   keyboard stays down until OK. (`web/apps/web/src/field-keyboard.ts`)
-- [ ] **VQ569** — The example posters under Poster size have no frame drawn into them (the owner,
+- [x] **VQ569** — The example posters under Poster size have no frame drawn into them (the owner,
   2026-12-25: ten of the fourteen shared one cream frame, which looked artificial across their eras).
   The ten were cut inside their frames and stretched back to 400×600, a squash of about 3%. A
   picture's look is no test's to judge. Verify: the owner, on staging, any device: 1. Open This
   device → Poster size. Report whether any poster still shows a frame, and whether any looks
   squashed or loses a line at its edge. (`web/apps/web/src/example-posters/`)
+  **Verified 2026-12-25** by the owner (staging): the posters look good, frameless.
