@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The cap a film on this device plays under (D488, D769): none on an unlimited network; on a limited
- * one, the person's one quality for limited networks, chosen in ⚙'s Data saver in GB per hour
+ * The cap a film on this device plays under (D488, D769, D850): none on an unlimited network; on a
+ * limited one, this device's quality for limited networks, chosen in ⚙'s Data saver in GB per hour
  * from the rungs the core offers a film (offeredRungsOf), kept as the chosen rung's rate, kbit/s, its
- * sound's with it. The quality is the person's, kept by the core and holding on every device they use; this
- * browser keeps a copy, refreshed at each read of who is signed in, for hls.js's ceiling and ⚙'s
- * choices, and a choice changes both.
+ * sound's with it. The quality is the device's own, kept by the core at the device (D850 §1), so a
+ * phone and a television of one person's are set apart; this browser keeps a copy, refreshed at each
+ * read of who is signed in, for hls.js's ceiling and ⚙'s choices, and a choice changes both.
  * A network is limited where the browser says the device is on mobile data (navigator.connection's
  * type, Chrome on Android in practice), whatever its address (D769 §5); else where the person said
  * it is, which the core remembers by the address it sees the device at, for every device of theirs
@@ -22,7 +22,7 @@ import { reportFailure } from "@orpheum/sdk/problem";
 import { browserStorage, type StringStorage } from "./browser-storage.ts";
 import { latestWrite, type LatestWrite } from "./latest-write.ts";
 
-/** Where this browser keeps its copy of the person's quality for limited networks, kbit/s. */
+/** Where this browser keeps its copy of this device's quality for limited networks, kbit/s. */
 export const limitedNetworkCapKbpsKey = "orpheum.dataCap.limitedNetworkCapKbps";
 
 /** The copy's value for a quality of no limit, which the core keeps as 0. */
@@ -35,7 +35,7 @@ const noLimit = "none";
 export const isNetworkLimitedKey = "orpheum.dataCap.isNetworkLimited";
 
 /**
- * The quality for limited networks a person has until they choose one, kbit/s: Data saver's, 480p
+ * The quality for limited networks a device has until one is chosen for it, kbit/s: Data saver's, 480p
  * with its sound, about 0.6 GB per hour; the core's DefaultLimitedNetworkCapKbps, here until the
  * core is read.
  */
@@ -91,16 +91,19 @@ export function isWithinCap(fileKbps: number, capKbps: number | undefined): bool
 }
 
 /**
- * What the core keeps of the person's limits, as GET /me's preferences say them (D769): their quality
- * for limited networks, kbit/s, 0 for no limit, and whether they said the network the device is on
- * is limited, absent where its address names no network.
+ * What the core keeps of the limits on this device, as GET /me's preferences say them: the device's
+ * quality for limited networks, kbit/s, 0 for no limit (D850 §1), and whether its person said the
+ * network the device is on is limited, absent where its address names no network (D769).
  */
 export interface CoreLimits {
   readonly limitedNetworkCapKbps: number;
   readonly isNetworkLimited?: boolean | undefined;
 }
 
-/** A change to the person's limits kept on the core: a PUT of /me/preferences (putMyPreferences). */
+/**
+ * A change to the limits on this device kept on the core: a PUT of /me/preferences (putMyPreferences),
+ * which keeps a quality as the asking device's (D850 §1).
+ */
 export type KeepOnCore = (change: {
   readonly limitedNetworkCapKbps?: number;
   readonly isNetworkLimited?: boolean;
@@ -192,18 +195,18 @@ export class DataCaps {
     this.#tell();
   }
 
-  /** The cap now, kbit/s: the person's quality on a limited network; undefined for no limit. */
+  /** The cap now, kbit/s: this device's quality on a limited network; undefined for no limit. */
   capKbps(): number | undefined {
     return this.isLimited() ? this.limitedNetworkCapKbps() : undefined;
   }
 
-  /** The person's quality for limited networks, kbit/s; undefined for no limit. */
+  /** This device's quality for limited networks, kbit/s; undefined for no limit (D850 §1). */
   limitedNetworkCapKbps(): number | undefined {
     return limitedNetworkCapKbpsIn(this.#storage());
   }
 
   /**
-   * Keeps kbps as the person's quality for limited networks, here and on the core; undefined is no
+   * Keeps kbps as this device's quality for limited networks, here and on the core; undefined is no
    * limit.
    */
   choose(kbps: number | undefined): void {
@@ -212,8 +215,9 @@ export class DataCaps {
   }
 
   /**
-   * Takes what the core keeps of the person's limits, core, as GET /me says them, into this browser,
-   * and keeps each choice after on the core by keepOnCore (D769): the core's are the truth.
+   * Takes what the core keeps of the limits on this device, core, as GET /me says them, into this
+   * browser, and keeps each choice after on the core by keepOnCore (D769, D850): the core's are the
+   * truth.
    */
   settleWithCore(core: CoreLimits, keepOnCore: KeepOnCore): void {
     const heard = { kept: () => undefined, failed: reportFailure };

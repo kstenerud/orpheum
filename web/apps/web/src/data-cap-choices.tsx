@@ -76,8 +76,8 @@ const automatic = "auto";
  * either way (D769 §2), with "Remembered for this network · Forget" where the core remembers their
  * word (D769 §3); then, one widget alone, the choices "On limited networks": Automatic, no limit, and
  * one per rung the core offers the film, highest first, each its height with its GB per hour, of two
- * that say the same one row (rowsOf, D774 §5). The quality chosen is the person's, on every device of
- * theirs and the films after.
+ * that say the same one row (rowsOf, D774 §5). The quality chosen is this device's own, for the films
+ * after, another device of the person's keeping its own (D850 §1).
  */
 export function DataSaverDialog(props: {
   readonly videoRef: RefObject<HTMLVideoElement | null>;
@@ -137,7 +137,7 @@ export function DataSaverDialog(props: {
   );
 }
 
-/** One of Data saver's rows: what it says, the rung it chooses, and whether the person's quality plays it. */
+/** One of Data saver's rows: what it says, the rung it chooses, and whether the device's quality plays it. */
 interface QualityRow {
   readonly words: string;
   readonly kbps: number;

@@ -330,8 +330,8 @@ function PersonSignedIn(props: {
   const debugPanel = usePanel(debugPanelClass);
   const shownDebugPanel = isAdmin && debugSwitch.isOn ? debugPanel : undefined;
   const writeLibraryOrder = useLibraryOrderWrite(readMeAgain);
-  // The person's quality for limited networks and this network's word, the core's, settled with
-  // this browser at each read (D769).
+  // This device's quality for limited networks and this network's word, the core's, settled with
+  // this browser at each read (D769, D850 §1).
   useDataCapsSettledWithTheCore(me.state === "loaded" ? me.value.preferences : undefined);
   const clientSettings = useClientSettings();
   const poller = useServersPoller(clientSettings);

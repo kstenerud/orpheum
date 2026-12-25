@@ -69,7 +69,7 @@ async function pagesAskExtras(): Promise<OwnAskAdded> {
     // This device's sound through Web Audio plays too late to raise a sound by: a raise levelling
     // wants is its ladder's sound's (D436).
     ...(isWebAudioLate(soundLatencyMemory()) ? { isWebAudioLate: true } : {}),
-    // On a limited network the core applies the person's quality for limited networks (D769): a rung
+    // On a limited network the core applies the device's quality for limited networks (D850 §1): a rung
     // of its ladder (D488), or the film's own file chosen where the cap is at or above its rate
     // (D491). The network's kind is for the core's log.
     isNetworkLimited: caps.isLimited(),

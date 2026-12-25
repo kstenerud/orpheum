@@ -25,7 +25,7 @@ export type OwnAskCause = NonNullable<PlaybackAsked["cause"]>;
 
 /**
  * What a device's player adds to each own ask, read as it is asked: the web's page counts its starts,
- * says whether its network is limited, so the person's quality for limited networks caps it (D769),
+ * says whether its network is limited, so the device's quality for limited networks caps it (D769, D850 §1),
  * having written a quality just chosen first, and its network's kind for the log, and says when its sound through Web Audio plays too late to raise a sound by (D436). A Google Cast
  * receiver adds none.
  */

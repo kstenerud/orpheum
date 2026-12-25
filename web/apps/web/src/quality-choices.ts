@@ -7,7 +7,7 @@ import { deviceDataCaps, type DataCaps } from "./data-cap.ts";
 
 /**
  * What the player's quality choices (Data saver, data-cap-choices.tsx) follow: the rungs the
- * film's ladder offers, the person's limits on the network the device is on (D769), and the cap
+ * film's ladder offers, the device's limits on the network it is on (D769, D850 §1), and the cap
  * falling under a file.
  */
 
@@ -37,7 +37,7 @@ export function useOfferedRungs(
 export interface CapNow {
   /** The cap a film plays under now, kbit/s; undefined for none. */
   readonly capKbps: number | undefined;
-  /** The person's quality for limited networks, kbit/s; undefined for no limit. */
+  /** This device's quality for limited networks, kbit/s; undefined for no limit. */
   readonly limitedNetworkCapKbps: number | undefined;
   /** Whether the network the device is on is limited (DataCaps.isLimited). */
   readonly isLimited: boolean;
@@ -46,7 +46,7 @@ export interface CapNow {
 }
 
 /**
- * The cap now, the person's quality for limited networks, and whether the network is limited and
+ * The cap now, this device's quality for limited networks, and whether the network is limited and
  * remembered so, drawn again at each choice, change of network and read of the core.
  */
 export function useCapNow(caps: DataCaps): CapNow {

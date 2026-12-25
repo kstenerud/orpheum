@@ -70,7 +70,7 @@ const clientKeys = new Set([
   // This television's page's height while it was last full screen, the screen's whole height
   // (display-calibration.ts, D814).
   "orpheum.display.fullScreenHeight",
-  // This browser's copy of the person's quality for limited networks (data-cap.ts, D769).
+  // This browser's copy of this device's quality for limited networks (data-cap.ts, D850 §1).
   "orpheum.dataCap.limitedNetworkCapKbps",
   // The person's word on whether this device's network is limited, where the core cannot remember
   // it by its address (data-cap.ts, D769 §4).

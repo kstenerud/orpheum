@@ -6,7 +6,7 @@ import { limitedNetworkCapKbpsKey, isNetworkLimitedKey } from "./data-cap.ts";
 /** What a test of a device's data cap stands in for (data-cap.ts, D488, D769). */
 
 /**
- * Puts this browser on a limited network, said so on this device, under kbps, the person's quality
+ * Puts this browser on a limited network, said so on this device, under kbps, the device's quality
  * for limited networks; a browser with no network kind and no core's word plays by these (D769 §4).
  */
 export function limitedHere(kbps: number): void {

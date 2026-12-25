@@ -1468,8 +1468,8 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   §8, §12): Quality, For testers and Report a problem, its last row; no Start over, which the
   timeline does; How it plays, the bare player and Play the original file are in the Debug drawer
   (R72); the subtitles' timing is 💬 Audio & subtitles'. Every sound setting is in 🔊
-  (`src/sound-menu.tsx`). Quality is the person's one
-  quality for limited networks, Automatic or a rung by its height and GB per hour, "1080p · 0.9 GB
+  (`src/sound-menu.tsx`). Quality is the device's own
+  quality for limited networks (D850 §1), Automatic or a rung by its height and GB per hour, "1080p · 0.9 GB
   per hour", two rungs that say the same one row, the higher (D774 §5;
   `src/player-menus-more.test.tsx`), with This network is limited
   and, where the core remembers it, Forget (`QualityChoices`, `src/data-cap-choices.tsx`; D488,
