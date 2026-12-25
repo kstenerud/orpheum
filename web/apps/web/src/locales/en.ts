@@ -262,6 +262,16 @@ const enOwn = {
     drop: "Drop the connection for {{seconds}} s",
     dropped: "Connection dropped for testing: back in {{seconds}} s",
     throttled: "For testers: throttled to {{rate}} Mb/s.",
+    keysHeard: "Keys heard",
+    hasTheKeys: "This page has the keys.",
+    lacksTheKeys: "This page does not have the keys: the browser keeps them.",
+    noKeysHeard: "No key heard since this page opened.",
+    keyHeard: "{{key}} ({{code}}, {{keyCode}}): {{outcome}}; focus {{before}} → {{after}}",
+    keyOutcome: {
+      acted: "the app acted",
+      browsers: "left to the browser",
+      stopped: "stopped on its way",
+    },
   },
   activate: {
     heading: "Activate a device",

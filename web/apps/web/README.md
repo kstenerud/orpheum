@@ -369,7 +369,10 @@ The web client: the browser and phone interface, served embedded by the core. MP
   drop of its connection for 10, 30 or 60 s, which closes the tab's sockets and refuses its requests,
   sockets and chunk loads, then says the browser is back online (`src/link-debug.ts`); for the tab
   alone, its cap said above every screen the whole time it is on ("Throttled to 1 Mb/s"), shown or
-  not. `src/link-debug.test.ts`, `src/link-debug-tools.test.tsx`, `src/debug-tools.test.tsx`,
+  not; and Keys heard, the latest eight keys the page heard, each acted on by the app, left to the
+  browser or stopped on its way, with focus before and after, and whether the page has the keys
+  (`src/keys-heard.tsx`, the owner, 2026-12-25).
+  `src/link-debug.test.ts`, `src/link-debug-tools.test.tsx`, `src/debug-tools.test.tsx`, `src/keys-heard.test.tsx`,
   `src/play-original.test.tsx`, `src/together-debug.test.tsx`, `src/watch-together.test.tsx`,
   `src/play-group-cast.test.tsx`, `src/google-cast.test.tsx`.
 - **Nothing of the page is drawn under a player's stage that fills the window** (a cast's receiver, a
