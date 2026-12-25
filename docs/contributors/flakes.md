@@ -222,6 +222,21 @@ waits. Passed three runs alone.
 **Next step:** if it recurs, read which work its trace shows still running, and let the test wait
 for that to end too.
 
+### F25 — `web/apps/web/src/settings-pages.browser.test.tsx`, "asks before Advanced settings each time at 1280 px until told not to, Cancel and the trail leading back, by a click, a tap and the keyboard", in Firefox
+
+**Seen as:** `AssertionError: expected false to be true` at line 249, `expect(isRingShown() || document.activeElement === searchField()).toBe(true)`
+
+**Occurrences:**
+- 2026-12-25 02:07 UTC, `make check-browser` in the background, Firefox; the 360 and 1920 px
+  cases and Chromium passed.
+
+**Read:** after the keyboard's Show advanced settings, the test waits for the heading, then asks once
+where focus is. Focus comes from `arriveWhenDrawn` (`settings-advanced-wall.ts`), a frame after the
+page is drawn, so a slow frame finds it not yet placed. The tap case a few lines above already polls
+for the same focus.
+
+**Fix (2026-12-25):** the keyboard case polls for the focus as the tap case does.
+
 ### F24 — `web/apps/web/src/input-pages.browser.test.tsx`, a test the log does not name, in revert-red's probe
 
 **Seen as:** `Not taken as web/apps/web/src/system-address-at-home.tsx's red: apps/web/src/input-pages.browser.test.tsx failed with it reverted and did not fail when run again`

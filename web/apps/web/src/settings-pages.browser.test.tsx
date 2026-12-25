@@ -246,7 +246,7 @@ describe("Settings' short page, Advanced settings' warning and Advanced settings
       await userEvent.click(ask ?? document.body);
       await userEvent.click(wallButton("Show advanced settings"));
       await expect.poll(heading).toBe("Advanced settings");
-      expect(isRingShown() || document.activeElement === searchField()).toBe(true);
+      await expect.poll(() => isRingShown() || document.activeElement === searchField()).toBe(true);
       await userEvent.click(trailUp());
       await expect.poll(heading).toBe("Settings");
       await userEvent.click(link("Advanced settings"));
