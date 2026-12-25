@@ -90,8 +90,8 @@ function linkProblem(t: TFunction, cause: unknown, asked: Asked): string {
 }
 
 /**
- * Connect, at the discovery part's top (D527 §2.1, §2.3): where the server stands with its
- * discovery, linked to an account or not, and until it is the discovery to link it at, the core's
+ * Connect, at the discovery part's top (D527 §2.1, §2.3): what a discovery is, beneath its own
+ * heading and not the address at home's above it; where the server stands with its discovery, linked to an account or not, and until it is the discovery to link it at, the core's
  * suggestion to begin with, and Connect.
  */
 export function ConnectSection(props: {
@@ -103,6 +103,7 @@ export function ConnectSection(props: {
   return (
     <section aria-labelledby="system-discovery-connect">
       <h2 id="system-discovery-connect">{t("system.discovery.connectHeading")}</h2>
+      <p>{t("system.discovery.what")}</p>
       {standing.issuer === "" ? (
         <p>{t("system.discovery.notLinked")}</p>
       ) : (

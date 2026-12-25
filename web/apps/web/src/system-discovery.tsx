@@ -99,7 +99,6 @@ export function SystemDiscovery(props: NetworkParts = {}): JSX.Element {
               onKeyChanged={reload}
             />
             {props.addressAtHome}
-            <p>{t("system.discovery.what")}</p>
             {connecting.problem === undefined ? null : (
               <StatusNote told={{ kind: "problem", text: connecting.problem }} />
             )}

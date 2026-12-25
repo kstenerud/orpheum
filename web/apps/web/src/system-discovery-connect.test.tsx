@@ -127,6 +127,18 @@ it("connects by one press: the suggested discovery prefilled, and the browser se
   expect(place.left).toEqual([linkUrl]);
 });
 
+it("says what a discovery is beneath Connect's heading, not beneath the address at home above it", async () => {
+  const { services } = servedAt("/network", { "GET /system/discovery": [200, none] });
+  mounted = await mount(
+    withServices(
+      <SystemDiscovery addressAtHome={<section>The address at home</section>} />,
+      services,
+    ),
+  );
+  const what = "A discovery tells your devices where to find this server";
+  expect(mounted.container.querySelector(connect)?.textContent).toContain(what);
+});
+
 it("puts Connect under the Network page's one heading, now that it is a page of its own (D528 §1)", async () => {
   const { services } = servedAt("/network", { "GET /system/discovery": [200, none] });
   mounted = await mount(withServices(<SystemDiscovery />, services));
