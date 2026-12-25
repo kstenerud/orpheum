@@ -2848,6 +2848,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
   core's log showing `levelling_raise`, and plays in step. Passes when both are in step to the eye
   and the ear, as the device lab's clips are. (`web/packages/player/src/gain.ts`,
   `web/apps/web/src/levelling.tsx`, `internal/core/playback/playback.go`)
+  Not walked 2026-12-25 (the owner, on the TCL): "no longer relevant because we always level
+  loudness now" — there is no Level loudness switch to turn on. Films the owner played on the TCL
+  that day kept their sound in step; whether a loud one's volume bar shows the volume chosen was
+  not reported.
 - [ ] **VQ274** — a node makes the server's own videos with the real FFmpeg (D435 §4). The tests run
   the fake FFmpeg, which writes no picture and no sound. On staging, with the node connected and no
   system library yet, ask for the sound timing clip (`GET /system-videos/sound-timing/h264-aac`, or the
@@ -4098,6 +4102,9 @@ item, and the owner is given only the steps that table says the lead cannot do (
   Step 7 not walked (the owner, 2026-12-14, the 65 inch TCL TV in Berlin, TV Bro): "This can't be
   tested on this tv because its browser uses a virtual pointer." Its remote moves a pointer, not
   focus; the step waits for a television whose browser hands the page its keys.
+  Steps 3 and 4 walked on the TCL instead, by TV Bro's pointer (the owner, 2026-12-25, staging):
+  the subtitles menu opens over the picture beside its button, wholly on screen, a click outside
+  closes it, and the line under the title says "Ends: ‹time›". Pass.
 - [ ] **VQ384** — A cast's remote as the 2026-11-23 design cycle left it (D545, D546): the film's
   poster, darkened, under the remote's buttons; the film's key frame at the receiver's place in
   its stead, a new one each 3 s while it plays; the player's skip offered on the remote at an
@@ -6323,7 +6330,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   `web/apps/web/src/stepper.tsx`, `web/apps/web/src/cast-remote-choices.tsx`)
   **Walked 2026-12-25** by the owner on the TCL in TV Bro (staging): steps 1 and 2 pass, holding
   select on − or + repeating the step. Step 3 then still sent them to ⚙, where Sound no longer is;
-  they walked it in 🔊. The Android phone and step 4 are still owed.
+  they walked it in 🔊, where it passed. The Android phone and step 4 are still owed.
 - [x] **VQ513** — This device's Audio delay (R62): the device's sound offset is set on This device,
   not in the player. Tests press its stepper in a browser; only the TV whose sound plays late shows
   whether the delay set there is the one the film plays with. The owner, on staging, on the TCL TV
@@ -6800,6 +6807,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
   nothing scrolled. Step 3, the Fire TV's Silk (a 1800×1080 film): the picture fills the 960×480 page
   from 0,0, its radius, margin and padding 0. Left to the owner: step 2, the iPhone on its side, and the
   TCL in TV Bro.
+  Step 3's TCL in TV Bro passed (the owner, 2026-12-25, staging): the picture fills the screen to its
+  edges, no margin, no rounded corners. Left: step 2, the iPhone on its side.
 - [x] **VQ553** — A film playing while the server restarts keeps the bar's way back on its Play page,
   ‹ with its poster and title, and the page is never left with no way out (D787 §12; the owner,
   2026-12-24). The test stands in for the core's answers as it restarts; only a real restart shows
