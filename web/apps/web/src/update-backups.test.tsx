@@ -125,7 +125,7 @@ it("starts a backup at once without the keys at Back up now, and lists it once m
   expect(container.querySelector("dialog")).toBeNull();
   expect(posted(heard)).toEqual([{ methodAndPath: "POST /backups", body: { includesKey: false } }]);
   await settleUntil(() => container.textContent.includes("backup-20261003T120000Z.tar.gz, 2.5 MB"));
-  expect(container.textContent).toContain("A backup is on its way");
+  expect(container.textContent).toContain("A backup is on its way: Activity shows it");
   expect(container.textContent).toContain("The newest backup was made ");
 });
 
@@ -226,6 +226,9 @@ it("says the newest backup is old, needing fixing, where the server says so (bac
   await settleUntil(() => container.querySelector(".needs-fixing") !== null);
   expect(container.querySelector(".needs-fixing")?.textContent).toContain(
     "longer ago than the server expects",
+  );
+  expect(container.querySelector(".needs-fixing")?.textContent).toContain(
+    "Activity says why a backup failed.",
   );
 });
 

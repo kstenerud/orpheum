@@ -96,6 +96,7 @@ it("Network says when the public name's certificate expires, or that there is no
   mounted?.unmount();
   const notYet = await networkOf({ ...none, certificate: { name } });
   expect(notYet.textContent).toContain(`The certificate for ${name} is not obtained yet`);
+  expect(notYet.textContent).toContain("See its renewal, and why it failed if it did, in Activity");
 });
 
 it("draws every warning on Network itself, none inside a closed fold (K42, plan answer 3.2)", async () => {

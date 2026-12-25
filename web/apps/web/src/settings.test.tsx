@@ -670,6 +670,12 @@ describe("settings' words", () => {
     );
   });
 
+  it("names the page a job's ceiling bounds as Activity, its name now (D837 §4)", () => {
+    expect(settingLabel(wordsOf(), "labels", "jobViewMaxJobs")).toBe(
+      "Most jobs shown on the Activity page",
+    );
+  });
+
   it("says a film is converted, not prepared, now the whole-film prepare is retired (D344), its pieces' length a floor its keyframes decide (D414 §5)", async () => {
     expect(await paragraphsFor("hlsSegmentLengthSeconds")).toEqual([
       "The shortest piece a converted film is cut into; its keyframes decide where each piece ends. Changing it cuts films again when they are next played.",

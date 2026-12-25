@@ -104,6 +104,21 @@ it("says what could not be read, whose it is, and how to make it readable to the
   expect(text).toContain("chown -R 1000:100");
 });
 
+it("sends the admin to This machine for the node's user while the node has not said it", async () => {
+  mounted = await libraryPage([
+    {
+      ...root,
+      lastScanOutcome: "unreadable",
+      waiting: undefined,
+      nodeUid: undefined,
+      nodeGid: undefined,
+    },
+  ]);
+  expect(mounted.container.textContent).toContain(
+    "Make it readable to the user the node runs as, which This machine shows once it connects",
+  );
+});
+
 // The first beta install, 2026-11-19, #19b: a world-readable file FFmpeg could not read was given
 // the advice on ownership and mode, as every failure was.
 it("advises on ownership and mode only for what the node may not read, a damaged file otherwise", async () => {

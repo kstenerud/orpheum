@@ -232,10 +232,22 @@ ended ("On This device · Alone"), with the sender's video at 0:08 of the warm-u
 load the receiver played on to near the film's end before Stop casting here, so the video swapped
 back at its end, where it is never paused before it.
 
-**Fixed 2026-12-25** (`test(e2e): the receiver's own Stop casting here casts the minute film, so
-the swap back never lands at its end`): the test casts `minuteFilm`, as the remote's Stop casting
-test beside it already did for the same reason. **Next step:** close the entry if it does not
-recur in the next five check-pr runs.
+**Fixed 2026-12-25, wrongly** (`test(e2e): the receiver's own Stop casting here casts the minute
+film, so the swap back never lands at its end`): the test casts `minuteFilm`, as the remote's Stop
+casting test beside it already did.
+
+- 2026-12-25 ~04:45 UTC, `make check-pr` on `docs(web): comments and test names name the pages as
+  they are now`, the browser tier's first pass, nothing else running: it recurred with the minute
+  film. The sender's screenshot shows the swap back done ("On This device · Alone") at 0:09 of
+  1:00, so the film was not at its end: the video here was not paused, or played after the pause.
+
+**Read again (2026-12-25):** the swap back (`castee-cast-end.ts`) asks for the film paused, a
+receiver's Stop being no Stop here, unless `useIsInASession` (`play-castee.tsx`) sees a Watch
+Together membership. Suspects: since D841 the cast plays in the sender's own session, and D840
+has a device alone in its own session play and pause as its person; a "playing" state of that
+session reaching the sender after its pause would start it. **Next step:** trace the sender's
+pause and any later play in the run (the player's commands and the own session's messages) under
+load, before any change; it may be a bug of D840 and D841's build, not of the test.
 
 ### F22 — `web/apps/web/src/poster-rows.browser.test.tsx`, "goes Up from a long row's 7th poster to the row of one over it, not the longer row past it", and `kept-page-rows.browser.test.tsx`, "finds Home as tall as it left it on Back, the window where it was"
 
