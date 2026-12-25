@@ -2,7 +2,7 @@
 
 1. **Done, and in the plan file** (navigation-and-widgets-answers-2026-10-27.md), each batch under its
    own heading: the process review and the batches from 10-27 to 11-06.
-2. **Production** runs v0.9.1 (the owner, 2026-12-24), realm `karls`, at D390's names; how it is
+2. **Production** runs v0.10.0 (the owner, 2026-12-25), realm `karls`, at D390's names; how it is
    released and deployed is docs/contributors/lead.md §9.
    **Owed by the owner:** VQ85, 88, 91, 93, 96, 97, 102(2), 115, 120, 194, the 11-01
    batch's (VQ195–198, 200, 204, 206, 207, 215, 220, 221, 225, 226, 230, 231); VQ81's disk case; D368's loudness on
@@ -26,8 +26,12 @@
    (2026-12-24). Owed after v0.9.1, on devices: VQ543 step 8 (the TCL), VQ542, VQ544, VQ547,
    VQ549–VQ552. The walks owed from the D740 batch (the desktop re-walk, VQ503) are re-judged
    against the revamp.
-   **Next, ordered 2026-12-21:** D771's build, one play session per controlling device. After
-   v0.9.1: D817, D818, D820; the 22-item after-release list waits for the release after this one.
+   D771's build, the Server/You revamp and the beta tester's Chromecast batch (D850, D851) were
+   released in v0.10.0 (2026-12-25); owed on devices: VQ570 (the tester's), VQ571 step 3, VQ572,
+   VQ573 step 4.
+   **Next, ordered 2026-12-25:** a researched proposal for withdrawing a release, with expert
+   opinion (the plan file's last section), the owner's to decide. Then D817, D818, D820; the
+   22-item after-release list.
    Then new work on the owner's word (Diagnostics, D341, D345, the plan file's Next batch), and
    code-fixing batches from docs/contributors/code-debt.md when the owner schedules one.
 
