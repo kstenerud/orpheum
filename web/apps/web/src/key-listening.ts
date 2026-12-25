@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { keyCodeOf } from "./input-buttons.ts";
 
 /** What became of a key the page heard. */
-export type KeyOutcome = "acted" | "browsers" | "stopped";
+type KeyOutcome = "acted" | "browsers" | "stopped";
 
 /** One key the page heard, as the Debug drawer lists it. */
 export interface HeardKey {
