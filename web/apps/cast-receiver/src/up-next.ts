@@ -64,7 +64,7 @@ export interface FilmWays {
 }
 
 /** No way on or back: a film, or while what is around it is unknown. */
-export const noWays: FilmWays = { hasNext: false, hasPrevious: false };
+const noWays: FilmWays = { hasNext: false, hasPrevious: false };
 
 /**
  * The Up next drawn over the receiver's video, for the film it plays now. Each time it comes to show,

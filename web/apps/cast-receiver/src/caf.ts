@@ -130,7 +130,7 @@ const ownLoad = "orpheumOwnLoad";
  * a QUEUE_UPDATE jumping by one: CAF takes no interceptor for QUEUE_NEXT or QUEUE_PREV, and throws
  * at one (docs/contributors/idiosyncrasies.md).
  */
-export const remoteCommands = ["PLAY", "PAUSE", "SEEK", "QUEUE_UPDATE"] as const;
+const remoteCommands = ["PLAY", "PAUSE", "SEEK", "QUEUE_UPDATE"] as const;
 
 /** What interceptRequests hands on: the screen's note, the platform's stop, and ⏮ and ⏭ as a jump. */
 interface Intercepted {
@@ -274,7 +274,7 @@ export interface MediaSessionTold {
 }
 
 /** CAF's media commands as one number: pause and seek, and ⏭ and ⏮ where moves has each. */
-export function supportedCommands(moves: FilmMoves, messages: unknown): number {
+function supportedCommands(moves: FilmMoves, messages: unknown): number {
   const command = (name: string): number => {
     const value = at(messages, "Command", name);
     return typeof value === "number" ? value : 0;
