@@ -33,7 +33,13 @@ import { isFocusMovedOn, watchWhileDrawn } from "./focus-memory.ts";
 import { measuredFrom, runsOnTo } from "./focus-run.ts";
 import { markedWayFrom } from "./focus-ways.ts";
 import type { Direction } from "./input-buttons.ts";
-import { leavingThePage, menuRowIn, menuRowOf, pageBesideMenuOf } from "./listed-pages-focus.ts";
+import {
+  arrowsSearchIn,
+  leavingThePage,
+  menuRowIn,
+  menuRowOf,
+  pageBesideMenuOf,
+} from "./listed-pages-focus.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { scrollIntoViewGently, shownToThePx } from "./scroll-into-view.ts";
 
@@ -415,7 +421,7 @@ export interface FocusMoving {
  * alphabet rail, is focus-alongside.ts's; one away from what stands at a side of the screen (the
  * navigation's rail) or Right from a row of a frame's menu goes into the page, to its control level
  * with it (levelOnThePage, D775 §4); one that leaves the page beside a frame's menu is
- * leavingThePage's; and Down from the way up does not pass the page's arrival (arrivalPassedOver).
+ * leavingThePage's, and Up and Down from it search it alone (arrowsSearchIn); and Down from the way up does not pass the page's arrival (arrivalPassedOver).
  */
 function destinationOf(
   from: HTMLElement,
@@ -449,7 +455,11 @@ function destinationOf(
   const next = leavingThePage(
     from,
     direction,
-    nextInContainers(from, direction, { root: region, engine, measuredBy: measured }),
+    nextInContainers(from, direction, {
+      root: arrowsSearchIn(from, direction, region),
+      engine,
+      measuredBy: measured,
+    }),
   );
   if (next === undefined) {
     return undefined;

@@ -65,8 +65,7 @@ export function pageBesideMenuAround(element: Element): HTMLElement | undefined 
  * Where an arrow in direction from from goes that the engine sends to next, out of the page shown
  * beside a frame's menu from within it (D751): Left to the menu's row of the page shown, whatever
  * lies level with from, where the engine had found the row nearest across, the menu's last beside a
- * page's lower controls; Up and Down nowhere, the menu reached by Left alone, where Up from the
- * page's top control had found the menu's row over it. Anything else, next.
+ * page's lower controls. Up and Down never leave the page (arrowsSearchIn). Anything else, next.
  */
 export function leavingThePage(
   from: HTMLElement,
@@ -74,13 +73,26 @@ export function leavingThePage(
   next: HTMLElement | undefined,
 ): HTMLElement | undefined {
   const page = pageBesideMenuAround(from);
-  if (next === undefined || page === undefined || page.contains(next)) {
+  if (next === undefined || page === undefined || page.contains(next) || direction !== "left") {
     return next;
   }
-  if (direction === "left") {
-    return (page.parentElement === null ? undefined : menuRowIn(page.parentElement)) ?? next;
-  }
-  return direction === "up" || direction === "down" ? undefined : next;
+  return (page.parentElement === null ? undefined : menuRowIn(page.parentElement)) ?? next;
+}
+
+/**
+ * Where an arrow in direction from from searches, within region: the page shown beside a frame's
+ * menu, for Up and Down from within it, the menu reached by Left alone (D751); else region. Searched
+ * whole, the menu, fixed beside a page scrolled down, was nearer to a control the scroll had carried
+ * above the screen than the page's own next control, and Down from This device's poster size went
+ * nowhere at a computer's width (2026-12-25).
+ */
+export function arrowsSearchIn(
+  from: HTMLElement,
+  direction: Direction,
+  region: HTMLElement,
+): HTMLElement {
+  const page = direction === "up" || direction === "down" ? pageBesideMenuAround(from) : undefined;
+  return page !== undefined && region.contains(page) ? page : region;
 }
 
 /** The page shown beside the menu element stands in, where there is one. */

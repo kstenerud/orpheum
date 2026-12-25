@@ -2,7 +2,7 @@
 
 /**
  * The app's pages walked with a remote's keys in a real browser, as input-pages.browser.test.tsx
- * walks them, here This device, Your account, sign-in and Watch Together: each arrived at, every
+ * walks them, here This device, Devices, sign-in and Watch Together: each arrived at, every
  * control on it reached by arrows, one chosen, and Back finding focus where it was.
  */
 
@@ -46,10 +46,12 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
   afterEach(() => {
     walking?.unmount();
     walking = undefined;
+    chooseOk("automatic");
   });
 
   it("chooses a controller's OK on This device by arrows and OK, every control reached", async () => {
-    chooseOk("automatic");
+    // The choice is offered where a controller was connected or a choice is kept (D838 K74): kept.
+    chooseOk("bottom");
     await page.viewport(width, height);
     walking = await mountApp(
       walkServices({ ...signedIn, "GET /me/devices": { devices: [] } }, "/this-device"),
@@ -73,6 +75,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
   });
 
   it("goes Down from This device's Rename, its arrival, to the controller's choices", async () => {
+    chooseOk("bottom");
     await page.viewport(width, height);
     walking = await mountAfterTheOpening(
       walkServices({ ...signedIn, "GET /me/devices": { devices: devices(1) } }, "/this-device"),
@@ -88,10 +91,10 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     ).toBe(true);
   });
 
-  it("goes Right on Your account from the code, its arrival, to the name and Activate, Down to every control, the devices past five behind All devices", async () => {
+  it("goes Right on Devices from the code, its arrival, to the name and Activate, Down to every control, the devices past five behind All devices", async () => {
     await page.viewport(width, height);
     walking = await mountApp(
-      walkServices({ ...signedIn, "GET /me/devices": { devices: devices(7) } }, "/account"),
+      walkServices({ ...signedIn, "GET /me/devices": { devices: devices(7) } }, "/devices"),
     );
     await drawn("details.your-devices__all");
     await expect

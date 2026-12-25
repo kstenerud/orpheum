@@ -71,6 +71,16 @@ async function enterManage(): Promise<Walking> {
   return walking;
 }
 
+/**
+ * Opens Devices from its row of the menu, focus then on the page: the page of the menu's whose
+ * controls all lie below its rows, the code field to Sign out everywhere (D838 K72).
+ */
+async function openDevices(): Promise<void> {
+  document.querySelector<HTMLElement>(`${menu} a.listed-pages__row[href="/devices"]`)?.focus();
+  await userEvent.keyboard("{Enter}");
+  await arrivesIn(beside);
+}
+
 describe("focus in Manage's frame", () => {
   let walking: Walking | undefined;
   afterEach(() => {
@@ -121,8 +131,7 @@ describe("focus in Manage's frame", () => {
   it("moves at Right from the menu's top row to the page's control nearest its level, not the lowest that had focus there (D775 §4)", async () => {
     walking = await enterManage();
     await arrivesIn(menu);
-    await userEvent.keyboard("{Enter}");
-    await arrivesIn(beside);
+    await openDevices();
     await expect.poll(() => document.querySelector(`${beside} [data-still-loading]`)).toBeNull();
     const controls = [...document.querySelectorAll<HTMLElement>(`${beside} :is(input, button, a)`)];
     const lowest = controls[controls.length - 1];
@@ -144,8 +153,7 @@ describe("focus in Manage's frame", () => {
   it("lands on the menu's row of the page shown at Left from the page's lowest control (D751 §1)", async () => {
     walking = await enterManage();
     await arrivesIn(menu);
-    await userEvent.keyboard("{Enter}");
-    await arrivesIn(beside);
+    await openDevices();
     await expect.poll(() => document.querySelector(`${beside} [data-still-loading]`)).toBeNull();
     const rows = [...document.querySelectorAll<HTMLElement>(`${menu} .listed-pages__row`)];
     const shown = rows.find((row) => row.getAttribute("aria-current") === "page");
