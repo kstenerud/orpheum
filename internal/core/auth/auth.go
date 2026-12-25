@@ -230,13 +230,6 @@ func (service *Service) OnSignInLimitFull(onFull func()) {
 	service.limiter.tellWhenFull(onFull)
 }
 
-// OnSignInFailed has onFailed told of each sign-in refused for its name or password, with the name
-// tried and the address it came from, never the password: a name nobody has as much as one somebody
-// has (D861 §5). Set at assembly.
-func (service *Service) OnSignInFailed(onFailed func(ctx context.Context, name, address string)) {
-	service.onSignInFailed = onFailed
-}
-
 // LinkFailures are the wrong secrets given for the core's links, its own and Watch Together's alike,
 // which the API counts and makes their addresses wait for (D778 §1).
 func (service *Service) LinkFailures() *LinkFailures { return service.linkFailures }
@@ -460,29 +453,6 @@ func (service *Service) hashWithCurrentCosts(ctx context.Context, password strin
 		return nil, err
 	}
 	return []byte(hashed), nil
-}
-
-// recordSignInFailure counts a wrong password on userID's account, with when and from address, until
-// their next sign-in, and tells of it as name tried it (D861 §5).
-func (service *Service) recordSignInFailure(ctx context.Context, userID int64, name, address string) error {
-	service.tellSignInFailed(ctx, name, address)
-	failedAtMs := service.clock.Now().UnixMilli()
-	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
-		return queries.RecordSignInFailure(ctx, sqlcgen.RecordSignInFailureParams{
-			ID: userID, FailedAtMs: &failedAtMs, Address: ptr.NilIfZero(address),
-		})
-	})
-	if err != nil {
-		return fmt.Errorf("record the failed sign-in: %w", err)
-	}
-	return nil
-}
-
-// tellSignInFailed tells OnSignInFailed's listener, if any, that a sign-in as name from address failed.
-func (service *Service) tellSignInFailed(ctx context.Context, name, address string) {
-	if service.onSignInFailed != nil {
-		service.onSignInFailed(ctx, name, address)
-	}
 }
 
 func (service *Service) rehash(ctx context.Context, userID int64, password string, parameters Argon2Parameters) error {

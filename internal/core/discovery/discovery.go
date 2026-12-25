@@ -26,7 +26,6 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/instancedir"
 	"github.com/kstenerud/orpheum/internal/core/rtcapi"
 	"github.com/kstenerud/orpheum/internal/core/settings"
-	"github.com/kstenerud/orpheum/internal/platform/backoff"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
@@ -152,9 +151,6 @@ type Parts struct {
 	// not hold the realm against a real failover (D437 §2). Nil is always healthy.
 	Healthy func(ctx context.Context) error
 }
-
-// retryJitter is how far a retry's wait may move either way.
-const retryJitter = 0.1
 
 // Answerer answers a client's WebRTC offer a discovery passed on: rtcapi.Server.AnswerRelayed, which
 // checks the offer itself before any connection is made, since the discovery's check is only a
@@ -756,50 +752,4 @@ func (service *Service) heartbeat(ctx context.Context, status Status) time.Durat
 	service.status.DeadEndCausesLastWeek = answered.DeadEndCausesLastWeek
 	service.mutex.Unlock()
 	return service.wait(ctx, settings.DiscoveryAddressCheckEverySeconds)
-}
-
-// failed records why a call failed, and returns the wait before trying again. Two refusals of a
-// session are no ordinary failure, however they came: another copy of the core serves, and this one
-// stands aside, asking no more until an admin asks again or it restarts (D437 §3); or the discovery
-// waits for the last holder of the realm, and this one asks again when it says (D437 §5).
-func (service *Service) failed(ctx context.Context, what string, err error) time.Duration {
-	if refused, isRefused := errors.AsType[*refusal](err); isRefused {
-		switch refused.code {
-		case discoveryproto.RefusalAnotherInstance:
-			return service.standAside(ctx)
-		case discoveryproto.RefusalHolderAway:
-			return service.waitForTheHolder(ctx, refused.retryAfter)
-		}
-	}
-	problem := what + ": " + err.Error()
-	service.mutex.Lock()
-	isNew := service.status.Problem != problem
-	service.status.Problem = problem
-	if errors.Is(err, errUnauthorised) {
-		service.token = ""
-	}
-	failures := service.failures
-	service.failures++
-	service.isUnreachable = isUnreached(err)
-	service.mutex.Unlock()
-	if isNew {
-		service.parts.Logger.WarnContext(ctx, "discovery: a call failed; trying again",
-			slogx.EventKey, "discoveryCallFailed", "what", what, "err", err)
-	}
-	return service.retryWait(ctx, failures)
-}
-
-// retryWait is the wait after a failure that followed earlier ones in a row, as many as earlier
-// counts: discoveryRetryFirstSeconds doubled for each, to discoveryRetryMostSeconds, jittered
-// from Random, so a discovery's restart is not met by every core at once. A most below the first
-// waits the first.
-func (service *Service) retryWait(ctx context.Context, earlier int64) time.Duration {
-	first := service.wait(ctx, settings.DiscoveryRetryFirstSeconds)
-	most := max(service.wait(ctx, settings.DiscoveryRetryMostSeconds), first)
-	wait, err := backoff.Jittered(service.parts.Random, backoff.Doubled(first, most, earlier), most, retryJitter)
-	if err != nil {
-		service.parts.Logger.WarnContext(ctx, "discovery: could not jitter a retry's wait",
-			slogx.EventKey, "discoveryRetryJitterFailed", "err", err)
-	}
-	return wait
 }
