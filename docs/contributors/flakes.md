@@ -416,6 +416,13 @@ never comes: read the sheet's scroll-into-view of the link.
   samples against a bound under 0.02; it lost no packets (`packetsLost: 0`), and the picture was in
   step (median 16 ms). A concealment with no loss is the receiving browser not being scheduled in
   time, the machine's load rather than the network's. Nothing in the batch touches the voice.
+- 2026-12-25 18:00 UTC, the lead's `make check-pr` on main (`test-acceptance-home`), with
+  revert-red's probe worktrees beside it, seen instead as `expect(received).toBeLessThanOrEqual(200)`
+  at `acceptance.spec.ts:281`: both played, but the guest fell behind about 500 ms every 5 s, was
+  pulled back toward the host and fell behind again (220 to 2122 ms apart) until the 120 s timeout. A
+  player that loses a tenth of its time again after each correction is one not scheduled to play in
+  real time, the same load as before. The batch (withdrawn releases, a Chromecast's connect) touches
+  neither Watch Together nor the player.
 
 **Next step:** if it recurs, read whether it recurs only when revert-red's probes run beside the
 browser tier; if so, propose to the owner that the tier wait for them, never a wider bound without
