@@ -9335,3 +9335,17 @@ directly is answered. Every size an image cannot make was blank on an iPhone, wh
 The fix (D828): the core redirects no image. It answers a size not held with the nearest size's
 bytes, marked `no-store`, and the service worker keeps only an answer marked `immutable`, so the
 stand-in is never kept as the size asked for. VQ554 asks the iPhone.
+
+### Next batch: a logo that is an SVG named `.png` is refused as no image (a beta tester, 2026-12-25)
+
+A beta tester's agent read three refused images on his core (his items 7, 48 and 99; jobs 6649–6651,
+each a clearlogo, kind `logo`): each file is an SVG saved with a `.png` extension. The bundled FFmpeg
+(8.1.3) has no SVG decoder, so the node refuses each as "not an image FFmpeg reads: no picture in
+it", and the refusal is reported although those films have other artwork. Not serious: nothing a
+person sees is missing but the logo.
+
+Proposed, the owner's to choose: the node knows an image's kind by its content, not its name, so an
+SVG is told apart from a broken image; then either (a) an SVG logo is skipped quietly, as artwork it
+does not take, or (b) it is rasterised to the logo's sizes (FFmpeg cannot: a new rasteriser would be
+a dependency, the owner's decision), or (c) it is served as an SVG, sanitised. And a refused image is
+not reported as a problem while the item has artwork of that kind from another source.
