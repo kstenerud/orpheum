@@ -95,6 +95,23 @@ leaves none and does not spend the day's mark.
   about 100 s of a turn that deletes a web file, a few turns a week while a slice moves pages.
   The rest of the run was the load.
 
+### 2026-12-25: make check-browser
+
+- **Runs:** 24 in the day, median 296 s, 3 failed. The slowest, 398 s (2026-12-25 01:24, main
+  checkout), at a load of 25.5 falling to 4.9 with slice 6a's agent building beside it, failed in
+  test-e2e-reached (193 s) on F4, the Watch Together in-step check (284.0 ms against 200; flakes.md
+  now names a suspect, the follower's seek-only 400 ms).
+- **Needed, or tossed?** Both steps ran everything. web-test-browser-related ran every test because a
+  source file was deleted, the same widening as check-turn's entry above, and its proposal covers it.
+  test-e2e-reached ran every spec, both passes, for "no complete browser map", and that was a
+  verdict thrown away: check-pr's full tier had made a complete map at 00:34, but in its own tree.
+  `scripts/check_pr_snapshot.py` linked the map into that tree only where the working tree already
+  had one, and a remade sandbox has none. So since the remake of 12-23, every full tier made its map
+  where no make check read it, and every make check that touched the web ran the whole end-to-end
+  tier. **Fixed** under the owner's go-ahead for gate changes ("fix(gate): check-pr's tree shares
+  the browser map even when the working tree has none yet"). The stranded map was copied back too,
+  which saves about 190 s of most turns that change the web client.
+
 ### 2026-12-24: make check-pr
 
 - **Runs:** 2 in the day, median 1806 s, 1 failed. The slowest, 1862 s against a budget of 1740 s

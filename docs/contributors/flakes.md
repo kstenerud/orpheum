@@ -130,18 +130,28 @@ The guest plays the second episode but never comes within 200 ms of the host in 
 - 2026-12-25 00:02 UTC, `make check-pr` on `docs(deploy): the compose files send the network
   settings to the Network page and updates to Updates and backups`, the timed pass alone; slice 6a's
   agent was building in a worktree beside it. 296.2 ms at the poll's end.
+- 2026-12-25 01:24 UTC, `make check-browser` at the end of a turn, the timed pass, at a load of 25.5
+  falling to 4.9 with slice 6a's agent building beside it. 284.0 ms at the poll's end.
 
 **Named falsely:** 2026-12-21 05:12 UTC, `make check-pr` named F4 for a failure of
 `TestReferenceScale` (stale statistics after step 0122): the test had passed, and its **Seen as** was
 in the passing line Playwright prints for it. The same cause as F3's false naming.
 
 **Read (2026-12-25):** the poll keeps only its last value, so whether the offset was shrinking could
-not be read. Two failures ended at 290.5 and 296.2 ms, both just under 300 after 30 s: an offset
+not be read. Three failures ended at 290.5, 296.2 and 284.0 ms, all just under 300 after 30 s: an offset
 held near a threshold, more like a correction never sent than a slow catch-up.
 
-**Next step:** find the drift the guest's player leaves alone (`web/packages/sdk/src/together*.ts`);
-if it is near 300 ms under load, the test's 200 asks for more than the player promises, and that
-goes to the owner. Have the poll print its samples on failure so the next one shows the trend.
+**Suspect (2026-12-25):** a follower whose rate changes cost it more than `leaveDriftUpToMs` (150 ms)
+corrects by seeks alone, and is then left alone within `seekOnlyLeaveDriftUpToMs`, 400 ms by default
+(`startingTuning`, `web/packages/sdk/src/together.ts`; D268 §2). Under load a rate change can be
+timed as costly, so the guest becomes seek-only and stays put anywhere under 400 ms. The test asks
+for 200 (`inStepWithinMs`), and all three failures stopped between 284 and 297 ms. If so, the player
+keeps its promise and the test asks for more than the promise covers. Whether a seek-only player
+counts as in step at 400 ms is the owner's decision.
+
+**Next step:** confirm the suspect: have the poll print the guest's follower state (seek-only or
+not) and its samples on failure, so the next failure shows which. Then take the test's tolerance to
+the owner.
 
 ### F7 — `app.test.tsx`: 25 tests time out at once under load
 
