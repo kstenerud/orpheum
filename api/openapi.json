@@ -2985,6 +2985,10 @@
           "detail": {
             "type": "string"
           },
+          "sentence": {
+            "description": "What the check found, in one short sentence for a person",
+            "type": "string"
+          },
           "verdict": {
             "enum": [
               "ok",
@@ -2997,6 +3001,7 @@
         "required": [
           "check",
           "verdict",
+          "sentence",
           "detail"
         ],
         "type": "object"

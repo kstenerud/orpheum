@@ -24,12 +24,14 @@ const (
 	VerdictFailure Verdict = "fail"
 )
 
-// FindingBody is one thing the running server checked, and for anything wrong, what to do.
+// FindingBody is one thing the running server checked, a short sentence a person reads for it
+// (D837 §3), its detail for whoever fixes it, and for anything wrong, what to do.
 type FindingBody struct {
-	Check   string  `json:"check"`
-	Verdict Verdict `enum:"ok,warn,fail" json:"verdict"`
-	Detail  string  `json:"detail"`
-	Action  string  `json:"action,omitempty"`
+	Check    string  `json:"check"`
+	Verdict  Verdict `enum:"ok,warn,fail" json:"verdict"`
+	Sentence string  `doc:"What the check found, in one short sentence for a person" json:"sentence"`
+	Detail   string  `json:"detail"`
+	Action   string  `json:"action,omitempty"`
 }
 
 // collectFindings lists what the running server finds wrong with itself, for the System page.
@@ -71,6 +73,7 @@ func (server *Server) collectFindings(ctx context.Context, dependencies *Depende
 func shareFinding(nodeName string, devices []nodeproto.Device) FindingBody {
 	finding := FindingBody{
 		Check: "network shares on node " + nodeName, Verdict: VerdictOK, Detail: "none waits for its server for good",
+		Sentence: "No network share can freeze node " + nodeName + ".",
 	}
 	var waiting, passedOn []string
 	for _, device := range devices {
@@ -84,11 +87,13 @@ func shareFinding(nodeName string, devices []nodeproto.Device) FindingBody {
 	switch {
 	case len(waiting) > 0:
 		finding.Verdict = VerdictWarning
+		finding.Sentence = "A network share can freeze node " + nodeName + " if its server goes away."
 		finding.Detail = "mounted to wait for its server for good: " + strings.Join(waiting, "; ") +
 			". If the server goes away, every read of it hangs until it is back, and its films cannot play"
 		finding.Action = "mount the share with soft,timeo=100,retrans=3 (NFS) so its reads give up after " +
 			"about 30 seconds, and restart the node"
 	case len(passedOn) > 0:
+		finding.Sentence = "Node " + nodeName + " cannot see how some of its shares are mounted."
 		finding.Detail = "passed on from another machine or program, whose mount the node cannot see: " +
 			strings.Join(passedOn, "; ") + ". If that is a network share mounted to wait for its server, mount " +
 			"it with soft,timeo=100,retrans=3 (NFS) there"
@@ -103,10 +108,12 @@ func shareFinding(nodeName string, devices []nodeproto.Device) FindingBody {
 func filmReadingFinding(nodeName string, hardware nodeproto.Hardware) FindingBody {
 	finding := FindingBody{
 		Check: "how FFmpeg reads films on node " + nodeName, Verdict: VerdictOK,
-		Detail: "each run reads its film through the node (fdproxy), which a share that goes away cannot hang",
+		Detail:   "each run reads its film through the node (fdproxy), which a share that goes away cannot hang",
+		Sentence: "Node " + nodeName + " reads films so that a lost share cannot hang it.",
 	}
 	if !hardware.ReadsFilmsThroughNode {
 		finding.Verdict = VerdictWarning
+		finding.Sentence = "A lost share can hang node " + nodeName + "'s video work."
 		finding.Detail = "this node's FFmpeg has no fdproxy protocol, so each run reads its film by its path: " +
 			"if a network share's server goes away, a run reading it can hang where the node cannot end it"
 		finding.Action = "run the node with Orpheum's own FFmpeg build, which has the fdproxy protocol, " +
@@ -120,6 +127,7 @@ func filmReadingFinding(nodeName string, hardware nodeproto.Hardware) FindingBod
 func preparedFinding(nodeName string, usage nodeproto.PreparedUsage) FindingBody {
 	finding := FindingBody{
 		Check: "prepared copies on node " + nodeName, Verdict: VerdictOK,
+		Sentence: "Prepared copies on node " + nodeName + " fit their space.",
 		Detail: fmt.Sprintf("%.1f GiB of a %d GiB budget; the disk is %d%% full, its limit %d%%, with %d MiB "+
 			"free, its floor %d MiB",
 			float64(usage.UsedBytes)/diskspace.BytesPerGiB, usage.BudgetBytes/diskspace.BytesPerGiB,
@@ -129,6 +137,7 @@ func preparedFinding(nodeName string, usage nodeproto.PreparedUsage) FindingBody
 	if usage.DiskUsedPercent > usage.DiskUsedLimitPercent || usage.UsedBytes > usage.BudgetBytes ||
 		usage.DiskAvailableBytes < usage.DiskMinFreeBytes {
 		finding.Verdict = VerdictWarning
+		finding.Sentence = "Prepared copies on node " + nodeName + " have run out of space."
 		finding.Action = "free space on the disk that holds the prepared directory, or raise " +
 			"node.prepared_budget_gib; new copies are refused while nothing can be evicted"
 	}
@@ -144,7 +153,8 @@ func preparedFinding(nodeName string, usage nodeproto.PreparedUsage) FindingBody
 func ConfinementFinding(where string, confinement []nodeproto.Confinement) FindingBody {
 	finding := FindingBody{
 		Check: "FFmpeg confinement on " + where, Verdict: VerdictOK,
-		Detail: "every FFmpeg run is confined by Landlock and seccomp",
+		Detail:   "every FFmpeg run is confined by Landlock and seccomp",
+		Sentence: "Video work on " + where + " runs fenced in.",
 	}
 	var missing, remedies []string
 	for _, mechanism := range confinement {
@@ -158,6 +168,7 @@ func ConfinementFinding(where string, confinement []nodeproto.Confinement) Findi
 	}
 	if len(missing) > 0 {
 		finding.Verdict = VerdictWarning
+		finding.Sentence = "Video work on " + where + " runs without all its fences."
 		finding.Detail = "FFmpeg runs without all its confinement: " + strings.Join(missing, "; ")
 		finding.Action = strings.Join(remedies, "; ")
 	}
@@ -172,18 +183,20 @@ func hairpinFinding(hairpin rtcapi.Hairpin, isStanding bool) FindingBody {
 		Check: "WebRTC from devices at home", Verdict: VerdictOK,
 		Detail: "no device has reached this server through your provider and back since it started, " +
 			"or since the last time one at home reached it directly",
+		Sentence: "Devices at home reach the server over your own network.",
 	}
 	if !isStanding {
 		return finding
 	}
 	finding.Verdict = VerdictWarning
+	finding.Sentence = "Devices at home reach the server through the internet, not your own network."
 	seen := fmt.Sprintf("%d connection(s) from %s, most recently %s, went out to the provider and back, "+
 		"through the address this server shares with them", hairpin.Count, hairpin.Client,
 		hairpin.LastAt.UTC().Format(time.RFC3339))
 	if hairpin.UDPPort == 0 || len(hairpin.LANAddresses) == 0 {
 		finding.Detail = "devices at home may reach this server through your provider, not your network: " +
 			"it takes WebRTC on no port at the house's address. " + seen
-		finding.Action = "set the WebRTC port and the address at home on the System page, publish that " +
+		finding.Action = "set the WebRTC port and the address at home on the Network page, publish that " +
 			"UDP port at the house's address, and restart the server"
 		return finding
 	}
@@ -204,12 +217,13 @@ func hairpinFinding(hairpin rtcapi.Hairpin, isStanding bool) FindingBody {
 func artworkFinding(dependencies *Dependencies) FindingBody {
 	pressure := dependencies.Artwork.Pressure()
 	finding := FindingBody{
-		Check: "artwork cache", Verdict: VerdictOK,
+		Check: "artwork cache", Verdict: VerdictOK, Sentence: "Artwork fits in its space.",
 		Detail: fmt.Sprintf("%.1f GiB of a %d GiB ceiling",
 			float64(pressure.TotalBytes)/diskspace.BytesPerGiB, pressure.CeilingBytes/diskspace.BytesPerGiB),
 	}
 	if pressure.IsHighWater {
 		finding.Verdict = VerdictWarning
+		finding.Sentence = "Artwork outgrows its space, so some of it is slow to show."
 		finding.Detail = fmt.Sprintf("the libraries need %.1f GiB of artwork to be shown at once, more than the "+
 			"%d GiB ceiling; artwork beyond it is fetched again when it is opened, which is slower",
 			float64(pressure.RequiredBytes)/diskspace.BytesPerGiB, pressure.CeilingBytes/diskspace.BytesPerGiB)
@@ -233,6 +247,7 @@ func (server *Server) placesFindings(ctx context.Context, dependencies *Dependen
 	}
 	several := FindingBody{
 		Check: "files found at more than one place", Verdict: VerdictOK, Detail: "none: each file is at one place",
+		Sentence: "Each file is in one place.",
 	}
 	if len(files) > 0 {
 		named := make([]string, 0, min(len(files), namedAtMost))
@@ -243,6 +258,7 @@ func (server *Server) placesFindings(ctx context.Context, dependencies *Dependen
 		if isMore {
 			count = "at least " + count
 		}
+		several.Sentence = "Some files are in more than one place, which is fine."
 		several.Detail = fmt.Sprintf("%s, each one file, byte for byte the same, at every place: %s", count,
 			strings.Join(named, "; "))
 	}
@@ -252,7 +268,8 @@ func (server *Server) placesFindings(ctx context.Context, dependencies *Dependen
 	}
 	nfos := FindingBody{
 		Check: "NFO files beside the places of one file", Verdict: VerdictOK,
-		Detail: "none disagree: a file at several places is described the same at each",
+		Detail:   "none disagree: a file at several places is described the same at each",
+		Sentence: "Every copy of a file is described the same.",
 	}
 	if len(disagreeing) > 0 {
 		named := make([]string, 0, min(len(disagreeing), namedAtMost))
@@ -261,6 +278,7 @@ func (server *Server) placesFindings(ctx context.Context, dependencies *Dependen
 				strings.Join(item.Paths, " and ")))
 		}
 		nfos.Verdict = VerdictWarning
+		nfos.Sentence = "Copies of one file are described differently."
 		nfos.Detail = fmt.Sprintf("%d with NFO files that disagree, the one beside the place found first "+
 			"speaking for each: %s", len(disagreeing), strings.Join(named, "; "))
 		nfos.Action = "make the NFO files beside each copy the same, or choose the match by hand"

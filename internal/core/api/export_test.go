@@ -38,6 +38,7 @@ var (
 	HardwareFinding      = hardwareFinding
 	NodeBuildFinding     = nodeBuildFinding
 	OperationsIn         = operationsIn
+	PreparedFinding      = preparedFinding
 	ProblemDetails       = problemDetails
 	ProviderReasons      = providerReasons
 	ServerFacts          = serverFacts

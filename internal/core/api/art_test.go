@@ -130,7 +130,8 @@ func TestDoctor_AnAdminSeesTheArtworkCacheAgainstItsCeiling(t *testing.T) {
 	admin := harness.createAdminAndSignIn(t)
 	found := harness.do(t, http.MethodGet, "/system", admin, nil)
 	if found.status != http.StatusOK ||
-		!strings.Contains(found.body, `{"check":"artwork cache","verdict":"ok","detail":"0.0 GiB of a 0 GiB `) {
+		!strings.Contains(found.body, `{"check":"artwork cache","verdict":"ok",`+
+			`"sentence":"Artwork fits in its space.","detail":"0.0 GiB of a 0 GiB `) {
 		t.Errorf("doctor = %d %s", found.status, found.body)
 	}
 	if _, err := harness.authService.CreateUser(t.Context(),
@@ -155,6 +156,7 @@ func TestDoctor_SaysANodeRunsFFmpegWithoutAMechanismAndWhatWouldPutItThere(t *te
 	}
 	found := harness.do(t, http.MethodGet, "/system", admin, nil)
 	want := `{"check":"FFmpeg confinement on node local","verdict":"warn",` +
+		`"sentence":"Video work on node local runs without all its fences.",` +
 		`"detail":"FFmpeg runs without all its confinement: landlock: the kernel has Landlock, ` +
 		`but it is not enabled at boot","action":"landlock: add landlock to the lsm= list"}`
 	if found.status != http.StatusOK || !strings.Contains(found.body, want) {
@@ -177,7 +179,8 @@ func TestDoctor_ShowsEachNodesPreparedCopiesAgainstTheirBudgetAndWarnsPastTheDis
 		DiskAvailableBytes: 500 << 20, DiskMinFreeBytes: 100 << 20,
 	}
 	within := harness.do(t, http.MethodGet, "/system", admin, nil)
-	want := `{"check":"prepared copies on node local","verdict":"ok","detail":"3.0 GiB of a 200 GiB budget; ` +
+	want := `{"check":"prepared copies on node local","verdict":"ok",` +
+		`"sentence":"Prepared copies on node local fit their space.","detail":"3.0 GiB of a 200 GiB budget; ` +
 		`the disk is 40% full, its limit 95%, with 500 MiB free, its floor 100 MiB"}`
 	if !strings.Contains(within.body, want) {
 		t.Errorf("doctor = %s, want the node's prepared copies against their budget (D217 §5)", within.body)
@@ -215,9 +218,12 @@ func TestDoctor_NamesAFileAtTwoPlacesAndWarnsWhenTheirNFOFilesDisagree(t *testin
 	}
 	found := harness.do(t, http.MethodGet, "/system", admin, nil)
 	for _, want := range []string{
-		`{"check":"files found at more than one place","verdict":"ok","detail":"1, each one file, byte for byte ` +
+		`{"check":"files found at more than one place","verdict":"ok",` +
+			`"sentence":"Some files are in more than one place, which is fine.",` +
+			`"detail":"1, each one file, byte for byte ` +
 			`the same, at every place: file 1 at /m/Metropolis (1927).mkv and /m/Copy/Metropolis (1927).mkv"}`,
-		`{"check":"NFO files beside the places of one file","verdict":"warn","detail":"1 with NFO files ` +
+		`{"check":"NFO files beside the places of one file","verdict":"warn",` +
+			`"sentence":"Copies of one file are described differently.","detail":"1 with NFO files ` +
 			`that disagree, the one beside the place found first speaking for each: \"Metropolis\" (item 10) at ` +
 			`/m/Metropolis (1927).mkv and /m/Copy/Metropolis (1927).mkv"`,
 	} {

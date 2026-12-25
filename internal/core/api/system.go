@@ -677,10 +677,12 @@ func hardwareBody(hardware nodeproto.Hardware) *HardwareBody {
 func nodeBuildFinding(nodeName string, nodeBuild, serverBuild build.Provenance) FindingBody {
 	finding := FindingBody{
 		Check: "build on node " + nodeName, Verdict: VerdictOK,
-		Detail: "the server's own build, " + serverBuild.String(),
+		Detail:   "the server's own build, " + serverBuild.String(),
+		Sentence: "Node " + nodeName + " runs the server's own version.",
 	}
 	if !nodeBuild.IsSame(serverBuild) {
 		finding.Verdict = VerdictWarning
+		finding.Sentence = "Node " + nodeName + " runs another version than the server."
 		finding.Detail = fmt.Sprintf("the node runs %s, the server %s", nodeBuild.String(), serverBuild.String())
 		finding.Action = "install the server's build on the node, or the node's on the server, and restart both"
 		if nodeBuild.Commit != "" && nodeBuild.Commit == serverBuild.Commit {
@@ -696,22 +698,26 @@ func hardwareFinding(nodeName string, hardware nodeproto.Hardware) FindingBody {
 	finding := FindingBody{Check: "hardware encoding on node " + nodeName, Verdict: VerdictOK}
 	switch {
 	case hardware.ChosenEncoder != "" && hardware.ChosenEncoder != "x264":
+		finding.Sentence = "Node " + nodeName + " converts video on its graphics card."
 		finding.Detail = "encodes use " + hardware.ChosenEncoder
 	case len(hardware.GPUs) == 0:
+		finding.Sentence = "Node " + nodeName + " has no graphics card, so it converts video on its processor."
 		finding.Detail = "no GPU found; encodes use x264, on the processor"
 	default:
 		finding.Verdict = VerdictWarning
+		finding.Sentence = "Node " + nodeName + " has a graphics card it cannot convert video on."
 		var why []string
 		for _, trial := range hardware.Trials {
 			why = append(why, trial.Encoder+": "+trial.Failure)
 		}
 		finding.Detail = "this node has a GPU, but no hardware encoder works on it, so encodes use x264: " +
 			strings.Join(why, "; ")
-		finding.Action = "see the node's hardware on the System page"
+		finding.Action = "see the node's hardware on This machine"
 		for _, gpu := range hardware.GPUs {
 			if gpu.NoAccessReason != "" {
-				finding.Action = fmt.Sprintf("let the node's user open %s: add it to the group that owns it "+
-					"(usually render or video), then restart the node", gpu.DevicePath)
+				// No path in what a person reads (D831 §5): This machine names the device.
+				finding.Action = "let the node's user open its graphics card, the device This machine names: " +
+					"add the user to the group that owns it (usually render or video), then restart the node"
 				break
 			}
 		}

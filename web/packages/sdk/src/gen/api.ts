@@ -4265,6 +4265,8 @@ export interface components {
             action?: string;
             check: string;
             detail: string;
+            /** @description What the check found, in one short sentence for a person */
+            sentence: string;
             /** @enum {string} */
             verdict: "ok" | "warn" | "fail";
         };

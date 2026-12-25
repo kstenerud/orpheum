@@ -158,9 +158,9 @@ func TestHardwareFinding_WarnsWhenANodeHasAGPUButEncodesOnTheProcessor(t *testin
 		ChosenEncoder: "x264",
 	})
 	if blocked.Verdict != api.VerdictWarning || !strings.Contains(blocked.Detail, "Failed to initialise VAAPI") ||
-		!strings.Contains(blocked.Action, "/dev/dri/renderD128") {
-		t.Errorf("a node whose user cannot open its GPU: %+v, want a warning with the trial's words and the device "+
-			"to give it (D225 §3)", blocked)
+		!strings.Contains(blocked.Action, "the device This machine names") {
+		t.Errorf("a node whose user cannot open its GPU: %+v, want a warning with the trial's words and where "+
+			"the device to give it is named (D225 §3, D831 §5)", blocked)
 	}
 }
 

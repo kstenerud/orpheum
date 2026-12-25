@@ -61,6 +61,7 @@ describe("a doctor's check that warns or fails (K15, D831 §5)", () => {
     const finding = {
       check: "Disk space on node attic",
       verdict: "warn",
+      sentence: "A disk on node attic is nearly full.",
       detail: "/srv/media/films is 97% full",
       action: "free some space on the disk",
     } as const;
@@ -68,7 +69,12 @@ describe("a doctor's check that warns or fails (K15, D831 §5)", () => {
     expect(line?.text).toBe("Disk space on node attic: free some space on the disk");
     expect(line?.text).not.toContain("/srv");
     expect(line?.to).toEqual({ screen: "system", check: "disk-space-on-node-attic" });
-    const unsaid = { check: finding.check, verdict: finding.verdict, detail: finding.detail };
+    const unsaid = {
+      check: finding.check,
+      verdict: finding.verdict,
+      sentence: finding.sentence,
+      detail: finding.detail,
+    };
     const bare = attentionLine(t, { kind: "finding", isProblem: true, finding: unsaid }, "en");
     expect(bare?.text).toBe("Disk space on node attic");
   });

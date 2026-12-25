@@ -106,7 +106,12 @@ function report(node: SystemNode): SystemReport {
       ],
     },
     findings: [
-      { check: "hardware encoding on node local", verdict: "ok", detail: "encodes use h264_vaapi" },
+      {
+        check: "hardware encoding on node local",
+        verdict: "ok",
+        sentence: "Node local converts video on its graphics card.",
+        detail: "encodes use h264_vaapi",
+      },
     ],
     nodes: [node],
     destinations: [],
@@ -167,8 +172,18 @@ it("the System page says nothing of what works: no empty queue, no zero, each pa
   const text = await shownOf({
     ...quiet,
     findings: [
-      { check: "database", verdict: "ok", detail: "the schema is current" },
-      { check: "hardware encoding on node local", verdict: "ok", detail: "encodes use h264_vaapi" },
+      {
+        check: "database",
+        verdict: "ok",
+        sentence: "The database is up to date.",
+        detail: "the schema is current",
+      },
+      {
+        check: "hardware encoding on node local",
+        verdict: "ok",
+        sentence: "Node local converts video on its graphics card.",
+        detail: "encodes use h264_vaapi",
+      },
     ],
     queue: [{ kind: "readThrough", queuedCount: 0, failedLastDayCount: 0 }],
   });
@@ -191,10 +206,16 @@ it("the System page draws a check that warns open and before those that passed (
   await shownOf({
     ...report(connected),
     findings: [
-      { check: "database", verdict: "ok", detail: "the schema is current" },
+      {
+        check: "database",
+        verdict: "ok",
+        sentence: "The database is up to date.",
+        detail: "the schema is current",
+      },
       {
         check: "disk space",
         verdict: "warn",
+        sentence: "A disk is nearly full.",
         detail: "the disk is nearly full",
         action: "free some space",
       },
