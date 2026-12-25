@@ -328,14 +328,12 @@ it("shows a number with wide bounds as a stepper alone, as Settings draws it, ne
   expect(markup).not.toContain('type="number"');
 });
 
-it("draws Network's rare states by its own views: every warning at once, unfolded, the switch seen away from home, and the upload speed unanswered (K42, plan answer 3.3)", () => {
+it("draws Network's rare states by its own views: every warning at once, unfolded, and the upload speed unanswered (K42, plan answer 3.3)", () => {
   const markup = renderToStaticMarkup(withServices(<UiGallery />));
   const network = markup.slice(
     markup.indexOf('id="gallery-network"'),
     markup.indexOf('id="gallery-player"'),
   );
   expect(network.split('class="needs-fixing"').length - 1).toBe(12);
-  expect(network).toContain("Change this at home, on the server&#x27;s own network.");
-  expect(network).toContain('href="https://192-168-1-250.k7xq2.home.example:8443"');
   expect(network).toContain("Not answered yet.");
 });

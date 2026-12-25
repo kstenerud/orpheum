@@ -282,7 +282,7 @@ export const enSystem = {
       published: "Published as {{names}}.",
       wrongLinks: "Links to this server that did not work in the last hour: {{count}}.",
       homePortExposed:
-        "Your router forwards the internet to this server's home port, so the server can't tell the house's devices from the internet's, and treats none as at home. Point the router's forward at port {{port}} instead, or remove it. Until then, nobody is at home here, so administering from away can't be changed.",
+        "Your router forwards the internet to this server's home port, so the server can't tell the house's devices from the internet's, and treats none as at home. Point the router's forward at port {{port}} instead, or remove it. Until then, nobody is at home here.",
       deadEnds: "Times in the last week a device found no way to reach this server: {{count}}.",
       deadEndsWhatHelps: "What helps",
       deadEndsHelp:

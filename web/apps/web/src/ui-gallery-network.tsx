@@ -88,8 +88,8 @@ const networkSettings: readonly Setting[] = [
 ];
 
 /**
- * Network's rare states, by its own views with fixed values: every warning at once, the switch for
- * administering from away as an admin away from home sees it, and its settings unanswered.
+ * Network's rare states, by its own views with fixed values: every warning at once, and its settings
+ * unanswered.
  */
 export function GalleryNetwork(): JSX.Element {
   const { t } = useTranslation();
