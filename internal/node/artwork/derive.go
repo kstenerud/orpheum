@@ -136,7 +136,7 @@ func isSVG(source []byte) bool {
 	}
 }
 
-// encode makes one size:the first frame only, every metadata block dropped, our WebP out.
+// encode makes one size: the first frame only, every metadata block dropped, our WebP out.
 func (deriver *Deriver) encode(ctx context.Context, source []byte, filter string, quality int) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, deriver.perRunTimeout)
 	defer cancel()
