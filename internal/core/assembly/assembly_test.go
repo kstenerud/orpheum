@@ -69,6 +69,18 @@ func TestWarnSignInLimitFull_WarnsThatSignInsAreRefused(t *testing.T) {
 	}
 }
 
+// Each failed sign-in is warned of with the name tried and the address (D861 §5).
+func TestWarnSignInFailed_WarnsWithTheNameAndTheAddress(t *testing.T) {
+	t.Parallel()
+	var logged bytes.Buffer
+	warnSignInFailed(slog.New(slog.NewJSONHandler(&logged, nil)))(t.Context(), "partner", "192.0.2.1")
+	lines := testutil.LinesWith(logged.String(), "signInFailed")
+	if len(lines) != 1 || !strings.Contains(lines[0], `"level":"WARN"`) ||
+		!strings.Contains(lines[0], `"name":"partner"`) || !strings.Contains(lines[0], `"address":"192.0.2.1"`) {
+		t.Errorf("logged %s; want a warning naming partner and 192.0.2.1", logged.String())
+	}
+}
+
 // testParts are what Build is given in a test: a migrated database, a cache, an instance's
 // directories, seeded settings, a new secret key and a fake clock.
 func testParts(t *testing.T) Parts {

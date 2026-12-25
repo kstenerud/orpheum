@@ -13,6 +13,7 @@ import { failedFields, fieldProblemText, type FormWords } from "./problem.ts";
 import { useOwnAccountChanges } from "./own-account.ts";
 import { useMe } from "./signed-in-me.ts";
 import { PasswordField } from "./password-field.tsx";
+import { SignInFailures } from "./sign-in-failures.tsx";
 import { TraktCard } from "./trakt-card.tsx";
 import { useServices } from "./services.ts";
 
@@ -33,6 +34,7 @@ export function Account(): JSX.Element {
     <Page heading={t("account.heading")}>
       {me.state === "loaded" ? <WhoIsSignedIn name={me.value.name} /> : null}
       <NotOnThisDevice isShown={me.state === "loaded" && !canManage} />
+      {me.state === "loaded" ? <SignInFailures account={me.value} /> : null}
       <AutoplaySetting />
       {canManage ? <ChangePasswordRow /> : null}
       <TraktCardIfAllowed />

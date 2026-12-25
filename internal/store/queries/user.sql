@@ -18,14 +18,15 @@ RETURNING id;
 -- name: GetLiveUserByName :one
 -- A name finds its person whatever the case of its ASCII letters (SQLite's NOCASE), and names are
 -- unique in the same way, so no two people differ only by a capital (the owner, 2026-09-27).
-SELECT user.id, user.name, user.password_hash, role.name AS role_name, role.capabilities
+SELECT user.id, user.name, user.password_hash, role.name AS role_name, role.capabilities,
+  user.sign_in_failures
 FROM user
 JOIN role ON role.id = user.role_id
 WHERE user.name = ? COLLATE NOCASE AND user.removed_at_ms IS NULL;
 
 -- name: GetLiveUserByID :one
 SELECT user.id, user.name, user.password_hash, user.admin_note, user.role_id, role.name AS role_name,
-  role.capabilities
+  role.capabilities, user.sign_in_failures, user.last_sign_in_failure_at_ms, user.last_sign_in_failure_address
 FROM user
 JOIN role ON role.id = user.role_id
 WHERE user.id = ? AND user.removed_at_ms IS NULL;
@@ -34,12 +35,25 @@ WHERE user.id = ? AND user.removed_at_ms IS NULL;
 UPDATE user SET revision = revision + 1, password_hash = sqlc.arg(password_hash)
 WHERE id = sqlc.arg(id) AND removed_at_ms IS NULL;
 
+-- name: RecordSignInFailure :exec
+-- A sign-in with the person's name failed (D861 section 5): one more since their last success, at
+-- failed_at_ms from address. It changes nothing of the account, so revision stays.
+UPDATE user SET sign_in_failures = sign_in_failures + 1,
+  last_sign_in_failure_at_ms = sqlc.arg(failed_at_ms), last_sign_in_failure_address = sqlc.arg(address)
+WHERE id = sqlc.arg(id) AND removed_at_ms IS NULL;
+
+-- name: ResetSignInFailures :exec
+-- The person signed in: the failures before it are forgotten (D861 section 5). A person with none
+-- is not written, so a sign-in writes nothing more where nothing failed.
+UPDATE user SET sign_in_failures = 0, last_sign_in_failure_at_ms = NULL, last_sign_in_failure_address = NULL
+WHERE id = sqlc.arg(id) AND sign_in_failures != 0;
+
 -- name: ListLiveUsers :many
 -- Everyone, for the admin's list of people: whether each has set a password yet, and the admin's
 -- note of who each is for (D246 section 2). A page: at most max_rows (-1 for everyone) after the
 -- person named after_name with after_id, by name ('' and 0 for the first).
 SELECT user.id, user.name, role.name AS role_name, user.admin_note, user.password_hash IS NOT NULL AS has_password,
-  user.created_at_ms
+  user.created_at_ms, user.sign_in_failures, user.last_sign_in_failure_at_ms, user.last_sign_in_failure_address
 FROM user
 JOIN role ON role.id = user.role_id
 WHERE user.removed_at_ms IS NULL

@@ -90,6 +90,10 @@ export const enPeople = {
       "{{name}} follows the link to set a new password, which signs them out everywhere else. Their password works until then.",
     newResetLinkConfirm: "Make a reset link",
     resetLink: "A reset password link is live until {{date}}.",
+    ownSignInFailures:
+      "Sign-ins to your account with a wrong password since you last signed in: {{count}}. The last was {{at}}, from {{address}}. If that was not you, change your password.",
+    signInFailures:
+      "Sign-ins as {{name}} with a wrong password since {{name}} last signed in: {{count}}. The last was {{at}}, from {{address}}.",
     cancelResetLink: "Cancel",
     cancelResetLinkQuestion: "End {{name}}'s reset password link?",
     cancelResetLinkConsequence:

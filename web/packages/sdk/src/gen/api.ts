@@ -7421,10 +7421,18 @@ export interface components {
             isAdmin: boolean;
             isFromHome?: boolean;
             isGuestReceiver?: boolean;
+            lastSignInFailureAddress?: string;
+            /**
+             * Format: int64
+             * @description Unix milliseconds
+             */
+            lastSignInFailureAtMs?: number;
             name: string;
             preferences?: components["schemas"]["MyPreferencesBody"];
             role: string;
             shell?: components["schemas"]["ShellBody"];
+            /** Format: int64 */
+            signInFailures?: number;
         };
         UserEntryBody: {
             adminNote?: string;
@@ -7432,9 +7440,17 @@ export interface components {
             hasPassword: boolean;
             /** Format: int64 */
             id: number;
+            lastSignInFailureAddress?: string;
+            /**
+             * Format: int64
+             * @description Unix milliseconds
+             */
+            lastSignInFailureAtMs?: number;
             name: string;
             /** @description The role's name, their whole access */
             role: string;
+            /** Format: int64 */
+            signInFailures?: number;
         };
         UserPageOutputBody: {
             /**

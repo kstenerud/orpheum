@@ -195,6 +195,9 @@ type Service struct {
 	// deviceForgets delete what another package keeps of a device as it is removed
 	// (ForgetWithEachDevice); none deletes nothing.
 	deviceForgets []ForgetDevice
+	// onSignInFailed is told of each sign-in refused for its name or password (OnSignInFailed); nil
+	// tells no one.
+	onSignInFailed func(ctx context.Context, name, address string)
 	// sessionsEnded is told of the sessions each change ends, after its commit (TellsSessionsEndedTo);
 	// nil tells no one.
 	sessionsEnded *events.Topic[events.SessionsEnded]
@@ -225,6 +228,13 @@ func (service *Service) tellSessionsEnded(ctx context.Context, userID int64, end
 // networks at once fills it (failureLimiter's maxLimiterKeys).
 func (service *Service) OnSignInLimitFull(onFull func()) {
 	service.limiter.tellWhenFull(onFull)
+}
+
+// OnSignInFailed has onFailed told of each sign-in refused for its name or password, with the name
+// tried and the address it came from, never the password: a name nobody has as much as one somebody
+// has (D861 §5). Set at assembly.
+func (service *Service) OnSignInFailed(onFailed func(ctx context.Context, name, address string)) {
+	service.onSignInFailed = onFailed
 }
 
 // LinkFailures are the wrong secrets given for the core's links, its own and Watch Together's alike,
@@ -366,6 +376,7 @@ func (service *Service) signIn(
 	if errors.Is(err, store.ErrNotFound) {
 		// An unknown name costs what a known one does, so timing does not tell them apart.
 		_, hashErr := service.hashPassword(ctx, password, parameters)
+		service.tellSignInFailed(ctx, name, clientAddress)
 		return Issued{}, errors.Join(ErrBadCredentials, hashErr)
 	}
 	if err != nil {
@@ -373,7 +384,17 @@ func (service *Service) signIn(
 	}
 	isMatch, hashParameters, err := service.verifyPassword(ctx, password, string(user.PasswordHash))
 	if err != nil || !isMatch {
+		if err == nil {
+			err = service.recordSignInFailure(ctx, user.ID, name, clientAddress)
+		}
 		return Issued{}, errors.Join(ErrBadCredentials, err)
+	}
+	if user.SignInFailures != 0 {
+		if err = service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+			return queries.ResetSignInFailures(ctx, user.ID)
+		}); err != nil {
+			return Issued{}, fmt.Errorf("forget the failed sign-ins: %w", err)
+		}
 	}
 	service.limiter.withdraw(attemptedAt, keys.network, keys.accountEverywhere)
 	service.limiter.forget(keys.accountHere)
@@ -439,6 +460,29 @@ func (service *Service) hashWithCurrentCosts(ctx context.Context, password strin
 		return nil, err
 	}
 	return []byte(hashed), nil
+}
+
+// recordSignInFailure counts a wrong password on userID's account, with when and from address, until
+// their next sign-in, and tells of it as name tried it (D861 §5).
+func (service *Service) recordSignInFailure(ctx context.Context, userID int64, name, address string) error {
+	service.tellSignInFailed(ctx, name, address)
+	failedAtMs := service.clock.Now().UnixMilli()
+	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+		return queries.RecordSignInFailure(ctx, sqlcgen.RecordSignInFailureParams{
+			ID: userID, FailedAtMs: &failedAtMs, Address: ptr.NilIfZero(address),
+		})
+	})
+	if err != nil {
+		return fmt.Errorf("record the failed sign-in: %w", err)
+	}
+	return nil
+}
+
+// tellSignInFailed tells OnSignInFailed's listener, if any, that a sign-in as name from address failed.
+func (service *Service) tellSignInFailed(ctx context.Context, name, address string) {
+	if service.onSignInFailed != nil {
+		service.onSignInFailed(ctx, name, address)
+	}
 }
 
 func (service *Service) rehash(ctx context.Context, userID int64, password string, parameters Argon2Parameters) error {

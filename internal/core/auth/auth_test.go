@@ -3,11 +3,13 @@
 package auth
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -235,6 +237,59 @@ func TestSignIn_SaysNothingAboutWhichPartWasWrong(t *testing.T) {
 			t.Errorf("SignIn(%s, %s) error = %v, want exactly ErrBadCredentials", attempt[0], attempt[1], err)
 		}
 	}
+}
+
+// A wrong password counts on the account, with when and from where, until its next sign-in; every
+// failure is told with the name tried and the address, never the password; a name nobody has is
+// told only (D861 §5).
+func TestSignIn_AFailureIsCountedOnTheAccountUntilItsNextSuccessAndToldWithoutThePassword(t *testing.T) {
+	t.Parallel()
+	fixture := newFixture(t)
+	ctx := t.Context()
+	partner := fixture.createUser(t, "partner", "right", RoleUser)
+	var told []string
+	fixture.service.OnSignInFailed(func(_ context.Context, name, address string) {
+		told = append(told, name+" "+address)
+	})
+	for _, attempt := range [][3]string{
+		{"partner", "wrong", "192.0.2.1"}, {"nobody", "right", "192.0.2.7"}, {"partner", "wrong again", "198.51.100.2"},
+	} {
+		if _, err := fixture.service.SignIn(ctx, attempt[0], attempt[1], attempt[2], laptop); err == nil {
+			t.Fatalf("SignIn(%s, %s) succeeded", attempt[0], attempt[1])
+		}
+	}
+	want := []string{"partner 192.0.2.1", "nobody 192.0.2.7", "partner 198.51.100.2"}
+	if !slices.Equal(told, want) {
+		t.Errorf("told %q; want %q", told, want)
+	}
+	failedAt := fixture.clock.Now()
+	failures, err := fixture.service.SignInFailures(ctx, partner)
+	if err != nil || failures.Count != 2 || failures.LastAddress != "198.51.100.2" ||
+		failures.LastAt.IsZero() || failures.LastAt.After(failedAt) {
+		t.Errorf("SignInFailures = %+v, %v; want 2, the last's time, 198.51.100.2", failures, err)
+	}
+	accounts, err := fixture.service.Accounts(ctx)
+	if err != nil || len(accounts) != 1 {
+		t.Fatalf("Accounts = %+v, %v; want partner alone", accounts, err)
+	}
+	listed := FailedSignIns{
+		Count: accounts[0].SignInFailures, LastAt: accounts[0].LastSignInFailureAt,
+		LastAddress: accounts[0].LastSignInFailureAddress,
+	}
+	if !isSameFailures(listed, failures) {
+		t.Errorf("Accounts lists partner's failures as %+v; want %+v", listed, failures)
+	}
+	if _, err = fixture.service.SignIn(ctx, "partner", "right", "192.0.2.1", laptop); err != nil {
+		t.Fatal(err)
+	}
+	if failures, err = fixture.service.SignInFailures(ctx, partner); err != nil || failures != (FailedSignIns{}) {
+		t.Errorf("after a sign-in, SignInFailures = %+v, %v; want none", failures, err)
+	}
+}
+
+// isSameFailures says whether two accounts' failed sign-ins are the same, their times as instants.
+func isSameFailures(got, want FailedSignIns) bool {
+	return got.Count == want.Count && got.LastAt.Equal(want.LastAt) && got.LastAddress == want.LastAddress
 }
 
 // Every failed sign-in is answered at one time after it began, whatever failed, the limits' refusal

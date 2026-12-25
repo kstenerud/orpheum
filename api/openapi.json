@@ -11855,6 +11855,14 @@
           "isGuestReceiver": {
             "type": "boolean"
           },
+          "lastSignInFailureAddress": {
+            "type": "string"
+          },
+          "lastSignInFailureAtMs": {
+            "description": "Unix milliseconds",
+            "format": "int64",
+            "type": "integer"
+          },
           "name": {
             "type": "string"
           },
@@ -11866,6 +11874,10 @@
           },
           "shell": {
             "$ref": "#/components/schemas/ShellBody"
+          },
+          "signInFailures": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "required": [
@@ -11893,12 +11905,24 @@
             "format": "int64",
             "type": "integer"
           },
+          "lastSignInFailureAddress": {
+            "type": "string"
+          },
+          "lastSignInFailureAtMs": {
+            "description": "Unix milliseconds",
+            "format": "int64",
+            "type": "integer"
+          },
           "name": {
             "type": "string"
           },
           "role": {
             "description": "The role's name, their whole access",
             "type": "string"
+          },
+          "signInFailures": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "required": [

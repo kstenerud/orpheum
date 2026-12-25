@@ -157,20 +157,23 @@ func (q *Queries) DemoteAdministrators(ctx context.Context) ([]string, error) {
 
 const getLiveUserByID = `-- name: GetLiveUserByID :one
 SELECT user.id, user.name, user.password_hash, user.admin_note, user.role_id, role.name AS role_name,
-  role.capabilities
+  role.capabilities, user.sign_in_failures, user.last_sign_in_failure_at_ms, user.last_sign_in_failure_address
 FROM user
 JOIN role ON role.id = user.role_id
 WHERE user.id = ? AND user.removed_at_ms IS NULL
 `
 
 type GetLiveUserByIDRow struct {
-	ID           int64
-	Name         string
-	PasswordHash []byte
-	AdminNote    *string
-	RoleID       int64
-	RoleName     string
-	Capabilities string
+	ID                       int64
+	Name                     string
+	PasswordHash             []byte
+	AdminNote                *string
+	RoleID                   int64
+	RoleName                 string
+	Capabilities             string
+	SignInFailures           int64
+	LastSignInFailureAtMs    *int64
+	LastSignInFailureAddress *string
 }
 
 func (q *Queries) GetLiveUserByID(ctx context.Context, id int64) (GetLiveUserByIDRow, error) {
@@ -184,23 +187,28 @@ func (q *Queries) GetLiveUserByID(ctx context.Context, id int64) (GetLiveUserByI
 		&i.RoleID,
 		&i.RoleName,
 		&i.Capabilities,
+		&i.SignInFailures,
+		&i.LastSignInFailureAtMs,
+		&i.LastSignInFailureAddress,
 	)
 	return i, err
 }
 
 const getLiveUserByName = `-- name: GetLiveUserByName :one
-SELECT user.id, user.name, user.password_hash, role.name AS role_name, role.capabilities
+SELECT user.id, user.name, user.password_hash, role.name AS role_name, role.capabilities,
+  user.sign_in_failures
 FROM user
 JOIN role ON role.id = user.role_id
 WHERE user.name = ? COLLATE NOCASE AND user.removed_at_ms IS NULL
 `
 
 type GetLiveUserByNameRow struct {
-	ID           int64
-	Name         string
-	PasswordHash []byte
-	RoleName     string
-	Capabilities string
+	ID             int64
+	Name           string
+	PasswordHash   []byte
+	RoleName       string
+	Capabilities   string
+	SignInFailures int64
 }
 
 // A name finds its person whatever the case of its ASCII letters (SQLite's NOCASE), and names are
@@ -214,6 +222,7 @@ func (q *Queries) GetLiveUserByName(ctx context.Context, name string) (GetLiveUs
 		&i.PasswordHash,
 		&i.RoleName,
 		&i.Capabilities,
+		&i.SignInFailures,
 	)
 	return i, err
 }
@@ -301,7 +310,7 @@ func (q *Queries) ListLibraryIDsOfRole(ctx context.Context, roleID int64) ([]int
 
 const listLiveUsers = `-- name: ListLiveUsers :many
 SELECT user.id, user.name, role.name AS role_name, user.admin_note, user.password_hash IS NOT NULL AS has_password,
-  user.created_at_ms
+  user.created_at_ms, user.sign_in_failures, user.last_sign_in_failure_at_ms, user.last_sign_in_failure_address
 FROM user
 JOIN role ON role.id = user.role_id
 WHERE user.removed_at_ms IS NULL
@@ -318,12 +327,15 @@ type ListLiveUsersParams struct {
 }
 
 type ListLiveUsersRow struct {
-	ID          int64
-	Name        string
-	RoleName    string
-	AdminNote   *string
-	HasPassword bool
-	CreatedAtMs int64
+	ID                       int64
+	Name                     string
+	RoleName                 string
+	AdminNote                *string
+	HasPassword              bool
+	CreatedAtMs              int64
+	SignInFailures           int64
+	LastSignInFailureAtMs    *int64
+	LastSignInFailureAddress *string
 }
 
 // Everyone, for the admin's list of people: whether each has set a password yet, and the admin's
@@ -345,6 +357,9 @@ func (q *Queries) ListLiveUsers(ctx context.Context, arg ListLiveUsersParams) ([
 			&i.AdminNote,
 			&i.HasPassword,
 			&i.CreatedAtMs,
+			&i.SignInFailures,
+			&i.LastSignInFailureAtMs,
+			&i.LastSignInFailureAddress,
 		); err != nil {
 			return nil, err
 		}
@@ -357,6 +372,25 @@ func (q *Queries) ListLiveUsers(ctx context.Context, arg ListLiveUsersParams) ([
 		return nil, err
 	}
 	return items, nil
+}
+
+const recordSignInFailure = `-- name: RecordSignInFailure :exec
+UPDATE user SET sign_in_failures = sign_in_failures + 1,
+  last_sign_in_failure_at_ms = ?1, last_sign_in_failure_address = ?2
+WHERE id = ?3 AND removed_at_ms IS NULL
+`
+
+type RecordSignInFailureParams struct {
+	FailedAtMs *int64
+	Address    *string
+	ID         int64
+}
+
+// A sign-in with the person's name failed (D861 section 5): one more since their last success, at
+// failed_at_ms from address. It changes nothing of the account, so revision stays.
+func (q *Queries) RecordSignInFailure(ctx context.Context, arg RecordSignInFailureParams) error {
+	_, err := q.db.ExecContext(ctx, recordSignInFailure, arg.FailedAtMs, arg.Address, arg.ID)
+	return err
 }
 
 const removeUser = `-- name: RemoveUser :execrows
@@ -393,6 +427,18 @@ type RenameUserParams struct {
 
 func (q *Queries) RenameUser(ctx context.Context, arg RenameUserParams) error {
 	_, err := q.db.ExecContext(ctx, renameUser, arg.Name, arg.ID)
+	return err
+}
+
+const resetSignInFailures = `-- name: ResetSignInFailures :exec
+UPDATE user SET sign_in_failures = 0, last_sign_in_failure_at_ms = NULL, last_sign_in_failure_address = NULL
+WHERE id = ?1 AND sign_in_failures != 0
+`
+
+// The person signed in: the failures before it are forgotten (D861 section 5). A person with none
+// is not written, so a sign-in writes nothing more where nothing failed.
+func (q *Queries) ResetSignInFailures(ctx context.Context, id int64) error {
+	_, err := q.db.ExecContext(ctx, resetSignInFailures, id)
 	return err
 }
 

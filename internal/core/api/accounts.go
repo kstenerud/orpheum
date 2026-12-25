@@ -29,6 +29,10 @@ type UserEntryBody struct {
 	// AdminNote is the admin's note of who the person is for, which only the admin sees (D246 §2).
 	AdminNote   string `json:"adminNote,omitempty"`
 	HasPassword bool   `doc:"False for an account from before D246 that never registered" json:"hasPassword"`
+	// SignInFailures are the sign-ins with a wrong password since the person's last success (D861 §5).
+	SignInFailures           int64  `json:"signInFailures,omitempty"`
+	LastSignInFailureAtMs    int64  `doc:"Unix milliseconds" json:"lastSignInFailureAtMs,omitempty"`
+	LastSignInFailureAddress string `json:"lastSignInFailureAddress,omitempty"`
 }
 
 // IssuedSecretBody is a registration invitation's secret, and when it stops working.
@@ -163,10 +167,15 @@ func (server *Server) registerUsers() {
 }
 
 func userEntryBody(account auth.Account) UserEntryBody {
-	return UserEntryBody{
+	body := UserEntryBody{
 		ID: account.ID, Name: account.Name, Role: string(account.Role), AdminNote: account.AdminNote,
-		HasPassword: account.HasPassword,
+		HasPassword: account.HasPassword, SignInFailures: account.SignInFailures,
+		LastSignInFailureAddress: account.LastSignInFailureAddress,
 	}
+	if !account.LastSignInFailureAt.IsZero() {
+		body.LastSignInFailureAtMs = account.LastSignInFailureAt.UnixMilli()
+	}
+	return body
 }
 
 func (server *Server) listUsers(ctx context.Context, input *UsersInput) (*UsersOutput, error) {

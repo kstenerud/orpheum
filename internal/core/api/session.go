@@ -52,6 +52,11 @@ type UserBody struct {
 	// CanManageAccount is whether this session may change the account's security (its password, its
 	// devices, codes it enters for others): a client offers those only when it may (D292 §4).
 	CanManageAccount bool `json:"canManageAccount"`
+	// SignInFailures are the sign-ins with a wrong password since the person's last success, the
+	// last at LastSignInFailureAtMs from LastSignInFailureAddress, for their own account page (D861 §5).
+	SignInFailures           int64  `json:"signInFailures,omitempty"`
+	LastSignInFailureAtMs    int64  `doc:"Unix milliseconds" json:"lastSignInFailureAtMs,omitempty"`
+	LastSignInFailureAddress string `json:"lastSignInFailureAddress,omitempty"`
 	// HomeAddresses are the server's addresses at home, which reach it directly in the house, once
 	// their certificate is held: every household is told them (D292 §6), and an admin administers
 	// from them (D297 §6). None before then, or without a discovery.
@@ -537,6 +542,14 @@ func (server *Server) userBody(
 		return UserBody{}, err
 	}
 	body.Preferences = &preferences
+	failures, err := dependencies.Auth.SignInFailures(ctx, principal.UserID)
+	if err != nil {
+		return UserBody{}, server.authError(ctx, "read the failed sign-ins", err)
+	}
+	if failures.Count != 0 {
+		body.SignInFailures, body.LastSignInFailureAddress = failures.Count, failures.LastAddress
+		body.LastSignInFailureAtMs = failures.LastAt.UnixMilli()
+	}
 	if dependencies.Discovery != nil {
 		if status := dependencies.Discovery.Status(); status.IsHomeAddressReady {
 			body.HomeAddresses = status.HomeAddresses

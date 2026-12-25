@@ -10,6 +10,7 @@ import type { Device, Rename, UserPageBody } from "./accounts.ts";
 import { BusyGroup } from "./busy-group.tsx";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { dateText, dateTimeText } from "./date-time-text.ts";
+import { SignInFailures } from "./sign-in-failures.tsx";
 import { ActivateDevice } from "./device-activation.tsx";
 import { TextField } from "./field.tsx";
 import { FormRow } from "./form-row.tsx";
@@ -80,6 +81,7 @@ export function UserPage(props: { readonly userId: number }): JSX.Element {
                 />
                 <OwnLink person={value} onRevoke={actions.revokeOwnLink} />
                 <ResetLink person={value} actions={actions} />
+                <SignInFailures account={value.user} name={value.user.name} />
                 {issued === undefined ? null : <IssuedInvitationView issued={issued} />}
                 {problem === undefined ? null : (
                   <StatusNote told={{ kind: "problem", text: problem }} />

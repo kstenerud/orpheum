@@ -60,6 +60,11 @@ type Account struct {
 	Role        Role
 	AdminNote   string
 	HasPassword bool
+	// SignInFailures are the sign-ins with a wrong password since the person's last one that
+	// succeeded, the last at LastSignInFailureAt from LastSignInFailureAddress (D861 §5).
+	SignInFailures           int64
+	LastSignInFailureAt      time.Time
+	LastSignInFailureAddress string
 }
 
 // Accounts lists everyone, by name.
@@ -80,7 +85,9 @@ func (service *Service) AccountsAfter(ctx context.Context, afterName string, aft
 	for _, row := range rows {
 		accounts = append(accounts, Account{
 			ID: row.ID, Name: row.Name, Role: Role(row.RoleName), AdminNote: ptr.ValueOrZero(row.AdminNote),
-			HasPassword: row.HasPassword,
+			HasPassword: row.HasPassword, SignInFailures: row.SignInFailures,
+			LastSignInFailureAt:      millisecondsOrZero(row.LastSignInFailureAtMs),
+			LastSignInFailureAddress: ptr.ValueOrZero(row.LastSignInFailureAddress),
 		})
 	}
 	return accounts, nil
@@ -229,6 +236,34 @@ func (service *Service) Register(
 		return Issued{}, keepErr
 	}
 	return service.issueSession(ctx, userID, device, grantScopeRole)
+}
+
+// FailedSignIns are the sign-ins with a wrong password on an account since its last that
+// succeeded (D861 §5): how many, and when and from where the last came; all zero for none.
+type FailedSignIns struct {
+	Count       int64
+	LastAt      time.Time
+	LastAddress string
+}
+
+// SignInFailures are the failed sign-ins on userID's account since its last success, or ErrNoUser.
+func (service *Service) SignInFailures(ctx context.Context, userID int64) (FailedSignIns, error) {
+	user, err := liveUser(ctx, service.database.Read(), userID)
+	if err != nil {
+		return FailedSignIns{}, err
+	}
+	return FailedSignIns{
+		Count: user.SignInFailures, LastAt: millisecondsOrZero(user.LastSignInFailureAtMs),
+		LastAddress: ptr.ValueOrZero(user.LastSignInFailureAddress),
+	}, nil
+}
+
+// millisecondsOrZero is the time Unix milliseconds name, or the zero time for none.
+func millisecondsOrZero(milliseconds *int64) time.Time {
+	if milliseconds == nil {
+		return time.Time{}
+	}
+	return time.UnixMilli(*milliseconds)
 }
 
 // liveUser is a person who has not been removed, or ErrNoUser.

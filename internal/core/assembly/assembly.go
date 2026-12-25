@@ -299,6 +299,7 @@ func buildAccounts(ctx context.Context, parts Parts, bus *events.Bus) api.Depend
 	// Each link keeps its secret sealed, so a person's own link can be shown to them again (K7).
 	authService.SealLinksWith(secretStore)
 	authService.OnSignInLimitFull(warnSignInLimitFull(ctx, parts.Logger))
+	authService.OnSignInFailed(warnSignInFailed(parts.Logger))
 	authService.SetKeySalt(parts.KeySalt)
 	// A removed device's choices go with it, however it is removed.
 	authService.ForgetWithEachDevice(preferences.ForgetPreferencesOfDevice)
@@ -330,6 +331,15 @@ func warnSignInLimitFull(ctx context.Context, logger *slog.Logger) func() {
 		logger.WarnContext(ctx, "the failed-sign-in limit is full, so sign-ins from places with no recent failure "+
 			"are refused until its counts age out: many networks are failing sign-ins at once",
 			slogx.EventKey, "signInLimitFull")
+	}
+}
+
+// warnSignInFailed warns of each sign-in refused for its name or password, with the name tried and
+// the address it came from, never the password (D861 §5).
+func warnSignInFailed(logger *slog.Logger) func(ctx context.Context, name, address string) {
+	return func(ctx context.Context, name, address string) {
+		logger.WarnContext(ctx, "a sign-in failed: the name or the password was wrong",
+			slogx.EventKey, "signInFailed", "name", name, "address", address)
 	}
 }
 
