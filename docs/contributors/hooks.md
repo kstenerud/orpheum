@@ -73,7 +73,9 @@
   queue: run it in the background, or with the longer timeout it names.
 - **Before a shell command**, `.claude/hooks/pre_bash.py` refuses commands that add a
   dependency, `--no-verify` or repointing `core.hooksPath`, a loop that waits on `pgrep -f` (its
-  pattern is in the loop's own command line, so it never ends), force-pushes, and shell writes whose
+  pattern is in the loop's own command line, so it never ends), a `git commit` run inside
+  `scripts/gate_lock.py` (its hook takes the lock when it tests code; a documentation-only commit runs
+  none, and the wrapper made it wait behind a browser run), force-pushes, and shell writes whose
   target — a redirect, `tee`, `cp`/`mv`'s destination, `sed -i`, `rm` — is a gate file in this
   project. Mentioning a gate, reading one, or writing a scratch copy outside the project is fine.
 

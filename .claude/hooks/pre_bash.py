@@ -320,6 +320,29 @@ def runs_git_commit(command: str) -> bool:
     return False
 
 
+# gate_lock.py's options that take the word after them as their value.
+GATE_LOCK_VALUE_OPTIONS = frozenset({"--as", "--for-pid"})
+
+
+def locks_around_a_commit(command: str) -> bool:
+    """Whether command runs `git commit` inside `scripts/gate_lock.py`: a commit's hook takes the test
+    lock itself when it tests code (make spot), and a documentation-only commit runs no test, so the
+    wrapper only made a docs commit wait minutes behind a browser run (the owner, 2026-12-25: "Commits
+    seem to take a long time, even on document-only changes")."""
+    for args, _ in simple_commands(tokens(command)):
+        words = strip_prefix_words([word for word in args if not ASSIGNMENT.match(word)])
+        named = [index for index, word in enumerate(words) if Path(word).name == "gate_lock.py"]
+        if not named:
+            continue
+        rest = words[named[0] + 1:]
+        while rest and rest[0].startswith("-"):
+            rest = rest[2:] if rest[0] in GATE_LOCK_VALUE_OPTIONS else rest[1:]
+        inner = shell_script_of(rest)
+        if runs_git_commit(inner if inner is not None else shlex.join(rest)):
+            return True
+    return False
+
+
 # git's options that take the word after them as their value.
 GIT_VALUE_OPTIONS = frozenset({"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path"})
 
@@ -546,6 +569,12 @@ def main() -> None:
         refusals.append(
             "Git's hooks are not installed in this clone (core.hooksPath is not .githooks), so this "
             "commit would not run the gate. Run `make setup` first, then commit."
+        )
+    elif locks_around_a_commit(command):
+        refusals.append(
+            "Run `git commit` bare, not inside scripts/gate_lock.py: its hook takes the test lock itself "
+            "when the commit tests code, and a documentation-only commit runs no test, so the wrapper "
+            "only makes it wait behind whatever holds the lock."
         )
     elif PGREP_F_LOOP.search(HEREDOC.sub(" ", command)):
         # Twice on 2026-12-23 such a loop outlived its purpose, one by two hours past its agent

@@ -49,6 +49,16 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A147 — Wrapped every commit in the test lock, so a docs commit waited behind a browser run (2026-12-25)
+
+- **What happened:** the lead ran each commit as `python3 scripts/gate_lock.py --as test git commit`.
+  A commit's hook takes the lock itself when it tests code (make spot), and a documentation-only
+  commit runs no test, so the wrapper only queued it: the docs commit ticking VQ567 and VQ569 waited
+  about five minutes behind the previous turn's browser steps (D681) for a few seconds' work.
+- **Caught by:** the owner: "Commits seem to take a long time, even on document-only changes".
+- **Gate:** `.claude/hooks/pre_bash.py` refuses a `git commit` inside `gate_lock.py`
+  (`PreBash.test_a_commit_inside_the_test_lock_is_refused`).
+
 ### A146 — Wrote arrow-key steps for TV Bro on the owner's TCL, whose remote moves a pointer (2026-12-25)
 
 - **What happened:** VQ567 and VQ568, and the runbook given the owner, walked the TCL's TV Bro by

@@ -480,6 +480,16 @@ class PreBash(unittest.TestCase):
                      "while pgrep ffmpeg; do sleep 5; done", "ps aux | grep '[c]heck_pr_snapshot'"):
             self.assertEqual(self.bash(fine), "", fine)
 
+    def test_a_commit_inside_the_test_lock_is_refused(self):
+        """The wrapper made a docs commit wait behind a browser run; the hook locks what tests (2026-12-25)."""
+        for wrapped in ("python3 scripts/gate_lock.py --as test git commit -q -F - <<'EOF'\nx\nEOF",
+                        "python3 /r/scripts/gate_lock.py git commit -m x",
+                        "python3 scripts/gate_lock.py --as test bash -c 'git add a && git commit -m x'"):
+            self.assertEqual(self.bash(wrapped), "deny", wrapped)
+        for fine in ("git commit -q -F - <<'EOF'\nx\nEOF", "python3 scripts/gate_lock.py --held",
+                     "python3 scripts/gate_lock.py --as test git log -1"):
+            self.assertEqual(self.bash(fine), "", fine)
+
     def test_a_tag_is_made_by_the_release_tag_target_alone(self):
         for made in ("git tag -a v1.2.3 -m release", "git tag v1.2.3", "cd x && git tag -a v1.2.3 -F msg",
                      "git tag -f v1.2.3 HEAD"):
