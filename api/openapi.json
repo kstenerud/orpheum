@@ -971,6 +971,17 @@
       "ChangeDeviceInputBody": {
         "additionalProperties": false,
         "properties": {
+          "isNetworkLimited": {
+            "description": "Whether the network the server last saw the device at is limited: remembered for that network, or for this device alone where the server cannot name the network; refused for a device not seen since the server started",
+            "type": "boolean"
+          },
+          "limitedNetworkCapKbps": {
+            "description": "The device's quality for limited networks, kbit/s; 0 for no limit",
+            "format": "int64",
+            "maximum": 10000000,
+            "minimum": 0,
+            "type": "integer"
+          },
           "name": {
             "maxLength": 100,
             "minLength": 1,
@@ -1827,6 +1838,29 @@
           "isThisDevice",
           "isNameChosen",
           "soundOffsetMs"
+        ],
+        "type": "object"
+      },
+      "DeviceDataSaverOutputBody": {
+        "properties": {
+          "isNetworkLimited": {
+            "description": "Whether the network the server last saw the device at is limited; absent where the server has not seen the device since it started",
+            "type": "boolean"
+          },
+          "isNetworkNamed": {
+            "description": "Whether the server can name the network it last saw the device at: a word on a named network holds for every device of yours there, one on a network it cannot name for this device alone",
+            "type": "boolean"
+          },
+          "limitedNetworkCapKbps": {
+            "description": "The device's quality for limited networks, kbit/s, a picture's average with its sound's: what a film it plays on a limited network plays under; 0 for no limit",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "limitedNetworkCapKbps",
+          "isNetworkNamed"
         ],
         "type": "object"
       },
@@ -5191,7 +5225,7 @@
             "$ref": "#/components/schemas/LibraryOrderBody"
           },
           "limitedNetworkCapKbps": {
-            "description": "The person's quality for limited networks, kbit/s, a picture's average with its sound's: what a film on a limited network plays under; 0 for no limit",
+            "description": "This device's quality for limited networks, kbit/s, a picture's average with its sound's: what a film it plays on a limited network plays under; 0 for no limit",
             "format": "int64",
             "minimum": 0,
             "type": "integer"
@@ -9239,7 +9273,7 @@
             "$ref": "#/components/schemas/LibraryOrderBody"
           },
           "limitedNetworkCapKbps": {
-            "description": "The person's quality for limited networks, kbit/s; 0 for no limit",
+            "description": "This device's quality for limited networks, kbit/s; 0 for no limit; refused to a session with no device",
             "format": "int64",
             "maximum": 10000000,
             "minimum": 0,
@@ -9878,7 +9912,7 @@
             "type": "boolean"
           },
           "isNetworkLimited": {
-            "description": "Whether this device is on a limited network, so the playback is kept under the person's quality for limited networks",
+            "description": "Whether this device is on a limited network, so the playback is kept under this device's quality for limited networks; a cast's receiver need not say, as the server decides it",
             "type": "boolean"
           },
           "isWebAudioLate": {
@@ -18474,7 +18508,56 @@
             "session": []
           }
         ],
-        "summary": "Rename one of one's devices, or set its sound's offset or range, or its data caps",
+        "summary": "Rename one of one's devices, or set its sound's offset or range, or its data saver",
+        "tags": [
+          "Users"
+        ],
+        "x-orpheum-capability": "signedIn"
+      }
+    },
+    "/me/devices/{id}/data-saver": {
+      "get": {
+        "operationId": "getMyDeviceDataSaver",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceDataSaverOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "One of one's devices' data saver, a cast's receiver's among them: its quality for limited networks and whether the network it is on is limited (D850)",
         "tags": [
           "Users"
         ],

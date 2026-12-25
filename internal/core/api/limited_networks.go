@@ -4,6 +4,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"net"
 	"net/http"
 	"net/netip"
@@ -11,12 +12,14 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/core/clientnet"
+	"github.com/kstenerud/orpheum/internal/core/preferences"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // A person's limited networks are kept by the core, by the network it sees them on (D769), so a
 // network they said is limited is limited on every device they bring to it, and the Quality page
-// says "Remembered for this network · Forget".
+// says "Remembered for this network · Forget". The quality each device plays at on one is its own
+// (D850 §1).
 
 // limitedNetworkKey is the context key of the network a request came from, as a person's limited
 // networks are kept by (limitedNetworkOf); absent where the request names none.
@@ -133,18 +136,28 @@ func (server *Server) setNetworkLimited(
 	return nil
 }
 
-// setLimitedNetworkCapKbps keeps principal's quality for limited networks, when it is given (D769).
+// setLimitedNetworkCapKbps keeps the quality for limited networks of principal's own device, when it is
+// given (D850 §1), refused to a session with no device to keep it for, and applies it to the device's
+// playbacks in progress (D850 §4).
 func (server *Server) setLimitedNetworkCapKbps(
 	ctx context.Context, dependencies *Dependencies, principal auth.Principal, kbps *int64,
 ) error {
 	if kbps == nil {
 		return nil
 	}
-	if err := dependencies.Preferences.SetLimitedNetworkCapKbps(ctx, principal.UserID, *kbps); err != nil {
-		return server.playbackError(ctx, "keep a person's quality for limited networks", err)
+	err := dependencies.Preferences.SetLimitedNetworkCapKbps(ctx, principal.UserID, principal.DeviceID, *kbps)
+	if errors.Is(err, preferences.ErrNoDevice) {
+		return invalidRequestAt(http.StatusBadRequest, "body.limitedNetworkCapKbps",
+			"this session has no device to keep it for")
 	}
-	server.logger.InfoContext(ctx, "a person's quality for limited networks was chosen",
+	if err == nil {
+		err = dependencies.Playback.ChangeDataCap(ctx, principal.UserID, principal.DeviceID, nil)
+	}
+	if err != nil {
+		return server.playbackError(ctx, "keep a device's quality for limited networks", err)
+	}
+	server.logger.InfoContext(ctx, "a device's quality for limited networks was chosen",
 		slogx.EventKey, "limitedQualityChosen", "userId", principal.UserID, "deviceId", principal.DeviceID,
-		"limitedNetworkCapKbps", *kbps)
+		"limitedNetworkCapKbps", *kbps, "fromDeviceId", principal.DeviceID)
 	return nil
 }

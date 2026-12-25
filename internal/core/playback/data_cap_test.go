@@ -4,9 +4,28 @@ package playback
 
 import (
 	"testing"
+	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/decide"
+	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
 )
+
+// A playback's data cap is its ceiling, told with each chunk, so a quality chosen while it plays
+// reaches its player at the next chunk; where another ceiling is lower, that one is told (D850 §4).
+func TestCeilingOf_IsTheDataCapWhereNothingLowerHoldsIt(t *testing.T) {
+	t.Parallel()
+	clock := clocktest.NewFake(time.Date(2026, 12, 25, 14, 0, 0, 0, time.UTC))
+	service := uploadService(clock, 0, map[string]*tokenPlayback{
+		"capped":   {fileID: 1, ladder: filmOnesLadder, dataCapKbps: 1000, lastUsedAt: clock.Now()},
+		"uncapped": {fileID: 1, ladder: filmOnesLadder, lastUsedAt: clock.Now()},
+	})
+	if got := service.CeilingOf("capped"); got != 1000 {
+		t.Errorf("a playback capped at 1000 kbit/s has a ceiling of %d; want 1000", got)
+	}
+	if got := service.CeilingOf("uncapped"); got != 0 {
+		t.Errorf("a playback with no cap has a ceiling of %d; want none", got)
+	}
+}
 
 // Under a data cap a film plays from its ladder, a wish, but for its own file chosen where the file
 // is within the cap; with no cap the person's preference stands (D488 §4, D491 §4, D493).

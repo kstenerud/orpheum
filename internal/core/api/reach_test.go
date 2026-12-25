@@ -239,7 +239,8 @@ func TestReach_EveryOperationChecksReachIsAnAdminsOrHoldsNoLibraryContent(t *tes
 		// The caller's own rows, which say nothing of what a library holds.
 		"unmarkHidden", "restoreWatched",
 		"getMe", "freshLocator", "getOwnLink", "listMyDevices", "changeMyDevice", "removeMyDevice",
-		"signOutElsewhere", "enterPairingCode", "answerPairingCheck", "castToPairing", "changePassword",
+		"getMyDeviceDataSaver", "signOutElsewhere", "enterPairingCode", "answerPairingCheck", "castToPairing",
+		"changePassword",
 		"setMyPreferences", "getMyPreferences", "withdrawPageInterest", "withdrawTilesInterest",
 		"getClientSettings", "getTraktLink", "startTraktLink", "cancelTraktLink", "unlinkTrakt",
 		// The core's id and key and a link's proof of them, public to the link's holder (D776 §10).

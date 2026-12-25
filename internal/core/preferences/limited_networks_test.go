@@ -12,33 +12,48 @@ import (
 	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
 
-// A person's quality for limited networks is Data saver's until they choose one, 0 where they chose
-// no limit, and below 0 refused; a kept value this build cannot read is the default (D769).
-func TestLimitedNetworkCapKbps_IsTheDefaultUntilChosenAndRefusesBelowNothing(t *testing.T) {
+// A device's quality for limited networks is Data saver's until one is chosen for it, 0 where no
+// limit was chosen, and below 0 refused; a kept value this build cannot read is the default. It is
+// that device's alone: the person's other device keeps its own (D850 §1).
+func TestLimitedNetworkCapKbps_IsEachDevicesOwnTheDefaultUntilChosen(t *testing.T) {
 	t.Parallel()
 	database := storetest.OpenMigrated(t)
 	service := NewService(database, clocktest.NewFake(time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)))
 	userID := storetest.InsertUser(t, database, "alice", "admin")
-	if got, err := service.LimitedNetworkCapKbps(t.Context(), userID); err != nil ||
-		got != DefaultLimitedNetworkCapKbps {
-		t.Errorf("before a choice: %d, %v; want %d", got, err, DefaultLimitedNetworkCapKbps)
-	}
-	for _, kbps := range []int64{2500, 0} {
-		if err := service.SetLimitedNetworkCapKbps(t.Context(), userID, kbps); err != nil {
+	const television, phone = 7, 8
+	capOf := func(deviceID int64) int64 {
+		t.Helper()
+		kbps, err := service.LimitedNetworkCapKbps(t.Context(), userID, deviceID)
+		if err != nil {
 			t.Fatal(err)
 		}
-		if got, err := service.LimitedNetworkCapKbps(t.Context(), userID); err != nil || got != kbps {
-			t.Errorf("after %d was chosen: %d, %v", kbps, got, err)
+		return kbps
+	}
+	if got := capOf(television); got != DefaultLimitedNetworkCapKbps {
+		t.Errorf("before a choice: %d; want %d", got, DefaultLimitedNetworkCapKbps)
+	}
+	for _, kbps := range []int64{2500, 0} {
+		if err := service.SetLimitedNetworkCapKbps(t.Context(), userID, television, kbps); err != nil {
+			t.Fatal(err)
+		}
+		if got := capOf(television); got != kbps {
+			t.Errorf("after %d was chosen: %d", kbps, got)
 		}
 	}
-	if err := service.SetLimitedNetworkCapKbps(t.Context(), userID, -1); !errors.Is(err, ErrNoLimitedQuality) {
+	if got := capOf(phone); got != DefaultLimitedNetworkCapKbps {
+		t.Errorf("the other device's quality is %d; want its own, the default", got)
+	}
+	err := service.SetLimitedNetworkCapKbps(t.Context(), userID, television, -1)
+	if !errors.Is(err, ErrNoLimitedQuality) {
 		t.Errorf("a quality below 0: %v; want ErrNoLimitedQuality", err)
+	}
+	if err := service.SetLimitedNetworkCapKbps(t.Context(), userID, 0, 2500); !errors.Is(err, ErrNoDevice) {
+		t.Errorf("no device: %v; want ErrNoDevice", err)
 	}
 	storetest.ExecRaw(t, database.Path(),
 		`UPDATE preference SET value_json = '"fast"' WHERE axis = 'limitedNetworkCapKbps'`)
-	if got, err := service.LimitedNetworkCapKbps(t.Context(), userID); err != nil ||
-		got != DefaultLimitedNetworkCapKbps {
-		t.Errorf("a kept value this build cannot read: %d, %v; want the default", got, err)
+	if got := capOf(television); got != DefaultLimitedNetworkCapKbps {
+		t.Errorf("a kept value this build cannot read: %d; want the default", got)
 	}
 }
 

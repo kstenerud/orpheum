@@ -4,8 +4,8 @@
 // and F6): the subtitle and audio language last chosen in each work, what was last used in each
 // started file, a file's subtitle offset, a file's sound offset, every person's and a person's own
 // (D537), and the switches that hold in every file, the dialogue
-// boost and autoplay (plans/up-next.md), a person's quality for limited networks and which networks
-// they said are limited (D769), and whether the person's pages show the tools
+// boost and autoplay (plans/up-next.md), each device's quality for limited networks (D850 §1) and
+// which networks a person said are limited (D769), and whether the person's pages show the tools
 // marked as debug tools; and the ordering a person watches each series
 // in (D159 §1), which internal/core/library resolves (ViewingOrdering). A choice is worked out
 // against a file's tracks when it plays, never copied between files (D230). Playback lists a
@@ -24,15 +24,21 @@
 //     rule sql-only-in-store and TestArch_OnlyStoreImportsDatabaseSQL.
 //   - It is the only package that writes the preference, file_sound_offset and limited_network
 //     tables. Enforced by TestArch_EachTableHasOneWritingPackage.
-//   - A person plays at one quality on a limited network, on every device they use: Data saver's,
-//     1296 kbit/s, until they choose one, 0 for no limit, below 0 refused, and a kept value this build
-//     cannot read is the default. A network they said is limited is kept for them alone, by the
-//     network the core saw them on (an IPv4 address whole, an IPv6 one by its /64, "home" from home,
-//     through a relay the client's own server-reflexive address, else none), until they say it is
-//     not, and goes with them when they are removed (D769, D770). Enforced by
-//     TestLimitedNetworkCapKbps_IsTheDefaultUntilChosenAndRefusesBelowNothing,
+//   - Each device plays at its own quality on a limited network, kept at its scope and gone with it:
+//     Data saver's, 1296 kbit/s, until one is chosen for it, 0 for no limit, below 0 refused, and a
+//     kept value this build cannot read is the default (D850 §1). A network a person said is limited
+//     is kept for them alone, by the network the core saw them on (an IPv4 address whole, an IPv6 one
+//     by its /64, "home" from home, through a relay the client's own server-reflexive address, else
+//     none), until they say it is not, and goes with them when they are removed (D769, D770); where
+//     the core names no network, whether the device's is limited is the device's own (D850 §3). A
+//     Google Cast device's quality, and its unnamed network's word, are kept by its person and its
+//     name too, and their next cast's receiver starts at them (D850 §5). Enforced by
+//     TestLimitedNetworkCapKbps_IsEachDevicesOwnTheDefaultUntilChosen,
 //     TestSetNetworkLimited_IsKeptForThePersonUntilForgottenOrRemoved,
-//     TestPreferences_APersonsQualityForLimitedNetworksIsKeptByTheCore,
+//     TestUnnamedNetworkLimited_IsKeptForTheDeviceItWasSaidOf,
+//     TestCastDataSaver_IsKeptByThePersonAndTheCastDevicesName,
+//     TestPreferences_EachDevicesQualityForLimitedNetworksIsKeptByTheCore,
+//     TestGuestReceiver_ACastDevicesDataSaverIsKeptForThePersonsNextCastToItsName,
 //     TestPreferences_ANetworkSaidLimitedIsRememberedForThePersonUntilForgotten and
 //     TestLimitedNetworkOf_IsTheAddressTheCoreSawOrHomeAndTheClientsOwnThroughARelay (internal/core/api).
 //   - A file's sound offset is an admin's alone, every person's; a person keeps none of their own,
@@ -111,6 +117,7 @@
 //   - plans/up-next.md: autoplay, the next episode played by itself after a countdown.
 //   - D537: a file's sound offset, every person's and a person's own.
 //   - D336 §2, §5, D598 §3, D602 §1: a device's sound range, and a Google Cast device's by its name.
+//   - D769, D850: limited networks, a person's; the quality on them, each device's.
 //
 // # Where to change
 //

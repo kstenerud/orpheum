@@ -112,7 +112,8 @@ func (service *Service) KeepLadder(token string, ladder []chunks.Rung) {
 }
 
 // CeilingOf is the highest rate, in kbit/s, the server lets a token's playback load, its quality's
-// average with its sound's; zero for none (D286 §5).
+// average with its sound's; zero for none (D286 §5). Its data cap is part of it, so a cap changed while
+// it plays holds its player from its next chunk (D850 §4).
 func (service *Service) CeilingOf(token string) int64 {
 	now := service.clock.Now()
 	service.tokens.mutex.Lock()
@@ -125,6 +126,9 @@ func (service *Service) CeilingOf(token string) int64 {
 	isCPUCapped := known.cpuCeilingKbps > 0 && now.Before(known.cpuCeilingUntil)
 	if isCPUCapped && (ceiling == 0 || known.cpuCeilingKbps < ceiling) {
 		ceiling = known.cpuCeilingKbps
+	}
+	if known.dataCapKbps > 0 && (ceiling == 0 || known.dataCapKbps < ceiling) {
+		ceiling = known.dataCapKbps
 	}
 	return ceiling
 }

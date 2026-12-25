@@ -1600,11 +1600,28 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Rename one of one's devices, or set its sound's offset or range, or its data caps */
+        /** Rename one of one's devices, or set its sound's offset or range, or its data saver */
         put: operations["changeMyDevice"];
         post?: never;
         /** Remove one of one's devices; it is signed out at its next request */
         delete: operations["removeMyDevice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/devices/{id}/data-saver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of one's devices' data saver, a cast's receiver's among them: its quality for limited networks and whether the network it is on is limited (D850) */
+        get: operations["getMyDeviceDataSaver"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3550,6 +3567,13 @@ export interface components {
             checkEveryHours?: number;
         };
         ChangeDeviceInputBody: {
+            /** @description Whether the network the server last saw the device at is limited: remembered for that network, or for this device alone where the server cannot name the network; refused for a device not seen since the server started */
+            isNetworkLimited?: boolean;
+            /**
+             * Format: int64
+             * @description The device's quality for limited networks, kbit/s; 0 for no limit
+             */
+            limitedNetworkCapKbps?: number;
             name?: string;
             /**
              * Format: int64
@@ -3846,6 +3870,17 @@ export interface components {
              * @description How far the device moves its sound from its picture, in ms: later when positive
              */
             soundOffsetMs: number;
+        };
+        DeviceDataSaverOutputBody: {
+            /** @description Whether the network the server last saw the device at is limited; absent where the server has not seen the device since it started */
+            isNetworkLimited?: boolean;
+            /** @description Whether the server can name the network it last saw the device at: a word on a named network holds for every device of yours there, one on a network it cannot name for this device alone */
+            isNetworkNamed: boolean;
+            /**
+             * Format: int64
+             * @description The device's quality for limited networks, kbit/s, a picture's average with its sound's: what a film it plays on a limited network plays under; 0 for no limit
+             */
+            limitedNetworkCapKbps: number;
         };
         DeviceReaderLimitInputBody: {
             deviceKey: string;
@@ -5015,7 +5050,7 @@ export interface components {
             libraryOrder: components["schemas"]["LibraryOrderBody"];
             /**
              * Format: int64
-             * @description The person's quality for limited networks, kbit/s, a picture's average with its sound's: what a film on a limited network plays under; 0 for no limit
+             * @description This device's quality for limited networks, kbit/s, a picture's average with its sound's: what a film it plays on a limited network plays under; 0 for no limit
              */
             limitedNetworkCapKbps: number;
             /**
@@ -6429,7 +6464,7 @@ export interface components {
             libraryOrder?: components["schemas"]["LibraryOrderBody"];
             /**
              * Format: int64
-             * @description The person's quality for limited networks, kbit/s; 0 for no limit
+             * @description This device's quality for limited networks, kbit/s; 0 for no limit; refused to a session with no device
              */
             limitedNetworkCapKbps?: number;
             /**
@@ -6649,7 +6684,7 @@ export interface components {
             fileId: number;
             /** @description Whether the player gave the film's own picture up as unplayable here */
             hasGivenUpOwnPicture?: boolean;
-            /** @description Whether this device is on a limited network, so the playback is kept under the person's quality for limited networks */
+            /** @description Whether this device is on a limited network, so the playback is kept under this device's quality for limited networks; a cast's receiver need not say, as the server decides it */
             isNetworkLimited?: boolean;
             /** @description Whether this device's sound through Web Audio plays later than D436's bound, so its player raises no sound itself */
             isWebAudioLate?: boolean;
@@ -11238,6 +11273,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getMyDeviceDataSaver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceDataSaverOutputBody"];
+                };
             };
             /** @description Error */
             default: {

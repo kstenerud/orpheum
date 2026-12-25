@@ -256,6 +256,8 @@ type Server struct {
 	// togetherRefusals are the Watch Together links refused, checked or joined by, said at debug one
 	// line a minute at most across the process (logTogetherRefusal; D780 §3).
 	togetherRefusals slogx.Failing
+	// deviceNetworks are the networks each device was last seen at (D850 §3).
+	deviceNetworks deviceNetworks
 }
 
 // documentConfig is the API's configuration as its document says it: its description and who may
@@ -560,6 +562,7 @@ func (server *Server) signedInOrGuestUnsaid(ctx context.Context, authorization s
 		return unsaidSignIn{refused: refused}, server.authError(ctx, "authenticate", err)
 	}
 	rtcapi.NoteClient(ctx, principal.UserID, principal.DeviceID)
+	server.deviceNetworks.note(principal, requestsNetwork(ctx))
 	return unsaidSignIn{dependencies: dependencies, principal: principal}, nil
 }
 

@@ -119,6 +119,14 @@ func (server *Server) tradeGuestGrant(
 			slogx.EventKey, "guestReceiverRangeUnread", logKeyUserID, traded.UserID, logKeyDeviceID, traded.DeviceID,
 			"err", err)
 	}
+	// Its data saver is the one the person last chose for a Cast device of its name (D850 §5); one not
+	// read leaves it at the default quality and its network unnamed as not limited.
+	err = dependencies.Preferences.StartCastAtItsDataSaver(ctx, traded.UserID, traded.DeviceID, traded.Name)
+	if err != nil {
+		server.logger.WarnContext(ctx, "cast: a guest receiver's kept data saver was not given it",
+			slogx.EventKey, "guestReceiverDataSaverUnread", logKeyUserID, traded.UserID, logKeyDeviceID,
+			traded.DeviceID, "err", err)
+	}
 	dependencies.Live.ExpectGuest(traded.UserID, traded.DeviceID, traded.SenderDeviceID, traded.Name)
 	server.logger.InfoContext(ctx, "cast: a guest receiver signed in", slogx.EventKey, "guestReceiverSignedIn",
 		logKeyUserID, traded.UserID, logKeyDeviceID, traded.DeviceID, "sender", traded.SenderDeviceID)

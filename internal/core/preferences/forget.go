@@ -23,7 +23,8 @@ func ForgetPreferencesOf(ctx context.Context, queries *sqlcgen.Queries, userID i
 }
 
 // ForgetPreferencesOfDevice deletes the choices kept at a removed device's scope (D103): its sound's
-// range (D336 §2). It writes through queries, the transaction that removes the device
+// range (D336 §2), its quality for limited networks (D850 §1) and whether its unnamed network is
+// limited (D850 §3). It writes through queries, the transaction that removes the device
 // (auth.RemoveDevice).
 func ForgetPreferencesOfDevice(ctx context.Context, queries *sqlcgen.Queries, deviceID int64) error {
 	if err := queries.DeletePreferencesOfDevice(ctx, deviceID); err != nil {

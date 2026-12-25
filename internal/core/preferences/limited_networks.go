@@ -11,66 +11,85 @@ import (
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 )
 
-// A person plays at one quality on a limited network, on every device they use (D769): a rate,
-// kbit/s, a picture's average with its sound's, which a film on such a network is kept under. A
-// network is limited where its player says so: mobile data, which a browser that says the kind of
-// network knows, a network the person said is limited, which the core keeps for them by the public
-// address it saw them at, or, where that address names no network, the switch the device keeps.
-// An unlimited network plays with no cap.
+// Each device plays at its own quality on a limited network (D850 §1): a rate, kbit/s, a picture's
+// average with its sound's, which a film on such a network is kept under, kept at the device's scope
+// (D103) as its sound's range is, so a phone on mobile data and a television on a metered hotspot keep
+// apart. A network is limited where its player says so, mobile data, which a browser that says the
+// kind of network knows, or where its person said it is: a network the core keeps for the person by
+// the public address it saw them at, the same for every device of theirs (D769, D850 §2), or, where
+// that address names no network, the switch the device keeps, or the core keeps for it (D850 §3). An
+// unlimited network plays with no cap.
 
-// axisLimitedNetworkCapKbps is a person's own axis: their cap on a limited network, kbit/s; 0 is no
-// limit (D780 §4).
+// axisLimitedNetworkCapKbps is a device's axis: its cap on a limited network, kbit/s; 0 is no limit
+// (D780 §4, D850 §1).
 const axisLimitedNetworkCapKbps = "limitedNetworkCapKbps"
 
-// DefaultLimitedNetworkCapKbps is a person's quality for limited networks until they choose one: the
-// default ladder's 480p rung with its sound, 1200 and 96 kbit/s, about 0.6 GB an hour (D488 §1), so
+// DefaultLimitedNetworkCapKbps is a device's quality for limited networks until one is chosen for it:
+// the default ladder's 480p rung with its sound, 1200 and 96 kbit/s, about 0.6 GB an hour (D488 §1), so
 // an hour on mobile data costs what a person would expect of a data saver.
 const DefaultLimitedNetworkCapKbps int64 = 1296
 
 // ErrNoLimitedQuality is a quality for limited networks below 0.
 var ErrNoLimitedQuality = errors.New("a quality for limited networks is 0, for no limit, or more")
 
-// LimitedNetworkCapKbps is userID's quality for limited networks (LimitedNetworkCapKbpsOf).
-func (service *Service) LimitedNetworkCapKbps(ctx context.Context, userID int64) (int64, error) {
-	return service.LimitedNetworkCapKbpsOf(ctx, service.database.Read(), userID)
+// LimitedNetworkCapKbps is the quality for limited networks of userID's device deviceID
+// (LimitedNetworkCapKbpsOf).
+func (service *Service) LimitedNetworkCapKbps(ctx context.Context, userID, deviceID int64) (int64, error) {
+	return service.LimitedNetworkCapKbpsOf(ctx, service.database.Read(), userID, deviceID)
 }
 
-// LimitedNetworkCapKbpsOf is userID's quality for limited networks, read through queries:
-// DefaultLimitedNetworkCapKbps until they choose one, and 0 where they chose no limit. A kept value
-// this build cannot read is the default.
+// LimitedNetworkCapKbpsOf is the quality for limited networks of userID's device deviceID, read through
+// queries: DefaultLimitedNetworkCapKbps until one is chosen for it, and for a session with no device
+// (deviceID 0); 0 where no limit was chosen. A kept value this build cannot read is the default.
 func (service *Service) LimitedNetworkCapKbpsOf(
-	ctx context.Context, queries *sqlcgen.Queries, userID int64,
+	ctx context.Context, queries *sqlcgen.Queries, userID, deviceID int64,
 ) (int64, error) {
-	personal, err := queries.ListPreferencesAtScope(ctx, sqlcgen.ListPreferencesAtScopeParams{
-		UserID: userID, Scope: scopeUser, ScopeID: 0,
-	})
-	if err != nil {
-		return 0, fmt.Errorf("read user %d's preferences: %w", userID, err)
+	if deviceID == 0 {
+		return DefaultLimitedNetworkCapKbps, nil
 	}
-	for _, preference := range personal {
-		if preference.Axis != axisLimitedNetworkCapKbps {
-			continue
-		}
-		if kbps, err := strconv.ParseInt(preference.ValueJSON, 10, 64); err == nil && kbps >= 0 {
-			return kbps, nil
-		}
+	valueJSON, isKept, err := deviceValueOf(ctx, queries, userID, deviceID, axisLimitedNetworkCapKbps)
+	if err != nil || !isKept {
+		return DefaultLimitedNetworkCapKbps, err
+	}
+	if kbps, err := strconv.ParseInt(valueJSON, 10, 64); err == nil && kbps >= 0 {
+		return kbps, nil
 	}
 	return DefaultLimitedNetworkCapKbps, nil
 }
 
-// SetLimitedNetworkCapKbps keeps userID's quality for limited networks, kbit/s; 0 is no limit.
-func (service *Service) SetLimitedNetworkCapKbps(ctx context.Context, userID, kbps int64) error {
+// SetLimitedNetworkCapKbps keeps the quality for limited networks of userID's device deviceID, kbit/s;
+// 0 is no limit. A session with no device keeps none (ErrNoDevice).
+func (service *Service) SetLimitedNetworkCapKbps(ctx context.Context, userID, deviceID, kbps int64) error {
+	if deviceID == 0 {
+		return ErrNoDevice
+	}
 	if kbps < 0 {
 		return ErrNoLimitedQuality
 	}
-	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
-		where := place{userID: userID, scope: scopeUser, axis: axisLimitedNetworkCapKbps}
-		return service.setRaw(ctx, queries, replacing, where, strconv.FormatInt(kbps, 10))
+	return service.setOnDevice(ctx, devicePlace(userID, deviceID, axisLimitedNetworkCapKbps), kbps)
+}
+
+// devicePlace is where userID's device deviceID keeps its axis.
+func devicePlace(userID, deviceID int64, axis string) place {
+	return place{userID: userID, scope: scopeDevice, scopeID: deviceID, axis: axis}
+}
+
+// deviceValueOf is the JSON userID's device deviceID keeps at axis, and whether it keeps one.
+func deviceValueOf(
+	ctx context.Context, queries *sqlcgen.Queries, userID, deviceID int64, axis string,
+) (string, bool, error) {
+	kept, err := queries.ListPreferencesAtScope(ctx, sqlcgen.ListPreferencesAtScopeParams{
+		UserID: userID, Scope: scopeDevice, ScopeID: deviceID,
 	})
 	if err != nil {
-		return fmt.Errorf("keep user %d's quality for limited networks: %w", userID, err)
+		return "", false, fmt.Errorf("read the preferences of user %d's device %d: %w", userID, deviceID, err)
 	}
-	return nil
+	for _, preference := range kept {
+		if preference.Axis == axis {
+			return preference.ValueJSON, true, nil
+		}
+	}
+	return "", false, nil
 }
 
 // IsNetworkLimited is whether userID said network is limited: a network as clientnet.Of names it,

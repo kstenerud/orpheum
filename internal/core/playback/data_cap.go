@@ -2,13 +2,54 @@
 
 package playback
 
-import "github.com/kstenerud/orpheum/internal/core/decide"
+import (
+	"context"
 
-// A person's quality for limited networks is kept by the core (D769), one for every device they use,
-// and a start its player says is on a limited network has it applied by the core itself: the
-// delivery the cap asks for (deliveryUnderCap) and the rung on the film's ladder it starts on
-// (withinDataCap). Its player keeps to the cap from there, choosing each next chunk under it (D488).
-// A start on a network not limited plays with no cap.
+	"github.com/kstenerud/orpheum/internal/core/decide"
+)
+
+// Each device's quality for limited networks is kept by the core (D850 §1), and a start on a limited
+// network has it applied by the core itself: the delivery the cap asks for (deliveryUnderCap) and the
+// rung on the film's ladder it starts on (withinDataCap). From there the cap is part of the ceiling
+// each of its chunks' answers tells its player (CeilingOf), so a cap changed while it plays holds it
+// from its next chunk with no message of its own (ChangeDataCap, D850 §4). A start on a network not
+// limited plays with no cap.
+
+// dataCapOf is the cap a start plays under (D850 §1): its device's quality for limited networks where
+// it is on a limited network, 0 for none where no limit was chosen, and none on a network not limited.
+func (service *Service) dataCapOf(ctx context.Context, userID int64, request Request) (int64, error) {
+	if !request.IsNetworkLimited {
+		return 0, nil
+	}
+	return service.preferences.LimitedNetworkCapKbpsOf(ctx, service.database.Read(), userID, request.DeviceID)
+}
+
+// ChangeDataCap applies a change to the data saver of userID's device deviceID to its playbacks in
+// progress (D850 §4): its quality for limited networks, read again, and where isNetworkLimited is not
+// nil, whether it is on a limited network. Each plays under its cap from its next chunk (CeilingOf);
+// its picture stays as its start decided it, so a film started on its own file is not moved to the
+// ladder.
+func (service *Service) ChangeDataCap(ctx context.Context, userID, deviceID int64, isNetworkLimited *bool) error {
+	capKbps, err := service.preferences.LimitedNetworkCapKbpsOf(ctx, service.database.Read(), userID, deviceID)
+	if err != nil {
+		return err
+	}
+	service.tokens.mutex.Lock()
+	defer service.tokens.mutex.Unlock()
+	for _, known := range service.tokens.playbackByToken {
+		if known.userID != userID || known.deviceID != deviceID {
+			continue
+		}
+		if isNetworkLimited != nil {
+			known.isNetworkLimited = *isNetworkLimited
+		}
+		known.dataCapKbps = 0
+		if known.isNetworkLimited {
+			known.dataCapKbps = capKbps
+		}
+	}
+	return nil
+}
 
 // deliveryUnderCap is the delivery a playback prefers under a data cap of capKbps, 0 for none, of a
 // file whose own rate, every track of it, is fileKbps, 0 where not known (D488 §4, D491 §3, §4): the

@@ -49,8 +49,8 @@ type MyPreferencesBody struct {
 	LeftOutOfHomeLibraryIDs []int64 `doc:"The libraries left out of Home, whose rows draw on every other library the person reaches" json:"leftOutOfHomeLibraryIds"` //nolint:lll // one struct tag
 	// LibraryOrder is the person's order of the libraries they reach, every one of them (D722 §4).
 	LibraryOrder LibraryOrderBody `json:"libraryOrder"`
-	// LimitedNetworkCapKbps is the person's quality for limited networks, on every device they use (D769).
-	LimitedNetworkCapKbps int64 `doc:"The person's quality for limited networks, kbit/s, a picture's average with its sound's: what a film on a limited network plays under; 0 for no limit" json:"limitedNetworkCapKbps" minimum:"0"` //nolint:lll // one struct tag
+	// LimitedNetworkCapKbps is the quality for limited networks of the device asking, its own (D850 §1).
+	LimitedNetworkCapKbps int64 `doc:"This device's quality for limited networks, kbit/s, a picture's average with its sound's: what a film it plays on a limited network plays under; 0 for no limit" json:"limitedNetworkCapKbps" minimum:"0"` //nolint:lll // one struct tag
 	// IsNetworkLimited is whether the person said the network the request came from is limited
 	// (D769); absent where the core cannot name it, as through a relay whose client named no
 	// server-reflexive address (D770), so the device keeps its own.
@@ -185,9 +185,9 @@ func (server *Server) myPreferencesBody(
 	if err != nil {
 		return MyPreferencesBody{}, err
 	}
-	limitedNetworkCapKbps, err := dependencies.Preferences.LimitedNetworkCapKbps(ctx, userID)
+	limitedNetworkCapKbps, err := dependencies.Preferences.LimitedNetworkCapKbps(ctx, userID, deviceID)
 	if err != nil {
-		return MyPreferencesBody{}, server.playbackError(ctx, "read a person's quality for limited networks", err)
+		return MyPreferencesBody{}, server.playbackError(ctx, "read a device's quality for limited networks", err)
 	}
 	isNetworkLimited, err := server.isNetworkLimitedOf(ctx, dependencies, principal)
 	if err != nil {
@@ -274,9 +274,9 @@ type SetMyPreferencesInput struct {
 		// LibraryOrder, when given, is the person's order of libraries, whole (D722 §4): a library it
 		// does not name is unplaced, and stands at the foot of the favourites.
 		LibraryOrder *LibraryOrderBody `json:"libraryOrder,omitempty" required:"false"`
-		// LimitedNetworkCapKbps, when given, is the person's quality for limited networks, on every device they
-		// use (D769); 0 is no limit.
-		LimitedNetworkCapKbps *int64 `doc:"The person's quality for limited networks, kbit/s; 0 for no limit" json:"limitedNetworkCapKbps,omitempty" maximum:"10000000" minimum:"0" required:"false"` //nolint:lll // one struct tag
+		// LimitedNetworkCapKbps, when given, is the quality for limited networks of the device asking, its
+		// own (D850 §1); 0 is no limit. Refused to a session with no device.
+		LimitedNetworkCapKbps *int64 `doc:"This device's quality for limited networks, kbit/s; 0 for no limit; refused to a session with no device" json:"limitedNetworkCapKbps,omitempty" maximum:"10000000" minimum:"0" required:"false"` //nolint:lll // one struct tag
 		// IsNetworkLimited, when given, is whether the network the request came from is limited: true
 		// keeps it as one of the person's limited networks, false forgets it (D769). Refused where the
 		// core cannot name the network, as through a relay whose client named no server-reflexive

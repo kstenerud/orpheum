@@ -331,13 +331,17 @@
 //     TestPurgeRemovedFiles_KeepsWhatWasWatchedOnTheVersion.
 //
 //   - A device's settings are the core's (D493): a start reads the device's sound offset. A start
-//     that says it is on a limited network plays under its person's quality for limited networks
-//     (D769), from the film's ladder, but for its own file chosen within the cap, starting on a rung
-//     under the cap; a start on a network not limited, or one that says nothing, a cast's, is
-//     uncapped. TestDeliveryUnderCap_IsTheLadderButForAnOriginalChosenWithinTheCap,
-//     TestWithinDataCap_IsTheLowerOfTheUploadLeftAndTheCap and
-//     TestPlayback_AStartOnALimitedNetworkStartsOnItsLadderUnderThePersonsQuality
-//     (internal/core/api).
+//     on a limited network plays under its device's quality for limited networks (D850 §1), from the
+//     film's ladder, but for its own file chosen within the cap, starting on a rung under the cap; a
+//     start on a network not limited is uncapped. A phone's start says whether its network is
+//     limited; a cast receiver's is decided by the core (D850 §4). The cap is the playback's ceiling,
+//     told with each chunk, so a quality or a network's word changed while it plays reaches its player
+//     at the next chunk (ChangeDataCap); one playing its own file is not moved off it.
+//     TestDeliveryUnderCap_IsTheLadderButForAnOriginalChosenWithinTheCap,
+//     TestWithinDataCap_IsTheLowerOfTheUploadLeftAndTheCap,
+//     TestCeilingOf_IsTheDataCapWhereNothingLowerHoldsIt,
+//     TestPlayback_AStartOnALimitedNetworkStartsOnItsLadderUnderTheDevicesQuality and
+//     TestDevices_ACastReceiversDataSaverIsChosenFromThePhoneAndAppliedByTheCore (internal/core/api).
 //
 //   - The films whose own picture a device gave up are kept in the store, by device, so a restart
 //     keeps them, and its next playback of one is not offered the picture; a deviceless session's
@@ -384,8 +388,8 @@
 //     the sound made; how a device makes sound is asked of no one.
 //   - D226: loudness is measured by the node (internal/core/loudness) and levelled by the player.
 //   - D493: a device's settings, its sound offset, are the core's, its browser keeping a copy; D769:
-//     the cap a start on a limited network plays under is its person's one quality for limited
-//     networks; D491: what a data cap chooses.
+//     limited networks; D850: the cap a start on one plays under is its device's own quality, a cast
+//     receiver's applied by the core; D491: what a data cap chooses.
 //   - docs/contributors/design/plans/play-state.md, docs/contributors/design/plans/cut-a.md §6.
 //
 // # Where to change
@@ -400,7 +404,7 @@
 //     hide.go: hiding a work from Continue Watching, which library's home.go lists. choices.go: a
 //     person's choices in a file, kept through internal/core/preferences, a file's audio tracks, and
 //     the subtitle tracks internal/core/subtitles offers. data_cap.go: what the cap a start is under
-//     chooses (D493, D769).
+//     chooses, and a change of it while a device plays (D493, D850).
 //     device_settings.go: what a start reads from the device it is for (D493).
 //     unplayable.go: the own pictures each device gave up, kept in the store. Next Up comes after M3.
 package playback

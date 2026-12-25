@@ -41,19 +41,23 @@ func (harness testHarness) myLimitedPreferences(t *testing.T, token string) limi
 	return said
 }
 
-// A person's quality for limited networks is kept by the core, one for every device they use,
-// Data saver's until they choose one, and 0 for no limit (D769).
-func TestPreferences_APersonsQualityForLimitedNetworksIsKeptByTheCore(t *testing.T) {
+// Each device's quality for limited networks is kept by the core, its own, Data saver's until one is
+// chosen for it, and 0 for no limit: one chosen on the phone leaves the television's at Data saver's
+// (D850 §1; it was the person's on every device, D769 §1).
+func TestPreferences_EachDevicesQualityForLimitedNetworksIsKeptByTheCore(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	user := harness.createAdminAndSignIn(t)
 	if got := harness.myLimitedPreferences(t, user).LimitedNetworkCapKbps; got != 1296 {
-		t.Errorf("a new person's quality for limited networks is %d kbit/s; want Data saver's, 1296", got)
+		t.Errorf("a new device's quality for limited networks is %d kbit/s; want Data saver's, 1296", got)
 	}
 	harness.setMyPreferences(t, user, map[string]any{"limitedNetworkCapKbps": 3000})
+	if got := harness.myLimitedPreferences(t, user).LimitedNetworkCapKbps; got != 3000 {
+		t.Errorf("the device that chose plays at %d kbit/s; want the 3000 it chose", got)
+	}
 	other := harness.signIn(t, "owner", "owner-password")
-	if got := harness.myLimitedPreferences(t, other).LimitedNetworkCapKbps; got != 3000 {
-		t.Errorf("on another device, the person's quality is %d kbit/s; want the 3000 they chose", got)
+	if got := harness.myLimitedPreferences(t, other).LimitedNetworkCapKbps; got != 1296 {
+		t.Errorf("on another device, the quality is %d kbit/s; want its own, Data saver's 1296", got)
 	}
 	harness.setMyPreferences(t, user, map[string]any{"limitedNetworkCapKbps": 0})
 	if got := harness.myLimitedPreferences(t, user).LimitedNetworkCapKbps; got != 0 {
@@ -88,11 +92,11 @@ func TestPreferences_ANetworkSaidLimitedIsRememberedForThePersonUntilForgotten(t
 	harness.logs.AwaitEvent(t, "networkLimitedSet", `"isNetworkLimited":true`)
 }
 
-// A start on a limited network says so, and the core keeps it under the person's quality for limited
+// A start on a limited network says so, and the core keeps it under the device's quality for limited
 // networks: the film plays from its ladder, starting on the highest rung under it, where it began at
 // the top and made the own picture's chunks while the player dropped (staging, 2026-11-15); a start
-// that does not say so, as a cast's, plays with no cap (D769, D489).
-func TestPlayback_AStartOnALimitedNetworkStartsOnItsLadderUnderThePersonsQuality(t *testing.T) {
+// that does not say so, by a device no cast plays on, plays with no cap (D769, D850 §1, §4).
+func TestPlayback_AStartOnALimitedNetworkStartsOnItsLadderUnderTheDevicesQuality(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	user := harness.createAdminAndSignIn(t)
@@ -117,7 +121,7 @@ func TestPlayback_AStartOnALimitedNetworkStartsOnItsLadderUnderThePersonsQuality
 		t.Errorf("on a network not said limited, film 1 started %+v; want it played as it is", uncapped)
 	}
 	if uncapped := harness.playFor(t, user, chrome(1)); uncapped.Delivery != "direct" {
-		t.Errorf("a start that says nothing of its network, as a cast's, started %+v; want no cap", uncapped)
+		t.Errorf("a start that says nothing of its network started %+v; want no cap", uncapped)
 	}
 	// The film's own file, chosen, plays from the ladder still under a quality below its rate (D491 §4).
 	original := chrome(1)

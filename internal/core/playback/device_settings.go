@@ -66,13 +66,3 @@ func (service *Service) onDevice(
 	}
 	return started, isOwnPictureUnplayable, nil
 }
-
-// dataCapOf is the cap a start plays under (D769): its person's quality for limited networks where
-// its player says it is on a limited network, 0 for none where they chose no limit, and none on a
-// network not limited.
-func (service *Service) dataCapOf(ctx context.Context, userID int64, request Request) (int64, error) {
-	if !request.IsNetworkLimited {
-		return 0, nil
-	}
-	return service.preferences.LimitedNetworkCapKbpsOf(ctx, service.database.Read(), userID)
-}

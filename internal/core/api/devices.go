@@ -54,7 +54,8 @@ type DeviceInput struct {
 }
 
 // ChangeDeviceInput renames one of the asker's devices, or sets how far it moves its sound from its
-// picture, or its sound's range, or several at once. How it makes sound is asked of no one (D336 §4).
+// picture, its sound's range or its data saver (D850), or several at once. How it makes sound is
+// asked of no one (D336 §4).
 type ChangeDeviceInput struct {
 	AuthorizationHeader
 	DeviceID int64 `minimum:"1" path:"id"`
@@ -68,6 +69,12 @@ type ChangeDeviceInput struct {
 		// it (D336 §2, §5): set from a Google Cast device's sender, whose remote chooses it, for the
 		// Cast device is refused the person's routes (D465 §2; D598 §3).
 		SoundRangeMode string `doc:"The range the device plays sound at: full, or narrowed by light compression or night mode" enum:"full,light,night" json:"soundRangeMode,omitempty" required:"false"` //nolint:lll // one struct tag
+		// LimitedNetworkCapKbps is the device's quality for limited networks (D850 §1); 0 is no limit.
+		LimitedNetworkCapKbps *int64 `doc:"The device's quality for limited networks, kbit/s; 0 for no limit" json:"limitedNetworkCapKbps,omitempty" maximum:"10000000" minimum:"0" required:"false"` //nolint:lll // one struct tag
+		// IsNetworkLimited is whether the network the core last saw the device at is limited: kept as
+		// the person's word on that network, or where the core cannot name it, as the device's own
+		// (D850 §3). Refused for a device the core has not seen since it started.
+		IsNetworkLimited *bool `doc:"Whether the network the server last saw the device at is limited: remembered for that network, or for this device alone where the server cannot name the network; refused for a device not seen since the server started" json:"isNetworkLimited,omitempty" required:"false"` //nolint:lll // one struct tag
 	}
 }
 
@@ -87,6 +94,7 @@ type UserDeviceInput struct {
 func (server *Server) registerDevices() {
 	server.registerCasts()
 	server.registerGuestReceivers()
+	server.registerDeviceDataSavers()
 	tags := []string{tagUsers}
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "listMyDevices", Method: http.MethodGet, Path: "/me/devices",
@@ -95,7 +103,7 @@ func (server *Server) registerDevices() {
 	}, server.listMyDevices)
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "changeMyDevice", Method: http.MethodPut, Path: "/me/devices/{id}",
-		Summary: "Rename one of one's devices, or set its sound's offset or range, or its data caps", Tags: tags,
+		Summary: "Rename one of one's devices, or set its sound's offset or range, or its data saver", Tags: tags,
 		DefaultStatus: http.StatusNoContent,
 		Extensions:    callableBy(capabilitySignedIn),
 	}, server.changeMyDevice)
@@ -167,9 +175,10 @@ func (server *Server) changeMyDevice(ctx context.Context, input *ChangeDeviceInp
 		return nil, err
 	}
 	body := &input.Body
-	if body.Name == nil && body.SoundOffsetMs == nil && body.SoundRangeMode == "" {
+	if body.Name == nil && body.SoundOffsetMs == nil && body.SoundRangeMode == "" &&
+		body.LimitedNetworkCapKbps == nil && body.IsNetworkLimited == nil {
 		return nil, invalidRequestAt(http.StatusBadRequest, "body",
-			"a change names a new name, its sound offset or its sound's range")
+			"a change names a new name, its sound offset, its sound's range or its data saver")
 	}
 	if name := input.Body.Name; name != nil {
 		err = renameDevice(ctx, dependencies, principal, input.DeviceID, *name)
@@ -188,7 +197,15 @@ func (server *Server) changeMyDevice(ctx context.Context, input *ChangeDeviceInp
 	if err == nil && body.SoundRangeMode != "" {
 		err = server.setDeviceSoundRangeMode(ctx, dependencies, principal, input.DeviceID, body.SoundRangeMode)
 	}
-	return server.deviceAnswer(ctx, "change a device", err)
+	if err != nil {
+		return server.deviceAnswer(ctx, "change a device", err)
+	}
+	err = server.changeDeviceDataSaver(ctx, dependencies, principal, input.DeviceID,
+		body.LimitedNetworkCapKbps, body.IsNetworkLimited)
+	if err != nil {
+		return nil, err
+	}
+	return &struct{}{}, nil
 }
 
 // renameDevice names one of principal's devices name, and tells each of their pages, whose every list

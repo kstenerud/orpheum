@@ -80,9 +80,9 @@ type StartPlaybackInput struct {
 		NetworkKind string `doc:"The kind of network this device is on, as its browser says, for the log: wifi (a wired link too), mobile, or unknown where the browser does not say" enum:"wifi,mobile,unknown" json:"networkKind,omitempty" required:"false"` //nolint:lll // one struct tag
 		// IsNetworkLimited is the page's word that it is on a limited network (D769): mobile data, a
 		// network its person said is limited, or, where the core cannot name the network, the switch
-		// its device keeps. The core plays it under the person's quality for limited networks; absent,
-		// as a cast's receiver sends nothing, plays uncapped (D489).
-		IsNetworkLimited bool `doc:"Whether this device is on a limited network, so the playback is kept under the person's quality for limited networks" json:"isNetworkLimited,omitempty" required:"false"` //nolint:lll // one struct tag
+		// its device keeps. The core plays it under the device's quality for limited networks (D850 §1).
+		// A cast's receiver says nothing: the core decides its own (D850 §4, receiverIsNetworkLimited).
+		IsNetworkLimited bool `doc:"Whether this device is on a limited network, so the playback is kept under this device's quality for limited networks; a cast's receiver need not say, as the server decides it" json:"isNetworkLimited,omitempty" required:"false"` //nolint:lll // one struct tag
 		// StartsAtMs is where the page starts the playback when it knows the place and the core does
 		// not: where its video stood as it asks again, a place its person picked (D633). It is the
 		// start's point, which its window chooses the chunk around (D628 §6), and the log says it: a
@@ -299,9 +299,14 @@ func (server *Server) startPlayback(ctx context.Context, input *StartPlaybackInp
 		PlayableFormats:   playableFormatsOf(input.Body.PlayableFormats),
 		PreferredDelivery: decide.Delivery(input.Body.PreferredDelivery), ClientAddress: input.clientAddress,
 		HasGivenUpOwnPicture: input.Body.HasGivenUpOwnPicture, IsWebAudioLate: input.Body.IsWebAudioLate,
-		IsNetworkLimited: input.Body.IsNetworkLimited, IsAheadForUpNext: input.Body.Cause == causeUpNext,
-		StartBehindMs: input.Body.StartBehindMs, StartAheadMs: input.Body.StartAheadMs,
+		IsAheadForUpNext: input.Body.Cause == causeUpNext,
+		StartBehindMs:    input.Body.StartBehindMs, StartAheadMs: input.Body.StartAheadMs,
 		StartPointMs: input.Body.StartPositionMs, // The page's own place, where it knows one (D633).
+	}
+	request.IsNetworkLimited, err = server.receiverIsNetworkLimited(ctx, dependencies, principal,
+		input.Body.IsNetworkLimited)
+	if err != nil {
+		return nil, err
 	}
 	started, err := dependencies.Playback.Start(ctx, holder, request)
 	times.decided = dependencies.Clock.Now()
@@ -310,7 +315,7 @@ func (server *Server) startPlayback(ctx context.Context, input *StartPlaybackInp
 		logKeyUserAgent, input.userAgent, logKeyOver, input.over, "host", input.host,
 		"clientAddress", input.clientAddress, "cause", input.Body.Cause, "pageStarts", input.Body.PageStarts,
 		"isWebAudioLate", input.Body.IsWebAudioLate, "networkKind", input.Body.NetworkKind,
-		"isNetworkLimited", input.Body.IsNetworkLimited,
+		"isNetworkLimited", request.IsNetworkLimited,
 	}
 	if input.Body.StartPositionMs != nil {
 		who = append(who, "pageStartPositionMs", *input.Body.StartPositionMs)

@@ -168,6 +168,15 @@ func (service *Service) StartCastAtItsSoundRangeMode(ctx context.Context, userID
 func castSoundRangeModeByDevice(
 	ctx context.Context, queries *sqlcgen.Queries, userID int64,
 ) (map[string]SoundRangeMode, error) {
+	return byCastDeviceName[SoundRangeMode](ctx, queries, userID, axisCastSoundRangeModeByDevice)
+}
+
+// byCastDeviceName is what userID keeps at axis, a user-scope axis holding a choice of type Choice
+// for each Google Cast device they cast to by its name (D602 §1, D850 §5): none until a choice is
+// made on a cast, and none where what is kept cannot be read.
+func byCastDeviceName[Choice any](
+	ctx context.Context, queries *sqlcgen.Queries, userID int64, axis string,
+) (map[string]Choice, error) {
 	personal, err := queries.ListPreferencesAtScope(ctx, sqlcgen.ListPreferencesAtScopeParams{
 		UserID: userID, Scope: scopeUser, ScopeID: 0,
 	})
@@ -175,13 +184,13 @@ func castSoundRangeModeByDevice(
 		return nil, fmt.Errorf("read user %d's preferences: %w", userID, err)
 	}
 	for _, preference := range personal {
-		if preference.Axis != axisCastSoundRangeModeByDevice {
+		if preference.Axis != axis {
 			continue
 		}
-		byName := map[string]SoundRangeMode{}
+		byName := map[string]Choice{}
 		if strictjson.Unmarshal([]byte(preference.ValueJSON), &byName) == nil {
 			return byName, nil
 		}
 	}
-	return map[string]SoundRangeMode{}, nil
+	return map[string]Choice{}, nil
 }
