@@ -43787,9 +43787,10 @@ recommendations").
    Unexplained failures, Resource use, This machine, Debug tools, and the UI gallery while developer
    pages are shown.
 2. **Copy details is the page's one main button** (K61): the version, the machine and recent errors,
-   with names of people, videos and folders hidden. The server makes a shareable problem report and
-   deletes it, so the report's scrubber is the only one; where the browser refuses the copy, the
-   text is shown to select.
+   with names of people, videos and folders hidden. The server makes the shareable text by the
+   problem report's scrubber, the only one, and stores no report, so it asks for no words and
+   raises no new-report notice (the owner, 2026-12-24, the plan's answer 6.6); where the browser
+   refuses the copy, the text is shown to select.
 3. **Checks lists every check** (K62), those that need the admin first; each finding gains a short
    sentence for a person.
 4. **Activity is Jobs** (K63), at `/jobs`: what runs and waits, then failures, then the rest by day.

@@ -340,9 +340,9 @@ The web client: the browser and phone interface, served embedded by the core. MP
   GET /unknown-failures's whole answer as pretty-printed JSON through `CopyButton`, saying so; a
   browser that refuses is shown it to select. Read for an admin alone (`IsAdminContext`).
   `src/unknown-failures.test.tsx`.
-- **Files that failed is the admin's list of them, beside Jobs** (D583; `src/failed-files.tsx`): each
-  file by its id and where it is, what failed and the kind of work, when, how often, the version and
-  the error's first line, cut short by an ellipsis where it runs past the row, so a row is a few
+- **Files with problems is the admin's list of them, beneath Libraries** (D583, D832 §3;
+  `src/failed-files.tsx`): each file by its name, with where it is, what failed and the kind of
+  work, when, how often, the version and the error's first line, cut short by an ellipsis where it runs past the row, so a row is a few
   lines however long the error: FFmpeg's account of a file runs to thousands of characters, and ten
   rows folded out took a remote some fifty presses of Down (the walk of VQ440; the owner,
   2026-11-30: "a short summary per line and a button to pop up the details"). "Show the whole

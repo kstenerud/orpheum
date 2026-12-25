@@ -59,8 +59,8 @@ function picked(settings: readonly Setting[], keys: readonly string[]): readonly
 }
 
 /**
- * Settings' short page as drawn (D836, ruling K50): Household, then the settings waiting for their
- * homes, then Services, then the way to Advanced settings. Focus arrives on the setting or key the
+ * Settings' short page as drawn (D836, ruling K50): Household, then Services, then the way to
+ * Advanced settings. Focus arrives on the setting or key the
  * address names, else Household's first. What it reads is given, so the gallery draws it too.
  */
 export function ShortPageView(props: {

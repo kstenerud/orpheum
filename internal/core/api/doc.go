@@ -294,8 +294,8 @@
 //     TestUpdate_AnAdminChecksNowAndIsToldWhatTheServerFound,
 //     TestUpdate_SaysWhenTheComposeFilePinsAVersion.
 //
-//   - Only an admin sees /system, the System page: the server's facts, doctor's findings and each
-//     node's, with the encoder trials each node made (D225).
+//   - Only an admin sees /system: the server's facts, doctor's findings and each node's, with the
+//     encoder trials each node made (D225), which This machine, Checks and Overview read (D837).
 //     TestSystem_ShowsTheServersFactsEachNodesAndDoctorsFindings. Doctor warns when a node has a
 //     GPU and no hardware encoder works on it. TestHardwareFinding_WarnsWhenANodeHasAGPUButEncodesOnTheProcessor.
 //     Doctor warns when a node runs another build than the server's (D225 §5).

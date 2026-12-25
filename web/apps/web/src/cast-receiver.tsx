@@ -56,8 +56,8 @@ export function useReceiving(fileId: number): Receiving | undefined {
 
 /**
  * What plays along with the Play page's video: the cast this device receives, else the host's Watch
- * Together session while this tab hosts one, else the device's own session (D829), which waits
- * unused meanwhile (D829 §11); a guest's film played away from their session's is played through it
+ * Together session while this tab hosts one, else the device's own session (D829); a cast plays in
+ * its sender device's own session, the receiver joined to it (D841); a guest's film played away from their session's is played through it
  * too (D829 §7). Each is a session the video leads (D88).
  */
 export function PlaysAlong(props: {
