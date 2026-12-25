@@ -2840,7 +2840,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   start (a WebView with autoplay needing a press, opened without one), the core's log has that line
   with the press's age (`lastPress=… ms ago`) after the page saw a press. (`web/apps/web/src/start-refused.ts`,
   `web/apps/web/src/film-player.tsx`, `web/apps/web/src/client-main.tsx`)
-- [ ] **VQ273** — on a device whose Web Audio is late (D436), levelling keeps the sound in step.
+- [x] **VQ273** — on a device whose Web Audio is late (D436), levelling keeps the sound in step.
   Only a device shows it: the lag is the device's own audio path, which no test browser has. On the
   owner's TCL TV in TV Bro, staging, Level loudness on, its kept latency over 100 ms: a loud film
   (one levelling lowers) plays its sound in step with the picture, and the volume bar shows the
@@ -2851,7 +2851,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
   Not walked 2026-12-25 (the owner, on the TCL): "no longer relevant because we always level
   loudness now" — there is no Level loudness switch to turn on. Films the owner played on the TCL
   that day kept their sound in step; whether a loud one's volume bar shows the volume chosen was
-  not reported.
+  not reported. **Verified 2026-12-25** by the owner on the TCL: "The volume bar keeps its setting
+  across plays of different videos", so it shows the volume chosen, not a lowered one; with the
+  quiet film's 8 dB raise walked in step on 2026-12-14 (VQ274's note), both halves pass. The core's
+  `levelling_raise` was not read: staging's log no longer holds those plays.
 - [ ] **VQ274** — a node makes the server's own videos with the real FFmpeg (D435 §4). The tests run
   the fake FFmpeg, which writes no picture and no sound. On staging, with the node connected and no
   system library yet, ask for the sound timing clip (`GET /system-videos/sound-timing/h264-aac`, or the

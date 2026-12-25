@@ -46,7 +46,7 @@ anyone who wants to check.
 | --- | --- | --- |
 | Admin tasks from away | on unless you turn it off | Each admin's account page; it can be changed only from home |
 | Watching from away, through the discovery service | off unless you turn it on | Server › Network; at home Orpheum works fully without it |
-| Sending what you watch to Trakt | off unless you turn it on | You link your own Trakt account; no one else can do it for you |
+| Sending what you watch to Trakt | off unless you turn it on | Your account; you link your own Trakt account, and no one else can do it for you |
 | Keys in a backup | off unless you turn it on | When you make a backup |
 | Installing an update | off unless you turn it on | Your server says when one is ready; it never installs by itself |
 | Letting the video program run unlocked when locking fails | off unless you turn it on | An admin chooses Run without confinement on the This machine page |
