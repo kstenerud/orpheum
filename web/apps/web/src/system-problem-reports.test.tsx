@@ -33,7 +33,7 @@ const report = {
   words: "the sound drifts",
 };
 
-/** The System page's section, its server answering answers. */
+/** The Problem reports section, its server answering answers. */
 async function section(answers: Answers, heard: Heard[] = []): Promise<HTMLElement> {
   mounted = await mount(withServices(<SystemProblemReports />, servedBy(answers, heard)));
   return mounted.container;
@@ -46,7 +46,7 @@ function downloads(heard: readonly Heard[]): (string | undefined)[] {
     .map((each) => each.query);
 }
 
-describe("the System page's problem reports (D524 §2, §4)", () => {
+describe("Diagnostics' Problem reports (D524 §2, §4)", () => {
   it("says there is none when no one has reported", async () => {
     const container = await section({ "GET /problem-reports": [200, { reports: [] }] });
     expect(container.textContent).toContain("No one has reported a problem.");

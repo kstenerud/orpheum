@@ -2,7 +2,7 @@
 
 /**
  * The English catalogue's words for what needs an admin, by the page it belongs to (D538 §12): each
- * item's line, as the Needs attention page, a page's Needs you and the menu's marks say it
+ * item's line, as the Overview page, a page's Needs you and the menu's marks say it
  * (attention-lines.ts), kept apart so the catalogue fits in one read (en.ts). The catalogue has no
  * plural forms: a count's line has its own words for one.
  */

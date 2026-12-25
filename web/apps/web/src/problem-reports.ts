@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The problem reports as the System page holds them (D524 §2, §4): their list (GET /problem-reports),
+ * The problem reports as Diagnostics' Problem reports hold them (D524 §2, §4): their list (GET /problem-reports),
  * given by the page's own read where it holds it; one downloaded in a form (GET
  * /problem-reports/{id}); and one deleted (DELETE /problem-reports/{id}).
  */

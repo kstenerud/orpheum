@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
-/* The System page's problem reports (system-problem-reports.tsx): each report's words set apart, its
+/* Diagnostics' Problem reports (system-problem-reports.tsx): each report's words set apart, its
    suggested sound offset with its Apply, its two downloads side by side, and the summary's field
    at the section's width. */
 .system-problem-reports__words {

@@ -65,7 +65,7 @@ describe("the arrival of a frame's page as it opens", () => {
   });
 
   // D732 §4. Focus stayed on the menu's row where the line was drawn by the first asking, and took
-  // the line only where it was drawn after: a test of Back to Needs attention failed by it in one
+  // the line only where it was drawn after: a test of Back to Overview failed by it in one
   // browser, some runs (found 2026-12-16).
   it("is the page's marked arrival, opened by its address with focus on nothing, the line drawn with the menu", async () => {
     mounted = await mount(frame(true));

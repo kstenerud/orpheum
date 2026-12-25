@@ -38,7 +38,7 @@ export interface PersonRead {
 
 /**
  * The person userId's page. Its first read carries their devices and the roles to choose from, and
- * stands for each one's first read and the person's; good once, as the System page's, so a page
+ * stands for each one's first read and the person's; good once, as This machine's, so a page
  * opened again reads it anew.
  */
 export function usePersonRead(userId: number): PersonRead {

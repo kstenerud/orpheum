@@ -82,7 +82,7 @@ it("shows the address at home and how the server knew it (D452 §3)", async () =
     if (addressAtHome.address !== "") {
       expect(container.textContent).toContain(`reach the server at ${addressAtHome.address}.`);
     }
-    // The System page is the address's one source, so the form is always offered (D462 §2).
+    // Network is the address's one source, so the form is always offered (D462 §2).
     expect(container.querySelector("form")).not.toBeNull();
     mounted?.unmount();
     mounted = undefined;

@@ -42,7 +42,7 @@ const wordsLimit = 2000;
 /**
  * Report a problem (D524 §2): the person's words, sent with the device's facts, the page they are
  * on and, from the player's ⚙, the player's state (playback), to the household's admin, who finds it
- * on the System page with the server's and every node's recent log. Its foot is Cancel and Send
+ * under Diagnostics' Problem reports with the server's and every node's recent log. Its foot is Cancel and Send
  * (D538 §2); sent, it is replaced by one that says so, a StatusNote, and who reads it, with Done
  * (D538 §5). A press outside closes it, as every dialog (the owner, 2026-11-22).
  */

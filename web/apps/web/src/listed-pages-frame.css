@@ -70,7 +70,7 @@
   font-weight: var(--font-weight-strong);
 }
 
-/* How many things need the admin, on Needs attention's row (the owner, 2026-12-16). */
+/* How many things need the admin, on Overview's row (the owner, 2026-12-16). */
 .listed-pages__pill--attention {
   min-width: 1.5em;
   background: var(--color-warning);

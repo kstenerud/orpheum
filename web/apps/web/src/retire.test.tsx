@@ -317,7 +317,7 @@ it("the library's page says since when each folder and disk is offline", async (
   expect(text).toContain("What was mounted at /media/films/disk1 is missing since");
 });
 
-it("the System page retires a machine once confirmed, and says nothing of what is offline (D231 §7, D832 §5)", async () => {
+it("This machine retires a machine once confirmed, and says nothing of what is offline (D231 §7, D832 §5)", async () => {
   const heard: Heard[] = [];
   const services = servedBy(
     {

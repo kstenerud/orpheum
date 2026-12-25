@@ -71,7 +71,7 @@ function useAttentionShown(): string {
 }
 
 /**
- * A page of lines, as Needs attention is: its arrival first, a line that a visit to the film it
+ * A page of lines, as Overview is: its arrival first, a line that a visit to the film it
  * leads to can take away, and a loading note while it reads; and a film's page with its own Back.
  */
 function AttentionScreens(): JSX.Element {
@@ -139,7 +139,7 @@ describe("the input layer in the app", () => {
     expect(services.navigation.route()).toEqual({ screen: "browse", library: 1 });
   });
 
-  // The owner, 2026-11-30: Needs attention's line of files that failed is gone once the list it
+  // The owner, 2026-11-30: Overview's line of files that failed is gone once the list it
   // leads to is looked at, and Back to the page left focus on nothing.
   it("gives focus to the page's arrival when Back returns to a page that no longer draws what had it", async () => {
     attentionShown.set({ isLineThere: true, isLoading: false });

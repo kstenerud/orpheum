@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The English catalogue's System page: the server's build, its disks, its outside services'
+ * The English catalogue's This machine page, Diagnostics and Network: the server's build, its disks, its outside services'
  * state, the discovery and reachability checks, and offline/unreadable media (kept apart so the
  * catalogue fits in one read, en.ts).
  */

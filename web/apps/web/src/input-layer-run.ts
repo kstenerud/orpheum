@@ -128,7 +128,7 @@ function announceWhenDrawn(announce: (heading: string) => void): () => void {
  * Starts focus on a page shown by anything but a link opening it new; returns the stopping. A page
  * Back returned to gets what had focus as it was left, once drawn; where the page, having drawn what
  * it will, no longer draws it and focus is on nothing, the page's own arrival, as a fresh visit has
- * it (arrivalOnceDrawn; the owner, 2026-11-30: Needs attention's line of files that failed is gone
+ * it (arrivalOnceDrawn; the owner, 2026-11-30: Overview's line of files that failed is gone
  * once the list it leads to is looked at). A page Up opened in the place of
  * the one left (no page up was behind to go back to) is new to the person: it opens at its top with
  * focus on what they left where the page lists it, a list's tile of the film just shown, else on the
@@ -194,7 +194,7 @@ function isOwedFromOutside(openedFrom: Element | null, root: ParentNode): boolea
  * A frame's page owed focus answers by what opened it. A place of the navigation enters the frame,
  * and focus goes to its menu's row (pageArrivalIn, D732 §1) and stays there whatever the page
  * draws after: this is asked again at each thing drawn, focus then on the row and the page owed
- * nothing, and it answered the page's marked arrival, so a line Needs attention drew after its menu
+ * nothing, and it answered the page's marked arrival, so a line Overview drew after its menu
  * took focus from the row (found 2026-12-16). Nothing having focus, the page opened by its address,
  * focus goes to the page's marked arrival (D732 §4), and to the row only until that is drawn:
  * which of the two it ended on had depended on whether both were drawn at once.
@@ -221,7 +221,7 @@ export function arrivalOpenedFrom(
  * The arrival of the page a row of a frame's menu opens (listed-pages-focus.ts): the page's own,
  * marked or its first control, so choosing a row always moves focus to its page (the owner,
  * 2026-12-16), whether it stands beside the menu or in its place: a phone's whole page opened from
- * its list, or Switch user or sign out, a row of You's list that no frame draws (D755 §1, D725 §2),
+ * its list, or Sign out, the last row of You's list that no frame draws (D755 §1, D725 §2),
  * which marks no arrival and had left focus on nothing.
  */
 function arrivalBesideTheMenu(root: ParentNode): HTMLElement | undefined {

@@ -296,7 +296,7 @@ function FootPlaces(props: PlacesProps): JSX.Element {
 }
 
 /**
- * You, the person's own pages (D755 §1, R82): their account, this device, Switch user or sign out
+ * You, the person's own pages (D755 §1, R82): their account, this device, Sign out
  * and the rest of You's list (accountRows), at Manage's address. Its icon is the person's circle
  * once someone is signed in; a panel's row is the circle beside the name over the household
  * (D724 §5). A phone's tab, its list holding Server, carries Server's mark while anything needs

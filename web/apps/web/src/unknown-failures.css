@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
 /*
- * The Needs attention page's failures of unknown cause (D511 §6): each error and output whole, in a
+ * The Overview page's failures of unknown cause (D511 §6): each error and output whole, in a
  * monospace block that wraps, so nothing is cut off at any width.
  */
 .unknown-failures pre {

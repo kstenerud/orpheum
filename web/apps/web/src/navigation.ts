@@ -40,7 +40,7 @@ export interface Navigation {
   readonly query: () => string;
   /**
    * Leaves this app for url, another site's page, once no held entry is in the history
-   * (whenNoneHeld), whose later step back would cancel the leaving: the System page's Connect, to
+   * (whenNoneHeld), whose later step back would cancel the leaving: Network's Connect, to
    * the discovery's account page that links the server (D527 §2.1).
    */
   readonly leave: (url: string) => void;

@@ -401,7 +401,7 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 //
 // And 2026-12-13 a fourth time, every other page 355 to 356 kB: the posters a row (magnification.ts,
 // the owner, 2026-12-13) took the stepper out of the entry, which most pages are 2 kB lighter by,
-// but the System page, which still draws steppers (system-work.tsx), now carries it itself.
+// but This machine, which still draws steppers (system-work.tsx), now carries it itself.
 //
 // And 2026-12-13 a fifth time, the page that plays 680 to 681 kB: Simple handing a line's fade, move
 // and turn to the browser to animate (line-animation.ts, D699), part of the player's own drawing of a
@@ -653,7 +653,7 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // guest's full-screen way back names the film as the session does and is a × (D800, play-group-
 // film.tsx, cast-words.ts), its question to leave holding the overlay. No dependency came with it.
 // Then, 2026-12-23, every other page 395 to 396 kB and a page that plays 735 to 736, each by under
-// 1 kB at its edge (the system page and the page that joins a session the ones over): the castee
+// 1 kB at its edge (This machine and the page that joins a session the ones over): the castee
 // page's end of the cast in full screen's place, asked first (cast-end-button.tsx, its struck Cast
 // icon in player-icons.tsx and its words, D803), which the player's row and the remote pad take as
 // a slot. No dependency came with it. Meant: a cast ends from where full screen stands.
@@ -701,7 +701,7 @@ describe("what each page weighs before it runs, as built", () => {
   });
 });
 
-// The System page set a file's sound offset for everyone through file-sound-offset.tsx, which the
+// Diagnostics' Problem reports set a file's sound offset for everyone through file-sound-offset.tsx, which the
 // Sound menu draws and which reached the player for the sound's timing: the page loaded hls.js, and
 // 1640 KB of script, to show a list of reports (2026-12-06). It sets it through
 // everyones-sound-offset.ts, which reaches no player.

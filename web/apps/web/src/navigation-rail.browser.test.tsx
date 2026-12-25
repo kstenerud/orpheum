@@ -429,8 +429,8 @@ describe("the rail and its frames in a desktop's window, laid out by a real brow
     expect([circle.width, circle.height]).toEqual([icon.width, icon.height]);
   });
 
-  // The owner, 2026-12-16: Needs attention's row says how many, in the warning's colours.
-  it("draws the count on Needs attention's row on the warning's ground, its figure centred", async () => {
+  // The owner, 2026-12-16: Overview's row says how many, in the warning's colours.
+  it("draws the count on Overview's row on the warning's ground, its figure centred", async () => {
     await page.viewport(desktop.width, desktop.height);
     const at = { screen: "system", path: "/system" } as const;
     mounted = await mount(shell(1, true, { at, needing: needingFour }));

@@ -26,7 +26,7 @@ export function reportedKinds(
 }
 
 /**
- * The Needs attention page's failures of unknown cause (D509 §4, D511 §6), for an admin: one entry
+ * The Overview page's failures of unknown cause (D509 §4, D511 §6), for an admin: one entry
  * per kind, with its count in the last hour and since the server started, when one last failed and
  * whether its alert is raised, each opening on its failures with the error and the output in full,
  * and Copy report to take them all. Nothing while there are none; a read that failed says so in

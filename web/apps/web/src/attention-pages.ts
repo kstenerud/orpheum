@@ -2,7 +2,7 @@
 
 /**
  * What needs an admin, by the page it belongs to (D538 §12), as the server says it: what the menu's
- * marks (app-shell.tsx), the status tray's sign and the Needs attention page count from, so they
+ * marks (app-shell.tsx), the status tray's sign and the Overview page count from, so they
  * always agree. Each item's words are attention-lines.ts's, loaded with the pages that list them.
  */
 

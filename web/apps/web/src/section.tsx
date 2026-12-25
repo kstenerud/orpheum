@@ -22,7 +22,7 @@ export function Section(props: {
   readonly id?: string | undefined;
   /**
    * What its heading says beside its words, where it says anything: "warning", the warning icon
-   * before them, as Needs attention's page sections have (D538 §12); the words say it too.
+   * before them, as Overview's page sections have (D538 §12); the words say it too.
    */
   readonly mark?: "warning" | undefined;
   readonly children?: ReactNode;

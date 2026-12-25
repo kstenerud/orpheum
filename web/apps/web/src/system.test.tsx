@@ -134,7 +134,7 @@ async function shown(
   return await shownOf(report(node), network);
 }
 
-/** The System page, This machine, drawn from a report. */
+/** This machine, drawn from a report. */
 async function shownOf(
   answer: SystemReport,
   network: readonly [number, object] = noNetworkSettings,
@@ -290,7 +290,7 @@ it("the app opens a check's old address on System at Checks, with that check ope
   expect(drawnFold("#system-check-hardware-encoding-on-node-local").open).toBe(true);
 });
 
-it("the System page says the operating system in one line, and a sole machine's same system not again (ruling K3, D831)", async () => {
+it("This machine says the operating system in one line, and a sole machine's same system not again (ruling K3, D831)", async () => {
   const sole = report(connected);
   const host = connected.host ?? sole.server.host;
   const text = await shownOf({ ...sole, server: { ...sole.server, host } });
@@ -305,7 +305,7 @@ it("the System page says the operating system in one line, and a sole machine's 
   expect(two.split("Debian GNU/Linux 13 (trixie), linux/amd64").length - 1).toBe(3);
 });
 
-it("the System page says where the address, ports and backups went, for those old docs send there (addresses.md)", async () => {
+it("This machine says where the address, ports and backups went, for those old docs send there (addresses.md)", async () => {
   await shownOf(report(connected));
   const moved = mounted?.container.querySelector(".system__moved");
   expect(moved?.textContent).toBe(
@@ -316,7 +316,7 @@ it("the System page says where the address, ports and backups went, for those ol
   ).toEqual(["/network", "/update"]);
 });
 
-it("the System page folds a machine's encoder trials and keeps its verdict open (ruling K3, D831)", async () => {
+it("This machine folds a machine's encoder trials and keeps its verdict open (ruling K3, D831)", async () => {
   await shownOf(report(connected));
   const trials = [
     ...(mounted?.container.querySelectorAll<HTMLDetailsElement>("details") ?? []),
@@ -339,7 +339,7 @@ it("Resource use has a section of what the server and each node used of their ma
   expect(text).toContain("Nothing is measured yet");
 });
 
-it("the System page leaves the house's network, the address at home and reaching it from outside to Network (D834 §5)", async () => {
+it("This machine leaves the house's network, the address at home and reaching it from outside to Network (D834 §5)", async () => {
   const home = { httpsPort: 8444, webrtcPort: 8444, router: "" };
   await shown(connected, [
     200,
@@ -353,7 +353,7 @@ it("the System page leaves the house's network, the address at home and reaching
   expect(headings()).not.toContain("Reached from outside");
 });
 
-it("the System page says whether each machine runs FFmpeg in its sandbox (D112)", async () => {
+it("This machine says whether each machine runs FFmpeg in its sandbox (D112)", async () => {
   const text = await shown(connected);
   expect(text).toContain("local: FFmpeg runs without part of its sandbox");
   expect(text).toContain(
@@ -361,7 +361,7 @@ it("the System page says whether each machine runs FFmpeg in its sandbox (D112)"
   );
 });
 
-it("the System page answers whether a machine sees its GPU, may open it, and encodes on it (D225)", async () => {
+it("This machine answers whether a machine sees its GPU, may open it, and encodes on it (D225)", async () => {
   const text = await shown(connected);
   expect(text).toContain(
     "Video is encoded on the GPU, with VAAPI on the Intel card (i915, renderD128).",
@@ -375,7 +375,7 @@ it("the System page answers whether a machine sees its GPU, may open it, and enc
   expect(text).toContain("persistent.db");
 });
 
-it("the System page names a machine that encodes on an AMD card through VAAPI (D332)", async () => {
+it("This machine names a machine that encodes on an AMD card through VAAPI (D332)", async () => {
   const text = await shown({
     ...connected,
     hardware: {
@@ -395,7 +395,7 @@ it("the System page names a machine that encodes on an AMD card through VAAPI (D
   expect(text).toContain("VAAPI: works");
 });
 
-/** The System page's text for a machine whose VAAPI encodes on one card, as the machine found it. */
+/** This machine's text for a machine whose VAAPI encodes on one card, as the machine found it. */
 function shownEncodingOn(gpu: { devicePath: string; driver?: string }): Promise<string> {
   return shown({
     ...connected,
@@ -409,17 +409,17 @@ function shownEncodingOn(gpu: { devicePath: string; driver?: string }): Promise<
   });
 }
 
-it("the System page names the card VAAPI encodes on by its driver where the driver names no maker", async () => {
+it("This machine names the card VAAPI encodes on by its driver where the driver names no maker", async () => {
   const text = await shownEncodingOn({ devicePath: "/dev/dri/renderD129", driver: "virtio_gpu" });
   expect(text).toContain("with VAAPI on the card renderD129 (driver virtio_gpu).");
 });
 
-it("the System page names the card VAAPI encodes on alone where its driver is not known", async () => {
+it("This machine names the card VAAPI encodes on alone where its driver is not known", async () => {
   const text = await shownEncodingOn({ devicePath: "/dev/dri/renderD129" });
   expect(text).toContain("with VAAPI on renderD129.");
 });
 
-it("the System page warns when a machine has a GPU but encodes on the processor", async () => {
+it("This machine warns when a machine has a GPU but encodes on the processor", async () => {
   const text = await shown({
     ...connected,
     hardware: {
@@ -437,7 +437,7 @@ it("the System page warns when a machine has a GPU but encodes on the processor"
   expect(mounted?.container.querySelectorAll('[role="alert"]').length).toBe(1);
 });
 
-it("the System page says the card named for VAAPI failed, and each card's trial (D599 §2)", async () => {
+it("This machine says the card named for VAAPI failed, and each card's trial (D599 §2)", async () => {
   const text = await shown({
     ...connected,
     hardware: {
@@ -463,7 +463,7 @@ it("the System page says the card named for VAAPI failed, and each card's trial 
   expect(text).toContain("VAAPI on /dev/dri/renderD129: did not work: No VA display found");
 });
 
-it("the System page says how fast a machine converts (D457)", async () => {
+it("This machine says how fast a machine converts (D457)", async () => {
   const fast = await shown({
     ...connected,
     hardware: {
@@ -478,7 +478,7 @@ it("the System page says how fast a machine converts (D457)", async () => {
   expect(fast).not.toContain("too slow to convert");
 });
 
-it("the System page says what to do where a machine sees no GPU: a beta tester's page said only that none was found (the owner, 2026-12-02)", async () => {
+it("This machine says what to do where a machine sees no GPU: a beta tester's page said only that none was found (the owner, 2026-12-02)", async () => {
   const page = await shown({
     ...connected,
     hardware: { gpus: [], trials: [], chosenEncoder: "x264", isTooSlowToConvert: false },
@@ -494,7 +494,7 @@ it("the System page says what to do where a machine sees no GPU: a beta tester's
   );
 });
 
-it("the System page warns when a machine is too slow to convert a film as it plays (D457)", async () => {
+it("This machine warns when a machine is too slow to convert a film as it plays (D457)", async () => {
   const slow = await shown({
     ...connected,
     hardware: {
@@ -511,7 +511,7 @@ it("the System page warns when a machine is too slow to convert a film as it pla
   expect(mounted?.container.querySelectorAll(".needs-fixing output").length).toBe(1);
 });
 
-it("the System page shows each machine's build and system, and warns when it is not the server's (D225)", async () => {
+it("This machine shows each machine's build and system, and warns when it is not the server's (D225)", async () => {
   const same = await shown(connected);
   expect(same).toContain("v0.3.0 from commit 0f6c5cc1a2b3");
   expect(same).toContain("Debian GNU/Linux 13 (trixie)");
@@ -537,7 +537,7 @@ it("the System page shows each machine's build and system, and warns when it is 
   expect(other).toContain("(built with uncommitted changes)");
 });
 
-it("the System page says a machine that stopped answering is silent, and when it was last heard (D231 §11)", async () => {
+it("This machine says a machine that stopped answering is silent, and when it was last heard (D231 §11)", async () => {
   const silent = await shown({
     name: "local",
     connection: "silent",
@@ -574,7 +574,7 @@ it("the System page says a machine that stopped answering is silent, and when it
   expect(awaiting).toContain("Not heard from since the server started.");
 });
 
-it("the System page shows a locked machine's leave to run unconfined, not that it is not connected (D450 §1)", async () => {
+it("This machine shows a locked machine's leave to run unconfined, not that it is not connected (D450 §1)", async () => {
   const locked = await shown({
     name: "nas",
     connection: "locked",
@@ -592,7 +592,7 @@ it("the System page shows a locked machine's leave to run unconfined, not that i
   expect(locked).not.toContain("If it stops each time it starts, its log says why.");
 });
 
-it("the System page says a machine on another version of Orpheum needs updating (D233 §9)", async () => {
+it("This machine says a machine on another version of Orpheum needs updating (D233 §9)", async () => {
   const older = await shown({
     name: "attic",
     connection: "needsUpdate",
@@ -609,7 +609,7 @@ it("the System page says a machine on another version of Orpheum needs updating 
   expect(older).not.toContain("Not heard from since the server started.");
 });
 
-it("the System page leaves what is not answering to Activity, and each outside service's limits and state to Settings (D231 §12, D836)", async () => {
+it("This machine leaves what is not answering to Activity, and each outside service's limits and state to Settings (D231 §12, D836)", async () => {
   const down = {
     destination: "tmdbApi",
     name: "TMDB",

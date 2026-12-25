@@ -71,7 +71,7 @@ async function typeInto(shown: Mounted, label: string, value: string): Promise<v
 const saveButton = (shown: Mounted): HTMLElement | undefined =>
   buttonWithText(shown.container, "Save");
 
-// D462 §2, §10.11: the house's network settings are the app's; the System page shows what runs,
+// D462 §2, §10.11: the house's network settings are the app's; This machine shows what runs,
 // keeps new ones for the next start, says a kept port that would not bind and the default taken in
 // its place, and offers what takes the settings: its restart, or the install script's next run.
 describe("The house's network", () => {

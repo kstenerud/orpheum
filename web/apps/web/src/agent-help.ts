@@ -33,7 +33,7 @@ const usersGuideRaw = "https://raw.githubusercontent.com/kstenerud/orpheum/main/
 /** The install guide in the public repository, which /llms.txt and the realm sign-in link to. */
 export const installGuideOnGitHub: "https://github.com/kstenerud/orpheum/blob/main/docs/users/install.md" = `${usersGuideOnGitHub}install.md`;
 
-/** The install guide's part on handing a GPU to the server, which the System page links to where it sees none. */
+/** The install guide's part on handing a GPU to the server, which This machine links to where it sees none. */
 export const hardwareEncodingGuideOnGitHub: string = `${installGuideOnGitHub}#hardware-encoding`;
 
 /** The latest release's compose files, one for each way to install (install.md, One compose file). */

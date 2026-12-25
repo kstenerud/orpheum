@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The one read of what needs the admin, which the status tray's warning sign and the Needs attention
+ * The one read of what needs the admin, which the status tray's warning sign and the Overview
  * page share by its key (D478): the page shows the sign's answer at once and reads again behind it,
  * and what it reads the sign shows too (useNeedsAttention). Apart from either, so the shell loads
  * none of the page's code.

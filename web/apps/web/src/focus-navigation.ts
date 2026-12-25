@@ -146,7 +146,7 @@ export function pageArrivalIn(page: ParentNode): HTMLElement | undefined {
  * Where focus goes in a page of its own content, and in the page a frame shows beside its menu as a
  * row of the menu is chosen: the page's marked arrival; else, once the page has drawn
  * what it will, where its first arrow would start (startIn), for a page of a few controls marks no
- * arrival (About, Switch user or sign out, the Server and Manage pages), and focus stayed on a
+ * arrival (About, You's Sign out, the Server and Manage pages), and focus stayed on a
  * desktop's rail with no arrow leading off it (the owner, 2026-12-16). That first control is never
  * a dangerous action where the page offers another, as a dialog's is not (choiceArrivalIn, D733),
  * nor the way up (beforeArrivalAttribute) where the page has anything under it. A page of nothing
@@ -395,7 +395,7 @@ export function focusAPlace(place: HTMLElement | null | undefined): void {
  * owner, Firefox on a Mac, 2026-10-25: the D-pad moved focus, the log said, and the page showed
  * nothing move); a pointer's never is. On a television it is always shown: the remote is the only
  * input, and the browser's own rule, which follows what had focus before or the last press, left
- * Manage's and Switch user's arrivals unshown on the owner's television until an arrow (the walk of
+ * Manage's and the old Switch user page's arrivals unshown on the owner's television until an arrow (the walk of
  * D732–D735, 2026-12-18).
  */
 export function focusAndShow(element: HTMLElement, isShownAsAKeys: boolean): void {
@@ -674,7 +674,7 @@ function showFocusOn(element: HTMLElement): void {
 /**
  * How far apart two controls must be, in screens, for an arrow from one to the other to scroll the
  * page first: half a screen and more of text between them, which a person moving by a remote would
- * otherwise jump past unread (a film's overview, About, the System page). A justified constant.
+ * otherwise jump past unread (a film's overview, About, This machine). A justified constant.
  */
 const readingGapScreens = 0.5;
 

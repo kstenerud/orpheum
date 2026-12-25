@@ -11,7 +11,7 @@ import { problemText } from "./problem.ts";
 import { StatusNote } from "./status-note.tsx";
 
 /**
- * The server's own videos, a debug tool on the System page (D435 §7): the node whose system folder
+ * The server's own videos, a tool under Debug tools (D435 §7): the node whose system folder
  * holds them, each video and whether it is made, and making them all again over the files there.
  */
 export function SystemVideos(): JSX.Element {

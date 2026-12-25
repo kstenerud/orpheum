@@ -53,7 +53,7 @@ const backgroundAnswers: Answers = {
   "GET /libraries": [200, { libraries: [] }],
   // An admin's shell asks what it knows of an update (security-update-note.tsx): none pending.
   "GET /system/update": [200, { version: "v0.3.1", checkedAtMs: 0 }],
-  // And, on Needs attention, the failures themselves (unknown-failures.tsx): none.
+  // And, on Overview, the failures themselves (unknown-failures.tsx): none.
   "GET /unknown-failures": [200, { at: 0, kinds: [], startId: "a start" }],
   "GET /client-settings": [
     200,
@@ -168,7 +168,7 @@ describe("App", () => {
     expect(await markupAt("/films")).not.toContain('id="browse-heading"');
     expect(await markupAt("/series")).not.toContain('id="browse-heading"');
     // A library's page's bar needs the libraries list first (for the chooser, the sort and the view it offers),
-    // so it shows Loading… here, as the System page does; library-browse.test.tsx mounts it
+    // so it shows Loading… here, as This machine does; library-browse.test.tsx mounts it
     // asynchronously and finds its Sort and filter once that answers.
     const browse = await markupAt("/browse");
     expect(browse).toContain("Loading…");

@@ -2,7 +2,7 @@
 
 /**
  * A file's sound offset for every person, an admin's to set (PUT /files/{id}/sound-offset, D537 §2),
- * in a module that reaches no player, so the System page sets it without loading hls.js.
+ * in a module that reaches no player, so Diagnostics' Problem reports set it without loading hls.js.
  */
 
 import type { Api } from "@orpheum/sdk/client";

@@ -180,7 +180,7 @@ export type Route =
   | { readonly screen: "network" }
   /**
    * Updates and backups, for an admin (security-updates.md Part B, D835 §4): arrived at its Backups
-   * part, its Back up now focused, where a Needs attention line of a backup leads (K11).
+   * part, its Back up now focused, where an Overview line of a backup leads (K11).
    */
   | { readonly screen: "update"; readonly part?: "backups" }
   /** Overview (K11): what needs the admin, in one list, and the server at a glance. */
