@@ -28,6 +28,27 @@ func TestMeasure_SaysTheSizeAndFreeSpaceOfTheFilesystemAtAPath(t *testing.T) {
 	}
 }
 
+// Two directories on one filesystem have one device id, the one a stat of either gives.
+func TestDeviceOf_IsOneForTwoDirectoriesOnOneFilesystem(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	inside := filepath.Join(root, "inside")
+	if err := os.Mkdir(inside, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	outer, err := DeviceOf(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inner, err := DeviceOf(inside)
+	if err != nil || outer == 0 || inner != outer {
+		t.Errorf("the devices are %d and %d (%v); want one, not zero", outer, inner, err)
+	}
+	if _, err := DeviceOf(filepath.Join(root, "gone")); err == nil {
+		t.Error("a path that does not exist has a device")
+	}
+}
+
 func TestTreeBytes_CountsOnlyTheRegularFilesUnderADirectory(t *testing.T) {
 	t.Parallel()
 	root, elsewhere := t.TempDir(), t.TempDir()

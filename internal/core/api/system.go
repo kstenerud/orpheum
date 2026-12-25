@@ -18,7 +18,6 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/build"
-	"github.com/kstenerud/orpheum/internal/platform/diskspace"
 	"github.com/kstenerud/orpheum/internal/platform/host"
 )
 
@@ -189,12 +188,18 @@ func hostBody(info host.System) HostBody {
 	}
 }
 
-// DiskBody is one filesystem, named by a directory on it.
+// DiskBody is one filesystem, named by a directory on it: its id the same for every directory on one
+// disk, so one disk is one line, and its role what Orpheum keeps on it (D831 §4).
 type DiskBody struct {
+	ID             string `doc:"The same for every directory on one disk, across the server and its nodes" json:"id"`
+	Role           string `enum:"media,prepared,orpheum" json:"role"`
 	Path           string `json:"path"`
 	TotalBytes     int64  `json:"totalBytes"`
 	AvailableBytes int64  `doc:"What a user who is not root may still write" json:"availableBytes"`
 	Failure        string `doc:"Why it could not be measured; the sizes are zero then" json:"failure,omitempty"`
+	// device is the filesystem's id (st_dev), zero when unknown: what joins one disk two programs on a
+	// machine see (joinMachineDisks).
+	device uint64
 }
 
 // DatabaseBody is one of the server's database files and its size.
@@ -459,6 +464,7 @@ func (server *Server) getSystem(ctx context.Context, input *SystemInput) (*Syste
 		}
 		output.Body.Nodes = append(output.Body.Nodes, body)
 	}
+	joinMachineDisks(&output.Body.Server, output.Body.Nodes)
 	output.Body.Sections = withSections(ctx, server, input.IsSections, func() (*SystemSectionsBody, error) {
 		return server.systemSections(ctx, dependencies)
 	})
@@ -509,6 +515,7 @@ func (server *Server) systemNode(
 		return body, nil
 	}
 	fillNodeFacts(&body, facts, dependencies.System.Build)
+	identifyNodeDisks(&body, node.Roots)
 	if body.Hardware != nil {
 		if err := server.fillHardwareChoices(ctx, dependencies, body.Hardware, facts.NodeID); err != nil {
 			return body, err
@@ -544,7 +551,7 @@ func serverFacts(ctx context.Context, system System) (ServerBody, error) {
 	facts := ServerBody{
 		Build: buildBody(system.Build), Host: hostBody(host.Describe()), GoVersion: runtime.Version(),
 		StartedAtMs: system.StartedAt.UnixMilli(),
-		Disks:       []DiskBody{measureDisk(system.PersistentDirectory), measureDisk(system.CacheDirectory)},
+		Disks:       serverDisks(system.PersistentDirectory, system.CacheDirectory),
 	}
 	if system.MultipathTCPSetting != "" {
 		facts.IsMultipathTCPOn = host.IsMultipathTCPOn(system.MultipathTCPSetting)
@@ -564,15 +571,6 @@ func serverFacts(ctx context.Context, system System) (ServerBody, error) {
 	return facts, nil
 }
 
-// measureDisk measures the disk that holds path, or says why it could not be measured.
-func measureDisk(path string) DiskBody {
-	space, err := diskspace.Measure(path)
-	if err != nil {
-		return DiskBody{Path: path, Failure: err.Error()}
-	}
-	return DiskBody{Path: path, TotalBytes: space.TotalBytes, AvailableBytes: space.AvailableBytes}
-}
-
 // fillNodeFacts fills in what a connected node last said about itself.
 func fillNodeFacts(body *SystemNodeBody, facts nodes.Facts, serverBuild build.Provenance) {
 	hello := facts.Hello
@@ -589,6 +587,7 @@ func fillNodeFacts(body *SystemNodeBody, facts nodes.Facts, serverBuild build.Pr
 	for _, disk := range facts.Status.Disks {
 		body.Disks = append(body.Disks, DiskBody{
 			Path: disk.Path, TotalBytes: disk.TotalBytes, AvailableBytes: disk.AvailableBytes, Failure: disk.Failure,
+			device: disk.Device,
 		})
 	}
 	for _, stuck := range facts.Status.Stuck {

@@ -44,6 +44,16 @@ func Measure(path string) (Space, error) {
 	}, nil
 }
 
+// DeviceOf is the id of the filesystem that holds path (its st_dev), the one a node's scan reports
+// for a root, so one disk two programs on a machine see is told for one (D831 §4).
+func DeviceOf(path string) (uint64, error) {
+	var entry syscall.Stat_t
+	if err := syscall.Stat(path, &entry); err != nil {
+		return 0, fmt.Errorf("stat %s: %w", path, err)
+	}
+	return uint64(entry.Dev), nil //nolint:unconvert,nolintlint // uint64 on Linux, int32 on macOS
+}
+
 // TreeBytes is the size of every regular file under root: what the files written there take. A
 // symbolic link, device or pipe is not counted, so a link to a large file elsewhere adds nothing. A
 // file or directory under root that is gone by the time it is read, removed as it was walked, is

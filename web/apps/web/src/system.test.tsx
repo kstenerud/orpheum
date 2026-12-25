@@ -79,7 +79,15 @@ const connected: SystemNode = {
     chosenCard: "/dev/dri/renderD128",
     isTooSlowToConvert: false,
   },
-  disks: [{ path: "/media", totalBytes: 4_000_000_000_000, availableBytes: 1_500_000_000_000 }],
+  disks: [
+    {
+      id: "node:local:disk:sda",
+      role: "media",
+      path: "/media",
+      totalBytes: 4_000_000_000_000,
+      availableBytes: 1_500_000_000_000,
+    },
+  ],
   devices: [],
   stuck: [],
 };
@@ -98,7 +106,13 @@ function report(node: SystemNode): SystemReport {
       startedAtMs: 1_790_000_000_000,
       isMultipathTcpOn: false,
       disks: [
-        { path: "/var/lib/orpheum", totalBytes: 500_000_000_000, availableBytes: 250_000_000_000 },
+        {
+          id: "server:device:2049",
+          role: "orpheum",
+          path: "/var/lib/orpheum",
+          totalBytes: 500_000_000_000,
+          availableBytes: 250_000_000_000,
+        },
       ],
       databases: [
         { name: "persistent.db", sizeBytes: 40_000_000 },

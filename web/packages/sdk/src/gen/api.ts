@@ -3959,7 +3959,11 @@ export interface components {
             availableBytes: number;
             /** @description Why it could not be measured; the sizes are zero then */
             failure?: string;
+            /** @description The same for every directory on one disk, across the server and its nodes */
+            id: string;
             path: string;
+            /** @enum {string} */
+            role: "media" | "prepared" | "orpheum";
             /** Format: int64 */
             totalBytes: number;
         };
