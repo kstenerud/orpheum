@@ -114,6 +114,8 @@ test, loses the race, and the entry stays until that is fixed. If it does not re
 
 **Named falsely:** 2026-12-21 06:49 UTC, `make check` named F5 for F6's failure: its name is in the
 stderr headers vitest prints for this file's passing tests (F3's **Named falsely**).
+2026-12-25 01:58 UTC, `make check-pr` named F5 for a failure of revert-red's (F24 and a missing
+test): F5's old name is in the log's Test-Renamed line, which says the test was renamed.
 
 ### F4 — `together.spec.ts`, "the group plays on from one episode into the next together" (D339), in Chromium
 
@@ -219,6 +221,19 @@ waits. Passed three runs alone.
 
 **Next step:** if it recurs, read which work its trace shows still running, and let the test wait
 for that to end too.
+
+### F24 — `web/apps/web/src/input-pages.browser.test.tsx`, a test the log does not name, in revert-red's probe
+
+**Seen as:** `Not taken as web/apps/web/src/system-address-at-home.tsx's red: apps/web/src/input-pages.browser.test.tsx failed with it reverted and did not fail when run again`
+
+**Occurrences:**
+- 2026-12-25 01:4x UTC, `make check-pr`'s check-revert-red-code, six probe trees busy at once:
+  the file failed with `system-address-at-home.tsx` reverted (which no test in it reaches) and
+  passed when run again, still reverted. Revert-red rightly did not take it as the file's red.
+
+**Next step:** the probe's log keeps no failing assertion, so the test is unknown. If it recurs,
+read the probe tree's vitest output before it is cleared. If it does not recur by the next two
+`make check-pr` runs, remove the entry.
 
 ### F23 — `web/e2e/cast.spec.ts:282`, "a receiver ends the cast by its own Stop casting here, over its film, going home as the sender swaps the film back to the video here, paused, saying nothing of the end", in Chromium
 
