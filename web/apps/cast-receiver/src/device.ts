@@ -3,7 +3,6 @@
 import {
   deliveryOf,
   openPlaybackSession,
-  type OwnAskCause,
   type PlaybackRules,
   type PlaybackSession,
   type PlaybackState,
@@ -37,13 +36,14 @@ import type {
 import { expectedGroupPositionMs } from "@orpheum/sdk/together-connection-snapshot";
 import { followGroup, tellsNoFilmHere } from "@orpheum/sdk/together-follow-group";
 
-import { filmToFollow, groupToFollow, handedWhat } from "./cast-steps.ts";
+import { castStartOf, filmToFollow, groupToFollow, handedWhat, leftForNext } from "./cast-steps.ts";
 import { putOnCommands } from "@orpheum/sdk/together-put-on";
 import { waitMs } from "@orpheum/sdk/wait-ms";
 import { NextWarmUp } from "@orpheum/sdk/warm-up";
 import { browserPlayableFormats } from "@orpheum/sdk-web";
 
 import { systemVolumeOf } from "./caf.ts";
+import { filmMovesOf, type FilmMoves } from "./film-moves.ts";
 import { reportPlayerFailed } from "./failure-reports.ts";
 import { LostCastWatch, hearingEachMessage } from "./lost-cast.ts";
 import { ReceiverPicturePanel } from "./picture-panel.ts";
@@ -120,31 +120,6 @@ export function receiverFormats(): PlayableFormats {
   return { ...browserPlayableFormats(), containers: [] };
 }
 
-/**
- * Why the receiver asks for a film, and where: a cast handed or followed at its sender's place is a
- * place picked, taken over from the sender (castOver), asked at that place; one with no place is a
- * resume where the person left it (playPage). The session asks the start window by the cause, as a
- * person's start does (D633, playback-assembled-once.md B7).
- */
-function castStartOf(positionMs: number | undefined): {
-  readonly cause: OwnAskCause;
-  readonly startPositionMs?: number;
-} {
-  return positionMs === undefined
-    ? { cause: "playPage" }
-    : { cause: "castOver", startPositionMs: positionMs };
-}
-
-/**
- * Why the receiver lets go of the playback its film plays as (D309 §7), nextFileId being the film it
- * goes on to, 0 for none: replaced where it plays another, or the same again as another playback, as
- * the web app's Watching lets go of one, its runs stopped at once; left where it plays nothing, as
- * the Play page lets go of its own as it goes, its runs finishing what it keeps ahead.
- */
-export function leftForNext(nextFileId: number): LeftFor {
-  return nextFileId === 0 ? "left" : "replaced";
-}
-
 /** What a cast target needs: its API, session and path to the core, its video, and its log. */
 export interface CastDeviceOptions {
   readonly api: Api;
@@ -173,6 +148,8 @@ export interface CastDeviceOptions {
   readonly waitMs?: ((ms: number) => Promise<void>) | undefined;
   /** Told each film's decision as it starts, for CAF's media session to name it (D851 §3). */
   readonly onFilm?: ((decision: PlaybackDecision) => void) | undefined;
+  /** Told the moves of each film as its ways are known, for the Cast platform's ⏮ and ⏭ (D858). */
+  readonly onMoves?: ((moves: FilmMoves) => void) | undefined;
 }
 
 /**
@@ -237,6 +214,9 @@ export class CastDevice {
     this.upNext = new UpNextCard(options.video, options.api, options.note);
     this.upNext.tellsShown((next) => {
       this.warmUpNext(next);
+    });
+    this.upNext.tellsWays((ways) => {
+      options.onMoves?.(filmMovesOf(ways, () => this.castId, options));
     });
     options.video.addEventListener("ended", () => {
       this.waitsReadyAtTheEnd();

@@ -9,6 +9,7 @@ import { waitMs } from "@orpheum/sdk/wait-ms";
 
 import { CastDevice } from "./device.ts";
 import { reportFailuresThrough } from "./failure-reports.ts";
+import type { FilmMoves } from "./film-moves.ts";
 import { GuestPart } from "./guest-part.ts";
 import { coreReachOf, reachThrough, type CoreReach, type Reached } from "./reach.ts";
 
@@ -129,6 +130,8 @@ export interface GuestSteps {
   readonly onOver?: (() => void) | undefined;
   /** Told each film's decision as it starts, for CAF's media session to name it (D851 §3). */
   readonly onFilm?: ((decision: PlaybackDecision) => void) | undefined;
+  /** Told the moves of each film of a regular cast, for the Cast platform's ⏮ and ⏭ (D858). */
+  readonly onMoves?: ((moves: FilmMoves) => void) | undefined;
   /** Waits ms: the clock's, or a test's. */
   readonly waitMs?: ((ms: number) => Promise<void>) | undefined;
 }
@@ -222,6 +225,7 @@ function takePersonsDevice(
     video: steps.video,
     note: steps.note,
     onFilm: steps.onFilm,
+    onMoves: steps.onMoves,
     // Refused once its cast ends: the guest's device is removed then (D465 §2); refused before
     // it was ever welcomed, the sender is told it failed.
     onRefused: (reason) => {

@@ -7135,3 +7135,16 @@ item, and the owner is given only the steps that table says the lead cannot do (
   Chrome, cast to the Attic TV. Report whether the pad's Volume down and up and the slider in 🔊
   both move the TV's volume, and whether each shows where the other left it.
   (`web/apps/web/src/cast-remote-choices.tsx`, `receiver-film-sound.ts`)
+- [x] **VQ576** — Over an episode cast to a Chromecast, Android's own cast controls offer ⏮ and ⏭,
+  which play the episode before and after; over a film both are grey (D858; the owner, 2026-12-25:
+  "we don't have next and previous hooked up for when I'm watching a series"). Verify: the lead, on
+  the Attic TV from the Pixel's Chrome, staging first: 1. Cast an episode with one before and one
+  after it. Open the Google Home app's view of the Attic TV. Report whether ⏮ and ⏭ are enabled. 2.
+  Press ⏭. Report whether the TV plays the next episode from its start and the phone's page follows.
+  3. Press ⏮. Report whether it goes back. 4. Cast a film. Report whether both are grey.
+  (`web/apps/cast-receiver/src/caf.ts`, `film-moves.ts`)
+  **Verified 2026-12-25** by the lead (staging), steps 1–3: the Home app's view showed ⏮ and ⏭
+  enabled over file 1200; ⏭ played file 1201 from its start and ⏮ file 1200, the receiver noting
+  each as a QUEUE_UPDATE and its move. Step 4 is proven by `caf-media-session.test.ts`'s "offers ⏭
+  and ⏮ only where the cast can move that way, each making its move", not by the device. The Pixel's
+  notification shade shows Chrome's own card for the cast (Pause and Stop), not this one.

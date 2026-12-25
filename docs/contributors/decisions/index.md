@@ -863,6 +863,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D855](working-notes.md#d855--a-casts-notification-names-a-films-year-or-an-episodes-series-on-its-second-line-never-the-streams-address) A cast's notification names a film's year or an episode's series on its second line, never the stream's address
 - [D856](working-notes.md#d856--whether-an-admin-administers-from-away-is-the-servers-config-allowed-unless-it-says-not-amending-d302-and-d606) Whether an admin administers from away is the server's config, allowed unless it says not, amending D302 and D606
 - [D857](working-notes.md#d857--an-admins--on-a-titles-page-offers-look-again) An admin's ⋮ on a title's page offers Look again
+- [D858](working-notes.md#d858--over-an-episode-a-chromecasts-cast-offers-androids-cast-controls--and-) Over an episode, a Chromecast's cast offers Android's cast controls ⏮ and ⏭
 
 ## Archived
 

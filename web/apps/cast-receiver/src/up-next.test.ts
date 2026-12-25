@@ -161,4 +161,41 @@ describe("a Chromecast's Up next card (D471)", () => {
     expect(told).toEqual([8, 8]);
     card.remove();
   });
+
+  // The owner, 2026-12-25: Android's cast controls had no next and previous over a series (D858).
+  it("tells which ways the cast can move from each film, none as each starts", async () => {
+    const answers: Record<string, unknown> = {
+      "/api/v1/files/7/up-next": { upNext: { episode: bag, ordering: "aired" }, previous: bag },
+      "/api/v1/files/8/up-next": { previous: bag },
+      "/api/v1/files/9/up-next": {
+        upNext: { episode: { ...bag, unavailable: { reason: "nodeAway" } }, ordering: "aired" },
+      },
+    };
+    const api = createApi({
+      origin: "https://core.example",
+      getToken: () => "token",
+      fetch: (request) => Promise.resolve(Response.json(answers[new URL(request.url).pathname])),
+    });
+    const { video } = videoAt(1200);
+    const card = new UpNextCard(video, api, () => undefined);
+    const told: string[] = [];
+    card.tellsWays((ways) => told.push(`${String(ways.hasNext)} ${String(ways.hasPrevious)}`));
+    for (const [index, fileId] of [7, 8, 9].entries()) {
+      card.plays(fileId);
+      await vi.waitFor(() => {
+        expect(told).toHaveLength(2 * (index + 1));
+      });
+    }
+    card.plays(0);
+    expect(told).toEqual([
+      "false false",
+      "true true",
+      "false false",
+      "false true",
+      "false false",
+      "false false",
+      "false false",
+    ]);
+    card.remove();
+  });
 });

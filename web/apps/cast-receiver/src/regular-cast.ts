@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { PlaybackDecision } from "@orpheum/sdk/playback-request";
-
+import type { MediaSessionTold } from "./caf.ts";
 import {
   castAsGuest,
   guestRequestOf,
@@ -25,8 +24,11 @@ export class RegularCasts {
   private stopCast: StopsCast | undefined;
   /** The cast it takes now, while it takes one: the device it serves, once it answered ready as one. */
   private taking: Taking | undefined;
-  /** Told each film of a cast it takes as it starts, for CAF's media session to name it (D851 §3). */
-  private onFilm: ((film: PlaybackDecision) => void) | undefined;
+  /**
+   * Told each film of a cast it takes as it starts, for CAF's media session to name it (D851 §3), and
+   * its moves, for the Cast platform's ⏮ and ⏭ (D858).
+   */
+  private mediaSession: MediaSessionTold | undefined;
 
   constructor(
     private readonly video: HTMLVideoElement,
@@ -35,9 +37,9 @@ export class RegularCasts {
     private readonly take: typeof castAsGuest = castAsGuest,
   ) {}
 
-  /** Tells onFilm each film of the casts it takes from now on, as it starts (D851 §3). */
-  namesFilmsTo(onFilm: (film: PlaybackDecision) => void): void {
-    this.onFilm = onFilm;
+  /** Tells mediaSession each film of the casts it takes from now on, and its moves (D851 §3, D858). */
+  tellsMediaSession(mediaSession: MediaSessionTold): void {
+    this.mediaSession = mediaSession;
   }
 
   /**
@@ -92,7 +94,8 @@ export class RegularCasts {
       onOver: () => {
         this.over(taking);
       },
-      onFilm: this.onFilm,
+      onFilm: this.mediaSession?.names,
+      onMoves: this.mediaSession?.moves,
     }).then((stop) => {
       this.stopCast = stop;
     });

@@ -44280,3 +44280,19 @@ poster: *"YEs."*
    is asked. No one else is offered it.
 
 **Status:** decided.
+
+## D858 — Over an episode, a Chromecast's cast offers Android's cast controls ⏮ and ⏭
+
+**Decided by the owner** (2026-12-25), on the lead's proposal (navigation-and-widgets-answers-2026-10-27.md, its
+last section): *"yes put it in this release."*
+
+1. **The receiver offers the Cast platform ⏭ where the cast can go on, and ⏮ where it can go back**,
+   as Up next knows them for the film playing; over a film, or as each film starts and before that
+   is known, both are grey.
+2. **A press moves the cast at the core**, as the sender's remote does (`POST /me/casts/{id}/next`
+   or `/previous`, D471 §1): the core hands the receiver the episode. One the core refuses is noted.
+   A Watch Together guest's receiver offers neither.
+3. **The presses arrive as a `QUEUE_UPDATE` with a jump of ±1**; any other update goes on to CAF
+   (idiosyncrasies.md).
+
+**Status:** decided.

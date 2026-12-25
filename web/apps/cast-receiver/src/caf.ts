@@ -11,6 +11,7 @@ import type { PlaybackDecision } from "@orpheum/sdk/playback-request";
 import { noteForTheLog, reportFailure } from "@orpheum/sdk/problem";
 
 import { cafVideoOf } from "./caf-video.ts";
+import type { FilmMoves } from "./film-moves.ts";
 
 /** The value at path under holder, or undefined where any step is missing. */
 function at(holder: unknown, ...path: readonly string[]): unknown {
@@ -125,20 +126,26 @@ const ownLoad = "orpheumOwnLoad";
 /**
  * The remote's commands CAF's media session works, each noted on the screen as it comes and for the
  * core's log the first time a page load hears it: whether a tester's remote reaches the receiver at
- * all, within the page's few lines (problem.ts's reportsSentMost).
+ * all, within the page's few lines (problem.ts's reportsSentMost). The Cast platform's ⏮ and ⏭ come as
+ * a QUEUE_UPDATE jumping by one: CAF takes no interceptor for QUEUE_NEXT or QUEUE_PREV, and throws
+ * at one (docs/contributors/idiosyncrasies.md).
  */
-const remoteCommands = ["PLAY", "PAUSE", "SEEK"] as const;
+export const remoteCommands = ["PLAY", "PAUSE", "SEEK", "QUEUE_UPDATE"] as const;
+
+/** What interceptRequests hands on: the screen's note, the platform's stop, and ⏮ and ⏭ as a jump. */
+interface Intercepted {
+  readonly note: (line: string) => void;
+  readonly onStop: () => void;
+  /** Told a jump along the queue, +1 for ⏭ and -1 for ⏮ (D858). */
+  readonly onJump: (jump: number) => void;
+}
 
 /**
  * Refuses the loads CAF is asked by anyone else (the receiver plays only what its cast hands it),
- * hands its stop to onStop, CAF itself unloading nothing (D851 §2), and notes the remote's commands,
- * letting each through to CAF.
+ * hands its stop to onStop, CAF itself unloading nothing (D851 §2), hands a jump to onJump, CAF having
+ * no queue to jump in (D858), and notes the remote's commands, letting each other through to CAF.
  */
-function interceptRequests(
-  player: unknown,
-  messages: unknown,
-  parts: { readonly note: (line: string) => void; readonly onStop: () => void },
-): void {
+function interceptRequests(player: unknown, messages: unknown, parts: Intercepted): void {
   call(player, "setMessageInterceptor", at(messages, "MessageType", "LOAD"), (load: unknown) =>
     at(load, "customData", ownLoad) === true ? load : null,
   );
@@ -161,6 +168,11 @@ function interceptRequests(
           `the TV's remote reached CAF's media session: ${type}, its first this page load`,
           "info",
         );
+      }
+      const jump = at(request, "jump");
+      if (typeof jump === "number" && jump !== 0) {
+        parts.onJump(jump);
+        return null;
       }
       return request;
     });
@@ -253,8 +265,28 @@ function ownLoadAt(
   return load;
 }
 
-/** Names the film put on the video next, for CAF's media session to show it (D851 §3). */
-export type NamesFilm = (film: PlaybackDecision) => void;
+/** What CAF's media session is told of the films a cast plays (D851 §3, D858). */
+export interface MediaSessionTold {
+  /** Names the film put on the video next, for CAF's media session to show it (D851 §3). */
+  readonly names: (film: PlaybackDecision) => void;
+  /** The moves of the film playing now, which the Cast platform's ⏮ and ⏭ make (D858). */
+  readonly moves: (moves: FilmMoves) => void;
+}
+
+/** CAF's media commands as one number: pause and seek, and ⏭ and ⏮ where moves has each. */
+export function supportedCommands(moves: FilmMoves, messages: unknown): number {
+  const command = (name: string): number => {
+    const value = at(messages, "Command", name);
+    return typeof value === "number" ? value : 0;
+  };
+  // PAUSE carries PLAY with it.
+  return (
+    command("PAUSE") |
+    command("SEEK") |
+    (moves.next === undefined ? 0 : command("QUEUE_NEXT")) |
+    (moves.previous === undefined ? 0 : command("QUEUE_PREV"))
+  );
+}
 
 /**
  * Has CAF hold a media session over video (caf-video.ts) for each film put on it, so that a Google
@@ -265,18 +297,20 @@ export type NamesFilm = (film: PlaybackDecision) => void;
  * CAF's play, pause and seek then work the video, which the cast's session follows as its person's.
  * A load asked by anything else is refused: the receiver plays only what its cast hands it. A stop is
  * the cast's, handed to onStop, which ends it at once as every Cast app's Stop does (D851 §2); CAF
- * itself unloads nothing. Each playback it holds, and a load that failed, goes to the core's log, for
- * a tester's remote to be diagnosed from it. Does nothing where the page is not on a Cast device.
+ * itself unloads nothing. The platform's ⏮ and ⏭ are offered as the returned moves last said, each
+ * greyed where the cast cannot move that way, as over a film (D858). Each playback it holds, and a
+ * load that failed, goes to the core's log, for a tester's remote to be diagnosed from it. Does
+ * nothing where the page is not on a Cast device.
  */
 export function holdMediaSession(
   video: HTMLVideoElement,
   note: (line: string) => void,
   onStop: () => void,
-): NamesFilm {
+): MediaSessionTold {
   const framework = at(globalThis, "cast", "framework");
   const messages = at(framework, "messages");
   if (ownLoadAt(0, undefined, messages) === undefined) {
-    return () => undefined;
+    return { names: () => undefined, moves: () => undefined };
   }
   const player = call(
     call(at(framework, "CastReceiverContext"), "getInstance"),
@@ -284,13 +318,15 @@ export function holdMediaSession(
   );
   const caf = cafVideoOf(video);
   call(player, "setMediaElement", caf.element);
-  const command = (name: string): number => {
-    const value = at(messages, "Command", name);
-    return typeof value === "number" ? value : 0;
-  };
-  // PAUSE carries PLAY with it.
-  call(player, "setSupportedMediaCommands", command("PAUSE") | command("SEEK"), true);
-  interceptRequests(player, messages, { note, onStop });
+  let moves: FilmMoves = {};
+  call(player, "setSupportedMediaCommands", supportedCommands(moves, messages), true);
+  interceptRequests(player, messages, {
+    note,
+    onStop,
+    onJump: (jump) => {
+      (jump > 0 ? moves.next : moves.previous)?.();
+    },
+  });
   call(
     player,
     "addEventListener",
@@ -312,8 +348,14 @@ export function holdMediaSession(
       loadInto(player, load, { film, caf, note, told });
     }
   });
-  return (named) => {
-    film = named;
+  return {
+    names: (named) => {
+      film = named;
+    },
+    moves: (told) => {
+      moves = told;
+      call(player, "setSupportedMediaCommands", supportedCommands(moves, messages), true);
+    },
   };
 }
 

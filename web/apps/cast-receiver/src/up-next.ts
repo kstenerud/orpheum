@@ -57,11 +57,20 @@ export interface NextShown {
   readonly itemId: number;
 }
 
+/** Which ways the cast can move from the film playing now, as its up-next answer says (D858). */
+export interface FilmWays {
+  readonly hasNext: boolean;
+  readonly hasPrevious: boolean;
+}
+
+/** No way on or back: a film, or while what is around it is unknown. */
+export const noWays: FilmWays = { hasNext: false, hasPrevious: false };
+
 /**
  * The Up next drawn over the receiver's video, for the film it plays now. Each time it comes to show,
  * it tells whoever asked (tellsShown) the episode it shows, which the receiver warms up then, as the
  * web app's Up next warms its own as it shows (its up-next.tsx's useWarmsUpNext; the owner,
- * 2026-11-27).
+ * 2026-11-27). It tells which ways the cast can move from each film too (tellsWays).
  */
 export class UpNextCard {
   private fileId = 0;
@@ -72,6 +81,7 @@ export class UpNextCard {
   /** The lines the card shows now, undefined while hidden: it is drawn again only as they change. */
   private shownLines: readonly string[] | undefined;
   private onShown: (next: NextShown) => void = () => undefined;
+  private onWays: (ways: FilmWays) => void = () => undefined;
 
   constructor(
     private readonly video: HTMLVideoElement,
@@ -91,6 +101,14 @@ export class UpNextCard {
   }
 
   /**
+   * Has onWays told which ways the cast can move from each film, once its up-next answer comes, and
+   * none as each film starts (D858).
+   */
+  tellsWays(onWays: (ways: FilmWays) => void): void {
+    this.onWays = onWays;
+  }
+
+  /**
    * Asks what plays after fileId, the film the receiver plays now, 0 for none, and shows it then:
    * from the credits, where its segments, as its playback gave them, have a credits segment.
    */
@@ -103,6 +121,7 @@ export class UpNextCard {
     this.lines = undefined;
     this.next = undefined;
     this.draw();
+    this.onWays(noWays);
     if (fileId === 0) {
       return;
     }
@@ -118,6 +137,10 @@ export class UpNextCard {
               ? undefined
               : { fileId: episode.fileId, itemId: episode.itemId };
           this.draw();
+          this.onWays({
+            hasNext: this.lines !== undefined,
+            hasPrevious: isPlayableNext(answer.previous),
+          });
         }
       })
       .catch((cause: unknown) => {

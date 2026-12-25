@@ -2510,6 +2510,23 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   channel through two stop-and-cast rounds, and the channel at once after `endCurrentSession(true)`
   and a new cast.
 
+### A Cast receiver cannot intercept QUEUE_NEXT or QUEUE_PREV; ⏮ and ⏭ arrive as a QUEUE_UPDATE
+
+- **Technology:** the Cast Application Framework (CAF) receiver on a third-generation Chromecast
+  (CrKey 1.56), with Android's cast controls (Google Play services' media notification and the
+  Google Home app's device view); 2026-12-25.
+- **Symptom:** `PlayerManager.setMessageInterceptor` for `QUEUE_NEXT` throws "Unknown message type -
+  QUEUE_NEXT", which aborted the receiver's media-session setup. With no queue commands advertised,
+  Android shows ⏮ and ⏭ greyed.
+- **Cause:** CAF has no interceptable message for those two commands. Android's controls enable ⏮
+  and ⏭ from `setSupportedMediaCommands` alone (`QUEUE_NEXT` 64, `QUEUE_PREV` 128), with no queue
+  items in the media status, and send a press as `QUEUE_UPDATE` with `jump: 1` or `jump: -1`.
+- **What we do:** the receiver advertises the two commands only where the cast can move that way,
+  intercepts `QUEUE_UPDATE`, and turns a nonzero `jump` into the cast's move at the core, letting any
+  other update through (D858; `caf.ts`'s `remoteCommands` and `supportedCommands`).
+- **Evidence:** the lead's runs on staging, 2026-12-25: the exception in the receiver's notes; the
+  Home app's ⏭ delivering `{"type":"QUEUE_UPDATE","jump":1,…}`; the buttons enabled once advertised.
+
 ### Chromecast subtitles are the receiver's own text over the video, not JASSUB, and its Chrome 90 has no `translate`
 
 - **Technology:** a third-generation Chromecast (Chrome 90, a 1.4 GHz ARM with little memory to

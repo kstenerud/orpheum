@@ -215,15 +215,23 @@ describe("the Cast platform's Stop (D851 §2)", () => {
 
 // The owner, 2026-12-25: the cast notification and the Google Home app name the film (D851 §3).
 describe("each film of a cast taken, named for CAF's media session (D851 §3)", () => {
-  it("hands each cast it takes the naming it was given", async () => {
+  it("hands each cast it takes the naming and the moves it was given (D858)", async () => {
     const receiver = receiverOf();
     const named: number[] = [];
-    receiver.casts.namesFilmsTo((film) => named.push(film.playbackId));
+    const moved: string[] = [];
+    receiver.casts.tellsMediaSession({
+      names: (film) => named.push(film.playbackId),
+      moves: (moves) => {
+        moves.next?.();
+      },
+    });
     await takenAs(receiver, 4);
     receiver.taken[0]?.onFilm?.({ playbackId: 9 } as Parameters<
       NonNullable<GuestSteps["onFilm"]>
     >[0]);
+    receiver.taken[0]?.onMoves?.({ next: () => moved.push("next") });
     expect(named).toEqual([9]);
+    expect(moved).toEqual(["next"]);
   });
 });
 

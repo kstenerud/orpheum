@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import type { OwnAskCause } from "@orpheum/player";
 import type { CastToReceive } from "@orpheum/sdk/live-messages";
+import type { LeftFor } from "@orpheum/sdk/playback-request";
 import type { GroupView } from "@orpheum/sdk/together";
 
 // What the receiver decides from what it is handed and what its session says, apart from the
@@ -86,4 +88,29 @@ export function handedWhat(
     return "join";
   }
   return handed.fileId === taken.fileId ? "same" : "putOn";
+}
+
+/**
+ * Why the receiver asks for a film, and where: a cast handed or followed at its sender's place is a
+ * place picked, taken over from the sender (castOver), asked at that place; one with no place is a
+ * resume where the person left it (playPage). The session asks the start window by the cause, as a
+ * person's start does (D633, playback-assembled-once.md B7).
+ */
+export function castStartOf(positionMs: number | undefined): {
+  readonly cause: OwnAskCause;
+  readonly startPositionMs?: number;
+} {
+  return positionMs === undefined
+    ? { cause: "playPage" }
+    : { cause: "castOver", startPositionMs: positionMs };
+}
+
+/**
+ * Why the receiver lets go of the playback its film plays as (D309 §7), nextFileId being the film it
+ * goes on to, 0 for none: replaced where it plays another, or the same again as another playback, as
+ * the web app's Watching lets go of one, its runs stopped at once; left where it plays nothing, as
+ * the Play page lets go of its own as it goes, its runs finishing what it keeps ahead.
+ */
+export function leftForNext(nextFileId: number): LeftFor {
+  return nextFileId === 0 ? "left" : "replaced";
 }

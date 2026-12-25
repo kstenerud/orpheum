@@ -60,6 +60,10 @@ function stubCaf(): FakePlayer {
       player.commands = commands;
     },
     setMessageInterceptor: (type: string, interceptor: (data: unknown) => unknown) => {
+      // As a Chromecast's CAF does: these are no message types its interceptors take.
+      if (type === "QUEUE_NEXT" || type === "QUEUE_PREV") {
+        throw new Error(`Unknown message type - ${type}`);
+      }
       player.interceptors.set(type, interceptor);
     },
     addEventListener: () => undefined,
@@ -80,6 +84,8 @@ function stubCaf(): FakePlayer {
         ["PAUSE", 1],
         ["SEEK", 2],
         ["STREAM_VOLUME", 4],
+        ["QUEUE_NEXT", 64],
+        ["QUEUE_PREV", 128],
       ]),
     ],
     [
@@ -90,6 +96,9 @@ function stubCaf(): FakePlayer {
         ["PLAY", "PLAY"],
         ["PAUSE", "PAUSE"],
         ["SEEK", "SEEK"],
+        ["QUEUE_UPDATE", "QUEUE_UPDATE"],
+        ["QUEUE_NEXT", "QUEUE_NEXT"],
+        ["QUEUE_PREV", "QUEUE_PREV"],
       ]),
     ],
     ["StreamType", Object.fromEntries([["BUFFERED", "BUFFERED"]])],
@@ -181,7 +190,7 @@ describe("CAF's media session over the receiver's video", () => {
   it("names an episode by its series, season and number, and a film by its name, its year or nothing under it", () => {
     const player = stubCaf();
     const video = document.createElement("video");
-    const names = holdMediaSession(
+    const { names } = holdMediaSession(
       video,
       () => undefined,
       () => undefined,
@@ -217,7 +226,7 @@ describe("CAF's media session over the receiver's video", () => {
       video,
       (line) => notes.push(line),
       () => undefined,
-    )(episode);
+    ).names(episode);
     filmLoaded(video);
     filmLoaded(video);
     for (const command of ["PAUSE", "PLAY", "PAUSE"]) {
@@ -251,7 +260,7 @@ describe("CAF's media session over the receiver's video", () => {
       video,
       () => undefined,
       () => undefined,
-    )({ ...episode, playbackId: 14 });
+    ).names({ ...episode, playbackId: 14 });
     filmLoaded(video);
     await vi.waitFor(() => {
       expect(reports).toHaveLength(1);
@@ -260,6 +269,42 @@ describe("CAF's media session over the receiver's video", () => {
       playbackId: 14,
       whatFailed: "CAF's media session's load: the TV's remote works nothing",
     });
+  });
+
+  // The owner, 2026-12-25: Android's cast controls had no next and previous over a series.
+  it("offers ⏭ and ⏮ only where the cast can move that way, each making its move", () => {
+    const player = stubCaf();
+    const made: string[] = [];
+    const { moves } = holdMediaSession(
+      document.createElement("video"),
+      () => undefined,
+      () => undefined,
+    );
+    expect(player.commands).toBe(1 | 2);
+    moves({ next: () => made.push("next"), previous: () => made.push("previous") });
+    expect(player.commands).toBe(1 | 2 | 64 | 128);
+    const update = player.interceptors.get("QUEUE_UPDATE");
+    expect(update?.({ type: "QUEUE_UPDATE", jump: 1 })).toBeNull();
+    expect(update?.({ type: "QUEUE_UPDATE", jump: -1 })).toBeNull();
+    expect(made).toEqual(["next", "previous"]);
+    moves({ next: () => made.push("next again") });
+    expect(player.commands).toBe(1 | 2 | 64);
+    update?.({ type: "QUEUE_UPDATE", jump: -1 });
+    moves({});
+    expect(player.commands).toBe(1 | 2);
+    update?.({ type: "QUEUE_UPDATE", jump: 1 });
+    expect(made).toEqual(["next", "previous"]);
+  });
+
+  it("lets a queue update that jumps nowhere through to CAF", () => {
+    const player = stubCaf();
+    holdMediaSession(
+      document.createElement("video"),
+      () => undefined,
+      () => undefined,
+    );
+    const request = { type: "QUEUE_UPDATE", items: [] };
+    expect(player.interceptors.get("QUEUE_UPDATE")?.(request)).toBe(request);
   });
 
   it("does nothing off a Cast device", () => {

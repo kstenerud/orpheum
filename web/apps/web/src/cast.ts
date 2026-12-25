@@ -6,6 +6,7 @@
  * receives, moving one on to the next episode, and ending one.
  */
 
+import { moveCast, type CastMove } from "@orpheum/sdk/cast-moves";
 import { castPlaysNothing } from "@orpheum/sdk/cast-plays-nothing";
 import type { Api } from "@orpheum/sdk/client";
 import type { components } from "@orpheum/sdk/gen/api";
@@ -280,7 +281,7 @@ function undefinedIfGone(cause: unknown): undefined {
  * handed (plans/up-next.md), and says the cast as it is now.
  */
 export async function moveCastOn(api: Api, castId: number): Promise<Cast> {
-  return await movedCast(api, castId, "/me/casts/{id}/next");
+  return await movedCast(api, castId, "next");
 }
 
 /**
@@ -288,19 +289,17 @@ export async function moveCastOn(api: Api, castId: number): Promise<Cast> {
  * it on (D471 §1); rejects where nothing that can be read now plays before it.
  */
 export async function moveCastBack(api: Api, castId: number): Promise<Cast> {
-  return await movedCast(api, castId, "/me/casts/{id}/previous");
+  return await movedCast(api, castId, "previous");
 }
 
-/** The cast castId moved along its film's sequence by path. */
-async function movedCast(
-  api: Api,
-  castId: number,
-  path: "/me/casts/{id}/next" | "/me/casts/{id}/previous",
-): Promise<Cast> {
-  return dataOrThrow(
-    await api.POST(path, {
-      params: { path: { id: castId }, ...castMembershipsHeader() },
-      ...idempotent(newIdempotencyKey()),
-    }),
-  );
+/**
+ * The cast castId moved along its film's sequence by move, by the SDK's moveCast, which a Chromecast
+ * asks it by too (D858), carrying this tab's memberships and a click's key.
+ */
+async function movedCast(api: Api, castId: number, move: CastMove): Promise<Cast> {
+  return await moveCast(api, castId, {
+    move,
+    ...castMembershipsHeader(),
+    ...idempotent(newIdempotencyKey()),
+  });
 }

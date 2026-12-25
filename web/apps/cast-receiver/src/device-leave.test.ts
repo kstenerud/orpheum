@@ -6,7 +6,8 @@ import { createApi } from "@orpheum/sdk/client";
 import type { OpenTogetherSocket } from "@orpheum/sdk/together";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { CastDevice, leftForNext } from "./device.ts";
+import { leftForNext } from "./cast-steps.ts";
+import { CastDevice } from "./device.ts";
 
 /** A cast handed on the live connection, as the core sends it: cast 1 playing fileId (0 for none). */
 function receiveText(fileId: number): string {
