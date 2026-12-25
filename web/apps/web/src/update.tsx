@@ -31,7 +31,7 @@ export const snoozedKey = "orpheum.securityUpdate.snoozed";
 /**
  * The same for the banner of a withdrawn release (D852 §2): "<until, Unix ms> <the version withdrawn>".
  */
-export const withdrawnSnoozedKey = "orpheum.withdrawnRelease.snoozed";
+export const withdrawnSnoozedKey = "orpheum.update.withdrawnSnoozed";
 
 /** How long a snooze hides a banner: a day (security-updates.md Part B, D852 §2). */
 export const snoozeLastsMs: number = 24 * 60 * 60 * 1000;
