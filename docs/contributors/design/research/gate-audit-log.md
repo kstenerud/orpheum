@@ -80,6 +80,21 @@ leaves none and does not spend the day's mark.
   decided: spot keeps its pass keyed by the working tree, and a run on a passed tree ends at once.
   It would save about 340 s a day at today's rate, down from 1000 s on 12-23.
 
+### 2026-12-25: make check-turn
+
+- **Runs:** 33 in the day, median 106 s, 8 failed. The slowest, 168 s against a budget of 90 s
+  (2026-12-25 01:21, main checkout), passed at a load of 20 to 34, with an agent's runs and the
+  arrow-key browser tests beside it: web-test 163 s, go-test 146 s, web-format-check 144 s, go-vet
+  134 s, go-lint 114 s. check-generated-sql and check-generated-api trusted their passes.
+- **Needed, or tossed?** web-test ran every test because `web/apps/web/src/switch-user-code.tsx`
+  had been deleted (slice 8). A deleted source file widens the run to everything, as a deleted test
+  file did until 12-25's change. Every test that imported it had to change with it, or the type
+  check would fail, so the tests the changed importers reach already cover the deletion.
+  **Proposal for the owner:** a deleted source file narrows the web run to the tests that reached it
+  at the last pass (the import graph at the base), plus those reaching what changed. That saves
+  about 100 s of a turn that deletes a web file, a few turns a week while a slice moves pages.
+  The rest of the run was the load.
+
 ### 2026-12-24: make check-pr
 
 - **Runs:** 2 in the day, median 1806 s, 1 failed. The slowest, 1862 s against a budget of 1740 s
