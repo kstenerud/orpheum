@@ -525,6 +525,9 @@ The rail closed at Escape and focus was back on "first", but Firefox did not cou
   the file passed alone in Firefox at once after, 20 tests.
 - 2026-12-21 14:21 UTC, the lead's end-of-turn browser steps on main again, line 736, two agents
   working in their worktrees.
+- 2026-12-25 09:22 UTC, the lead's end-of-turn browser steps on main, no agent running; 920 of 921
+  browser tests passed. The message said `the frame has the window's focus: false`, which settles
+  the suspected cause below.
 
 **Suspected cause:** the panel gives focus back at Escape with the browser's own rule
 (`focusWithTheBrowsersRing`), so the ring is Firefox's to draw, and Firefox draws none in a frame
