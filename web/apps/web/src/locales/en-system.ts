@@ -108,6 +108,7 @@ export const enSystem = {
       failed: "{{count}} failed in the last day",
     },
     work: {
+      heading: "Work running",
       running: "{{running}} of {{slots}} jobs it runs at once are running.",
       waiting: "{{count}} waiting.",
       lastMoved: "Last made progress {{at}}.",

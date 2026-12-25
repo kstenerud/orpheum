@@ -53,35 +53,60 @@ export function QueueHealth(props: { readonly queue: readonly QueueKind[] }): JS
 }
 
 /**
- * What a machine is doing (D233 §8): its slots running work, the work waiting for one where any
- * does (the plan's answer 1.4), when what runs last moved, the faults the server saw in what it holds (D234 §4), and the jobs given up
- * after it lost their work five times in a row (D640).
+ * What each connected machine is doing (D233 §8), as Activity shows it: its slots running work, the
+ * work waiting for one where any does (the plan's answer 1.4), and when what runs last moved. A
+ * machine is named only where there are two or more (ruling K7); none connected, nothing.
  */
-export function NodeWorkView(props: { readonly work: NodeWork | undefined }): JSX.Element | null {
+export function NodesWork(props: { readonly nodes: readonly NodeWork[] }): JSX.Element | null {
   const { t } = useTranslation();
-  const { work } = props;
-  if (work === undefined) {
+  if (props.nodes.length === 0) {
+    return null;
+  }
+  const isNamed = props.nodes.length > 1;
+  return (
+    <section aria-labelledby="activity-work">
+      <h2 id="activity-work">{t("system.work.heading")}</h2>
+      {props.nodes.map((work) => (
+        <p key={work.name}>
+          {isNamed ? `${t("system.node", { node: work.name })} ` : null}
+          {t("system.work.running", { running: work.runningCount, slots: work.slotCount })}
+          {work.waitingCount === 0
+            ? null
+            : ` ${t("system.work.waiting", { count: work.waitingCount })}`}
+          {work.lastMovedAtMs === undefined
+            ? null
+            : ` ${t("system.work.lastMoved", { at: dateTimeText(work.lastMovedAtMs, i18n.language) })}`}
+        </p>
+      ))}
+    </section>
+  );
+}
+
+/**
+ * The faults the server saw in what a machine holds (D234 §4), and the jobs given up after it lost
+ * their work five times in a row (D640); nothing when there are none (ruling K3).
+ */
+export function NodeFaults(props: {
+  readonly brokenInvariantCount: number | undefined;
+  readonly givenUpForLossesCount: number | undefined;
+}): JSX.Element | null {
+  const { t } = useTranslation();
+  const brokenInvariantCount = props.brokenInvariantCount ?? 0;
+  const givenUpForLossesCount = props.givenUpForLossesCount ?? 0;
+  if (brokenInvariantCount === 0 && givenUpForLossesCount === 0) {
     return null;
   }
   return (
     <p>
-      {t("system.work.running", { running: work.runningCount, slots: work.slotCount })}
-      {work.waitingCount === 0
-        ? null
-        : ` ${t("system.work.waiting", { count: work.waitingCount })}`}
-      {work.lastMovedAtMs === undefined
-        ? null
-        : ` ${t("system.work.lastMoved", { at: dateTimeText(work.lastMovedAtMs, i18n.language) })}`}
-      {work.brokenInvariantCount === 0 ? null : (
+      {brokenInvariantCount === 0 ? null : (
         <output className="needs-fixing">
-          {" "}
-          {t("system.work.broken", { count: work.brokenInvariantCount })}
+          {t("system.work.broken", { count: brokenInvariantCount })}
         </output>
       )}
-      {work.givenUpForLossesCount === 0 ? null : (
+      {brokenInvariantCount === 0 || givenUpForLossesCount === 0 ? null : " "}
+      {givenUpForLossesCount === 0 ? null : (
         <output className="needs-fixing">
-          {" "}
-          {t("system.work.givenUpForLosses", { count: work.givenUpForLossesCount })}
+          {t("system.work.givenUpForLosses", { count: givenUpForLossesCount })}
         </output>
       )}
     </p>

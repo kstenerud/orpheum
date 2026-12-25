@@ -13,7 +13,6 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/library"
 	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
@@ -88,23 +87,21 @@ type CertificateExpiry interface {
 	ExpiresAt() (time.Time, bool)
 }
 
-// SystemOutput is the System page: the server's facts, what doctor finds, and each node's facts
-// (D225).
+// SystemInput asks for the server's facts and each node's: This machine's read.
+type SystemInput struct {
+	AuthorizationHeader
+}
+
+// SystemOutput is the server's facts, what doctor finds, and each node's facts (D225): This
+// machine's read, and Checks'. The queue, what is down and what each node is doing are Activity's,
+// on GET /jobs' first page.
 type SystemOutput struct {
 	Body struct {
 		Server   ServerBody       `json:"server"`
 		Findings []FindingBody    `json:"findings"`
 		Nodes    []SystemNodeBody `json:"nodes"`
-		// Destinations are what work needs that is down now, each with why and when it is looked
-		// at next (D231 §12); Providers each outside host's provider service (D231 §5).
-		Destinations []DestinationBody `json:"destinations"`
-		Providers    []ProviderBody    `json:"providers"`
-		// Queue is how each kind of job is doing: queued, the oldest waiting, and failed in the last
-		// day (D233 §8).
-		Queue []QueueKindBody `json:"queue"`
-		// Sections is what the System page's other sections read, for its first read alone
-		// (sections=true); absent otherwise, and when a part could not be read, the reason logged.
-		Sections *SystemSectionsBody `json:"sections,omitempty"`
+		// Providers are each outside host's provider service (D231 §5).
+		Providers []ProviderBody `json:"providers"`
 	}
 }
 
@@ -122,19 +119,15 @@ type QueueKindBody struct {
 // NodeWorkBody is what a node is doing, as its last status said (D233 §8): how many of its slots
 // run work, how many waits for one, and when its running work last moved.
 type NodeWorkBody struct {
-	RunningCount int `json:"runningCount"`
+	// Name is the node's name, as its admin configured it.
+	Name         string `json:"name"`
+	RunningCount int    `json:"runningCount"`
 	// SlotCount is how many it runs at once, all its slots together.
 	SlotCount    int `json:"slotCount"`
 	WaitingCount int `json:"waitingCount"`
 	// LastMovedAtMs is when its running work last moved, in Unix milliseconds; absent while nothing
 	// runs.
 	LastMovedAtMs *int64 `json:"lastMovedAtMs,omitempty"`
-	// BrokenInvariantCount is how many times since the server started the node held work the core
-	// had not given it, or had ended: each a fault, in the node or the core (D234 §4).
-	BrokenInvariantCount int `json:"brokenInvariantCount"`
-	// GivenUpForLossesCount is how many jobs since the server started were given up once the node
-	// lost their work five times in a row (D640).
-	GivenUpForLossesCount int `json:"givenUpForLossesCount"`
 }
 
 // ServerBody is the server's own facts.
@@ -247,8 +240,12 @@ type SystemNodeBody struct {
 	// Stuck is the work it gave up on that has not ended, waiting on a disk that does not answer
 	// (D233 §10): a program the kernel will not stop until the disk answers, which holds no slot.
 	Stuck []StuckBody `json:"stuck"`
-	// Work is what it is doing; absent before its first status.
-	Work *NodeWorkBody `json:"work,omitempty"`
+	// BrokenInvariantCount is how many times since the server started the node held work the core
+	// had not given it, or had ended: each a fault, in the node or the core (D234 §4).
+	BrokenInvariantCount int `json:"brokenInvariantCount,omitempty"`
+	// GivenUpForLossesCount is how many jobs since the server started were given up once the node
+	// lost their work five times in a row (D640).
+	GivenUpForLossesCount int `json:"givenUpForLossesCount,omitempty"`
 }
 
 // StuckBody is one piece of work a node gave up on that waits on a disk.
@@ -371,6 +368,7 @@ func (server *Server) registerSystem() {
 	}, server.clearReaderLimit)
 	server.registerNamedCard()
 	server.registerResourceUse()
+	server.registerDiagnostics()
 	server.registerUnconfined()
 }
 
@@ -443,15 +441,6 @@ func (server *Server) getSystem(ctx context.Context, input *SystemInput) (*Syste
 		return nil, server.libraryError(ctx, "list nodes", err)
 	}
 	nodeName := server.nodeNamer(ctx, dependencies)
-	output.Body.Destinations = make([]DestinationBody, 0)
-	for _, state := range dependencies.Jobs.ParkedDestinations() {
-		output.Body.Destinations = append(output.Body.Destinations, destinationBody(state, nodeName))
-	}
-	health, err := dependencies.Jobs.Health(ctx)
-	if err != nil {
-		return nil, server.logInternalError(ctx, "read the queue's health", err)
-	}
-	output.Body.Queue = queueBodies(health)
 	output.Body.Providers = make([]ProviderBody, 0, len(dependencies.Providers))
 	for _, provider := range dependencies.Providers {
 		output.Body.Providers = append(output.Body.Providers, providerBody(provider.State(ctx), nodeName))
@@ -465,9 +454,6 @@ func (server *Server) getSystem(ctx context.Context, input *SystemInput) (*Syste
 		output.Body.Nodes = append(output.Body.Nodes, body)
 	}
 	joinMachineDisks(&output.Body.Server, output.Body.Nodes)
-	output.Body.Sections = withSections(ctx, server, input.IsSections, func() (*SystemSectionsBody, error) {
-		return server.systemSections(ctx, dependencies)
-	})
 	return output, nil
 }
 
@@ -521,9 +507,9 @@ func (server *Server) systemNode(
 			return body, err
 		}
 	}
-	if body.Work != nil && dependencies.NodeWork != nil {
-		body.Work.BrokenInvariantCount = dependencies.NodeWork.BrokenInvariants(facts.NodeID)
-		body.Work.GivenUpForLossesCount = dependencies.NodeWork.GivenUpForLosses(facts.NodeID)
+	if facts.Status != nil && dependencies.NodeWork != nil {
+		body.BrokenInvariantCount = dependencies.NodeWork.BrokenInvariants(facts.NodeID)
+		body.GivenUpForLossesCount = dependencies.NodeWork.GivenUpForLosses(facts.NodeID)
 	}
 	return body, nil
 }
@@ -595,47 +581,6 @@ func fillNodeFacts(body *SystemNodeBody, facts nodes.Facts, serverBuild build.Pr
 			Program: stuck.Tool, Paths: stuck.Paths, GaveUpAtMs: stuck.GaveUpAtMs,
 		})
 	}
-	body.Work = nodeWorkBody(hello.Capacity, *facts.Status)
-}
-
-// nodeWorkBody is what a node of capacity is doing, as its status says.
-func nodeWorkBody(capacity nodeproto.Capacity, status nodeproto.Status) *NodeWorkBody {
-	work := &NodeWorkBody{}
-	for _, slot := range capacity.Slots() {
-		work.SlotCount += nodeproto.Limits{Capacity: capacity}.SlotCount(slot)
-	}
-	var leastSinceMoved *int64
-	for _, held := range status.Held {
-		switch held.State {
-		case nodeproto.HeldRunning:
-			work.RunningCount++
-			if leastSinceMoved == nil || held.SinceMovedMs < *leastSinceMoved {
-				leastSinceMoved = new(held.SinceMovedMs)
-			}
-		case nodeproto.HeldWaiting, nodeproto.HeldPaused:
-			work.WaitingCount++
-		case nodeproto.HeldEnded:
-		}
-	}
-	if leastSinceMoved != nil {
-		work.LastMovedAtMs = new(status.SentAtMs - *leastSinceMoved)
-	}
-	return work
-}
-
-// queueBodies are the queue's health as the System page shows it.
-func queueBodies(health []jobs.KindHealth) []QueueKindBody {
-	bodies := make([]QueueKindBody, 0, len(health))
-	for _, kind := range health {
-		body := QueueKindBody{
-			Kind: saidValue(string(kind.Kind)), QueuedCount: kind.QueuedCount, FailedLastDayCount: kind.FailedCount,
-		}
-		if !kind.OldestQueuedAt.IsZero() {
-			body.OldestQueuedAtMs = new(kind.OldestQueuedAt.UnixMilli())
-		}
-		bodies = append(bodies, body)
-	}
-	return bodies
 }
 
 // confinementBodies are a node's confinement as the API shows it.

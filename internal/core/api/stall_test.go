@@ -150,8 +150,8 @@ func TestSystem_ShowsHowManyJobsANodeLostTooOftenWereGivenUp(t *testing.T) {
 	harness.nodes.commanded = make(chan nodeproto.Command, 1)
 	// The node has said its roots and a status, so the System page shows its work.
 	harness.nodes.roots, harness.nodes.held = []string{"/media"}, []nodeproto.HeldAttempt{}
-	if work := harness.system(t, admin).Body.Nodes[0].Work; work == nil || work.GivenUpForLossesCount != 0 {
-		t.Fatalf("before any job was given up the node's work = %+v; want none given up", work)
+	if given := harness.system(t, admin).Body.Nodes[0].GivenUpForLossesCount; given != 0 {
+		t.Fatalf("before any job was given up the node gave up %d; want none", given)
 	}
 	job := jobs.Job{ID: 95, Kind: jobs.KindReadThrough, Target: jobs.Target{FileID: 2}}
 	answer := answerAfterStall(t, harness, job, harness.readThrough.HandleReadThrough, func() {
@@ -162,7 +162,7 @@ func TestSystem_ShowsHowManyJobsANodeLostTooOftenWereGivenUp(t *testing.T) {
 	if !jobs.IsMarkedWorkLost(answer) {
 		t.Fatalf("a node that started again answered job 95 with %v, want a loss", answer)
 	}
-	if work := harness.system(t, admin).Body.Nodes[0].Work; work == nil || work.GivenUpForLossesCount != 1 {
-		t.Errorf("the node's work = %+v; want the one job given up for its losses", work)
+	if given := harness.system(t, admin).Body.Nodes[0].GivenUpForLossesCount; given != 1 {
+		t.Errorf("the node gave up %d jobs; want the one job given up for its losses", given)
 	}
 }

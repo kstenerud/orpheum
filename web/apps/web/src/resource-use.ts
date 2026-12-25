@@ -8,7 +8,7 @@
 
 import type { components } from "@orpheum/sdk/gen/api";
 
-import { SystemSectionsContext, useSectionGiven } from "./page-sections.ts";
+import { DiagnosticsSectionsContext, useSectionGiven } from "./page-sections.ts";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.ts";
@@ -25,7 +25,7 @@ export function useResourceUseRead(): Resource<ResourceUse> {
     async () => dataOrThrow(await api.GET("/system/resource-use")),
     {
       poller: useBackgroundChangesPoller(),
-      given: useSectionGiven(SystemSectionsContext, (sections) => ({
+      given: useSectionGiven(DiagnosticsSectionsContext, (sections) => ({
         value: sections.resourceUse,
       })),
     },

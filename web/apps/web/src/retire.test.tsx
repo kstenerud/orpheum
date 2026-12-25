@@ -77,9 +77,7 @@ const report: SystemReport = {
       stuck: [],
     },
   ],
-  destinations: [],
   providers: [],
-  queue: [],
 };
 
 it("retires a root only once the admin confirms its preview, asked once, and Cancel sends nothing (D231 §7)", async () => {
@@ -325,6 +323,7 @@ it("the System page retires a machine once confirmed, and says nothing of what i
     {
       "GET /backups": noBackups,
       "GET /problem-reports": [200, { reports: [] }],
+      "GET /diagnostics": [200, {}],
       "GET /system/resource-use": [200, { summaries: [], hours: [] }],
       "GET /config/unused": [200, { unusedSettings: [] }],
       "GET /system/discovery": noDiscovery,

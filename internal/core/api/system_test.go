@@ -190,13 +190,11 @@ func TestSystem_ListsWhatIsDownAndEachOutsideHostsProvider(t *testing.T) {
 	harness.queue.Park(t.Context(), jobs.Parking{
 		Destination: jobs.RootDestination(1, "/media"), Reason: "missing", AwaitsSignal: true,
 	})
-	got := harness.do(t, http.MethodGet, "/system", admin, nil)
-	var system api.SystemOutput
-	if err := json.Unmarshal([]byte(got.body), &system.Body); err != nil || got.status != http.StatusOK {
-		t.Fatalf("GET /system = %d %s", got.status, got.body)
-	}
-	names := make([]string, 0, len(system.Body.Destinations))
-	for _, down := range system.Body.Destinations {
+	// What is down is Activity's, on GET /jobs' first page; the providers are This machine's.
+	activity := harness.activity(t, admin)
+	system := harness.system(t, admin)
+	names := make([]string, 0, len(activity.Destinations))
+	for _, down := range activity.Destinations {
 		names = append(names, down.Name)
 	}
 	if want := []string{"/media on node 1", "TMDB"}; !slices.Equal(names, want) {
@@ -289,9 +287,9 @@ func TestSystem_ListsEachNodesDevicesAndAnAdminSetsADevicesReaderLimit(t *testin
 	}), http.StatusUnprocessableEntity, api.CodeInvalidRequest)
 }
 
-// The System page shows how the queue is doing, by kind, said in camelCase as a job's kind is: queued,
-// the oldest of them, and failed in the last day (D233 §8).
-func TestSystem_ShowsTheQueuesHealth(t *testing.T) {
+// Activity shows how the queue is doing, by kind, said in camelCase as a job's kind is: queued, the
+// oldest of them, and failed in the last day (D233 §8).
+func TestJobs_ActivityShowsTheQueuesHealth(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
@@ -303,17 +301,17 @@ func TestSystem_ShowsTheQueuesHealth(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	system := harness.system(t, admin)
-	if len(system.Body.Queue) != 1 || system.Body.Queue[0].Kind != "readThrough" ||
-		system.Body.Queue[0].QueuedCount != 2 || system.Body.Queue[0].OldestQueuedAtMs == nil ||
-		*system.Body.Queue[0].OldestQueuedAtMs != queuedAt.UnixMilli() {
-		t.Errorf("the queue's health = %+v; want two measurements queued since %v", system.Body.Queue, queuedAt)
+	queue := harness.activity(t, admin).Queue
+	if len(queue) != 1 || queue[0].Kind != "readThrough" ||
+		queue[0].QueuedCount != 2 || queue[0].OldestQueuedAtMs == nil ||
+		*queue[0].OldestQueuedAtMs != queuedAt.UnixMilli() {
+		t.Errorf("the queue's health = %+v; want two measurements queued since %v", queue, queuedAt)
 	}
 }
 
-// The System page counts a kind's failed jobs back as far as jobHealthWindowHours says, a day to
-// start (D233 §8; the constants sweep, 2026-10-20).
-func TestSystem_CountsFailedJobsBackAsFarAsTheSettingSays(t *testing.T) {
+// Activity counts a kind's failed jobs back as far as jobHealthWindowHours says, a day to start
+// (D233 §8; the constants sweep, 2026-10-20).
+func TestJobs_ActivityCountsFailedJobsBackAsFarAsTheSettingSays(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
@@ -330,7 +328,7 @@ func TestSystem_CountsFailedJobsBackAsFarAsTheSettingSays(t *testing.T) {
 	}
 	harness.clock.Advance(2 * time.Hour)
 	failedOf := func() int64 {
-		for _, kind := range harness.system(t, admin).Body.Queue {
+		for _, kind := range harness.activity(t, admin).Queue {
 			if kind.Kind == "readThrough" {
 				return kind.FailedLastDayCount
 			}
@@ -346,9 +344,10 @@ func TestSystem_CountsFailedJobsBackAsFarAsTheSettingSays(t *testing.T) {
 	}
 }
 
-// The System page shows what each node is doing: its slots running work, the work waiting for one,
-// when its running work last moved (D233 §8), and the faults the core saw in what it holds (D234 §4).
-func TestSystem_ShowsWhatEachNodeIsDoing(t *testing.T) {
+// Activity shows what each node is doing, by its name: its slots running work, the work waiting for
+// one and when its running work last moved (D233 §8); This machine, the faults the core saw in what
+// it holds (D234 §4).
+func TestJobs_ActivityShowsWhatEachNodeIsDoing(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
@@ -364,11 +363,18 @@ func TestSystem_ShowsWhatEachNodeIsDoing(t *testing.T) {
 	harness.exchanges.Reconcile(t.Context(), 1, []nodeproto.HeldAttempt{
 		{JobID: 99, AttemptToken: "never-given", State: nodeproto.HeldRunning},
 	}, nil)
-	work := harness.system(t, admin).Body.Nodes[0].Work
-	if work == nil || work.RunningCount != 2 || work.WaitingCount != 1 || work.SlotCount != 7 ||
-		work.LastMovedAtMs == nil || *work.LastMovedAtMs != 1_000_000-2000 || work.BrokenInvariantCount != 1 {
-		t.Errorf("the node's work = %+v; want two of its seven slots running, one waiting, last moved 2 s "+
-			"before its status, and the one broken invariant", work)
+	nodes := harness.activity(t, admin).Nodes
+	if len(nodes) != 1 {
+		t.Fatalf("Activity's nodes = %+v; want the one connected", nodes)
+	}
+	work := nodes[0]
+	if work.Name != "local" || work.RunningCount != 2 || work.WaitingCount != 1 || work.SlotCount != 7 ||
+		work.LastMovedAtMs == nil || *work.LastMovedAtMs != 1_000_000-2000 {
+		t.Errorf("the node's work = %+v; want local's two of seven slots running, one waiting, last moved 2 s "+
+			"before its status", work)
+	}
+	if broken := harness.system(t, admin).Body.Nodes[0].BrokenInvariantCount; broken != 1 {
+		t.Errorf("This machine says %d broken invariants; want the one", broken)
 	}
 }
 

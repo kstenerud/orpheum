@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import "./jobs.css";
+import "./system-words.ts";
 
 import { useRef, useState, type JSX } from "react";
 import { Page } from "./page.tsx";
@@ -15,6 +16,7 @@ import { ConfirmButton } from "./confirm-button.tsx";
 import { dateText, dateTimeText } from "./date-time-text.ts";
 import { useFocusesTheEndedJobsForFailures } from "./jobs-arrival.ts";
 import { useJobs } from "./jobs-read.ts";
+import { NodesWork, QueueHealth } from "./system-work.tsx";
 import { problemText } from "./problem.ts";
 import { Loaded } from "./loaded.tsx";
 import { StatusNote } from "./status-note.tsx";
@@ -66,6 +68,30 @@ export function waitingText(t: TFunction, waiting: WaitingFor, language: string)
     : t("jobs.waitingFor", { ...words, next: dateTimeText(waiting.nextCheckAtMs, language) });
 }
 
+/**
+ * What work needs that is down now, each with why, since when and when it is looked at next
+ * (D231 §12): an outside host, a machine, a folder, the server's own storage. Nothing while all is up.
+ * Each outside provider's own state is on Settings' Services (D836).
+ */
+function DownDestinations(props: {
+  readonly destinations: readonly WaitingFor[];
+}): JSX.Element | null {
+  const { t, i18n } = useTranslation();
+  if (props.destinations.length === 0) {
+    return null;
+  }
+  return (
+    <section aria-labelledby="activity-down">
+      <h2 id="activity-down">{t("system.down")}</h2>
+      <ul>
+        {props.destinations.map((destination) => (
+          <li key={destination.destination}>{waitingText(t, destination, i18n.language)}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** Whether a job can still be cancelled: it has not ended. */
 export function isCancellable(job: Job): boolean {
   return job.state === "queued" || job.state === "running";
@@ -98,12 +124,17 @@ export function Jobs(props: { readonly isFailedOnly?: boolean }): JSX.Element {
         <Loaded
           resource={jobs}
           render={(value) => (
-            <JobsView
-              key={isFailedOnly ? "failed" : "every"}
-              jobs={value}
-              onCancel={cancel}
-              isFailedOnly={isFailedOnly}
-            />
+            <>
+              <QueueHealth queue={value.activity?.queue ?? []} />
+              <DownDestinations destinations={value.activity?.destinations ?? []} />
+              <NodesWork nodes={value.activity?.nodes ?? []} />
+              <JobsView
+                key={isFailedOnly ? "failed" : "every"}
+                jobs={value.jobs}
+                onCancel={cancel}
+                isFailedOnly={isFailedOnly}
+              />
+            </>
           )}
         />
       </BusyGroup>

@@ -8,14 +8,7 @@ import { afterEach, expect, it } from "vitest";
 import { Screen } from "./app.tsx";
 import { parseRoute } from "./router.ts";
 import { System, type SystemNode, type SystemReport } from "./system.tsx";
-import {
-  mount,
-  servedBy,
-  settleUntil,
-  type Answer,
-  type Heard,
-  type Mounted,
-} from "./test-dom.tsx";
+import { mount, servedBy, settleUntil, type Heard, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 
 const noResourceUse = [200, { summaries: [], hours: [] }] as const;
@@ -128,9 +121,7 @@ function report(node: SystemNode): SystemReport {
       },
     ],
     nodes: [node],
-    destinations: [],
     providers: [],
-    queue: [],
   };
 }
 
@@ -153,6 +144,7 @@ async function shownOf(
       servedBy({
         "GET /system": [200, answer],
         "GET /problem-reports": [200, { reports: [] }],
+        "GET /diagnostics": [200, {}],
         "GET /system/resource-use": noResourceUse,
         "GET /config/unused": [200, { unusedSettings: [] }],
         "GET /system/discovery": noDiscovery,
@@ -199,7 +191,6 @@ it("the System page says nothing of what works: no empty queue, no zero, each pa
         detail: "encodes use h264_vaapi",
       },
     ],
-    queue: [{ kind: "readThrough", queuedCount: 0, failedLastDayCount: 0 }],
   });
   expect(text).not.toContain("Work waiting");
   expect(text).not.toContain("0 waiting");
@@ -267,6 +258,7 @@ it("the app opens System at a check's address with that check open (ruling K3, D
       servedBy({
         "GET /system": [200, report(connected)],
         "GET /problem-reports": [200, { reports: [] }],
+        "GET /diagnostics": [200, {}],
         "GET /system/resource-use": noResourceUse,
         "GET /config/unused": [200, { unusedSettings: [] }],
         "GET /system/discovery": noDiscovery,
@@ -590,7 +582,7 @@ it("the System page says a machine on another version of Orpheum needs updating 
   expect(older).not.toContain("Not heard from since the server started.");
 });
 
-it("the System page says what is not answering, each outside service's limits and state left to Settings (D231 §12, D836)", async () => {
+it("the System page leaves what is not answering to Activity, and each outside service's limits and state to Settings (D231 §12, D836)", async () => {
   const down = {
     destination: "tmdbApi",
     name: "TMDB",
@@ -604,6 +596,7 @@ it("the System page says what is not answering, each outside service's limits an
       <System />,
       servedBy({
         "GET /problem-reports": [200, { reports: [] }],
+        "GET /diagnostics": [200, {}],
         "GET /system/resource-use": noResourceUse,
         "GET /config/unused": [200, { unusedSettings: [] }],
         "GET /system/discovery": noDiscovery,
@@ -612,7 +605,6 @@ it("the System page says what is not answering, each outside service's limits an
           200,
           {
             ...report(connected),
-            destinations: [down],
             providers: [
               {
                 name: "TMDB",
@@ -642,22 +634,26 @@ it("the System page says what is not answering, each outside service's limits an
     ),
   );
   const text = mounted.container.textContent;
-  expect(text).toMatch(/Not answering.*Waiting for TMDB: unreachable since .+, next check/u);
+  // What is down is Activity's, read with the jobs (the plan's §7, 6a).
+  expect(text).not.toContain("Not answering");
   // Each service's limits, login and count are Settings' Services' now (the plan's answer 2.4).
   expect(mounted.container.querySelector("#system-outside")).toBeNull();
   expect(text).not.toContain("times a second");
   expect(text).not.toContain("left today");
 });
 
-it("the System page's first read carries what its sections read, so it asks for nothing more (the client-server audit's finding 10)", async () => {
+it("the System page reads its report, and Diagnostics' read carries what the resource use and problem reports read, so it asks for nothing more (the client-server audit's finding 10)", async () => {
   const heard: Heard[] = [];
   mounted = await mount(
     withServices(
       <System />,
       servedBy(
         {
-          "GET /system": systemPage,
-          "GET /system/discovery": noDiscovery,
+          "GET /system": [200, report(connected)],
+          "GET /diagnostics": [
+            200,
+            { sections: { resourceUse: noResourceUse[1], problemReports: { reports: [] } } },
+          ],
         },
         heard,
       ),
@@ -673,32 +669,8 @@ it("the System page's first read carries what its sections read, so it asks for 
   expect(headings).toContain("Resource use");
   // Nor does it show what anyone plays, nor read it (D643 §2).
   expect(headings).not.toContain("Now playing");
-  expect(heard.map((each) => `${each.methodAndPath}${each.query ?? ""}`)).toEqual([
-    "GET /system?sections=true",
+  expect(heard.map((each) => `${each.methodAndPath}${each.query ?? ""}`).toSorted()).toEqual([
+    "GET /diagnostics",
+    "GET /system",
   ]);
 });
-
-/** GET /system: the System page's first read, sections=true, carries what its sections read. */
-function systemPage(query: URLSearchParams): Answer {
-  const home = { httpsPort: 8444, webrtcPort: 8444, router: "" };
-  return query.get("sections") === "true"
-    ? [
-        200,
-        {
-          ...report(connected),
-          sections: {
-            resourceUse: noResourceUse[1],
-            unusedSettings: { unusedSettings: [] },
-            problemReports: { reports: [] },
-            network: {
-              kept: home,
-              running: home,
-              fellBack: [],
-              pending: false,
-              appliedBy: "restart",
-            },
-          },
-        },
-      ]
-    : [200, report(connected)];
-}

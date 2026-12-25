@@ -1867,6 +1867,29 @@
         ],
         "type": "object"
       },
+      "DiagnosticsOutputBody": {
+        "properties": {
+          "sections": {
+            "$ref": "#/components/schemas/DiagnosticsSectionsBody"
+          }
+        },
+        "type": "object"
+      },
+      "DiagnosticsSectionsBody": {
+        "properties": {
+          "problemReports": {
+            "$ref": "#/components/schemas/ProblemReportsOutputBody"
+          },
+          "resourceUse": {
+            "$ref": "#/components/schemas/ResourceUseOutputBody"
+          }
+        },
+        "required": [
+          "resourceUse",
+          "problemReports"
+        ],
+        "type": "object"
+      },
       "DiscoveryProbeBody": {
         "properties": {
           "address": {
@@ -4322,8 +4345,48 @@
         ],
         "type": "object"
       },
+      "JobsActivityBody": {
+        "properties": {
+          "destinations": {
+            "items": {
+              "$ref": "#/components/schemas/DestinationBody"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/NodeWorkBody"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "queue": {
+            "items": {
+              "$ref": "#/components/schemas/QueueKindBody"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "queue",
+          "destinations",
+          "nodes"
+        ],
+        "type": "object"
+      },
       "JobsOutputBody": {
         "properties": {
+          "activity": {
+            "$ref": "#/components/schemas/JobsActivityBody"
+          },
           "failedCount": {
             "description": "How many jobs failed in the last failedWindowHours",
             "format": "int64",
@@ -5631,17 +5694,12 @@
       },
       "NodeWorkBody": {
         "properties": {
-          "brokenInvariantCount": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "givenUpForLossesCount": {
-            "format": "int64",
-            "type": "integer"
-          },
           "lastMovedAtMs": {
             "format": "int64",
             "type": "integer"
+          },
+          "name": {
+            "type": "string"
           },
           "runningCount": {
             "format": "int64",
@@ -5657,11 +5715,10 @@
           }
         },
         "required": [
+          "name",
           "runningCount",
           "slotCount",
-          "waitingCount",
-          "brokenInvariantCount",
-          "givenUpForLossesCount"
+          "waitingCount"
         ],
         "type": "object"
       },
@@ -10489,6 +10546,10 @@
       },
       "SystemNodeBody": {
         "properties": {
+          "brokenInvariantCount": {
+            "format": "int64",
+            "type": "integer"
+          },
           "build": {
             "$ref": "#/components/schemas/BuildBody"
           },
@@ -10539,6 +10600,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "givenUpForLossesCount": {
+            "format": "int64",
+            "type": "integer"
+          },
           "hardware": {
             "$ref": "#/components/schemas/HardwareBody"
           },
@@ -10578,9 +10643,6 @@
           },
           "unconfinedLeave": {
             "$ref": "#/components/schemas/UnconfinedLeaveBody"
-          },
-          "work": {
-            "$ref": "#/components/schemas/NodeWorkBody"
           }
         },
         "required": [
@@ -10599,15 +10661,6 @@
       },
       "SystemOutputBody": {
         "properties": {
-          "destinations": {
-            "items": {
-              "$ref": "#/components/schemas/DestinationBody"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
           "findings": {
             "items": {
               "$ref": "#/components/schemas/FindingBody"
@@ -10635,18 +10688,6 @@
               "null"
             ]
           },
-          "queue": {
-            "items": {
-              "$ref": "#/components/schemas/QueueKindBody"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
-          "sections": {
-            "$ref": "#/components/schemas/SystemSectionsBody"
-          },
           "server": {
             "$ref": "#/components/schemas/ServerBody"
           }
@@ -10655,31 +10696,7 @@
           "server",
           "findings",
           "nodes",
-          "destinations",
-          "providers",
-          "queue"
-        ],
-        "type": "object"
-      },
-      "SystemSectionsBody": {
-        "properties": {
-          "network": {
-            "$ref": "#/components/schemas/NetworkStateBody"
-          },
-          "problemReports": {
-            "$ref": "#/components/schemas/ProblemReportsOutputBody"
-          },
-          "resourceUse": {
-            "$ref": "#/components/schemas/ResourceUseOutputBody"
-          },
-          "unusedSettings": {
-            "$ref": "#/components/schemas/UnusedOutputBody"
-          }
-        },
-        "required": [
-          "resourceUse",
-          "unusedSettings",
-          "problemReports"
+          "providers"
         ],
         "type": "object"
       },
@@ -13776,6 +13793,43 @@
         "summary": "Set a server setting to default: its starting value, no longer marked modified, so it follows its starting value when a release changes it",
         "tags": [
           "Settings"
+        ],
+        "x-orpheum-capability": "admin"
+      }
+    },
+    "/diagnostics": {
+      "get": {
+        "operationId": "getDiagnostics",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagnosticsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "What the Diagnostics index's rows read: the resource use and the problem reports",
+        "tags": [
+          "Running it"
         ],
         "x-orpheum-capability": "admin"
       }
@@ -21066,18 +21120,6 @@
     "/system": {
       "get": {
         "operationId": "getSystem",
-        "parameters": [
-          {
-            "description": "Also what the page's other sections read, each as its own endpoint answers it (sections): the page's first read, not their polls",
-            "explode": false,
-            "in": "query",
-            "name": "sections",
-            "schema": {
-              "description": "Also what the page's other sections read, each as its own endpoint answers it (sections): the page's first read, not their polls",
-              "type": "boolean"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "content": {

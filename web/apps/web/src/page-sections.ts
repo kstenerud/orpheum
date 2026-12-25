@@ -16,17 +16,16 @@ import type { Given } from "./use-resource.ts";
 export type PageRead<S> =
   { readonly state: "waiting" } | { readonly state: "read"; readonly sections: S | undefined };
 
-/** The System page's sections, as its first read carries them. */
-export type SystemSections = components["schemas"]["SystemSectionsBody"];
+/** Diagnostics' sections, as its read carries them: the resource use and the problem reports. */
+export type DiagnosticsSections = components["schemas"]["DiagnosticsSectionsBody"];
 /** A user's page's sections: their devices and the roles to choose from. */
 export type UserSections = components["schemas"]["UserSectionsBody"];
 /** The Users page's sections: the roles (the invitations carry their links, D342). */
 export type UsersSections = components["schemas"]["UsersSectionsBody"];
 
-/** The System page's first read, for its sections; none outside it, where each reads its own. */
-export const SystemSectionsContext: Context<PageRead<SystemSections> | undefined> = createContext<
-  PageRead<SystemSections> | undefined
->(undefined);
+/** Diagnostics' read, for the sections it carries; none outside it, where each reads its own. */
+export const DiagnosticsSectionsContext: Context<PageRead<DiagnosticsSections> | undefined> =
+  createContext<PageRead<DiagnosticsSections> | undefined>(undefined);
 /** A user's page's first read, for its sections. */
 export const UserSectionsContext: Context<PageRead<UserSections> | undefined> = createContext<
   PageRead<UserSections> | undefined

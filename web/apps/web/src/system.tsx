@@ -22,14 +22,14 @@ import { NodeStuckView } from "./node-stuck.tsx";
 import { NodeUnconfinedLeave } from "./node-unconfined.tsx";
 import { SystemProblemReports } from "./system-problem-reports.tsx";
 import { SystemResourceUse } from "./system-resource-use.tsx";
-import { NodeDevices, NodeWorkView, QueueHealth } from "./system-work.tsx";
-import { DownDestinations } from "./system-outside.tsx";
+import { NodeDevices, NodeFaults } from "./system-work.tsx";
 import { Findings } from "./system-findings.tsx";
 import { byteSizeText } from "./number-text.ts";
 import { problemText } from "./problem.ts";
 import { useNodeRetiring, useSystemPageRead } from "./system-report.ts";
 import { Loaded } from "./loaded.tsx";
-import { SystemSectionsContext } from "./page-sections.ts";
+import { DiagnosticsSectionsContext } from "./page-sections.ts";
+import { useDiagnosticsRead } from "./diagnostics-read.ts";
 import { StatusNote } from "./status-note.tsx";
 
 /** Everything the server knows about itself and each machine, as the System page shows it (D225). */
@@ -48,13 +48,14 @@ type Host = components["schemas"]["HostBody"];
  */
 export function System(props: { readonly check?: string | undefined }): JSX.Element {
   const { t } = useTranslation();
-  const { sections: read, report, reload } = useSystemPageRead();
+  const read = useDiagnosticsRead();
+  const { report, reload } = useSystemPageRead();
   const retiring = useNodeRetiring((cause) => problemText(t, cause));
   const retireNode = (nodeName: string): void => {
     retiring.retireNode(nodeName, reload);
   };
   return (
-    <SystemSectionsContext value={read}>
+    <DiagnosticsSectionsContext value={read}>
       {retiring.problem === undefined ? null : (
         <StatusNote told={{ kind: "problem", text: retiring.problem }} />
       )}
@@ -76,7 +77,7 @@ export function System(props: { readonly check?: string | undefined }): JSX.Elem
       <InDebugDrawer>
         <SystemVideos />
       </InDebugDrawer>
-    </SystemSectionsContext>
+    </DiagnosticsSectionsContext>
   );
 }
 
@@ -100,8 +101,6 @@ export function SystemView(props: {
     <Page heading={t("system.heading")}>
       <ServerFacts server={server} />
       <Findings findings={props.report.findings ?? []} arrival={props.check} />
-      <QueueHealth queue={props.report.queue ?? []} />
-      <DownDestinations destinations={props.report.destinations ?? []} />
       {nodes.map((node) => (
         <NodeFacts
           key={node.name}
@@ -338,7 +337,10 @@ function NodeFacts(props: {
       {node.isConnected ? (
         <>
           <NodeSoftware node={node} serverHost={props.serverHost} />
-          <NodeWorkView work={node.work} />
+          <NodeFaults
+            brokenInvariantCount={node.brokenInvariantCount}
+            givenUpForLossesCount={node.givenUpForLossesCount}
+          />
           <NodeConfinementView node={node} />
           {node.hardware === undefined ? null : (
             <HardwareEncoding nodeName={node.name} hardware={node.hardware} />

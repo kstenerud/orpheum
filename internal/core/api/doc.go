@@ -303,11 +303,15 @@
 //     FFmpeg reads films by their paths, without the dead-share protection (D330).
 //     TestFilmReadingFinding_WarnsOfANodeWhoseFFmpegReadsFilmsByTheirPaths.
 //
-//   - The System page lists what is down, each with why, since when and its next check, and each
-//     outside host's provider: its rate, its background share, its quota and its credentials
-//     (D231 §5, §12). Each node says whether it is connected, silent or awaiting its hello
-//     (D231 §11). TestSystem_ListsWhatIsDownAndEachOutsideHostsProvider. It lists each root
-//     and disk a scan found missing with since when (D41, D231 §7).
+//   - GET /jobs' first page lists what is down, each with why, since when and its next check, for
+//     Activity; GET /system, each outside host's provider: its rate, its background share, its quota
+//     and its credentials (D231 §5, §12). Each node says whether it is connected, silent or awaiting
+//     its hello (D231 §11). TestSystem_ListsWhatIsDownAndEachOutsideHostsProvider. Activity reads the
+//     queue's health and what each node is doing from the same page, so it reads them in one place.
+//     TestJobs_ActivityShowsTheQueuesHealth, TestJobs_ActivityShowsWhatEachNodeIsDoing. The
+//     Diagnostics index's one read carries its rows' resource use and problem reports, each as its
+//     own endpoint answers it. TestDiagnostics_TheIndexsReadCarriesWhatItsRowsReadApart. It lists
+//     each root and disk a scan found missing with since when (D41, D231 §7).
 //     TestLibraries_SaysSinceWhenEachFolderAndDiskHasBeenOffline.
 //
 //   - An admin is told how many folders and disks are offline, wait for them or could not be read,

@@ -383,3 +383,58 @@ describe("each kind of job", () => {
     }
   });
 });
+
+describe("how the work goes as a whole", () => {
+  it("shows the queue's health, what is down and what each machine runs, as GET /jobs' first page carries them (the plan's §7, 6a)", async () => {
+    const down = {
+      destination: "tmdbApi",
+      name: "TMDB",
+      reason: "unreachable",
+      downAtMs: 1_790_000_000_000,
+      nextCheckAtMs: 1_790_000_480_000,
+      isChecking: false,
+    };
+    mounted = await mount(
+      withServices(
+        <Jobs />,
+        servedBy({
+          ...noAttention,
+          "GET /jobs": [
+            200,
+            {
+              jobs: [making],
+              activity: {
+                queue: [{ kind: "readThrough", queuedCount: 3, failedLastDayCount: 0 }],
+                destinations: [down],
+                nodes: [{ name: "local", runningCount: 1, slotCount: 6, waitingCount: 0 }],
+              },
+            },
+          ],
+        }),
+      ),
+    );
+    const text = mounted.container.textContent;
+    expect(text).toMatch(/Work waiting.*Reading a video through 3 waiting/u);
+    expect(text).toMatch(/Not answering.*Waiting for TMDB: unreachable since .+, next check/u);
+    expect(text).toContain("Work running1 of 6 jobs it runs at once are running.");
+  });
+
+  it("says nothing of the work as a whole where all is quiet (ruling K3)", async () => {
+    mounted = await mount(
+      withServices(
+        <Jobs />,
+        servedBy({
+          ...noAttention,
+          "GET /jobs": [
+            200,
+            { jobs: [making], activity: { queue: [], destinations: [], nodes: [] } },
+          ],
+        }),
+      ),
+    );
+    const text = mounted.container.textContent;
+    expect(text).not.toContain("Work waiting");
+    expect(text).not.toContain("Not answering");
+    expect(text).not.toContain("Work running");
+  });
+});

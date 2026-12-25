@@ -31,6 +31,18 @@ func (harness testHarness) listedJobs(t *testing.T, token string) []api.JobBody 
 	return listed.Body.Jobs
 }
 
+// activity is how the work goes as a whole, as GET /jobs' first page carries it for Activity.
+func (harness testHarness) activity(t *testing.T, token string) api.JobsActivityBody {
+	t.Helper()
+	answer := harness.do(t, http.MethodGet, "/jobs?limit=500", token, nil)
+	var listed api.JobsOutput
+	if err := json.Unmarshal([]byte(answer.body), &listed.Body); err != nil || answer.status != http.StatusOK ||
+		listed.Body.Activity == nil {
+		t.Fatalf("GET /jobs = %d %s; want its first page with the activity", answer.status, answer.body)
+	}
+	return *listed.Body.Activity
+}
+
 // newestReadThrough is the newest read-through in the view.
 func newestReadThrough(t *testing.T, listed []api.JobBody) api.JobBody {
 	t.Helper()

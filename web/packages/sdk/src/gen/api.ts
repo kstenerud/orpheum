@@ -332,6 +332,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/diagnostics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the Diagnostics index's rows read: the resource use and the problem reports */
+        get: operations["getDiagnostics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/diagnostics/details": {
         parameters: {
             query?: never;
@@ -3838,6 +3855,13 @@ export interface components {
         DevicesOutputBody: {
             devices: components["schemas"]["DeviceBody"][] | null;
         };
+        DiagnosticsOutputBody: {
+            sections?: components["schemas"]["DiagnosticsSectionsBody"];
+        };
+        DiagnosticsSectionsBody: {
+            problemReports: components["schemas"]["ProblemReportsOutputBody"];
+            resourceUse: components["schemas"]["ResourceUseOutputBody"];
+        };
         DiscoveryProbeBody: {
             address: string;
             /**
@@ -4713,7 +4737,13 @@ export interface components {
             waitingFor?: components["schemas"]["DestinationBody"];
             waitingOn?: string;
         };
+        JobsActivityBody: {
+            destinations: components["schemas"]["DestinationBody"][] | null;
+            nodes: components["schemas"]["NodeWorkBody"][] | null;
+            queue: components["schemas"]["QueueKindBody"][] | null;
+        };
         JobsOutputBody: {
+            activity?: components["schemas"]["JobsActivityBody"];
             /**
              * Format: int64
              * @description How many jobs failed in the last failedWindowHours
@@ -5171,11 +5201,8 @@ export interface components {
         };
         NodeWorkBody: {
             /** Format: int64 */
-            brokenInvariantCount: number;
-            /** Format: int64 */
-            givenUpForLossesCount: number;
-            /** Format: int64 */
             lastMovedAtMs?: number;
+            name: string;
             /** Format: int64 */
             runningCount: number;
             /** Format: int64 */
@@ -6866,6 +6893,8 @@ export interface components {
             vttUrl: string;
         };
         SystemNodeBody: {
+            /** Format: int64 */
+            brokenInvariantCount?: number;
             build?: components["schemas"]["BuildBody"];
             confinement: components["schemas"]["ConfinementBody"][] | null;
             /** @enum {string} */
@@ -6876,6 +6905,8 @@ export interface components {
             ffmpegVersion?: string;
             /** Format: int64 */
             gid: number;
+            /** Format: int64 */
+            givenUpForLossesCount?: number;
             hardware?: components["schemas"]["HardwareBody"];
             host?: components["schemas"]["HostBody"];
             /** @description Whether its connection is connected */
@@ -6892,22 +6923,12 @@ export interface components {
              */
             uid: number;
             unconfinedLeave?: components["schemas"]["UnconfinedLeaveBody"];
-            work?: components["schemas"]["NodeWorkBody"];
         };
         SystemOutputBody: {
-            destinations: components["schemas"]["DestinationBody"][] | null;
             findings: components["schemas"]["FindingBody"][] | null;
             nodes: components["schemas"]["SystemNodeBody"][] | null;
             providers: components["schemas"]["ProviderBody"][] | null;
-            queue: components["schemas"]["QueueKindBody"][] | null;
-            sections?: components["schemas"]["SystemSectionsBody"];
             server: components["schemas"]["ServerBody"];
-        };
-        SystemSectionsBody: {
-            network?: components["schemas"]["NetworkStateBody"];
-            problemReports: components["schemas"]["ProblemReportsOutputBody"];
-            resourceUse: components["schemas"]["ResourceUseOutputBody"];
-            unusedSettings: components["schemas"]["UnusedOutputBody"];
         };
         SystemVideoBody: {
             /** @description The video and audio codecs it is in */
@@ -8431,6 +8452,35 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getDiagnostics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiagnosticsOutputBody"];
+                };
             };
             /** @description Error */
             default: {
@@ -13067,10 +13117,7 @@ export interface operations {
     };
     getSystem: {
         parameters: {
-            query?: {
-                /** @description Also what the page's other sections read, each as its own endpoint answers it (sections): the page's first read, not their polls */
-                sections?: boolean;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;

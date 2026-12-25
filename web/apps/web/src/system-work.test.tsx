@@ -5,7 +5,7 @@ import "./i18n.ts";
 
 import { afterEach, expect, it } from "vitest";
 
-import { NodeDevices, NodeWorkView, QueueHealth } from "./system-work.tsx";
+import { NodeDevices, NodeFaults, NodesWork, QueueHealth } from "./system-work.tsx";
 import {
   buttonWithText,
   click,
@@ -74,48 +74,70 @@ it("draws only the kinds of job with work waiting or failed, and nothing when no
 });
 
 it("leaves out a machine's waiting work when none waits (the plan's answer 1.4)", async () => {
-  const work = { runningCount: 0, slotCount: 6, brokenInvariantCount: 0, givenUpForLossesCount: 0 };
-  mounted = await mount(
-    withServices(<NodeWorkView work={{ ...work, waitingCount: 0 }} />, servedBy({})),
+  const work = { name: "local", runningCount: 0, slotCount: 6, waitingCount: 0 };
+  mounted = await mount(withServices(<NodesWork nodes={[work]} />, servedBy({})));
+  expect(mounted.container.querySelector("p")?.textContent).toBe(
+    "0 of 6 jobs it runs at once are running.",
   );
-  expect(mounted.container.textContent).toBe("0 of 6 jobs it runs at once are running.");
 });
 
-it("shows what a machine is doing, and the faults the server saw in what it holds (D234 §4)", async () => {
+it("shows what each machine is doing, naming it only where there are two or more (D233 §8, ruling K7)", async () => {
+  const local = {
+    name: "local",
+    runningCount: 2,
+    slotCount: 6,
+    waitingCount: 1,
+    lastMovedAtMs: 1_790_000_000_000,
+  };
+  mounted = await mount(withServices(<NodesWork nodes={[local]} />, servedBy({})));
+  const alone = mounted.container.querySelector("p")?.textContent ?? "";
+  expect(alone).toMatch(
+    /^2 of 6 jobs it runs at once are running\. 1 waiting\. Last made progress /,
+  );
+  expect(alone).not.toContain("local");
+  mounted.unmount();
+  const attic = { name: "attic", runningCount: 0, slotCount: 2, waitingCount: 0 };
+  mounted = await mount(withServices(<NodesWork nodes={[local, attic]} />, servedBy({})));
+  const lines = [...mounted.container.querySelectorAll("p")].map((each) => each.textContent);
+  expect(lines).toEqual([
+    expect.stringMatching(/^Machine: local 2 of 6 jobs/),
+    "Machine: attic 0 of 2 jobs it runs at once are running.",
+  ]);
+  mounted.unmount();
+  mounted = await mount(withServices(<NodesWork nodes={[]} />, servedBy({})));
+  expect(mounted.container.innerHTML).toBe("");
+});
+
+it("shows the faults the server saw in what a machine holds (D234 §4)", async () => {
   mounted = await mount(
     withServices(
-      <NodeWorkView
-        work={{
-          runningCount: 2,
-          slotCount: 6,
-          waitingCount: 1,
-          lastMovedAtMs: 1_790_000_000_000,
-          brokenInvariantCount: 1,
-          givenUpForLossesCount: 0,
-        }}
-      />,
+      <NodeFaults brokenInvariantCount={1} givenUpForLossesCount={undefined} />,
       servedBy({}),
     ),
-  );
-  expect(mounted.container.textContent).toContain(
-    "2 of 6 jobs it runs at once are running. 1 waiting.",
   );
   expect(mounted.container.querySelector("output.needs-fixing")?.textContent).toContain(
     "1 times it held work",
   );
+  mounted.unmount();
+  mounted = await mount(
+    withServices(
+      <NodeFaults brokenInvariantCount={undefined} givenUpForLossesCount={undefined} />,
+      servedBy({}),
+    ),
+  );
+  expect(mounted.container.innerHTML).toBe("");
 });
 
 it("says how many jobs were given up after the machine lost their work too often, when any were (D640)", async () => {
-  const work = { runningCount: 0, slotCount: 6, waitingCount: 0, brokenInvariantCount: 0 };
   mounted = await mount(
-    withServices(<NodeWorkView work={{ ...work, givenUpForLossesCount: 2 }} />, servedBy({})),
+    withServices(<NodeFaults brokenInvariantCount={0} givenUpForLossesCount={2} />, servedBy({})),
   );
   expect(mounted.container.querySelector("output.needs-fixing")?.textContent).toContain(
     "Jobs given up after this machine lost their work 5 times in a row: 2.",
   );
   mounted.unmount();
   mounted = await mount(
-    withServices(<NodeWorkView work={{ ...work, givenUpForLossesCount: 0 }} />, servedBy({})),
+    withServices(<NodeFaults brokenInvariantCount={0} givenUpForLossesCount={0} />, servedBy({})),
   );
   expect(mounted.container.textContent).not.toContain("Jobs given up");
   expect(mounted.container.querySelector("output.needs-fixing")).toBeNull();

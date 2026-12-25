@@ -114,7 +114,7 @@ func TestLibraries_SaysWhatAHeldBackScanWouldRemoveAndWhatCouldNotBeRead(t *test
 	if !strings.Contains(counted.body, `"waitingRootCount":1`) || !strings.Contains(counted.body, `"unreadCount":1`) {
 		t.Errorf("GET /needs-attention = %s; want one folder waiting and one path unread", counted.body)
 	}
-	system := harness.do(t, http.MethodGet, "/system?sections=true", admin, nil)
+	system := harness.do(t, http.MethodGet, "/system", admin, nil)
 	for _, gone := range []string{`"waiting"`, `"unread"`, `"offline"`, `"filingReports"`} {
 		if strings.Contains(system.body, gone) {
 			t.Errorf("GET /system holds %s; want it on the library's folders alone (D832 §4–5)", gone)

@@ -9,7 +9,6 @@
 import type { components } from "@orpheum/sdk/gen/api";
 
 import { idempotent } from "./idempotent.ts";
-import { SystemSectionsContext, useSectionGiven } from "./page-sections.ts";
 import { ApiProblem, dataOrThrow, throwIfRefused } from "./problem.ts";
 import { useServices } from "./services.ts";
 import { useRequest, type RequestState } from "./use-request.ts";
@@ -43,12 +42,7 @@ export function useNetworkSettingsRead(): readonly [
         throw cause;
       }
     },
-    // Absent from the page's first read where the server keeps no network settings, as the endpoint
-    // refuses then: no section.
-    {
-      given: useSectionGiven(SystemSectionsContext, (sections) => ({ value: sections.network })),
-      isKeptOnReload: true,
-    },
+    { isKeptOnReload: true },
   );
 }
 

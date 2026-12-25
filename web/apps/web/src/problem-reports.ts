@@ -8,7 +8,7 @@
 
 import type { components } from "@orpheum/sdk/gen/api";
 
-import { SystemSectionsContext, useSectionGiven } from "./page-sections.ts";
+import { DiagnosticsSectionsContext, useSectionGiven } from "./page-sections.ts";
 import { dataOrThrow, throwIfRefused } from "./problem.ts";
 import { useServices } from "./services.ts";
 import { useRequest, type RequestState } from "./use-request.ts";
@@ -33,7 +33,7 @@ export function useProblemReportsRead(): readonly [Resource<ProblemReports>, () 
     "problem-reports",
     async () => dataOrThrow(await api.GET("/problem-reports")),
     {
-      given: useSectionGiven(SystemSectionsContext, (sections) => ({
+      given: useSectionGiven(DiagnosticsSectionsContext, (sections) => ({
         value: sections.problemReports,
       })),
     },

@@ -32,7 +32,7 @@ describe("the admin's whole lists", () => {
     );
     expect((await listAccounts(api)).map((each) => each.id)).toEqual([1, 2]);
     expect((await listInvitations(api)).map((each) => each.id)).toEqual([3, 4]);
-    expect((await listJobs(api)).map((each) => each.id)).toEqual([6, 5]);
+    expect((await listJobs(api)).jobs.map((each) => each.id)).toEqual([6, 5]);
     expect(heard.map((each) => `${each.methodAndPath}${each.query ?? ""}`)).toEqual([
       "GET /users?limit=500",
       "GET /users?limit=500&cursor=u2",

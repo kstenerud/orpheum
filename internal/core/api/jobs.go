@@ -86,9 +86,12 @@ type JobsOutput struct {
 		Jobs       []JobBody `json:"jobs"`
 		NextCursor string    `doc:"The next page's cursor; absent on the last" json:"nextCursor,omitempty"`
 		// FailedCount is how many jobs of every kind failed in the last FailedWindowHours, the job
-		// health window (jobHealthWindowHours) the System page's queue counts within too (D233 §8).
+		// health window (jobHealthWindowHours) the queue in Activity counts within too (D233 §8).
 		FailedCount       int64 `doc:"How many jobs failed in the last failedWindowHours" json:"failedCount"`
 		FailedWindowHours int64 `doc:"The hours failedCount looks back: the setting jobHealthWindowHours" json:"failedWindowHours"` //nolint:lll // one struct tag
+		// Activity is how the work goes as a whole, on the first page alone (no cursor): Activity
+		// shows it above the jobs.
+		Activity *JobsActivityBody `json:"activity,omitempty"`
 	}
 }
 
@@ -138,7 +141,7 @@ func (server *Server) listJobs(ctx context.Context, input *JobsInput) (*JobsOutp
 	limit := min(input.Limit, maxJobs-listedBefore)
 	output := &JobsOutput{}
 	output.Body.Jobs = []JobBody{}
-	if countErr := server.countFailedJobs(ctx, dependencies, output); countErr != nil {
+	if countErr := server.countFailedJobs(ctx, dependencies, output, input.Cursor == ""); countErr != nil {
 		return nil, countErr
 	}
 	if limit < 1 {
@@ -177,8 +180,11 @@ func (server *Server) listJobs(ctx context.Context, input *JobsInput) (*JobsOutp
 	return output, nil
 }
 
-// countFailedJobs puts into output how many jobs failed within the job health window, and the window.
-func (server *Server) countFailedJobs(ctx context.Context, dependencies *Dependencies, output *JobsOutput) error {
+// countFailedJobs puts into output how many jobs failed within the job health window, and the window;
+// and, for the first page, how the work goes as a whole.
+func (server *Server) countFailedJobs(
+	ctx context.Context, dependencies *Dependencies, output *JobsOutput, isFirstPage bool,
+) error {
 	window, err := dependencies.Settings.Duration(ctx, settings.JobHealthWindowHours)
 	if err != nil {
 		return server.settingsError(ctx, "read jobHealthWindowHours", err)
@@ -191,7 +197,10 @@ func (server *Server) countFailedJobs(ctx context.Context, dependencies *Depende
 		output.Body.FailedCount += kind.FailedCount
 	}
 	output.Body.FailedWindowHours = int64(window / time.Hour)
-	return nil
+	if isFirstPage {
+		output.Body.Activity, err = server.jobsActivity(ctx, dependencies, health)
+	}
+	return err
 }
 
 func (server *Server) cancelJob(ctx context.Context, input *JobInput) (*struct{}, error) {

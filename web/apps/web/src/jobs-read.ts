@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The job view's jobs (jobs.tsx): the newest, every page of GET /jobs, read again as the server's
- * state changes, and the cancel of one (POST /jobs/{id}/cancel), after which they are read again.
+ * The job view's jobs (jobs.tsx): the newest, every page of GET /jobs, with how the work goes as a
+ * whole as its first page carries it, read again as the server's state changes, and the cancel of one (POST /jobs/{id}/cancel), after which they are read again.
  */
 
 import type { components } from "@orpheum/sdk/gen/api";
@@ -20,12 +20,24 @@ import { useResource } from "./use-resource.ts";
 /** One job, as the job view shows it (cut-a §5.3). */
 export type Job = components["schemas"]["JobBody"];
 
-/** The newest jobs, newest first: every page the job view has. */
-export async function listJobs(api: Api): Promise<Job[]> {
-  return await allPages(async (query) => {
+/** How the work goes as a whole: the queue's health, what is down, and what each machine runs. */
+export type JobsActivity = components["schemas"]["JobsActivityBody"];
+
+/** The job view's jobs, and the activity their first page carried. */
+export interface JobsList {
+  readonly jobs: Job[];
+  readonly activity: JobsActivity | undefined;
+}
+
+/** The newest jobs, newest first: every page the job view has, and the first page's activity. */
+export async function listJobs(api: Api): Promise<JobsList> {
+  let activity: JobsActivity | undefined;
+  const jobs = await allPages(async (query) => {
     const page = dataOrThrow(await api.GET("/jobs", { params: { query } }));
+    activity ??= page.activity;
     return { entries: page.jobs ?? [], nextCursor: page.nextCursor };
   });
+  return { jobs, activity };
 }
 
 /** Cancels a queued or running job; a node's work is stopped. */
@@ -40,7 +52,7 @@ async function cancelJob(api: Api, jobId: number, idempotencyKey: string): Promi
 
 /** The jobs, the cancel of one, and how the last cancel went. */
 export interface JobsRead {
-  readonly jobs: Resource<Job[]>;
+  readonly jobs: Resource<JobsList>;
   /** Cancels the job jobId, then reads the jobs again. */
   readonly cancel: (jobId: number) => void;
   readonly isBusy: boolean;

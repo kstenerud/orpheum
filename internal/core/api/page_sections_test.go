@@ -67,23 +67,28 @@ func (harness testHarness) signInPartner(t *testing.T) string {
 	return harness.signIn(t, "partner", "partner-password")
 }
 
-// The System page's first read, GET /system?sections=true, carries what its other sections read at
-// its endpoints, each as that endpoint says it, so the page waits on one request (the client-server
-// audit's finding 10): the reachability check, asked for as the admin asks, and the discovery, whose
-// credentials a gzipped answer never carries (D342), are not among them, and on a server keeping no
-// network settings, neither is the network. Nor is what anyone plays: the page shows it no more
-// (D643 §2); nor the filing reports, which Libraries reads (D832 §6); nor the backups, which Updates
-// and backups reads itself (D835 §3).
-func TestSystem_ThePagesFirstReadCarriesWhatItsSectionsReadApart(t *testing.T) {
+// The Diagnostics index's read, GET /diagnostics, carries what its rows read at their endpoints, each
+// as that endpoint says it, so the index waits on one request (the client-server audit's finding 10):
+// the resource use and the problem reports. Someone who does not administer is refused it.
+func TestDiagnostics_TheIndexsReadCarriesWhatItsRowsReadApart(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
 	partner := harness.signInPartner(t)
-	harness.wantSections(t, "/system", admin, partner, map[string]string{
-		"resourceUse":    "/system/resource-use",
-		"unusedSettings": "/config/unused",
-		"problemReports": "/problem-reports",
-	})
+	parts := map[string]string{"resourceUse": "/system/resource-use", "problemReports": "/problem-reports"}
+	sections := sectionsOf(t, "GET /diagnostics", harness.do(t, http.MethodGet, "/diagnostics", admin, nil))
+	if len(sections) != len(parts) {
+		t.Errorf("GET /diagnostics carries %d sections, want %d: %v", len(sections), len(parts), sections)
+	}
+	for name, endpoint := range parts {
+		part, isCarried := sections[name]
+		if !isCarried {
+			t.Errorf("GET /diagnostics carries no %s", name)
+			continue
+		}
+		harness.wantPart(t, "GET /diagnostics' "+name, part, endpoint, admin)
+	}
+	wantError(t, harness.do(t, http.MethodGet, "/diagnostics", partner, nil), http.StatusForbidden, api.CodeForbidden)
 }
 
 // No operation shows an admin what people are playing, nor stops one's playback: the interface gives
