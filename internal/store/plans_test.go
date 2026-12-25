@@ -350,7 +350,6 @@ func wholeReadsAllowed() map[string]string {
 		"ListSeasonVideos": "the series' orderings, which are few, for the aired one's seasons: the repeats sweep " +
 			"reads every season's videos, after a pass and hourly, and a job its one season's (D101)",
 		"ListSeriesAwaitingMatch": "the first-match sweep reads the series, which are few",
-		"ListWorksAwaitingMatch":  sweep + "the first-match sweep reads the titles never answered",
 		// Whether a library covers a place (D363).
 		"ListLibrariesOfItem":      folders + "the libraries a title's or a series' page goes up to (D367)",
 		"ListPlacesOfFile":         folders + "the libraries covering each of a file's places",
@@ -492,6 +491,8 @@ func weakSearchesAllowed() map[string]string {
 		"ForgetTraktEntriesOfUser": person + "unlinking forgets the entry of every play of theirs (D622 section 12)",
 		"GetWorkPlayByTraktHistoryID": "the reference library links no one to Trakt, so every play's entry " +
 			"is null there; the index is unique, and an entry's id names one live play of a person",
+		"ListWorksAwaitingMatch": library + "the first-match sweep reads its films never answered, and those " +
+			"its NFOs identified still owed their provider's images (D849)",
 		"ListSystemVideos": library + "the system library's folder, which holds only the few videos the " +
 			"server made for itself (D435)",
 		"DeleteDevicesOfRemovedUser": person + "the check that no play names a device deleted, whose plays " +
