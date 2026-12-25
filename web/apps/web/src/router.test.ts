@@ -107,6 +107,16 @@ describe("parseRoute and routeHref", () => {
     expect(parseRoute("/system/", "?check=")).toEqual({ screen: "system" });
   });
 
+  it("opens Overview's and Diagnostics' addresses on today's pages until their own are built (D837)", () => {
+    expect(parseRoute("/overview", "")).toEqual({ screen: "needs-attention" });
+    expect(parseRoute("/diagnostics/", "")).toEqual({ screen: "system" });
+    for (const slug of ["checks", "problem-reports", "unexplained-failures", "resource-use"]) {
+      expect(parseRoute(`/diagnostics/${slug}`, "")).toEqual({ screen: "system" });
+    }
+    expect(parseRoute("/diagnostics/debug-tools", "")).toEqual({ screen: "developer" });
+    expect(parseRoute("/diagnostics/elsewhere", "")).toEqual({ screen: "not-found" });
+  });
+
   it("gives Updates and backups' Backups part an address of its own (K11)", () => {
     const route = { screen: "update", part: "backups" } as const;
     expect(routeHref(route)).toBe("/update?part=backups");

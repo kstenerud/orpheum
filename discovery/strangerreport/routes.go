@@ -14,7 +14,12 @@ func ClientRoutes() []string {
 		`^/libraries/([1-9]\d{0,15})/?$`, `^/libraries/([1-9]\d{0,15})/files$`, `^/about/?$`, `^/privacy/?$`,
 		`^/welcome/?$`, `^/welcome/[a-z]+(-[a-z]+)*/?$`, `^/settings/?$`, `^/settings/[a-z]+(-[a-z]+)*/?$`,
 		`^/jobs/?$`, `^/failed-files/?$`, `^/system/?$`, `^/network/?$`, `^/remote-access/?$`, `^/update/?$`,
-		`^/needs-attention/?$`, `^/users/?$`, `^/users/([1-9]\d{0,15})$`, `^/people/([1-9]\d{0,15})$`,
+		`^/needs-attention/?$`, `^/overview/?$`, `^/diagnostics/?$`,
+		// Diagnostics' pages, each at a fixed slug; one machine's page is /system?node=, whose name
+		// stays in the query a report never holds (question 6.3).
+		`^/diagnostics/checks/?$`, `^/diagnostics/problem-reports/?$`, `^/diagnostics/unexplained-failures/?$`,
+		`^/diagnostics/resource-use/?$`, `^/diagnostics/debug-tools/?$`,
+		`^/users/?$`, `^/users/([1-9]\d{0,15})$`, `^/people/([1-9]\d{0,15})$`,
 		`^/account/?$`, `^/devices/?$`, `^/this-device/?$`, `^/this-device/sound-timing/?$`, `^/your-libraries/?$`,
 		// A link's page: its path is its kind's one letter (D776 §1).
 		`^/r/?$`, `^/s/?$`, `^/t/?$`,

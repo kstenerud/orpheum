@@ -296,6 +296,15 @@ const shapes: readonly Shape[] = [
         : { screen: "update" },
   },
   { pattern: /^\/needs-attention\/?$/u, toRoute: () => ({ screen: "needs-attention" }) },
+  // Overview and Diagnostics' addresses (D831, D837), routed to today's pages until their own are
+  // built (slice 6b): a stranger's report may name them already (client-routes.json).
+  { pattern: /^\/overview\/?$/u, toRoute: () => ({ screen: "needs-attention" }) },
+  { pattern: /^\/diagnostics\/debug-tools\/?$/u, toRoute: () => ({ screen: "developer" }) },
+  {
+    pattern:
+      /^\/diagnostics(?:\/(?:checks|problem-reports|unexplained-failures|resource-use))?\/?$/u,
+    toRoute: () => ({ screen: "system" }),
+  },
   { pattern: /^\/admin\/?$/u, toRoute: () => ({ screen: "admin" }) },
   { pattern: /^\/manage\/?$/u, toRoute: () => ({ screen: "manage" }) },
   { pattern: /^\/users\/?$/u, toRoute: () => ({ screen: "users" }) },
