@@ -42012,7 +42012,7 @@ the user accidentally closes the browser window. Agreed on the rest".
 - 1: `TestTogether_ALinkTheCoreHoldsThatAdmitsNoOneIsNoWrongSecret`
 - 2: web/apps/web/src/play-group-session.test.tsx ("comes back as the same member by the link it joined by, after the page was closed (D267 §1)"), which asks nothing of the server
 - 3: `TestFailing_SaysARecurringFailureOnceAMinuteWithHowManySinceTheLast`; `TestTogether_RefusedLinksAreLoggedAtDebugOneLineAMinute`
-- 4: `TestMigrate_APersonsLimitedNetworkCapIsCarriedToItsNewAxisByStep0123`; `TestLimitedNetworkCapKbps_IsTheDefaultUntilChosenAndRefusesBelowNothing`
+- 4: `TestMigrate_APersonsLimitedNetworkCapIsCarriedToItsNewAxisByStep0123`; `TestLimitedNetworkCapKbps_IsEachDevicesOwnTheDefaultUntilChosen`
 - 5: web/packages/sdk/src/rtc-pairs.test.ts ("takes a TURN URL's scheme in any case, as the configuration's own test of a relay does (D780 §5)"); web/packages/player/src/history.test.ts ("reads what is loaded ahead as the controller does, a range's end holding nothing (D780 §5)")
 - 6: web/apps/web/src/play-group-over.test.tsx ("sends a guest by link whose session ended to the site their join named, the link's check naming another (D781)"), where the site comes from since D781
 - 8: `test_a_status_wrapped_onto_more_lines_is_read_to_its_blank_line` in scripts/tests/test_gates.py
@@ -42187,7 +42187,7 @@ realistically work in. Otherwise why stop there? Why not record in bits per seco
 **Proven by:**
 
 - 1: TestArch_WireUnitsAreInTheirNames
-- 2: TestUpload_IsEachPlaybacksRatesOrWhatItWasSent; TestLimitedNetworkCapKbps_IsTheDefaultUntilChosenAndRefusesBelowNothing
+- 2: TestUpload_IsEachPlaybacksRatesOrWhatItWasSent; TestLimitedNetworkCapKbps_IsEachDevicesOwnTheDefaultUntilChosen
 - 3: TestCastSoundRange_IsReadFromTheAxisStep0126Names; TestSoundRange_IsKeptForTheDeviceItWasChosenOn; device-range.test.ts
 - 5: TestCastSoundRange_IsReadFromTheAxisStep0126Names; TestKeepUsed_LeavesAChoiceMadeInTheFile
 - 6: TestDecodeProbe_AProbeKeptUnderItsOlderBitRatesStillReads; TestGathered_AReportAnOlderCoreKeptReadsItsProbesOlderBitRates; TestLogLine_ALineWrittenUnderItsOlderTimeStillReads
@@ -44125,6 +44125,10 @@ about the device cast to; the film's title and poster go to Android's cast card 
 **Proven by:**
 - 1: `play-castee-testers.test.tsx`'s "shows how the receiver plays, its quality and link, and the
   tracks it plays, from ⚙"
+- 2: `caf-media-session.test.ts`'s "hands a stop to the cast's ending, CAF itself unloading
+  nothing"; VQ571
+- 3: `caf-media-session.test.ts`'s "names an episode by its series, season and number, and a film
+  by its name"; VQ572
 - 4: `TestClientProblems_APagesNoteIsLoggedAtItsLevel`; `problem.test.ts`'s "sends a note at the
   info level where told, with its level in the core's body"; `caf-media-session.test.ts` and
   `sender-notes.test.ts`, which expect their notes at info
