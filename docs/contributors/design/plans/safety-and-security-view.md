@@ -189,7 +189,10 @@ Whether a new kind's home is this page or the page that changes it is §7, quest
 
 ## 6. What looks wrong today
 
-Found while taking the inventory. None is fixed here.
+Found while taking the inventory, and kept as found. Since fixed (2026-12-25): the unchecked
+capabilities by D859; the hashing floor, a session's year, the port mapping off, the keys apart from
+the copies and the failed sign-ins' trace by D861 §1–5; administration from away as the server's
+setting by D860.
 
 - **"Watch from outside the house" is enforced nowhere.** The `remoteAccess` capability is offered
   on every role, labelled so, and granted by default; nothing in the core checks it. An admin who
