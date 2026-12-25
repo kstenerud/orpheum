@@ -41,6 +41,11 @@
 //     Limits, which the core's exchanges and the node's work list both read, so a default is never
 //     spelled twice (node-work-design-2026-12-07 D10): TestLimits_TheCoreAndTheAgentReadTheOneTable,
 //     TestLimits_ANamedDeviceHasItsLimitAndAnUnnamedOneTheTables.
+//   - Which work runs in the idle scheduling class is one list, Work.RunsIdle, which the core's
+//     tiers, the node's work list and the makers that start its runs all read, so a maker moved out
+//     of the idle class leaves it on both sides at once (D739, D750 §2):
+//     TestRunsIdle_TheCoreTheWorkListAndTheMakersReadTheOneList,
+//     TestRunsIdle_IsATrickplayRunAndALookAtThePixels.
 //   - A command and a result name their job, and the attempt at it (its token), in the envelope
 //     alone, and the node answers every job on one path (D234 §2, D238 §2).
 //     TestEnvelope_AJobIsNamedByTheEnvelopeAloneNeverByWhatItCarries.
@@ -68,6 +73,7 @@
 //     stopped as stalled, which
 //     those answers carry. bytes.go names a file on the node's byte socket. probe.go: the probe
 //     record a scan reports and the core keeps; limits.go, how much of a node's work runs at once;
+//     idle.go, which work runs in the idle scheduling class;
 //     shape.go, the size a probed picture is shown at
 //     (D579).
 package nodeproto

@@ -229,8 +229,9 @@
 //
 //   - Work is in one of four tiers (D255 §1, D739): a person's, by its job's priority or for being
 //     play-driven, as a played film's trickplay run is (D741 §2); idle, work its
-//     node runs in the idle scheduling class and no play drives, a look at a picture's pixels and a
-//     trickplay run not played, raised by a look or not; slow, reading whole films or encoding them;
+//     node runs in the idle scheduling class (nodeproto.Work.RunsIdle, the one list the node reads
+//     too) and no play drives, a look at a picture's pixels and a trickplay run not played, raised by
+//     a look or not; slow, reading whole films or encoding them;
 //     and fast, the rest, as a scan's examining. Where a slot or device is
 //     full, work of a higher tier takes the room of the lowest held there, the lowest priority of it,
 //     then the newest (D255 §2, D324 §4): its command names that attempt (TakesRoomOf), which its
@@ -242,6 +243,7 @@
 //     TestAssign_OfOneTierTheLowestPriorityIsBumpedFirst, TestAssign_TwoTakersTakeTheRoomOfTwoAttempts,
 //     TestReconcile_AJobWhoseRoomWasTakenIsHeldByItsNodeAndBreaksNothing,
 //     TestTier_WorkTheNodeRunsIdleIsBelowSlowWorkUnlessPlayedOrAsked,
+//     TestRunsIdle_TheCoreTheWorkListAndTheMakersReadTheOneList (internal/nodeproto),
 //     TestAssign_APlayedFilmsTrickplayKeepsItsReaderFromSlowWork,
 //     TestAssign_AfterACoreRestartAPlayedFilmsTrickplayKeepsItsReader.
 //

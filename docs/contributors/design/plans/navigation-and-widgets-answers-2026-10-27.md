@@ -9014,7 +9014,9 @@ pixels and a trickplay that play did not ask for as idle work. The node decides 
 from its makers' own constants (`probe.LookRunsIdle`, `trickplay.RunsIdle`). The two can drift: a
 maker moved out of the idle class would still be treated as idle by the core. One way to do each job
 (AGENTS.md rule 11): one list, which the other reads or is told over the wire. The owner: file it
-for the next batch. Filed, not started.
+for the next batch.
+
+**Built** (2026-12-25): "refactor(nodeproto): one list of idle work, which the core and the node both read".
 
 ### The walk of D732–D735 on staging (the owner, 2026-12-18): what failed, fixed now
 

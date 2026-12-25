@@ -41,7 +41,7 @@ func (agent *Agent) trickplayWork(
 			return nodeproto.Result{Trickplay: &answer}, answer.Refusal + answer.Failure + stallDetail(answer.Stall)
 		},
 	})
-	work.isIdle = trickplay.RunsIdle
+	work.isIdle = command.RunsIdle()
 	return work
 }
 

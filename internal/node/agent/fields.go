@@ -6,7 +6,6 @@ import (
 	"context"
 
 	"github.com/kstenerud/orpheum/internal/node/execx"
-	"github.com/kstenerud/orpheum/internal/node/probe"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 )
 
@@ -33,8 +32,8 @@ func (agent *Agent) sampleFieldsWork(
 			return nodeproto.Result{FieldsSampled: &answer}, answer.Refusal + answer.Failure + stallDetail(answer.Stall)
 		},
 	})
-	// A look at its pixels runs as the prober's look does; a sample at one place does not.
-	work.isIdle = command.LooksAtPixels && probe.LookRunsIdle
+	// A look at its pixels runs idle as the prober's look does; a sample at one place does not.
+	work.isIdle = command.RunsIdle()
 	return work
 }
 

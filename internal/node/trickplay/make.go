@@ -24,11 +24,6 @@ type Runner interface {
 // starts: opening it on a network mount, and on a resume seeking into it.
 const makeStartGrace = 2 * time.Minute
 
-// RunsIdle is whether a trickplay run starts in the idle scheduling class (execx.WatchedRun.IsIdle),
-// as every one does, leaving it when a play drives it (D741 §1). The node's work list reads it too,
-// to keep a device's last free reader from it (D750 §2).
-const RunsIdle = true
-
 // makeStallWindow is the least a run's position may stand still: a sheet waiting to be taken by the
 // core holds FFmpeg on its pipe, and three minutes outlasts an NFS client's retries, as a
 // read-through's window does.
@@ -146,7 +141,7 @@ func (maker *Maker) run(
 			Deadline: film.ReadingDeadline(maker.slowestReadBytesPerSecond),
 		},
 		Film:                 film.Stream,
-		IsIdle:               RunsIdle,
+		IsIdle:               command.RunsIdle(),
 		LeavesIdleWhenPlayed: true,
 	})
 	// A sheet the splitter or its taker refused stopped the run, which says only that it was

@@ -40,14 +40,14 @@ func tierOf(work nodeproto.Work, priority int64, isPlayDriven bool) tier {
 	return tierFast
 }
 
-// isIdleWork is work its node runs in the idle scheduling class that no play drives: a look at a
-// picture's pixels, and a trickplay run, which its node runs idle at any priority (priorityOnNode),
+// isIdleWork is work its node runs in the idle scheduling class (nodeproto.Work.RunsIdle, the one
+// list the node's makers read too) that no play drives: a look at a picture's pixels, and a trickplay
+// run, which its node runs idle at any priority (priorityOnNode),
 // so a look raising it gives it no tier (D582 §2). Held, it would starve of the CPU on a busy
 // machine while holding its disk's reader from the work above it (D739). A played film's trickplay
 // run is not: its node pauses the background work on its disk for it (D580).
 func isIdleWork(work nodeproto.Work, isPlayDriven bool) bool {
-	isLook := work.SampleFields != nil && work.SampleFields.LooksAtPixels
-	return isLook || (work.MakeTrickplay != nil && !isPlayDriven)
+	return work.RunsIdle() && !isPlayDriven
 }
 
 // takeRoomFor makes room for work of the incoming tier on a node's slot or device, which uses picks

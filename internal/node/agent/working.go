@@ -53,7 +53,7 @@ type heldWork struct {
 	// have a reader there (D240 §6).
 	isPlayDriven bool
 	// isIdle is work whose FFmpeg starts in the idle scheduling class, as its maker says
-	// (trickplay.RunsIdle, probe.LookRunsIdle): a busy machine gives it no processor, so while no play
+	// (nodeproto.Work.RunsIdle): a busy machine gives it no processor, so while no play
 	// drives it, it is idle background work (isIdleBackground, D750).
 	isIdle bool
 	// takesRoomOf are the tokens of the attempts whose room it takes (nodeproto.Command.TakesRoomOf).

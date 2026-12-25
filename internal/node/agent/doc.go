@@ -31,7 +31,7 @@
 //     TestWorkList_ADeviceWithRoomForBothPausesNothing,
 //     TestWorkList_PausedWorkRaisedToPlayDrivenContinuesBesideAnothersPlay.
 //   - Idle background work, a trickplay run or a look at a picture's pixels no play drives (idle as
-//     its maker starts it: trickplay.RunsIdle, probe.LookRunsIdle), never holds its device's last
+//     its maker starts it, by the one list the core reads too: nodeproto.Work.RunsIdle), never holds its device's last
 //     free reader: at most its limit less one, unless the limit is one (D750 §2). On a device of one
 //     reader, other waiting work that is not idle background (a listing, an examining) pauses it as
 //     play does, and it goes on once that ends; play still pauses it and all background work, and
