@@ -8333,6 +8333,17 @@ stick by subtitle style on the remade trials.
 - **To check before the decision is recorded:** whether a page can tell that its window fills the
   screen, in a tab and in an installed window, in Chrome, Safari and Firefox (unverified: a
   `display-mode` media query is believed to say so); and what the full-screen button then does.
+- **Checked (the lead, 2026-12-25): a page can tell, in each of them, and the client already does.**
+  `isBrowserFullscreen` (`web/apps/web/src/input-mode.ts`) reads `(display-mode: fullscreen)`,
+  which Chromium matches in F11 and a Mac's full-screen window, and otherwise a window exactly its
+  screen's size, which covers Safari, whose query does not match a full-screen window (WebKit bug
+  216395, open since 2020), and Firefox, whose query follows the window's size mode (Mozilla bug
+  1104916, Firefox 47). It was seen right on the owner's Mac (2026-10-25), and the Play page already
+  acts on it: `useFullscreenAsTheBrowserIs` (`play-video.ts`) asks the page's full screen as it
+  opens, which is the full screen Esc then leaves. The change is there: `keepFillingTheWindow` in
+  its place, as a television's player. Left for the owner: what the full-screen button does in
+  that window (the lead's offer: it moves between the player filling the window and the page's
+  smaller layout, asking no full screen of the browser).
 - **Not possible, as far as is known (unverified):** a client that opens in full screen by
   itself; a browser gives full screen to a press alone.
 
