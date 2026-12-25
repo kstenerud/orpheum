@@ -286,6 +286,13 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   it. **Settled** (2026-12-23): the designer's slice, four margins each
   set alone, from This device's Screen edges on a whole-screen page (D814); **Built** (VQ543).
 
+- **A series its `tvshow.nfo` identified has its provider's images too** (the owner, 2026-12-25:
+  "put the fix in for series as well, in a later batch"). D849 gives a film its NFO identified, in
+  a library of NFO files first, then TMDB, the provider's images by the NFO's id; a series so
+  identified still asks nothing, and shows only what is beside its media and its episodes' frame
+  stills. The same for a series: owed the provider's answer for its own images (and its seasons'),
+  by the `tvshow.nfo`'s TMDB, IMDb or TVDB id, its details kept the NFO's (D849 §4). **To build**.
+
 ## After the closed beta
 
 - **Before the open beta:** the discovery a household runs on its own VPS (D310 §7; possibly during
