@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import "./devices-words.ts";
 import "./example-posters.css";
 
 import type { JSX } from "react";
