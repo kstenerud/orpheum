@@ -43953,3 +43953,25 @@ the same").
 3. **Replaces the one-column row** of a key (its field under its name).
 
 **Status:** decided.
+
+## D845 — No page or dialog puts focus in a text field by itself
+
+**Decided by the owner** (2026-12-25: on TV Bro, opening Devices brought up the keyboard, and Back
+put it away only for the page to bring it up again; "Ideally no page should auto-pop-up the
+keyboard. Only when someone actually selects a text field.").
+
+1. **An arrival is never a text field.** A page or dialog whose marked arrival is a text field
+   (Devices' code, Advanced settings' search, the sign-in form, a setting row whose control is a
+   field) gives focus to nothing as it opens; focus stays where it was (`arrivalIn`,
+   `focus-navigation.ts`). A dialog with no marked arrival takes its first control that is no text
+   field (`choiceArrivalIn`): Sort and filter opens on the control past its search.
+2. **The person's own move still goes into one:** a press, a tap, or an arrow. The first arrow
+   from nothing goes to the page's marked start, the field included (`startIn`), and Down past a
+   field the page marks as its arrival stops on it (`arrivalPassedOver`).
+3. **Amends** the arrival rules that put focus in a form's first empty field and kept a text field
+   as the arrival on the app's opening (Your account's code).
+
+**Trade-off:** on a computer, sign-in and Sort and filter no longer start with the caret in the
+field; a click or Tab puts it there.
+
+**Status:** decided.
