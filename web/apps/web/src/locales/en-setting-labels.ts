@@ -76,7 +76,7 @@ export const enSettingLabels = {
     jobFirstRetryDelaySeconds: "First wait before retrying a job (seconds)",
     jobHealthWindowHours: "Judge jobs' health over (hours)",
     jobLongestRetryDelayHours: "Longest wait before retrying a job (hours)",
-    jobViewMaxJobs: "Most jobs shown on the Jobs page",
+    jobViewMaxJobs: "Most jobs shown on the Activity page",
     linkShareForQualityPercent: "Share of a link's speed a quality may use (%)",
     linkSpeedFreshHours: "A measured link speed is trusted for (hours)",
     linkSteadinessRelaxesSeconds: "A link is trusted again after (seconds)",

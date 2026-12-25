@@ -198,7 +198,7 @@ function MappingRefused(props: { readonly standing: Standing }): JSX.Element | n
 }
 
 /**
- * That the public name has no certificate yet, with the way to the jobs, which show its renewal and
+ * That the public name has no certificate yet, with the way to Activity, which shows its renewal and
  * why it failed if it did (D243 §6, D834 §5); its expiry, once it has one, is a Connection detail.
  */
 function CertificateMissing(props: { readonly standing: Standing }): JSX.Element | null {

@@ -57,7 +57,7 @@ export const enSystem = {
       heading: "The certificate for {{name}}",
       expires: "Expires {{at}}; it is renewed a month before.",
       none: "The certificate for {{name}} is not obtained yet, so browsers away from home can't open the server by that name.",
-      toJobs: "See its renewal, and why it failed if it did, in the jobs",
+      toJobs: "See its renewal, and why it failed if it did, in Activity",
     },
     disks: "Disks",
     disk: "{{available}} free of {{total}}",

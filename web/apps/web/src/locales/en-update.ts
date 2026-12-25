@@ -77,12 +77,12 @@ export const enUpdate = {
       heading: "Backups",
       what: "A backup keeps what everyone watched and chose, and the server's settings. Not your media.",
       last: "The newest backup was made {{at}}.",
-      old: "The newest backup was made {{at}}, longer ago than the server expects: backups may have stopped. The jobs list says why a backup failed.",
+      old: "The newest backup was made {{at}}, longer ago than the server expects: backups may have stopped. Activity says why a backup failed.",
       none: "There is no backup yet.",
       schedule:
         "The server makes one on its own as often as the setting below says, without the server's keys, and skips one when nothing has changed.",
       make: "Back up now",
-      asked: "A backup is on its way: the jobs list shows it, and it appears here once it is made.",
+      asked: "A backup is on its way: Activity shows it, and it appears here once it is made.",
       stay: "Backups stay on this server. If its disk fails, they go with it: copy them somewhere else too.",
       where: "They are kept in {{directory}} on the server's machine.",
       copies:

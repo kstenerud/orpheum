@@ -113,7 +113,7 @@ export const enLibraries = {
     unreadOther:
       "Check that the disk or share it is on is connected and working, then scan the library again.",
     unreadFixUnknownNode:
-      "Make it readable to the user the node runs as, which its System entry shows once it connects, then scan the library again.",
+      "Make it readable to the user the node runs as, which This machine shows once it connects, then scan the library again.",
     diskMissing: "Nothing is mounted any more at",
     diskGone: "What was mounted here is gone for good",
     diskGoneQuestion: "Is the disk gone for good?",
