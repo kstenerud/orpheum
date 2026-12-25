@@ -76,8 +76,12 @@ function MagnificationSection(): JSX.Element {
     <>
       <h2>{t("thisDevice.magnification.heading")}</h2>
       <p>{t("thisDevice.magnification.explain")}</p>
-      <MagnificationSetting />
-      <ExamplePosters />
+      {/* The examples a step of the space scale under − + and Default, never touching them (the
+          owner, 2026-12-25). */}
+      <Stack space="3">
+        <MagnificationSetting />
+        <ExamplePosters />
+      </Stack>
     </>
   );
 }

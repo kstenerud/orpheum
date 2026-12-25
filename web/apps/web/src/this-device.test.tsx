@@ -61,6 +61,16 @@ function signedIn(subtitleStyle?: "automatic" | "simple" | "full"): Me {
 /** The page reads who is signed in, for the device's subtitle style. */
 const me = { "GET /me": [200, signedIn()] } as const;
 
+/** − + and Default, then the examples, a step of the space scale apart (the owner, 2026-12-25). */
+function expectSettingThenExamples(
+  setting: Element | null | undefined,
+  container: HTMLElement,
+): void {
+  expect(setting?.className).toBe("stack layout-space-3");
+  expect(setting?.firstElementChild).toBe(buttonNamed(container, "Smaller posters")?.parentElement);
+  expect(setting?.lastElementChild?.className).toBe("example-posters");
+}
+
 describe("the This device page", () => {
   it("shows this device alone, and changes its name, asking nothing of how it makes sound (D336 §4)", async () => {
     const heard: Heard[] = [];
@@ -191,9 +201,7 @@ describe("the This device page", () => {
     const heading = [...container.querySelectorAll("h2")].find(
       (each) => each.textContent === "Poster size",
     );
-    expect(heading?.nextElementSibling?.nextElementSibling).toBe(
-      buttonNamed(container, "Smaller posters")?.parentElement,
-    );
+    expectSettingThenExamples(heading?.nextElementSibling?.nextElementSibling, container);
     expect(heading?.nextElementSibling?.textContent).toBe(
       "How large this device draws posters and the text under them, and nothing else. Smaller posters fit more in a row. Kept in this browser.",
     );
