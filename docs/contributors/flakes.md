@@ -97,6 +97,9 @@ The guest plays the second episode but never comes within 200 ms of the host in 
   agent was building in a worktree beside it. 296.2 ms at the poll's end.
 - 2026-12-25 01:24 UTC, `make check-browser` at the end of a turn, the timed pass, at a load of 25.5
   falling to 4.9 with slice 6a's agent building beside it. 284.0 ms at the poll's end.
+- 2026-12-25 ~15:10 UTC, `make check-pr` closing the v0.10.0 batch, on `docs(release): the
+  Chromecast batch's items are built, and the remote's Data saver agreed as built`, the timed pass,
+  no agent running beside it. 286.7 ms at the poll's end: the fourth stop between 284 and 297.
 
 **Named falsely:** 2026-12-21 05:12 UTC, `make check-pr` named F4 for a failure of
 `TestReferenceScale` (stale statistics after step 0122): the test had passed, and its **Seen as** was
@@ -114,9 +117,12 @@ for 200 (`inStepWithinMs`), and all three failures stopped between 284 and 297 m
 keeps its promise and the test asks for more than the promise covers. Whether a seek-only player
 counts as in step at 400 ms is the owner's decision.
 
-**Next step:** confirm the suspect: have the poll print the guest's follower state (seek-only or
-not) and its samples on failure, so the next failure shows which. Then take the test's tolerance to
-the owner.
+**Taken (2026-12-25):** the poll keeps every reading and a failure names them all ("the guest never
+in step; its offsets, ms: …"), so the next shows whether the offset closed or held.
+
+**Next step:** the follower's state (seek-only or not) is not in the page for a test to read; reading
+it needs the SDK to expose it (the Debug drawer, or a data attribute), a change to propose to the
+owner with the next occurrence's readings. Then take the test's tolerance to the owner.
 
 ### F7 — `app.test.tsx`: 25 tests time out at once under load
 

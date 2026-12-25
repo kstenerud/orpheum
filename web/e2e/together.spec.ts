@@ -300,11 +300,22 @@ async function playsOnIntoTheNext(
       .poll(() => lengthOf(guest), { timeout: 30_000, message: "the guest plays the second" })
       .toBe(20);
     await expect.poll(() => isPlaying(guest), { timeout: 30_000 }).toBe(true);
-    await expect
-      .poll(async () => Math.abs((await offsetMs(host, guest)) ?? Number.POSITIVE_INFINITY), {
-        timeout: 30_000,
-      })
-      .toBeLessThanOrEqual(inStepWithinMs);
+    // Every reading is kept, so a failure shows whether the offset was closing or held (F4).
+    const offsets: number[] = [];
+    try {
+      await expect
+        .poll(
+          async () => {
+            const offset = Math.abs((await offsetMs(host, guest)) ?? Number.POSITIVE_INFINITY);
+            offsets.push(Math.round(offset));
+            return offset;
+          },
+          { timeout: 30_000 },
+        )
+        .toBeLessThanOrEqual(inStepWithinMs);
+    } catch (cause) {
+      throw new Error(`the guest never in step; its offsets, ms: ${offsets.join(", ")}`, { cause });
+    }
     await endSession(host);
   } finally {
     await hostContext.close();
