@@ -3,6 +3,7 @@
 package agent
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -230,5 +231,43 @@ func TestEndedAttempts_ListTheResultsNotYetAcknowledged(t *testing.T) {
 	ended.acknowledge("a5", time.Time{}, time.Hour)
 	if listed := ended.awaitingAcknowledgement(); len(listed) != 0 {
 		t.Errorf("listed %+v once acknowledged, want nothing", listed)
+	}
+}
+
+// skippingArtworker skips an image whose bytes are "svg", as the deriver skips an SVG, and refuses
+// every other.
+type skippingArtworker struct{}
+
+func (skippingArtworker) Derive(_ context.Context, command nodeproto.Artwork) nodeproto.ArtworkResult {
+	if string(command.SourceImage) == "svg" {
+		return nodeproto.ArtworkResult{Refusal: "an SVG", Skipped: nodeproto.ArtSkipSVG}
+	}
+	return nodeproto.ArtworkResult{Refusal: "not an image"}
+}
+
+// An image the node skips is no fault of its own: the node warns of a refused image, never of a
+// skipped one (the owner, 2026-12-25: "Skip svg").
+func TestAgent_WarnsOfARefusedImageButNotOfASkippedOne(t *testing.T) {
+	t.Parallel()
+	core, socket := startFakeCore(t)
+	log := &testutil.Log{}
+	startAgentWithWorkers(t, socket, Workers{Scanner: fakeScanner{}, Artworker: skippingArtworker{}},
+		func(node *Agent) { node.logger = slog.New(slog.NewTextHandler(log, nil)) })
+	core.commands <- nodeproto.Command{
+		CommandSeq: 1,
+		JobID:      12,
+		Work: nodeproto.Work{Type: nodeproto.CommandEncodeArtwork, EncodeArtwork: &nodeproto.ArtworkBatch{
+			Images: []nodeproto.Artwork{
+				{Key: "skipped", SourceImage: []byte("svg"), Shape: nodeproto.ShapeLogo},
+				{Key: "refused", SourceImage: []byte("broken"), Shape: nodeproto.ShapeLogo},
+			},
+		}},
+	}
+	testutil.Receive(t, core.artwork, "the artwork answer")
+	if count := log.CountLines("imageRefused", "key=refused"); count != 1 {
+		t.Errorf("%d warnings of the refused image, want 1:\n%s", count, log)
+	}
+	if count := log.CountLines("imageRefused", "key=skipped"); count != 0 {
+		t.Errorf("%d warnings of the skipped SVG, want none:\n%s", count, log)
 	}
 }
