@@ -7013,7 +7013,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
   1. Open Devices from the menu. Report whether the keyboard comes up by itself, and whether the
   arrows move about the page. 2. Press Down into the code field. Report whether the keyboard comes
   up then, and whether Back puts it away and it stays away. 3. Open Settings, then Advanced
-  settings. Report whether the keyboard comes up by itself. (`web/apps/web/src/focus-navigation.ts`)
+  settings. Report whether the keyboard comes up by itself. Where TV Bro moves its pointer, step 2
+  is moving the pointer onto the field without selecting it. (`web/apps/web/src/focus-navigation.ts`)
 - [ ] **VQ568** — An arrow into a text field keeps a television's keyboard down; OK brings it up
   (D846; the owner's TCL in TV Bro, 2026-12-25). Browser tests confirm the field takes
   `inputmode="none"` and OK gives it back without submitting; only the TV shows whether TV Bro's
@@ -7022,4 +7023,13 @@ item, and the owner is given only the steps that table says the lead cannot do (
   and Right moves on to the name. 2. Back in the code field, press OK. Report whether the keyboard
   comes up, and whether typing a code and pressing its Enter or Go submits it. 3. Open Settings,
   then Advanced settings, and arrow into the search. Report whether the keyboard stays down until
-  OK. (`web/apps/web/src/field-keyboard.ts`)
+  OK. Where TV Bro moves its pointer and hands the page no arrows (machines.md, "Devices for
+  testing"), its select is a tap, which chooses the field and rightly brings the keyboard up: report
+  only whether moving the pointer over a field, without selecting, leaves it down, and walk steps 1–3
+  on a Fire TV's Silk in spatial mode instead. (`web/apps/web/src/field-keyboard.ts`)
+- [ ] **VQ569** — The example posters under Poster size have no frame drawn into them (the owner,
+  2026-12-25: ten of the fourteen shared one cream frame, which looked artificial across their eras).
+  The ten were cut inside their frames and stretched back to 400×600, a squash of about 3%. A
+  picture's look is no test's to judge. Verify: the owner, on staging, any device: 1. Open This
+  device → Poster size. Report whether any poster still shows a frame, and whether any looks
+  squashed or loses a line at its edge. (`web/apps/web/src/example-posters/`)
