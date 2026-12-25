@@ -127,14 +127,21 @@ The guest plays the second episode but never comes within 200 ms of the host in 
   and discovery tests failing beside it (a `toBeVisible`, not the in-step check).
 - 2026-12-20 ~23:15 UTC, `make check-pr`'s whole browser tier after the D766 batch; passed alone four
   times of four on the same commit.
+- 2026-12-25 00:02 UTC, `make check-pr` on `docs(deploy): the compose files send the network
+  settings to the Network page and updates to Updates and backups`, the timed pass alone; slice 6a's
+  agent was building in a worktree beside it. 296.2 ms at the poll's end.
 
 **Named falsely:** 2026-12-21 05:12 UTC, `make check-pr` named F4 for a failure of
 `TestReferenceScale` (stale statistics after step 0122): the test had passed, and its **Seen as** was
 in the passing line Playwright prints for it. The same cause as F3's false naming.
 
-**Next step:** at the next failure note the load beside it and whether the offset was shrinking when
-the poll ended (a slow catch-up) or held steady (a correction never sent); that says whether the
-player or the test's 30 s guesses wrong.
+**Read (2026-12-25):** the poll keeps only its last value, so whether the offset was shrinking could
+not be read. Two failures ended at 290.5 and 296.2 ms, both just under 300 after 30 s: an offset
+held near a threshold, more like a correction never sent than a slow catch-up.
+
+**Next step:** find the drift the guest's player leaves alone (`web/packages/sdk/src/together*.ts`);
+if it is near 300 ms under load, the test's 200 asks for more than the player promises, and that
+goes to the owner. Have the poll print its samples on failure so the next one shows the trend.
 
 ### F7 — `app.test.tsx`: 25 tests time out at once under load
 
@@ -213,10 +220,19 @@ out with `Expected: true` / `Received: false` at `cast.spec.ts:306`.
   and 5 (none touches casting or the player), the browser tier's first pass with its workers side
   by side; slice 8's agent was building in a worktree beside it. Passed three runs alone
   (`--repeat-each 3`, chromium) at once after.
+- 2026-12-25 ~00:00 UTC, `make check-pr` on `docs(deploy): the compose files send the network
+  settings to the Network page and updates to Updates and backups`, the browser tier's first pass;
+  slice 6a's agent was building in a worktree beside it.
 
-**Next step:** when it fails again, read its trace for where the sender's video stood at the poll's
-end (playing, or paused at another time), and whether the swap back had begun; then let the test
-wait for the swap's own end rather than a time.
+**Read (2026-12-25):** no trace is kept, but the failure screenshot shows it: the swap back had
+ended ("On This device · Alone"), with the sender's video at 0:08 of the warm-up's 0:10. Under
+load the receiver played on to near the film's end before Stop casting here, so the video swapped
+back at its end, where it is never paused before it.
+
+**Fixed 2026-12-25** (`test(e2e): the receiver's own Stop casting here casts the minute film, so
+the swap back never lands at its end`): the test casts `minuteFilm`, as the remote's Stop casting
+test beside it already did for the same reason. **Next step:** close the entry if it does not
+recur in the next five check-pr runs.
 
 ### F22 — `web/apps/web/src/poster-rows.browser.test.tsx`, "goes Up from a long row's 7th poster to the row of one over it, not the longer row past it", and `kept-page-rows.browser.test.tsx`, "finds Home as tall as it left it on Back, the window where it was"
 

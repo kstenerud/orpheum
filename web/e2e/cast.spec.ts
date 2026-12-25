@@ -283,30 +283,36 @@ test(
   "a receiver ends the cast by its own Stop casting here, over its film, going home as the sender swaps the film back to the video here, paused, saying nothing of the end",
   { tag: oneBrowserTag },
   async ({ browser }) => {
-    await castBetweenTwo(browser, async ({ sender, receiver }) => {
-      await expect.poll(async () => await isPlaying(receiver), { timeout: 30_000 }).toBe(true);
-      const playAddress = sender.url();
-      // The overlay's first row, reached by Up, heads with it (D446 §3).
-      const stopHere = await shownOverTheFilm(receiver, "Stop casting here");
-      await stopHere.click();
-      // Asked first (D822): its confirm's Stop casting here ends the cast.
-      await receiver
-        .getByRole("alertdialog")
-        .getByRole("button", { name: "Stop casting here" })
-        .click();
-      await expect.poll(() => new URL(receiver.url()).pathname, { timeout: 10_000 }).toBe("/");
-      await expect(barPill(sender)).not.toHaveClass(/session-chip--lit/u, {
-        timeout: 10_000,
-      });
-      // The sender's page swaps the film back to the video here, paused, the person alone, with no
-      // note of the end and nothing to press (D555 §5, amending D552 §4).
-      await expect(playerVideo(sender)).toHaveCount(1, { timeout: 30_000 });
-      await expect
-        .poll(async () => await isPausedBeforeItsEnd(sender), { timeout: 10_000 })
-        .toBe(true);
-      await expect(sender.getByText(/took control/u)).toHaveCount(0);
-      await expect(sender.getByRole("button", { name: "Play here", exact: true })).toHaveCount(0);
-      expect(sender.url()).toBe(playAddress);
-    });
+    await castBetweenTwo(
+      browser,
+      async ({ sender, receiver }) => {
+        await expect.poll(async () => await isPlaying(receiver), { timeout: 30_000 }).toBe(true);
+        const playAddress = sender.url();
+        // The overlay's first row, reached by Up, heads with it (D446 §3).
+        const stopHere = await shownOverTheFilm(receiver, "Stop casting here");
+        await stopHere.click();
+        // Asked first (D822): its confirm's Stop casting here ends the cast.
+        await receiver
+          .getByRole("alertdialog")
+          .getByRole("button", { name: "Stop casting here" })
+          .click();
+        await expect.poll(() => new URL(receiver.url()).pathname, { timeout: 10_000 }).toBe("/");
+        await expect(barPill(sender)).not.toHaveClass(/session-chip--lit/u, {
+          timeout: 10_000,
+        });
+        // The sender's page swaps the film back to the video here, paused, the person alone, with no
+        // note of the end and nothing to press (D555 §5, amending D552 §4).
+        await expect(playerVideo(sender)).toHaveCount(1, { timeout: 30_000 });
+        await expect
+          .poll(async () => await isPausedBeforeItsEnd(sender), { timeout: 10_000 })
+          .toBe(true);
+        await expect(sender.getByText(/took control/u)).toHaveCount(0);
+        await expect(sender.getByRole("button", { name: "Play here", exact: true })).toHaveCount(0);
+        expect(sender.url()).toBe(playAddress);
+        // A minute long: the warm-up's ten seconds could reach their end before the swap back ended
+        // under load, and a film at its end is not paused before it (F23).
+      },
+      minuteFilm,
+    );
   },
 );
