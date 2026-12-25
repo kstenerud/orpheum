@@ -129,6 +129,29 @@ func TestDevices_APersonListsRenamesAndRemovesTheirOwnAndAnAdminAnyones(t *testi
 
 func itoa(id int64) string { return strconv.FormatInt(id, 10) }
 
+// D817 §3: whether a person chose a device's name is read by nothing, so the devices it lists say
+// nothing of it, even of one just renamed.
+func TestDevices_TheListSaysNothingOfWhetherANameWasChosen(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	me := harness.do(t, http.MethodGet, "/me", admin, nil)
+	var body api.UserBody
+	if err := json.Unmarshal([]byte(me.body), &body); err != nil || body.Device == nil {
+		t.Fatalf("GET /me = %s, want the device it is on", me.body)
+	}
+	if renamed := harness.do(t, http.MethodPut, "/me/devices/"+itoa(body.Device.ID), admin,
+		map[string]string{"name": "Laptop"}); renamed.status != http.StatusNoContent {
+		t.Fatalf("rename = %d %s", renamed.status, renamed.body)
+	}
+	listed := harness.do(t, http.MethodGet, "/me/devices", admin, nil)
+	if listed.status != http.StatusOK || !strings.Contains(listed.body, `"Laptop"`) ||
+		strings.Contains(listed.body, "NameChosen") {
+		t.Errorf("GET /me/devices = %d %s, want the renamed device and nothing of whether its name was chosen",
+			listed.status, listed.body)
+	}
+}
+
 func TestSession_ARemovedDeviceIsToldItWasSignedOutAndMeNamesTheDevice(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)

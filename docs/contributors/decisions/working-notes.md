@@ -43158,14 +43158,16 @@ the owner (2026-12-24): *"go with option 1."*
 2. **Nothing asks for a name as a cast starts.** D773 §4's question once per unnamed screen is gone,
    and with it the three open points above.
 3. **Whether a person chose a device's name** (`device.name_chosen_at_ms`, migration 0128) is read by
-   nothing once the question is gone; the reads go, the column stays (migrations are append-only).
+   nothing once the question is gone; the reads go, the column stays (migrations are append-only). Rename still
+   writes it, and the dialog is headed Rename this screen with Cancel, not Skip: the owner
+   (2026-12-25), asked both: *"1: yes. 2: yes"*.
 
 **Status:** decided; **built** (2026-12-25).
 
 **Proven by:**
 - 1: web/apps/web/src/cast-remote-rename.test.tsx's "is offered in ⚙ for a screen of the person's own, its name filled in, and Save renames it as Your devices does", "is not offered for a Chromecast, which keeps its own name", "is not offered for a screen not among the person's own devices" and "is not offered on a guest's remote"
 - 2: web/apps/web/src/cast-remote-rename.test.tsx's "asks for no name as it starts"
-- 3: not a behaviour: `GET /me/devices` no longer carries `isNameChosen`, and `ListLiveDevicesOfUser` no longer reads the column; Rename still sets it (internal/store/queries/device.sql)
+- 3: internal/core/api/accounts_test.go's "TestDevices_TheListSaysNothingOfWhetherANameWasChosen"
 
 ## D818 — A page whose Watch Together membership ended leaves the screen it was on, and a poster stops asking once nothing on the page may see it
 
