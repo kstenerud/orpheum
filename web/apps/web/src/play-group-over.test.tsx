@@ -331,6 +331,11 @@ describe("a guest by link alone whose place moved to another device by its link"
   it("offers Take back, which moves the place back here by its link, asking nothing, and keeps the membership", async () => {
     const { mounted, heard } = await movedAway();
     expect(window.localStorage.getItem("orpheum.together.viewer")).toBeNull();
+    // Whoever opened the link may not be them, so it says the place moved, not that they moved it
+    // (D867 §12, §13).
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain(
+      "Your place in this session moved to another device",
+    );
     await click(buttonWithText(document.body, "Take back"));
     expect(heard.at(-1)).toEqual({
       methodAndPath: "POST /together/join",

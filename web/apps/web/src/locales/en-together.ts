@@ -153,7 +153,7 @@ export const enTogether = {
       hostEnded: "The host ended the session.",
       idle: "The session was closed because nothing had happened in it for hours.",
       ejected: "The host removed you from the session.",
-      movedAway: "You moved your place in this session to another device, so it ended here.",
+      movedAway: "Your place in this session moved to another device, so it ended here.",
       left: "You left the session.",
       gone: "This session is over.",
       uploadFull: "The host's connection can't carry everyone right now.",
@@ -189,7 +189,7 @@ export const enTogether = {
       idle: "The Watch Together session was closed because nothing had happened in it for hours.",
       ejected: "The host removed you from the Watch Together session.",
       movedAway:
-        "You moved your place in the Watch Together session to another device, so it ended here.",
+        "Your place in the Watch Together session moved to another device, so it ended here.",
       left: "You left the Watch Together session.",
       gone: "The Watch Together session is over.",
       versionMismatch:
