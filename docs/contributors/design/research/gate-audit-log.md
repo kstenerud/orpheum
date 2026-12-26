@@ -84,6 +84,14 @@ leaves none and does not spend the day's mark.
   deleted with its page, so it would let that run narrow as far as the page's own deletion; how
   much of the 209 s that saves is not measured. It comes up a few turns a week while slices move
   pages.
+- **Built** (the owner's go, 2026-12-26: "test the stylesheet proposal and adopt it if it gives good
+  savings"): "perf(gates): a changed or deleted stylesheet runs the tests reaching what imports it,
+  and markdown none". Tried on the five December commits that deleted a stylesheet, the sheet rule
+  alone saved nothing: each also changed a README, which the reach did not read, so each still ran
+  whole. Markdown, which nothing imports, now reaches no test but those reading files by path, which
+  run on every change. With both, four of the five narrow: the unit run to 398 to 463 of 648 files,
+  the browser run to 97 to 115 of 130 (11 to 25 % fewer). The fifth also changed a NOTICE and
+  images, and still runs whole. A change of stylesheets alone narrows further.
 
 ### 2026-12-26: make check-pr
 
