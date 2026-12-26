@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # ABOUTME: Tests for web_tests.py: make check runs only the web tests a change since their last pass
-# ABOUTME: reaches, and the whole suite when what every test reads changed or a file was deleted.
+# ABOUTME: reaches, and the whole suite when what every test reads changed or a non-source was deleted.
 import re
 import sys
 import unittest
@@ -338,6 +338,31 @@ class ReachTest(unittest.TestCase):
                           "other.test.ts": ["apps/web/src/b.ts"]},
                          "made uses b.ts's made, which b.ts's change left alone; a.ts's two reaches it")
 
+    def deleting(self, deleted: list[str], edit: dict[str, str], suite: web_tests.Suite = web_tests.UNIT) -> list[str]:
+        for path in deleted:
+            (self.repo.root / path).unlink()
+        tests = self.reach(edit, suite) if edit else None
+        if not edit:
+            with self.repo.cwd():
+                tests, _ = web_tests.reached_tests(self.base, [path.removeprefix("web/") for path in deleted], suite,
+                                                   TYPESCRIPT)
+            tests = None if tests is None else sorted(path.removeprefix("apps/web/src/") for path in tests)
+        return tests
+
+    def test_a_deleted_source_reaches_what_loaded_it_at_the_base(self) -> None:
+        # Deleted, one page ran every web test (the gate audit of 2026-12-25; the owner's go, 2026-12-26).
+        self.assertEqual(self.deleting([f"{SRC}/c.ts"], {}), ["mocked.test.ts"],
+                         "mocked.test.ts loads c.ts whole; thing.test.ts imports only its type")
+
+    def test_a_deleted_source_s_loader_changed_with_it_is_followed_from_its_base_text(self) -> None:
+        unregistered = {f"{SRC}/load.ts": 'import { one } from "./index.ts";\nvoid one;\n',
+                        "web/e2e/setup.ts": "export {};\n"}
+        self.assertEqual(self.deleting([f"{SRC}/registry.ts"], unregistered), ["loads.test.ts"],
+                         "load.ts loaded registry.ts at the base, and loads.test.ts loads load.ts")
+
+    def test_a_deleted_source_the_setup_files_loaded_reaches_every_test(self) -> None:
+        self.assertEqual(self.deleting([f"{SRC}/registry.ts"], {}, SETUP), ["*"])
+
     def test_what_the_reach_cannot_read_falls_back(self) -> None:
         self.assertIsNone(self.reach({f"{SRC}/poster.css": "a { color: red; }\n"}))
 
@@ -385,14 +410,14 @@ class ReachedRunTest(unittest.TestCase):
         self.assertEqual(why.by, {"apps/web/src/b.test.ts": ["apps/web/src/a.ts"],
                                   "apps/web/src/reads.test.ts": ["(reads sources by path)"]})
         why = web_tests.Why()
-        web_tests.command_for([("D", "web/apps/web/src/a.ts")], str(self.repo.root), web_tests.UNIT, "base", None, why)
-        self.assertEqual((why.run, why.reason), ("whole", "web/apps/web/src/a.ts was deleted"))
+        web_tests.command_for([("D", "web/apps/web/src/a.css")], str(self.repo.root), web_tests.UNIT, "base", None, why)
+        self.assertEqual((why.run, why.reason), ("whole", "web/apps/web/src/a.css was deleted"))
         why = web_tests.Why()
         web_tests.command_for(self.changes, str(self.repo.root), web_tests.UNIT, "base",
                               lambda base, changed, suite, typescript, by: (None, "a.css is not a source"), why)
         self.assertEqual((why.run, why.reason), ("related", "a.css is not a source"))
 
-    def test_a_deleted_test_file_reaches_no_other_test_and_a_deleted_source_every_one(self) -> None:
+    def test_a_deleted_test_file_reaches_no_other_test_and_a_deleted_source_what_loaded_it(self) -> None:
         # One deleted browser test ran every browser-mode test, 193 s (the gate audit of 2026-12-23).
         gone = [("D", "web/apps/web/src/gone.browser.test.tsx")]
         root = str(self.repo.root)
@@ -404,8 +429,16 @@ class ReachedRunTest(unittest.TestCase):
                                                lambda base, changed, suite, typescript, by: (reached, "")),
                          [*web_tests.UNIT.named, "apps/web/src/b.test.ts", "apps/web/src/reads.test.ts"],
                          "beside a change, the change's tests")
-        self.assertEqual(web_tests.command_for([("D", "web/apps/web/src/a.ts")], root, web_tests.UNIT, "base", None),
-                         web_tests.UNIT.whole)
+        self.assertEqual(web_tests.command_for([("D", "web/apps/web/src/a.ts")], root, web_tests.UNIT, "base",
+                                               lambda base, changed, suite, typescript, by: (reached, "")),
+                         [*web_tests.UNIT.named, "apps/web/src/b.test.ts", "apps/web/src/reads.test.ts"],
+                         "a deleted source: the tests the reach finds loaded it")
+        self.assertEqual(web_tests.command_for([("D", "web/apps/web/src/a.ts")], root, web_tests.UNIT, "base",
+                                               lambda base, changed, suite, typescript, by: (None, "why")),
+                         web_tests.UNIT.whole, "vitest related cannot follow a file that is gone")
+        for kept in ("web/apps/web/src/a.css", "web/apps/web/src/globals.d.ts"):
+            self.assertEqual(web_tests.command_for([("D", kept)], root, web_tests.UNIT, "base", None),
+                             web_tests.UNIT.whole, kept)
 
     def test_a_run_of_none_records_the_pass(self) -> None:
         ran: list[list[str]] = []

@@ -9,12 +9,17 @@ const path = require("node:path");
 const fs = require("node:fs");
 const { execFileSync } = require("node:child_process");
 
-/** The input on stdin, and the helpers bound to it. */
-function setUp() {
+/** The input on stdin, and the helpers bound to it. With withGone, an import of a changed file the tree
+ * no longer holds (deleted since the base: gone) resolves to it, so that what loaded it then is found. */
+function setUp({ withGone = false } = {}) {
   const input = JSON.parse(fs.readFileSync(0, "utf8"));
   const ts = require(input.typescript);
   const WEB = process.cwd();
   const universe = new Set(input.universe);
+  const gone = new Set(withGone
+    ? input.changed.filter((rel) => !universe.has(rel) && !fs.existsSync(path.join(WEB, rel))) : []);
+  const goneFiles = new Set([...gone].map((rel) => path.join(WEB, rel)));
+  const realpath = (file) => (goneFiles.has(file) ? file : ts.sys.realpath(file));
 
   const headText = (rel) => fs.readFileSync(path.join(WEB, rel), "utf8");
 
@@ -43,8 +48,10 @@ function setUp() {
     isolatedDeclarations: true, declaration: true, emitDeclarationOnly: true, resolveJsonModule: true, strict: true,
   };
   const resolveHost = {
-    fileExists: ts.sys.fileExists, readFile: ts.sys.readFile, realpath: ts.sys.realpath,
-    directoryExists: ts.sys.directoryExists, getCurrentDirectory: () => WEB,
+    fileExists: (file) => ts.sys.fileExists(file) || goneFiles.has(file), readFile: ts.sys.readFile, realpath,
+    directoryExists: (directory) => ts.sys.directoryExists(directory) ||
+      [...goneFiles].some((file) => file.startsWith(directory + path.sep)),
+    getCurrentDirectory: () => WEB,
   };
   const resolved = new Map();
   /** The web source spec names from rel, or null for one outside them (a package's, a stylesheet). */
@@ -52,8 +59,8 @@ function setUp() {
     const key = `${path.dirname(rel)}\0${spec}`;
     if (!resolved.has(key)) {
       const found = ts.resolveModuleName(spec, path.join(WEB, rel), options, resolveHost).resolvedModule;
-      const target = found ? path.relative(WEB, ts.sys.realpath(found.resolvedFileName)) : null;
-      resolved.set(key, target !== null && universe.has(target) ? target : null);
+      const target = found ? path.relative(WEB, realpath(found.resolvedFileName)) : null;
+      resolved.set(key, target !== null && (universe.has(target) || gone.has(target)) ? target : null);
     }
     return resolved.get(key);
   }
@@ -89,7 +96,7 @@ function setUp() {
     return { names, stars };
   }
 
-  return { input, ts, WEB, universe, headText, baseTexts, options, resolve, parse, stringOf, sourceExports };
+  return { input, ts, WEB, universe, gone, headText, baseTexts, options, resolve, parse, stringOf, sourceExports };
 }
 
 module.exports = { setUp };

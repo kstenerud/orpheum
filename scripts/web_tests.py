@@ -11,8 +11,9 @@ suite last passed on is recorded, as area_stamp.py records it; against it:
 
 - nothing under web/ changed: nothing runs, as before;
 - something every test reads changed (a package manifest, the lockfile, the vitest or TypeScript
-  configuration), a source was deleted (a test still importing it would fail, and no graph reaches it
-  any more), or there is no record: the whole suite; a deleted test file reaches no other test;
+  configuration), a file other than a source was deleted, or there is no record: the whole suite; a
+  deleted test file reaches no other test, and a deleted source the tests reaching what loaded it at
+  the base, which the reach follows from the base's texts (the owner's go, 2026-12-26);
 - otherwise the tests web_test_reach.cjs finds the changed files reach: what uses the declarations
   they changed, followed by name through re-exports, and what loads them when their loading changed,
   each suite's own run by name; and the tests
@@ -184,7 +185,7 @@ def command_for(changes: list[tuple[str, str]], root: str, suite: Suite = UNIT, 
         named = sorted(reader for reader in web_source_readers(root) if suite.holds(reader))
         return [*suite.named, *named] if named else []
     for status, path in changes:
-        if status == "D" or Path(path).name.startswith(EVERY_TEST_READS):
+        if (status == "D" and not _deleted_source(path)) or Path(path).name.startswith(EVERY_TEST_READS):
             why.run, why.reason = "whole", f"{path} was deleted" if status == "D" else f"every test reads {path}"
             return suite.whole
     within = [path.removeprefix(WEB + "/") for _, path in changes]
@@ -195,6 +196,11 @@ def command_for(changes: list[tuple[str, str]], root: str, suite: Suite = UNIT, 
         tests, cannot = (reach_of or reached_tests)(base, within, suite, typescript, by=why.by)
         if cannot:
             print(f"{suite.step}: {cannot}")
+    deleted = [path for status, path in changes if status == "D"]
+    if tests is None and deleted:
+        # vitest related follows a file that is there; what loaded a deleted one is the reach's alone.
+        why.run, why.reason = "whole", f"{deleted[0]} was deleted, and {cannot}"
+        return suite.whole
     if tests is None:
         why.run, why.reason = "related", cannot
         return [*suite.related, *within, *readers]
@@ -207,6 +213,12 @@ def command_for(changes: list[tuple[str, str]], root: str, suite: Suite = UNIT, 
     for reader in readers:
         why.by.setdefault(reader, ["(reads sources by path)"])
     return [*suite.named, *named] if named else []
+
+
+def _deleted_source(path: str) -> bool:
+    """Whether path, deleted, is a source the reach follows from what loaded it: not a declaration
+    file, which can declare globals no import follows."""
+    return bool(WEB_SOURCE.match(path)) and not path.endswith(".d.ts")
 
 
 def runs_of(command: list[str], suite: Suite) -> list[list[str]]:

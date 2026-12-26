@@ -368,7 +368,7 @@ def go_test_as_make_check(packages: list[str], base: str = "HEAD") -> list[str]:
 
 
 # What the spot check says when the change calls for make check's whole web suite.
-WHOLE_WEB_SUITE = "the whole web unit suite, which a deleted web file or one every web test reads calls for (`make check`)"
+WHOLE_WEB_SUITE = "the whole web unit suite, which a deleted web file not a source, or one every web test reads, calls for (`make check`)"
 
 
 def web_test_run(paths: list[str], base: str = "HEAD", reach=reached_tests) -> Run | str | None:

@@ -31,8 +31,8 @@
 // (verbatimModuleSyntax: one that is not marked type is kept). Every doubt is wide: a changed file that
 // a setup file loads.
 
-const { input, ts, universe, headText, baseTexts, resolve, parse, stringOf, sourceExports } =
-  require("./web_reach_common.cjs").setUp();
+const { input, ts, universe, gone, headText, baseTexts, resolve, parse, stringOf, sourceExports } =
+  require("./web_reach_common.cjs").setUp({ withGone: true });
 const changed = input.changed.filter((rel) => universe.has(rel));
 const roots = (input.roots ?? []).filter((rel) => universe.has(rel));
 const TEST_FILE = /\.test\.tsx?$/;
@@ -53,9 +53,9 @@ const wholeLoad = (node) => {
   return null;
 };
 
-/** What rel loads and uses of each web source: [{target, loads, names, all, star, reexports}], and
- * whether it only re-exports. */
-function edgesOf(rel) {
+/** What rel, as text has it, loads and uses of each web source: [{target, loads, names, all, star,
+ * reexports}], and whether it only re-exports. */
+function edgesOf(rel, text = headText(rel)) {
   const edges = new Map();
   const edge = (spec) => {
     const target = spec === null ? null : resolve(spec, rel);
@@ -67,7 +67,7 @@ function edgesOf(rel) {
     e.loads = true;
     return e;
   };
-  const file = parse(rel, headText(rel));
+  const file = parse(rel, text);
   const visit = (node) => {
     if (ts.isImportDeclaration(node) && !node.importClause?.isTypeOnly) {
       const e = edge(stringOf(node.moduleSpecifier));
@@ -379,7 +379,9 @@ function namesOf(rel, seen) {
   const own = sourceExports(rel);
   const names = new Set(own.names);
   for (const target of own.stars) {
-    if (!seen.has(target)) for (const name of namesOf(target, seen)) if (name !== "default") names.add(name);
+    if (!seen.has(target) && !gone.has(target)) {
+      for (const name of namesOf(target, seen)) if (name !== "default") names.add(name);
+    }
   }
   return names;
 }
@@ -399,27 +401,36 @@ function main() {
     const rel = pending.pop();
     if (setUpLoads.has(rel)) continue;
     setUpLoads.add(rel);
-    for (const edge of edges(rel).edges) pending.push(edge.target);
+    // A deleted file has no text now; what loaded it is loadersAtBase's.
+    for (const edge of edges(rel).edges) if (!gone.has(edge.target)) pending.push(edge.target);
   }
   for (const rel of changed) if (setUpLoads.has(rel)) return { wide: `${rel} is loaded before every test` };
 
   const before = baseTexts(changed);
+  // A deleted source: what loaded it at the base loads otherwise now, and what loads that is reached.
+  // Deleted, a page ran every test (the gate audit of 2026-12-25; the owner's go, 2026-12-26).
+  const goneBefore = baseTexts([...gone]);
+  const loadersOf = (lost) => loadersAtBase(lost, before, goneBefore, setUpLoads);
+  const lostLoaders = loadersOf([...gone]);
+  if (typeof lostLoaders === "string") return { wide: lostLoaders };
   const depth = input.depth ?? Infinity;
   const within = (hops) => [...hops].filter(([, hop]) => hop <= depth).map(([file]) => file);
-  const reached = within(reachFrom(changed)).sort();
+  const reached = within(reachFrom(changed, lostLoaders)).sort();
   if (!input.attribute) return { reached };
   // Which changes reach each test, for the slow-test journal (slow_tests.py): each change followed
   // alone. The parses are memoized, so each further walk is the graph's alone.
   const by = {};
-  for (const rel of changed) {
-    for (const file of within(reachFrom([rel]))) if (TEST_FILE.test(file)) (by[file] ??= []).push(rel);
-  }
+  const attribute = (rel, hops) => {
+    for (const file of within(hops)) if (TEST_FILE.test(file)) (by[file] ??= []).push(rel);
+  };
+  for (const rel of changed) attribute(rel, reachFrom([rel]));
+  for (const rel of gone) attribute(rel, reachFrom([], loadersOf([rel])));
   return { reached, by };
 
   /** How far each file starts reach is from them: a start is 0, a file using or loading one at
    * distance d is d + 1, a barrel passing it on d. The work runs nearest first, so each file is first
    * reached at its least distance, and `depth`, when given, keeps only the files within it. */
-  function reachFrom(starts) {
+  function reachFrom(starts, reloaded = []) {
     const hops = new Map();
     const reach = (file, hop) => {
       if (!hops.has(file) || hops.get(file) > hop) hops.set(file, hop);
@@ -476,6 +487,7 @@ function main() {
       if (was.shape !== is.shape || newlyLoaded) loadChange(rel, 0);
       taintIn(rel, locals, 0);
     }
+    for (const rel of reloaded) loadChange(rel, 0);
 
     for (let hop = 0; hop < queue.length; hop++) {
       const items = queue[hop] ?? [];
@@ -507,6 +519,39 @@ function main() {
     }
     return hops;
   }
+}
+
+/** The sources still in the tree that loaded one of lost at the base, as the base's texts of the changed
+ * (before) and the deleted (goneBefore) files have it, a deleted loader followed to its own loaders; or
+ * why every test is reached, when one is loaded before every test (setUpLoads). */
+function loadersAtBase(lost, before, goneBefore, setUpLoads) {
+  const edgesThen = (rel) => {
+    if (goneBefore.has(rel)) return edgesOf(rel, goneBefore.get(rel)).edges;
+    return before.has(rel) ? edgesOf(rel, before.get(rel)).edges : edges(rel).edges;
+  };
+  const usersThen = new Map(); // target → the files that loaded it at the base
+  for (const rel of [...universe, ...goneBefore.keys()]) {
+    for (const edge of edgesThen(rel)) {
+      if (!edge.loads || !gone.has(edge.target)) continue;
+      if (!usersThen.has(edge.target)) usersThen.set(edge.target, []);
+      usersThen.get(edge.target).push(rel);
+    }
+  }
+  const loaders = new Set();
+  const seen = new Set(lost);
+  for (const pending = [...lost]; pending.length > 0;) {
+    for (const user of usersThen.get(pending.pop()) ?? []) {
+      if (gone.has(user)) {
+        if (!seen.has(user)) pending.push(user);
+        seen.add(user);
+      } else if (setUpLoads.has(user)) {
+        return `${user} loaded a deleted file, and is loaded before every test`;
+      } else {
+        loaders.add(user);
+      }
+    }
+  }
+  return [...loaders];
 }
 
 process.stdout.write(JSON.stringify(main()));

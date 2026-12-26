@@ -120,7 +120,7 @@ class Planning(unittest.TestCase):
             self.assertNotIn(spot_check.REFERENCE_SCALE, commands, other)
 
     def test_the_runs_are_the_planned_commands(self):
-        spot = spot_check.plan(["internal/a/x.go", "web/apps/web/src/a.tsx", "scripts/x.py"], MODULE, IMPORTERS,
+        spot = spot_check.plan(["internal/a/x.go", "web/apps/web/src/a.d.ts", "scripts/x.py"], MODULE, IMPORTERS,
                                python_reach=lambda paths: None)
         commands = [run.command for run in spot_check.runs(spot, MODULE)]
         # As make check's go-test runs them, so Go's test cache serves one from the other.
@@ -130,7 +130,8 @@ class Planning(unittest.TestCase):
                          "the slow-test journal names the changes since spot's base a slow package builds from")
         # As make check's first go-vet line runs it, so Go's build cache serves one from the other.
         self.assertEqual(commands[1], ["go", "vet", "./cmd/c", "./internal/b"])
-        # a.tsx is not here: a deleted file calls for the whole web suite, make check's, and has nothing to lint.
+        # a.d.ts is not here: a deleted declaration file calls for the whole web suite, make check's, and has
+        # nothing to lint.
         self.assertEqual(commands[2], spot_check.WEB_TYPECHECK)
         self.assertEqual(commands[3][1:], ["scripts/py_tests.py"])
         self.assertIn(spot_check.WHOLE_WEB_SUITE, spot.not_run)
@@ -329,9 +330,15 @@ class WebTests(unittest.TestCase):
                          "a reach that cannot tell: vitest related, as make check")
         answers.append(["*"])
         self.assertEqual(spot_check.web_test_run(["web/apps/web/src/a.tsx"], "base", reach), spot_check.WHOLE_WEB_SUITE)
-        self.assertEqual(spot_check.web_test_run(["web/apps/web/src/gone.tsx"], "base", reach),
-                         spot_check.WHOLE_WEB_SUITE, "a deleted file: the tests importing it would fail")
-        self.assertEqual(len(asked), 3, "a deleted file is not asked of the reach")
+        answers.append(["apps/web/src/a.test.tsx"])
+        run = spot_check.web_test_run(["web/apps/web/src/gone.tsx"], "base", reach)
+        assert isinstance(run, spot_check.Run)
+        self.assertEqual(run.command, [*spot_check.UNIT.named, "apps/web/src/a.test.tsx"],
+                         "a deleted source: the tests the reach finds loaded it at the base")
+        self.assertEqual(asked[-1], ("base", ["apps/web/src/gone.tsx"], "web-test", None))
+        self.assertEqual(spot_check.web_test_run(["web/apps/web/src/gone.css"], "base", reach),
+                         spot_check.WHOLE_WEB_SUITE, "a deleted file the reach does not read: every test")
+        self.assertEqual(len(asked), 4, "a deleted stylesheet is not asked of the reach")
 
     def test_a_change_the_reach_cannot_follow_runs_vitest_related_as_make_check_does(self):
         # No TypeScript to read with: a changed test and a source go to vitest related, test and all.
