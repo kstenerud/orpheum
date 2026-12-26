@@ -6857,6 +6857,7 @@
                   "playbackGone",
                   "migrating",
                   "placeElsewhere",
+                  "ownSession",
                   "receivingACast",
                   "castingHere",
                   "linkUsed",
@@ -6882,6 +6883,7 @@
                   "playbackGone",
                   "migrating",
                   "placeElsewhere",
+                  "ownSession",
                   "receivingACast",
                   "castingHere",
                   "linkUsed",
@@ -22494,8 +22496,13 @@
             "description": "Error"
           }
         },
-        "security": [],
-        "summary": "Whether your link would admit you now, and whether its place is on another device, asked before its join's form; refused as the join would be, and saying nothing of its session (VQ172, D867 §5)",
+        "security": [
+          {},
+          {
+            "session": []
+          }
+        ],
+        "summary": "Whether your link would admit you now, and whether its place is on another device, asked before its join's form; refused as the join would be, and saying nothing of its session; your own session's link is refused, signed in as its host (VQ172, D867 §5, §12)",
         "tags": [
           "Watch Together"
         ],

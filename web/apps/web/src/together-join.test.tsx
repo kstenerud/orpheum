@@ -328,6 +328,44 @@ describe("a link whose place is on another device already (D867 §5)", () => {
   });
 });
 
+describe("a link of the person's own session (D867 §12)", () => {
+  it("says it is their own session in the form's place, and Host from here hosts it here and goes home", async () => {
+    const heard: Heard[] = [];
+    const services = servedBy(
+      {
+        "POST /together/join/check": refusal(409, "ownSession"),
+        "GET /me": [200, { id: 1, name: "host", role: "admin", isAdmin: true }],
+        "GET /me/together": [
+          200,
+          {
+            sessions: [
+              { sessionId: 7, memberId: 2, isHost: false },
+              { sessionId: 3, memberId: 1, isHost: true, deviceName: "the Mac" },
+            ],
+          },
+        ],
+        "POST /together/3/host-here": [200, { sessionId: 3, membershipCredential: "hosted-here" }],
+      },
+      heard,
+      "token",
+    );
+    const mounted = await mount(
+      withServices(
+        <JoinForm secret="own-secret" onSubmitted={() => undefined} onJoined={() => undefined} />,
+        services,
+      ),
+    );
+    expect(mounted.container.querySelector("form")).toBeNull();
+    expect(mounted.container.textContent).toContain("This is your own session.");
+    expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /together/join");
+    await click(buttonWithText(mounted.container, "Host from here"));
+    expect(heard.map((each) => each.methodAndPath)).toContain("POST /together/3/host-here");
+    expect(window.sessionStorage.getItem("orpheum.together.host")).toContain("hosted-here");
+    expect(services.navigation.route()).toEqual({ screen: "home" });
+    mounted.unmount();
+  });
+});
+
 describe("joining by a link while in another session (D372 §8)", () => {
   it("asks first whether to leave the other, and joins, leaving it, only when told to", async () => {
     const heard: Heard[] = [];

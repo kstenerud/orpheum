@@ -2984,7 +2984,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Whether your link would admit you now, and whether its place is on another device, asked before its join's form; refused as the join would be, and saying nothing of its session (VQ172, D867 §5) */
+        /** Whether your link would admit you now, and whether its place is on another device, asked before its join's form; refused as the join would be, and saying nothing of its session; your own session's link is refused, signed in as its host (VQ172, D867 §5, §12) */
         post: operations["checkTogetherLink"];
         delete?: never;
         options?: never;
@@ -5615,7 +5615,7 @@ export interface components {
             message: string;
         } | {
             /** @enum {string} */
-            code: "setupRequired" | "forbidden" | "notFound" | "conflict" | "stale" | "nodeSilent" | "fileUnavailable" | "preparing" | "prepareFailed" | "cannotConvert" | "tooSlowToConvert" | "noRoomToMake" | "diskFull" | "playbackGone" | "migrating" | "placeElsewhere" | "receivingACast" | "castingHere" | "linkUsed" | "internal" | "versionMismatch" | "unknownKey";
+            code: "setupRequired" | "forbidden" | "notFound" | "conflict" | "stale" | "nodeSilent" | "fileUnavailable" | "preparing" | "prepareFailed" | "cannotConvert" | "tooSlowToConvert" | "noRoomToMake" | "diskFull" | "playbackGone" | "migrating" | "placeElsewhere" | "ownSession" | "receivingACast" | "castingHere" | "linkUsed" | "internal" | "versionMismatch" | "unknownKey";
             /** @description For developers, in English */
             message: string;
         };

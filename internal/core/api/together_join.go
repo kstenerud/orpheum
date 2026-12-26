@@ -40,6 +40,9 @@ type JoinTogetherInput struct {
 // is on another device already, before its join's form is shown (VQ172(3), D867 §5). In a body, as the
 // join's is, so the secret is in no address or log.
 type CheckTogetherLinkInput struct {
+	// AuthorizationHeader is optional: the session's own host, signed in, is refused their own link
+	// before any form (D867 §12).
+	AuthorizationHeader
 	Body struct {
 		Secret string `json:"secret" maxLength:"100" minLength:"1"`
 	}
@@ -76,10 +79,7 @@ func (server *Server) joinTogether(ctx context.Context, input *JoinTogetherInput
 	if err != nil {
 		return nil, server.authError(ctx, "check the sign-in of someone joining by a link", err)
 	}
-	var person *together.Person
-	if signedIn != nil {
-		person = &signedIn.Person
-	}
+	person := personOf(signedIn)
 	if waits := linkWaits(dependencies, input.clientAddress); waits != nil {
 		return nil, waits
 	}
@@ -122,9 +122,10 @@ func (server *Server) joinTogether(ctx context.Context, input *JoinTogetherInput
 // checkTogetherLink answers whether a link would admit its holder now, and whether by moving its place
 // here (D867 §5), or refuses it as the join would, 404 notFound, a secret no link has alone making its
 // address wait (D780 §1): a guest opening a link used already in another browser was shown the join's
-// form, and told only once they had filled it in (the owner, 2026-10-30, VQ172(3)). It tells the link's
-// holder no more than the join's refusal does, and anyone without the link nothing; and it names no site
-// (D807 §2).
+// form, and told only once they had filled it in (the owner, 2026-10-30, VQ172(3)). The session's own
+// host, signed in, is refused their own link, 409 ownSession, as the join refuses it (D867 §12). It
+// tells the link's holder no more than the join's refusal does, and anyone without the link nothing; and
+// it names no site (D807 §2).
 func (server *Server) checkTogetherLink(
 	ctx context.Context, input *CheckTogetherLinkInput,
 ) (*CheckTogetherLinkOutput, error) {
@@ -135,11 +136,17 @@ func (server *Server) checkTogetherLink(
 	if waits := linkWaits(dependencies, input.clientAddress); waits != nil {
 		return nil, waits
 	}
+	signedIn, _, err := signedInBy(ctx, dependencies, bearerToken(input.Authorization), false)
+	if err != nil {
+		return nil, server.authError(ctx, "check the sign-in of someone checking a link", err)
+	}
 	output := &CheckTogetherLinkOutput{}
-	switch standing := dependencies.Together.StandingOfLink(input.Body.Secret); standing {
+	switch standing := dependencies.Together.StandingOfLink(input.Body.Secret, personOf(signedIn)); standing {
 	case together.LinkAdmitting:
 	case together.LinkMovesPlace:
 		output.Body.IsPlaceElsewhere = true
+	case together.LinkOwnSession:
+		return nil, server.togetherError(ctx, "check a link", together.ErrOwnSession)
 	case together.LinkUnknown:
 		// Only a secret no link of the core's has is a wrong one, whose address waits and is counted
 		// (D780 §1).
@@ -152,6 +159,14 @@ func (server *Server) checkTogetherLink(
 		return nil, wrongLink()
 	}
 	return output, nil
+}
+
+// personOf is the person signedIn is signed in as, or nil for nobody.
+func personOf(signedIn *together.SignedIn) *together.Person {
+	if signedIn == nil {
+		return nil
+	}
+	return &signedIn.Person
 }
 
 // logTogetherRefusal says a Watch Together link refused, by a check or a join (way), at debug and one

@@ -74,6 +74,19 @@ export async function moveHostingHere(
 }
 
 /**
+ * Makes this tab the host's of the session the signed-in person hosts, found among their sessions
+ * (GET /me/together), as Host from here does where they opened their own session's link, which they
+ * cannot join as a guest (D867 §12). Nothing where they host none any longer.
+ */
+export async function hostOwnSessionHere(api: Api, idempotencyKey: string): Promise<void> {
+  const { sessions } = dataOrThrow(await api.GET("/me/together"));
+  const hosted = (sessions ?? []).find((each) => each.isHost);
+  if (hosted !== undefined) {
+    await moveHostingHere(api, hosted.sessionId, idempotencyKey);
+  }
+}
+
+/**
  * Takes the part the person has as a guest in a session they joined signed in, on another device, to
  * this browser, which keeps it from then on, the other device told it moved and their cast ended
  * (D555, the owner's point 3; the owner, 2026-11-25), and says whether it did. One the server no

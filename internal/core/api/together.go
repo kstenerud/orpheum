@@ -263,8 +263,8 @@ func (server *Server) registerTogetherMembers(tags []string) {
 		OperationID: "checkTogetherLink", Method: http.MethodPost, Path: "/together/join/check", Tags: tags,
 		Summary: "Whether your link would admit you now, and whether its place is on another device, " +
 			"asked before its join's form; refused as the join would be, and saying nothing of its " +
-			"session (VQ172, D867 §5)",
-		Extensions: callableBy(capabilityNone),
+			"session; your own session's link is refused, signed in as its host (VQ172, D867 §5, §12)",
+		Extensions: callableBy(capabilityNone, schemeSession),
 	}, server.checkTogetherLink)
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "playTogether", Method: http.MethodPost, Path: "/together/playback", Tags: tags,
@@ -653,6 +653,8 @@ func (server *Server) togetherError(ctx context.Context, action string, err erro
 		return invalidRequestAt(http.StatusUnprocessableEntity, "body.name", err.Error())
 	case errors.Is(err, together.ErrPlaceElsewhere):
 		return newError(http.StatusConflict, CodePlaceElsewhere, err.Error())
+	case errors.Is(err, together.ErrOwnSession):
+		return newError(http.StatusConflict, CodeOwnSession, err.Error())
 	}
 	if other, isInAnother := errors.AsType[*together.InAnotherSessionError](err); isInAnother {
 		return newDetailedError(http.StatusConflict, err.Error(), InAnotherSessionDetailBody{

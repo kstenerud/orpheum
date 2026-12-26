@@ -26,8 +26,9 @@ type Joined = components["schemas"]["JoinTogetherOutputBody"];
 export interface JoinRequests {
   /**
    * Whether the link of secret would admit its holder now: false where the server has no such link
-   * (404), true otherwise, a failed asking too; and whether its place is on another device already,
-   * which a join moves here (D867 §5).
+   * (404), true otherwise, a failed asking too; whether its place is on another device already,
+   * which a join moves here (D867 §5); and whether it is the signed-in person's own session's, which
+   * they cannot join as a guest (409 ownSession, D867 §12).
    */
   readonly checkLink: (secret: string) => Promise<LinkAnswer>;
   /** Joins as asked, with the click's idempotency key; fails with why it was refused. */
@@ -42,16 +43,17 @@ export function useJoinRequests(): JoinRequests {
       checkLink: async (secret) => {
         try {
           // Keyed as every POST is (D244 §4), though asking twice changes nothing.
-          const { data, response } = await api.POST("/together/join/check", {
+          const { data, error, response } = await api.POST("/together/join/check", {
             body: { secret },
             ...idempotent(newIdempotencyKey()),
           });
           return {
             isAdmitted: response.status !== 404,
             isPlaceElsewhere: data?.isPlaceElsewhere === true,
+            isOwnSession: error?.error.code === "ownSession",
           };
         } catch {
-          return { isAdmitted: true, isPlaceElsewhere: false };
+          return { isAdmitted: true, isPlaceElsewhere: false, isOwnSession: false };
         }
       },
       join: async (asked, idempotencyKey) =>
@@ -63,20 +65,28 @@ export function useJoinRequests(): JoinRequests {
   );
 }
 
-/** The server's answer of a link: whether it admits, and whether its place is elsewhere already. */
+/**
+ * The server's answer of a link: whether it admits, whether its place is elsewhere already, and
+ * whether it is the signed-in person's own session's.
+ */
 interface LinkAnswer {
   readonly isAdmitted: boolean;
   readonly isPlaceElsewhere: boolean;
+  readonly isOwnSession: boolean;
 }
 
 /**
  * What the server says of a link before its form shows: whether it admits to a new place, admits by
- * moving its place here from another device ("moves", D867 §5), or is refused; "asking" meanwhile.
+ * moving its place here from another device ("moves", D867 §5), is the signed-in person's own
+ * session's ("own", D867 §12), or is refused; "asking" meanwhile.
  */
-export type LinkState = "asking" | "admits" | "moves" | "refused";
+export type LinkState = "asking" | "admits" | "moves" | "own" | "refused";
 
 /** A link's state from the server's answer of it. */
 function stateOf(answer: LinkAnswer): LinkState {
+  if (answer.isOwnSession) {
+    return "own";
+  }
   if (!answer.isAdmitted) {
     return "refused";
   }

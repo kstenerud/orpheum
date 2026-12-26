@@ -354,10 +354,7 @@ func TestCast_AHostsGuestDeviceCastsAsTheirGuest(t *testing.T) {
 	// The phone joins; the page casting without the guest's membership is on the device the host's
 	// part is on, not the phone (D842 §2).
 	phone := &SignedIn{Person: owner, DeviceID: castingFrom(owner) + 50}
-	joined, err := stage.hub.Join(t.Context(), made.Secret, "Phone", phone, Leaving{})
-	if err != nil {
-		t.Fatal(err)
-	}
+	joined := joinedAsTheirOwnGuest(t, stage.hub, made.Secret, phone)
 	credential, isHost, _ := stage.castPart(t, owner.UserID, joined.MembershipCredential)
 	if _, memberID, isMember := stage.hub.MemberOf(credential); !isMember || isHost || memberID != joined.MemberID {
 		t.Fatalf("the guest's device's receiver was given member %d (%v, host %v); want the guest's part %d",

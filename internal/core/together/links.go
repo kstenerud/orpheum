@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"crypto/subtle"
+	"errors"
 	"fmt"
 	"time"
 
@@ -13,6 +14,11 @@ import (
 	"github.com/kstenerud/orpheum/discovery/proof"
 	"github.com/kstenerud/orpheum/discovery/safe32code"
 )
+
+// ErrOwnSession is a link opened by its own session's host, signed in (LinkOwnSession): refused, so
+// the host is told it is their own session and offered the hosting on that device, rather than
+// admitted to it as a guest (D867 §12).
+var ErrOwnSession = errors.New("this link is to your own Watch Together session")
 
 // link is one person's way in (D246 §3), with the host's note of who it is for. It names one place,
 // a person's, and admits whoever opens it as often as it is used until the session ends: it does not
@@ -118,7 +124,8 @@ func (hub *Hub) RemoveLink(ctx context.Context, sessionID, hostUserID, linkID in
 // leaving.ShouldLeave, and then leaves it. A link someone joined by already gives its place again
 // (D867 §4): refused with ErrPlaceElsewhere until its holder says to move the place here,
 // leaving.ShouldMoveHere, which then moves it (moveHere), keeping its name and the control the host
-// gave it (D867 §5, §12). The name is only a new place's: an empty one for it is ErrNoName.
+// gave it (D867 §5, §12). The name is only a new place's: an empty one for it is ErrNoName. The
+// session's own host, signed in, is refused with ErrOwnSession (D867 §12).
 func (hub *Hub) Join(ctx context.Context, secret, name string, signedIn *SignedIn, leaving Leaving) (Joined, error) {
 	person, deviceID := signedIn.personAndDevice()
 	made, err := newCredential(hub.random)
@@ -128,6 +135,9 @@ func (hub *Hub) Join(ctx context.Context, secret, name string, signedIn *SignedI
 	hub.mutex.Lock()
 	defer hub.unlockTelling(ctx)
 	joined, used, standing := hub.admittingLink(secret)
+	if standing == LinkAdmitting && joined.isHostedBy(person) {
+		standing = LinkOwnSession
+	}
 	if refused := standing.refusal(); refused != nil {
 		return Joined{}, refused
 	}
@@ -241,6 +251,9 @@ const (
 	// LinkMovesPlace is a link whose place someone joined by it has, on another device: it admits its
 	// holder once they say to move the place here (D867 §5).
 	LinkMovesPlace
+	// LinkOwnSession is a link of a live session's opened by its host, signed in: it admits no one,
+	// and says the session is their own (D867 §12).
+	LinkOwnSession
 )
 
 // refusal is the join's refusal for a link of this standing; nil for one that admits.
@@ -250,6 +263,8 @@ func (standing LinkStanding) refusal() error {
 		return ErrNoSession
 	case LinkSpent:
 		return ErrLinkSpent
+	case LinkOwnSession:
+		return ErrOwnSession
 	case LinkAdmitting, LinkMovesPlace:
 		return nil
 	}
@@ -259,11 +274,15 @@ func (standing LinkStanding) refusal() error {
 // StandingOfLink is what a link's secret is now, as Join takes it: asked before the join's form, so
 // a link refused, as one withdrawn, says so at once rather than after its person filled the form in
 // (the owner, 2026-10-30, VQ172(3)), and one whose place is on another device asks whether to move it
-// here instead of asking a name (D867 §5). It says nothing of the session.
-func (hub *Hub) StandingOfLink(secret string) LinkStanding {
+// here instead of asking a name (D867 §5). Asked for its own session's host, signed in as person (nil
+// for nobody), it is LinkOwnSession, said before any form (D867 §12). It says nothing of the session.
+func (hub *Hub) StandingOfLink(secret string, person *Person) LinkStanding {
 	hub.mutex.Lock()
 	defer hub.unlockNothingToTell()
 	joined, used, standing := hub.admittingLink(secret)
+	if standing == LinkAdmitting && joined.isHostedBy(person) {
+		return LinkOwnSession
+	}
 	if standing == LinkAdmitting && joined.members[used.usedBy] != nil {
 		return LinkMovesPlace
 	}
@@ -287,6 +306,11 @@ func (hub *Hub) admittingLink(secret string) (*session, *link, LinkStanding) {
 		return nil, nil, LinkSpent
 	}
 	return joined, used, LinkAdmitting
+}
+
+// isHostedBy is whether person, signed in, hosts the session; nil, nobody, hosts none.
+func (current *session) isHostedBy(person *Person) bool {
+	return person != nil && current.hostUserID == person.UserID
 }
 
 // secretHashOf is the hash a link keeps of its secret, as typed or copied, in either case and its

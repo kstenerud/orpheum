@@ -34,7 +34,7 @@ func TestHub_ALinkDoesNotExpireAndStaysLiveOnceUsed(t *testing.T) {
 	if live := stage.hub.LiveLinks(); len(live) != 1 {
 		t.Errorf("the discovery finds %d links once the cousin joined; want theirs still", len(live))
 	}
-	if standing := stage.hub.StandingOfLink(made.Secret); standing != LinkMovesPlace {
+	if standing := stage.hub.StandingOfLink(made.Secret, nil); standing != LinkMovesPlace {
 		t.Errorf("the used link stands %v; want LinkMovesPlace", standing)
 	}
 }

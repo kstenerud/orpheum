@@ -9,12 +9,19 @@ import { PageCanClose, useDeadEnd } from "./dead-end.tsx";
 import { TextField } from "./field.tsx";
 import { TogetherIcon } from "./icons.tsx";
 import { missingText, useFormFields, type FormFields } from "./form-fields.ts";
-import { ApiProblem, failedFields, fieldProblemText, type FormWords } from "./problem.ts";
+import {
+  ApiProblem,
+  failedFields,
+  fieldProblemText,
+  problemText,
+  type FormWords,
+} from "./problem.ts";
 import { useServices } from "./services.ts";
 import { useWhoIsHere } from "./who-is-here.ts";
 import { useMe } from "./signed-in-me.ts";
 import { SubmitButton } from "./submit-button.tsx";
 import { useJoinRequests, useLinkState, type LinkState } from "./together-joining.ts";
+import { hostOwnSessionHere } from "./together-mine.ts";
 import type { Membership } from "./together-storage.ts";
 import { useRequest } from "./use-request.ts";
 import { StatusNote } from "./status-note.tsx";
@@ -243,6 +250,9 @@ function NoFormYet(props: {
       </CredentialsNotice>
     );
   }
+  if (props.linkState === "own") {
+    return <OwnSessionLink />;
+  }
   if (props.linkState === "refused") {
     // The playback batch's board 39. The server says nothing of a refused link's session (VQ172),
     // so whose it was is not said.
@@ -257,6 +267,35 @@ function NoFormYet(props: {
   return (
     <CredentialsNotice heading={t("together.joinHeading")}>
       <p>{t("together.checkingLink")}</p>
+    </CredentialsNotice>
+  );
+}
+
+/**
+ * The link of a session the signed-in person hosts, which they cannot join as a guest: said to be
+ * their own, with Host from here, which makes this tab the session's host (D867 §12), then goes to the
+ * home page, D867 naming no place to go.
+ */
+function OwnSessionLink(): JSX.Element {
+  const { t } = useTranslation();
+  const { api, navigation } = useServices();
+  const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
+  return (
+    <CredentialsNotice heading={t("together.joinHeading")} sign={<TogetherIcon />}>
+      <p>{t("together.ownSession")}</p>
+      <button
+        type="button"
+        disabled={isBusy}
+        onClick={() => {
+          runRequest(async (idempotencyKey) => {
+            await hostOwnSessionHere(api, idempotencyKey);
+            navigation.replace({ screen: "home" });
+          });
+        }}
+      >
+        {t("watchTogether.hostHere")}
+      </button>
+      {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
     </CredentialsNotice>
   );
 }

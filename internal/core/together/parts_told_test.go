@@ -161,10 +161,7 @@ func TestOnPartChanged_TellsNothingOfAPersonWithTwoPartsThatStayAsTheyAre(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
-	owner := stage.owner
-	if _, err = stage.hub.Join(t.Context(), made.Secret, "Phone", joiningFrom(owner), Leaving{}); err != nil {
-		t.Fatal(err)
-	}
+	joinedAsTheirOwnGuest(t, stage.hub, made.Secret, joiningFrom(stage.owner))
 	stage.hub.mutex.Lock()
 	defer stage.hub.unlockTelling(t.Context())
 	for range 64 {

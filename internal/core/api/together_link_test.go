@@ -235,3 +235,27 @@ func TestTogether_JoiningAnotherSessionAsksToLeaveTheOneYouAreIn(t *testing.T) {
 	wantError(t, harness.do(t, http.MethodPost, "/together/leave", held.Body.MembershipCredential, nil),
 		http.StatusNotFound, api.CodeNotFound)
 }
+
+// The host's own link, opened signed in as the host, is refused 409 ownSession by its check, before
+// any form, and by the join alike; opened signed in to nothing, the check admits it as before
+// (D867 §12).
+func TestTogether_AHostsOwnLinkIsRefusedAsTheirOwnSession(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	opened := harness.openTogether(t, admin)
+	made := harness.do(t, http.MethodPost, fmt.Sprintf("/together/%d/links", opened.Body.SessionID), admin,
+		map[string]string{"hostNote": "a cousin"})
+	var link api.TogetherLinkOutput
+	if err := json.Unmarshal([]byte(made.body), &link.Body); err != nil {
+		t.Fatal(err)
+	}
+	secret := map[string]any{"secret": link.Body.Secret}
+	wantError(t, harness.do(t, http.MethodPost, "/together/join/check", admin, secret),
+		http.StatusConflict, api.CodeOwnSession)
+	wantError(t, harness.do(t, http.MethodPost, "/together/join", admin,
+		map[string]any{"secret": link.Body.Secret, "name": "me"}), http.StatusConflict, api.CodeOwnSession)
+	if checked := harness.do(t, http.MethodPost, "/together/join/check", "", secret); checked.status != http.StatusOK {
+		t.Errorf("the link checked signed in to nothing = %d %s; want admitted", checked.status, checked.body)
+	}
+}

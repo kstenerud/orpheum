@@ -30,6 +30,8 @@ export const enTogether = {
     moveHereExplain:
       "You're in this session on another device. Move your place here? It ends there, and you keep your name.",
     moveHere: "Move here",
+    // The link of a session the person hosts, opened signed in: offered to host it here (D867 §12).
+    ownSession: "This is your own session. You can host it from here.",
     // Asking the server for the person's sessions failed: asked again by its button.
     askAgain: "Try again",
     cannotFollow:

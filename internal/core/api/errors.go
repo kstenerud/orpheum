@@ -60,6 +60,9 @@ const (
 	// CodePlaceElsewhere is a join by a link whose place is on another device already, which its
 	// holder has not said to move here (D867 §5).
 	CodePlaceElsewhere Code = "placeElsewhere"
+	// CodeOwnSession is a link to a Watch Together session opened by its own host, signed in, which
+	// is refused, the check and the join alike, for the page to offer the hosting there (D867 §12).
+	CodeOwnSession Code = "ownSession"
 	// CodeReceivingACast is a cast to a device that receives another cast now, which no device may
 	// take over until that cast ends (D386 §1).
 	CodeReceivingACast Code = "receivingACast"
@@ -92,7 +95,7 @@ func codes() []Code {
 		CodeStale, CodeRateLimited, CodeQuotaExhausted, CodeProviderError, CodeNodeSilent, CodeFileUnavailable,
 		CodeMediaUnreachable, CodePreparing, CodePrepareFailed, CodeCannotConvert, CodeTooSlowToConvert,
 		CodeNoRoomToMake, CodeDiskFull,
-		CodePlaybackGone, CodeMigrating, CodeInAnotherSession, CodePlaceElsewhere, CodeReceivingACast,
+		CodePlaybackGone, CodeMigrating, CodeInAnotherSession, CodePlaceElsewhere, CodeOwnSession, CodeReceivingACast,
 		CodeCastingHere, CodeLinkUsed, CodeInternal, CodeVersionMismatch, CodeUnknownKey,
 	}
 }
