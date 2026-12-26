@@ -31090,7 +31090,7 @@ A change of the node's own code, not its FFmpeg, forgets nothing: the owner decl
 the failures for it.
 
 **Proven by:**
-- 1: `TestProbeVersion_IsRaisedWithAnyChangeToTheProbe` (internal/nodeproto), `TestProtocolVersion_IsRaisedWithAnyChangeToTheWire` (internal/nodeproto), `TestParse_AProbeSaysTheVersionThatReadIt` (internal/node/probe)
+- 1: `TestProbeVersion_IsRaisedWithAnyChangeToWhatTheProbeReads` (internal/nodeproto), `TestProbeShapeVersion_IsRaisedWithAnyChangeToHowTheProbeIsSpelled` (internal/nodeproto), `TestProtocolVersion_IsRaisedWithAnyChangeToTheWire` (internal/nodeproto), `TestParse_AProbeSaysTheVersionThatReadIt` (internal/node/probe)
 - 2: `TestReadAgainOlderProbes_AFileAnOlderProbeReadIsReadAgainOnItsOwn`, `TestReadAgainOlderProbes_AFileIsAskedOnceAStart` (internal/core/library), `TestSweeps_FilesAnOlderProbeReadAreSweptForAfterEveryPass` (internal/core/assembly)
 - 3: `TestRescan_AnEpisodeOrOtherVideoIsScannedAloneAndAnExtraIsRefused`, `TestRescan_OneItemRescansItsFilesAndRematchesIt` (internal/core/identify); `rescan.test.tsx`: a series' and an other video's menu, none on an extra's
 - 4: `TestRescan_EveryLibraryWhateverItHolds`, `TestRescan_ALibraryOfOtherVideosIsScannedAndNothingMatched` (internal/core/identify); `rescan.test.tsx`: a library of other videos' Rescan
@@ -44652,7 +44652,9 @@ would have re-probed the whole library.
    is D784 §6's bit rates.
 2. **The node keeps ffprobe's raw output, compressed, beside the parsed probe.** A change to the
    parse re-reads the stored output. Only a change to how ffprobe runs (its flags, frame counting, a
-   new FFmpeg) reads the media, scoped by its concerns.
+   new FFmpeg) reads the media, scoped by its concerns. **Kept in the core's database** (the owner,
+   2026-12-26, choosing it over the node's cache), in a table of its own beside `file.probe_json`, so
+   the core knows which files lack it and it cannot drift from the probe.
 3. **Files probed before this get their raw output by a slow pass at idle** (the owner, 2026-12-26:
    *"use a slow pass at idle"*), with the node's other idle work, never while anything plays.
 

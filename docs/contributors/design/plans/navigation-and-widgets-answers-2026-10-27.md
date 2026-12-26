@@ -9154,7 +9154,7 @@ amending D535 and D649:
 1. **The kept probe's shape has its own version.** A change in how the probe is spelled (a rename, a
    unit, a moved field) adds an upgrade step from the older shape, with a golden per shape, and never
    reads the file. A change in what is read still raises `ProbeVersion`.
-   `TestProbeVersion_IsRaisedWithAnyChangeToTheProbe` splits into one test for each. The first step
+   The probe's one version test splits into one test for each (built: D868 §1). The first step
    is this slice's bit rates.
 2. **The node keeps ffprobe's raw output, compressed, beside the parsed probe.** A change to the
    parse re-reads the stored output. Only a change to how ffprobe runs (its flags, frame counting, a
