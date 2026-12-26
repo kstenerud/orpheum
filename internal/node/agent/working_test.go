@@ -647,4 +647,7 @@ func TestAgent_HoldsTrickplayAndALookAtThePixelsAsIdleWork(t *testing.T) {
 	if work := agent.sampleFieldsWork(t.Context(), 1, held, nodeproto.SampleFields{}); work.isIdle {
 		t.Error("a sample of a picture's fields at one place is held as idle work; a play waits on it")
 	}
+	if work := agent.readProbeWork(t.Context(), 1, held, nodeproto.ReadProbe{}); !work.isIdle {
+		t.Error("a probe read again is not held as idle work (D868 §3)")
+	}
 }

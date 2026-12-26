@@ -179,6 +179,8 @@ type Services struct {
 	copies *library.Copies
 	// fieldSamples samples a playing film for fields (D676).
 	fieldSamples *library.FieldSamples
+	// probeReads reads a file's probe again outside a scan, from the output kept of it (D868 §2).
+	probeReads *library.ProbeReads
 	// repeats finds the intro and credits a season's episodes share by their sound (D101, D115).
 	repeats *repeats.Detector
 	// systemVideos keeps the server's own videos in the hidden system library (D435).
@@ -676,6 +678,7 @@ func (services *Services) libraryAdmin(parts Parts) *library.Admin {
 	admin.UseSettings(parts.Settings)
 	admin.UseLogger(parts.Logger)
 	admin.UseRaises(parts.Raises)
+	admin.UseProbeReads(services.Queue)
 	admin.OwePassesBy(func(libraryID int64) { services.pass.OwePass(libraryID) })
 	admin.UseCache(parts.Cache)
 	return admin

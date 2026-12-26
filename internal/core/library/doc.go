@@ -61,6 +61,16 @@
 //     TestReadAgainOlderProbes_AProbeRaiseReadsAgainOnlyTheFilesItConcerns,
 //     TestReadAgainOlderProbes_TheLatestWatchedAreReadFirst.
 //
+//   - What ffprobe wrote of a file is kept beside its probe, as its scan or a read of its probe
+//     again sent it, and dropped where one sent none (D868 §2). A file whose every probe raise owed
+//     reads only that output, not a disc's title, is read again by a read of its probe of its own
+//     (ProbeReads, jobs.KindReadProbe), sent the output kept, not by a scan; a read of a payload the
+//     file no longer has keeps nothing. TestScan_KeepsWhatFFprobeWroteOfAFile,
+//     TestProbeReads_SendTheOutputKeptAndKeepWhatIsRead, TestProbeReads_ADiscsTitleIsLeftToAScan,
+//     TestReadAgainOlderProbes_ARaiseOfTheParseReadsTheOutputNotTheMedia. A video keeping no output,
+//     probed before it was kept, gets it by a slow pass at idle reading its probe again
+//     (QueueProbeOutputs, D868 §3). TestQueueProbeOutputs_QueuesTheVideosKeepingNoOutput.
+//
 //   - A scan that reads files again, a full rescan's (D392 §2), reads each it names (ReadAgain: a
 //     library's every file, a film's or series' own videos), changed on disk or not, and every NFO and
 //     subtitle file it lists; what it does not name, stored as listed, is seen and not read. What it

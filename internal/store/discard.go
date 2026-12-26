@@ -165,8 +165,11 @@ func tablesRewrittenByTheRescan() map[string]TableInADiscard {
 		"file_filing": {RewrittenByTheRescan, "", "where the read files it", ""},
 		"file_nfo":    {RewrittenByTheRescan, "the NFO's match, a person's on disk", "the node sends it again", ""},
 		"file_probe":  {RewrittenByTheRescan, "", "the node probes it again (D59)", ""},
-		"stream":      {RewrittenByTheRescan, "", "from the probe (D186)", ""},
-		"place":       {RewrittenByTheRescan, "", "where the node lists the file (D363 §2)", ""},
+		"file_probe_output": {
+			RewrittenByTheRescan, "", "the node sends what ffprobe wrote with the probe it reads again (D868 §2)", "",
+		},
+		"stream": {RewrittenByTheRescan, "", "from the probe (D186)", ""},
+		"place":  {RewrittenByTheRescan, "", "where the node lists the file (D363 §2)", ""},
 		"item": {
 			RewrittenByTheRescan, "a person's chosen or confirmed match (D357 §3)",
 			"identity, and its match, matched again as never matched (D357 §1), its not-found mark and rules " +

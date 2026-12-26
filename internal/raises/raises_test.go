@@ -154,10 +154,15 @@ func withKind(t *testing.T, given string) []byte {
 	t.Helper()
 	members := []string{given}
 	for _, kind := range Kinds() {
-		if !strings.Contains(given, `"`+string(kind)+`"`) {
-			members = append(members,
-				`"`+string(kind)+`": {"what": "w", "of": "file", "raises": [{"version": 1, "why": "a"}]}`)
+		if strings.Contains(given, `"`+string(kind)+`"`) {
+			continue
 		}
+		reads := ""
+		if kind == Probe {
+			reads = `, "reads": "media"`
+		}
+		members = append(members,
+			`"`+string(kind)+`": {"what": "w", "of": "file", "raises": [{"version": 1, "why": "a"`+reads+`}]}`)
 	}
 	return []byte(`{"kinds": {` + strings.Join(members, ", ") + `}}`)
 }

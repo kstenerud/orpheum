@@ -76,7 +76,19 @@ type Raise struct {
 	// Concerns are the files the raise makes the work of again, any one of them, none for every
 	// file.
 	Concerns []Concern `json:"concerns,omitempty"`
+	// Reads, of a probe's raise alone, is what the probe raised reads again (D868 §2): ReadsOutput
+	// where it changes only how what ffprobe wrote is read, which the kept output gives again without
+	// opening the file, ReadsMedia where it changes how ffprobe runs, which reads the file.
+	Reads string `json:"reads,omitempty"`
 }
+
+// What a probe's raise reads again (Raise.Reads, D868 §2).
+const (
+	// ReadsOutput is a raise of how ffprobe's output is read: the output kept gives the probe again.
+	ReadsOutput = "output"
+	// ReadsMedia is a raise of how ffprobe runs, or of a run added: the file is read again.
+	ReadsMedia = "media"
+)
 
 // Concern is files a raise makes again: those each of whose named facts is one of its values. A
 // value "" is a fact the file does not have (a fact is none at its zero value).
@@ -208,8 +220,23 @@ func checkKind(kind Kind, raises kindRaises) []error {
 		for _, concern := range raise.Concerns {
 			problems = append(problems, checkConcern(kind, raise.Version, concern, FactNames(raises.Of == ofSound))...)
 		}
+		problems = append(problems, checkReads(kind, raise)...)
 	}
 	return problems
+}
+
+// checkReads checks that a probe's raise says what it reads again, the output kept or the media, and
+// that no other kind's raise says it (D868 §2).
+func checkReads(kind Kind, raise Raise) []error {
+	switch {
+	case kind == Probe && raise.Reads != ReadsOutput && raise.Reads != ReadsMedia:
+		return []error{fmt.Errorf("%s's raise to %d reads %q again; want %q or %q", kind, raise.Version, raise.Reads,
+			ReadsOutput, ReadsMedia)}
+	case kind != Probe && raise.Reads != "":
+		return []error{fmt.Errorf("%s's raise to %d says it reads %q again, but only a probe's raise says what it "+
+			"reads", kind, raise.Version, raise.Reads)}
+	}
+	return nil
 }
 
 // checkConcern checks that a concern names facts its kind's work can concern, each with values of

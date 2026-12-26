@@ -65,6 +65,7 @@ type Result struct {
 	Repeats       *Repeats            `json:"repeats,omitempty"`
 	Trickplay     *TrickplayResult    `json:"trickplay,omitempty"`
 	FieldsSampled *FieldsSampled      `json:"fieldsSampled,omitempty"`
+	ProbeRead     *ProbeRead          `json:"probeRead,omitempty"`
 }
 
 // Stall is what the node saw of the work it answered as stalled, whichever kind it is, or nil. A
@@ -91,6 +92,8 @@ func (result Result) Stall() *Stall {
 		return result.Trickplay.Stall
 	case result.FieldsSampled != nil:
 		return result.FieldsSampled.Stall
+	case result.ProbeRead != nil:
+		return result.ProbeRead.Stall
 	}
 	return nil
 }

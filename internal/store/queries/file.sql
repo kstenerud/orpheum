@@ -494,6 +494,9 @@ WHERE video_file IN (SELECT value FROM json_each(CAST(sqlc.arg(file_ids_json) AS
 -- name: DeleteProbesOfPurgedFiles :exec
 DELETE FROM file_probe WHERE file_id IN (SELECT value FROM json_each(CAST(sqlc.arg(file_ids_json) AS TEXT)));
 
+-- name: DeleteProbeOutputsOfPurgedFiles :exec
+DELETE FROM file_probe_output WHERE file_id IN (SELECT value FROM json_each(CAST(sqlc.arg(file_ids_json) AS TEXT)));
+
 -- name: DeleteNFOsOfPurgedFiles :exec
 DELETE FROM file_nfo WHERE file_id IN (SELECT value FROM json_each(CAST(sqlc.arg(file_ids_json) AS TEXT)));
 
@@ -604,6 +607,38 @@ UPDATE stream SET video_file = sqlc.arg(to_file) WHERE video_file = sqlc.arg(fro
 -- name: DeleteFileProbe :exec
 -- A copy's probe: its file's is the same.
 DELETE FROM file_probe WHERE file_id = sqlc.arg(file_id);
+
+-- name: DeleteFileProbeOutput :exec
+-- What ffprobe wrote of a file, kept no longer: a copy's, its file's being the same, or one whose
+-- probe was read again with none kept (D868 section 2).
+DELETE FROM file_probe_output WHERE file_id = sqlc.arg(file_id);
+
+-- name: UpsertFileProbeOutput :exec
+-- What ffprobe wrote of a file, as the node kept it, beside the probe read from it (D868 section 2).
+INSERT INTO file_probe_output (file_id, output) VALUES (sqlc.arg(file_id), sqlc.arg(output))
+ON CONFLICT (file_id) DO UPDATE SET output = excluded.output WHERE output IS NOT excluded.output;
+
+-- name: GetFileProbeOutput :many
+-- What ffprobe wrote of a file, as the node kept it: none where it was probed before it was kept
+-- (D868 section 2).
+SELECT output FROM file_probe_output WHERE file_id = sqlc.arg(file_id);
+
+-- name: ListVideosWithoutProbeOutput :many
+-- The live videos among the ids after after_id and up to through_id whose probe kept no ffprobe
+-- output, but a disc image's title, whose probe is read from the disc too: those whose probe is read
+-- again to keep it (D868 section 3), by id, with where each is, as ListVideosForTrickplay lists them:
+-- a file no library covers is listed by none, and a file at two places is listed at each.
+SELECT f.id, own.node_id, own.reported_path_raw
+FROM file f
+CROSS JOIN file_place ON file_place.file_id = f.id
+CROSS JOIN place AS own ON own.id = file_place.place_id
+CROSS JOIN file_probe ON file_probe.file_id = f.id
+WHERE f.id > sqlc.arg(after_id) AND f.id <= sqlc.arg(through_id) AND own.removed_at_ms IS NULL
+  AND own.read_outcome = 'read' AND f.sidecar_kind IS NULL AND f.payload_hash IS NOT NULL
+  AND json_extract(file_probe.probe_json, '$.format.disc') IS NULL
+  AND NOT EXISTS (SELECT 1 FROM file_probe_output WHERE file_probe_output.file_id = f.id)
+  AND EXISTS (SELECT 1 FROM library_place WHERE library_place.place_id = own.id)
+ORDER BY f.id;
 
 -- name: MoveFilingToFile :exec
 -- A kind of library's filing of a copy, when it filed the file it is a copy of in no title of its

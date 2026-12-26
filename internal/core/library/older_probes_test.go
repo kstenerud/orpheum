@@ -109,6 +109,7 @@ func mpeg2ProbeRaise(t *testing.T) raises.Set {
 	set, err := raises.Set{}.Raised(raises.Probe, raises.Raise{
 		Version: nodeproto.ProbeVersion + 1, Why: "a test's: MPEG-2 pictures are read anew",
 		Concerns: []raises.Concern{{Facts: map[string][]string{"picture.codec": {"mpeg2video"}}}},
+		Reads:    raises.ReadsMedia,
 	})
 	if err != nil {
 		t.Fatal(err)

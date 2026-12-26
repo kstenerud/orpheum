@@ -89,6 +89,7 @@ export const enStatus = {
       trickplay: "Making the scrub bar's pictures",
       sampleFields: "Looking at a playing video for interlaced lines",
       lookAtFields: "Looking at a video's pictures for interlaced lines",
+      readProbe: "Reading what's known of a video again",
     },
     state: {
       queued: "Waiting",

@@ -26,13 +26,15 @@ const maxOutputBytes = 16 << 20
 
 // Prober runs ffprobe on one file at a time, through execx.
 type Prober struct {
-	runner  *execx.Runner
+	runner *execx.Runner
+	// runs are the probe's ffprobe runs: the runner's, or a recording or a replay of them (kept.go).
+	runs    filmRunner
 	timeout time.Duration
 }
 
 // NewProber returns a prober that gives each file at most timeout.
 func NewProber(runner *execx.Runner, timeout time.Duration) *Prober {
-	return &Prober{runner: runner, timeout: timeout}
+	return &Prober{runner: runner, runs: runner, timeout: timeout}
 }
 
 // packetsRead is how many of the file's first packets, of every stream together, ffprobe lists, by
@@ -72,7 +74,7 @@ func (prober *Prober) Probe(ctx context.Context, film execx.Film) (nodeproto.Pro
 	}
 	ctx, cancel := context.WithTimeout(ctx, prober.timeout)
 	defer cancel()
-	output, err := prober.runner.RunOnFilm(ctx, execx.FFprobe, film, arguments(film), maxOutputBytes)
+	output, err := prober.runs.RunOnFilm(ctx, execx.FFprobe, film, arguments(film), maxOutputBytes)
 	if err != nil {
 		return nodeproto.Probe{}, fmt.Errorf("probe %s: %w", film.Path, err)
 	}

@@ -156,7 +156,8 @@ func (services *Services) runners(artworkRetrySchedule []time.Duration) jobRunne
 }
 
 // fieldRunners are the kinds of job that find a picture's fields: a play's sample (D676) and the
-// background look at the pixels (D721), both given to the node that holds the file.
+// background look at the pixels (D721), both given to the node that holds the file; and the probe read
+// again from the output kept of it (D868 §2), given there too.
 func (services *Services) fieldRunners() jobRunners {
 	return jobRunners{
 		{
@@ -172,6 +173,14 @@ func (services *Services) fieldRunners() jobRunners {
 			jobs.KindLookAtFields, services.fieldSamples.HandleLookAtFields, nil, nil, 1,
 			[]string{sweepFieldLooks},
 			services.fieldSamples.Assignee,
+			keptByNothing,
+		},
+		{
+			// A probe read again that gave up keeps nothing: the file keeps the probe it had, and the
+			// next start's sweep of older probes asks again (D868 §2).
+			jobs.KindReadProbe, services.probeReads.HandleReadProbe, nil, nil, 1,
+			[]string{sweepOlderProbes, sweepProbeOutputs},
+			services.probeReads.Assignee,
 			keptByNothing,
 		},
 	}
@@ -272,6 +281,7 @@ const (
 	sweepRetiredPlays         = "plays retired past their keeping"
 	sweepLostArtwork          = "images the art directory lost"
 	sweepOlderProbes          = "files an older probe read"
+	sweepProbeOutputs         = "files keeping no output ffprobe wrote"
 	sweepParkedWhileConnected = "work parked on a connected node"
 )
 
@@ -401,7 +411,7 @@ func askForTheFFmpegSweeps(sweeps sweepRequester) func() {
 func sweepsAfterAPass() []string {
 	return []string{
 		sweepFirstMatches, sweepRefreshRequests, sweepRechecks, sweepRollingRefresh, sweepReadThroughs, sweepRescans,
-		sweepCopies, sweepRepeats, sweepOlderProbes, sweepTrickplays, sweepFieldLooks,
+		sweepCopies, sweepRepeats, sweepOlderProbes, sweepTrickplays, sweepFieldLooks, sweepProbeOutputs,
 	}
 }
 
@@ -548,6 +558,12 @@ func (services *Services) trickplaySweeps(
 		{
 			// The looks at pictures coded progressive for woven fields (D721), as often.
 			Name: sweepFieldLooks, Derive: services.fieldSamples.QueueLooks,
+			Every: every(settings.ReadThroughSweepEveryHours),
+		},
+		{
+			// The slow pass at idle keeping the output ffprobe wrote of each file probed before it was
+			// kept (D868 §3), as often: the node reads each idle, never while anything plays.
+			Name: sweepProbeOutputs, Derive: services.probeReads.QueueProbeOutputs,
 			Every: every(settings.ReadThroughSweepEveryHours),
 		},
 		{

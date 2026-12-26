@@ -27,16 +27,18 @@ type streamReadingProber struct {
 	contents []string
 }
 
-func (prober *streamReadingProber) Probe(ctx context.Context, film execx.Film) (nodeproto.Probe, error) {
+func (prober *streamReadingProber) ProbeKeepingOutput(
+	ctx context.Context, film execx.Film,
+) (nodeproto.Probe, []byte, error) {
 	prober.films = append(prober.films, film)
 	if film.Stream != nil {
 		read := make([]byte, film.Size)
 		if err := film.Stream.Source.ReadAt(ctx, read, 0); err != nil {
-			return nodeproto.Probe{}, fmt.Errorf("read the streamed film: %w", err)
+			return nodeproto.Probe{}, nil, fmt.Errorf("read the streamed film: %w", err)
 		}
 		prober.contents = append(prober.contents, string(read))
 	}
-	return nodeproto.Probe{Format: nodeproto.ProbeFormat{FormatNames: []string{"matroska"}}}, nil
+	return nodeproto.Probe{Format: nodeproto.ProbeFormat{FormatNames: []string{"matroska"}}}, nil, nil
 }
 
 // On a node whose FFmpeg reads through it, a scan's probe is served the file the scanner opened, on a

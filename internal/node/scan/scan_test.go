@@ -28,16 +28,18 @@ type fakeProber struct {
 	onProbe func()
 }
 
-func (fake *fakeProber) Probe(_ context.Context, film execx.Film) (nodeproto.Probe, error) {
+// ProbeKeepingOutput answers the fixed record, and as ffprobe's output "output of " and the file's name.
+func (fake *fakeProber) ProbeKeepingOutput(_ context.Context, film execx.Film) (nodeproto.Probe, []byte, error) {
 	absolutePath := film.Path
 	fake.probed = append(fake.probed, absolutePath)
 	if fake.onProbe != nil {
 		fake.onProbe()
 	}
 	if err := fake.failing[filepath.Base(absolutePath)]; err != nil {
-		return nodeproto.Probe{}, err
+		return nodeproto.Probe{}, nil, err
 	}
-	return nodeproto.Probe{Format: nodeproto.ProbeFormat{FormatNames: []string{"matroska"}}}, nil
+	return nodeproto.Probe{Format: nodeproto.ProbeFormat{FormatNames: []string{"matroska"}}},
+		[]byte("output of " + filepath.Base(absolutePath)), nil
 }
 
 // writeTree writes files (path → contents) under a new directory and returns its path.
@@ -313,6 +315,19 @@ func TestListAndExamine_ANameThatIsNotUTF8KeepsItsBytes(t *testing.T) {
 	examined := examineAll(t, scanner, media, nodeproto.ExamineFile{Path: listed.Path, Kind: nodeproto.ExamineVideo})
 	if observed := examined[0].Observed; observed == nil || string(observed.Path.Raw) != name {
 		t.Errorf("examined %+v, want the file read by its raw bytes and reported by them", examined)
+	}
+}
+
+// D868 §2: what ffprobe wrote of a video is sent up with its probe, for the core to keep and read
+// the probe again from.
+func TestExamine_SendsWhatFFprobeWroteOfEachVideo(t *testing.T) {
+	t.Parallel()
+	root := writeTree(t, map[string]string{"Movies/a.mkv": "one"})
+	media := nodetest.OpenMediaRoot(t, root)
+	examined := examineAll(t, NewScanner([]*confine.MediaRoot{media}, &fakeProber{}, options), media,
+		video("Movies/a.mkv"))
+	if observed := examined[0].Observed; observed == nil || string(observed.ProbeOutput) != "output of a.mkv" {
+		t.Errorf("examined %+v; want the probe's output, \"output of a.mkv\"", examined)
 	}
 }
 

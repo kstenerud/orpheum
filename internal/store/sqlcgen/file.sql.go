@@ -50,6 +50,17 @@ func (q *Queries) DeleteFileProbe(ctx context.Context, fileID int64) error {
 	return err
 }
 
+const deleteFileProbeOutput = `-- name: DeleteFileProbeOutput :exec
+DELETE FROM file_probe_output WHERE file_id = ?1
+`
+
+// What ffprobe wrote of a file, kept no longer: a copy's, its file's being the same, or one whose
+// probe was read again with none kept (D868 section 2).
+func (q *Queries) DeleteFileProbeOutput(ctx context.Context, fileID int64) error {
+	_, err := q.db.ExecContext(ctx, deleteFileProbeOutput, fileID)
+	return err
+}
+
 const deleteFilingsOfPurgedFiles = `-- name: DeleteFilingsOfPurgedFiles :exec
 DELETE FROM file_filing WHERE file_id IN (SELECT value FROM json_each(CAST(?1 AS TEXT)))
 `
@@ -75,6 +86,15 @@ DELETE FROM stream WHERE bytes_file = ?1 AND video_file = ?1
 // A copy's own tracks: the file it is a copy of has the same, which a play offers.
 func (q *Queries) DeleteOwnStreamsOfFile(ctx context.Context, fileID int64) error {
 	_, err := q.db.ExecContext(ctx, deleteOwnStreamsOfFile, fileID)
+	return err
+}
+
+const deleteProbeOutputsOfPurgedFiles = `-- name: DeleteProbeOutputsOfPurgedFiles :exec
+DELETE FROM file_probe_output WHERE file_id IN (SELECT value FROM json_each(CAST(?1 AS TEXT)))
+`
+
+func (q *Queries) DeleteProbeOutputsOfPurgedFiles(ctx context.Context, fileIdsJson string) error {
+	_, err := q.db.ExecContext(ctx, deleteProbeOutputsOfPurgedFiles, fileIdsJson)
 	return err
 }
 
@@ -232,6 +252,35 @@ func (q *Queries) GetFileProbeJSON(ctx context.Context, fileID int64) (string, e
 	var probe_json string
 	err := row.Scan(&probe_json)
 	return probe_json, err
+}
+
+const getFileProbeOutput = `-- name: GetFileProbeOutput :many
+SELECT output FROM file_probe_output WHERE file_id = ?1
+`
+
+// What ffprobe wrote of a file, as the node kept it: none where it was probed before it was kept
+// (D868 section 2).
+func (q *Queries) GetFileProbeOutput(ctx context.Context, fileID int64) ([][]byte, error) {
+	rows, err := q.db.QueryContext(ctx, getFileProbeOutput, fileID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := [][]byte{}
+	for rows.Next() {
+		var output []byte
+		if err := rows.Scan(&output); err != nil {
+			return nil, err
+		}
+		items = append(items, output)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const getFileToHashWhole = `-- name: GetFileToHashWhole :one
@@ -1753,6 +1802,58 @@ func (q *Queries) ListUnreadablePaths(ctx context.Context) ([]ListUnreadablePath
 	return items, nil
 }
 
+const listVideosWithoutProbeOutput = `-- name: ListVideosWithoutProbeOutput :many
+SELECT f.id, own.node_id, own.reported_path_raw
+FROM file f
+CROSS JOIN file_place ON file_place.file_id = f.id
+CROSS JOIN place AS own ON own.id = file_place.place_id
+CROSS JOIN file_probe ON file_probe.file_id = f.id
+WHERE f.id > ?1 AND f.id <= ?2 AND own.removed_at_ms IS NULL
+  AND own.read_outcome = 'read' AND f.sidecar_kind IS NULL AND f.payload_hash IS NOT NULL
+  AND json_extract(file_probe.probe_json, '$.format.disc') IS NULL
+  AND NOT EXISTS (SELECT 1 FROM file_probe_output WHERE file_probe_output.file_id = f.id)
+  AND EXISTS (SELECT 1 FROM library_place WHERE library_place.place_id = own.id)
+ORDER BY f.id
+`
+
+type ListVideosWithoutProbeOutputParams struct {
+	AfterID   int64
+	ThroughID int64
+}
+
+type ListVideosWithoutProbeOutputRow struct {
+	ID              int64
+	NodeID          int64
+	ReportedPathRaw []byte
+}
+
+// The live videos among the ids after after_id and up to through_id whose probe kept no ffprobe
+// output, but a disc image's title, whose probe is read from the disc too: those whose probe is read
+// again to keep it (D868 section 3), by id, with where each is, as ListVideosForTrickplay lists them:
+// a file no library covers is listed by none, and a file at two places is listed at each.
+func (q *Queries) ListVideosWithoutProbeOutput(ctx context.Context, arg ListVideosWithoutProbeOutputParams) ([]ListVideosWithoutProbeOutputRow, error) {
+	rows, err := q.db.QueryContext(ctx, listVideosWithoutProbeOutput, arg.AfterID, arg.ThroughID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListVideosWithoutProbeOutputRow{}
+	for rows.Next() {
+		var i ListVideosWithoutProbeOutputRow
+		if err := rows.Scan(&i.ID, &i.NodeID, &i.ReportedPathRaw); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const makeFileACopy = `-- name: MakeFileACopy :execrows
 UPDATE place SET file_id = CAST(?1 AS INTEGER), filing_reason = ?2
 WHERE place.id = ?3 AND place.removed_at_ms IS NULL AND place.read_outcome = 'read' AND place.file_id = place.id
@@ -2242,6 +2343,22 @@ type UpsertFileProbeParams struct {
 // A file's probe, and its duration, written only when they changed (D303, DL9).
 func (q *Queries) UpsertFileProbe(ctx context.Context, arg UpsertFileProbeParams) error {
 	_, err := q.db.ExecContext(ctx, upsertFileProbe, arg.FileID, arg.ProbeJSON, arg.DurationMs)
+	return err
+}
+
+const upsertFileProbeOutput = `-- name: UpsertFileProbeOutput :exec
+INSERT INTO file_probe_output (file_id, output) VALUES (?1, ?2)
+ON CONFLICT (file_id) DO UPDATE SET output = excluded.output WHERE output IS NOT excluded.output
+`
+
+type UpsertFileProbeOutputParams struct {
+	FileID int64
+	Output []byte
+}
+
+// What ffprobe wrote of a file, as the node kept it, beside the probe read from it (D868 section 2).
+func (q *Queries) UpsertFileProbeOutput(ctx context.Context, arg UpsertFileProbeOutputParams) error {
+	_, err := q.db.ExecContext(ctx, upsertFileProbeOutput, arg.FileID, arg.Output)
 	return err
 }
 

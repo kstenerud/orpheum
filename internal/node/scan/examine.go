@@ -124,7 +124,7 @@ func (walk *walk) observe(place location, info fs.FileInfo) error {
 	if err != nil {
 		return walk.fail(place.reportedPath, nodeproto.ScopeEntry, err, info)
 	}
-	probed, err := walk.probe(place)
+	probed, output, err := walk.probe(place)
 	if err != nil {
 		return walk.fail(place.reportedPath, nodeproto.ScopeEntry, err, info)
 	}
@@ -136,6 +136,7 @@ func (walk *walk) observe(place location, info fs.FileInfo) error {
 		ModifiedAtMs: info.ModTime().UnixMilli(),
 		Identity:     identity,
 		Probe:        probed,
+		ProbeOutput:  output,
 
 		OpensubtitlesHash: moviehash,
 		FilesystemDevice:  device,
@@ -145,36 +146,36 @@ func (walk *walk) observe(place location, info fs.FileInfo) error {
 
 // probe probes the video at place: streamed from the file the scanner opens, when its options make
 // films (Options.Films), or by its path; a disc image's main title, which is only streamed (D350).
-// Its failure is errProbe's.
-func (walk *walk) probe(place location) (nodeproto.Probe, error) {
+// It says what ffprobe wrote of it too (D868 §2). Its failure is errProbe's.
+func (walk *walk) probe(place location) (nodeproto.Probe, []byte, error) {
 	film := execx.Film{Path: place.absolute()}
 	isDiscImage := disc.IsImageName(place.relativePath)
 	if options := walk.scanner.options; options.Films == nil && isDiscImage {
-		return nodeproto.Probe{}, fmt.Errorf("%w: %w", errProbe, execx.ErrDiscNeedsStreaming)
+		return nodeproto.Probe{}, nil, fmt.Errorf("%w: %w", errProbe, execx.ErrDiscNeedsStreaming)
 	}
 	if options := walk.scanner.options; options.Films != nil {
 		file, err := place.mediaRoot.Open(place.relativePath)
 		if err != nil {
-			return nodeproto.Probe{}, fmt.Errorf("%w: open %s: %w", errProbe, place.relativePath, err)
+			return nodeproto.Probe{}, nil, fmt.Errorf("%w: open %s: %w", errProbe, place.relativePath, err)
 		}
 		defer readonly.Close(file)
 		facts, err := file.Stat()
 		if err != nil {
-			return nodeproto.Probe{}, fmt.Errorf("%w: stat %s: %w", errProbe, place.relativePath, err)
+			return nodeproto.Probe{}, nil, fmt.Errorf("%w: stat %s: %w", errProbe, place.relativePath, err)
 		}
 		opened := execx.OpenedFilm{
 			File: file, Facts: facts, Disks: options.Disks, Root: place.mediaRoot.ConfiguredPath(),
 		}
 		opened.Window, opened.IsDiscImage = options.FilmReadWindow, isDiscImage
 		if film, err = options.Films.FilmOf(walk.ctx, film.Path, opened, execx.ReadsIndex); err != nil {
-			return nodeproto.Probe{}, fmt.Errorf("%w: %w", errProbe, err)
+			return nodeproto.Probe{}, nil, fmt.Errorf("%w: %w", errProbe, err)
 		}
 	}
-	probed, err := walk.scanner.prober.Probe(walk.ctx, film)
+	probed, output, err := walk.scanner.prober.ProbeKeepingOutput(walk.ctx, film)
 	if err != nil {
-		return nodeproto.Probe{}, fmt.Errorf("%w: %w", errProbe, err)
+		return nodeproto.Probe{}, nil, fmt.Errorf("%w: %w", errProbe, err)
 	}
-	return probed, nil
+	return probed, output, nil
 }
 
 // openSubtitlesHash is OpenSubtitles' moviehash of a video, from its first and last 64 KiB

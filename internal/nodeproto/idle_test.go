@@ -10,7 +10,8 @@ import (
 	"testing"
 )
 
-// The one list of idle work is a trickplay run and a look at a picture's pixels; a play's sample of
+// The one list of idle work is a trickplay run, a look at a picture's pixels and a probe read again
+// (D868 §3); a play's sample of
 // its fields at one place and every other kind of work are not on it (D721, D739, D741 §1).
 func TestRunsIdle_IsATrickplayRunAndALookAtThePixels(t *testing.T) {
 	t.Parallel()
@@ -25,6 +26,7 @@ func TestRunsIdle_IsATrickplayRunAndALookAtThePixels(t *testing.T) {
 			Work{Type: CommandSampleFields, SampleFields: &SampleFields{LooksAtPixels: true}},
 			true,
 		},
+		{"a probe read again", Work{Type: CommandReadProbe, ReadProbe: &ReadProbe{}}, true},
 		{"a play's sample of its fields", Work{Type: CommandSampleFields, SampleFields: &SampleFields{}}, false},
 		{"a read-through", Work{Type: CommandReadThrough, ReadThrough: &ReadThrough{}}, false},
 		{"a run of chunks", Work{Type: CommandMakeChunks, MakeChunks: &MakeChunks{}}, false},

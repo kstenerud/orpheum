@@ -84,6 +84,8 @@ type Work struct {
 	MakeTrickplay *MakeTrickplay `json:"makeTrickplay,omitempty"`
 	// SampleFields is set for CommandSampleFields.
 	SampleFields *SampleFields `json:"sampleFields,omitempty"`
+	// ReadProbe is set for CommandReadProbe.
+	ReadProbe *ReadProbe `json:"readProbe,omitempty"`
 	// HoldBack is set for CommandHoldBack.
 	HoldBack *HoldBack `json:"holdBack,omitempty"`
 }
@@ -133,6 +135,8 @@ func (work Work) MediaFile() (BytesFile, bool) {
 		return work.MakeTrickplay.mediaFile()
 	case CommandSampleFields:
 		return work.SampleFields.mediaFile()
+	case CommandReadProbe:
+		return work.ReadProbe.mediaFile()
 	case CommandList:
 		return work.List.mediaFile()
 	case CommandExamine:
@@ -283,7 +287,8 @@ func (work Work) Slot() Slot {
 		if work.SampleFields != nil && work.SampleFields.LooksAtPixels {
 			return SlotTrickplay
 		}
-	case CommandList, CommandExamine, CommandCancel, CommandReprioritize, CommandHoldBack:
+	case CommandList, CommandExamine, CommandReadProbe, CommandCancel, CommandReprioritize, CommandHoldBack:
+		// A probe read again reads a few stretches of its video at most, as an examining does.
 	}
 	return ""
 }

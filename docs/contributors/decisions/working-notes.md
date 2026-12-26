@@ -44658,4 +44658,15 @@ would have re-probed the whole library.
 3. **Files probed before this get their raw output by a slow pass at idle** (the owner, 2026-12-26:
    *"use a slow pass at idle"*), with the node's other idle work, never while anything plays.
 
-**Status:** decided; not built.
+**Status:** decided; **built** (2026-12-26). The output is a gzipped bundle of every ffprobe run the
+probe made, its arguments less the film's input and what it wrote, in `file_probe_output` (migration
+step 0135), sent up in a scan's `Observed` and by a read of the probe again (`readProbe`, a job of its
+own). A probe raise says in `raises.json` whether it reads the `output` or the `media`; a file every
+raise owed reads only the output is read again from it, and where the output lacks a run the probe
+asks now, or none is kept, the node reads the media instead. A disc image's title, whose probe reads
+the disc, is read again only by a scan.
+
+**Proven by:**
+- 1: `probe_version_test.go`'s "TestProbeShapeVersion_IsRaisedWithAnyChangeToHowTheProbeIsSpelled" and "TestProbeVersion_IsRaisedWithAnyChangeToWhatTheProbeReads"; `probe_shape_test.go`'s "TestDecodeProbe_EachShapeUpgradesToTheNewest"
+- 2: `kept_test.go`'s "TestReparse_ReadsTheProbeAgainFromItsKeptOutputAlone" and "TestReparse_AKeptOutputLackingARunCannotGiveTheProbe"; `scan_test.go`'s "TestExamine_SendsWhatFFprobeWroteOfEachVideo"; `probe_read_test.go`'s (library) "TestScan_KeepsWhatFFprobeWroteOfAFile", "TestProbeReads_SendTheOutputKeptAndKeepWhatIsRead" and "TestReadAgainOlderProbes_ARaiseOfTheParseReadsTheOutputNotTheMedia"; `probe_read_test.go`'s (agent) "TestAgent_ReadsAProbeAgainFromTheOutputSentElseFromTheFile"; `set_test.go`'s "TestSet_AProbeRaiseSaysWhetherItReadsTheMedia"
+- 3: `probe_read_test.go`'s (library) "TestQueueProbeOutputs_QueuesTheVideosKeepingNoOutput"; `working_test.go`'s "TestAgent_HoldsTrickplayAndALookAtThePixelsAsIdleWork"

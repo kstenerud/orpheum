@@ -318,8 +318,8 @@ func realScanner() *scan.Scanner {
 // matroskaProber finds every file a Matroska.
 type matroskaProber struct{}
 
-func (matroskaProber) Probe(context.Context, execx.Film) (nodeproto.Probe, error) {
-	return nodeproto.Probe{Format: nodeproto.ProbeFormat{FormatNames: []string{"matroska"}}}, nil
+func (matroskaProber) ProbeKeepingOutput(context.Context, execx.Film) (nodeproto.Probe, []byte, error) {
+	return nodeproto.Probe{Format: nodeproto.ProbeFormat{FormatNames: []string{"matroska"}}}, nil, nil
 }
 
 // hangingScanner lists nothing until released, as a listing of a disk that does not answer, which

@@ -88,6 +88,7 @@ func purgeFiles(
 	}{
 		{"streams", queries.DeleteStreamsOfPurgedFiles},
 		{"probes", queries.DeleteProbesOfPurgedFiles},
+		{"probes' output", queries.DeleteProbeOutputsOfPurgedFiles},
 		{"segments", queries.DeleteSegmentsOfPurgedFiles},
 		{"NFOs", queries.DeleteNFOsOfPurgedFiles},
 		{"filings", queries.DeleteFilingsOfPurgedFiles},

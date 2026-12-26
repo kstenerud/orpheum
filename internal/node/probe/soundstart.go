@@ -63,7 +63,7 @@ func (prober *Prober) withSoundsListedAlone(
 		}
 		listed++
 		arguments := soundArguments(film, stream.Index)
-		output, err := prober.runner.RunOnFilm(ctx, execx.FFprobe, film, arguments, maxOutputBytes)
+		output, err := prober.runs.RunOnFilm(ctx, execx.FFprobe, film, arguments, maxOutputBytes)
 		if err != nil {
 			return nodeproto.Probe{}, fmt.Errorf("probe %s, the first packets of its stream %d: %w",
 				film.Path, stream.Index, err)

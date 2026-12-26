@@ -4294,7 +4294,8 @@
               "findRepeats",
               "trickplay",
               "sampleFields",
-              "lookAtFields"
+              "lookAtFields",
+              "readProbe"
             ],
             "type": "string",
             "x-extensible-enum": [
@@ -4313,7 +4314,8 @@
               "findRepeats",
               "trickplay",
               "sampleFields",
-              "lookAtFields"
+              "lookAtFields",
+              "readProbe"
             ]
           },
           "lastFailure": {

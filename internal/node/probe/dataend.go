@@ -59,7 +59,7 @@ func (prober *Prober) withDataEnds(
 	var ends map[int]int64
 	for tailMs := int64(firstTailMs); ; tailMs *= tailGrowth {
 		fromMs := max(0, startMs+declaredMs-tailMs)
-		output, err := prober.runner.RunOnFilm(ctx, execx.FFprobe, film, tailArguments(film, fromMs), maxOutputBytes)
+		output, err := prober.runs.RunOnFilm(ctx, execx.FFprobe, film, tailArguments(film, fromMs), maxOutputBytes)
 		if err != nil {
 			return record
 		}

@@ -74,6 +74,10 @@ const (
 	// into it or telecined, on the node that holds it, at the idle scheduling class; its target is the
 	// file (D721).
 	KindLookAtFields Kind = "look_at_fields"
+	// KindReadProbe reads a video's probe again outside a scan, from the output ffprobe wrote of it,
+	// kept, or else from the file, on the node that holds it, at the idle scheduling class; its target
+	// is the file (D868 §2, §3).
+	KindReadProbe Kind = "read_probe"
 )
 
 // Kinds are every kind of job, as the job view documents them: the one list, which the API's
@@ -83,6 +87,7 @@ func Kinds() []Kind {
 		KindFetchMetadata, KindMakeArtworkSizes, KindExtractSubtitle, KindConvertFetchedSubtitle,
 		KindReadThrough, KindMakeChunks, KindScan, KindExamine, KindBackup, KindRenewCertificate, KindHashWholeFile,
 		KindMakeSystemVideos, KindFindRepeats, KindTrickplay, KindSampleFields, KindLookAtFields,
+		KindReadProbe,
 	}
 }
 

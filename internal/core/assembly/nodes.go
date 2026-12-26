@@ -108,6 +108,11 @@ func (services *Services) openNodeWork(parts Parts) {
 	services.nodes.SetChanges(services.scanSchedule)
 	services.copies = openCopies(services, parts)
 	services.fieldSamples = openFieldSamples(services, parts)
+	services.probeReads = library.NewProbeReads(library.ProbeReadsParts{
+		Database: parts.Database, Queue: services.Queue, Assigner: services.Exchanges, Nodes: services.nodes,
+		Ingester: services.ingester, Logger: parts.Logger,
+	})
+	services.Exchanges.Record(nodeproto.CommandReadProbe, services.probeReads.Record)
 	services.repeats = repeats.New(repeats.Parts{
 		Database: parts.Database, Jobs: services.Queue, Assigner: services.Exchanges, Nodes: services.nodes,
 		Clock: parts.Clock, Logger: parts.Logger, Settings: parts.Settings, Raises: parts.Raises,

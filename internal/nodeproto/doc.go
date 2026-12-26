@@ -48,7 +48,8 @@
 //     TestLimits_ANamedDeviceHasItsLimitAndAnUnnamedOneTheTables.
 //   - Which work runs in the idle scheduling class is one list, Work.RunsIdle, which the core's
 //     tiers, the node's work list and the makers that start its runs all read, so a maker moved out
-//     of the idle class leaves it on both sides at once (D739, D750 §2):
+//     of the idle class leaves it on both sides at once (D739, D750 §2); a probe read again
+//     (ReadProbe) is among it, the slow pass at idle of D868 §3:
 //     TestRunsIdle_TheCoreTheWorkListAndTheMakersReadTheOneList,
 //     TestRunsIdle_IsATrickplayRunAndALookAtThePixels.
 //   - A command and a result name their job, and the attempt at it (its token), in the envelope

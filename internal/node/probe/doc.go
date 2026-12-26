@@ -85,6 +85,13 @@
 //     or a fifth are repeated fields, telecined. TestLookAtFields_FindsWovenAndTelecinedPictures,
 //     TestLookAtFields_LooksAtFiftyPicturesAtTheProbesFivePlaces; with the pinned FFmpeg,
 //     TestLookAtFields_FindsWovenAndTelecinedFilmsCodedProgressive (integration tier).
+//   - A probe keeping its output (ProbeKeepingOutput) records every ffprobe run it made, its
+//     arguments less the film's input and what it wrote, and Reparse replays them alone to the same
+//     probe, running nothing; output lacking a run the probe asks now, or of a disc's title, whose
+//     probe reads the disc, cannot give it (D868 §2).
+//     TestReparse_ReadsTheProbeAgainFromItsKeptOutputAlone,
+//     TestReparse_AKeptOutputLackingARunCannotGiveTheProbe,
+//     TestReparse_ADiscTitlesKeptOutputIsNotReadAgain.
 //
 // # Read before changing
 //

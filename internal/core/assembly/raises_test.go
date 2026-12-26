@@ -86,7 +86,7 @@ func TestOwedWork_EachKindWhoseFilesAreChosenByTheRaisesIsCounted(t *testing.T) 
 func TestLogOwedWork_NamesTheVersionAndWhyOfTheRaisesInForce(t *testing.T) {
 	t.Parallel()
 	raised, err := raises.Set{}.Raised(raises.Probe, raises.Raise{
-		Version: raises.Newest(raises.Probe) + 1, Why: "a test's probe of every file",
+		Version: raises.Newest(raises.Probe) + 1, Why: "a test's probe of every file", Reads: raises.ReadsMedia,
 	})
 	if err != nil {
 		t.Fatal(err)

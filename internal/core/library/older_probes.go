@@ -21,7 +21,10 @@ import (
 // §2), so what its differences touch is thrown out, and nothing else. It asks gently: only while no
 // scan runs, so a node's hello scans and a person's come first, and at most olderProbesAtOnce files
 // of one node at a time, in the background, those about to be watched first (FilesByUse, D649 §4);
-// each scan's end asks for the sweep again, so the next follow the last.
+// each scan's end asks for the sweep again, so the next follow the last. A file every raise since its
+// probe concerning it reads only the output ffprobe wrote (raises.ReadsOutput), not a disc's title, is
+// read again by a job of its own instead (jobs.KindReadProbe, UseProbeReads), from the output kept,
+// opening no file where the output holds every run (D868 §2).
 
 // olderProbesAtOnce bounds the files one sweep asks read again: a few minutes of a node's probing.
 const olderProbesAtOnce = 100
@@ -32,8 +35,15 @@ const olderProbesAtOnce = 100
 // same, is not asked for ever; the next start asks it again.
 type olderProbesRead struct {
 	mutex    sync.Mutex
-	toAskBy  map[int64][]sqlcgen.ListFilesProbedBeforeRow
+	toAskBy  map[int64][]owedProbe
 	isListed map[int64]bool
+}
+
+// owedProbe is a file a probe raise concerns, and whether reading it again reads the media (D868 §2):
+// a raise since its probe that concerns it reads it, or its probe is a disc's title or cannot be read.
+type owedProbe struct {
+	sqlcgen.ListFilesProbedBeforeRow
+	readsMedia bool
 }
 
 // ReadAgainOlderProbes is the sweep that reads again on its own each file a probe raise concerns
@@ -44,7 +54,7 @@ func (admin *Admin) ReadAgainOlderProbes(ctx context.Context) (int, error) {
 	admin.olderProbes.mutex.Lock()
 	defer admin.olderProbes.mutex.Unlock()
 	if admin.olderProbes.toAskBy == nil {
-		admin.olderProbes.toAskBy = map[int64][]sqlcgen.ListFilesProbedBeforeRow{}
+		admin.olderProbes.toAskBy = map[int64][]owedProbe{}
 		admin.olderProbes.isListed = map[int64]bool{}
 	}
 	progress, err := admin.scans.InProgress(ctx)
@@ -101,17 +111,17 @@ func (admin *Admin) readAgainOlderProbesOn(ctx context.Context, nodeID int64) (i
 // (raises.Owed, by the facts the older probe holds, D649 §2), in the order owed work is made
 // (FilesByUse, D649 §4); a kept probe that cannot be read is read again too. Each kept probe older
 // than the newest is decoded once.
-func (admin *Admin) filesOwingAProbe(ctx context.Context, nodeID int64) ([]sqlcgen.ListFilesProbedBeforeRow, error) {
+func (admin *Admin) filesOwingAProbe(ctx context.Context, nodeID int64) ([]owedProbe, error) {
 	rows, err := admin.database.Read().ListFilesProbedBefore(ctx, sqlcgen.ListFilesProbedBeforeParams{
 		NodeID: nodeID, ProbeVersion: int64(admin.raises.Newest(raises.Probe)),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list the files an older probe read on node %d: %w", nodeID, err)
 	}
-	var owing []sqlcgen.ListFilesProbedBeforeRow
+	var owing []owedProbe
 	for _, row := range rows {
-		if admin.owesAProbe(row.ProbeJSON) {
-			owing = append(owing, row)
+		if isOwed, readsMedia := admin.owesAProbe(row.ProbeJSON); isOwed {
+			owing = append(owing, owedProbe{ListFilesProbedBeforeRow: row, readsMedia: readsMedia})
 		}
 	}
 	if len(owing) == 0 {
@@ -121,7 +131,7 @@ func (admin *Admin) filesOwingAProbe(ctx context.Context, nodeID int64) ([]sqlcg
 	if err != nil {
 		return nil, err
 	}
-	SortByUse(owing, order, func(row sqlcgen.ListFilesProbedBeforeRow) int64 { return row.ID })
+	SortByUse(owing, order, func(row owedProbe) int64 { return row.ID })
 	return owing, nil
 }
 
@@ -143,17 +153,20 @@ func SortByUse[Thing any](things []Thing, order []int64, fileOf func(Thing) int6
 }
 
 // owesAProbe is whether a file whose kept probe is probeJSON owes a probe: a raise newer than its
-// probe's version concerns it, by what that probe knew, or the probe cannot be read.
-func (admin *Admin) owesAProbe(probeJSON string) bool {
+// probe's version concerns it, by what that probe knew, or the probe cannot be read; and whether its
+// reading again reads the media: a raise owed reads it (raises.Set.ReadsMedia), or the probe is a disc's
+// title, read from the disc, or cannot be read (D868 §2).
+func (admin *Admin) owesAProbe(probeJSON string) (isOwed, readsMedia bool) {
 	probe, err := DecodeProbe(probeJSON)
 	if err != nil {
-		return true
+		return true, true
 	}
 	facts, err := raises.FactsOf(probe)
 	if err != nil {
-		return true
+		return true, true
 	}
-	return admin.raises.Owed(raises.Probe, facts, probe.Version)
+	isOwed = admin.raises.Owed(raises.Probe, facts, probe.Version)
+	return isOwed, probe.Format.Disc != nil || admin.raises.ReadsMedia(raises.Probe, facts, probe.Version)
 }
 
 // CountFilesOwingAProbe counts the files whose kept probe a probe raise since concerns, on every
@@ -169,7 +182,7 @@ func (admin *Admin) CountFilesOwingAProbe(ctx context.Context) (int, error) {
 	owes := map[int64]bool{}
 	for _, row := range rows {
 		if _, isWeighed := owes[row.ID]; !isWeighed {
-			owes[row.ID] = admin.owesAProbe(row.ProbeJSON)
+			owes[row.ID], _ = admin.owesAProbe(row.ProbeJSON)
 		}
 	}
 	count := 0
@@ -180,6 +193,10 @@ func (admin *Admin) CountFilesOwingAProbe(ctx context.Context) (int, error) {
 	}
 	return count, nil
 }
+
+// UseProbeReads sets the queue a file whose probe is read again from its output alone is queued on
+// (jobs.KindReadProbe, D868 §2); none set reads every file again by a scan.
+func (admin *Admin) UseProbeReads(queue LookQueue) { admin.probeReads = queue }
 
 // UseRaises sets the raises the admin reads the probe's versions from; none set reads the shipped
 // ones (raises.Set). The core gives it the assembly's (assembly.Parts.Raises), a test's raise among them.
@@ -193,12 +210,15 @@ func (admin *Admin) intSettings() IntSettings {
 	return admin.settings
 }
 
-// askToReadAgain asks, for each live library folder on a node holding any of files, the innermost
-// first, for a background scan of the one folder in it holding them, reading them again; and says
-// how many it asked.
-func (admin *Admin) askToReadAgain(
-	ctx context.Context, nodeID int64, files []sqlcgen.ListFilesProbedBeforeRow,
-) (int, error) {
+// askToReadAgain asks the files whose reading again reads only their output a read of the probe each
+// (askToReadProbes), and, for each live library folder on a node holding any of the rest, the
+// innermost first, a background scan of the one folder in it holding them, reading them again; and
+// says how many it asked.
+func (admin *Admin) askToReadAgain(ctx context.Context, nodeID int64, files []owedProbe) (int, error) {
+	asked, files, err := admin.askToReadProbes(ctx, files)
+	if err != nil || len(files) == 0 {
+		return asked, err
+	}
 	roots, err := admin.database.Read().ListLiveRootPathsOnNode(ctx, nodeID)
 	if err != nil {
 		return 0, fmt.Errorf("list node %d's library folders: %w", nodeID, err)
@@ -212,7 +232,6 @@ func (admin *Admin) askToReadAgain(
 			}
 		}
 	}
-	asked := 0
 	for _, root := range roots {
 		scope, readAgain, holdsAny := filesUnder(nodeID, root, byRoot[root])
 		if !holdsAny {
@@ -229,4 +248,35 @@ func (admin *Admin) askToReadAgain(
 		asked += len(readAgain)
 	}
 	return asked, nil
+}
+
+// askToReadProbes queues a read of the probe (jobs.KindReadProbe), in the background, of each of files
+// whose reading again reads only the output ffprobe wrote of it (D868 §2), and says how many it asked
+// and the rest, which read the media; with no queue (UseProbeReads), every file is of the rest.
+func (admin *Admin) askToReadProbes(ctx context.Context, files []owedProbe) (int, []owedProbe, error) {
+	if admin.probeReads == nil {
+		return 0, files, nil
+	}
+	var requests []jobs.Request
+	var rest []owedProbe
+	for _, file := range files {
+		if file.readsMedia {
+			rest = append(rest, file)
+			continue
+		}
+		requests = append(requests, jobs.Request{
+			Kind: jobs.KindReadProbe, Target: jobs.Target{FileID: file.ID}, Priority: jobs.PriorityBackground,
+			Reason: "a probe raise reads it again from what ffprobe wrote of it (D868 §2)",
+		})
+	}
+	if len(requests) == 0 {
+		return 0, rest, nil
+	}
+	if _, err := admin.probeReads.EnqueueBatch(ctx, requests); err != nil {
+		return 0, nil, fmt.Errorf("queue the probes read again from their output: %w", err)
+	}
+	admin.log().InfoContext(ctx, "files an older probe read are read again from their output",
+		slogx.EventKey, "olderProbesReadFromOutput", "fileCount", len(requests),
+		"probeVersion", admin.raises.Newest(raises.Probe))
+	return len(requests), rest, nil
 }

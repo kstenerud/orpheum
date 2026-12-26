@@ -24,6 +24,8 @@
 //     TestExamine_AProbeIsServedTheFileTheScannerOpenedWhenTheNodeStreamsFilms. A disc image's
 //     probe is served its main title, and a node that cannot stream one says so in its error
 //     (D350). TestExamine_ADiscImageIsProbedAsItsMainTitleOnlyWhenStreamed.
+//   - An examining sends what ffprobe wrote of each video beside its probe, for the core to keep
+//     (D868 §2). TestExamine_SendsWhatFFprobeWroteOfEachVideo.
 //   - A listing goes only as deep as asked, from where asked.
 //     TestList_GoesOnlyAsDeepAsAskedFromWhereAsked.
 //   - A symlink is followed only into a media root, and a directory is walked once however many

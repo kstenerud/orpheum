@@ -17,9 +17,10 @@ import (
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 )
 
-// Prober looks inside one file; probe.Prober is the real one.
+// Prober looks inside one file, and says what ffprobe wrote of it, compressed, for the core to keep
+// (D868 §2); probe.Prober is the real one.
 type Prober interface {
-	Probe(ctx context.Context, film execx.Film) (nodeproto.Probe, error)
+	ProbeKeepingOutput(ctx context.Context, film execx.Film) (nodeproto.Probe, []byte, error)
 }
 
 // Films makes the film a probe reads from the file the scanner opened: execx.Runner's FilmOf, which

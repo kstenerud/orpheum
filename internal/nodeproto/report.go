@@ -230,6 +230,9 @@ type Observed struct {
 	// hex and the payload's length.
 	Identity Identity `json:"identity"`
 	Probe    Probe    `json:"probe"`
+	// ProbeOutput is what ffprobe wrote of the file, compressed, as the node keeps it, which the core
+	// keeps beside the probe to read it again from (D868 §2, ReadProbe); none where the node kept none.
+	ProbeOutput []byte `json:"probeOutput,omitempty"`
 	// OpensubtitlesHash is OpenSubtitles' moviehash of the file, 16 hex digits, which finds
 	// subtitles made for these exact bytes (D224 §3); empty for a file too small to have one.
 	OpensubtitlesHash string `json:"opensubtitlesHash,omitempty"`

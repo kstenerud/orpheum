@@ -30,6 +30,9 @@
 //     TestWanted_AFileNoRaiseConcernsKeepsTheOlderVersion, TestWanted_AFileARaiseConcernsWantsIt.
 //   - A raise's concern is said in words, every fact and value of it:
 //     TestConcernText_SaysWhichFilesInWords.
+//   - A probe raise says whether it reads the media or only the output ffprobe wrote (reads), and
+//     no other kind's does; a file is read again from its media where any raise owed it reads it
+//     (Set.ReadsMedia, D868 §2): TestSet_AProbeRaiseSaysWhetherItReadsTheMedia.
 //
 // # The language of a concern
 //
@@ -52,7 +55,9 @@
 // # Where to change
 //
 //   - raises.json: a raise. Add it after the kind's newest, with why and, when it is for some files
-//     alone, its concerns; a nodeproto constant of the kind rises with it.
+//     alone, its concerns; a nodeproto constant of the kind rises with it. A probe raise says what it
+//     reads: "output" for a change to how ffprobe's output is parsed, "media" for one to how ffprobe
+//     runs (D868 §2).
 //   - raises.go: the kinds, how raises.json is read and checked, and how a raise concerns a file.
 //   - facts.go: a probe's facts and their names; the main picture.
 //   - owed.go: how an owner of a kind says, at a start, how many files owe its work.

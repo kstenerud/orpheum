@@ -326,7 +326,26 @@ func (batch *ingestBatch) keepProbe(
 	if err != nil {
 		return fmt.Errorf("keep the probe of %s: %w", seenFile.path, err)
 	}
+	if err := batch.keepProbeOutput(ctx, id, seenFile.observed.ProbeOutput); err != nil {
+		return err
+	}
 	return batch.syncChapterSegments(ctx, id, seenFile.observed.Probe)
+}
+
+// keepProbeOutput keeps what ffprobe wrote of a file beside the probe read from it (D868 §2), or, where
+// the node sent none, drops what was kept, which may not be what the probe was read from.
+func (batch *ingestBatch) keepProbeOutput(ctx context.Context, fileID int64, output []byte) error {
+	if len(output) == 0 {
+		if err := batch.queries.DeleteFileProbeOutput(ctx, fileID); err != nil {
+			return fmt.Errorf("drop file %d's probe's output: %w", fileID, err)
+		}
+		return nil
+	}
+	err := batch.queries.UpsertFileProbeOutput(ctx, sqlcgen.UpsertFileProbeOutputParams{FileID: fileID, Output: output})
+	if err != nil {
+		return fmt.Errorf("keep file %d's probe's output: %w", fileID, err)
+	}
+	return nil
 }
 
 // recordFiling records a path the node skipped or could not read: an existing row keeps its identity

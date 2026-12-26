@@ -89,6 +89,9 @@ type Workers struct {
 	// FieldSampler samples a picture for fields at one place (D676); nil on a node that does not,
 	// which answers each ask with why.
 	FieldSampler FieldSampler
+	// ProbeReader reads a video's probe again outside a scan (D868 §2); nil on a node that does not,
+	// which answers each ask with why.
+	ProbeReader ProbeReader
 	// SystemVideoMaker makes the server's own videos into the node's system folder (D435 §4); nil on
 	// a node that has no system folder, which answers each ask with why.
 	SystemVideoMaker SystemVideoMaker
@@ -709,6 +712,9 @@ func (agent *Agent) workFor(
 func (agent *Agent) fileWorkFor(
 	nodeCtx context.Context, nodeID int64, held attempt, command nodeproto.Command,
 ) (heldWork, bool) {
+	if command.Type == nodeproto.CommandReadProbe && command.ReadProbe != nil {
+		return agent.readProbeWork(nodeCtx, nodeID, held, *command.ReadProbe), true
+	}
 	switch {
 	case command.Type == nodeproto.CommandHashWhole && command.HashWhole != nil:
 		return agent.hashWholeWork(nodeCtx, nodeID, held, *command.HashWhole), true

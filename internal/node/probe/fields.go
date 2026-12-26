@@ -98,7 +98,7 @@ func (prober *Prober) withFieldsSampled(
 	}
 	arguments := fieldArguments(film, raw.Streams[position].Index,
 		signedSecondsAsMs(raw.Format.StartTime), record.Format.DurationMs)
-	output, err := prober.runner.RunOnFilm(ctx, execx.FFprobe, film, arguments, maxOutputBytes)
+	output, err := prober.runs.RunOnFilm(ctx, execx.FFprobe, film, arguments, maxOutputBytes)
 	if err != nil {
 		return record
 	}
@@ -124,7 +124,7 @@ func (prober *Prober) SampleFieldsAt(
 	ctx, cancel := context.WithTimeout(ctx, prober.timeout)
 	defer cancel()
 	startArguments := slices.Concat(jsonEntries("format=start_time"), film.Input())
-	output, err := prober.runner.RunOnFilm(ctx, execx.FFprobe, film, startArguments, maxOutputBytes)
+	output, err := prober.runs.RunOnFilm(ctx, execx.FFprobe, film, startArguments, maxOutputBytes)
 	if err != nil {
 		return "", fmt.Errorf("read the film's start: %w", err)
 	}
@@ -134,7 +134,7 @@ func (prober *Prober) SampleFieldsAt(
 	}
 	arguments := fieldArgumentsAt(film, streamIndex,
 		[]string{fieldInterval(signedSecondsAsMs(raw.Format.StartTime) + max(atMs, 0))})
-	output, err = prober.runner.RunOnFilm(ctx, execx.FFprobe, film, arguments, maxOutputBytes)
+	output, err = prober.runs.RunOnFilm(ctx, execx.FFprobe, film, arguments, maxOutputBytes)
 	if err != nil {
 		return "", fmt.Errorf("sample the picture's fields: %w", err)
 	}

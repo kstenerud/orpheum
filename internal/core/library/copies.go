@@ -419,6 +419,9 @@ func moveCopysOwn(ctx context.Context, queries *sqlcgen.Queries, copyID, fileID 
 	if err = queries.DeleteFileProbe(ctx, copyID); err != nil {
 		return fmt.Errorf("drop copy %d's probe: %w", copyID, err)
 	}
+	if err = queries.DeleteFileProbeOutput(ctx, copyID); err != nil {
+		return fmt.Errorf("drop copy %d's probe's output: %w", copyID, err)
+	}
 	err = queries.MovePersonSegmentsToFile(ctx,
 		sqlcgen.MovePersonSegmentsToFileParams{ToFile: fileID, FromFile: copyID})
 	if err == nil {

@@ -53,5 +53,17 @@ func (set Set) raises() raisesDocument {
 // Owed).
 func (set Set) Owed(kind Kind, facts Facts, kept int) bool { return kept < set.Wanted(kind, facts) }
 
+// ReadsMedia is whether making a file's work of kind again, kept at version kept, reads the file: a
+// raise newer than kept that concerns its facts reads the media (Raise.Reads, D868 §2). It is false
+// where every such raise reads only the output kept, and where none concerns it.
+func (set Set) ReadsMedia(kind Kind, facts Facts, kept int) bool {
+	for _, raise := range set.Since(kind, kept) {
+		if raise.Reads == ReadsMedia && raise.concerns(facts) {
+			return true
+		}
+	}
+	return false
+}
+
 // Since are a kind's raises in the set newer than version (the package's Since).
 func (set Set) Since(kind Kind, version int) []Raise { return set.raises().since(kind, version) }
