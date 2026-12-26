@@ -521,60 +521,6 @@ come back in another order (90 first)
 order they finish rather than the order asked; if so the code, not the test, is wrong, and the fix
 gathers them by place.
 
-### F11 — `play-group-reports.test.tsx`, "reports a viewer's stall by the membership, and moves to the lower quality offered", in CI
-
-**Seen as:** `settleUntil: this never held within about 12 s: () => stallReport() !== undefined`
-
-At `play-group-reports.test.tsx:317`: the interest was heard said, the stall fired on fake time past
-`stallAfterMs`, and no stall report was heard in the 12 s after. The test's two earlier waits (for the
-playback's answer, then for the interest) were each added after a busy machine outran the one before
-(`test(web): a viewer's stall is fired once its playback's watch is there, and the start's report
-moves nothing`), so a third timing guess would be blind: whether the stall's watch is attached by the
-time the interest is said is the code's to answer.
-
-**Occurrences:**
-- 2026-12-21 03:44 UTC, GitHub CI's `web` job on the push of `docs(research): check-pr's verdicts on
-  the D766 batch, needed or tossed`; the one failure of 5467 tests. The same commit's nightly
-  `check-everything`, at 09:11 UTC, passed it.
-- 2026-12-21, about 18:00 UTC, the D780 build agent's `make spot` in its worktree, under load (two
-  more test runs waited on the lock): a timeout; it passed alone at once after.
-- 2026-12-21, about 19:20 UTC, the lead's `make check-pr` on main, in revert-red's probe of
-  `focus-run.ts` in `.git/revert-red/wt-4` with nothing reverted, five probe worktrees running at
-  once. The same timeout at `play-group-reports.test.tsx:317`; the run's output beside it held a
-  `rate_limited` problem from `problem-report-send.ts:42`, which may be another test's.
-- 2026-12-21, about 21:25 UTC, the lead's pre-commit `make spot` on main (vitest related, 100
-  files, 59 s), a documentation agent working in its worktree beside it. The same timeout at line
-  317; the file passed alone at once after, 5 tests. The spot of the commit's retry, minutes later,
-  failed it the same way.
-- 2026-12-22, an agent's pre-commit `make spot` in its worktree on the D787 build, another agent's
-  test run beside it: a failure in the file, which test not reported; it passed alone and on the
-  commit's retry. Beside it again another web test run, as the next step's suspect has it.
-- 2026-12-23, about 21:10 UTC, the lead's `make check` on main (the whole web unit suite), the
-  test lock held by it alone, no agent and no other web test run beside it, the machine's load at
-  19.6 (other sandboxes' work); line 373 now, the same wait for the stall's report. The first with
-  no other vitest run beside it: what the runs share is less likely the cause than load as such.
-- 2026-12-25, the lead's pre-commit `make spot` on main (the Controllers seen commit), no agent
-  running; the same wait for the stall's report timed out.
-
-**Read 2026-12-21 (the code):** the two are one step: `PlaybackSession.attachOn` makes the reports
-(`reportsOf` → `startPlayReports` → `watchStalls`) and then says the interest (`sayInterest`), in one
-synchronous call, so once the interest is heard the watch is there. The test's wait is sound; the
-loss is after it. Three places can lose the stall, none yet shown: the stall's report waits while
-another is in flight (`PlayReporter.flush`'s `isSending`, sent when that one settles) or is dropped
-while held (`isHeld`, a Leave's `hold()`); a `pause` or `seeking` between the test's `waiting` and
-the stall's timer settles it (`waitsWhilePlaying`); or the playback is attached again after the
-interest, the stall fired at the watch being stopped. The file passed three runs of three alone.
-
-**Tried 2026-12-21, about 19:35 UTC:** eight runs of the file alone with every core held busy by
-spinning shells: eight passed. CPU load alone does not bring it back; each failure so far came with
-other web test runs beside it (spot's, revert-red's probes), so what they share (the vitest pool,
-the fake server's rate limit, which the `rate_limited` beside the last one hints at) is the next
-suspect.
-
-**Next step:** run the file under load (two web test runs at once) until it fails, with the count of
-`attachOn` calls and of reports in flight when the stall fires logged; that names which of the three
-it is.
-
 ### F10 — `navigation-rail.browser.test.tsx`, "opens on the place the person is at and closes at Escape", in Firefox
 
 **Seen as:** `navigation-rail.browser.test.tsx:725:63`, `expect(document.activeElement?.matches(":focus-visible")).toBe(true)`

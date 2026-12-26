@@ -51,17 +51,18 @@ export type Answer = readonly [number, unknown];
 /**
  * What a stand-in server answers each request with, by "METHOD /path" with the path as the API
  * names it (no /api/v1): one answer, several given in turn, the last repeated, or one chosen by the
- * request's query, as a list read whole asks its pages in an order no test fixes.
+ * request's query, as a list read whole asks its pages in an order no test fixes, or by its body,
+ * where how many requests come before the one a test means is no test's to fix.
  */
 export type Answers = Readonly<
   Record<
     string,
-    Answer | readonly (Answer | typeof unanswered)[] | AnswerByQuery | typeof unreachable
+    Answer | readonly (Answer | typeof unanswered)[] | AnswerByRequest | typeof unreachable
   >
 >;
 
-/** An answer chosen by the request's query string. */
-type AnswerByQuery = (query: URLSearchParams) => Answer | typeof unanswered;
+/** An answer chosen by the request's query string, or by its body (undefined where it has none). */
+type AnswerByRequest = (query: URLSearchParams, body: unknown) => Answer | typeof unanswered;
 
 /** An answer that never comes: the request fails as fetch fails when the server cannot be reached. */
 export const unreachable = "unreachable";
@@ -121,8 +122,13 @@ export function servedBy(answers: Answers, heard: Heard[] = [], token?: string):
     try {
       const text = await request.text();
       const given = answers[methodAndPath];
-      const answer = answerTo(given, url.searchParams, counts.get(methodAndPath) ?? 0);
-      heard.push(heardOf(request, text, answer === unanswered));
+      const sent: unknown = text === "" ? undefined : JSON.parse(text);
+      const answer = answerTo(
+        given,
+        { query: url.searchParams, body: sent },
+        counts.get(methodAndPath) ?? 0,
+      );
+      heard.push(heardOf(request, sent, answer === unanswered));
       if (given === unreachable) {
         throw new TypeError("Failed to fetch");
       }
@@ -150,12 +156,12 @@ export function servedBy(answers: Answers, heard: Heard[] = [], token?: string):
   });
 }
 
-/** What the stand-in server heard of request, whose body is text; its signal when unanswered. */
-function heardOf(request: Request, text: string, isUnanswered: boolean): Heard {
+/** What the stand-in server heard of request, with its body; its signal when unanswered. */
+function heardOf(request: Request, body: unknown, isUnanswered: boolean): Heard {
   const url = new URL(request.url);
   return {
     methodAndPath: `${request.method} ${url.pathname.slice(apiPrefix.length)}`,
-    body: text === "" ? undefined : JSON.parse(text),
+    body,
     ...(url.search === "" ? {} : { query: url.search }),
     ...(isUnanswered ? { signal: request.signal } : {}),
   };
@@ -171,18 +177,20 @@ async function untilAborted(signal: AbortSignal): Promise<never> {
   });
 }
 
-/** The answer for the turn'th time a request is asked: one answer always, or the next in turn. */
-/** The answer given holds for a request with query, asked turn times before: none if unreachable. */
+/**
+ * The answer given holds for a request with its query and body, asked turn times before: none if
+ * unreachable.
+ */
 function answerTo(
   given: Answers[string] | undefined,
-  query: URLSearchParams,
+  { query, body }: { readonly query: URLSearchParams; readonly body: unknown },
   turn: number,
 ): Answer | typeof unanswered | undefined {
   if (given === unreachable) {
     return undefined;
   }
   if (typeof given === "function") {
-    return given(query);
+    return given(query, body);
   }
   return inTurn(given, turn);
 }

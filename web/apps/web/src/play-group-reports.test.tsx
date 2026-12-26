@@ -19,6 +19,7 @@ import {
   openTheSessionSheet,
   servedBy,
   settleUntil,
+  type Answer,
   type Heard,
   type Mounted,
 } from "./test-dom.tsx";
@@ -305,6 +306,12 @@ describe("a Watch Together viewer's stall, reported by the membership (D247 §2)
       linkSharePercent: 70,
       steadiness: 0,
     };
+    // The stall's report is answered with the lower quality, every other with no move: by what it
+    // carries, not by its turn. A busy machine (make check, 2026-12-21 to 12-25) has the viewer say
+    // playing again before its stall, a report more, which took the lower quality given the second
+    // in turn: the player moved before its stall and never reported one.
+    const answerToReport = (_query: URLSearchParams, body: unknown): Answer =>
+      JSON.stringify(body).includes("stalls") ? [200, { lowerQuality: offer }] : [200, {}];
     const heard: Heard[] = [];
     const server = fakeTogetherServer();
     const services = {
@@ -312,11 +319,7 @@ describe("a Watch Together viewer's stall, reported by the membership (D247 §2)
         {
           ...iceOfSessionOne,
           "POST /together/playback": [200, directDecision()],
-          // The start's report is answered with no move, the stall's with the lower quality.
-          "POST /playback/t/report": [
-            [200, {}],
-            [200, { lowerQuality: offer }],
-          ],
+          "POST /playback/t/report": answerToReport,
           "PUT /playback/t/wants": [204, null],
         },
         heard,

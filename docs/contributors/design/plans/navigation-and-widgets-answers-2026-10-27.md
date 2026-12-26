@@ -9121,8 +9121,13 @@ commit. Each passed alone and beside the heaviest test files, and in `make check
 
 - `play-group-reports.test.tsx`, "reports a viewer's stall by the membership, and moves to the lower
   quality offered (D247 §2)": no stall report was heard. Its waits were widened twice on 12-17 and
-  12-20, for the same load. The next step is to find which step a loaded run never reaches, and wait
-  on that step in place of another wait of time.
+  12-20, for the same load. This was fixed (flakes.md F11, removed with the fix), its cause in the
+  test's stand-in server: it answered the reports in turn, the second with the lower quality, meant
+  for the stall's. Under load the test's loop says playing before the interest is heard, a report
+  more, which took that answer: the player moved before its stall, and the stall, on a page the
+  move had left failed (`hasFailed`), was recorded by no report. A `playing` before the stall failed
+  it 5 runs of 5. The server now answers the report by what it carries (`servedBy` takes an answer
+  chosen by the request's body), the stall's alone with the lower quality.
 - `loader-path-lost.test.tsx`, "waits out a discovery that never answers its first ask, and connects
   on the next (D551)": this was fixed, its cause found. D767 had the page ask with no Connect click,
   so the 15 s advance of the clock could come before the ask was out; the test now waits until the
