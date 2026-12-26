@@ -9,7 +9,12 @@ import { idempotent } from "./idempotent.ts";
 import { ApiProblem, dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.ts";
 import { useMembership } from "./together-membership.ts";
-import { noteHostedElsewhere, useHostedElsewhere, type HostedElsewhere } from "./session-store.ts";
+import {
+  noteHostedElsewhere,
+  readHostedElsewhere,
+  useHostedElsewhere,
+  type HostedElsewhere,
+} from "./session-store.ts";
 import { forgetMembership, keepMembership, readMembership } from "./together-storage.ts";
 
 /** One session the person is in, as GET /me/together lists it. */
@@ -36,9 +41,64 @@ export function useMoveHere(
   elsewhere: HostedElsewhere,
 ): (idempotencyKey: string) => Promise<boolean> {
   const { api } = useServices();
-  const { sessionId, isGuest = false } = elsewhere;
+  const { sessionId, isGuest = false, link } = elsewhere;
+  if (isGuest && link !== undefined) {
+    return async (idempotencyKey) => await movePlaceBackByLink(api, link, idempotencyKey);
+  }
   return async (idempotencyKey) =>
     await (isGuest ? moveGuestPartHere : moveHostingHere)(api, sessionId, idempotencyKey);
+}
+
+/**
+ * Take back, for a signed-in guest whose place, joined by link, moved away from this device: the link
+ * joined again here moving the place back, as a guest by link alone takes theirs (useTakeBack), since
+ * the place is the account's no more where another account opened the link (D867 §13). Says whether it
+ * moved; a link that no longer admits is forgotten, with the note.
+ */
+export async function movePlaceBackByLink(
+  api: Api,
+  link: string,
+  idempotencyKey: string,
+): Promise<boolean> {
+  try {
+    const joined = dataOrThrow(
+      await api.POST("/together/join", {
+        body: { secret: link, shouldMoveHere: true },
+        ...idempotent(idempotencyKey),
+      }),
+    );
+    keepMembership(browserStorage(), "viewer", {
+      sessionId: joined.sessionId,
+      credential: joined.membershipCredential,
+      locator: joined.locator,
+      link,
+    });
+    noteHostedElsewhere(undefined);
+    return true;
+  } catch (cause) {
+    if (cause instanceof ApiProblem && cause.code === "notFound") {
+      noteHostedElsewhere(undefined);
+      return false;
+    }
+    throw cause;
+  }
+}
+
+/**
+ * Notes, as a signed-in guest's place moves away from this device, the place as taken from here, so
+ * Watching with offers Take back (D867 §13): read before the membership is forgotten.
+ */
+export function noteGuestPlaceTakenFrom(): void {
+  const kept = readMembership(browserStorage(), "viewer");
+  if (kept !== undefined) {
+    noteHostedElsewhere({
+      sessionId: kept.sessionId,
+      deviceName: undefined,
+      isGuest: true,
+      isTakenFrom: true,
+      ...(kept.link === undefined ? {} : { link: kept.link }),
+    });
+  }
 }
 
 /**
@@ -172,13 +232,15 @@ function haveBackListed(listed: readonly MyTogether[], askedHosting: number | un
   forgetHostedIfGone(askedHosting, listed);
   const hosted = listed.find((each) => each.isHost);
   noteHostedElsewhere(
-    hosted === undefined || readMembership(tabStorage(), "host") !== undefined
-      ? joinedElsewhere(listed, hosted?.sessionId)
-      : {
-          sessionId: hosted.sessionId,
-          deviceName: hosted.deviceName,
-          ...(hosted.castsEnding ? { castsEnding: hosted.castsEnding } : {}),
-        },
+    keepingTakenFrom(
+      hosted === undefined || readMembership(tabStorage(), "host") !== undefined
+        ? joinedElsewhere(listed, hosted?.sessionId)
+        : {
+            sessionId: hosted.sessionId,
+            deviceName: hosted.deviceName,
+            ...(hosted.castsEnding ? { castsEnding: hosted.castsEnding } : {}),
+          },
+    ),
   );
   for (const each of listed) {
     // A session the person hosts is not had back as a guest's, though another device of theirs
@@ -214,6 +276,26 @@ function joinedElsewhere(
   return joined === undefined
     ? undefined
     : { sessionId: joined.sessionId, deviceName: joined.deviceName, isGuest: true };
+}
+
+/**
+ * The note of a session elsewhere, next, as the server's list says it, keeping this device's Take back
+ * while the page is open (D867 §13): the mark of a place taken from here stays on the same place as it
+ * is noted again, Take back not turning into Host from here or Move it here as the person's sessions
+ * are had back; and a guest's place held by its link stays noted though the list lacks it, the place
+ * being another account's or none's once the link moved it.
+ */
+function keepingTakenFrom(next: HostedElsewhere | undefined): HostedElsewhere | undefined {
+  const last = readHostedElsewhere();
+  if (last?.isTakenFrom !== true) {
+    return next;
+  }
+  if (next === undefined) {
+    return last.link === undefined ? undefined : last;
+  }
+  const isSamePlace =
+    next.sessionId === last.sessionId && (next.isGuest ?? false) === (last.isGuest ?? false);
+  return isSamePlace ? { ...last, ...next, isTakenFrom: true } : next;
 }
 
 /** Keeps a joined session's membership, unless this browser keeps one for it already. */

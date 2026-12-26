@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { resumes } from "./router.ts";
 import { createNavigation } from "./navigation.ts";
 import { currentNotice, dismissNotice } from "./notice.ts";
+import { noteHostedElsewhere, readHostedElsewhere } from "./session-store.ts";
 import {
   buttonWithText,
   click,
@@ -54,6 +55,7 @@ beforeEach(() => {
   if (left !== undefined) {
     dismissNotice(left);
   }
+  noteHostedElsewhere(undefined);
 });
 
 /**
@@ -105,6 +107,20 @@ describe("a Watch Together guest's page as their session ends", () => {
     expect(currentNotice()?.text).toBe("The host ended the Watch Together session.");
     expect(mounted.container.textContent).not.toContain("You can close this page");
     expect(window.localStorage.getItem("orpheum.together.viewer")).toBeNull();
+    mounted.unmount();
+  });
+
+  // D867 §13, the owner: "Always offer take back."
+  it("takes a signed-in guest whose place moved away home, the place noted as taken from here for Take back", async () => {
+    const { mounted, services } = await endedFor("movedAway", "signed-in-token");
+    expect(services.navigation.route()).toEqual({ screen: "home" });
+    expect(currentNotice()?.text).toContain("Your place in");
+    expect(readHostedElsewhere()).toEqual({
+      sessionId: 1,
+      deviceName: undefined,
+      isGuest: true,
+      isTakenFrom: true,
+    });
     mounted.unmount();
   });
 

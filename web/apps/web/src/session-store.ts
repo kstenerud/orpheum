@@ -48,6 +48,8 @@ export interface HostedElsewhere {
   readonly castsEnding?: readonly string[];
   /** Whether it moved away from this device, which then takes it back asking nothing (D867 §5, §13). */
   readonly isTakenFrom?: boolean;
+  /** The link of a guest's place taken from here, which Take back joins by again (D867 §13). */
+  readonly link?: string;
 }
 
 /** One person in a session, as the tab knows them. */
@@ -282,19 +284,10 @@ export function tellTogetherChanged(): void {
 
 /** Notes the session the person hosts on another device, or that there is none. */
 export function noteHostedElsewhere(next: HostedElsewhere | undefined): void {
-  if (isSameElsewhere(next, elsewhere)) {
-    return;
+  if (saidOf(next) !== saidOf(elsewhere)) {
+    elsewhere = next;
+    tellTogetherChanged();
   }
-  elsewhere = next;
-  tellTogetherChanged();
-}
-
-/** Whether two notes of a session elsewhere say the same. */
-function isSameElsewhere(
-  one: HostedElsewhere | undefined,
-  other: HostedElsewhere | undefined,
-): boolean {
-  return saidOf(one) === saidOf(other);
 }
 
 /** What a note of a session elsewhere says, as one string to compare. */
@@ -303,7 +296,14 @@ function saidOf(note: HostedElsewhere | undefined): string {
     return "";
   }
   const { sessionId, deviceName, isGuest = false, castsEnding = [], isTakenFrom = false } = note;
-  return JSON.stringify([sessionId, deviceName ?? null, isGuest, castsEnding, isTakenFrom]);
+  return JSON.stringify([
+    sessionId,
+    deviceName ?? null,
+    isGuest,
+    castsEnding,
+    isTakenFrom,
+    note.link ?? null,
+  ]);
 }
 
 /** The session the person hosts on another device, as last learned. */

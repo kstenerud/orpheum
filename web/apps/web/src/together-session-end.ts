@@ -10,7 +10,7 @@ import type { Navigation } from "./navigation.ts";
 import { reloadsForRefusedHello } from "./newer-client.ts";
 import { homeTold, showNotice } from "./notice.ts";
 import { useServices } from "./services.ts";
-import { haveBackMySessions } from "./together-mine.ts";
+import { haveBackMySessions, noteGuestPlaceTakenFrom } from "./together-mine.ts";
 import { endedSessionOf, type EndedSession } from "./together-ended-session.ts";
 import { noteHostedElsewhere, readSessionState, useHostedElsewhere } from "./session-store.ts";
 import {
@@ -94,6 +94,7 @@ export function useSessionEnd(isSignedIn: boolean, secret: string | undefined): 
       // and the link of a place moved away, for Take back (D867 §12).
       const ended = reason === "hostEnded" ? endedHereOf() : undefined;
       const movedLink = movedLinkOf(reason);
+      notedIfTakenFrom(isSignedIn, reason);
       forgetMembership(browserStorage(), "viewer");
       if (isSignedIn && reason === "left") {
         showNotice(t("together.overNotice.left")); // the page stays: their own leaving (R25)
@@ -132,6 +133,17 @@ const endedAsNothing: EndedAs = { ended: undefined, movedLink: undefined };
 /** The link this browser's guest joined by, read as their place moves away by it (D867 §12). */
 function movedLinkOf(reason: TogetherEndReason): string | undefined {
   return reason === "movedAway" ? readMembership(browserStorage(), "viewer")?.link : undefined;
+}
+
+/**
+ * Notes a signed-in guest's place, moved away from this device, as taken from here, so Watching with
+ * offers Take back (D867 §13): read before the membership is forgotten. A guest by link alone is
+ * offered it on their page (movedLink).
+ */
+function notedIfTakenFrom(isSignedIn: boolean, reason: TogetherEndReason): void {
+  if (isSignedIn && reason === "movedAway") {
+    noteGuestPlaceTakenFrom();
+  }
 }
 
 /** The session this browser's guest is in, read as its host ends it (EndedSession), where it is known. */
