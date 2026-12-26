@@ -44631,6 +44631,25 @@ of "Host" (someone not local), not as "gone". Asked, the owner: *"Status words a
       device of theirs: a guest whose phone dropped off while their TV, cast to from it, plays on
       reads "Connection lost · N min" and pops up so; a castee never counts as their presence
       (refines §1).
+13. **A guest's link, as built** (the owner, 2026-12-26, answering the questions the build of §4
+    and §5 raised; they refine §4, §5 and §12):
+    - **Leaving, or the host's Remove, ends the place's link**: a link names a place, and a place
+      gone admits no one (keeps D318 §3).
+    - **Opening a link whose place is elsewhere always asks "move it here?"**, even when the device
+      holding it is offline: the core cannot tell an offline device from a closed page (§12).
+    - **The place belongs to whoever opened its link last**: an opener signed in makes it their
+      account's, and one not signed in makes it no account's. A link opened by mistake in a browser
+      signed in to another account is put right by opening it again in the right place. A link
+      opened by someone it was not meant for is put right by Take back, and failing that by the
+      host removing the place and making a new link: rare enough that a link carries no further
+      check (the owner: "Someone else intercepting the watch together link is a rare-to-never
+      situation").
+    - **Take back asks nothing more**: pressing it is the holder's say-so, so it skips "move it
+      here?".
+    - **A guest's casts end when their place moves**; which of them follow instead is §12's, built
+      with the host's takeover.
+    - **A link the core does not know says so plainly**, not "not found or may have expired": links
+      no longer expire unused (§4).
 
 **Status:** decided; not built. To build as one batch, the build list in the plan file's "Next
 batch: Watch Together status, links and devices (D867)". §7 and §8, which reverse earlier decisions
