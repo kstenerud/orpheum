@@ -115,6 +115,32 @@ describe("the input layer", () => {
     }
   });
 
+  // On a Mac, a window put in its own full screen left it at an Esc the home page found no Back for
+  // (the owner's walk of VQ577, 2026-12-26; D865).
+  it("keeps an Escape that finds no Back from the browser where the window fills the screen, and leaves it to one that does not", () => {
+    running?.input.stop();
+    running = undefined;
+    const input = startInput({ goBack: () => false });
+    try {
+      const inAWindow = press("Escape", 27);
+      expect(inAWindow.defaultPrevented).toBe(false);
+      const realMatchMedia = window.matchMedia.bind(window);
+      // "all" matches everywhere: the display mode's query answered as a full-screen browser does.
+      const media = vi
+        .spyOn(window, "matchMedia")
+        .mockImplementation((query) =>
+          realMatchMedia(query === "(display-mode: fullscreen)" ? "all" : query),
+        );
+      try {
+        expect(press("Escape", 27).defaultPrevented).toBe(true);
+      } finally {
+        media.mockRestore();
+      }
+    } finally {
+      input.stop();
+    }
+  });
+
   it("never leaves Down to a range with nothing below it, which would step its value back (the Fire TV's scrub bar, 2026-10-29)", () => {
     const scrub = document.createElement("input");
     scrub.type = "range";

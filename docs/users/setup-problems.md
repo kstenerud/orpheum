@@ -101,6 +101,17 @@ A TV or a TV box often keeps an old browser the app store no longer updates: an 
 Chrome was 67 showed a blank page until a current Chrome was installed on it. Where no current
 browser can be installed and the TV has Chromecast built in, cast to it from a phone instead.
 
+## On a Mac in full screen, Chrome or Firefox keeps its address bar over the film
+
+In the Mac's own full screen (the green button, or Ctrl-Cmd-F), a film fills the window, and Safari
+hides its toolbar. Chrome and Firefox keep theirs unless told not to; a web page cannot hide them:
+
+- **Chrome:** untick **View › Always Show Toolbar in Full Screen**.
+- **Firefox:** in full screen, right-click the toolbar and tick **Hide Toolbars**.
+
+The toolbar then shows only when the pointer reaches the top of the screen. Esc in Orpheum goes
+Back; it never leaves the full screen. Leave it the Mac's way.
+
 ## After the server was replaced, a device says "This link no longer finds its server"
 
 A device that used the old server opened the page it had kept from then. **Reload the page once**;

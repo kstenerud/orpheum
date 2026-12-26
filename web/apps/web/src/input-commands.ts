@@ -17,7 +17,7 @@ import { caretOf, isArrowTheElements } from "./focus-own-arrows.ts";
 import { guardFormsOk } from "./form-ok.ts";
 import { moveFocus } from "./focus-navigation.ts";
 import { pressFocused } from "./focus-press.ts";
-import { isOnTelevision } from "./input-mode.ts";
+import { isBrowserFullscreen, isOnTelevision, thisBrowserWindow } from "./input-mode.ts";
 import {
   commandOf,
   isDirection,
@@ -316,6 +316,16 @@ function isTelevisionsDeadEnd(command: Command): boolean {
   return isDirection(command) && isOnTelevision();
 }
 
+/**
+ * Whether command is a Back that found nowhere to go in a window that fills the screen, which the
+ * layer keeps from the browser too: Esc is Back there on every page (D862 §1), and given to the
+ * browser on the home page it left the window's full screen (the owner's walk of VQ577, 2026-12-26:
+ * "esc behaves like a back button, but exits fullscreen if you're on the home page"; D865).
+ */
+function isFullWindowsDeadEnd(command: Command): boolean {
+  return command === "back" && !isOnTelevision() && isBrowserFullscreen(thisBrowserWindow());
+}
+
 /** Offers detail at what has focus; whether something acted on it, the layer by default included. */
 type Offer = (detail: CommandDetail) => boolean;
 
@@ -359,7 +369,8 @@ function listenToKeys(offer: Offer): () => void {
     if (
       offer({ command, source: "key", hold }) ||
       isRangesVertical(command) ||
-      isTelevisionsDeadEnd(command)
+      isTelevisionsDeadEnd(command) ||
+      isFullWindowsDeadEnd(command)
     ) {
       event.preventDefault();
     }

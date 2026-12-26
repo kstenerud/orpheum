@@ -64,6 +64,8 @@ User-Agent (D263; the User-Agent is logged only).
 | After Stop AirPlay on the iPhone, the film's sound went on playing on the Mac; the next AirPlay played on the phone, its sound alone on the Mac. | [Safari on iOS keeps AirPlay's sound route after the page ends AirPlay, which only the person can end](#safari-on-ios-keeps-airplays-sound-route-after-the-page-ends-airplay-which-only-the-person-can-end) |
 | Chrome's Cast picker listed no device; closed, the page said a failure the app does not expect. | [Chrome's Cast picker, closed having found no device, answers session_error, not cancel](#chromes-cast-picker-closed-having-found-no-device-answers-session_error-not-cancel) |
 | OK on a Fire TV's "Up next" offer went to the title's page instead of playing the next episode. | [Silk leaves full screen a moment after its element is taken away and another put there in the same press](#silk-leaves-full-screen-a-moment-after-its-element-is-taken-away-and-another-put-there-in-the-same-press) |
+| On the owner's Mac, in a window in the Mac's own full screen, Esc on the home page left full screen; on every other page it was Back. | [A Mac browser's window full screen is left by an Esc the page does not take](#a-mac-browsers-window-full-screen-is-left-by-an-esc-the-page-does-not-take) |
+| In the Mac's own full screen, the film filled the window but Chrome and Firefox kept their address bars; Safari hid its own. | [Chrome and Firefox on a Mac keep their toolbars in the window's full screen unless told not to, and a page cannot hide them](#chrome-and-firefox-on-a-mac-keep-their-toolbars-in-the-windows-full-screen-unless-told-not-to-and-a-page-cannot-hide-them) |
 | A film cast to Chrome or a Fire TV played muted, with no way to turn the sound on by remote, and out of full screen. | [A cast receiver is started by a message, so the browser gives it neither sound nor full screen](#a-cast-receiver-is-started-by-a-message-so-the-browser-gives-it-neither-sound-nor-full-screen) |
 | A page said "The server could not be reached" after 40 s with the core there; its report said only "TypeError: Failed to fetch". | [A Response made from a stream that fails reads as "Failed to fetch" or an AbortError, never the stream's own error](#a-response-made-from-a-stream-that-fails-reads-as-failed-to-fetch-or-an-aborterror-never-the-streams-own-error) |
 | Firefox on a Linux laptop never signed in to the production core ("can't reach the server from this network"); Chromium on it did. | [pion's UDP mux on every address gives several host candidates one socket, and a connection never chooses a pair](#pions-udp-mux-on-every-address-gives-several-host-candidates-one-socket-and-a-connection-never-chooses-a-pair) |
@@ -3519,6 +3521,35 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   65 s, not 17 s (`abr-ceiling.ts`'s `appendRefused`, now `resumePositionOf`).
 - **Evidence:** **[staging]** the core's log of playbacks 13 and 14 of file 59121, Chrome 158 on a
   Mac, 2026-12-11. **[web]** as cited above.
+
+### A Mac browser's window full screen is left by an Esc the page does not take
+
+- **Technology:** a desktop browser on macOS in the Mac's own full screen (the green button, Ctrl-Cmd-F),
+  which is not the Fullscreen API: the page is told nothing (`isBrowserFullscreen`, `input-mode.ts`).
+- **Symptom:** Esc was Back on every page, but on the home page, where Back has nowhere to go, it
+  left the window's full screen (the owner's walk of VQ577, 2026-12-26).
+- **Cause:** the input layer calls `preventDefault` on a key only where something took its command,
+  so the home page's Esc reached the browser, whose own Esc there leaves full screen. Which of the
+  owner's browsers did so was not recorded.
+- **What we do:** where the window fills the screen, the input layer keeps every Esc from the browser,
+  Back or not (`isFullWindowsDeadEnd`, `input-commands.ts`; D865). The person leaves the window's full
+  screen the Mac's way.
+- **Evidence:** [device] the owner's Mac, staging, 2026-12-26.
+
+### Chrome and Firefox on a Mac keep their toolbars in the window's full screen unless told not to, and a page cannot hide them
+
+- **Technology:** Chrome and Firefox on macOS in the Mac's own full screen; Safari for contrast.
+- **Symptom:** the Play page's film filled the window (D862), but Chrome and Firefox kept their tabs
+  and address bars over it; Safari hid its own (the owner's walk of VQ577, 2026-12-26).
+- **Cause:** each browser's own setting. Chrome's View › Always Show Toolbar in Full Screen keeps
+  them; Firefox on macOS keeps them unless "Hide Toolbars" is ticked on the toolbar's right-click
+  menu in full screen, off by default
+  ([Mozilla bug 1702563](https://bugzilla.mozilla.org/show_bug.cgi?id=1702563),
+  [Mozilla support](https://support.mozilla.org/questions/1254683)). A page can hide them only by
+  the Fullscreen API, whose Esc the browser always keeps for leaving it, which would end Esc as Back.
+- **What we do:** nothing in the page (the owner, 2026-12-26, D865 §2); the setting is told to the
+  person in `docs/users/setup-problems.md`.
+- **Evidence:** [device] the owner's Mac, staging, 2026-12-26; [web] the pages above.
 
 ## hls.js (pinned at 1.7.3)
 All except 5.9-5.13 are from reading hls.js 1.7.3's source (`research/abr-controller.md`, tag e5ff3583,
