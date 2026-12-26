@@ -35,9 +35,6 @@ internal/deployment/household_test.go | the compose files as shipped
 internal/deployment/omv_test.go | the compose file as shipped
 internal/store/migrate_test.go | the migrations as shipped: goldens and checksums
 
-# Go: unclear in the inventory, (d); here until the owner rules.
-internal/store/admin_away_test.go | runs migration 0105 by its file; could drive the migrator to that step instead
-
 # Web: a claim over the client's sources as a whole.
 # device-on-root, navigation-duplications, page-duplications, page-heads and poster-duplications:
 # confirmed by the owner (2026-12-20).
