@@ -14,7 +14,8 @@ import {
   showNoticeOfferingReport,
 } from "./notice.ts";
 import { NoticeNote } from "./notice-note.tsx";
-import { startAt } from "./router.ts";
+import { createNavigation } from "./navigation.ts";
+import { resumes, startAt } from "./router.ts";
 import {
   bodyField,
   buttonWithText,
@@ -26,7 +27,7 @@ import {
   type Heard,
   type Mounted,
 } from "./test-dom.tsx";
-import { testServices, withServices } from "./test-services.tsx";
+import { fakePlace, steppingLater, testServices, withServices } from "./test-services.tsx";
 
 let mounted: Mounted | undefined;
 
@@ -144,6 +145,34 @@ describe("NoticeNote", () => {
       await Promise.resolve();
     });
     expect(mounted.container.textContent).toBe("");
+  });
+
+  // A page holding entries over itself, as Play does while something is open over it, goes home only
+  // once the browser has stepped back off them: the notice told meanwhile waits for home, rather than
+  // pop up on Play and go as the screen changes (the lead's walk of D870 on staging, 2026-12-26).
+  it("told by a page holding entries, shows on home once the page has gone there, and stays", async () => {
+    const later = steppingLater(fakePlace("/"));
+    const services = {
+      ...testServices("token", "/"),
+      navigation: createNavigation(later.place, false, false),
+    };
+    services.navigation.go({ screen: "play", fileId: 30, start: resumes });
+    services.navigation.holdBack(() => undefined);
+    mounted = await mount(withServices(<NoticeNote />, services));
+    await act(async () => {
+      homeTold(
+        services.navigation,
+        "Your place in the Watch Together session moved to another device.",
+      );
+      await Promise.resolve();
+    });
+    await act(async () => {
+      later.settle();
+      await Promise.resolve();
+    });
+    expect(services.navigation.route()).toEqual({ screen: "home" });
+    expect(mounted.container.textContent).toContain("moved to another device");
+    expect(currentNotice()).toBeDefined();
   });
 
   // D761 §8: the slow-link notice offers the report, made while the evidence is fresh.

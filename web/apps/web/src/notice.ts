@@ -63,25 +63,30 @@ export function showNoticeOfferingReport(
 }
 
 /**
- * Takes the page home, in its place, and shows text there as the notice: home first, so the notice
- * pops up on the screen it stays on (notice-note.tsx). What ended under the page has nowhere better
- * to go: a signed-in guest's Watch Together session, a cast the server no longer knows (D386 §2). Of
- * a session, the notice is the one of its end, about.ended, or of the place that moved away from
- * here, about.moved, offering it back (D870).
+ * Takes the page home, in its place, and shows text there as the notice: once home, so the notice
+ * pops up on the screen it stays on (notice-note.tsx). A page holding entries over itself, as Play
+ * does while something is open over it, goes home only once the browser has stepped back off them;
+ * a notice shown before then would go as the screen changed. What ended under the page has nowhere
+ * better to go: a signed-in guest's Watch Together session, a cast the server no longer knows (D386
+ * §2). Of a session, the notice is the one of its end, about.ended, or of the place that moved away
+ * from here, about.moved, offering it back (D870).
  */
 export function homeTold(
-  navigation: Pick<Navigation, "replace">,
+  navigation: Pick<Navigation, "replace" | "whenNoneHeld">,
   text: string,
   about: { readonly ended?: EndedSession | undefined; readonly moved?: MovedAway | undefined } = {},
 ): void {
   navigation.replace({ screen: "home" });
-  const { ended, moved } = about;
-  if (moved === undefined) {
-    showNotice(text, ended);
-    return;
-  }
-  shown = { text, moved };
-  tellChanged();
+  // After the replace, which waits as this does, in the order asked.
+  navigation.whenNoneHeld(() => {
+    const { ended, moved } = about;
+    if (moved === undefined) {
+      showNotice(text, ended);
+      return;
+    }
+    shown = { text, moved };
+    tellChanged();
+  });
 }
 
 /** Takes notice away, when it is still the one shown. */
