@@ -36,8 +36,7 @@ func (hub *Hub) OnPartChanged(changed func(userID int64)) {
 	hub.onPartChanged = changed
 }
 
-// parts are the session's signed-in people's parts now, by member: a person may hold two, a host who
-// joined their own session by a link as its guest too.
+// parts are the session's signed-in people's parts now, by member.
 func (current *session) parts() map[int64]part {
 	parts := map[int64]part{}
 	for _, each := range current.members {

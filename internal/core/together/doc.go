@@ -378,6 +378,9 @@
 //     TestOwnHostHere_MovesTheSessionToTheAskingDeviceItsOrpheumCastFollowing,
 //     TestOwnHostHere_EndsACastThatCannotFollow and, through the API,
 //     TestTogether_TheHostsOtherDeviceIsToldWhereTheSessionIsAndHostsItHere.
+//   - No one both hosts and guests in a session: no guest's place ever holds its host's account, as
+//     Join and a move by link refuse the host (ErrOwnSession) and GuestHere finds none of theirs
+//     (D867 §12, §13). Enforced by TestHub_NoGuestPlaceHoldsTheHostsAccount.
 //   - The host puts on only a film their role reaches (D243 §4), and a viewer plays only what is on,
 //     while they are in. Enforced by TestHub_TheHostChangesWhatPlaysOnlyToAFilmTheyMayPlay,
 //     TestHub_AViewerPlaysWhatTheSessionPlaysWhileTheyAreIn and, through the API,

@@ -68,19 +68,36 @@ func TestHub_APlaceMovedByItsLinkSignedOutIsNoAccounts(t *testing.T) {
 	}
 }
 
-// joinedAsTheirOwnGuest is a part as a guest, by the link of secret, held by host, who hosts the session,
-// from host's device: the two parts of one person a host's join by their own link gave before D867 §12
-// refused it. Joined by the link as nobody, then made host's, as that join made it.
-func joinedAsTheirOwnGuest(t *testing.T, hub *Hub, secret string, host *SignedIn) Joined {
-	t.Helper()
-	joined, err := hub.Join(t.Context(), secret, "Phone", nil, Leaving{})
+// No guest's place in a session ever holds its host's account (the owner, D867 §13: "There should be
+// no way for someone to both host and guest in a session"): not by a join, not by moving a place by
+// its link, and so never by taking a guest's part here, which finds none of the host's.
+func TestHub_NoGuestPlaceHoldsTheHostsAccount(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "a cousin", testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
-	hub.mutex.Lock()
-	defer hub.unlockTelling(t.Context()) // the person's parts changed, as the join tells
-	part := hub.sessions[joined.SessionID].members[joined.MemberID]
-	person, device := host.personAndDevice()
-	part.person, part.fromDevices = person, devicesOf(device)
-	return joined
+	host := joiningFrom(stage.owner)
+	if _, err = stage.hub.Join(t.Context(), made.Secret, "me", host, Leaving{}); !errors.Is(err, ErrOwnSession) {
+		t.Errorf("the host joining their own session = %v; want ErrOwnSession", err)
+	}
+	if _, err = stage.hub.Join(t.Context(), made.Secret, "Cousin", nil, Leaving{}); err != nil {
+		t.Fatal(err)
+	}
+	moving := Leaving{ShouldMoveHere: true}
+	if _, err = stage.hub.Join(t.Context(), made.Secret, "", host, moving); !errors.Is(err, ErrOwnSession) {
+		t.Errorf("the host moving the cousin's place to themselves = %v; want ErrOwnSession", err)
+	}
+	ask := HereAsk{SessionID: stage.opened.SessionID, UserID: stage.owner.UserID, DeviceID: host.DeviceID}
+	if _, _, err = stage.hub.GuestHere(t.Context(), ask); !errors.Is(err, ErrNoMember) {
+		t.Errorf("the host taking a guest's part here = %v; want ErrNoMember", err)
+	}
+	stage.hub.mutex.Lock()
+	defer stage.hub.unlockNothingToTell()
+	for _, each := range stage.hub.sessions[stage.opened.SessionID].members {
+		if !each.isHost && each.person != nil && each.person.UserID == stage.owner.UserID {
+			t.Errorf("guest place %d holds the host's account", each.id)
+		}
+	}
 }

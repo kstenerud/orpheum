@@ -578,18 +578,19 @@ func TestCast_AReceiverCannotEndTheCastToTakeItOver(t *testing.T) {
 }
 
 // A cast from a page that holds a guest's membership of the session hands its receiver that guest's
-// part, following the group, not the host's: the person's own phone, joined as a guest of the session
-// they host, casts as its guest (VQ193).
+// part, following the group, not a part of its own: a signed-in guest's phone casts to their own TV as
+// the guest (VQ193). The session's host is never its guest too (D867 §13).
 func TestCast_AReceiverTakesTheGuestsPartTheSendingPageHolds(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
-	phoneToken := harness.createAdminAndSignIn(t)
-	tvToken := harness.signIn(t, "owner", "owner-password")
+	hostToken := harness.createAdminAndSignIn(t)
+	phoneToken := harness.signInPartner(t)
+	tvToken := harness.signIn(t, "partner", "partner-password")
 	tv := harness.thisDevice(t, tvToken)
 	tvSocket := harness.dialLive(t, tvToken)
 	tvSocket.awaitDevices(tv)
-	hosted := harness.openTogether(t, phoneToken)
-	guest := harness.joinByLink(t, phoneToken, hosted.Body.SessionID, "my phone", "Phone")
+	hosted := harness.openTogether(t, hostToken)
+	guest := harness.joinByLinkAs(t, hostToken, phoneToken, hosted.Body.SessionID)
 	startedCast(t, harness.do(t, http.MethodPost, "/me/casts", phoneToken, map[string]any{
 		"toDeviceId": tv, "togetherCredential": guest.Body.MembershipCredential,
 	}))

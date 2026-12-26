@@ -233,10 +233,10 @@ func TestCast_AHostsReceiverHasACredentialForTheirSession(t *testing.T) {
 	if _, err := stage.hub.OpenCast(t.Context(), caster, "", castingFrom(caster), 0); err != nil {
 		t.Fatal(err)
 	}
-	if credential, _, _ := stage.castPart(t, 77, ""); credential != "" {
+	if credential, _, _ := stage.castPart(t, 77); credential != "" {
 		t.Errorf("a person with only a cast was given %q; want none", credential)
 	}
-	credential, isHost, _ := stage.castPart(t, stage.owner.UserID, "")
+	credential, isHost, _ := stage.castPart(t, stage.owner.UserID)
 	sessionID, memberID, isMember := stage.hub.MemberOf(credential)
 	if !isMember || !isHost || sessionID != stage.opened.SessionID ||
 		stage.hub.hostOf(sessionID) != stage.owner.UserID {
@@ -251,7 +251,7 @@ func TestCast_AHostsReceiverHasACredentialForTheirSession(t *testing.T) {
 func TestHub_EveryWayASessionEndsLeavesNoSessionAndEndsThePartsCastsEndWith(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	_, _, partIn := stage.castPart(t, stage.owner.UserID, "")
+	_, _, partIn := stage.castPart(t, stage.owner.UserID)
 	if partIn != stage.opened.SessionID {
 		t.Fatalf("the host's part is in session %d; want %d", partIn, stage.opened.SessionID)
 	}
@@ -316,7 +316,7 @@ func TestCast_AGuestsReceiverTakesTheirPartAsAFollower(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	credential, isHost, _ := stage.castPart(t, guestPerson.UserID, "")
+	credential, isHost, _ := stage.castPart(t, guestPerson.UserID)
 	if sessionID, memberID, isMember := stage.hub.MemberOf(credential); !isMember || isHost ||
 		sessionID != stage.opened.SessionID || memberID != joined.MemberID {
 		t.Fatalf("the guest's receiver was given session %d, member %d (%v, host %v); want the guest's own part",
@@ -336,32 +336,6 @@ func TestCast_AGuestsReceiverTakesTheirPartAsAFollower(t *testing.T) {
 	}
 	if hostBox.last(MessageGroup).Seq != seq {
 		t.Errorf("the guest's receiver loading changed the group: %+v", hostBox.last(MessageGroup).Group)
-	}
-}
-
-// A person who hosts a session and joined it as a guest from another device casts from that device as
-// its guest: the membership the sending page holds is the part its receiver takes, a follower of the
-// group, never their host's player (VQ193); without it, the session they host is the part, as before.
-func TestCast_AHostsGuestDeviceCastsAsTheirGuest(t *testing.T) {
-	t.Parallel()
-	stage := newStage(t)
-	made, err := stage.hub.AddLink(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, "my phone", testOrigin)
-	if err != nil {
-		t.Fatal(err)
-	}
-	owner := stage.owner
-	// The phone joins; the page casting without the guest's membership is on the device the host's
-	// part is on, not the phone (D842 §2).
-	phone := &SignedIn{Person: owner, DeviceID: castingFrom(owner) + 50}
-	joined := joinedAsTheirOwnGuest(t, stage.hub, made.Secret, phone)
-	credential, isHost, _ := stage.castPart(t, owner.UserID, joined.MembershipCredential)
-	if _, memberID, isMember := stage.hub.MemberOf(credential); !isMember || isHost || memberID != joined.MemberID {
-		t.Fatalf("the guest's device's receiver was given member %d (%v, host %v); want the guest's part %d",
-			memberID, isMember, isHost, joined.MemberID)
-	}
-	if _, isHost, _ := stage.castPart(t, owner.UserID, ""); !isHost {
-		t.Error("a cast from a page holding no guest's membership took a guest's part; want the host's")
 	}
 }
 
@@ -559,12 +533,12 @@ func TestCast_IdleForCountsFromWhenItLastStoppedPlaying(t *testing.T) {
 }
 
 // castPart is a cast's receiver credential for the person userID's part in the Watch Together session
-// they are in, the page holding held, whether they host it, and the session: a cast's castee is
+// they are in, whether they host it, and the session: a cast's castee is
 // their part (D555 §2). "" and 0 when they are in none, the cast alone.
-func (stage sessionStage) castPart(t *testing.T, userID int64, held string) (string, bool, int64) {
+func (stage sessionStage) castPart(t *testing.T, userID int64) (string, bool, int64) {
 	t.Helper()
 	caster := Person{UserID: userID, Name: "caster"}
-	cast, err := stage.hub.OpenCast(t.Context(), caster, held, castingFrom(caster), 0)
+	cast, err := stage.hub.OpenCast(t.Context(), caster, "", castingFrom(caster), 0)
 	if err != nil {
 		t.Fatal(err)
 	}

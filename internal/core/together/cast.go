@@ -121,8 +121,7 @@ type casting struct {
 	// senderDevice is the person's device the cast was sent from (its SignedIn.DeviceID), whose own
 	// session is the cast's home; 0 for a guest's by link.
 	senderDevice int64
-	// held is the membership the casting page holds as a guest, whose part the cast takes (a host
-	// who joined their own session as a guest from another device casts as that guest); "" for the
+	// held is the membership the casting page holds as a guest, whose part the cast takes; "" for the
 	// person's own. A secret: never logged.
 	held string
 	// receiverDevice is the person's device the cast was sent to (its SignedIn.DeviceID), whose every
