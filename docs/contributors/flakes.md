@@ -130,6 +130,15 @@ failure names the tolerance it was held to. Passed locally 3 of 3; CI's runs con
 **Next step:** if CI fails it at 200 ms, the guest never said it went seek-only and the suspect is
 wrong; if at 400, the offset is not the drift left alone.
 
+**Occurrence (2026-12-26 17:50 UTC):** the lead's `make check-pr-failed` on main, at `feat(together):
+a signed-in guest's other devices show only the seat` (nothing in it touches sync), the timed pass,
+the seat's host-side work uncommitted beside it in the main tree. Failed at **200 ms**, readings, ms:
+227, 294, 290, 288, 291, 287, 292, 291, 292, 291, 288, 291, 290, 290, 294, 291, 293, 294, 283, 288,
+289, 290. By the step above, the guest never said it went seek-only, yet held near 290 ms for 30 s:
+the seek-only suspect does not explain this run. Owed: read what the second episode's follower does
+with a steady 290 ms offset when it has not gone seek-only (its rate correction's dead band and
+whether a correction is sent at all after the episode change).
+
 ### F7 — `app.test.tsx`: 25 tests time out at once under load
 
 **Seen as:** `settleUntil: this never held within about 12 s: () => container.querySelector(".app-shell") !== null`
