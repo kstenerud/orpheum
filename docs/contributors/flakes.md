@@ -100,6 +100,10 @@ The guest plays the second episode but never comes within 200 ms of the host in 
 - 2026-12-25 ~15:10 UTC, `make check-pr` closing the v0.10.0 batch, on `docs(release): the
   Chromecast batch's items are built, and the remote's Data saver agreed as built`, the timed pass,
   no agent running beside it. 286.7 ms at the poll's end: the fourth stop between 284 and 297.
+- 2026-12-26 08:21 UTC, CI's end-to-end job (a GitHub runner, nothing beside it) on the v0.11.0
+  batch's push, at `test(web): D865's Esc test releases the key between its presses…`; `make
+  check-pr` had passed locally at the same commit. Every reading kept, ms: 242, 310, 310, 306, 310,
+  311, 308, 310, 311, 311, 312, 311, 303, 317, 303, 311, 312, 303, 314, 305, 304, 311.
 
 **Named falsely:** 2026-12-21 05:12 UTC, `make check-pr` named F4 for a failure of
 `TestReferenceScale` (stale statistics after step 0122): the test had passed, and its **Seen as** was
@@ -119,6 +123,11 @@ counts as in step at 400 ms is the owner's decision.
 
 **Taken (2026-12-25):** the poll keeps every reading and a failure names them all ("the guest never
 in step; its offsets, ms: …"), so the next shows whether the offset closed or held.
+
+**Read (2026-12-26):** the first run with every reading kept: the offset was 310 ms by the second
+reading and held at 303–317 for the rest of the poll, never closing. That is a correction never
+sent, as the suspect says, not a slow catch-up; and on an unloaded CI runner, so load is not needed
+for it. Put to the owner the same day with the step below.
 
 **Next step:** the follower's state (seek-only or not) is not in the page for a test to read; reading
 it needs the SDK to expose it (the Debug drawer, or a data attribute), a change to propose to the
