@@ -25,7 +25,7 @@ export const enDiscovery = {
     // proof alike, whatever the cause, which the server does not say (D778 §3).
     notFound: {
       heading: "This link doesn't work",
-      text: "It may have expired, or the server may be unreachable. Ask whoever sent it for a new one.",
+      text: "It may have ended or been withdrawn, or the server may be unreachable. Ask whoever sent it for a new one.",
     },
     changed: {
       heading: "Your household's server has changed",

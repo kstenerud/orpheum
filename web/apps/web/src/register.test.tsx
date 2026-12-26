@@ -165,7 +165,7 @@ it("says as it opens that a link no longer works, and offers nothing to fill in 
   // A link the admin cancelled is refused as one used, replaced or never made is (D466, D776 §6),
   // and told in the words every such link is (D778 §3).
   expect(mounted.container.textContent).toContain(
-    "It may have expired, or the server may be unreachable. Ask whoever sent it for a new one.",
+    "It may have ended or been withdrawn, or the server may be unreachable. Ask whoever sent it for a new one.",
   );
   expect(mounted.container.querySelector("input")).toBeNull();
   expect(mounted.container.querySelector("button")).toBeNull();

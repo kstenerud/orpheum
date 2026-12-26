@@ -85,7 +85,7 @@ describe("joining by a link", () => {
     await enter(mounted.container.querySelector("input"), "Gran");
     await submit(mounted.container.querySelector("form"));
     expect(mounted.container.textContent).toContain(
-      "It may have expired, or the server may be unreachable. Ask whoever sent it for a new one.",
+      "It may have ended or been withdrawn, or the server may be unreachable. Ask whoever sent it for a new one.",
     );
     expect(buttonWithText(mounted.container, "Join")).toBeDefined();
     // The link is what failed, not the name typed: the name is not marked.
@@ -238,7 +238,7 @@ describe("joining by a link while signed in", () => {
     );
     await submit(mounted.container.querySelector("form"));
     expect(mounted.container.querySelector('[role="alert"]')?.textContent).toContain(
-      "It may have expired, or the server may be unreachable. Ask whoever sent it for a new one.",
+      "It may have ended or been withdrawn, or the server may be unreachable. Ask whoever sent it for a new one.",
     );
     mounted.unmount();
   });
@@ -260,7 +260,7 @@ describe("a link refused before its form (VQ172(3))", () => {
     expect(mounted.container.querySelector("input")).toBeNull();
     // Told as the page opens, not for something the person did: polite, not an alert, in the yellow.
     expect(mounted.container.querySelector(".needs-fixing output")?.textContent).toContain(
-      "It may have expired, or the server may be unreachable. Ask whoever sent it for a new one.",
+      "It may have ended or been withdrawn, or the server may be unreachable. Ask whoever sent it for a new one.",
     );
     // Board 39: headed by what happened, not by the join it can no longer be, its sign ringed.
     expect(mounted.container.querySelector("h1")?.textContent).toBe("This link doesn't work");
