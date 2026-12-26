@@ -44645,7 +44645,10 @@ of "Host" (someone not local), not as "gone". Asked, the owner: *"Status words a
       check (the owner: "Someone else intercepting the watch together link is a rare-to-never
       situation").
     - **Take back asks nothing more**: pressing it is the holder's say-so, so it skips "move it
-      here?".
+      here?". **It is always offered** where a place moved away, to a guest signed in as to one by
+      link. It lasts while the page is open; after a reload, the invite link takes the place again.
+    - **No one is both host and guest in a session**: no way in may give a person a guest's place in
+      the session they host, and what handled the two parts goes.
     - **A guest's casts end when their place moves**; which of them follow instead is §12's, built
       with the host's takeover.
     - **A link the core does not know says so plainly**, not "not found or may have expired": links
