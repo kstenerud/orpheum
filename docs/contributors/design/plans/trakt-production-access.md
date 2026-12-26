@@ -8,8 +8,9 @@
 - **Status:** SKETCH — 2026-12-25, written at the owner's request (the plan file
   navigation-and-widgets-answers-2026-10-27.md, "Trakt's production access", 2026-12-17);
   nothing filed with Trakt, nothing built. **Left until later by the owner** (2026-12-25: "We leave
-  this alone until later. It's working well enough for the beta."), save §5's step 2, which keeps
-  the registration alive past 2027-01-03.
+  this alone until later. It's working well enough for the beta."). §5's step 2, which keeps the
+  registration alive past 2027-01-03, was done long before this plan: both households' accounts are
+  linked on production (the owner, 2026-12-26; A150).
 - **Depends on:** [trakt.md](trakt.md) (the integration, built), and its "Trakt's API Use Policy,
   set against the build".
 - **Decisions:** none of its own. It applies [D610](../../decisions/working-notes.md) (one Trakt
@@ -134,8 +135,9 @@ test that fails with the id constant back).
   testing" in its first 30 days is deleted too. A server with one linked person reads Trakt at
   least hourly in the background (the trakt package's `doc.go`), so one linked person on a server
   that runs all day is daily use. Staging's links are walks; production's are use.
-- **So, before 2027-01-03:** the owner's own Trakt account linked on production (the owner's
-  household on nas.lan), and the invited beta tester linked on his. Both read hourly from then on.
+- **So, before 2027-01-03:** the owner's own Trakt account linked on production, and the invited
+  beta tester linked on his. Both were linked long before this plan (the owner, 2026-12-26) and read
+  hourly.
 - **After approval** the Development app still needs use if links stay on it (§3's recommendation):
   staging's own links keep calling it daily. If every link moves to the Production app, the
   Development app may lapse without harm, as long as no release still ships its id.
@@ -148,9 +150,8 @@ test that fails with the id constant back).
 1. Open `https://orpheum.cc/privacy` in a private window, signed out. It should show the Privacy
    page with its Trakt part. If it shows a sign-in instead, tell the lead before step 5: the
    privacy link needs another home.
-2. On production (your household), open your account's settings, choose **Link Trakt**, and enter
-   the code at trakt.tv with your own Trakt account. Ask the invited beta tester to link his. Do
-   both before **2027-01-03**.
+2. ~~Link your Trakt account on production and ask the invited beta tester to link his, before
+   2027-01-03.~~ Done long before this plan (the owner, 2026-12-26).
 3. Answer the questions of §7, and tell the lead; the lead builds what you chose of §3 and of the
    notice (question 2) and ships it.
 4. On trakt.tv, sign in as the app's owner, open **My Apps** (the developer panel), and check

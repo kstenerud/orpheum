@@ -49,6 +49,18 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A150 — Told the owner to link Trakt on production before 2027-01-03, when both households linked long ago (2026-12-26)
+
+- **What happened:** the Trakt production-access plan (§4, §5 step 2) told the owner to link their
+  own Trakt account on production and to ask the invited beta tester to link his, both before
+  2027-01-03, so that the development registration counts real use. The owner: *"We've both linked
+  our trakt accounts long ago."* The lead wrote the step from the plan's reasoning about what keeps a
+  registration alive, without a read-only count of production's Trakt links, which would have shown
+  them.
+- **Caught by:** the owner, reading the recommendations.
+- **Gate:** none. Before asking the owner to do something on production, read production's state
+  (read-only, counts only) for whether it is already done.
+
 ### A149 — Built "the config" as a line in the TOML file, when the owner meant a per-server setting an admin changes (2026-12-25)
 
 - **What happened:** asked whether administering from away should be decided by "a line in the
