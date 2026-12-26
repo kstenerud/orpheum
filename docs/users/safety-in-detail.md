@@ -205,9 +205,10 @@ The standard install runs Orpheum in Docker containers set up to give it as litt
 
 ### Guests see one film, not your library
 
-- A guest is not an account. A Watch Together link lets one person into one session. It works
-  once, expires after an hour if unused (the host can set up to 7 days) and dies when the session
-  ends. A session left idle for 6 hours ends by itself.
+- A guest is not an account. A Watch Together link lets one person into one session. It works as
+  often as that person opens it, on whichever device, and dies when the session ends or the host
+  removes them. Opened on a second device, it moves the person's place there rather than adding
+  anyone. A session left idle for 6 hours ends by itself.
 - A guest sees only the film on screen, not your library, and cannot browse or search it.
 - A guest starts with no control. The host gives and takes back the remote, and only the host can
   remove someone.

@@ -476,31 +476,33 @@ func refusalSince(box *inbox, before int) string {
 	return ""
 }
 
-// A guest starts with no control at every join, whatever the host gave before: one who joins by a
-// new link, and one who takes over a guest's place the host had given control, by a link made for it
-// after (R24, D752 §7, amending D740 §3).
-func TestHub_AGuestStartsWithNoControlAtEveryJoin(t *testing.T) {
+// A guest starts with no control at a new join, whatever the host gave another (R24, D752 §7, amending
+// D740 §3); a place moved to another device by its link keeps the control the host gave it (D867 §12,
+// amending D752 §7 for a move).
+func TestHub_AGuestStartsWithNoControlAndKeepsItWhenTheirPlaceMoves(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
 	host, _ := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
 	stage.command(t, host, CommandChangeItem, 7)
-	given := stage.join(t)
-	if err := stage.hub.GiveRights(t.Context(), stage.opened.SessionID, stage.owner.UserID, given.MemberID,
+	link, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "a cousin", testOrigin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	given, err := stage.hub.Join(t.Context(), link.Secret, "cousin", nil, Leaving{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = stage.hub.GiveRights(t.Context(), stage.opened.SessionID, stage.owner.UserID, given.MemberID,
 		everyRight()); err != nil {
 		t.Fatal(err)
 	}
-	again, err := stage.hub.AnotherLinkFor(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, given.MemberID, testOrigin)
+	moved, err := stage.hub.Join(t.Context(), link.Secret, "", nil, Leaving{ShouldMoveHere: true})
 	if err != nil {
 		t.Fatal(err)
 	}
-	retaken, err := stage.hub.Join(t.Context(), again.Secret, "partner again", nil, Leaving{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, retakenBox := stage.attach(t, retaken.MembershipCredential, RoleVideo)
-	if told := retakenBox.last(MessageWelcome).Rights; told == nil || *told != (Rights{}) {
-		t.Errorf("one who took over a place given control was welcomed with %+v; want none", told)
+	_, movedBox := stage.attach(t, moved.MembershipCredential, RoleVideo)
+	if told := movedBox.last(MessageWelcome).Rights; told == nil || *told != everyRight() {
+		t.Errorf("a place given control, moved by its link, was welcomed with %+v; want it kept", told)
 	}
 	_, newBox := stage.attach(t, stage.join(t).MembershipCredential, RoleVideo)
 	if told := newBox.last(MessageWelcome).Rights; told == nil || *told != (Rights{}) {
@@ -670,9 +672,10 @@ func TestHub_ACommandAboutTheFilmBeforeIsRefusedAsStale(t *testing.T) {
 	}
 }
 
-// Each link admits the one person it was made for, once, keeping the host's note for the host
-// alone, and a withdrawn link admits no one (D246 §3).
-func TestHub_EachLinkAdmitsOnePersonOnce(t *testing.T) {
+// Each link admits the one person it was made for, keeping the host's note for the host alone; opened
+// again, it gives no second place but asks to move theirs (D246 §3, D867 §5); and a withdrawn link
+// admits no one.
+func TestHub_EachLinkAdmitsOnePlace(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
 	_, hostBox := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
@@ -690,8 +693,9 @@ func TestHub_EachLinkAdmitsOnePersonOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = stage.hub.Join(t.Context(), made.Secret, "stranger", nil, Leaving{}); !errors.Is(err, ErrNoSession) {
-		t.Errorf("a second join by one link = %v; want ErrNoSession", err)
+	_, err = stage.hub.Join(t.Context(), made.Secret, "stranger", nil, Leaving{})
+	if !errors.Is(err, ErrPlaceElsewhere) {
+		t.Errorf("a second join by one link = %v; want ErrPlaceElsewhere", err)
 	}
 	for _, member := range hostBox.last(MessageRoster).Roster {
 		if member.ID == guest.MemberID && member.Name != "Gran" {

@@ -26,8 +26,6 @@ export interface Issued {
   readonly secret: string;
   /** The link in the discovery's form, which the server names while a discovery has claimed it. */
   readonly link?: string | undefined;
-  /** When it stops admitting anyone (D346); absent for one already used. */
-  readonly expiresAtMs?: number | undefined;
 }
 
 /** How a refusal to host or to make a link is told: a role that may not host says so. */
@@ -119,12 +117,7 @@ export function useInviting(onIssued: (issued: Issued) => void): Inviting {
         const made = await requests.makeLink(sessionId, { hostNote }, idempotencyKey);
         // The person it is for is invited from now on, before the details are read again (D752).
         noteLinkMade(sessionId, { id: made.linkId, hostNote, joinOrder: made.joinOrder });
-        onIssued({
-          note: hostNote,
-          secret: made.secret,
-          link: made.link,
-          expiresAtMs: made.expiresAtMs,
-        });
+        onIssued({ note: hostNote, secret: made.secret, link: made.link });
       });
     },
   };

@@ -22,8 +22,7 @@ func (ender recordingEnder) EndStale(_ context.Context, lifetimes together.Lifet
 	return nil
 }
 
-// Each tick ends Watch Together's stale links and sessions by the settings' lifetimes as they read
-// then (D346).
+// Each tick ends Watch Together's idle sessions by the setting's idle end as it reads then (D346).
 func TestEndStaleTogether_EndsByTheSettingsAtEachTick(t *testing.T) {
 	t.Parallel()
 	ender := recordingEnder{looks: make(chan together.Lifetimes, 1)}
@@ -36,7 +35,7 @@ func TestEndStaleTogether_EndsByTheSettingsAtEachTick(t *testing.T) {
 	}()
 	tick <- time.Time{}
 	looked := testutil.Receive(t, ender.looks, "a look at the tick")
-	if want := (together.Lifetimes{Link: 90 * time.Minute, Idle: 90 * time.Minute}); looked != want {
+	if want := (together.Lifetimes{Idle: 90 * time.Minute}); looked != want {
 		t.Errorf("the look was given %+v; want the settings' %+v", looked, want)
 	}
 	cancel()

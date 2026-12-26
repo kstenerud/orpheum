@@ -30,7 +30,7 @@ func TestOwn_AJoinSuspendsTheDevicesOwnSessionUntilItsLeave(t *testing.T) {
 	stage.command(t, host, CommandChangeItem, 7)
 	stage.ready(t, host, false)
 	stage.clock.Advance(StartingIdleEnd)
-	for _, ended := range stage.hub.EndStale(t.Context(), startingLifetimes()) {
+	for _, ended := range stage.hub.EndStale(t.Context(), Lifetimes{Idle: StartingIdleEnd}) {
 		if ended == own.SessionID {
 			t.Errorf("the idle end ended the suspended own session %d", own.SessionID)
 		}

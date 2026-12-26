@@ -10,8 +10,6 @@
 import type { JSX } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { timeText } from "./date-time-text.ts";
-import { i18n } from "./i18n.ts";
 import { SessionSheet } from "./session-sheet.tsx";
 import {
   buttonWithText,
@@ -43,8 +41,6 @@ async function invite(
 }
 
 const karl = { id: 1, name: "Karl", isHost: true };
-/** When a link made stops admitting anyone, in Unix milliseconds (D346). */
-const expiresAt = Date.UTC(2026, 11, 17, 20, 30);
 
 beforeEach(() => {
   window.sessionStorage.clear();
@@ -82,10 +78,7 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
             members: [karl],
           },
         ],
-        "POST /together/3/links": [
-          201,
-          { linkId: 4, secret: "defghjkmnpqrstvwxyz0123456789", expiresAtMs: expiresAt },
-        ],
+        "POST /together/3/links": [201, { linkId: 4, secret: "defghjkmnpqrstvwxyz0123456789" }],
       },
       heard,
       "token",
@@ -123,9 +116,9 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
     expect(folded?.querySelector("output")?.textContent).toBe(
       "http://orpheum.test/t#defghjkmnpqrstvwxyz0123456789",
     );
-    // It says until when it admits Grandma: an hour from its making, by the server's setting (D346).
+    // It says it admits Grandma until the session ends, on whichever device (D867 §4).
     expect(document.body.textContent).toContain(
-      `It works once, for Grandma, until ${timeText(expiresAt, i18n.language)}.`,
+      "It brings Grandma in, on whichever device they open it, until the session ends.",
     );
     // Done brings Watching with back, the session's controls in it, the sheet open: the session
     // stays on, nothing more asked of it than the controls' reading of its details (the owner,

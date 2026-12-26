@@ -33,7 +33,7 @@ const (
 
 var (
 	// ErrNoSession is a session, link or credential that is not, or no longer, a live one.
-	ErrNoSession = errors.New("no such Watch Together session, or the link was used or withdrawn")
+	ErrNoSession = errors.New("no such Watch Together session, or the link was withdrawn")
 	// ErrLinkSpent is a link of a live session's that admits no one now (LinkSpent): ErrNoSession to
 	// every caller that asks only that, and no wrong secret (D780 §1).
 	ErrLinkSpent = fmt.Errorf("the link admits no one now: %w", ErrNoSession)
@@ -45,6 +45,11 @@ var (
 	ErrNoLink = errors.New("no such link")
 	// ErrBeingCastTo is a device being cast to asking to cast itself: it ends that cast first (D520 §1).
 	ErrBeingCastTo = errors.New("a device being cast to ends that cast before it casts")
+	// ErrPlaceElsewhere is a join by a link whose place someone joined by it has, on another device,
+	// whose holder has not said to move it here (LinkMovesPlace; D867 §5).
+	ErrPlaceElsewhere = errors.New("this link's place is on another device; move it here to join")
+	// ErrNoName is a join to a new place without the name the others see it by (D246 §3).
+	ErrNoName = errors.New("a join needs the name the others see")
 	// ErrNoNote is a link without the host's note of who it is for, which it must have (D246 §3).
 	ErrNoNote = errors.New("a link needs a note of who it is for")
 )
@@ -128,11 +133,8 @@ type Hub struct {
 	// after the hub's lock is let go (OnPartChanged); unset, tellNoPartChanged.
 	onPartChanged func(userID int64)
 
-	mutex sync.Mutex
-	// lifetimes are what links made now live for, and when an idle session ends (EndStale); guarded
-	// by mutex.
-	lifetimes Lifetimes
-	sessions  map[int64]*session // guarded by mutex
+	mutex    sync.Mutex
+	sessions map[int64]*session // guarded by mutex
 	// casts are the casts in the hub, by id (cast.go, D555 §2); guarded by mutex.
 	casts map[int64]*casting
 	// own are the registered devices' own sessions, a session id by device id (own.go, D771 §8);
@@ -161,7 +163,7 @@ type Hub struct {
 func NewHub(clockSource clock.Clock, random io.Reader, mayPlay MayPlay, logger *slog.Logger) *Hub {
 	return &Hub{
 		clock: clockSource, random: random, mayPlay: mayPlay, logger: logger, sessions: map[int64]*session{},
-		casts: map[int64]*casting{}, own: map[int64]int64{}, lifetimes: startingLifetimes(),
+		casts: map[int64]*casting{}, own: map[int64]int64{},
 		keyframeAtOrBefore: snapToNoKeyframe, neighbour: findNoNeighbour, namesFilm: nameNoFilm,
 		onLinksChanged: tellNoLinksChanged,
 		onCastMoved:    tellNoCastMoved, onCastMovedAlong: tellNoCastMovedAlong,
@@ -434,12 +436,11 @@ func (hub *Hub) Open(ctx context.Context, host Person, deviceID int64) (Opened, 
 }
 
 // LinkMade is a new link: its id, its secret, which goes after # in the address (D243 §3), the link
-// itself (`<origin>/t#<secret>`, D776 §1), and when it stops admitting anyone (D346).
+// itself (`<origin>/t#<secret>`, D776 §1).
 type LinkMade struct {
-	LinkID    int64
-	Secret    string
-	Link      string
-	ExpiresAt time.Time
+	LinkID int64
+	Secret string
+	Link   string
 	// JoinOrder is the place in the session's join order whoever joins by it takes (D742 §2).
 	JoinOrder int
 }
@@ -452,15 +453,13 @@ type LinkView struct {
 	// D776 §1).
 	Secret string
 	Link   string
-	// UsedBy is the member who joined by it, or 0 while it waits.
+	// UsedBy is the member whose place it is, once someone joined by it, or 0 while it waits.
 	UsedBy int64
 	// JoinOrder is the place in the session's join order whoever joins by it takes, kept for them from
 	// the link's making, so their invited chip has their colour (D742 §2).
 	JoinOrder int
 	// MadeAt is when it was made (D740).
 	MadeAt time.Time
-	// ExpiresAt is when it stops admitting anyone, while it waits (D346).
-	ExpiresAt time.Time
 }
 
 // Joined is a membership: its session, and the credential its devices say hello with, which is
@@ -474,6 +473,8 @@ type Joined struct {
 	// CastsMoved are the casts alone of the person who joined, signed in, that the join took into
 	// their part (D555 §7), each castee to be handed it again; none for any other.
 	CastsMoved []int64
+	// CastsEnded are the casts of a place moved here by its link, ended as it moved (moveHere).
+	CastsEnded []EndedCast
 }
 
 // Eject removes a member: each of their devices is told the session ended for them, and their

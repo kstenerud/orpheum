@@ -252,9 +252,9 @@ func TestEndGoneCasts_ACastNeverAnsweredEndsAndItsSendersPagesAreTold(t *testing
 	stage.isToldItSendsNone(t, "unanswered")
 }
 
-// A cast from a guest's place in a Watch Together session, whose place someone else took over by a
-// new link the host made for it, its devices cut off, is forgotten by the next sweep, and its
-// sender's pages are told it sends no more as any other end tells them (D621 step 2; D312 §3).
+// A cast from a guest's place in a Watch Together session, whose place was moved to another device by
+// its link, its devices cut off, is forgotten by the next sweep, and its sender's pages are told it
+// sends no more as any other end tells them (D621 step 2; D867 §5).
 func TestEndGoneCasts_ACastFromAPlaceTakenOverEndsAndItsSendersPagesAreTold(t *testing.T) {
 	t.Parallel()
 	stage := newWiredStage(t)
@@ -273,11 +273,7 @@ func TestEndGoneCasts_ACastFromAPlaceTakenOverEndsAndItsSendersPagesAreTold(t *t
 		t.Fatal(err)
 	}
 	stage.castFrom(t, joined.MembershipCredential)
-	another, err := stage.hub.AnotherLinkFor(t.Context(), hosted.SessionID, 2, joined.MemberID, "https://core.test")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err = stage.hub.Join(t.Context(), another.Secret, "someone else", nil, together.Leaving{}); err != nil {
+	if _, err = stage.hub.Join(t.Context(), link.Secret, "", nil, together.Leaving{ShouldMoveHere: true}); err != nil {
 		t.Fatal(err)
 	}
 	stage.sweepOnce(t)

@@ -6,7 +6,6 @@ import { useTranslation } from "react-i18next";
 
 import { Cluster } from "./layout.tsx";
 import { CopyButton } from "./copy-button.tsx";
-import { timeText } from "./date-time-text.ts";
 import { useDeviceForm } from "./device-on-root.ts";
 import { QrCode } from "./qr-code.tsx";
 import { useInviteFocused } from "./together-invite-focus.ts";
@@ -63,12 +62,12 @@ export function IssuedLink(props: {
   readonly onInviteAnother: () => void;
   readonly onDone: () => void;
 }): JSX.Element {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { navigation } = useServices();
   const [isShown, setIsShown] = useState(false);
   // A phone is held out to the person beside it, or sends from where it is (the boards' PhoneFlowLink).
   const form = useDeviceForm();
-  const { note, expiresAtMs } = props.issued;
+  const { note } = props.issued;
   const url = togetherUrl(navigation.origin(), props.issued);
   const heading = t("watchTogether.issued", { note });
   const headingId = useId();
@@ -97,14 +96,7 @@ export function IssuedLink(props: {
             <summary>{t("watchTogether.showTheLink")}</summary>
             <output className="watch-together__url">{url}</output>
           </details>
-          <p className="watch-together__aside">
-            {expiresAtMs === undefined
-              ? t("watchTogether.worksOnce", { note })
-              : t("watchTogether.worksOnceUntil", {
-                  note,
-                  time: timeText(expiresAtMs, i18n.language),
-                })}
-          </p>
+          <p className="watch-together__aside">{t("watchTogether.worksUntilEnd", { note })}</p>
         </div>
       </div>
       <Cluster space="2" justify="end">

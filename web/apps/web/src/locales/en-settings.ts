@@ -174,8 +174,6 @@ export const enSettingsCatalogue = {
       "A small drift is closed by playing a little faster or slower for a moment. Past this, the player jumps to the group's position instead.",
     togetherIdleSessionEndHours:
       "A host may forget to end their session. Once nothing has played in it and no one has done anything in it for this long, it ends as if the host had ended it, and its links stop working.",
-    togetherLinkLifetimeSeconds:
-      "A Watch Together invitation is short-lived: a link not used within this long of being made lets no one in. Whoever already joined by it stays.",
     uploadCrowdedKeepsPercent:
       "While the upload is crowded, the films' share is lowered in steps, each keeping this much of the share before it.",
     uploadCrowdedSlowPlayersAtLeast:
@@ -429,7 +427,6 @@ export const enSettingsCatalogue = {
     togetherSnapSeeksBeyondMs: "How far a Watch Together jump must go to be moved to a keyframe.",
     togetherIdleSessionEndHours:
       "How long a Watch Together session with nothing playing and no one doing anything lasts before it ends.",
-    togetherLinkLifetimeSeconds: "How long a Watch Together link lets its person in.",
     readerLimitUnknownDisk: "How many may read a disk of an unknown kind at once.",
     uploadCrowdedFloorPercent:
       "The lowest the films' share is lowered to, while the upload is crowded.",

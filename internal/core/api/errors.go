@@ -57,6 +57,9 @@ const (
 	// CodeInAnotherSession is a join to a Watch Together session refused because its person is in
 	// another, which they have not said to leave; its detail says whose (D372 §8).
 	CodeInAnotherSession Code = "inAnotherSession"
+	// CodePlaceElsewhere is a join by a link whose place is on another device already, which its
+	// holder has not said to move here (D867 §5).
+	CodePlaceElsewhere Code = "placeElsewhere"
 	// CodeReceivingACast is a cast to a device that receives another cast now, which no device may
 	// take over until that cast ends (D386 §1).
 	CodeReceivingACast Code = "receivingACast"
@@ -89,8 +92,8 @@ func codes() []Code {
 		CodeStale, CodeRateLimited, CodeQuotaExhausted, CodeProviderError, CodeNodeSilent, CodeFileUnavailable,
 		CodeMediaUnreachable, CodePreparing, CodePrepareFailed, CodeCannotConvert, CodeTooSlowToConvert,
 		CodeNoRoomToMake, CodeDiskFull,
-		CodePlaybackGone, CodeMigrating, CodeInAnotherSession, CodeReceivingACast, CodeCastingHere,
-		CodeLinkUsed, CodeInternal, CodeVersionMismatch, CodeUnknownKey,
+		CodePlaybackGone, CodeMigrating, CodeInAnotherSession, CodePlaceElsewhere, CodeReceivingACast,
+		CodeCastingHere, CodeLinkUsed, CodeInternal, CodeVersionMismatch, CodeUnknownKey,
 	}
 }
 

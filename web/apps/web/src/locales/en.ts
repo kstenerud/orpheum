@@ -157,6 +157,7 @@ const enOwn = {
     diskFull: "The server's disk is too full to prepare this video. An admin has been told.",
     migrating: "The server is starting up, or updating. It will answer in a moment.",
     inAnotherSession: "You are in another Watch Together session. Leave it to join this one.",
+    placeElsewhere: "You are in this session on another device. Move your place here to join.",
     setupRequired: "The server has not been set up yet.",
     internal:
       "Something went wrong on the server. Try again; if it keeps happening, the server's log says why.",

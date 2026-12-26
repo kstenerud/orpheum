@@ -144,7 +144,7 @@ func TestOnPartChanged_TellsEveryoneInASessionAsItEnds(t *testing.T) {
 	}
 	heard.expect(t, "the partner's join of the second", partner.UserID)
 	heard.clock.Advance(StartingIdleEnd)
-	if ended := hub.EndStale(t.Context(), startingLifetimes()); len(ended) != 1 {
+	if ended := hub.EndStale(t.Context(), Lifetimes{Idle: StartingIdleEnd}); len(ended) != 1 {
 		t.Fatalf("the idle end ended %v; want the second session", ended)
 	}
 	heard.expect(t, "the idle end", owner.UserID, partner.UserID)

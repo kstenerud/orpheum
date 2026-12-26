@@ -154,7 +154,6 @@ export const enSettingLabels = {
     togetherSettleAfterChangeMs: "Watch Together settles after a change (ms)",
     togetherSnapSeeksBeyondMs: "Watch Together snaps past a seek of (ms)",
     togetherIdleSessionEndHours: "End an idle Watch Together session after (hours)",
-    togetherLinkLifetimeSeconds: "A Watch Together link lasts (seconds)",
     readerLimitUnknownDisk: "Files read at once from an unknown disk",
     uploadCrowdedFloorPercent: "Least share each player keeps when crowded (%)",
     uploadCrowdedKeepsPercent: "Share kept when the upload is crowded (%)",

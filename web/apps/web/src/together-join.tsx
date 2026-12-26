@@ -40,6 +40,12 @@ function joinWords(t: (key: string) => string): FormWords {
   };
 }
 
+/**
+ * Whom a join is for: a new place, by the name the others will see, or the link's place, on another
+ * device already, moved here, which keeps its own name (D867 §5, §12).
+ */
+type JoinBy = { readonly name: string } | { readonly shouldMoveHere: true };
+
 /** The session a person joining is in already: whose, and whether their own (D372 §8). */
 interface OtherSession {
   readonly hostName: string;
@@ -60,7 +66,8 @@ function otherSessionOf(cause: unknown): OtherSession | undefined {
  * in from the account came empty when the account loaded late).
  * A person is in one session at most (D372 §8): one in another, signed in or by the membership this
  * browser keeps, heldCredential, is asked "Leave ‹session› to join this one?" first, and leaves it
- * only by saying so.
+ * only by saying so. A link whose place is on another device already asks no name but whether to move
+ * the place here, which ends it there (D867 §5).
  */
 export function JoinForm(props: {
   readonly secret: string;
@@ -81,65 +88,99 @@ export function JoinForm(props: {
   if (deadEnd.isReached) {
     return <PageCanClose />;
   }
-  if (!canFollow || link.state !== "admits") {
+  const isMove = link.state === "moves";
+  if (!canFollow || (link.state !== "admits" && !isMove)) {
     return <NoFormYet canFollow={canFollow} linkState={link.state} />;
   }
   const { other, isBusy, problem } = join;
-  /** Sends the join, leaving the other session or not, once its name is there. */
-  const submit = (shouldLeaveOther: boolean): void => {
-    const name = nameToJoinBy(joinAs, typedName, (typed) =>
-      fields.check([["body.name", missingText(t, t("together.name"), typed)]]),
-    );
-    if (name !== undefined) {
+  /** Sends the join, leaving the other session or not, once its name is there or its place moves. */
+  const submitter = (shouldLeaveOther: boolean) => (): void => {
+    const by = isMove
+      ? ({ shouldMoveHere: true } as const)
+      : nameToJoinBy(joinAs, typedName, (typed) =>
+          fields.check([["body.name", missingText(t, t("together.name"), typed)]]),
+        );
+    if (by !== undefined) {
       props.onSubmitted();
-      join.send(name, shouldLeaveOther);
+      join.send(by, shouldLeaveOther);
     }
   };
   return (
     <>
-      <CredentialsForm
-        heading={t("together.joinHeading")}
-        onSubmit={() => {
-          submit(false);
-        }}
-      >
-        <JoinExplain joinAs={joinAs} name={typedName} setTypedName={setTypedName} fields={fields} />
-        {problem === undefined ? null : (
-          <StatusNote told={{ kind: "problem", text: problem, id: fields.problemId }} />
-        )}
-        <JoinOrDecline
+      <CredentialsForm heading={t("together.joinHeading")} onSubmit={submitter(false)}>
+        <JoinFields
+          isMove={isMove}
+          joinAs={joinAs}
+          typedName={typedName}
+          setTypedName={setTypedName}
+          fields={fields}
           isBusy={isBusy}
-          isJoinBusy={isBusy || joinAs.kind === "waiting"}
+          problem={problem}
           onDecline={deadEnd.go}
         />
       </CredentialsForm>
       {other === undefined ? null : (
-        <LeaveOtherToJoin
-          other={other}
-          onLeave={() => {
-            submit(true);
-          }}
-          onStay={join.stay}
-        />
+        <LeaveOtherToJoin other={other} onLeave={submitter(true)} onStay={join.stay} />
       )}
     </>
   );
 }
 
 /**
- * The name a join sends: the account's, or the one typed where isTypedNameGiven says it is there;
- * undefined while who is signed in is still read, Join busy meanwhile, so the press is one its busy
- * took no notice of.
+ * The join form's fields: what joining does, the name asked for a new place, or the question whether
+ * to move a place that is on another device here (D867 §5), then the problem and the buttons.
+ */
+function JoinFields(props: {
+  readonly isMove: boolean;
+  readonly joinAs: JoinAs;
+  readonly typedName: string;
+  readonly setTypedName: (name: string) => void;
+  readonly fields: FormFields;
+  readonly isBusy: boolean;
+  readonly problem: string | undefined;
+  readonly onDecline: () => void;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const { isMove, joinAs, fields, isBusy, problem } = props;
+  return (
+    <>
+      {isMove ? (
+        <p>{t("together.moveHereExplain")}</p>
+      ) : (
+        <JoinExplain
+          joinAs={joinAs}
+          name={props.typedName}
+          setTypedName={props.setTypedName}
+          fields={fields}
+        />
+      )}
+      {problem === undefined ? null : (
+        <StatusNote told={{ kind: "problem", text: problem, id: fields.problemId }} />
+      )}
+      <JoinOrDecline
+        label={isMove ? t("together.moveHere") : t("together.join")}
+        isBusy={isBusy}
+        isJoinBusy={isBusy || (!isMove && joinAs.kind === "waiting")}
+        onDecline={props.onDecline}
+      />
+    </>
+  );
+}
+
+/**
+ * The name a join for a new place sends: the account's, or the one typed where isTypedNameGiven says
+ * it is there; undefined while who is signed in is still read, Join busy meanwhile, so the press is
+ * one its busy took no notice of.
  */
 function nameToJoinBy(
   joinAs: JoinAs,
   typedName: string,
   isTypedNameGiven: (typed: string) => boolean,
-): string | undefined {
+): JoinBy | undefined {
   if (joinAs.kind === "known") {
-    return joinAs.name;
+    return { name: joinAs.name };
   }
-  return joinAs.kind === "asked" && isTypedNameGiven(typedName) ? typedName : undefined;
+  return joinAs.kind === "asked" && isTypedNameGiven(typedName) ? { name: typedName } : undefined;
 }
 
 /** What the form says of who joins: asked a name, told the account's, or waiting on it. */
@@ -168,8 +209,9 @@ function JoinExplain(props: {
   );
 }
 
-/** Join, busy while isJoinBusy, and Decline under it, which calls onDecline (the dead end). */
+/** Join, as label says, busy while isJoinBusy, and Decline under it, which calls onDecline (the dead end). */
 function JoinOrDecline(props: {
+  readonly label: string;
   readonly isBusy: boolean;
   readonly isJoinBusy: boolean;
   readonly onDecline: () => void;
@@ -177,7 +219,7 @@ function JoinOrDecline(props: {
   const { t } = useTranslation();
   return (
     <>
-      <SubmitButton label={t("together.join")} isBusy={props.isJoinBusy} />
+      <SubmitButton label={props.label} isBusy={props.isJoinBusy} />
       <button type="button" disabled={props.isBusy} onClick={props.onDecline}>
         {t("together.decline")}
       </button>
@@ -234,8 +276,8 @@ function useJoin(props: {
   readonly problem: string | undefined;
   /** What the last join failed with, which marks the name when it is about it. */
   readonly failure: unknown;
-  /** Sends the join by name, saying to leave the other session where shouldLeaveOther. */
-  readonly send: (name: string, shouldLeaveOther: boolean) => void;
+  /** Sends the join, for whom by says, saying to leave the other session where shouldLeaveOther. */
+  readonly send: (by: JoinBy, shouldLeaveOther: boolean) => void;
   readonly stay: () => void;
 } {
   const { t } = useTranslation();
@@ -245,12 +287,12 @@ function useJoin(props: {
     fieldProblemText(t, cause, joinWords(t)),
   );
   const { secret, heldCredential, onJoined } = props;
-  const send = (name: string, shouldLeaveOther: boolean): void => {
+  const send = (by: JoinBy, shouldLeaveOther: boolean): void => {
     runRequest(async (idempotencyKey) => {
       const answer = join(
         {
           secret,
-          name,
+          ...by,
           ...(heldCredential === undefined ? {} : { heldCredential }),
           ...(shouldLeaveOther ? { shouldLeaveOther } : {}),
         },

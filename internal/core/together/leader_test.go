@@ -419,7 +419,7 @@ func TestHub_WithEveryoneGoneTheGroupPausesWhereItStandsThenEndsIdle(t *testing.
 		t.Errorf("the group as everyone went: %+v; want Paused where it stood, %d ms, everyone gone", group, at)
 	}
 	stage.clock.Advance(StartingIdleEnd)
-	if ended := stage.hub.EndStale(t.Context(), startingLifetimes()); len(ended) != 1 {
+	if ended := stage.hub.EndStale(t.Context(), Lifetimes{Idle: StartingIdleEnd}); len(ended) != 1 {
 		t.Errorf("everyone gone for the idle end: EndStale ended %v; want the session", ended)
 	}
 

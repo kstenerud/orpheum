@@ -51,8 +51,6 @@ type TogetherLinkBody struct {
 	JoinOrder int `doc:"The place in the session's join order whoever joins by it takes, from the link's making: their colour (D742 §2)" json:"joinOrder"` //nolint:lll // one struct tag
 	// CreatedAtMs is when it was made, which the host's list says while it waits (D740).
 	CreatedAtMs int64 `doc:"Unix milliseconds when it was made" json:"createdAtMs"`
-	// ExpiresAtMs is when it stops admitting anyone, while it waits (D346).
-	ExpiresAtMs int64 `doc:"Unix milliseconds after which it admits no one; absent once used (D346)" json:"expiresAtMs,omitempty"` //nolint:lll // one struct tag
 }
 
 // TogetherRightsBody is what a guest may do to playback, each given or withheld by the host once
@@ -99,15 +97,14 @@ type TogetherLinkInput struct {
 	}
 }
 
-// TogetherLinkOutput is the new link: its id, its secret, which goes after # in the link (D243 §3),
-// and when it stops admitting anyone (D346).
+// TogetherLinkOutput is the new link: its id, and its secret, which goes after # in the link (D243 §3).
+// It admits as often as it is used until the session ends (D867 §4).
 type TogetherLinkOutput struct {
 	Body struct {
-		LinkID      int64  `json:"linkId"`
-		Secret      string `json:"secret"`
-		Link        string `doc:"The link to pass on, <origin>/t#<secret>, at the origin it was made at: the discovery's client while one had claimed the server, else the page that asked for it, else the server's public name (D776 §1)" json:"link,omitempty"` //nolint:lll // one struct tag
-		ExpiresAtMs int64  `doc:"Unix milliseconds after which it admits no one (D346)" json:"expiresAtMs"`
-		JoinOrder   int    `doc:"The place in the session's join order whoever joins by it takes: their colour (D742 §2)" json:"joinOrder"` //nolint:lll // one struct tag
+		LinkID    int64  `json:"linkId"`
+		Secret    string `json:"secret"`
+		Link      string `doc:"The link to pass on, <origin>/t#<secret>, at the origin it was made at: the discovery's client while one had claimed the server, else the page that asked for it, else the server's public name (D776 §1)" json:"link,omitempty"` //nolint:lll // one struct tag
+		JoinOrder int    `doc:"The place in the session's join order whoever joins by it takes: their colour (D742 §2)" json:"joinOrder"`                                                                                                                        //nolint:lll // one struct tag
 	}
 }
 
@@ -211,19 +208,13 @@ func (server *Server) registerTogether() {
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "addTogetherLink", Method: http.MethodPost, Path: "/together/{id}/links", Tags: tags,
 		DefaultStatus: http.StatusCreated,
-		Summary:       "A link for one person to join by, once, with a note of who it is for (host; D246 §3)",
-		Extensions:    callableBy(capabilitySignedIn),
+		Summary: "A link for one person to join by, as often as they open it until the session ends, with " +
+			"a note of who it is for (host; D246 §3, D867 §4)",
+		Extensions: callableBy(capabilitySignedIn),
 	}, server.addTogetherLink)
 	huma.Register(server.humaAPI, huma.Operation{
-		OperationID: "addTogetherLinkFor", Method: http.MethodPost, Path: "/together/{id}/members/{member}/links",
-		Tags: tags, DefaultStatus: http.StatusCreated,
-		Summary: "A new link for a guest's place: they stay in until it is used, and whoever joins by it " +
-			"takes the place over, cutting off the devices they came in on (host; D311 §5, D312 §3)",
-		Extensions: callableBy(capabilitySignedIn),
-	}, server.addTogetherLinkFor)
-	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "removeTogetherLink", Method: http.MethodDelete, Path: "/together/{id}/links/{link}",
-		Tags: tags, DefaultStatus: http.StatusNoContent, Summary: "Withdraw a link not yet used (host)",
+		Tags: tags, DefaultStatus: http.StatusNoContent, Summary: "Withdraw a link (host)",
 		Extensions: callableBy(capabilitySignedIn),
 	}, server.removeTogetherLink)
 	huma.Register(server.humaAPI, huma.Operation{
@@ -235,8 +226,9 @@ func (server *Server) registerTogether() {
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "giveTogetherRights", Method: http.MethodPut, Path: "/together/{id}/members/{member}/rights",
 		Tags: tags, DefaultStatus: http.StatusNoContent,
-		Summary: "Set what a guest may do to playback: none at every join, the host's Can control giving " +
-			"or taking them all at once; every device is told by the roster (host; R24, D752 §7)",
+		Summary: "Set what a guest may do to playback: none as they join, kept as their place moves, the " +
+			"host's Can control giving or taking them all at once; every device is told by the roster " +
+			"(host; R24, D752 §7, D867 §12)",
 		Extensions: callableBy(capabilitySignedIn),
 	}, server.giveTogetherRights)
 	huma.Register(server.humaAPI, huma.Operation{
@@ -263,13 +255,15 @@ func (server *Server) registerTogether() {
 func (server *Server) registerTogetherMembers(tags []string) {
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "joinTogether", Method: http.MethodPost, Path: "/together/join", Tags: tags,
-		Summary:    "Join a session by your link, with the name the others see; no account needed (D246 §3)",
+		Summary: "Join a session by your link, with the name the others see, or move your place here from " +
+			"another device, keeping its name; no account needed (D246 §3, D867 §5)",
 		Extensions: callableBy(capabilityNone, schemeSession),
 	}, server.joinTogether)
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "checkTogetherLink", Method: http.MethodPost, Path: "/together/join/check", Tags: tags,
-		Summary: "Whether your link would admit you now, asked before its join's form; refused as the join " +
-			"would be, and saying nothing of its session (VQ172)",
+		Summary: "Whether your link would admit you now, and whether its place is on another device, " +
+			"asked before its join's form; refused as the join would be, and saying nothing of its " +
+			"session (VQ172, D867 §5)",
 		Extensions: callableBy(capabilityNone),
 	}, server.checkTogetherLink)
 	huma.Register(server.humaAPI, huma.Operation{
@@ -370,7 +364,7 @@ func (server *Server) togetherDetails(
 		body.Links = append(body.Links, TogetherLinkBody{
 			ID: each.ID, HostNote: each.HostNote, Secret: each.Secret, UsedByMemberID: each.UsedBy,
 			Link: each.Link, JoinOrder: each.JoinOrder,
-			CreatedAtMs: each.MadeAt.UnixMilli(), ExpiresAtMs: waitingUntil(each),
+			CreatedAtMs: each.MadeAt.UnixMilli(),
 		})
 	}
 	body.Members = make([]TogetherMemberBody, 0, len(details.Members))
@@ -380,14 +374,6 @@ func (server *Server) togetherDetails(
 		})
 	}
 	return body, nil
-}
-
-// waitingUntil is when a link stops admitting anyone, in Unix milliseconds, while it waits; 0 once used.
-func waitingUntil(link together.LinkView) int64 {
-	if link.UsedBy != 0 {
-		return 0
-	}
-	return link.ExpiresAt.UnixMilli()
 }
 
 func (server *Server) addTogetherLink(ctx context.Context, input *TogetherLinkInput) (*TogetherLinkOutput, error) {
@@ -408,32 +394,7 @@ func (server *Server) addTogetherLink(ctx context.Context, input *TogetherLinkIn
 		"sessionId", input.SessionID, "linkId", made.LinkID, "hostNote", input.Body.HostNote)
 	output := &TogetherLinkOutput{}
 	output.Body.LinkID, output.Body.Secret = made.LinkID, made.Secret
-	output.Body.ExpiresAtMs, output.Body.JoinOrder = made.ExpiresAt.UnixMilli(), made.JoinOrder
-	output.Body.Link = made.Link
-	return output, nil
-}
-
-func (server *Server) addTogetherLinkFor(ctx context.Context, input *TogetherMemberInput) (*TogetherLinkOutput, error) {
-	dependencies, principal, err := server.requireSignedIn(ctx, input.Authorization)
-	if err != nil {
-		return nil, err
-	}
-	origin, err := server.linkOrigin(dependencies, input.PageOrigin)
-	if err != nil {
-		return nil, err
-	}
-	made, err := dependencies.Together.AnotherLinkFor(ctx, input.SessionID, principal.UserID, input.MemberID,
-		origin)
-	if err != nil {
-		return nil, server.togetherError(ctx, "make a new link for a guest", err)
-	}
-	server.logger.InfoContext(ctx, "watch together: the host made a new link for a guest's place",
-		slogx.EventKey, "togetherGuestLinkRemade",
-		"sessionId", input.SessionID, "memberId", input.MemberID, "linkId", made.LinkID)
-	output := &TogetherLinkOutput{}
-	output.Body.LinkID, output.Body.Secret = made.LinkID, made.Secret
-	output.Body.ExpiresAtMs, output.Body.JoinOrder = made.ExpiresAt.UnixMilli(), made.JoinOrder
-	output.Body.Link = made.Link
+	output.Body.JoinOrder, output.Body.Link = made.JoinOrder, made.Link
 	return output, nil
 }
 
@@ -688,6 +649,10 @@ func (server *Server) togetherError(ctx context.Context, action string, err erro
 		return newError(http.StatusForbidden, CodeForbidden, err.Error())
 	case errors.Is(err, together.ErrNoNote):
 		return invalidRequestAt(http.StatusUnprocessableEntity, "body.hostNote", err.Error())
+	case errors.Is(err, together.ErrNoName):
+		return invalidRequestAt(http.StatusUnprocessableEntity, "body.name", err.Error())
+	case errors.Is(err, together.ErrPlaceElsewhere):
+		return newError(http.StatusConflict, CodePlaceElsewhere, err.Error())
 	}
 	if other, isInAnother := errors.AsType[*together.InAnotherSessionError](err); isInAnother {
 		return newDetailedError(http.StatusConflict, err.Error(), InAnotherSessionDetailBody{

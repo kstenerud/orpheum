@@ -1063,6 +1063,18 @@
         ],
         "type": "object"
       },
+      "CheckTogetherLinkOutputBody": {
+        "properties": {
+          "isPlaceElsewhere": {
+            "description": "Whether the link's place is on another device already: a join moves it here (D867 §5)",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "isPlaceElsewhere"
+        ],
+        "type": "object"
+      },
       "ClaimDiscoveryInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -4458,9 +4470,8 @@
             "type": "string"
           },
           "name": {
-            "description": "How the others see you",
+            "description": "How the others see you; a place moved here keeps its own",
             "maxLength": 100,
-            "minLength": 1,
             "type": "string"
           },
           "secret": {
@@ -4471,11 +4482,14 @@
           "shouldLeaveOther": {
             "description": "Leave the other session you are in, which a join is refused for otherwise (inAnotherSession)",
             "type": "boolean"
+          },
+          "shouldMoveHere": {
+            "description": "Move the link's place here from the device it is on, which a join is refused for otherwise (placeElsewhere)",
+            "type": "boolean"
           }
         },
         "required": [
-          "secret",
-          "name"
+          "secret"
         ],
         "type": "object"
       },
@@ -6842,6 +6856,7 @@
                   "diskFull",
                   "playbackGone",
                   "migrating",
+                  "placeElsewhere",
                   "receivingACast",
                   "castingHere",
                   "linkUsed",
@@ -6866,6 +6881,7 @@
                   "diskFull",
                   "playbackGone",
                   "migrating",
+                  "placeElsewhere",
                   "receivingACast",
                   "castingHere",
                   "linkUsed",
@@ -10997,11 +11013,6 @@
             "format": "int64",
             "type": "integer"
           },
-          "expiresAtMs": {
-            "description": "Unix milliseconds after which it admits no one; absent once used (D346)",
-            "format": "int64",
-            "type": "integer"
-          },
           "hostNote": {
             "description": "Who it is for; only the host sees it",
             "type": "string"
@@ -11054,11 +11065,6 @@
       },
       "TogetherLinkOutputBody": {
         "properties": {
-          "expiresAtMs": {
-            "description": "Unix milliseconds after which it admits no one (D346)",
-            "format": "int64",
-            "type": "integer"
-          },
           "joinOrder": {
             "description": "The place in the session's join order whoever joins by it takes: their colour (D742 §2)",
             "format": "int64",
@@ -11079,7 +11085,6 @@
         "required": [
           "linkId",
           "secret",
-          "expiresAtMs",
           "joinOrder"
         ],
         "type": "object"
@@ -22447,7 +22452,7 @@
             "session": []
           }
         ],
-        "summary": "Join a session by your link, with the name the others see; no account needed (D246 §3)",
+        "summary": "Join a session by your link, with the name the others see, or move your place here from another device, keeping its name; no account needed (D246 §3, D867 §5)",
         "tags": [
           "Watch Together"
         ],
@@ -22468,8 +22473,15 @@
           "required": true
         },
         "responses": {
-          "204": {
-            "description": "No Content"
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckTogetherLinkOutputBody"
+                }
+              }
+            },
+            "description": "OK"
           },
           "default": {
             "content": {
@@ -22483,7 +22495,7 @@
           }
         },
         "security": [],
-        "summary": "Whether your link would admit you now, asked before its join's form; refused as the join would be, and saying nothing of its session (VQ172)",
+        "summary": "Whether your link would admit you now, and whether its place is on another device, asked before its join's form; refused as the join would be, and saying nothing of its session (VQ172, D867 §5)",
         "tags": [
           "Watch Together"
         ],
@@ -22850,7 +22862,7 @@
             "session": []
           }
         ],
-        "summary": "A link for one person to join by, once, with a note of who it is for (host; D246 §3)",
+        "summary": "A link for one person to join by, as often as they open it until the session ends, with a note of who it is for (host; D246 §3, D867 §4)",
         "tags": [
           "Watch Together"
         ],
@@ -22902,7 +22914,7 @@
             "session": []
           }
         ],
-        "summary": "Withdraw a link not yet used (host)",
+        "summary": "Withdraw a link (host)",
         "tags": [
           "Watch Together"
         ],
@@ -22955,65 +22967,6 @@
           }
         ],
         "summary": "Remove a member; their devices are told and their credential admits nothing (host; D119)",
-        "tags": [
-          "Watch Together"
-        ],
-        "x-orpheum-capability": "signedIn"
-      }
-    },
-    "/together/{id}/members/{member}/links": {
-      "post": {
-        "operationId": "addTogetherLinkFor",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "format": "int64",
-              "minimum": 1,
-              "type": "integer"
-            }
-          },
-          {
-            "in": "path",
-            "name": "member",
-            "required": true,
-            "schema": {
-              "format": "int64",
-              "minimum": 1,
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TogetherLinkOutputBody"
-                }
-              }
-            },
-            "description": "Created"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "summary": "A new link for a guest's place: they stay in until it is used, and whoever joins by it takes the place over, cutting off the devices they came in on (host; D311 §5, D312 §3)",
         "tags": [
           "Watch Together"
         ],
@@ -23075,7 +23028,7 @@
             "session": []
           }
         ],
-        "summary": "Set what a guest may do to playback: none at every join, the host's Can control giving or taking them all at once; every device is told by the roster (host; R24, D752 §7)",
+        "summary": "Set what a guest may do to playback: none as they join, kept as their place moves, the host's Can control giving or taking them all at once; every device is told by the roster (host; R24, D752 §7, D867 §12)",
         "tags": [
           "Watch Together"
         ],

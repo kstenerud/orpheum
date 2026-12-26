@@ -13,7 +13,10 @@ import { idempotent, newIdempotencyKey } from "./idempotent.ts";
 import { dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.ts";
 
-/** What a join sends: the link's secret, the name, the membership held, and leaving another session. */
+/**
+ * What a join sends: the link's secret, the name of a new place or moving the link's place here, the
+ * membership held, and leaving another session.
+ */
 type JoinAsked = components["schemas"]["JoinTogetherInputBody"];
 
 /** A join's answer: the session, the membership's credential and its locator. */
@@ -23,7 +26,8 @@ type Joined = components["schemas"]["JoinTogetherOutputBody"];
 export interface JoinRequests {
   /**
    * Whether the link of secret would admit its holder now: false where the server has no such link
-   * (404), true otherwise, a failed asking too.
+   * (404), true otherwise, a failed asking too; and whether its place is on another device already,
+   * which a join moves here (D867 §5).
    */
   readonly checkLink: (secret: string) => Promise<LinkAnswer>;
   /** Joins as asked, with the click's idempotency key; fails with why it was refused. */
@@ -38,13 +42,16 @@ export function useJoinRequests(): JoinRequests {
       checkLink: async (secret) => {
         try {
           // Keyed as every POST is (D244 §4), though asking twice changes nothing.
-          const { response } = await api.POST("/together/join/check", {
+          const { data, response } = await api.POST("/together/join/check", {
             body: { secret },
             ...idempotent(newIdempotencyKey()),
           });
-          return { isAdmitted: response.status !== 404 };
+          return {
+            isAdmitted: response.status !== 404,
+            isPlaceElsewhere: data?.isPlaceElsewhere === true,
+          };
         } catch {
-          return { isAdmitted: true };
+          return { isAdmitted: true, isPlaceElsewhere: false };
         }
       },
       join: async (asked, idempotencyKey) =>
@@ -56,13 +63,25 @@ export function useJoinRequests(): JoinRequests {
   );
 }
 
-/** The server's answer of a link: whether it admits. */
+/** The server's answer of a link: whether it admits, and whether its place is elsewhere already. */
 interface LinkAnswer {
   readonly isAdmitted: boolean;
+  readonly isPlaceElsewhere: boolean;
 }
 
-/** What the server says of a link before its form shows: whether it admits, or "asking" meanwhile. */
-export type LinkState = "asking" | "admits" | "refused";
+/**
+ * What the server says of a link before its form shows: whether it admits to a new place, admits by
+ * moving its place here from another device ("moves", D867 §5), or is refused; "asking" meanwhile.
+ */
+export type LinkState = "asking" | "admits" | "moves" | "refused";
+
+/** A link's state from the server's answer of it. */
+function stateOf(answer: LinkAnswer): LinkState {
+  if (!answer.isAdmitted) {
+    return "refused";
+  }
+  return answer.isPlaceElsewhere ? "moves" : "admits";
+}
 
 /** A link's state. */
 export interface LinkRead {
@@ -93,7 +112,7 @@ export function useLinkState(secret: string, isJoinShown: boolean): LinkRead {
     let isCurrent = true;
     void checkLink(secret).then((answer) => {
       if (isCurrent) {
-        setRead({ secret, state: answer.isAdmitted ? "admits" : "refused" });
+        setRead({ secret, state: stateOf(answer) });
       }
     });
     return () => {

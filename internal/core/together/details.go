@@ -27,16 +27,12 @@ func (hub *Hub) DetailsOf(sessionID, hostUserID int64) (Details, error) {
 	if err != nil {
 		return Details{}, err
 	}
-	now := hub.clock.Now()
-	details := Details{SessionID: hosted.id, Group: *hosted.groupView(now)}
+	details := Details{SessionID: hosted.id, Group: *hosted.groupView(hub.clock.Now())}
 	for _, each := range hosted.links {
-		if each.usedBy == 0 && !each.waits(now) {
-			continue // expired: EndStale has not yet removed it
-		}
 		details.Links = append(details.Links, LinkView{
 			ID: each.id, HostNote: each.hostNote, Secret: each.made.Secret, Link: each.made.String(),
 			UsedBy:    each.usedBy,
-			JoinOrder: each.joinOrder, MadeAt: each.madeAt, ExpiresAt: each.expiresAt,
+			JoinOrder: each.joinOrder, MadeAt: each.madeAt,
 		})
 	}
 	for _, each := range hosted.members {

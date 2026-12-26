@@ -131,7 +131,7 @@ func (hub *Hub) EndGuestCasts(ctx context.Context, unansweredAfter, idleAfter ti
 
 // forgetGone forgets the cast where its caster's membership has gone, or holds none of its
 // credentials any more, as a guest's sending device's credential gone takes back its cast's
-// (endCastsWhere), or their place taken over by a new link cuts their devices off (moveTo): whether
+// (endCastsWhere), or their place moved by its link cuts their devices off (moveHere): whether
 // it was. Its devices were let go as its credentials went; its end is told castEnded all the same,
 // as movedAway, so its sender's pages hear it (D621 step 2). The caller holds the mutex.
 func (hub *Hub) forgetGone(cast *casting) bool {

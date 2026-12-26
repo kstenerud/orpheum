@@ -170,7 +170,8 @@
 //     has changed is refused as stale (D246 §5, §8), and so is a play, pause, seek or rate made
 //     against the group before its film was put on, about the film before. Enforced by
 //     TestHub_OnlyTheHostControlsPlayback, TestHub_ACommandAboutTheFilmBeforeIsRefusedAsStale,
-//     TestHub_AGuestStartsWithNoControlAtEveryJoin, TestHub_TheHostGivesAndTakesAGuestsControlAtOnce,
+//     TestHub_AGuestStartsWithNoControlAndKeepsItWhenTheirPlaceMoves,
+//     TestHub_TheHostGivesAndTakesAGuestsControlAtOnce,
 //     TestHub_AGuestDoesToPlaybackWhatTheHostGives,
 //     TestHub_OnlyTheHostGivesRightsAndOnlyToAGuestWhoIsIn, TestTogether_TheHostGivesAGuestTheirRights,
 //     TestHub_AGuestPutsOnTheNextOrPreviousEpisodeOnlyWithTheRight,
@@ -181,13 +182,16 @@
 //     group (D516). A cast's own session is its receiver's to move on. Enforced by
 //     TestHub_AFilmEndingOnItsLeadersPlayerWithNothingNextStopsTheGroup and
 //     TestHub_AFollowersEndOfTheFilmChangesNothing.
-//   - A new link for a guest gives their place: they stay in until it is used, whoever joins by it
-//     takes the place over, the devices they came in on cut off, and the place's other links end;
-//     removed, their place's links admit no one (D267 §4 amended, D318). Enforced by
-//     TestHub_ANewLinkForAGuestMovesTheirPlaceOnlyOnceItIsUsed.
-//   - Each link admits the one person it was made for, once, its note the host's alone; a withdrawn
-//     link admits no one; an ejected member's credential admits nothing. Enforced by
-//     TestHub_EachLinkAdmitsOnePersonOnce, TestHub_AnEjectedMemberIsGone and, through the API,
+//   - A guest's link opened again, as on another device, gives their place, not a second one: it is
+//     refused (ErrPlaceElsewhere) until its holder says to move the place here, and then moves it,
+//     the devices it was on told it moved away and cut off, keeping its name and the control the host
+//     gave it (D867 §5, §12); removed, their place's links admit no one (D318). Enforced by
+//     TestHub_AGuestsLinkMovesTheirPlaceOnlyWhenTheySayTo,
+//     TestHub_AGuestStartsWithNoControlAndKeepsItWhenTheirPlaceMoves and, through the API,
+//     TestTogether_AGuestsLinkMovesTheirPlaceWhenTheySayTo.
+//   - Each link admits the one place it was made for, its note the host's alone; a withdrawn link
+//     admits no one; an ejected member's credential admits nothing. Enforced by
+//     TestHub_EachLinkAdmitsOnePlace, TestHub_AnEjectedMemberIsGone and, through the API,
 //     TestTogether_OnlyAHostOpensMakesLinksAndEnds.
 //   - A person is in one session at most, as host or guest (D372 §8): starting one ends the one
 //     they host, its devices told the host ended it, and takes them out of one they joined; a join
@@ -202,7 +206,7 @@
 //     cast is a part in. A cast's own end is no Watch Together session's. Enforced by
 //     TestHub_EveryWayASessionEndsLeavesNoSessionAndEndsThePartsCastsEndWith.
 //   - Every way a cast ends, its remote's Stop, its castee silent or never answering, its caster's
-//     seat moved, the session it was a part in ending, its caster's place taken over by a new link
+//     seat moved, the session it was a part in ending, its caster's place moved by their link
 //     (forgetGone), goes through one (forget), which the hub
 //     publishes to events.CastEnded (TellsCastsEndedTo) by the context of the call that ended it, once
 //     its lock is let go: a listener may call the hub, and a cast that call ends is told after the one
@@ -269,11 +273,11 @@
 //   - End on a device's own session opened to others closes it (closeOwn), never ends it (D841 §1):
 //     the others leave, and the host's devices and their casts play on in it. Enforced by
 //     TestOwnClose_EndClosesItAndItsDevicePlaysOn.
-//   - A Watch Together invitation is short-term (D346): a link admits its person for its lifetime
-//     from when it was made, then no one, and leaves the host's list and the discovery's links; a
-//     session idle for its idle end, neither played to a player nor acted in by a member, is ended
-//     as the host's end would, each device told "idle". Enforced by
-//     TestHub_ALinkAdmitsNoOneOnceItsLifetimeHasPassed, TestHub_ASessionIdleForItsIdleEndIsEnded and
+//   - A link admits its person, as often as it is opened, until the session ends: it does not expire
+//     and is not spent by its use, and stays in the host's list and the discovery's links (D867 §4,
+//     amending D346); a session idle for its idle end, neither played to a player nor acted in by a
+//     member, is ended as the host's end would, each device told "idle". Enforced by
+//     TestHub_ALinkDoesNotExpireAndStaysLiveOnceUsed, TestHub_ASessionIdleForItsIdleEndIsEnded and
 //     TestHub_AGroupPlayingToNoPlayerIsIdle.
 //   - A cast is a relation in the hub (casting, D555 §2): a member's playing device, the castee, and
 //     its remote, the caster's page, in one session under the one membership. By a person in no
@@ -398,11 +402,12 @@
 //     changes nothing (D867 §1, §12). Enforced by
 //     TestHub_APersonIsLostWhenTheLastDeviceOfTheirOwnGoesAndACasteeNeverCounts and
 //     TestHub_APersonWithADeviceOfTheirOwnBesideTheOneGoneIsNotLost.
-//   - A discovery finds the core by each unused link's locate hash, its offers proven under the link's
-//     key, and by each membership device's locator, its offers proven under the device's credential;
-//     a used link locates nothing, the host's device has its own session's locator, and ending a
-//     session or a membership drops its own (discovery-core.md K7; A12). Enforced by
-//     TestLiveLinks_AreTheUnusedLinksAndEachMembershipDeviceIsFoundByItsLocator,
+//   - A discovery finds the core by each link's locate hash, used or not, as a link admits until its
+//     session ends (D867 §4), its offers proven under the link's key, and by each membership device's
+//     locator, its offers proven under the device's credential; the host's device has its own
+//     session's locator, and ending a session or a membership drops its own (discovery-core.md K7;
+//     A12). Enforced by
+//     TestLiveLinks_AreEveryLinkUsedOrNotAndEachMembershipDeviceIsFoundByItsLocator,
 //     TestLiveLocators_GoWithAMemberWhoLeaves, TestLiveLocators_EndWithTheSessionAndEachDeviceHasItsOwn
 //     and, through the wiring, TestLinksOf_TheDiscoveryFindsTheCoreByWatchTogethersLinksAndLocators.
 //   - A credential admits by what it is, never by being there: no membership is found, viewed,
@@ -483,7 +488,7 @@
 //   - group.go: the group's state machine: the commands, and following the leader.
 //   - leader.go: who contends for the lead, who leads, and how the lead passes (D371, D372, D374).
 //   - places.go: a person in one session at most (D372 §8).
-//   - lifetimes.go: how long a link admits, and when an idle session ends (D346).
+//   - lifetimes.go: when an idle session ends (D346).
 //   - cast.go: a cast, at home in its sender device's own session (D841), in a Watch Together
 //     session its person's part (D555 §2).
 //   - cast_ends.go: the hub's own ends of a cast, its castee silent (D555 §3), its guest receiver's

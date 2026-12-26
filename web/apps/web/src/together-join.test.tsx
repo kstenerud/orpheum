@@ -286,6 +286,48 @@ describe("a link refused before its form (VQ172(3))", () => {
   });
 });
 
+describe("a link whose place is on another device already (D867 §5)", () => {
+  it("asks no name but whether to move the place here, and moves it only by Move here", async () => {
+    const heard: Heard[] = [];
+    const services = servedBy(
+      {
+        "POST /together/join/check": [200, { isPlaceElsewhere: true }],
+        "POST /together/join": [
+          200,
+          { sessionId: 4, memberId: 9, membershipCredential: "new", locator: "l" },
+        ],
+      },
+      heard,
+    );
+    const joined: number[] = [];
+    const mounted = await mount(
+      withServices(
+        <JoinForm
+          secret="a-secret"
+          onSubmitted={() => undefined}
+          onJoined={(membership) => {
+            joined.push(membership.sessionId);
+          }}
+        />,
+        services,
+      ),
+    );
+    expect(mounted.container.querySelector("input")).toBeNull();
+    expect(mounted.container.textContent).toContain(
+      "You're in this session on another device. Move your place here?",
+    );
+    expect(joined).toEqual([]);
+    await click(buttonWithText(mounted.container, "Move here"));
+    // It sends no name: the place keeps its own (D867 §12).
+    expect(heard.at(-1)).toEqual({
+      methodAndPath: "POST /together/join",
+      body: { secret: "a-secret", shouldMoveHere: true },
+    });
+    expect(joined).toEqual([4]);
+    mounted.unmount();
+  });
+});
+
 describe("joining by a link while in another session (D372 §8)", () => {
   it("asks first whether to leave the other, and joins, leaving it, only when told to", async () => {
     const heard: Heard[] = [];

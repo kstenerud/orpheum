@@ -6,9 +6,7 @@ import { noRight, startingTuning } from "@orpheum/sdk/together";
 import { act, Profiler, type JSX } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { timeText } from "./date-time-text.ts";
 import { DebugToolsContext } from "./debug-tools.tsx";
-import { i18n } from "./i18n.ts";
 import {
   debugPanelIf,
   buttonWithText,
@@ -206,10 +204,9 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     mounted.unmount();
   });
 
-  it("says until when each waiting link lets its person in (D346)", async () => {
+  it("says each link, shown again, lets its person in until the session ends (D867 §4)", async () => {
     hostSession();
-    const expiresAt = Date.UTC(2026, 9, 26, 21, 40);
-    const waiting = { id: 4, hostNote: "Grandma", expiresAtMs: expiresAt };
+    const waiting = { id: 4, hostNote: "Grandma" };
     const services = servedBy(
       {
         ...theSheetsDevices,
@@ -219,11 +216,11 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
       "token",
     );
     const mounted = await mount(withServices(<WatchTogether />, services));
-    // Its row says how long ago it was made (D740); its link, shown again, until when it admits.
+    // Its link, shown again, says it admits until the session ends.
     await click(optionsOf(mounted.container, "Grandma"));
     await click(buttonWithText(document.body, "Show invite link"));
     expect(document.querySelector("dialog[open]")?.textContent).toContain(
-      timeText(expiresAt, i18n.language),
+      "It brings Grandma in, on whichever device they open it, until the session ends.",
     );
     mounted.unmount();
   });

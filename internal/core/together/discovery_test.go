@@ -15,9 +15,10 @@ import (
 
 // An unused link is its origin, t and its secret; it is found by its locate hash, its offers proven
 // under its root key, and lives at the discovery to the end of tomorrow (D776 §1, §12); once used
-// it locates nothing, and its person's device is found by the locator it was handed, its offers
-// proven under its credential (the protocol's §3.1, §2.5; A12).
-func TestLiveLinks_AreTheUnusedLinksAndEachMembershipDeviceIsFoundByItsLocator(t *testing.T) {
+// it still locates the core, as it admits again while its session lasts (D867 §4), and its person's
+// device is found by the locator it was handed, its offers proven under its credential (the
+// protocol's §3.1, §2.5; A12).
+func TestLiveLinks_AreEveryLinkUsedOrNotAndEachMembershipDeviceIsFoundByItsLocator(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
 	changes := 0
@@ -30,11 +31,12 @@ func TestLiveLinks_AreTheUnusedLinksAndEachMembershipDeviceIsFoundByItsLocator(t
 	if err != nil {
 		t.Fatalf("joining by the secret in capitals = %v; want it read as the link's", err)
 	}
-	if live := stage.hub.LiveLinks(); len(live) != 0 {
-		t.Errorf("a used link is still live: %+v", live)
+	// A used link admits again, to move its place (D867 §4, §5): the discovery still finds the core by it.
+	if live := stage.hub.LiveLinks(); len(live) != 1 || live[0].LocateHash != hash {
+		t.Errorf("the live links once the link was used are %+v; want it still", live)
 	}
-	if _, found := stage.hub.LinkRoot(hash); found {
-		t.Error("an offer by a used link is still proven")
+	if _, found := stage.hub.LinkRoot(hash); !found {
+		t.Error("an offer by a used link is no longer proven; want it proven while the session lasts")
 	}
 	locator := discoverylink.LocatorHash(joined.Locator)
 	if locators := stage.hub.LiveLocators(); !slices.Equal(locators, []string{locator}) {

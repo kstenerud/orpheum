@@ -31,8 +31,9 @@ import (
 )
 
 // The discovery finds the core by Watch Together's links and membership devices as by accounts'
-// (discovery-core.md K7): an unused link's hash and a joined device's locator are registered, and an
-// offer under either is proven under its key; a hash neither has proves nothing.
+// (discovery-core.md K7): each link's hash, used or not, as a link admits while its session lasts
+// (D867 §4), and a joined device's locator are registered, and an offer under either is proven under
+// its key.
 func TestLinksOf_TheDiscoveryFindsTheCoreByWatchTogethersLinksAndLocators(t *testing.T) {
 	t.Parallel()
 	database := storetest.OpenMigrated(t)
@@ -42,8 +43,15 @@ func TestLinksOf_TheDiscoveryFindsTheCoreByWatchTogethersLinksAndLocators(t *tes
 	unused, used, joined := twoLinksOneUsed(t, sessions)
 	unusedHash, usedHash := rootOf(t, unused.Link).LocateHash(), rootOf(t, used.Link).LocateHash()
 	links, locators, err := linksOf(accounts, sessions)(t.Context())
-	if err != nil || len(links) != 1 || links[0].LocateHash != unusedHash {
-		t.Errorf("the links registered are %+v, %v; want the unused Watch Together link's", links, err)
+	registered := []string{}
+	for _, each := range links {
+		registered = append(registered, each.LocateHash)
+	}
+	slices.Sort(registered)
+	wantLinks := []string{unusedHash, usedHash}
+	slices.Sort(wantLinks)
+	if err != nil || !slices.Equal(registered, wantLinks) {
+		t.Errorf("the links registered are %+v, %v; want both Watch Together links'", links, err)
 	}
 	if !slices.Equal(locators, []string{link.LocatorHash(joined.Locator)}) {
 		t.Errorf("the locators registered are %v; want the joined device's", locators)
@@ -66,8 +74,8 @@ func TestLinksOf_TheDiscoveryFindsTheCoreByWatchTogethersLinksAndLocators(t *tes
 				name, err)
 		}
 	}
-	if _, found, err = linkRootOf(accounts, sessions)(t.Context(), usedHash); err != nil || found {
-		t.Errorf("a used link's root was found (%v, %v); want none", found, err)
+	if _, found, err = linkRootOf(accounts, sessions)(t.Context(), usedHash); err != nil || !found {
+		t.Errorf("a used link's root was found (%v, %v); want it, the link admitting still", found, err)
 	}
 }
 

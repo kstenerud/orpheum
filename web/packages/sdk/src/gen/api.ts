@@ -2847,7 +2847,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** A link for one person to join by, once, with a note of who it is for (host; D246 §3) */
+        /** A link for one person to join by, as often as they open it until the session ends, with a note of who it is for (host; D246 §3, D867 §4) */
         post: operations["addTogetherLink"];
         delete?: never;
         options?: never;
@@ -2865,7 +2865,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Withdraw a link not yet used (host) */
+        /** Withdraw a link (host) */
         delete: operations["removeTogetherLink"];
         options?: never;
         head?: never;
@@ -2889,23 +2889,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/together/{id}/members/{member}/links": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** A new link for a guest's place: they stay in until it is used, and whoever joins by it takes the place over, cutting off the devices they came in on (host; D311 §5, D312 §3) */
-        post: operations["addTogetherLinkFor"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/together/{id}/members/{member}/rights": {
         parameters: {
             query?: never;
@@ -2914,7 +2897,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Set what a guest may do to playback: none at every join, the host's Can control giving or taking them all at once; every device is told by the roster (host; R24, D752 §7) */
+        /** Set what a guest may do to playback: none as they join, kept as their place moves, the host's Can control giving or taking them all at once; every device is told by the roster (host; R24, D752 §7, D867 §12) */
         put: operations["giveTogetherRights"];
         post?: never;
         delete?: never;
@@ -2984,7 +2967,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Join a session by your link, with the name the others see; no account needed (D246 §3) */
+        /** Join a session by your link, with the name the others see, or move your place here from another device, keeping its name; no account needed (D246 §3, D867 §5) */
         post: operations["joinTogether"];
         delete?: never;
         options?: never;
@@ -3001,7 +2984,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Whether your link would admit you now, asked before its join's form; refused as the join would be, and saying nothing of its session (VQ172) */
+        /** Whether your link would admit you now, and whether its place is on another device, asked before its join's form; refused as the join would be, and saying nothing of its session (VQ172, D867 §5) */
         post: operations["checkTogetherLink"];
         delete?: never;
         options?: never;
@@ -3603,6 +3586,10 @@ export interface components {
         };
         CheckTogetherLinkInputBody: {
             secret: string;
+        };
+        CheckTogetherLinkOutputBody: {
+            /** @description Whether the link's place is on another device already: a join moves it here (D867 §5) */
+            isPlaceElsewhere: boolean;
         };
         ClaimDiscoveryInputBody: {
             /** @description The key from the household's account: 16 letters and digits, as typed */
@@ -4794,11 +4781,13 @@ export interface components {
         JoinTogetherInputBody: {
             /** @description A membership this browser keeps, of another session */
             heldCredential?: string;
-            /** @description How the others see you */
-            name: string;
+            /** @description How the others see you; a place moved here keeps its own */
+            name?: string;
             secret: string;
             /** @description Leave the other session you are in, which a join is refused for otherwise (inAnotherSession) */
             shouldLeaveOther?: boolean;
+            /** @description Move the link's place here from the device it is on, which a join is refused for otherwise (placeElsewhere) */
+            shouldMoveHere?: boolean;
         };
         JoinTogetherOutputBody: {
             /** @description What this device finds the server by through a discovery */
@@ -5626,7 +5615,7 @@ export interface components {
             message: string;
         } | {
             /** @enum {string} */
-            code: "setupRequired" | "forbidden" | "notFound" | "conflict" | "stale" | "nodeSilent" | "fileUnavailable" | "preparing" | "prepareFailed" | "cannotConvert" | "tooSlowToConvert" | "noRoomToMake" | "diskFull" | "playbackGone" | "migrating" | "receivingACast" | "castingHere" | "linkUsed" | "internal" | "versionMismatch" | "unknownKey";
+            code: "setupRequired" | "forbidden" | "notFound" | "conflict" | "stale" | "nodeSilent" | "fileUnavailable" | "preparing" | "prepareFailed" | "cannotConvert" | "tooSlowToConvert" | "noRoomToMake" | "diskFull" | "playbackGone" | "migrating" | "placeElsewhere" | "receivingACast" | "castingHere" | "linkUsed" | "internal" | "versionMismatch" | "unknownKey";
             /** @description For developers, in English */
             message: string;
         };
@@ -7079,11 +7068,6 @@ export interface components {
              * @description Unix milliseconds when it was made
              */
             createdAtMs: number;
-            /**
-             * Format: int64
-             * @description Unix milliseconds after which it admits no one; absent once used (D346)
-             */
-            expiresAtMs?: number;
             /** @description Who it is for; only the host sees it */
             hostNote: string;
             /** Format: int64 */
@@ -7105,11 +7089,6 @@ export interface components {
             hostNote: string;
         };
         TogetherLinkOutputBody: {
-            /**
-             * Format: int64
-             * @description Unix milliseconds after which it admits no one (D346)
-             */
-            expiresAtMs: number;
             /**
              * Format: int64
              * @description The place in the session's join order whoever joins by it takes: their colour (D742 §2)
@@ -14202,38 +14181,6 @@ export interface operations {
             };
         };
     };
-    addTogetherLinkFor: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-                member: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TogetherLinkOutputBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
     giveTogetherRights: {
         parameters: {
             query?: never;
@@ -14440,12 +14387,14 @@ export interface operations {
             };
         };
         responses: {
-            /** @description No Content */
-            204: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CheckTogetherLinkOutputBody"];
+                };
             };
             /** @description Error */
             default: {

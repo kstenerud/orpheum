@@ -10,70 +10,32 @@ import (
 	"time"
 )
 
-// A link admits its person for its lifetime from when it was made, and then no one: it leaves the
-// host's view and the discovery's links; a link made after EndStale was told a lifetime keeps that
-// one; who joined in time stays in (D346).
-func TestHub_ALinkAdmitsNoOneOnceItsLifetimeHasPassed(t *testing.T) {
+// A link lives as long as its session (D867 §4): a day after it was made it admits its person, the
+// session's idle end aside, and once used it stays in the host's view and among the discovery's links,
+// for its person to open again.
+func TestHub_ALinkDoesNotExpireAndStaysLiveOnceUsed(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	inTime, err := stage.hub.AddLink(t.Context(),
+	made, err := stage.hub.AddLink(t.Context(),
 		stage.opened.SessionID, stage.owner.UserID, "a cousin", testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
-	late, err := stage.hub.AddLink(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, "an aunt", testOrigin)
+	stage.clock.Advance(24 * time.Hour)
+	stage.hub.EndStale(t.Context(), Lifetimes{Idle: 48 * time.Hour})
+	cousin, err := stage.hub.Join(t.Context(), made.Secret, "Cousin", nil, Leaving{})
 	if err != nil {
-		t.Fatal(err)
-	}
-	stage.clock.Advance(StartingLinkLifetime - time.Minute)
-	cousin, err := stage.hub.Join(t.Context(), inTime.Secret, "Cousin", nil, Leaving{})
-	if err != nil {
-		t.Fatalf("a join within the link's hour = %v; want admitted", err)
-	}
-	if live := stage.hub.LiveLinks(); len(live) != 1 {
-		t.Errorf("before its hour is up the discovery finds %d links; want the aunt's", len(live))
-	}
-	stage.clock.Advance(time.Minute)
-	if _, err = stage.hub.Join(t.Context(), late.Secret, "Aunt", nil, Leaving{}); !errors.Is(err, ErrNoSession) {
-		t.Errorf("a join an hour after the link was made = %v; want ErrNoSession", err)
+		t.Fatalf("a join a day after the link was made = %v; want admitted", err)
 	}
 	details, err := stage.hub.DetailsOf(stage.opened.SessionID, stage.owner.UserID)
 	if err != nil || len(details.Links) != 1 || details.Links[0].UsedBy != cousin.MemberID {
-		t.Errorf("the host's links = %+v (%v); want only the cousin's, used", details.Links, err)
+		t.Errorf("the host's links = %+v (%v); want the cousin's, used", details.Links, err)
 	}
-	if live := stage.hub.LiveLinks(); len(live) != 0 {
-		t.Errorf("an expired link is among the discovery's links: %+v", live)
+	if live := stage.hub.LiveLinks(); len(live) != 1 {
+		t.Errorf("the discovery finds %d links once the cousin joined; want theirs still", len(live))
 	}
-	if _, found := stage.hub.ViewerOf(cousin.MembershipCredential); !found {
-		t.Error("the cousin, who joined in time, is no longer in")
-	}
-	stage.hub.EndStale(t.Context(), Lifetimes{Link: 10 * time.Minute, Idle: StartingIdleEnd})
-	short, err := stage.hub.AddLink(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, "a neighbour", testOrigin)
-	if err != nil {
-		t.Fatal(err)
-	}
-	stage.clock.Advance(10 * time.Minute)
-	if _, err = stage.hub.Join(t.Context(), short.Secret, "Neighbour", nil, Leaving{}); !errors.Is(err, ErrNoSession) {
-		t.Errorf("a join past the lifetime the setting gave = %v; want ErrNoSession", err)
-	}
-}
-
-// A link EndStale removes for its lifetime stays spent, not unknown: its holder opening it late is
-// no one guessing at secrets, and is neither made to wait nor counted as a wrong secret (D780 §1).
-func TestHub_ALinkPastItsLifetimeStaysSpentOnceEndStaleRemovesIt(t *testing.T) {
-	t.Parallel()
-	stage := newStage(t)
-	late, err := stage.hub.AddLink(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, "an aunt", testOrigin)
-	if err != nil {
-		t.Fatal(err)
-	}
-	stage.clock.Advance(StartingLinkLifetime)
-	stage.hub.EndStale(t.Context(), Lifetimes{Link: StartingLinkLifetime, Idle: StartingIdleEnd})
-	if standing := stage.hub.StandingOfLink(late.Secret); standing != LinkSpent {
-		t.Errorf("a link past its lifetime, removed, stands %v; want LinkSpent", standing)
+	if standing := stage.hub.StandingOfLink(made.Secret); standing != LinkMovesPlace {
+		t.Errorf("the used link stands %v; want LinkMovesPlace", standing)
 	}
 }
 
@@ -84,7 +46,7 @@ func TestHub_ALinkPastItsLifetimeStaysSpentOnceEndStaleRemovesIt(t *testing.T) {
 func TestHub_ASessionIdleForItsIdleEndIsEnded(t *testing.T) {
 	t.Parallel()
 	stage := playing(t)
-	lifetimes := Lifetimes{Link: time.Hour, Idle: 6 * time.Hour}
+	lifetimes := Lifetimes{Idle: 6 * time.Hour}
 	stage.clock.Advance(7 * time.Hour)
 	if ended := stage.hub.EndStale(t.Context(), lifetimes); len(ended) != 0 {
 		t.Fatalf("a session playing for 7 hours was ended: %v", ended)
@@ -130,7 +92,7 @@ func TestHub_AGroupPlayingToNoPlayerIsIdle(t *testing.T) {
 	stage.hub.Detach(t.Context(), stage.host, GoneClosed)
 	stage.hub.Detach(t.Context(), stage.guestDevice, GoneClosed)
 	stage.clock.Advance(StartingIdleEnd)
-	if ended := stage.hub.EndStale(t.Context(), startingLifetimes()); len(ended) != 1 {
+	if ended := stage.hub.EndStale(t.Context(), Lifetimes{Idle: StartingIdleEnd}); len(ended) != 1 {
 		t.Errorf("a group with every player gone for the idle end: EndStale ended %v; want it", ended)
 	}
 }

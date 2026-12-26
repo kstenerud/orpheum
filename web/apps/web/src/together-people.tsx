@@ -234,12 +234,7 @@ function LinkDialog(
         <button
           type="button"
           onClick={() => {
-            props.onIssued({
-              note: link.hostNote,
-              secret: link.secret,
-              link: link.link,
-              expiresAtMs: link.expiresAtMs,
-            });
+            props.onIssued({ note: link.hostNote, secret: link.secret, link: link.link });
           }}
         >
           {t("watchTogether.showLink")}

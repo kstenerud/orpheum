@@ -304,19 +304,18 @@ func TestTogether_AViewerPlaysOnlyTheFilmOnInTheHostsLibraries(t *testing.T) {
 	wantError(t, harness.viewerPlayback(t, membership.Body.MembershipCredential), http.StatusNotFound, api.CodeNotFound)
 }
 
-// Only a role that may host Watch Together opens a session, only the host makes links, each with a
-// note, and each admits one person once; a viewer may leave, and only the host ends it (D246 §3).
-// The host gives a guest a new link for their place; joining by it takes the same place, and only
-// the host makes one (D311 §5, D312 §3; the owner, 2026-10-19).
-func TestTogether_ANewLinkForAGuestGivesTheirPlace(t *testing.T) {
+// A guest's link opened again, as on another device, is refused 409 placeElsewhere until its holder
+// says to move the place there; moved, it is the same place, which keeps its name, so a move asks
+// none, while a new place's join without a name is refused (D867 §5, §12; D246 §3).
+func TestTogether_AGuestsLinkMovesTheirPlaceWhenTheySayTo(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
 	opened := harness.openTogether(t, admin)
 	path := fmt.Sprintf("/together/%d", opened.Body.SessionID)
-	join := func(secret, name string) api.JoinTogetherOutput {
+	join := func(body map[string]any) api.JoinTogetherOutput {
 		t.Helper()
-		joined := harness.do(t, http.MethodPost, "/together/join", "", map[string]any{"secret": secret, "name": name})
+		joined := harness.do(t, http.MethodPost, "/together/join", "", body)
 		var membership api.JoinTogetherOutput
 		if err := json.Unmarshal([]byte(joined.body), &membership.Body); err != nil || joined.status != http.StatusOK {
 			t.Fatalf("POST /together/join = %d %s", joined.status, joined.body)
@@ -328,25 +327,28 @@ func TestTogether_ANewLinkForAGuestGivesTheirPlace(t *testing.T) {
 	if err := json.Unmarshal([]byte(made.body), &first.Body); err != nil {
 		t.Fatal(err)
 	}
-	guest := join(first.Body.Secret, "Kim")
-	forGuest := fmt.Sprintf("%s/members/%d/links", path, guest.Body.MemberID)
-	wantError(t, harness.do(t, http.MethodPost, forGuest, "", nil), http.StatusUnauthorized, api.CodeAuthRequired)
-	answered := harness.do(t, http.MethodPost, forGuest, admin, nil)
-	var again api.TogetherLinkOutput
-	if err := json.Unmarshal([]byte(answered.body), &again.Body); err != nil || answered.status != http.StatusCreated ||
-		again.Body.Secret == "" {
-		t.Fatalf("POST %s = %d %s; want a new link", forGuest, answered.status, answered.body)
+	wantError(t, harness.do(t, http.MethodPost, "/together/join", "", map[string]any{"secret": first.Body.Secret}),
+		http.StatusUnprocessableEntity, api.CodeInvalidRequest)
+	guest := join(map[string]any{"secret": first.Body.Secret, "name": "Kim"})
+	wantError(t, harness.do(t, http.MethodPost, "/together/join", "",
+		map[string]any{"secret": first.Body.Secret, "name": "Kim on Chrome"}),
+		http.StatusConflict, api.CodePlaceElsewhere)
+	moved := join(map[string]any{"secret": first.Body.Secret, "shouldMoveHere": true})
+	if moved.Body.MemberID != guest.Body.MemberID {
+		t.Errorf("the link joined as member %d; want the guest's place, %d", moved.Body.MemberID, guest.Body.MemberID)
 	}
-	if want := harness.clock.Now().Add(time.Hour).UnixMilli(); again.Body.ExpiresAtMs != want {
-		t.Errorf("the new link says it expires at %d; want %d, an hour on (D346)", again.Body.ExpiresAtMs, want)
+	var details api.TogetherDetailsOutput
+	if err := json.Unmarshal([]byte(harness.do(t, http.MethodGet, path, admin, nil).body), &details.Body); err != nil {
+		t.Fatal(err)
 	}
-	if moved := join(again.Body.Secret, "Kim on Chrome"); moved.Body.MemberID != guest.Body.MemberID {
-		t.Errorf("the new link joined as member %d; want the guest's place, %d",
-			moved.Body.MemberID, guest.Body.MemberID)
+	if !strings.Contains(fmt.Sprint(details.Body.Members), "Kim") {
+		t.Errorf("the session's members once the place moved = %+v; want Kim's name kept", details.Body.Members)
 	}
-	wantError(t, harness.do(t, http.MethodPost, fmt.Sprintf("%s/members/999/links", path), admin, nil),
-		http.StatusNotFound, api.CodeNotFound)
 }
+
+// Only a role that may host Watch Together opens a session, only the host makes links, each with a
+// note; a link admits its person, and opened again it asks to move their place (D867 §5); a viewer
+// may leave, and only the host ends it (D246 §3).
 
 func TestTogether_OnlyAHostOpensMakesLinksAndEnds(t *testing.T) {
 	t.Parallel()
@@ -396,7 +398,7 @@ func TestTogether_OnlyAHostOpensMakesLinksAndEnds(t *testing.T) {
 		t.Fatalf("POST /together/join = %d %s", joined.status, joined.body)
 	}
 	wantError(t, harness.do(t, http.MethodPost, "/together/join", "",
-		map[string]any{"secret": made2.Body.Secret, "name": "stranger"}), http.StatusNotFound, api.CodeNotFound)
+		map[string]any{"secret": made2.Body.Secret, "name": "stranger"}), http.StatusConflict, api.CodePlaceElsewhere)
 	left := harness.do(t, http.MethodPost, "/together/leave", membership.Body.MembershipCredential, nil)
 	if left.status != http.StatusNoContent {
 		t.Errorf("POST /together/leave = %d %s", left.status, left.body)
@@ -658,16 +660,9 @@ func TestTogether_TheHostGivesAGuestTheirRights(t *testing.T) {
 // the settings' starting values (the registry's rule: a fallback is the registry's, never a copy).
 func TestTogether_TheStartingWaitsAreTheSettingsStarts(t *testing.T) {
 	t.Parallel()
-	for _, held := range []struct {
-		key    settings.Key
-		copied time.Duration
-	}{
-		{settings.TogetherLinkLifetimeSeconds, together.StartingLinkLifetime},
-		{settings.TogetherIdleSessionEndHours, together.StartingIdleEnd},
-	} {
-		if start := settings.StartingDuration(held.key); start != held.copied {
-			t.Errorf("%s starts at %s; together's copy is %s", held.key, start, held.copied)
-		}
+	idleKey := settings.TogetherIdleSessionEndHours
+	if start := settings.StartingDuration(idleKey); start != together.StartingIdleEnd {
+		t.Errorf("%s starts at %s; together's copy is %s", idleKey, start, together.StartingIdleEnd)
 	}
 	snapKey := settings.TogetherSnapSeeksBeyondMs
 	if start := settings.StartingInt(snapKey); start != together.StartingSnapSeeksBeyond.Milliseconds() {

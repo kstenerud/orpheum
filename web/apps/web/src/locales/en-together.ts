@@ -26,6 +26,10 @@ export const enTogether = {
     // A dead end, Decline or the OK after a session ends, where no site is named to go to (D807 §4).
     pageCanClose: "There is nothing more here. You can close this page.",
     checkingLink: "Checking your invitation…",
+    // A link whose place is on another device already: moving it ends it there (D867 §5, §12).
+    moveHereExplain:
+      "You're in this session on another device. Move your place here? It ends there, and you keep your name.",
+    moveHere: "Move here",
     // Asking the server for the person's sessions failed: asked again by its button.
     askAgain: "Try again",
     cannotFollow:
@@ -147,8 +151,7 @@ export const enTogether = {
       hostEnded: "The host ended the session.",
       idle: "The session was closed because nothing had happened in it for hours.",
       ejected: "The host removed you from the session.",
-      movedAway:
-        "You joined this session on another device, by a new link from the host, so it ended here.",
+      movedAway: "You moved your place in this session to another device, so it ended here.",
       left: "You left the session.",
       gone: "This session is over.",
       uploadFull: "The host's connection can't carry everyone right now.",
@@ -181,7 +184,8 @@ export const enTogether = {
       hostEnded: "The host ended the Watch Together session.",
       idle: "The Watch Together session was closed because nothing had happened in it for hours.",
       ejected: "The host removed you from the Watch Together session.",
-      movedAway: "You joined the Watch Together session on another device, so it ended here.",
+      movedAway:
+        "You moved your place in the Watch Together session to another device, so it ended here.",
       left: "You left the Watch Together session.",
       gone: "The Watch Together session is over.",
       versionMismatch:
@@ -256,8 +260,9 @@ export const enTogether = {
     copyRefused: "This browser would not copy it; select the link below instead.",
     share: "Share…",
     showTheLink: "Show the link",
-    worksOnce: "It works once, for {{note}}.",
-    worksOnceUntil: "It works once, for {{note}}, until {{time}}.",
+    // A link admits its person as often as it is opened, until the session ends (D867 §4).
+    worksUntilEnd:
+      "It brings {{note}} in, on whichever device they open it, until the session ends.",
     inviteAnother: "Invite someone else",
     people: "People",
     nobody: "No one is invited yet.",

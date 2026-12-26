@@ -5,7 +5,6 @@ package api
 import (
 	"context"
 	"errors"
-	"net/http"
 
 	"github.com/kstenerud/orpheum/internal/core/textindex"
 	"github.com/kstenerud/orpheum/internal/core/together"
@@ -16,30 +15,44 @@ import (
 // holder (D243 §3, D246 §3, D778).
 
 // JoinTogetherInput joins a session by a link's secret, read from after # (D243 §3), with the name
-// the others will see (D246 §3).
+// the others will see (D246 §3), which only a new place needs: a place moved here keeps its own
+// (D867 §12).
 type JoinTogetherInput struct {
 	// AuthorizationHeader is optional: someone signed in joins as themselves, and their session
 	// follows them to their other devices (D267 §2).
 	AuthorizationHeader
 	Body struct {
 		Secret string `json:"secret" maxLength:"100" minLength:"1"`
-		Name   string `doc:"How the others see you" json:"name" maxLength:"100" minLength:"1"`
+		Name   string `doc:"How the others see you; a place moved here keeps its own" json:"name,omitempty" maxLength:"100" required:"false"` //nolint:lll // one struct tag
 		// HeldCredential and ShouldLeaveOther are a person's other session (D372 §8): one this
 		// browser keeps a membership of, by link alone, and their yes to leaving it, or the one they
 		// are in signed in, to join this one.
 		HeldCredential   string `doc:"A membership this browser keeps, of another session" json:"heldCredential,omitempty" maxLength:"100" required:"false"`                            //nolint:lll // one struct tag
 		ShouldLeaveOther bool   `doc:"Leave the other session you are in, which a join is refused for otherwise (inAnotherSession)" json:"shouldLeaveOther,omitempty" required:"false"` //nolint:lll // one struct tag
+		// ShouldMoveHere is the holder's yes to moving the link's place here from the device it is
+		// on, which the join is refused for otherwise (D867 §5).
+		ShouldMoveHere bool `doc:"Move the link's place here from the device it is on, which a join is refused for otherwise (placeElsewhere)" json:"shouldMoveHere,omitempty" required:"false"` //nolint:lll // one struct tag
 	}
 	ClientFacts
 }
 
-// CheckTogetherLinkInput asks whether a link's secret would admit its holder now, before its join's
-// form is shown (VQ172(3)). In a body, as the join's is, so the secret is in no address or log.
+// CheckTogetherLinkInput asks whether a link's secret would admit its holder now, and whether its place
+// is on another device already, before its join's form is shown (VQ172(3), D867 §5). In a body, as the
+// join's is, so the secret is in no address or log.
 type CheckTogetherLinkInput struct {
 	Body struct {
 		Secret string `json:"secret" maxLength:"100" minLength:"1"`
 	}
 	ClientFacts
+}
+
+// CheckTogetherLinkOutput is a link that would admit its holder now: whether to a new place, which
+// asks their name, or by moving its place here from the device it is on, which asks whether to
+// (D867 §5).
+type CheckTogetherLinkOutput struct {
+	Body struct {
+		IsPlaceElsewhere bool `doc:"Whether the link's place is on another device already: a join moves it here (D867 §5)" json:"isPlaceElsewhere"` //nolint:lll // one struct tag
+	}
 }
 
 // JoinTogetherOutput is the membership: its credential, which every device of the person says hello
@@ -59,9 +72,6 @@ func (server *Server) joinTogether(ctx context.Context, input *JoinTogetherInput
 		return nil, err
 	}
 	name := textindex.Line(input.Body.Name)
-	if name == "" {
-		return nil, invalidRequestAt(http.StatusUnprocessableEntity, "body.name", "a name is needed")
-	}
 	signedIn, _, err := signedInBy(ctx, dependencies, bearerToken(input.Authorization), false)
 	if err != nil {
 		return nil, server.authError(ctx, "check the sign-in of someone joining by a link", err)
@@ -75,6 +85,7 @@ func (server *Server) joinTogether(ctx context.Context, input *JoinTogetherInput
 	}
 	joined, err := dependencies.Together.Join(ctx, input.Body.Secret, name, signedIn, together.Leaving{
 		HeldCredential: input.Body.HeldCredential, ShouldLeave: input.Body.ShouldLeaveOther,
+		ShouldMoveHere: input.Body.ShouldMoveHere,
 	})
 	if errors.Is(err, together.ErrNoSession) {
 		isWrongSecret := !errors.Is(err, together.ErrLinkSpent)
@@ -95,6 +106,7 @@ func (server *Server) joinTogether(ctx context.Context, input *JoinTogetherInput
 		slogx.EventKey, "togetherJoined",
 		logKeySessionID, joined.SessionID, logKeyMemberID, joined.MemberID, "isSignedIn", person != nil,
 	}, signedInAttributes(signedIn)...)...)
+	server.logCastsOfSeatMoved(ctx, joined.CastsEnded)
 	server.logger.DebugContext(ctx, "watch together: the joined member's name", slogx.EventKey, "togetherJoinedName",
 		logKeySessionID, joined.SessionID, logKeyMemberID, joined.MemberID, "name", name)
 	if person != nil { // a guest's cast goes into the session they join (D555 §7)
@@ -107,14 +119,15 @@ func (server *Server) joinTogether(ctx context.Context, input *JoinTogetherInput
 	return output, nil
 }
 
-// checkTogetherLink answers whether a link would admit its holder now, 204, or refuses it as the join
-// would, 404 notFound, a secret no link has alone making its address wait (D780 §1): a guest opening
-// a link used already in another browser was shown the join's form, and told only once they had
-// filled it in (the owner, 2026-10-30, VQ172(3)). It tells the link's holder no more than the join's
-// refusal does, and anyone without the link nothing; and it names no site (D807 §2).
+// checkTogetherLink answers whether a link would admit its holder now, and whether by moving its place
+// here (D867 §5), or refuses it as the join would, 404 notFound, a secret no link has alone making its
+// address wait (D780 §1): a guest opening a link used already in another browser was shown the join's
+// form, and told only once they had filled it in (the owner, 2026-10-30, VQ172(3)). It tells the link's
+// holder no more than the join's refusal does, and anyone without the link nothing; and it names no site
+// (D807 §2).
 func (server *Server) checkTogetherLink(
 	ctx context.Context, input *CheckTogetherLinkInput,
-) (*struct{}, error) {
+) (*CheckTogetherLinkOutput, error) {
 	dependencies, err := server.readyDependencies()
 	if err != nil {
 		return nil, err
@@ -122,17 +135,23 @@ func (server *Server) checkTogetherLink(
 	if waits := linkWaits(dependencies, input.clientAddress); waits != nil {
 		return nil, waits
 	}
-	if standing := dependencies.Together.StandingOfLink(input.Body.Secret); standing != together.LinkAdmitting {
-		server.logTogetherRefusal(ctx, dependencies, "check", standing == together.LinkUnknown, nil)
-		// Only a secret no link of the core's has is a wrong one, whose address waits and is counted;
-		// a link used, withdrawn or expired is refused alike, as its holder may well open it again
+	output := &CheckTogetherLinkOutput{}
+	switch standing := dependencies.Together.StandingOfLink(input.Body.Secret); standing {
+	case together.LinkAdmitting:
+	case together.LinkMovesPlace:
+		output.Body.IsPlaceElsewhere = true
+	case together.LinkUnknown:
+		// Only a secret no link of the core's has is a wrong one, whose address waits and is counted
 		// (D780 §1).
-		if standing == together.LinkUnknown {
-			return nil, linkSecretRefused(dependencies, input.clientAddress)
-		}
+		server.logTogetherRefusal(ctx, dependencies, "check", true, nil)
+		return nil, linkSecretRefused(dependencies, input.clientAddress)
+	case together.LinkSpent:
+		// A link withdrawn, or whose place has gone, is refused as a wrong one is, but its address does
+		// not wait, as its holder may well open it again (D780 §1).
+		server.logTogetherRefusal(ctx, dependencies, "check", false, nil)
 		return nil, wrongLink()
 	}
-	return &struct{}{}, nil
+	return output, nil
 }
 
 // logTogetherRefusal says a Watch Together link refused, by a check or a join (way), at debug and one

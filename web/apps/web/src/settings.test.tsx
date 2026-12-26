@@ -645,11 +645,7 @@ describe("settings' words", () => {
     ]);
   });
 
-  it("says a Watch Together invitation is short-lived and an idle session ends (D346, D339)", async () => {
-    expect(await paragraphsFor("togetherLinkLifetimeSeconds")).toEqual([
-      "How long a Watch Together link lets its person in.",
-      "A Watch Together invitation is short-lived: a link not used within this long of being made lets no one in. Whoever already joined by it stays.",
-    ]);
+  it("says an idle Watch Together session ends (D346, D339)", async () => {
     expect(await paragraphsFor("togetherIdleSessionEndHours")).toEqual([
       "How long a Watch Together session with nothing playing and no one doing anything lasts before it ends.",
       "A host may forget to end their session. Once nothing has played in it and no one has done anything in it for this long, it ends as if the host had ended it, and its links stop working.",

@@ -123,10 +123,6 @@ func TestHub_OnlyItsHostManagesASessionByItsID(t *testing.T) {
 			ask.sessionID, ask.userID, "a note", testOrigin); err == nil {
 			t.Errorf("%s: AddLink made a link", name)
 		}
-		_, err := stage.hub.AnotherLinkFor(t.Context(), ask.sessionID, ask.userID, guest.MemberID, testOrigin)
-		if err == nil {
-			t.Errorf("%s: AnotherLinkFor made a link", name)
-		}
 		if err := stage.hub.Eject(t.Context(), ask.sessionID, ask.userID, guest.MemberID); err == nil {
 			t.Errorf("%s: Eject ejected the guest", name)
 		}

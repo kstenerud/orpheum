@@ -67,7 +67,8 @@ func TestHub_TheRosterKeepsEachMembersJoinOrder(t *testing.T) {
 
 // A link for a new person takes the next join order as it is made, and whoever joins by it keeps that
 // one rather than a new one, so their invited chip already has the colour they keep; a link removed
-// unused leaves its place unused, and a new link for a guest's place carries the guest's (D742 §2).
+// unused leaves its place unused, and a place moved by its link to another device keeps it (D742 §2,
+// D867 §12).
 func TestHub_ALinkKeepsTheJoinOrderItTookForWhoeverJoinsByIt(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
@@ -92,9 +93,9 @@ func TestHub_ALinkKeepsTheJoinOrderItTookForWhoeverJoinsByIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	again, err := stage.hub.AnotherLinkFor(t.Context(), session, host, joinedFirst.MemberID, testOrigin)
-	if err != nil {
-		t.Fatal(err)
+	moved, err := stage.hub.Join(t.Context(), first.Secret, "", nil, Leaving{ShouldMoveHere: true})
+	if err != nil || moved.MemberID != joinedFirst.MemberID {
+		t.Fatalf("first's place moved by its link = %+v (%v); want member %d", moved, err, joinedFirst.MemberID)
 	}
 	details, err := stage.hub.DetailsOf(session, host)
 	if err != nil {
@@ -102,15 +103,11 @@ func TestHub_ALinkKeepsTheJoinOrderItTookForWhoeverJoinsByIt(t *testing.T) {
 	}
 	var links []string
 	for _, each := range details.Links {
-		switch each.ID {
-		case first.LinkID:
+		if each.ID == first.LinkID {
 			links = append(links, fmt.Sprintf("first's link %d", each.JoinOrder))
-		case again.LinkID:
-			links = append(links, fmt.Sprintf("first's new link %d", each.JoinOrder))
 		}
 	}
-	slices.Sort(links)
-	if want := []string{"first's link 1", "first's new link 1"}; !slices.Equal(links, want) {
+	if want := []string{"first's link 1"}; !slices.Equal(links, want) {
 		t.Errorf("the links' join orders = %v; want %v", links, want)
 	}
 	_, hostPhone := stage.attach(t, stage.opened.MembershipCredential, RolePanel)
@@ -132,8 +129,7 @@ func TestHub_ALinkKeepsTheJoinOrderItTookForWhoeverJoinsByIt(t *testing.T) {
 }
 
 // A link made says the join order whoever joins by it takes, as the details list it, so a host's
-// device shows the invited person in their colour at once (D742 §2, D752 §11); a guest's new link,
-// the place it keeps.
+// device shows the invited person in their colour at once (D742 §2, D752 §11).
 func TestHub_ALinkMadeSaysTheJoinOrderItsPersonTakes(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
@@ -146,16 +142,8 @@ func TestHub_ALinkMadeSaysTheJoinOrderItsPersonTakes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	joined, err := stage.hub.Join(t.Context(), first.Secret, "first", nil, Leaving{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	again, err := stage.hub.AnotherLinkFor(t.Context(), session, host, joined.MemberID, testOrigin)
-	if err != nil {
-		t.Fatal(err)
-	}
-	got := []int{first.JoinOrder, second.JoinOrder, again.JoinOrder}
-	if want := []int{1, 2, 1}; !slices.Equal(got, want) {
+	got := []int{first.JoinOrder, second.JoinOrder}
+	if want := []int{1, 2}; !slices.Equal(got, want) {
 		t.Errorf("the links made say join orders %v; want %v", got, want)
 	}
 }
@@ -202,11 +190,11 @@ func TestHub_TheRosterNamesTheDeviceEachMemberJoinedOn(t *testing.T) {
 	}
 }
 
-// A guest given a new link keeps their place on the devices they came in on until it is used; whoever
-// joins by it takes the place over, with the name they give, those devices cut off and
-// the place's other links ended; once they are removed, a new link for them admits no one (D311 §5,
-// D312 §3, D318; the owner, 2026-10-19).
-func TestHub_ANewLinkForAGuestMovesTheirPlaceOnlyOnceItIsUsed(t *testing.T) {
+// A guest's link opened on another device is refused until its holder says to move the place there
+// (D867 §5); moved, the place keeps its name and its control (D867 §12), the device it was on is told
+// it moved away and its credential admits nothing, and the link stays, for the guest to take the place
+// back by; once they are removed, it admits no one (D311 §5, D318).
+func TestHub_AGuestsLinkMovesTheirPlaceOnlyWhenTheySayTo(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
 	session, host := stage.opened.SessionID, stage.owner.UserID
@@ -218,41 +206,43 @@ func TestHub_ANewLinkForAGuestMovesTheirPlaceOnlyOnceItIsUsed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, brave := stage.attach(t, guest.MembershipCredential, RoleVideo)
-	moved, err := stage.hub.AnotherLinkFor(t.Context(), session, host, guest.MemberID, testOrigin)
-	if err != nil {
+	if err = stage.hub.GiveRights(t.Context(), session, host, guest.MemberID, everyRight()); err != nil {
 		t.Fatal(err)
 	}
-	// Until the new link is used, the guest is still in on the browser they came in on.
+	_, brave := stage.attach(t, guest.MembershipCredential, RoleVideo)
+	_, err = stage.hub.Join(t.Context(), first.Secret, "partner on chrome", nil, Leaving{})
+	if !errors.Is(err, ErrPlaceElsewhere) {
+		t.Errorf("the link opened elsewhere without the holder's yes = %v; want ErrPlaceElsewhere", err)
+	}
 	_, err = stage.hub.Attach(t.Context(),
 		Inbound{Credential: guest.MembershipCredential, Role: RolePanel, CanSetRate: true},
 		nil, testTuning, (&inbox{}).send)
 	if err != nil {
-		t.Errorf("the guest's credential before the new link is used = %v; want it still to admit them", err)
+		t.Errorf("the guest's credential once a move was refused = %v; want it still to admit them", err)
 	}
-	chrome, err := stage.hub.Join(t.Context(), moved.Secret, "partner on chrome", nil, Leaving{})
+	chrome, err := stage.hub.Join(t.Context(), first.Secret, "", nil, Leaving{ShouldMoveHere: true})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if chrome.MemberID != guest.MemberID {
-		t.Errorf("the new link joined as member %d; want the guest's place, %d", chrome.MemberID, guest.MemberID)
+		t.Errorf("the link joined as member %d; want the guest's place, %d", chrome.MemberID, guest.MemberID)
 	}
-	stage.wantMovedAway(t, guest.MembershipCredential, brave, moved.LinkID)
-	again, err := stage.hub.AnotherLinkFor(t.Context(), session, host, guest.MemberID, testOrigin)
-	if err != nil {
-		t.Fatal(err)
+	stage.wantMovedAway(t, guest.MembershipCredential, brave, first.LinkID)
+	if rights := stage.hub.sessions[session].members[guest.MemberID].rights; rights != everyRight() {
+		t.Errorf("the moved place's rights = %+v; want the control the host gave it kept", rights)
 	}
 	if err = stage.hub.Eject(t.Context(), session, host, guest.MemberID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = stage.hub.Join(t.Context(), again.Secret, "someone", nil, Leaving{}); !errors.Is(err, ErrNoSession) {
-		t.Errorf("a new link for a guest since removed = %v; want it to admit no one", err)
+	_, err = stage.hub.Join(t.Context(), first.Secret, "someone", nil, Leaving{ShouldMoveHere: true})
+	if !errors.Is(err, ErrLinkSpent) {
+		t.Errorf("the link of a guest since removed = %v; want it to admit no one", err)
 	}
 }
 
 // wantMovedAway fails unless the old browser, on inbox, was told its place moved away and its
-// credential admits nothing, and the session holds only the new link, linkID, with the place's
-// rights, its guest renamed "partner on chrome".
+// credential admits nothing, and the session holds the link, linkID, still, with the place keeping
+// its name, "partner".
 func (stage sessionStage) wantMovedAway(t *testing.T, credential string, old *inbox, linkID int64) {
 	t.Helper()
 	if ended := old.last(MessageEnded); ended.Reason != "movedAway" {
@@ -268,11 +258,11 @@ func (stage sessionStage) wantMovedAway(t *testing.T, credential string, old *in
 	if err != nil {
 		t.Fatal(err)
 	}
-	isRenamed := slices.ContainsFunc(details.Members, func(each MemberDetail) bool {
-		return each.Name == "partner on chrome"
+	isKept := slices.ContainsFunc(details.Members, func(each MemberDetail) bool {
+		return each.Name == "partner"
 	})
-	if len(details.Links) != 1 || details.Links[0].ID != linkID || !isRenamed {
-		t.Errorf("the session = %+v; want the new link alone, and the guest renamed", details)
+	if len(details.Links) != 1 || details.Links[0].ID != linkID || !isKept {
+		t.Errorf("the session = %+v; want the link still, and the guest's name kept", details)
 	}
 }
 

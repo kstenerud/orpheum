@@ -103,8 +103,8 @@ is let in only when you confirm that the code on both screens matches.
 ### Guests see one film, not your library
 
 A Watch Together link lets one person into one session. They cannot browse or search your library,
-and they get no control until the host hands it over. The link expires, and cannot be guessed. A
-screen you cast to may play only the film you cast.
+and they get no control until the host hands it over. The link dies with the session, and cannot
+be guessed. A screen you cast to may play only the film you cast.
 [In detail](safety-in-detail.md#guests-see-one-film-not-your-library).
 
 ### Other websites cannot act as you

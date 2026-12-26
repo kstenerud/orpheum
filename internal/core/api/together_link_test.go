@@ -18,10 +18,9 @@ import (
 	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
-// The host sees when each waiting link stops admitting anyone, an hour after it was made, both as
-// it is made, which its dialog says, and among their links; once that has passed it is gone from
-// their links and its join is refused (D346).
-func TestTogether_AWaitingLinkSaysWhenItExpiresAndThenAdmitsNoOne(t *testing.T) {
+// A link says when it was made, which the host's list says of it; it does not expire, but stays among
+// the host's links and admits its person while the session lasts (D740, D867 §4).
+func TestTogether_ALinkSaysWhenItWasMadeAndAdmitsWhileTheSessionLasts(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
@@ -36,31 +35,26 @@ func TestTogether_AWaitingLinkSaysWhenItExpiresAndThenAdmitsNoOne(t *testing.T) 
 	if err := json.Unmarshal([]byte(harness.do(t, http.MethodGet, path, admin, nil).body), &details.Body); err != nil {
 		t.Fatal(err)
 	}
-	want := harness.clock.Now().Add(time.Hour).UnixMilli()
-	if made.Body.ExpiresAtMs != want {
-		t.Errorf("the link made says it expires at %d; want %d", made.Body.ExpiresAtMs, want)
-	}
-	if len(details.Body.Links) != 1 || details.Body.Links[0].ExpiresAtMs != want {
-		t.Errorf("the host's links = %+v; want one, expiring at %d", details.Body.Links, want)
-	}
-	// It says when it was made, which the host's list says of it as it waits (D740).
 	madeAt := harness.clock.Now().UnixMilli()
 	if len(details.Body.Links) != 1 || details.Body.Links[0].CreatedAtMs != madeAt {
 		t.Errorf("the host's links = %+v; want one made at %d", details.Body.Links, madeAt)
 	}
-	harness.clock.Advance(time.Hour)
+	harness.clock.Advance(2 * time.Hour)
 	details.Body.Links = nil
 	if err := json.Unmarshal([]byte(harness.do(t, http.MethodGet, path, admin, nil).body), &details.Body); err != nil ||
-		len(details.Body.Links) != 0 {
-		t.Errorf("an hour on, the host's links = %+v (%v); want none", details.Body.Links, err)
+		len(details.Body.Links) != 1 {
+		t.Errorf("two hours on, the host's links = %+v (%v); want the link still", details.Body.Links, err)
 	}
-	wantError(t, harness.do(t, http.MethodPost, "/together/join", "",
-		map[string]any{"secret": made.Body.Secret, "name": "Kim"}), http.StatusNotFound, api.CodeNotFound)
+	if joined := harness.do(t, http.MethodPost, "/together/join", "",
+		map[string]any{"secret": made.Body.Secret, "name": "Kim"}); joined.status != http.StatusOK {
+		t.Errorf("a join two hours on = %d %s; want it admitted", joined.status, joined.body)
+	}
 }
 
 // A link's holder learns whether it would admit them before its join's form: one waiting answers
-// 204, and once used, as in another browser, or for a secret no link has, it is refused as the join
-// would be, 404 notFound, with nothing of the session (the owner, 2026-10-30, VQ172(3)).
+// that it would, to a new place; once used, as in another browser, that it would move the place there
+// (D867 §5); for a secret no link has, it is refused as the join would be, 404 notFound, with nothing
+// of the session (the owner, 2026-10-30, VQ172(3)).
 func TestTogether_ALinkSaysWhetherItAdmitsBeforeItsForm(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
@@ -75,25 +69,25 @@ func TestTogether_ALinkSaysWhetherItAdmitsBeforeItsForm(t *testing.T) {
 	check := func() response {
 		return harness.do(t, http.MethodPost, "/together/join/check", "", map[string]string{"secret": link.Body.Secret})
 	}
-	answer := check()
-	if answer.status != http.StatusNoContent || answer.body != "" {
-		t.Fatalf("a waiting link's check = %d %s; want 204 and nothing more (D807 §2)", answer.status, answer.body)
+	if answer := check(); answer.status != http.StatusOK ||
+		strings.TrimSpace(answer.body) != `{"isPlaceElsewhere":false}` {
+		t.Fatalf("a waiting link's check = %d %s; want 200, no place elsewhere, and nothing more (D807 §2)",
+			answer.status, answer.body)
 	}
 	if joined := harness.do(t, http.MethodPost, "/together/join", "",
 		map[string]any{"secret": link.Body.Secret, "name": "Kim"}); joined.status != http.StatusOK {
 		t.Fatalf("POST /together/join = %d %s", joined.status, joined.body)
 	}
-	used := check()
-	wantError(t, used, http.StatusNotFound, api.CodeNotFound)
-	if strings.Contains(used.body, "Kim") || strings.Contains(used.body, "cousin") {
-		t.Errorf("a used link's check says something of its session: %s", used.body)
+	if used := check(); used.status != http.StatusOK || strings.TrimSpace(used.body) != `{"isPlaceElsewhere":true}` {
+		t.Errorf("a used link's check = %d %s; want 200, its place elsewhere, and nothing of its session",
+			used.status, used.body)
 	}
 	wantError(t, harness.do(t, http.MethodPost, "/together/join/check", "",
 		map[string]string{"secret": "no-such-link"}), http.StatusNotFound, api.CodeNotFound)
 }
 
-// Only a secret no link the core holds has is a wrong one (D780 §1): a link used, withdrawn or past
-// its lifetime is refused 404 at the check and the join alike, but its address does not wait, so a
+// Only a secret no link the core holds has is a wrong one (D780 §1): a link whose place has gone, or
+// withdrawn, is refused 404 at the check and the join alike, but its address does not wait, so a
 // live link from it straight after is admitted, and the Network page counts none of them; an unknown
 // secret still makes its address wait, and is counted. The refusal is logged at debug (D780 §3).
 func TestTogether_ALinkTheCoreHoldsThatAdmitsNoOneIsNoWrongSecret(t *testing.T) {
@@ -118,26 +112,26 @@ func TestTogether_ALinkTheCoreHoldsThatAdmitsNoOneIsNoWrongSecret(t *testing.T) 
 	}
 	wantAdmitted := func(why string) {
 		t.Helper()
-		if answer := check(makeLink("next").Body.Secret); answer.status != http.StatusNoContent {
-			t.Errorf("a live link's check after %s = %d %s; want 204, its address not made to wait", why,
+		if answer := check(makeLink("next").Body.Secret); answer.status != http.StatusOK {
+			t.Errorf("a live link's check after %s = %d %s; want 200, its address not made to wait", why,
 				answer.status, answer.body)
 		}
 	}
 
-	expired := makeLink("a cousin")
-	harness.clock.Advance(time.Hour)
-	wantError(t, check(expired.Body.Secret), http.StatusNotFound, api.CodeNotFound)
-	wantError(t, join(expired.Body.Secret, "Kim"), http.StatusNotFound, api.CodeNotFound)
-	wantAdmitted("an expired link")
-	harness.logs.AwaitEvent(t, "togetherLinkRefused", `"level":"DEBUG"`, `"way":"check"`, `"isWrongSecret":false`)
-
-	used := makeLink("a friend")
-	if joined := join(used.Body.Secret, "Lee"); joined.status != http.StatusOK {
+	gone := makeLink("a friend")
+	joined := join(gone.Body.Secret, "Lee")
+	var membership api.JoinTogetherOutput
+	if err := json.Unmarshal([]byte(joined.body), &membership.Body); err != nil || joined.status != http.StatusOK {
 		t.Fatalf("POST /together/join = %d %s", joined.status, joined.body)
 	}
-	wantError(t, check(used.Body.Secret), http.StatusNotFound, api.CodeNotFound)
-	wantError(t, join(used.Body.Secret, "Lee"), http.StatusNotFound, api.CodeNotFound)
-	wantAdmitted("a used link")
+	if left := harness.do(t, http.MethodPost, "/together/leave", membership.Body.MembershipCredential,
+		nil); left.status != http.StatusNoContent {
+		t.Fatalf("POST /together/leave = %d %s", left.status, left.body)
+	}
+	wantError(t, check(gone.Body.Secret), http.StatusNotFound, api.CodeNotFound)
+	wantError(t, join(gone.Body.Secret, "Lee"), http.StatusNotFound, api.CodeNotFound)
+	wantAdmitted("a link whose place has gone")
+	harness.logs.AwaitEvent(t, "togetherLinkRefused", `"level":"DEBUG"`, `"way":"check"`, `"isWrongSecret":false`)
 
 	withdrawn := makeLink("an aunt")
 	if removed := harness.do(t, http.MethodDelete, fmt.Sprintf("%s/links/%d", path, withdrawn.Body.LinkID), admin,
@@ -173,16 +167,19 @@ func TestTogether_RefusedLinksAreLoggedAtDebugOneLineAMinute(t *testing.T) {
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
 	opened := harness.openTogether(t, admin)
-	var expired api.TogetherLinkOutput
-	answer := harness.do(t, http.MethodPost, fmt.Sprintf("/together/%d/links", opened.Body.SessionID), admin,
-		map[string]string{"hostNote": "a cousin"})
-	if err := json.Unmarshal([]byte(answer.body), &expired.Body); err != nil {
+	var withdrawn api.TogetherLinkOutput
+	path := fmt.Sprintf("/together/%d/links", opened.Body.SessionID)
+	answer := harness.do(t, http.MethodPost, path, admin, map[string]string{"hostNote": "a cousin"})
+	if err := json.Unmarshal([]byte(answer.body), &withdrawn.Body); err != nil {
 		t.Fatalf("POST the link = %d %s", answer.status, answer.body)
 	}
-	harness.clock.Advance(time.Hour)
+	if removed := harness.do(t, http.MethodDelete, fmt.Sprintf("%s/%d", path, withdrawn.Body.LinkID), admin,
+		nil); removed.status >= http.StatusBadRequest {
+		t.Fatalf("DELETE the link = %d %s", removed.status, removed.body)
+	}
 	refuse := func(path string, body map[string]any) {
 		t.Helper()
-		body["secret"] = expired.Body.Secret
+		body["secret"] = withdrawn.Body.Secret
 		wantError(t, harness.do(t, http.MethodPost, path, "", body), http.StatusNotFound, api.CodeNotFound)
 	}
 	refuse("/together/join/check", map[string]any{})

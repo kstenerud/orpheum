@@ -156,7 +156,7 @@ func ownPlaying(t *testing.T, onFilm int64) ownStage {
 func TestOwn_EndsByItsIdleEndAloneAndOpensAfresh(t *testing.T) {
 	t.Parallel()
 	stage := ownPlaying(t, 7)
-	lifetimes := Lifetimes{Link: time.Hour, Idle: 6 * time.Hour}
+	lifetimes := Lifetimes{Idle: 6 * time.Hour}
 	stage.clock.Advance(7 * time.Hour)
 	if ended := stage.hub.EndStale(t.Context(), lifetimes); slices.Contains(ended, stage.own.SessionID) {
 		t.Fatalf("the device's own session playing to its player for 7 hours was ended: %v", ended)

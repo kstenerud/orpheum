@@ -28,7 +28,6 @@ interface MadeLink {
   readonly joinOrder: number;
   readonly secret: string;
   readonly link?: string | undefined;
-  readonly expiresAtMs: number;
 }
 
 /** A member of a session: the session's id and the member's. */

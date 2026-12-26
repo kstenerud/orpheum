@@ -21,15 +21,15 @@ import (
 // that went away within two days, and the core sends its set once a day for it [I].
 const locateDay = 24 * time.Hour
 
-// LiveLink is an unused link a discovery may find the core by: its root key's locate hash
+// LiveLink is a live link a discovery may find the core by: its root key's locate hash
 // (proof.LinkRoot.LocateHash), and when the discovery forgets it unless told again.
 type LiveLink struct {
 	LocateHash string
 	ExpiresAt  time.Time
 }
 
-// LiveLinks are every unused link's locate hash, in the hashes' order so that an unchanged set
-// compares equal.
+// LiveLinks are every live link's locate hash, used or not, since each admits as often as it is
+// used (D867 §4), in the hashes' order so that an unchanged set compares equal.
 func (hub *Hub) LiveLinks() []LiveLink {
 	now := hub.clock.Now()
 	expiresAt := now.Truncate(locateDay).Add(2 * locateDay)
@@ -38,9 +38,7 @@ func (hub *Hub) LiveLinks() []LiveLink {
 	live := []LiveLink{}
 	for _, each := range hub.sessions {
 		for _, candidate := range each.links {
-			if candidate.waits(now) {
-				live = append(live, LiveLink{LocateHash: candidate.root.LocateHash(), ExpiresAt: expiresAt})
-			}
+			live = append(live, LiveLink{LocateHash: candidate.root.LocateHash(), ExpiresAt: expiresAt})
 		}
 	}
 	slices.SortFunc(live, func(first, second LiveLink) int { return cmp.Compare(first.LocateHash, second.LocateHash) })
@@ -65,16 +63,15 @@ func (hub *Hub) LiveLocators() []string {
 	return hashes
 }
 
-// LinkRoot is the root key of the unused link whose locate hash is hash, under which an offer
+// LinkRoot is the root key of the live link whose locate hash is hash, under which an offer
 // through it, the core's answer and a page's ask for the core's key are proven (D776 §12). False when
-// no unused link has it.
+// no live link has it.
 func (hub *Hub) LinkRoot(hash string) (proof.LinkRoot, bool) {
-	now := hub.clock.Now()
 	hub.mutex.Lock()
 	defer hub.unlockNothingToTell()
 	for _, each := range hub.sessions {
 		for _, candidate := range each.links {
-			if candidate.waits(now) && candidate.root.LocateHash() == hash {
+			if candidate.root.LocateHash() == hash {
 				return candidate.root, true
 			}
 		}
@@ -84,7 +81,7 @@ func (hub *Hub) LinkRoot(hash string) (proof.LinkRoot, bool) {
 
 // OfferKey is what an offer a discovery passed on under hash is proven under (the protocol's §2.5
 // item 3): for a membership device's locator, its credential's hash, proof.SessionOfferKey of the
-// credential. False when none has it; an unused link's is LinkRoot's.
+// credential. False when none has it; a link's is LinkRoot's.
 func (hub *Hub) OfferKey(hash string) ([]byte, bool) {
 	hub.mutex.Lock()
 	defer hub.unlockNothingToTell()

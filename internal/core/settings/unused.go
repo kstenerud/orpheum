@@ -62,6 +62,10 @@ func RetiredKeys() []RetiredKey {
 			Key: "discoveryAnotherCopyCheckEverySeconds", Release: afterBeta7,
 			Reason: "a core refused as a copy asks no more until its admin asks again or it restarts (D437 §3)",
 		},
+		{
+			Key: "togetherLinkLifetimeSeconds", Release: "after 0.11.0",
+			Reason: "a Watch Together link admits as often as it is used until its session ends (D867 §4)",
+		},
 	}
 }
 

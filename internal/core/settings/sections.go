@@ -152,7 +152,6 @@ var sectionByKey = map[Key]Section{
 	TogetherSeekOnlyDriftLeftAloneMs:               SectionTogether,
 	TogetherSettleAfterChangeMs:                    SectionTogether,
 	TogetherSnapSeeksBeyondMs:                      SectionTogether,
-	TogetherLinkLifetimeSeconds:                    SectionTogether,
 	TogetherIdleSessionEndHours:                    SectionTogether,
 	VoiceRelayCredentialHours:                      SectionTogether,
 	AssignedJobLimitHours:                          SectionNodes,

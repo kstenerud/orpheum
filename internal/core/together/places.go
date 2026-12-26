@@ -25,12 +25,14 @@ type place struct {
 	as *member
 }
 
-// Leaving is what a join is told of the joining person's other session: a membership the browser
-// keeps, of one it may be in by link alone, and whether the person said to leave the other to join
-// this one, asked "Leave ‹session› to join this one?" (D372 §8).
+// Leaving is what a join is told of the joining person's other places: a membership the browser
+// keeps, of a session it may be in by link alone, whether the person said to leave the other to join
+// this one, asked "Leave ‹session› to join this one?" (D372 §8), and whether they said to move the
+// link's place here from the device it is on, asked "Move it here?" (D867 §5).
 type Leaving struct {
 	HeldCredential string
 	ShouldLeave    bool
+	ShouldMoveHere bool
 }
 
 // InAnotherSessionError is a join refused because its person is in another session, which they

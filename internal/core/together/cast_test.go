@@ -288,7 +288,7 @@ func TestHub_EveryWayASessionEndsLeavesNoSessionAndEndsThePartsCastsEndWith(t *t
 		t.Fatal(err)
 	}
 	stage.clock.Advance(StartingIdleEnd)
-	stage.hub.EndStale(t.Context(), Lifetimes{Link: StartingLinkLifetime, Idle: StartingIdleEnd})
+	stage.hub.EndStale(t.Context(), Lifetimes{Idle: StartingIdleEnd})
 	for _, ended := range []int64{stage.opened.SessionID, again.SessionID, friends.SessionID} {
 		if host := stage.hub.hostOf(ended); host != 0 {
 			t.Errorf("session %d, ended, is still hosted by %d; want it gone", ended, host)
