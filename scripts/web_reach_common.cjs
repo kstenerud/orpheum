@@ -18,6 +18,8 @@ function setUp({ withGone = false } = {}) {
   const universe = new Set(input.universe);
   const gone = new Set(withGone
     ? input.changed.filter((rel) => !universe.has(rel) && !fs.existsSync(path.join(WEB, rel))) : []);
+  // A changed stylesheet still in the tree: what loads it is found as a deleted one's is.
+  const sheets = new Set(withGone ? input.changed.filter((rel) => rel.endsWith(".css") && !gone.has(rel)) : []);
   const goneFiles = new Set([...gone].map((rel) => path.join(WEB, rel)));
   const realpath = (file) => (goneFiles.has(file) ? file : ts.sys.realpath(file));
 
@@ -54,10 +56,14 @@ function setUp({ withGone = false } = {}) {
     getCurrentDirectory: () => WEB,
   };
   const resolved = new Map();
-  /** The web source spec names from rel, or null for one outside them (a package's, a stylesheet). */
+  /** The web source spec names from rel, or null for one outside them (a package's, a stylesheet). A
+   * changed stylesheet, deleted (gone) or not (sheets), is named too, so what loads it is found. */
   function resolve(spec, rel) {
     const key = `${path.dirname(rel)}\0${spec}`;
-    if (!resolved.has(key)) {
+    const sheet = spec.startsWith(".") && spec.endsWith(".css") ? path.join(path.dirname(rel), spec) : null;
+    if (sheet !== null) {
+      resolved.set(key, gone.has(sheet) || sheets.has(sheet) ? sheet : null);
+    } else if (!resolved.has(key)) {
       const found = ts.resolveModuleName(spec, path.join(WEB, rel), options, resolveHost).resolvedModule;
       const target = found ? path.relative(WEB, realpath(found.resolvedFileName)) : null;
       resolved.set(key, target !== null && (universe.has(target) || gone.has(target)) ? target : null);
@@ -96,7 +102,7 @@ function setUp({ withGone = false } = {}) {
     return { names, stars };
   }
 
-  return { input, ts, WEB, universe, gone, headText, baseTexts, options, resolve, parse, stringOf, sourceExports };
+  return { input, ts, WEB, universe, gone, sheets, headText, baseTexts, options, resolve, parse, stringOf, sourceExports };
 }
 
 module.exports = { setUp };

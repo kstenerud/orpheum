@@ -11,16 +11,19 @@ suite last passed on is recorded, as area_stamp.py records it; against it:
 
 - nothing under web/ changed: nothing runs, as before;
 - something every test reads changed (a package manifest, the lockfile, the vitest or TypeScript
-  configuration), a file other than a source was deleted, or there is no record: the whole suite; a
-  deleted test file reaches no other test, and a deleted source the tests reaching what loaded it at
-  the base, which the reach follows from the base's texts (the owner's go, 2026-12-26);
+  configuration), a file other than a source or a stylesheet was deleted, or there is no record: the
+  whole suite; a deleted test file and changed markdown reach no other test, and a deleted source the
+  tests reaching what loaded it at the base, which the reach follows from the base's texts (the
+  owner's go, 2026-12-26);
 - otherwise the tests web_test_reach.cjs finds the changed files reach: what uses the declarations
   they changed, followed by name through re-exports, and what loads them when their loading changed,
   each suite's own run by name; and the tests
   that read the sources by path (revert_red_dependents.web_source_readers), which no import graph
   reaches. `vitest related` followed files, and through @orpheum/sdk's index.ts, which re-exports
   every module, a change to one module ran 400 of the 540 tests (the owner, 2026-11-21: "go ahead").
-  A change the reach cannot follow (a stylesheet, JSON, a reach that fails) runs `vitest related`.
+  A stylesheet, changed or deleted, reaches the tests reaching what imports it (the owner's go,
+  2026-12-26). A change the reach cannot follow (JSON, an image, a reach that fails) runs `vitest
+  related`.
 
 A pass records the tree. That is sound by induction: the tests not run were passing on the recorded
 tree and import nothing that changed since. The last PASSES_KEPT passed trees are kept, newest first,
@@ -53,6 +56,7 @@ import datetime
 import fcntl
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -108,6 +112,12 @@ BROWSER = Suite("web-test-browser-related", ["npm", "--prefix", WEB, "run", "--s
 # The script that follows a change to the tests that can see it, run by node in web/.
 WEB_TEST_REACH = Path(__file__).resolve().parent / "web_test_reach.cjs"
 TEST_FILE = (".test.ts", ".test.tsx")
+# A web stylesheet, which only a source's relative import loads (no sheet has an @import, no page a
+# <link>): the reach follows it to what imports it (the owner's go, 2026-12-26).
+WEB_STYLESHEET = re.compile(r"^web/(apps|packages)/.+\.css$")
+# Markdown nothing imports: only a test reading it by path sees it, and those run on every change. A
+# README changed beside a deleted stylesheet ran the whole suite (the gate audit of 2026-12-26).
+WEB_MARKDOWN = re.compile(r"^web/.+\.md$")
 # Kept for the tests and callers that name the unit suite's.
 STEP, WHOLE_SUITE = UNIT.step, UNIT.whole
 # The suite each one's timings go to (web/e2e/vitest-timings.ts).
@@ -145,7 +155,8 @@ def reached_tests(base: str, changed: list[str], suite: Suite, typescript: Path,
     `depth` keeps the tests within that many uses or loads of a change, a barrel passing it on not
     counted (spot_check.py's 1: the tests using a changed name themselves). Given by, it is filled
     with the changes that reach each test."""
-    unread = [path for path in changed if not WEB_SOURCE.match(f"{WEB}/{path}") or path.endswith(".d.ts")]
+    unread = [path for path in changed
+              if not (WEB_SOURCE.match(f"{WEB}/{path}") or WEB_STYLESHEET.match(f"{WEB}/{path}")) or path.endswith(".d.ts")]
     if unread:
         return None, f"{unread[0]} is not a source the reach reads"
     try:
@@ -179,9 +190,11 @@ def command_for(changes: list[tuple[str, str]], root: str, suite: Suite = UNIT, 
     why.changed = [path for _, path in changes]
     # A deleted test file reaches no other test, as nothing imports a test: deleted, one browser test
     # ran every browser-mode test, 193 s (the gate audit of 2026-12-23; the owner's go, 2026-12-24).
-    changes = [(status, path) for status, path in changes if not (status == "D" and path.endswith(TEST_FILE))]
+    changes = [(status, path) for status, path in changes
+               if not (status == "D" and path.endswith(TEST_FILE)) and not WEB_MARKDOWN.match(path)]
     if not changes:
-        why.run, why.reason = "reached", "only test files were deleted; the tests that read sources by path"
+        why.run, why.reason = "reached", ("only test files were deleted, or markdown changed; "
+                                         "the tests that read sources by path")
         named = sorted(reader for reader in web_source_readers(root) if suite.holds(reader))
         return [*suite.named, *named] if named else []
     for status, path in changes:
@@ -216,9 +229,10 @@ def command_for(changes: list[tuple[str, str]], root: str, suite: Suite = UNIT, 
 
 
 def _deleted_source(path: str) -> bool:
-    """Whether path, deleted, is a source the reach follows from what loaded it: not a declaration
-    file, which can declare globals no import follows."""
-    return bool(WEB_SOURCE.match(path)) and not path.endswith(".d.ts")
+    """Whether path, deleted, is a file the reach follows from what loaded it: a source, but not a
+    declaration file, which can declare globals no import follows; or a stylesheet, which a source
+    loads by its import (the owner's go, 2026-12-26)."""
+    return (bool(WEB_SOURCE.match(path)) and not path.endswith(".d.ts")) or bool(WEB_STYLESHEET.match(path))
 
 
 def runs_of(command: list[str], suite: Suite) -> list[list[str]]:

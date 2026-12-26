@@ -31,7 +31,7 @@
 // (verbatimModuleSyntax: one that is not marked type is kept). Every doubt is wide: a changed file that
 // a setup file loads.
 
-const { input, ts, universe, gone, headText, baseTexts, resolve, parse, stringOf, sourceExports } =
+const { input, ts, universe, gone, sheets, headText, baseTexts, resolve, parse, stringOf, sourceExports } =
   require("./web_reach_common.cjs").setUp({ withGone: true });
 const changed = input.changed.filter((rel) => universe.has(rel));
 const roots = (input.roots ?? []).filter((rel) => universe.has(rel));
@@ -401,21 +401,24 @@ function main() {
     const rel = pending.pop();
     if (setUpLoads.has(rel)) continue;
     setUpLoads.add(rel);
+    if (rel.endsWith(".css")) continue; // a sheet loads nothing
     // A deleted file has no text now; what loaded it is loadersAtBase's.
     for (const edge of edges(rel).edges) if (!gone.has(edge.target)) pending.push(edge.target);
   }
-  for (const rel of changed) if (setUpLoads.has(rel)) return { wide: `${rel} is loaded before every test` };
+  for (const rel of [...changed, ...sheets]) if (setUpLoads.has(rel)) return { wide: `${rel} is loaded before every test` };
+  // A changed stylesheet: what loads it draws otherwise, and the tests loading that are reached.
+  const sheetLoaders = (rels) => rels.flatMap((sheet) => (users.get(sheet) ?? []).map(({ user }) => user));
 
   const before = baseTexts(changed);
   // A deleted source: what loaded it at the base loads otherwise now, and what loads that is reached.
   // Deleted, a page ran every test (the gate audit of 2026-12-25; the owner's go, 2026-12-26).
-  const goneBefore = baseTexts([...gone]);
+  const goneBefore = baseTexts([...gone].filter((rel) => !rel.endsWith(".css"))); // a sheet loads nothing
   const loadersOf = (lost) => loadersAtBase(lost, before, goneBefore, setUpLoads);
   const lostLoaders = loadersOf([...gone]);
   if (typeof lostLoaders === "string") return { wide: lostLoaders };
   const depth = input.depth ?? Infinity;
   const within = (hops) => [...hops].filter(([, hop]) => hop <= depth).map(([file]) => file);
-  const reached = within(reachFrom(changed, lostLoaders)).sort();
+  const reached = within(reachFrom(changed, [...lostLoaders, ...sheetLoaders([...sheets])])).sort();
   if (!input.attribute) return { reached };
   // Which changes reach each test, for the slow-test journal (slow_tests.py): each change followed
   // alone. The parses are memoized, so each further walk is the graph's alone.
@@ -425,6 +428,7 @@ function main() {
   };
   for (const rel of changed) attribute(rel, reachFrom([rel]));
   for (const rel of gone) attribute(rel, reachFrom([], loadersOf([rel])));
+  for (const rel of sheets) attribute(rel, reachFrom([], sheetLoaders([rel])));
   return { reached, by };
 
   /** How far each file starts reach is from them: a start is 0, a file using or loading one at

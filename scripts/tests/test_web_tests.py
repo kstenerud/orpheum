@@ -193,7 +193,11 @@ REACH_BASE = {
     f"{SRC}/mocked.test.ts": 'import { vi } from "vitest";\nvi.mock("./c.ts");\n',
     f"{SRC}/loads.test.ts": 'import "./load.ts";\n',
     f"{SRC}/poster.css": "a {}\n",
-    "web/e2e/setup.ts": 'import { register } from "../apps/web/src/registry.ts";\nvoid register;\n',
+    f"{SRC}/poster.ts": 'import "./poster.css";\nexport const poster = 1;\n',
+    f"{SRC}/poster.test.ts": 'import { poster } from "./poster.ts";\nvoid poster;\n',
+    f"{SRC}/base.css": "body {}\n",
+    "web/e2e/setup.ts": ('import { register } from "../apps/web/src/registry.ts";\nvoid register;\n'
+                         'import "../apps/web/src/base.css";\n'),
 }
 TYPESCRIPT = Path(__file__).resolve().parents[2] / "web" / "node_modules" / "typescript"
 SETUP = web_tests.Suite("unit", [], [], [], setup=("e2e/setup.ts",))
@@ -363,8 +367,16 @@ class ReachTest(unittest.TestCase):
     def test_a_deleted_source_the_setup_files_loaded_reaches_every_test(self) -> None:
         self.assertEqual(self.deleting([f"{SRC}/registry.ts"], {}, SETUP), ["*"])
 
+    def test_a_stylesheet_changed_or_deleted_reaches_the_tests_reaching_what_imports_it(self) -> None:
+        # Deleted, one sheet ran every browser-mode test (the gate audit of 2026-12-26; the owner's go).
+        self.assertEqual(self.reach({f"{SRC}/poster.css": "a { color: red; }\n"}), ["poster.test.ts"])
+        self.assertEqual(self.deleting([f"{SRC}/poster.css"], {}), ["poster.test.ts"])
+
+    def test_a_stylesheet_the_setup_files_load_reaches_every_test(self) -> None:
+        self.assertEqual(self.reach({f"{SRC}/base.css": "body { margin: 0; }\n"}, SETUP), ["*"])
+
     def test_what_the_reach_cannot_read_falls_back(self) -> None:
-        self.assertIsNone(self.reach({f"{SRC}/poster.css": "a { color: red; }\n"}))
+        self.assertIsNone(self.reach({f"{SRC}/logo.svg": "<svg/>\n"}))
 
     def test_the_browser_suite_s_setup_files_are_its_configuration_s(self) -> None:
         config = (TYPESCRIPT.parents[1] / "vitest.browser.config.ts").read_text()
@@ -410,8 +422,8 @@ class ReachedRunTest(unittest.TestCase):
         self.assertEqual(why.by, {"apps/web/src/b.test.ts": ["apps/web/src/a.ts"],
                                   "apps/web/src/reads.test.ts": ["(reads sources by path)"]})
         why = web_tests.Why()
-        web_tests.command_for([("D", "web/apps/web/src/a.css")], str(self.repo.root), web_tests.UNIT, "base", None, why)
-        self.assertEqual((why.run, why.reason), ("whole", "web/apps/web/src/a.css was deleted"))
+        web_tests.command_for([("D", "web/apps/web/src/a.svg")], str(self.repo.root), web_tests.UNIT, "base", None, why)
+        self.assertEqual((why.run, why.reason), ("whole", "web/apps/web/src/a.svg was deleted"))
         why = web_tests.Why()
         web_tests.command_for(self.changes, str(self.repo.root), web_tests.UNIT, "base",
                               lambda base, changed, suite, typescript, by: (None, "a.css is not a source"), why)
@@ -436,9 +448,27 @@ class ReachedRunTest(unittest.TestCase):
         self.assertEqual(web_tests.command_for([("D", "web/apps/web/src/a.ts")], root, web_tests.UNIT, "base",
                                                lambda base, changed, suite, typescript, by: (None, "why")),
                          web_tests.UNIT.whole, "vitest related cannot follow a file that is gone")
-        for kept in ("web/apps/web/src/a.css", "web/apps/web/src/globals.d.ts"):
+        self.assertEqual(web_tests.command_for([("D", "web/apps/web/src/a.css")], root, web_tests.UNIT, "base",
+                                               lambda base, changed, suite, typescript, by: (reached, "")),
+                         [*web_tests.UNIT.named, "apps/web/src/b.test.ts", "apps/web/src/reads.test.ts"],
+                         "a deleted stylesheet: the tests the reach finds loaded it")
+        for kept in ("web/apps/web/src/a.svg", "web/apps/web/src/globals.d.ts"):
             self.assertEqual(web_tests.command_for([("D", kept)], root, web_tests.UNIT, "base", None),
                              web_tests.UNIT.whole, kept)
+
+    def test_changed_markdown_reaches_no_test_but_those_reading_sources_by_path(self) -> None:
+        # A README changed beside a deleted stylesheet ran the whole suite (the gate audit of 2026-12-26).
+        root = str(self.repo.root)
+        for status in ("M", "D"):
+            self.assertEqual(web_tests.command_for([(status, "web/apps/web/README.md")], root, web_tests.UNIT, "base",
+                                                   None),
+                             [*web_tests.UNIT.named, "apps/web/src/reads.test.ts"], status)
+        self.assertEqual(web_tests.command_for([("M", "web/apps/web/README.md"), *self.changes], root, web_tests.UNIT,
+                                               "base", lambda base, changed, suite, typescript, by: (
+                                                   ["apps/web/src/b.test.ts"] if changed == ["apps/web/src/a.ts"]
+                                                   else None, "the README is not a source")),
+                         [*web_tests.UNIT.named, "apps/web/src/b.test.ts", "apps/web/src/reads.test.ts"],
+                         "beside a source, the reach is asked of the source alone")
 
     def test_a_run_of_none_records_the_pass(self) -> None:
         ran: list[list[str]] = []
