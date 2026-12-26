@@ -44758,6 +44758,9 @@ stayed their account's.
    alone on their page, as before (D867 §12), and a signed-in guest in the notice at home that says
    their place moved.
 
+A refused take back is logged as a refused join is, by the same attributes: the error and who was
+signed in (`refusalAttributes`), so the join's refusal line reads as it did.
+
 **Status:** built (2026-12-26), "feat(together): every device a guest's place moved away from may take it back, signed in or not" and "fix(web): a notice told as a page holding entries goes home stays on home", walked on staging (VQ586).
 
 **Proven by:**
