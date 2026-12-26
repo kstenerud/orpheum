@@ -124,6 +124,9 @@ describe("the input layer", () => {
     try {
       const inAWindow = press("Escape", 27);
       expect(inAWindow.defaultPrevented).toBe(false);
+      // Released, so the next Escape is a press of its own and not the held key's repeat, which the
+      // layer keeps from the browser wherever the window is.
+      document.body.dispatchEvent(keyEvent("keyup", { key: "Escape", keyCode: 27, bubbles: true }));
       const realMatchMedia = window.matchMedia.bind(window);
       // "all" matches everywhere: the display mode's query answered as a full-screen browser does.
       const media = vi
