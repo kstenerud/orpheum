@@ -90,7 +90,7 @@ export interface VoicePlayedNow {
 }
 
 /** Whether the page has ever had a tap or a key, undefined where the browser does not say. */
-export function hasPageBeenActive(): boolean | undefined {
+function hasPageBeenActive(): boolean | undefined {
   const activation = runtimeProperty("navigator", "userActivation");
   if (typeof activation !== "object" || activation === null) {
     return undefined;
