@@ -18,6 +18,7 @@ import {
   forgetEndedHere,
   forgetMembership,
   isEndedHere,
+  movedAwayLinkHere,
   noteEndedHere,
   readMembership,
 } from "./together-storage.ts";
@@ -64,11 +65,10 @@ export interface SessionEnd {
 export function useSessionEnd(isSignedIn: boolean, secret: string | undefined): SessionEnd {
   const { t } = useTranslation();
   const { navigation } = useServices();
-  const [endReason, setEndReason] = useState<TogetherEndReason | undefined>(() =>
-    !isSignedIn && secret === undefined && isEndedHere(tabStorage()) ? "gone" : undefined,
-  );
+  const [before] = useState(() => endedBefore(!isSignedIn && secret === undefined));
+  const [endReason, setEndReason] = useState<TogetherEndReason | undefined>(before.reason);
   const [endWords, setEndWords] = useState<string | undefined>(undefined);
-  const [endedAs, setEndedAs] = useState<EndedAs>(endedAsNothing);
+  const [endedAs, setEndedAs] = useState<EndedAs>(before.endedAs);
   const over = useMemo(() => {
     const endAsked = (reason: TogetherEndReason): void => {
       if (reason === "uploadFull") {
@@ -105,7 +105,7 @@ export function useSessionEnd(isSignedIn: boolean, secret: string | undefined): 
         homeTold(navigation, t(`together.overNotice.${overReason(reason)}`), ended);
         return;
       }
-      noteEndedHere(tabStorage());
+      noteEndedHere(tabStorage(), movedLink);
       setEndedAs({ ended, movedLink });
       setEndReason(reason);
     };
@@ -130,6 +130,25 @@ type EndedAs = Pick<SessionEnd, "ended" | "movedLink">;
 
 /** No session's end kept. */
 const endedAsNothing: EndedAs = { ended: undefined, movedLink: undefined };
+
+/**
+ * A guest by link alone's session noted as ended in this tab, for their page mounted afresh after it:
+ * a place moved away, if its link was noted (the Play page gives way to the guest's own, VQ581), with
+ * Take back by it; else gone.
+ */
+function endedBefore(isLinkGuest: boolean): {
+  readonly reason: TogetherEndReason | undefined;
+  readonly endedAs: EndedAs;
+} {
+  if (!isLinkGuest || !isEndedHere(tabStorage())) {
+    return { reason: undefined, endedAs: endedAsNothing };
+  }
+  const movedLink = movedAwayLinkHere(tabStorage());
+  return {
+    reason: movedLink === undefined ? "gone" : "movedAway",
+    endedAs: { ended: undefined, movedLink },
+  };
+}
 
 /** The link this browser's guest joined by, read as their place moves away by it (D867 §12). */
 function movedLinkOf(reason: TogetherEndReason): string | undefined {

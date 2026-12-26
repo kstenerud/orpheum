@@ -136,11 +136,23 @@ export function membershipHeaders(credential: string): { readonly authorization:
 const endedHereKey = "orpheum.together.endedHere";
 
 /**
- * Notes, in the tab's storage, that the session this page's guest was in ended; the membership itself
- * is forgotten as it ends. Where they go on from it is the page's dead end's (D807 §2).
+ * The tab's key for the link a guest by link alone's place moved away by, kept beside endedHereKey so
+ * their page, mounted afresh as the Play page gives way to it, still offers Take back (VQ581, D867 §12).
  */
-export function noteEndedHere(storage: StringStorage): void {
+const movedAwayLinkKey = "orpheum.together.movedAwayLink";
+
+/**
+ * Notes, in the tab's storage, that the session this page's guest was in ended, and the link their
+ * place moved away by if it did; the membership itself is forgotten as it ends. Where they go on from
+ * it is the page's dead end's (D807 §2).
+ */
+export function noteEndedHere(storage: StringStorage, movedLink: string | undefined): void {
   storage.setItem(endedHereKey, "1");
+  if (movedLink === undefined) {
+    storage.removeItem(movedAwayLinkKey);
+    return;
+  }
+  storage.setItem(movedAwayLinkKey, movedLink);
 }
 
 /** Whether the session this page's guest was in ended, as noted. */
@@ -148,9 +160,15 @@ export function isEndedHere(storage: StringStorage): boolean {
   return storage.getItem(endedHereKey) !== null;
 }
 
+/** The link this page's guest's place moved away by, as noted with its end (noteEndedHere). */
+export function movedAwayLinkHere(storage: StringStorage): string | undefined {
+  return storage.getItem(movedAwayLinkKey) ?? undefined;
+}
+
 /** Forgets that a session ended here: the guest joins again, or joins another. */
 export function forgetEndedHere(storage: StringStorage): void {
   storage.removeItem(endedHereKey);
+  storage.removeItem(movedAwayLinkKey);
 }
 
 /**

@@ -313,7 +313,11 @@ describe("a Watch Together guest's page as their session ends", () => {
 // a button to take it back."
 describe("a guest by link alone whose place moved to another device by its link", () => {
   /** The guest's page, back in session 1 by the link it joined by, whose place then moves away. */
-  async function movedAway(): Promise<{ readonly mounted: Mounted; readonly heard: Heard[] }> {
+  async function movedAway(): Promise<{
+    readonly mounted: Mounted;
+    readonly heard: Heard[];
+    readonly services: Services;
+  }> {
     window.localStorage.setItem(
       "orpheum.together.viewer",
       JSON.stringify({ sessionId: 1, credential: "viewer-credential", link: "the-link" }),
@@ -341,7 +345,7 @@ describe("a guest by link alone whose place moved to another device by its link"
     await server.say(welcome);
     await server.say({ type: "ended", reason: "movedAway" });
     await settleUntil(() => document.querySelector('[role="alertdialog"]') !== null);
-    return { mounted, heard };
+    return { mounted, heard, services };
   }
 
   it("offers Take back, which moves the place back here by its link, asking nothing, and keeps the membership", async () => {
@@ -366,6 +370,24 @@ describe("a guest by link alone whose place moved to another device by its link"
     await settleUntil(() => document.querySelector('[role="alertdialog"]') === null);
     expect(window.sessionStorage.getItem("orpheum.together.endedHere")).toBeNull();
     mounted.unmount();
+  });
+
+  it("still says the place moved, with Take back, as the page comes back after the move (VQ581, staging, 2026-12-26)", async () => {
+    const { mounted, heard, services } = await movedAway();
+    // The guest's Play page gives way to their own as the place moves (useHeldLinkGuest): the page is
+    // mounted afresh, with the membership already forgotten, and reads the end from the tab.
+    mounted.unmount();
+    const again = await mount(withServices(<GuestsWayIn frame={linkGuestsFrame} />, services));
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain(
+      "Your place in this session moved to another device",
+    );
+    await click(buttonWithText(document.body, "Take back"));
+    expect(heard.at(-1)).toEqual({
+      methodAndPath: "POST /together/join",
+      body: { secret: "the-link", shouldMoveHere: true },
+    });
+    expect(window.sessionStorage.getItem("orpheum.together.movedAwayLink")).toBeNull();
+    again.unmount();
   });
 
   it("offers no Take back for a session that ended otherwise", async () => {
