@@ -88,9 +88,9 @@ leaves none and does not spend the day's mark.
   check-generated-sql, check-generated-api and web-typecheck trusted their passes.
 - **Needed, or tossed?** web-test again ran every test because a web source file had been deleted
   (`network-admin-away.tsx`, D861 §2): the case 12-25's proposal names, a second turn in two days.
-  The proposal stands, not yet decided by the owner: a deleted source file narrows the web run to the
-  tests that reached it at the base, plus those reaching what changed. The rest of the run was the
-  load. No new proposal.
+  The proposal, since agreed and built (12-25's entry), narrows such a run to the tests that reached
+  the deleted file at the base, plus those reaching what changed. The rest of the run was the load.
+  No new proposal.
 
 ### 2026-12-26: make spot
 
@@ -131,6 +131,11 @@ leaves none and does not spend the day's mark.
   at the last pass (the import graph at the base), plus those reaching what changed. That saves
   about 100 s of a turn that deletes a web file, a few turns a week while a slice moves pages.
   The rest of the run was the load.
+- **Built** (the owner, 2026-12-26: "yes to the proposal"), in `perf(gates): a deleted web source
+  runs the tests that loaded it, not the whole web suite`: the files that loaded a deleted source
+  are read as the base had them, and the tests reaching them run; a loader the setup files load, a
+  deleted declaration or non-source file, or a reach that cannot run still runs the whole suite. On
+  12-26's deletion of `network-admin-away.tsx`, 115 test files instead of every one.
 
 ### 2026-12-25: make check-browser
 
