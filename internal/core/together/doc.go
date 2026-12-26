@@ -439,11 +439,12 @@
 //     TestOwnOpen_StartOnAnotherDeviceClosesTheFirstsAndItPlaysOn and
 //     TestOwnClose_EndClosesItAndItsDevicePlaysOn.
 //   - A signed-in guest's part holds one seat, the one device it is on (seat.go, D867 §14): from
-//     any other of the person's devices Open and Join refuse with ErrSeatElsewhere, so the only way
-//     in is to take the seat (GuestHere); and Mine, handing a part on no device its credential,
-//     makes the asking device its seat. A host, and a person in no session, are never refused.
-//     Enforced by TestOpen_RefusesASignedInGuestsDeviceOffTheirSeat,
-//     TestJoin_RefusesASignedInGuestsDeviceOffTheirSeat and
+//     any other of the person's devices Open refuses with ErrSeatElsewhere, and Join takes the seat
+//     only by the answer to its one question, moving the place here or leaving the session it is in
+//     (D869); otherwise the way in is to take the seat (GuestHere). Mine, handing a part on no
+//     device its credential, makes the asking device its seat. A host, and a person in no session,
+//     are never refused. Enforced by TestOpen_RefusesASignedInGuestsDeviceOffTheirSeat,
+//     TestJoin_ASignedInGuestsDeviceOffTheirSeatTakesItByTheLinksOneQuestion and
 //     TestMine_TheDeviceThatHasBackAPartOnNoDeviceIsItsSeat.
 //
 // # Read before changing

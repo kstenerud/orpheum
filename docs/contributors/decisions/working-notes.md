@@ -44537,7 +44537,7 @@ unless set"; the rest of D860 stands.
    §2 moves it nowhere, on a server that has people; a new server has none when its steps run, so
    it starts off. An admin turns it off on Network.
 
-**Status:** decided; **built** (2026-12-26).
+**Status:** decided (2026-12-26); built in the same commit, to be read back against the code.
 
 **Proven by:**
 - 1: `scope_test.go`'s "TestAdmin_AdministersFromAwayWhileTheServersSettingAllowsIt"
@@ -44715,3 +44715,26 @@ the disc, is read again only by a scan.
 - 1: `probe_version_test.go`'s "TestProbeShapeVersion_IsRaisedWithAnyChangeToHowTheProbeIsSpelled" and "TestProbeVersion_IsRaisedWithAnyChangeToWhatTheProbeReads"; `probe_shape_test.go`'s "TestDecodeProbe_EachShapeUpgradesToTheNewest"
 - 2: `kept_test.go`'s "TestReparse_ReadsTheProbeAgainFromItsKeptOutputAlone" and "TestReparse_AKeptOutputLackingARunCannotGiveTheProbe"; `scan_test.go`'s "TestExamine_SendsWhatFFprobeWroteOfEachVideo"; `probe_read_test.go`'s (library) "TestScan_KeepsWhatFFprobeWroteOfAFile", "TestProbeReads_SendTheOutputKeptAndKeepWhatIsRead" and "TestReadAgainOlderProbes_ARaiseOfTheParseReadsTheOutputNotTheMedia"; `probe_read_test.go`'s (agent) "TestAgent_ReadsAProbeAgainFromTheOutputSentElseFromTheFile"; `set_test.go`'s "TestSet_AProbeRaiseSaysWhetherItReadsTheMedia"
 - 3: `probe_read_test.go`'s (library) "TestQueueProbeOutputs_QueuesTheVideosKeepingNoOutput"; `working_test.go`'s "TestAgent_HoldsTrickplayAndALookAtThePixelsAsIdleWork"
+
+## D869 — A link opened on a signed-in guest's other device asks one question, and its answer takes the seat; amends D867 §14
+
+**Decided by the owner** (2026-12-26, walking VQ581 on staging: *"It should only confirm once and
+then take the session"*). A signed-in guest who opened their own link on another of their signed-in
+devices was asked twice: the seat's "Use it here" (D867 §14), and then, as the link was still in the
+address, the link's own "Move your place here?" (D867 §5). With the seat not yet known as the page
+drew, the link's question came alone, and the server refused its answer, since D867 §14 refused
+every join from a device off the seat ("That clashes with something that already exists").
+
+1. **On a page opened by a link, the link's question is the only one.** The seat's screen gives way
+   to the join, whose one question, moving the place here or leaving the session the person is in,
+   takes the seat when answered.
+2. **The server takes the seat by that answer.** A join from a device off the seat is refused with
+   `ErrSeatElsewhere` only where it would leave a part seated elsewhere: one in the link's session
+   other than the place the link moves. Starting a session from a device off the seat is refused as
+   before, and anywhere else the seat is taken by Use it here.
+
+**Status:** decided (2026-12-26).
+
+**Proven by:**
+- 1: `together-seat.test.tsx`'s "asks a signed-in guest's other device opened by their link only the link's Move here, which takes the seat (D869)"
+- 2: `seat_test.go`'s "TestJoin_ASignedInGuestsDeviceOffTheirSeatTakesItByTheLinksOneQuestion"

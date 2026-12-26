@@ -14,6 +14,7 @@ import { afterEach, expect, it } from "vitest";
 import { App } from "./app.tsx";
 import { tabStorage } from "./browser-storage.ts";
 import { markReceiving } from "./cast-receiving-mark.ts";
+import { createNavigation } from "./navigation.ts";
 import { noteHostedElsewhere } from "./session-store.ts";
 import {
   buttonWithText,
@@ -25,7 +26,7 @@ import {
   type Heard,
   type Mounted,
 } from "./test-dom.tsx";
-import { withServices } from "./test-services.tsx";
+import { fakePlace, withServices } from "./test-services.tsx";
 import { liveAndSession } from "./test-together.ts";
 
 let mounted: Mounted | undefined;
@@ -180,4 +181,37 @@ it("leaves a host's other device as it is: a host uses any number of devices", a
   const { container } = mounted;
   await settleUntil(() => isTheAppDrawn(container));
   expect(buttonWithText(container, "Use it here")).toBeUndefined();
+});
+
+it("asks a signed-in guest's other device opened by their link only the link's Move here, which takes the seat (D869)", async () => {
+  const heard: Heard[] = [];
+  const answers: Answers = {
+    ...shellAnswers,
+    ...partOn("the phone"),
+    ...takenHere,
+    "POST /together/join/check": [200, { isPlaceElsewhere: true }],
+    "POST /together/join": [
+      200,
+      { sessionId: 3, memberId: 4, membershipCredential: "moved-by-link", locator: "here" },
+    ],
+  };
+  const services = {
+    ...servedBy(answers, heard, "token"),
+    navigation: createNavigation(fakePlace("/t#789abcdefghjkmnpqrstvwxyz0123")),
+  };
+  // Known before the page draws, as from an earlier read: the seat is elsewhere from the start.
+  noteHostedElsewhere({ sessionId: 3, deviceName: "the phone", isGuest: true, isTakenFrom: false });
+  mounted = await mount(withServices(<App />, services));
+  const { container } = mounted;
+  await settleUntil(() => buttonWithText(container, "Move here") !== undefined);
+  expect(buttonWithText(container, "Use it here")).toBeUndefined();
+  await click(buttonWithText(container, "Move here"));
+  const joins = heard.filter((each) => each.methodAndPath === "POST /together/join");
+  expect(joins.map((each) => each.body)).toEqual([
+    expect.objectContaining({ secret: "789abcdefghjkmnpqrstvwxyz0123", shouldMoveHere: true }),
+  ]);
+  await settleUntil(() => buttonWithText(container, "Move here") === undefined);
+  expect(buttonWithText(container, "Use it here")).toBeUndefined();
+  expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /together/3/part-here");
+  expect(window.localStorage.getItem("orpheum.together.viewer")).toContain("moved-by-link");
 });

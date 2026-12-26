@@ -362,7 +362,9 @@ function PersonSignedIn(props: {
   // offered again by the screens that start or join one.
   useHasBackMySessions();
   // A signed-in guest's seat on another of their devices: this one is of no use but to take it (D867 §14).
-  const seat = useSeatElsewhere();
+  // A link opened here asks its own one question instead, whose answer takes the seat (D869).
+  const seatElsewhere = useSeatElsewhere();
+  const seat = isTheJoinAsked ? undefined : seatElsewhere;
   return (
     <IsAdminContext value={isAdmin}>
       <DebugSwitchContext value={debugSwitch}>

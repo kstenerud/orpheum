@@ -33,11 +33,11 @@ func TestOpen_RefusesASignedInGuestsDeviceOffTheirSeat(t *testing.T) {
 	}
 }
 
-// A signed-in guest's device off their seat joins nothing by a link (D867 §14): not another session,
-// which would take their place from the seat, and not their own place's link, which would move it there
-// by link; a seat is taken by account (GuestHere). Once it has taken the seat, the device it was on is
-// the one refused.
-func TestJoin_RefusesASignedInGuestsDeviceOffTheirSeat(t *testing.T) {
+// A signed-in guest's device off their seat is asked one question by a link, and its answer takes the
+// seat (D869, amending D867 §14): their own place's link asks to move the place here, and another
+// session's asks to leave the session they are in; each refused until answered, and then joined, the
+// device the seat was on refused from then on.
+func TestJoin_ASignedInGuestsDeviceOffTheirSeatTakesItByTheLinksOneQuestion(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
 	partner := Person{UserID: 2, Name: "partner"}
@@ -49,26 +49,26 @@ func TestJoin_RefusesASignedInGuestsDeviceOffTheirSeat(t *testing.T) {
 		t.Fatal(err)
 	}
 	offSeat := &SignedIn{Person: partner, DeviceID: otherDeviceOf(partner)}
-	if _, err = stage.hub.Join(t.Context(), own.Secret, "", offSeat,
-		Leaving{ShouldMoveHere: true}); !errors.Is(err, ErrSeatElsewhere) {
-		t.Errorf("the other device moving the place by its link = %v; want ErrSeatElsewhere", err)
+	if _, err = stage.hub.Join(t.Context(), own.Secret, "", offSeat, Leaving{}); !errors.Is(err, ErrPlaceElsewhere) {
+		t.Fatalf("the other device opening its own place's link = %v; want ErrPlaceElsewhere, its one question", err)
+	}
+	if _, err = stage.hub.Join(t.Context(), own.Secret, "", offSeat, Leaving{ShouldMoveHere: true}); err != nil {
+		t.Fatalf("the other device moving the place here by its link = %v; want it moved", err)
+	}
+	if _, err = stage.hub.Open(t.Context(), partner, castingFrom(partner)); !errors.Is(err, ErrSeatElsewhere) {
+		t.Errorf("the device the place moved from opening a session = %v; want ErrSeatElsewhere: the seat moved", err)
 	}
 	other := stage.anotherSessionsLink(t)
-	if _, err = stage.hub.Join(t.Context(), other, partner.Name, offSeat,
-		Leaving{ShouldLeave: true}); !errors.Is(err, ErrSeatElsewhere) {
-		t.Errorf("the other device joining another session = %v; want ErrSeatElsewhere", err)
-	}
-	if _, _, err = stage.hub.GuestHere(t.Context(), HereAsk{
-		SessionID: stage.opened.SessionID, UserID: partner.UserID, DeviceID: otherDeviceOf(partner),
-	}); err != nil {
-		t.Fatal(err)
+	_, err = stage.hub.Join(t.Context(), other, partner.Name, joiningFrom(partner), Leaving{})
+	if refused, isAsked := errors.AsType[*InAnotherSessionError](err); !isAsked || refused.IsHost {
+		t.Fatalf("the device the seat was taken from joining another session = %v; want it asked to leave", err)
 	}
 	if _, err = stage.hub.Join(t.Context(), other, partner.Name, joiningFrom(partner),
-		Leaving{ShouldLeave: true}); !errors.Is(err, ErrSeatElsewhere) {
-		t.Errorf("the device the seat was taken from joining = %v; want ErrSeatElsewhere", err)
+		Leaving{ShouldLeave: true}); err != nil {
+		t.Errorf("the device the seat was taken from, told to leave, joining = %v; want it joined", err)
 	}
-	if _, err = stage.hub.Join(t.Context(), other, partner.Name, offSeat, Leaving{ShouldLeave: true}); err != nil {
-		t.Errorf("the seat's device joining another session = %v; want it joined", err)
+	if _, err = stage.hub.Open(t.Context(), partner, offSeat.DeviceID); !errors.Is(err, ErrSeatElsewhere) {
+		t.Errorf("the device whose session was left opening a session = %v; want ErrSeatElsewhere", err)
 	}
 }
 
