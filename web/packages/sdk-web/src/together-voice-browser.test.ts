@@ -8,7 +8,7 @@ import {
   playWaitingAtTaps,
   resumeAtTaps,
 } from "./together-voice-browser.ts";
-import { playbackOf, routeOf, TapWaiting } from "./voice-played.ts";
+import { playbackOf, playVoice, routeOf, TapWaiting } from "./voice-played.ts";
 
 describe("the microphone voice asks the browser for", () => {
   it("levels it without cancelling echo, which on Android would make a call of it", () => {
@@ -46,6 +46,33 @@ describe("a partner's voice as it plays", () => {
     expect(playbackOf({ state: "running" })).toBe("webAudio");
     expect(playbackOf({ state: "suspended" })).toBe("elementSuspended");
     expect(playbackOf(undefined)).toBe("element");
+  });
+
+  it("says whether its element is paused, which a voice not refused may be (the owner, 2026-12-20)", () => {
+    let isPaused = true;
+    class FakeAudio {
+      srcObject: unknown = null;
+      // eslint-disable-next-line @typescript-eslint/naming-convention -- HTMLMediaElement's own name, which this stands in for
+      muted = false;
+      volume = 1;
+      // eslint-disable-next-line @typescript-eslint/naming-convention -- HTMLMediaElement's own name, which this stands in for
+      get paused(): boolean {
+        return isPaused;
+      }
+      play(): Promise<void> {
+        return Promise.resolve();
+      }
+    }
+    vi.stubGlobal("Audio", FakeAudio);
+    try {
+      const played = playVoice({} as MediaStream, undefined, new TapWaiting(() => undefined));
+      expect(played.isElementPaused()).toBe(true);
+      isPaused = false;
+      expect(played.isElementPaused()).toBe(false);
+      played.stop();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

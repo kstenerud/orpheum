@@ -89,6 +89,8 @@ export interface PlayedVoice {
    * not run, where the element plays it and the received level is read.
    */
   readonly comingLevel: () => number;
+  /** Whether its audio element is paused: one not refused may still play nothing (VoiceCallStats). */
+  readonly isElementPaused: () => boolean;
   readonly stop: () => void;
 }
 
@@ -216,6 +218,7 @@ export function playVoice(
     playback: () => refusedPlaybackOf(playbackOf(context), waiting.isRefused(element)),
     playedLevel: () => played?.take() ?? 0,
     comingLevel: () => coming?.() ?? 0,
+    isElementPaused: () => element.paused,
     stop: () => {
       played?.close();
       waiting.forget(element);

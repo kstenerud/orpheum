@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { refusedPlaybackOf, voiceCallStatsOf } from "./together-voice-stats.ts";
 
@@ -39,8 +39,7 @@ describe("a voice call's statistics (D262 §1)", () => {
         { type: "candidate-pair", nominated: true, state: "succeeded", localCandidateId: "L1" },
         { type: "local-candidate", id: "L1", candidateType: "relay", relayProtocol: "tcp" },
       ],
-      "elementInterrupted",
-      0.0714,
+      { playback: "elementInterrupted", playedLevel: 0.0714, isElementPaused: undefined },
     );
     expect(stats).toEqual({
       roundTripMs: 340,
@@ -62,7 +61,9 @@ describe("a voice call's statistics (D262 §1)", () => {
   });
 
   it("say a direct path, and nothing measured, before the call carries sound", () => {
-    expect(voiceCallStatsOf([], "webAudio", 0)).toEqual({
+    expect(
+      voiceCallStatsOf([], { playback: "webAudio", playedLevel: 0, isElementPaused: undefined }),
+    ).toEqual({
       roundTripMs: 0,
       jitterBufferMs: 0,
       jitterBufferTargetMs: 0,
@@ -79,5 +80,38 @@ describe("a voice call's statistics (D262 §1)", () => {
       playback: "webAudio",
       playedLevel: 0,
     });
+  });
+});
+
+describe("a voice call's statistics, of its element and its page", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("say whether its element is paused and whether the page has had a tap", () => {
+    // A guest on Firefox for Android heard no voice after Join, its element not refused, with nothing
+    // to say whether it played or the page had a tap (the owner, 2026-12-20).
+    vi.stubGlobal("navigator", { userActivation: { hasBeenActive: false, isActive: false } });
+    const played = { playback: "elementSuspended", playedLevel: 0 } as const;
+    expect(voiceCallStatsOf([], { ...played, isElementPaused: true })).toMatchObject({
+      isElementPaused: true,
+      hasPageBeenActive: false,
+    });
+    vi.stubGlobal("navigator", { userActivation: { hasBeenActive: true, isActive: false } });
+    expect(voiceCallStatsOf([], { ...played, isElementPaused: false })).toMatchObject({
+      isElementPaused: false,
+      hasPageBeenActive: true,
+    });
+  });
+
+  it("say nothing of the page's tap where the browser does not, rather than that it had none", () => {
+    vi.stubGlobal("navigator", {});
+    const stats = voiceCallStatsOf([], {
+      playback: "webAudio",
+      playedLevel: 0,
+      isElementPaused: undefined,
+    });
+    expect(stats).not.toHaveProperty("hasPageBeenActive");
+    expect(stats).not.toHaveProperty("isElementPaused");
   });
 });

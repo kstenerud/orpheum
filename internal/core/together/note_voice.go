@@ -78,4 +78,11 @@ type VoiceStats struct {
 	HasEchoCancellation  *bool    `json:"hasEchoCancellation,omitempty"`
 	HasNoiseSuppression  *bool    `json:"hasNoiseSuppression,omitempty"`
 	HasAutoGainControl   *bool    `json:"hasAutoGainControl,omitempty"`
+	// IsElementPaused is whether the voice's audio element is paused, absent where the call has none
+	// yet; HasPageBeenActive, whether the page has ever had a tap or a key
+	// (navigator.userActivation.hasBeenActive), absent where the browser does not say, which the log
+	// says is unknown. A guest on Firefox for Android heard no voice after Join, its element not
+	// refused, with nothing to say whether it played or the page had a tap (the owner, 2026-12-20).
+	IsElementPaused   *bool `json:"isElementPaused,omitempty"`
+	HasPageBeenActive *bool `json:"hasPageBeenActive,omitempty"`
 }

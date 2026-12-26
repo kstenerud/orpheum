@@ -5,6 +5,7 @@ package together
 import (
 	"cmp"
 	"context"
+	"strconv"
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
@@ -371,6 +372,12 @@ func (current *session) logVoice(ctx context.Context, who *member, from *device,
 	attributes = withPresent(attributes, "hasEchoCancellation", voice.HasEchoCancellation)
 	attributes = withPresent(attributes, "hasNoiseSuppression", voice.HasNoiseSuppression)
 	attributes = withPresent(attributes, "hasAutoGainControl", voice.HasAutoGainControl)
+	attributes = withPresent(attributes, "isElementPaused", voice.IsElementPaused)
+	pageActive := wordUnknown // the browser does not say: not that the page had no tap
+	if voice.HasPageBeenActive != nil {
+		pageActive = strconv.FormatBool(*voice.HasPageBeenActive)
+	}
+	attributes = append(attributes, "hasPageBeenActive", pageActive)
 	current.logger.InfoContext(ctx, "watch together: a voice call measured", attributes...)
 }
 

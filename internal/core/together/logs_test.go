@@ -213,6 +213,35 @@ func TestHub_LogsTheMicrophonesLevellingAndTheBrowsersProcessing(t *testing.T) {
 	}
 }
 
+// A voice call's statistics say whether the voice's element is paused and whether the page has had a
+// tap, as the page sends them, and a page whose browser does not say has its tap logged as unknown, not
+// as none: a guest on Firefox for Android heard no voice after Join, its element not refused, with
+// nothing to say which (the owner, 2026-12-20).
+func TestHub_LogsTheVoicesElementAndThePagesActivation(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	device, _ := stage.attach(t, stage.opened.MembershipCredential, RolePanel)
+	var sent Inbound
+	if err := strictjson.Unmarshal([]byte(`{"type":"note","note":{"kind":"voiceStats","voice":{
+		"partnerDeviceId":4,"path":"direct","playback":"elementSuspended",
+		"isElementPaused":true,"hasPageBeenActive":false}}}`), &sent); err != nil {
+		t.Fatalf("the page's statistics were refused: %v", err)
+	}
+	stage.hub.Handle(t.Context(), device, sent)
+	if line := testutil.LineWith(t, stage.logs.String(), "voiceMeasured"); !strings.Contains(line,
+		"isElementPaused=true hasPageBeenActive=false") {
+		t.Errorf("the log does not say the voice's element and the page's tap:\n%s", stage.logs.String())
+	}
+	stage.hub.Handle(t.Context(), device, Inbound{Type: MessageNote, Note: &PlayerNote{
+		Kind: NoteVoiceStats, Voice: &VoiceStats{PartnerDeviceID: 5, Path: "direct", Playback: "webAudio"},
+	}})
+	lines := strings.Split(strings.TrimSpace(stage.logs.String()), "\n")
+	if last := lines[len(lines)-1]; !strings.Contains(last, "partnerDeviceId=5") ||
+		strings.Contains(last, "isElementPaused") || !strings.Contains(last, "hasPageBeenActive=unknown") {
+		t.Errorf("a page that did not say logged an element, or its tap other than unknown:\n%s", last)
+	}
+}
+
 // A voice call's steps are logged at info, so a call that never connects says how far it got (a
 // browser tier's run, 2026-10-07, where nothing did); a step with no partner, or an unknown one, is
 // refused.

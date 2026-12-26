@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { runtimeProperty } from "./runtime-global.ts";
+
 /**
  * How a call's sound plays where it is received: through Web Audio, running, at the person's gain;
  * or through its audio element, Web Audio being suspended, interrupted (iOS, as the microphone
@@ -67,6 +69,34 @@ export interface VoiceCallStats {
   readonly sentKbps: number;
   readonly playback: VoicePlayback;
   readonly playedLevel: number;
+  /**
+   * Whether the voice's audio element is paused, absent where the call has no element yet; and whether
+   * the page has ever had a tap or a key (navigator.userActivation.hasBeenActive), absent where the
+   * browser does not say. A guest on Firefox for Android heard no voice after Join, its element not
+   * refused, with nothing to say whether it played or whether the page had a tap (the owner,
+   * 2026-12-20).
+   */
+  readonly isElementPaused?: boolean;
+  readonly hasPageBeenActive?: boolean;
+}
+
+/** How a call's voice plays now, which its statistics' reports do not say (voiceCallStatsOf). */
+export interface VoicePlayedNow {
+  readonly playback: VoicePlayback;
+  /** The loudest Web Audio played of it since last asked. */
+  readonly playedLevel: number;
+  /** Whether its audio element is paused; undefined where it has none yet. */
+  readonly isElementPaused: boolean | undefined;
+}
+
+/** Whether the page has ever had a tap or a key, undefined where the browser does not say. */
+export function hasPageBeenActive(): boolean | undefined {
+  const activation = runtimeProperty("navigator", "userActivation");
+  if (typeof activation !== "object" || activation === null) {
+    return undefined;
+  }
+  const hasBeenActive: unknown = Reflect.get(activation, "hasBeenActive");
+  return typeof hasBeenActive === "boolean" ? hasBeenActive : undefined;
 }
 
 /** How often a voice call's statistics go to the core's log, and how soon after it connects first. */
@@ -89,13 +119,12 @@ function levelIn(report: Record<string, unknown> | undefined): number {
 /**
  * A call's statistics from its RTCPeerConnection's reports: its audio's received stream and the
  * remote side's report on what it sent, the microphone's source, and the local candidate of the
- * pair it chose; and how its sound plays and how loud Web Audio played it, which the reports do not
- * say.
+ * pair it chose; and how its sound plays now (played) and whether its page has had a tap, which the
+ * reports do not say.
  */
 export function voiceCallStatsOf(
   reports: readonly Record<string, unknown>[],
-  playback: VoicePlayback,
-  playedLevel: number,
+  played: VoicePlayedNow,
 ): VoiceCallStats {
   const audio = (type: string): Record<string, unknown> | undefined =>
     reports.find((report) => report["type"] === type && report["kind"] === "audio");
@@ -111,6 +140,7 @@ export function voiceCallStatsOf(
       report["state"] === "succeeded",
   );
   const local = reports.find((report) => report["id"] === pair?.["localCandidateId"]);
+  const hasBeenActive = hasPageBeenActive();
   return {
     roundTripMs: Math.round(numberIn(audio("remote-inbound-rtp"), "roundTripTime") * 1000),
     jitterBufferMs:
@@ -127,8 +157,10 @@ export function voiceCallStatsOf(
     receivedLevel: levelIn(inbound),
     sentLevel: levelIn(audio("media-source")),
     sentKbps: Math.round(numberIn(audio("outbound-rtp"), "targetBitrate") / 1000),
-    playback,
-    playedLevel: Math.round(playedLevel * 1000) / 1000,
+    playback: played.playback,
+    playedLevel: Math.round(played.playedLevel * 1000) / 1000,
+    ...(played.isElementPaused === undefined ? {} : { isElementPaused: played.isElementPaused }),
+    ...(hasBeenActive === undefined ? {} : { hasPageBeenActive: hasBeenActive }),
   };
 }
 

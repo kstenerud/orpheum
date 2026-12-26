@@ -15,7 +15,7 @@ import type { MicrophoneMeasured } from "@orpheum/sdk/together-voice-level";
 import {
   type VoiceCallStats,
   voiceCallStatsOf,
-  type VoicePlayback,
+  type VoicePlayedNow,
 } from "@orpheum/sdk/together-voice-stats";
 
 import { followLoss, markHighPriority } from "./voice-sender.ts";
@@ -119,10 +119,9 @@ async function takeOwn(peer: RTCPeerConnection, made: RTCSessionDescriptionInit)
 /** The call as its receiver measured it so far, and how its sound plays (voiceCallStatsOf). */
 async function measureCall(
   peer: RTCPeerConnection,
-  playback: VoicePlayback,
-  playedLevel: number,
+  played: VoicePlayedNow,
 ): Promise<VoiceCallStats> {
-  return voiceCallStatsOf(await reportsOf(peer), playback, playedLevel);
+  return voiceCallStatsOf(await reportsOf(peer), played);
 }
 
 /** Each of peer's statistics' reports, as a plain record. */
@@ -270,11 +269,11 @@ class BrowserCall implements VoiceCall<MediaStream> {
   };
 
   readonly measure = async (): Promise<VoiceCallStats> =>
-    await measureCall(
-      this.#peer,
-      this.#played?.playback() ?? playbackOf(this.#ways.context),
-      this.#played?.playedLevel() ?? 0,
-    );
+    await measureCall(this.#peer, {
+      playback: this.#played?.playback() ?? playbackOf(this.#ways.context),
+      playedLevel: this.#played?.playedLevel() ?? 0,
+      isElementPaused: this.#played?.isElementPaused(),
+    });
 
   readonly readLevel = async (): Promise<HeardLevel> => {
     const reports = await this.#transceiver?.receiver.getStats();

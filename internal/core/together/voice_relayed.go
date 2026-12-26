@@ -20,6 +20,8 @@ const (
 	wordOther  = "other"
 	wordFailed = "failed"
 	wordUDP    = "udp"
+	// What a field the browser does not say reads.
+	wordUnknown = "unknown"
 )
 
 // VoiceRelayAccount is a voiceRelayed note's account of a voice call that asked the relay, sent once
@@ -74,9 +76,9 @@ func (note PlayerNote) isKnownRelayed() bool {
 		isCarryingPair(account.CarriedBy) &&
 		slices.Contains([]string{"chrome", "firefox", "safari", wordOther}, account.Browser) &&
 		slices.Contains([]string{
-			"bluetooth", "cellular", "ethernet", "mixed", wordNone, wordOther, "unknown", "wifi", "wimax",
+			"bluetooth", "cellular", "ethernet", "mixed", wordNone, wordOther, wordUnknown, "wifi", "wimax",
 		}, account.NetworkType) &&
-		slices.Contains([]string{"slow-2g", "2g", "3g", "4g", "unknown"}, account.EffectiveType)
+		slices.Contains([]string{"slow-2g", "2g", "3g", "4g", wordUnknown}, account.EffectiveType)
 }
 
 // isKnown is whether an attempt's reading is one the server logs: no negative time, and each text no
