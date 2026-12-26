@@ -7200,3 +7200,12 @@ item, and the owner is given only the steps that table says the lead cannot do (
   the place moved and stops, and the second keeps the guest's name and any control the host gave.
   3. Open it on the first again and decline. Report whether nothing moves.
   (`internal/core/together`, `web/apps/web/src/together-join.tsx`)
+- [ ] **VQ582** — A moved place can be taken back, a host's own link is refused, and a place is
+  whoever opened its link last (D867 §12, §13). Verify: on two real devices, staging: 1. As the
+  host, signed in, open your own session's invite link on another device. Report whether it says
+  this is your own session and offers Host from here, and whether pressing it hosts from there.
+  2. As a guest by link, move your place to a second device, then press Take back on the first.
+  Report whether the place comes back without a question and the second says it moved away.
+  3. Join by a link signed in, then open it in a browser that isn't signed in and move it there.
+  Report whether that account no longer shows the session. (`internal/core/together/links.go`,
+  `web/apps/web/src/together-ended.tsx`)
