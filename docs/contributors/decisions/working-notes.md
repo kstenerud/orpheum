@@ -44494,5 +44494,7 @@ until the user restarts (with warning)."* Amends D863 §1 (a backup and its keys
    and halts, its database closed, answering only that it waits to be started again to finish the
    restore, until a person restarts it.
 
-**Status:** decided; planned in [web-restore.md](../design/plans/web-restore.md); not built. The
-build waits on the file picker (D863 §5).
+**Status:** decided; §5's halt as web-restore.md §4 lays it out (a flag set by whatever restarts the
+server; a server without it halts) agreed by the owner (2026-12-26: *"Agreed on the design. The file
+picker design will follow later"*); planned in [web-restore.md](../design/plans/web-restore.md); not
+built. The build waits on the file picker (D863 §5).

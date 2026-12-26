@@ -6,9 +6,10 @@
 
 # Restoring from the Web
 
-- **Status:** SKETCH — 2026-12-26, at the owner's request (D863: *"we start off with a plan"*).
-  Nothing built. §6's questions answered by the owner the same day (D864). Its build waits on the
-  file picker, which the owner designs ([file-picker.md](file-picker.md)).
+- **Status:** AGREED — 2026-12-26, at the owner's request (D863: *"we start off with a plan"*).
+  Nothing built. §6's questions answered by the owner the same day (D864), and the plan as it
+  stands agreed (*"Agreed on the design. The file picker design will follow later"*). Its build
+  waits on the file picker, which the owner designs ([file-picker.md](file-picker.md)).
 - **Depends on:** [backup-restore.md](backup-restore.md) (the backups and `orpheum restore`, built),
   [file-picker.md](file-picker.md) (owed).
 - **Decisions:** [D863](../../decisions/working-notes.md) (this) and
