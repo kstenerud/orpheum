@@ -7233,6 +7233,11 @@ item, and the owner is given only the steps that table says the lead cannot do (
   2 passed after the fix VQ581 names: the own link said "This is your own session." with Host from
   here, which hosted there; Take back brought the place back unasked, and the second said it moved
   away. Step 3 needs a second account: the owner's.
+  **Walked 2026-12-26** by the lead (staging, lead-guest signed in on a phone-sized Chromium, a
+  browser signed in to nothing): step 3 passed, the account no longer showing the session once the
+  browser moved the place to itself. The phone went home in silence at first, its notice taken away
+  as the Play page's held entries gave way; fixed by "fix(web): a notice told as a page holding
+  entries goes home stays on home". Its Take back is walked in VQ586.
 - [ ] **VQ583** — Host from here moves a session between your own devices, asking first only where a
   cast ends, and the device it left can take it back (D867 §7, §13). Verify: on staging, the same
   admin signed in on a laptop and a phone, and an Orpheum TV: 1. Start a session on the laptop and
@@ -7261,6 +7266,19 @@ item, and the owner is given only the steps that table says the lead cannot do (
   naming the TV, and whether the TV's cast ends once confirmed. 5. Report whether the TV, receiving
   the phone's cast, ever shows the seat's screen. 6. On the laptop, report whether the admin's other
   devices stay usable. (`internal/core/together/seat.go`, `web/apps/web/src/together-seat.tsx`)
+  **Walked 2026-12-26** by the lead (staging, the admin's stand-in lead-tests hosting on a desktop
+  Chromium, lead-guest on a phone-sized and a tablet-sized context): steps 1, 2, 3 and 6 passed. Steps
+  4 and 5 need an Orpheum TV: the owner's.
+- [ ] **VQ586** — Every device a guest's place moved away from is offered Take back, signed in or not
+  (D870). Verify: on staging, the admin hosting, a second account signed in on a phone, and a browser
+  signed in to nothing: 1. Join the admin's session by its link on the phone, then open the link in
+  the browser and choose Move here. Report whether the phone pops up that the place moved, with Take
+  back. 2. Press it. Report whether the place comes back without a question, and the browser pops up
+  the same, with Take back. 3. Press it in the browser, then on the phone again. Report whether the
+  place moves each time. (`internal/core/together/take_back.go`, `web/apps/web/src/notice-note.tsx`)
+  **Walked 2026-12-26** by the lead (staging, lead-guest on a phone-sized Chromium, a desktop Chromium
+  signed in to nothing): steps 1–3 passed, after "fix(web): a notice told as a page holding entries
+  goes home stays on home". Whether a real phone's page shows it the same is the owner's to see.
 - [ ] **VQ585** — Host from here on the host's other device is asked only at a Watch Together press,
   and Take back brings back the Google Cast or AirPlay cast the move ended (D867 §14). Verify: on
   staging, the same admin signed in on two devices: 1. Start a session on the first. On the second,
