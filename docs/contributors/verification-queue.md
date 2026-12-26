@@ -7170,3 +7170,6 @@ item, and the owner is given only the steps that table says the lead cannot do (
   1. Open the home page. Press Esc. Report whether the window stays in full screen and nothing else
   happens. 2. Open a film's page, then press Esc. Report whether it goes Back to the home page, still
   full screen. (`web/apps/web/src/input-commands.ts`)
+  **Walked 2026-12-26** by the owner (staging): step 2 passed in all three; step 1 passed in Chrome
+  and Firefox; **Safari left full screen** at the home page's Esc. Open: idiosyncrasies.md, "A Mac
+  browser's window full screen is left by an Esc the page does not take".

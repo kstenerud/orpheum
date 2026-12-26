@@ -3530,7 +3530,11 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   left the window's full screen (the owner's walk of VQ577, 2026-12-26).
 - **Cause:** the input layer calls `preventDefault` on a key only where something took its command,
   so the home page's Esc reached the browser, whose own Esc there leaves full screen. Which of the
-  owner's browsers did so was not recorded.
+  owner's browsers did so was not recorded. After the change, Chrome and Firefox stay full screen,
+  but Safari still leaves it at the home page's Esc, though it goes Back elsewhere (the owner's walk
+  of VQ578, 2026-12-26); not yet understood: a page's `preventDefault` on Esc is said to keep Safari
+  in full screen ([Mozilla bug 1688584](https://bugzilla.mozilla.org/show_bug.cgi?id=1688584)), so
+  the page may not judge Safari's window as filling the screen there.
 - **What we do:** where the window fills the screen, the input layer keeps every Esc from the browser,
   Back or not (`isFullWindowsDeadEnd`, `input-commands.ts`; D865). The person leaves the window's full
   screen the Mac's way.
