@@ -73,7 +73,7 @@ func TestCast_AnEndedCastLeavesTheWatchTogetherSessionGoingOn(t *testing.T) {
 		if told := castee.last(MessageEnded).Reason; told != reason {
 			t.Errorf("after a cast ended %s, its castee was told %q", reason, told)
 		}
-		if _, err = stage.hub.Mine(t.Context(), stage.owner.UserID); err != nil {
+		if _, err = stage.hub.Mine(t.Context(), stage.owner.UserID, 0); err != nil {
 			t.Errorf("after a cast ended %s, the host's session: %v; want it going on", reason, err)
 		}
 	}
@@ -111,7 +111,7 @@ func TestCast_ACastWhoseCasteeIsSilentForItsWaitEnds(t *testing.T) {
 	if told := castee.last(MessageEnded).Reason; told != CastReceiverGone {
 		t.Errorf("the silent castee was told %q; want %s", told, CastReceiverGone)
 	}
-	if _, err = stage.hub.Mine(t.Context(), stage.owner.UserID); err != nil {
+	if _, err = stage.hub.Mine(t.Context(), stage.owner.UserID, 0); err != nil {
 		t.Errorf("the host's session after its cast ended silent: %v; want it going on", err)
 	}
 	if _, err = stage.hub.CastCredential(waiting.CastID, alone.UserID); err != nil {

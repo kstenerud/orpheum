@@ -685,6 +685,8 @@ func (server *Server) togetherError(ctx context.Context, action string, err erro
 		return newError(http.StatusConflict, CodePlaceElsewhere, err.Error())
 	case errors.Is(err, together.ErrOwnSession):
 		return newError(http.StatusConflict, CodeOwnSession, err.Error())
+	case errors.Is(err, together.ErrSeatElsewhere):
+		return newError(http.StatusConflict, CodeConflict, err.Error())
 	}
 	if other, isInAnother := errors.AsType[*together.InAnotherSessionError](err); isInAnother {
 		return newDetailedError(http.StatusConflict, err.Error(), InAnotherSessionDetailBody{

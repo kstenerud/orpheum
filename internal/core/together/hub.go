@@ -406,7 +406,8 @@ type Opened struct {
 // starting one closes their own session open on another device, which plays on alone, ends a session
 // they host, its devices told the host ended it, and takes them out of one they joined, its devices
 // told they left (the owner: starting a new session "signals an intent to end the old one"). A page
-// reloaded has its session back by Mine.
+// reloaded has its session back by Mine. A signed-in guest whose part is on another of their devices
+// is refused with ErrSeatElsewhere (seat.go, D867 §14).
 func (hub *Hub) Open(ctx context.Context, host Person, deviceID int64) (Opened, error) {
 	credential, err := randbytes.Base64URLSecret(hub.random, secretBytes)
 	if err != nil {
@@ -414,6 +415,9 @@ func (hub *Hub) Open(ctx context.Context, host Person, deviceID int64) (Opened, 
 	}
 	hub.mutex.Lock()
 	defer hub.unlockTelling(ctx)
+	if hub.isSeatedElsewhere(&host, deviceID) {
+		return Opened{}, ErrSeatElsewhere
+	}
 	for _, held := range hub.placesOf(&host, "", 0) {
 		hub.leavePlace(ctx, held)
 	}

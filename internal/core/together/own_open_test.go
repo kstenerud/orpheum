@@ -29,7 +29,7 @@ func TestOwnOpen_StartOpensTheDevicesOwnSessionAndItPlaysOn(t *testing.T) {
 	if film := stage.filmOn(started.SessionID); film != 7 {
 		t.Errorf("the session opened has film %d on; want the one it played, 7", film)
 	}
-	mine, err := stage.hub.Mine(t.Context(), stage.owner.UserID)
+	mine, err := stage.hub.Mine(t.Context(), stage.owner.UserID, 0)
 	if err != nil || len(mine) != 1 || mine[0].SessionID != started.SessionID {
 		t.Errorf("Mine after Start = %+v, %v; want the opened session, %d", mine, err, started.SessionID)
 	}

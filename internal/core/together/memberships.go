@@ -167,8 +167,9 @@ type Membership struct {
 // listed with the devices it is on and no credential, so another device of theirs says where it is
 // and offers to take it over there (HostHere, GuestHere), and loading a page on a second device takes
 // nothing from the first. A joined session whose part holds no credential of the member's own, on no
-// device, has one made for the device that asks, which takes it from none (D267 §2).
-func (hub *Hub) Mine(ctx context.Context, userID int64) ([]Membership, error) {
+// device, has one made for the device that asks, deviceID, which takes it from none (D267 §2) and is
+// its seat from now: the device the guest takes part from (member.fromDevices, D867 §14).
+func (hub *Hub) Mine(ctx context.Context, userID, deviceID int64) ([]Membership, error) {
 	hub.mutex.Lock()
 	defer hub.unlockTelling(ctx)
 	mine := []Membership{}
@@ -191,6 +192,7 @@ func (hub *Hub) Mine(ctx context.Context, userID int64) ([]Membership, error) {
 					return nil, err
 				}
 				candidate.addCredential(made)
+				candidate.fromDevices = devicesOf(deviceID)
 				isMade = true
 				listed.MembershipCredential, listed.Locator = made.credential, made.locator
 			}

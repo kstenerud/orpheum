@@ -25,17 +25,17 @@ func TestMine_IsEverySessionAPersonIsInAsHostOrSignedInMember(t *testing.T) {
 		t.Fatal(err)
 	}
 	stage.join(t) // another guest, signed out
-	hosted, err := stage.hub.Mine(t.Context(), stage.owner.UserID)
+	hosted, err := stage.hub.Mine(t.Context(), stage.owner.UserID, 0)
 	if err != nil || len(hosted) != 1 || !hosted[0].IsHost || hosted[0].SessionID != stage.opened.SessionID {
 		t.Fatalf("the host's sessions are %+v, %v; want theirs, as host", hosted, err)
 	}
-	guest, err := stage.hub.Mine(t.Context(), partner.UserID)
+	guest, err := stage.hub.Mine(t.Context(), partner.UserID, 0)
 	if err != nil || len(guest) != 1 || guest[0].IsHost || guest[0].MemberID != joined.MemberID ||
 		guest[0].MembershipCredential != "" {
 		t.Fatalf("the signed-in guest's sessions are %+v, %v; want the one they joined, as member %d, "+
 			"with no credential: their part is on the device that joined", guest, err, joined.MemberID)
 	}
-	if none, err := stage.hub.Mine(t.Context(), 99); err != nil || len(none) != 0 {
+	if none, err := stage.hub.Mine(t.Context(), 99, 0); err != nil || len(none) != 0 {
 		t.Errorf("someone in no session is in %+v, %v; want none", none, err)
 	}
 }
@@ -70,7 +70,7 @@ func TestMine_AGuestsPartStaysOnTheDeviceItIsOn(t *testing.T) {
 		t.Fatal(err)
 	}
 	for range credentialsKeptPerMember + 1 {
-		phone, err := stage.hub.Mine(t.Context(), partner.UserID)
+		phone, err := stage.hub.Mine(t.Context(), partner.UserID, 0)
 		if err != nil || len(phone) != 1 || phone[0].MembershipCredential != "" ||
 			!slices.Equal(phone[0].Devices, []int64{7}) {
 			t.Fatalf("the phone asked and had %+v, %v; want the session, on device 7, with no credential",
@@ -92,7 +92,7 @@ func TestMine_AGuestsPartOnNoDeviceIsHadBackByTheDeviceThatAsks(t *testing.T) {
 	stage.hub.mutex.Lock()
 	stage.hub.sessions[stage.opened.SessionID].members[joined.MemberID].credentials = nil
 	stage.hub.mutex.Unlock()
-	phone, err := stage.hub.Mine(t.Context(), partner.UserID)
+	phone, err := stage.hub.Mine(t.Context(), partner.UserID, 0)
 	if err != nil || len(phone) != 1 || phone[0].MembershipCredential == "" || phone[0].Locator == "" {
 		t.Fatalf("the phone asked and had %+v, %v; want a credential and a locator", phone, err)
 	}
@@ -177,7 +177,7 @@ func TestMine_TheHostsSessionStaysOnTheDeviceThatStartedIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	for range credentialsKeptPerMember + 1 {
-		hosted, err := stage.hub.Mine(t.Context(), stage.owner.UserID)
+		hosted, err := stage.hub.Mine(t.Context(), stage.owner.UserID, 0)
 		if err != nil || len(hosted) != 1 || !hosted[0].IsHost || hosted[0].MembershipCredential != "" ||
 			!slices.Equal(hosted[0].Devices, []int64{7}) {
 			t.Fatalf("another device of the host's asked and had %+v, %v; want the session, on device 7, "+

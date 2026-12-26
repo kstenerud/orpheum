@@ -78,7 +78,7 @@ func TestOwn_IsNoPlaceOfThePerson(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
 	own := ownOf(t, stage.hub, stage.owner, 7)
-	mine, err := stage.hub.Mine(t.Context(), stage.owner.UserID)
+	mine, err := stage.hub.Mine(t.Context(), stage.owner.UserID, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

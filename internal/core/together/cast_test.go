@@ -32,7 +32,7 @@ func TestCast_AtHomeIsFoundByNoOneUntilStartOpensIt(t *testing.T) {
 	if cast.TogetherSessionID != 0 {
 		t.Fatalf("a cast alone is in session %d; want none of Watch Together's", cast.TogetherSessionID)
 	}
-	if mine, mineErr := stage.hub.Mine(t.Context(), alone.UserID); mineErr != nil || len(mine) != 0 {
+	if mine, mineErr := stage.hub.Mine(t.Context(), alone.UserID, 0); mineErr != nil || len(mine) != 0 {
 		t.Errorf("the person's sessions are %+v; want none, the cast found by no one", mine)
 	}
 	home := stage.homeOf(alone)
@@ -557,7 +557,7 @@ func TestHub_LeavingASessionMovesTheGuestsCastToPlayAlone(t *testing.T) {
 	stage := newStage(t)
 	var moved []EndedCast
 	stage.hub.OnCastMoved(func(told context.Context, each EndedCast) {
-		if _, err := stage.hub.Mine(told, stage.owner.UserID); err != nil { // the lock is let go, or this waits
+		if _, err := stage.hub.Mine(told, stage.owner.UserID, 0); err != nil { // the lock is let go, or this waits
 			t.Error(err)
 		}
 		moved = append(moved, each)
@@ -601,7 +601,7 @@ func TestHub_StartingASessionMovesTheCastOfTheOneTheGuestLeavesToPlayAlone(t *te
 	stage := newStage(t)
 	var moved []EndedCast
 	stage.hub.OnCastMoved(func(told context.Context, each EndedCast) {
-		if _, err := stage.hub.Mine(told, stage.owner.UserID); err != nil { // the lock is let go, or this waits
+		if _, err := stage.hub.Mine(told, stage.owner.UserID, 0); err != nil { // the lock is let go, or this waits
 			t.Error(err)
 		}
 		moved = append(moved, each)

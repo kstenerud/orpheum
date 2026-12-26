@@ -51,7 +51,7 @@ func (server *Server) listMyTogether(ctx context.Context, input *AuthorizationHe
 func (server *Server) myTogetherBody(
 	ctx context.Context, dependencies *Dependencies, principal auth.Principal,
 ) (MyTogetherOutputBody, error) {
-	mine, err := dependencies.Together.Mine(ctx, principal.UserID)
+	mine, err := dependencies.Together.Mine(ctx, principal.UserID, principal.DeviceID)
 	if err != nil {
 		return MyTogetherOutputBody{}, server.togetherError(ctx, "list your sessions", err)
 	}

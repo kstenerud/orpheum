@@ -133,7 +133,8 @@ func TestLiveLocators_EndWithTheSessionAndEachDeviceHasItsOwn(t *testing.T) {
 	if err != nil || other.Locator == "" || other.Locator == joined.Locator {
 		t.Fatalf("the member's other device has %+v, %v; want a locator of its own", other, err)
 	}
-	if hosted, mineErr := stage.hub.Mine(t.Context(), stage.owner.UserID); mineErr != nil || hosted[0].Locator != "" {
+	hosted, mineErr := stage.hub.Mine(t.Context(), stage.owner.UserID, 0)
+	if mineErr != nil || hosted[0].Locator != "" {
 		t.Errorf("the host's device was handed a locator, %+v, %v; want none, it has its session's", hosted, mineErr)
 	}
 	if locators := stage.hub.LiveLocators(); len(locators) != 1 {

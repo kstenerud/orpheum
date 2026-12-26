@@ -128,7 +128,7 @@ func TestOwn_AJoinFromAnOpenOwnSessionClosesItFirst(t *testing.T) {
 	if _, err = stage.hub.OpenOwn(t.Context(), alone, device); !errors.Is(err, ErrOwnSuspended) {
 		t.Errorf("the joined device's own session asked for = %v; want ErrOwnSuspended, closed and kept", err)
 	}
-	mine, err := stage.hub.Mine(t.Context(), alone.UserID)
+	mine, err := stage.hub.Mine(t.Context(), alone.UserID, 0)
 	if err != nil || len(mine) != 1 || mine[0].SessionID != stage.opened.SessionID {
 		t.Errorf("Mine after the join = %+v, %v; want the joined session alone, %d", mine, err, stage.opened.SessionID)
 	}

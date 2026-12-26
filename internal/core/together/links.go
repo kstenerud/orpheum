@@ -126,7 +126,8 @@ func (hub *Hub) RemoveLink(ctx context.Context, sessionID, hostUserID, linkID in
 // leaving.ShouldMoveHere, which then moves it (moveHere), keeping its name and the control the host
 // gave it (D867 §5, §12), and making it the account of whoever opened the link last, or no account's
 // where they are not signed in (D867 §13). The name is only a new place's: an empty one for it is
-// ErrNoName. The session's own host, signed in, is refused with ErrOwnSession (D867 §12).
+// ErrNoName. The session's own host, signed in, is refused with ErrOwnSession (D867 §12), and a
+// signed-in guest whose part is on another of their devices with ErrSeatElsewhere (seat.go, D867 §14).
 func (hub *Hub) Join(ctx context.Context, secret, name string, signedIn *SignedIn, leaving Leaving) (Joined, error) {
 	person, deviceID := signedIn.personAndDevice()
 	made, err := newCredential(hub.random)
@@ -141,6 +142,9 @@ func (hub *Hub) Join(ctx context.Context, secret, name string, signedIn *SignedI
 	}
 	if refused := standing.refusal(); refused != nil {
 		return Joined{}, refused
+	}
+	if hub.isSeatedElsewhere(person, deviceID) {
+		return Joined{}, ErrSeatElsewhere
 	}
 	holder := joined.members[used.usedBy]
 	switch {
