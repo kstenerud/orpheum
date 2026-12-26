@@ -490,10 +490,10 @@ check-revert-red-failed: ## Revert-red on only the files its last run against BA
 	@base="$$($(RESOLVE_BASE))"; $(GATE_LOCK) --as revert-red $(PYTHON) scripts/check_revert_red.py --base "$$base" --rerun-failed
 
 .PHONY: check-revert-red-code check-revert-red-browser check-revert-red-code-failed check-revert-red-browser-failed
-check-revert-red-code: ## Revert-red on the code (Go, TypeScript, Python) with its cheap runs alone: check-pr's tier after the medium one
-	@base="$$($(RESOLVE_BASE))"; $(GATE_LOCK) --as revert-red $(PYTHON) scripts/check_revert_red.py --base "$$base" --part code
-check-revert-red-browser: ## Revert-red's browser runs: the stylesheets, and the code check-revert-red-code left owing them; check-pr's last step
-	@base="$$($(RESOLVE_BASE))"; $(GATE_LOCK) --as revert-red $(PYTHON) scripts/check_revert_red.py --base "$$base" --part browser
+check-revert-red-code: ## Revert-red on the code (Go, TypeScript, Python) with its cheap runs alone: check-pr's tier after the medium one; ONLY="a b" probes only those paths
+	@base="$$($(RESOLVE_BASE))"; $(GATE_LOCK) --as revert-red $(PYTHON) scripts/check_revert_red.py --base "$$base" --part code $(if $(ONLY),--only $(ONLY))
+check-revert-red-browser: ## Revert-red's browser runs: the stylesheets, and the code check-revert-red-code left owing them; check-pr's last step; ONLY="a b" probes only those paths
+	@base="$$($(RESOLVE_BASE))"; $(GATE_LOCK) --as revert-red $(PYTHON) scripts/check_revert_red.py --base "$$base" --part browser $(if $(ONLY),--only $(ONLY))
 check-revert-red-code-failed: ## Revert-red on only the code files its last run against BASE failed on
 	@base="$$($(RESOLVE_BASE))"; $(GATE_LOCK) --as revert-red $(PYTHON) scripts/check_revert_red.py --base "$$base" --rerun-failed --part code
 check-revert-red-browser-failed: ## Revert-red's browser runs on only the files its last run against BASE failed on

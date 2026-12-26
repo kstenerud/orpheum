@@ -21,8 +21,9 @@
   (PR_STEPS, and PR_LAST_STEP, which runs alone after them). It re-runs, the same way, each step
   that failed or has no result (it never ran: the last step runs only after the others pass), and
   names each one it skipped with the commit it passed on. Revert-red, when it ran and failed,
-  re-runs only its failed files (`check_revert_red.py --rerun-failed`). The steps given as
-  `--always` (the quick and medium tiers) re-run too whenever they passed on a commit other than
+  re-runs only its failed files (`check_revert_red.py --rerun-failed`); the browser part's go
+  through the code part's runs first, which alone see a unit test added for one since
+  (`code-first`). The steps given as `--always` (the quick and medium tiers) re-run too whenever they passed on a commit other than
   HEAD: they take a minute or two, and a fix to another step's failure that breaks one of them (a
   long line, a commit message the lint refuses) was found only by the full check-pr after, a round
   of it (the owner, 2026-11-24, agreeing to the test-time stock-take's item 8). A step whose inputs
@@ -120,6 +121,8 @@ def keep_pass(step: str, key: str | None) -> None:
         return new
     last_run.update(GATE, INPUTS, change)
 REVERT_RED = "check-revert-red"
+# The suffixes of revert-red's two parts' steps (the Makefile's PR_CODE_RED_STEP and PR_LAST_STEP).
+CODE_PART, BROWSER_PART = "-code", "-browser"
 STEP_TARGET = "pr-step-"  # the Makefile's wrapper that runs a step and records it
 
 
@@ -246,16 +249,50 @@ def rerun(base: str, steps: list[str], lasts: list[str], jobs: int, always: froz
 
 def rerun_last(last: str, ran: bool, base: str) -> int:
     """The last step again: revert-red on its failed files alone when it ran and failed and its
-    own record of them is whole, and all of it otherwise."""
+    own record of them is whole, and all of it otherwise. The browser part's failed files go
+    through the code part first (code_first)."""
     target = last
     if last.startswith(REVERT_RED) and ran:
         _, _, problem = revert_red_reruns.recorded_failures(base)
         if problem:
             print(f"{problem}\nSo all of it runs again.")
+        elif last.endswith(BROWSER_PART):
+            return record(last, [sys.executable, __file__, "code-first", "--base", base, "--browser", last])
         else:
             target = f"{last}-failed"
     print(f"Re-running: {target}", flush=True)
     return record(last, ["make", "--no-print-directory", target, f"BASE={base}"])
+
+
+def code_first(base: str, browser: str) -> int:
+    """The browser part's failed files probed again by the code part's runs first, then by the
+    browser part's those still owe it. A file reaches the browser part only when no cheap run of the
+    code part turned red, so a unit test added for it since is seen by the code part alone: a re-run
+    of the browser part's runs could not confirm that fix (2026-12-26, D865's Esc test; the owner
+    agreed the same day)."""
+    failed, _, problem = revert_red_reruns.recorded_failures(base)
+    if problem or not failed:
+        return make_part(browser, base, [])
+    code = browser.removesuffix(BROWSER_PART) + CODE_PART
+    print(f"Re-running: {code} on the {len(failed)} file(s) the browser part failed on, whose cheap runs "
+          "see a test added since", flush=True)
+    status = make_part(code, base, failed)
+    if status != 0:
+        print(f"{browser} did not run: the code part's runs failed above.")
+        return status
+    owing = revert_red_reruns.owed_browser(base)
+    still = [path for path in failed if path in owing]
+    if not still:
+        print("Each is now proven by the code part's runs; the browser part owes nothing more of them.")
+        return 0
+    return make_part(browser, base, still)
+
+
+def make_part(target: str, base: str, only: list[str]) -> int:
+    """One revert-red part through make, on only those paths when any are named."""
+    print(f"Re-running: {target}{' on ' + ' '.join(only) if only else ''}", flush=True)
+    named = [f"ONLY={' '.join(only)}"] if only else []
+    return subprocess.run(["make", "--no-print-directory", target, f"BASE={base}", *named], check=False).returncode
 
 
 def main() -> int:
@@ -278,6 +315,9 @@ def main() -> int:
                        "commit other than HEAD (the quick and medium tiers)")
     again.add_argument("--jobs", type=int, default=4)
     again.add_argument("steps", nargs="+")
+    first = sub.add_parser("code-first")
+    first.add_argument("--base", required=True)
+    first.add_argument("--browser", required=True)
     args = ap.parse_args()
 
     if args.action == "start":
@@ -288,6 +328,8 @@ def main() -> int:
         return 0
     if args.action == "passed":
         return 0 if passed(args.step) else 1
+    if args.action == "code-first":
+        return code_first(args.base, args.browser)
     if args.action == "record":
         command = args.command[1:] if args.command[:1] == ["--"] else args.command
         return record(args.step, command)

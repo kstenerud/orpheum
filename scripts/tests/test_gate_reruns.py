@@ -166,6 +166,17 @@ fast slow check-revert-red check-revert-red-failed:
 \t@test ! -f fail-$@
 pr-step-%:
 \t@python3 {SCRIPTS}/check_pr_steps.py record $* -- $(MAKE) $*
+check-revert-red-code check-revert-red-browser check-revert-red-browser-failed:
+\t@echo "$@ $(ONLY)" >> parts.log
+\t@test ! -f fail-$@
+\t@if [ $@ = check-revert-red-code ]; then python3 code_part.py $(BASE) $(ONLY); fi
+"""
+# The code part's runs, faked: each file named and not listed in proven.txt still owes the browser part.
+CODE_PART = f"""import sys
+sys.path.insert(0, {str(SCRIPTS)!r})
+import revert_red_reruns
+proven = open("proven.txt").read().split()
+revert_red_reruns.owe_browser(sys.argv[1], sys.argv[2:], [p for p in sys.argv[2:] if p not in proven])
 """
 
 
@@ -173,7 +184,8 @@ class CheckPrFailed(unittest.TestCase):
     """check-pr's steps in a project of their own: `fast` and `slow` in parallel, then revert-red."""
 
     def setUp(self):
-        self.repo = Repo({"Makefile": FAKE_MAKEFILE, ".gitignore": "ran.log\nfail-*\n"})
+        self.repo = Repo({"Makefile": FAKE_MAKEFILE, "code_part.py": CODE_PART,
+                          ".gitignore": "ran.log\nparts.log\nproven.txt\nfail-*\n"})
         self.base = self.repo.commit("chore: base")
         self.repo.commit("feat: one\n\nIt was missing.", {"one.txt": "1\n"})
 
@@ -249,6 +261,41 @@ class CheckPrFailed(unittest.TestCase):
         status, out, ran = self.rerun()
         self.assertEqual((status != 0, ran), (True, ["check-revert-red"]), out)
         self.assertIn("So all of it runs again", out)
+
+    def browser_part_failed(self, proven: str) -> tuple[int, str, list[str]]:
+        """A check-pr whose browser part failed on two files, then check-pr-failed after a unit test
+        was added for those in `proven`."""
+        browser = self.repo.root / "fail-check-revert-red-browser"
+        browser.write_text("")
+        (self.repo.root / "proven.txt").write_text("")
+        with self.repo.cwd():
+            steps.start(self.base)
+        self.make("-k", f"BASE={self.base}", "pr-step-check-revert-red-code", "pr-step-check-revert-red-browser")
+        browser.unlink()
+        files = ["web/x.tsx", "web/y.tsx"]
+        with self.repo.cwd():
+            reruns.begin(self.base)
+            reruns.finish(self.base, self.repo.git("rev-parse", "HEAD"), [], files, targeted=False)
+            reruns.owe_browser(self.base, files, files)
+        (self.repo.root / "proven.txt").write_text(proven)
+        parts = self.repo.root / "parts.log"
+        parts.unlink()
+        done = subprocess.run([sys.executable, str(SCRIPTS / "check_pr_steps.py"), "rerun", "--base", self.base,
+                               "--last", "check-revert-red-code", "--last", "check-revert-red-browser", "fast"],
+                              cwd=self.repo.root, capture_output=True, text=True, check=False)
+        return done.returncode, done.stdout + done.stderr, parts.read_text().splitlines() if parts.exists() else []
+
+    def test_the_browser_parts_failed_files_go_through_the_code_parts_runs_first(self):
+        # A unit test added for a file the browser part failed on is seen by the code part's runs
+        # alone (2026-12-26: D865's Esc test, which check-pr-failed could not confirm).
+        status, out, ran = self.browser_part_failed(proven="web/x.tsx\n")
+        self.assertEqual((status, ran), (0, ["check-revert-red-code web/x.tsx web/y.tsx",
+                                             "check-revert-red-browser web/y.tsx"]), out)
+
+    def test_the_browser_part_does_not_run_when_the_code_parts_runs_prove_every_file(self):
+        status, out, ran = self.browser_part_failed(proven="web/x.tsx web/y.tsx\n")
+        self.assertEqual((status, ran), (0, ["check-revert-red-code web/x.tsx web/y.tsx"]), out)
+        self.assertIn("now proven by the code part's runs", out)
 
     def test_each_step_is_timed_and_the_longest_named_first(self):
         (self.repo.root / "fail-slow").write_text("")
