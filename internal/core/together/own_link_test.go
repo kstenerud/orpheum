@@ -40,6 +40,34 @@ func TestHub_AHostsOwnLinkIsRefusedAsTheirOwnSession(t *testing.T) {
 	}
 }
 
+// A place belongs to whoever opened its link last (D867 §13): one joined signed in, then moved by
+// its link to a browser signed in to nothing, is no account's, and its first account no longer
+// finds it among its places.
+func TestHub_APlaceMovedByItsLinkSignedOutIsNoAccounts(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "a cousin", testOrigin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cousin := Person{UserID: 2, Name: "cousin"}
+	if _, err = stage.hub.Join(t.Context(), made.Secret, "Cousin", joiningFrom(cousin), Leaving{}); err != nil {
+		t.Fatal(err)
+	}
+	moved, err := stage.hub.Join(t.Context(), made.Secret, "", nil, Leaving{ShouldMoveHere: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stage.hub.mutex.Lock()
+	defer stage.hub.unlockNothingToTell()
+	if person := stage.hub.sessions[moved.SessionID].members[moved.MemberID].person; person != nil {
+		t.Errorf("the place moved to a browser signed in to nothing is %v's; want no account's", person.Name)
+	}
+	if places := stage.hub.placesOf(&cousin, "", 0); len(places) != 0 {
+		t.Errorf("the first account's places after the move are %v; want none", places)
+	}
+}
+
 // joinedAsTheirOwnGuest is a part as a guest, by the link of secret, held by host, who hosts the session,
 // from host's device: the two parts of one person a host's join by their own link gave before D867 §12
 // refused it. Joined by the link as nobody, then made host's, as that join made it.

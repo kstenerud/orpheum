@@ -124,8 +124,9 @@ func (hub *Hub) RemoveLink(ctx context.Context, sessionID, hostUserID, linkID in
 // leaving.ShouldLeave, and then leaves it. A link someone joined by already gives its place again
 // (D867 §4): refused with ErrPlaceElsewhere until its holder says to move the place here,
 // leaving.ShouldMoveHere, which then moves it (moveHere), keeping its name and the control the host
-// gave it (D867 §5, §12). The name is only a new place's: an empty one for it is ErrNoName. The
-// session's own host, signed in, is refused with ErrOwnSession (D867 §12).
+// gave it (D867 §5, §12), and making it the account of whoever opened the link last, or no account's
+// where they are not signed in (D867 §13). The name is only a new place's: an empty one for it is
+// ErrNoName. The session's own host, signed in, is refused with ErrOwnSession (D867 §12).
 func (hub *Hub) Join(ctx context.Context, secret, name string, signedIn *SignedIn, leaving Leaving) (Joined, error) {
 	person, deviceID := signedIn.personAndDevice()
 	made, err := newCredential(hub.random)
@@ -182,16 +183,15 @@ func (hub *Hub) Join(ctx context.Context, secret, name string, signedIn *SignedI
 // moveHere moves a place to the device that opened its link, as a signed-in guest's part moves to
 // their device (partHere; D867 §5): every device it was on is told it moved away and cut off, its
 // casts end, and it keeps its name and the control the host gave it (D867 §12, amending D752 §7 for
-// a move). Its person, where the opener is signed in, is the opener's from now. It returns the casts
-// it ended. The caller holds the mutex.
+// a move). It is the opener's from now, whoever opened its link last: a signed-in opener's account's,
+// and no account's where the opener is not signed in, person nil (D867 §13). It returns the casts it
+// ended. The caller holds the mutex.
 func (hub *Hub) moveHere(
 	movedIn *session, moved *member, made madeCredential, person *Person, fromDevice int64,
 ) []EndedCast {
 	ended := hub.partHere(movedIn, moved, made, "")
 	moved.fromDevices = devicesOf(fromDevice)
-	if person != nil {
-		moved.person = person
-	}
+	moved.person = person
 	return ended
 }
 
