@@ -83,7 +83,17 @@ export const enTogether = {
       none: "none",
     },
     cameIn: "{{name}} joined",
-    wentOut: "{{name}} left",
+    // Another person's new status, popped up for a few seconds in their talking circle over the film
+    // (status-pop-ups.ts, D867 §3): "Gran · Connection lost".
+    popUp: {
+      line: "{{name}} · {{status}}",
+      poor: "Connection poor",
+      lost: "Connection lost",
+      // Their device says its voice sends, and none of it has come for a few seconds (D867 §12).
+      unheard: "Can't hear them",
+      back: "Back",
+      left: "Left",
+    },
     // Said to the guests as the host moves the session to another of their devices (D740 §4), the
     // film's place as it moved after the dot, where a film is on.
     hostMoved: "{{name}} moved to {{device}}",

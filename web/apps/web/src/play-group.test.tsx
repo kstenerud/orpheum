@@ -146,7 +146,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     mounted.unmount();
   });
 
-  it("notes over the film, for a while, who joins the session and who leaves it, never who was there as it came (D423)", async () => {
+  it("notes over the film, for a while, who joins the session, never who was there as it came (D423), nor their leaving, which pops up (D867 §3)", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
     try {
       const { services, server } = viewerServices(`/t#${linkSecret}`, {
@@ -166,16 +166,16 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       expect(note()).toBeUndefined();
       const anna = { id: 4, name: "Anna", isHost: false, devices: [{ id: 9, role: "video" }] };
       await server.say({ type: "roster", roster: [...welcome.roster, anna] });
-      expect(note()).toBe("Anna joined");
-      expect(chip()).toBe("A");
-      await act(async () => {
-        vi.advanceTimersByTime(cornerNoteShownMs);
-        await Promise.resolve();
-      });
+      expect([note(), chip()]).toEqual(["Anna joined", "A"]);
+      await act(() => vi.advanceTimersByTimeAsync(cornerNoteShownMs));
       expect(note()).toBeUndefined();
-      await server.say({ type: "roster", roster: welcome.roster });
-      expect(note()).toBe("Anna left");
-      expect(chip()).toBe("A");
+      // Her connection lost and back she stays in the roster, no leaving nor joining; her row gone, a
+      // pop-up tells her leaving (status-pop-ups.ts).
+      for (const roster of [[{ ...anna, devices: [], lostAtMs: 1 }], [anna], []]) {
+        await server.say({ type: "roster", roster: [...welcome.roster, ...roster] });
+        expect(note()).toBeUndefined();
+      }
+      expect(chip()).toBeUndefined();
       mounted.unmount();
     } finally {
       vi.useRealTimers();

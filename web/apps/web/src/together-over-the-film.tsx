@@ -53,8 +53,10 @@ export function OnTheFilmsStage(props: {
 type Present = readonly [memberId: number, shown: string, letters: string, joinOrder: number];
 
 /**
- * Those in the session with a device in it now, each by their member id and shown name; undefined
- * while this page is not connected, its roster then not the session's.
+ * Those present in the session, by the roster, each by their member id and shown name: everyone it
+ * holds who has come, a device of theirs in it now or their connection lost (lostAtMs), so a
+ * connection dropping is no leaving and its coming back no joining (D867 §1, §2); undefined while this
+ * page is not connected, its roster then not the session's.
  */
 function presentPeople(
   t: TFunction,
@@ -65,7 +67,7 @@ function presentPeople(
   }
   const shown = rosterNamesShown(t, snapshot.roster, snapshot.memberId);
   return snapshot.roster.flatMap((member): Present[] =>
-    member.devices.length === 0
+    member.devices.length === 0 && member.lostAtMs === undefined
       ? []
       : [[member.id, shown(member), chipLetter(member.name), member.joinOrder]],
   );
@@ -92,14 +94,10 @@ function notIn(some: readonly Present[], others: readonly Present[]): readonly P
   return some.filter(([memberId]) => !others.some(([other]) => other === memberId));
 }
 
-/** A note of what present did, key its words' key, drawn with their chip. */
-function noteOf(
-  t: TFunction,
-  key: "together.cameIn" | "together.wentOut",
-  present: Present,
-): NoteTold {
+/** The note of present's joining, drawn with their chip. */
+function joinedNote(t: TFunction, present: Present): NoteTold {
   const [, name, letters, joinOrder] = present;
-  return { text: t(key, { name }), person: { letters, joinOrder } };
+  return { text: t("together.cameIn", { name }), person: { letters, joinOrder } };
 }
 
 /** A move of the host's to another of their devices, as the session told it (D740 §4). */
@@ -107,9 +105,10 @@ type HostMoved = NonNullable<TogetherSnapshot["hostMoved"]>;
 
 /**
  * The notes a change of those present from was to now tells, by member id, so a name shown anew as
- * another of it comes is no one's coming or going; none where was is undefined, the first roster
- * only the measure. The member movingId, the host moving to another device, neither leaves nor comes
- * back: their move was told (hostMovedNote), and their coming back ends it.
+ * another of it comes is no one's coming; none where was is undefined, the first roster only the
+ * measure. Their leaving is no note: it pops up in their talking circle (status-pop-ups.ts, D867 §3).
+ * The member movingId, the host moving to another device, does not come back: their move was told
+ * (hostMovedNote), and their coming back ends it.
  */
 function rosterNews(
   t: TFunction,
@@ -119,17 +118,10 @@ function rosterNews(
   if (change.was === undefined) {
     return { lines: [], movingId };
   }
-  const was = presentOf(change.was);
-  const now = presentOf(change.now);
   const isMoving = ([memberId]: Present): boolean => memberId === movingId;
-  const came = notIn(now, was);
+  const came = notIn(presentOf(change.now), presentOf(change.was));
   return {
-    lines: [
-      ...came.filter((each) => !isMoving(each)).map((each) => noteOf(t, "together.cameIn", each)),
-      ...notIn(was, now)
-        .filter((each) => !isMoving(each))
-        .map((each) => noteOf(t, "together.wentOut", each)),
-    ],
+    lines: came.filter((each) => !isMoving(each)).map((each) => joinedNote(t, each)),
     movingId: came.some(isMoving) ? undefined : movingId,
   };
 }
@@ -210,10 +202,10 @@ function useRosterChange(
 }
 
 /**
- * Tells, during the render, the notes of who comes and goes and of the host's moves to another device
+ * Tells, during the render, the notes of who comes and of the host's moves to another device
  * since the last render; who was there as the page came, and a move told before it, are no news.
  */
-function useToldComingAndGoing(
+function useToldComingAndMoves(
   snapshot: TogetherSnapshot | undefined,
   tell: (lines: readonly NoteTold[]) => void,
 ): void {
@@ -240,7 +232,8 @@ function useToldComingAndGoing(
 /**
  * The news of the others in the session over the film, so a person watching learns it without
  * opening the panel, a Pill each at the film's bottom-left (CornerNotes, D538 §1): a short note as
- * someone joins or leaves (D423), who was there as this page came no news, and, to a guest, as the
+ * someone joins (D423; their leaving pops up in their talking circle, D867 §3), who was there as this
+ * page came no news, and, to a guest, as the
  * host moves to another of their devices (D740 §4); and a notice of what someone else did, for about
  * four seconds, the newest replacing the one before it (useTellsOthersActions, D740 §6); and, to this
  * person alone, that their connection is poor (useTellsYourPoorLink, D740 §10).
@@ -252,7 +245,7 @@ export function NewsOfOthers(props: {
   const { notes, tell, forget } = useCornerNotes();
   useTellsOthersActions(tell);
   useTellsYourPoorLink(tell);
-  useToldComingAndGoing(props.snapshot, tell);
+  useToldComingAndMoves(props.snapshot, tell);
   return notes.length === 0 ? null : (
     <OnTheFilmsStage video={props.video}>
       <CornerNotes notes={notes} onGone={forget} />

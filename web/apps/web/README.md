@@ -639,6 +639,17 @@ The web client: the browser and phone interface, served embedded by the core. MP
   (`useSessionState`), as the now-playing bar does, and the places still reading a connection's
   roster move to it slice by slice (plans/playback-2026-12-17.md §4); what a person may do is
   `mayDo`'s, and the name they are shown by `shownName`'s. `src/session-store.test.ts`, `src/now-playing.test.tsx`, `src/voice-talking.test.ts`.
+  Whom this tab's voice cannot hear is voice's own judgement (the SDK's `readUnheard`), read at each
+  look at the link, every `linkLookEveryMs`, and kept beside it by the membership's credential
+  (`src/voice-unheard.ts`), the store's file having no room. `src/status-pop-ups.test.tsx`.
+- **Another person's noteworthy change pops up in their talking circle over the picture** (D867 §3,
+  §12; `src/status-pop-ups.ts`, `src/talking-face-shown.tsx`): Connection poor, for everyone, at each
+  change from fine to poor; Connection lost; Can't hear them; Back, only after Connection lost; and
+  Left, their row gone from the roster. Each shows for about five seconds (`statusPopUpShownMs`), one
+  after another, in place of whoever talks; who was there and how as the page came is no news; none
+  shows while Show who's talking is off (D798). Who is present is the roster's: a connection lost
+  (`lostAtMs`) is no leaving, nor its return a joining, and only a joining stays a corner note (D423).
+  `src/status-pop-ups.test.tsx`, `src/play-group.test.tsx`.
 - **Where the tab's film plays, its output, is the session store's alone** (D752;
   `src/session-output.ts`, `src/session-store.ts`): here, being handed over to a screen, or on
   another screen. The page's live connection feeds it the cast this device sends, the connected

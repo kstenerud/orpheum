@@ -20,6 +20,7 @@ import { noteTalking } from "./session-store.ts";
 import { showNotice } from "./notice.ts";
 import { useConnectionOf } from "./use-together.ts";
 import { useOthersTalkingNoted } from "./voice-talking.ts";
+import { useUnheardNoted } from "./voice-unheard.ts";
 import { balancedVoicesGain } from "./voices-balance.ts";
 
 // A person's voice in their Watch Together session (D281), made, heard and left by the page that
@@ -96,6 +97,7 @@ export function useVoice(
   useFailureShown(snapshot);
   useTalkingNoted(credential, snapshot.status === "on");
   useOthersTalkingNoted(credential, voice);
+  useUnheardNoted(credential, voice);
   const isWaiting = useSyncExternalStore(
     devices.subscribeToTapWaiting,
     devices.isWaitingForATap,

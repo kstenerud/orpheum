@@ -38,9 +38,17 @@ export function useMembership(
  * the one this browser is a guest in; undefined in none, or until the store is fed.
  */
 export function useSessionHere(): SessionState | undefined {
+  return useSessionState(useCredentialHere());
+}
+
+/**
+ * The credential of the membership this page is in a session by: the one this tab hosts, or the one
+ * this browser is a guest in; undefined in none.
+ */
+export function useCredentialHere(): string | undefined {
   const hosting = useMembership(tabStorage, "host");
   const viewing = useMembership(browserStorage, "viewer");
-  return useSessionState((hosting ?? viewing)?.credential);
+  return (hosting ?? viewing)?.credential;
 }
 
 /**

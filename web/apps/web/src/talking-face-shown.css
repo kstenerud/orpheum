@@ -23,3 +23,17 @@
   opacity: 1;
   transition: none;
 }
+
+/* A person's status popped up in their circle (talking-face-shown.tsx, D867 §3): their chip and the
+   words, on the pill's own backing, shown at once for its few seconds. */
+.talking-face[data-status] {
+  padding: 0;
+  background: none;
+  opacity: 1;
+  transition: none;
+}
+
+.talking-face .pill__icon:has(> .person-chip) {
+  width: auto;
+  height: auto;
+}
