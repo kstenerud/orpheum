@@ -44422,3 +44422,48 @@ of the keys' file is the command line's alone; copies made before hold the keys 
 - 4: `copies_test.go`'s "TestMake_ACopyHoldsNoKeysAndTheKeysFileBesideItOpensWithThePassword"
 - 5: `auth_test.go`'s "TestSignIn_AFailureIsCountedOnTheAccountUntilItsNextSuccessAndToldWithoutThePassword"
 - 6: `release_test.go`'s "TestRelease_TheHourlyCheckRunsOnlyWhileShouldCheckForUpdatesIsOn"
+
+## D862 — In a window that already fills the screen, the Play page fills the window and asks the browser for no full screen
+
+**Decided by the owner** (2026-12-14, "Option 1, next batch"; the full-screen button's part
+2026-12-26, "Go with your recommendations"), on the owner's Mac, where Esc in the installed client
+put in the Mac's own full screen took the film out of the page's full screen instead of going Back
+(navigation-and-widgets-answers-2026-10-27.md, "Next batch: a film in a window that already fills
+the screen").
+
+1. **Where the window already fills the screen** (`isBrowserFullscreen`, `input-mode.ts`), the Play
+   page's player fills the window as on a television (D418 §1, `keepFillingTheWindow`), its controls
+   over the picture, and the page asks the browser for no full screen, so Esc is Back there as on
+   every other page.
+2. **The full-screen button there moves between the player filling the window and the page's smaller
+   layout**, and never asks the browser for full screen.
+3. Not chosen: keeping Esc by the browser's keyboard lock (Chrome and Edge alone, and a held Esc
+   still leaves).
+
+**Status:** decided; not built.
+
+## D863 — A restore is offered from the web: a backup and its keys chosen as a pair on the server, the password optional and warned; amends D861
+
+**Decided by the owner** (2026-12-26): *"Add password support for web restore. Beta testers need an
+easy way to restore as well. If they don't put in a password, warn that their secrets won't restore,
+and allow them the option of restoring anyway."* And, told no web restore exists: *"we start off with
+a plan. … build the plan under the assumption that we'll build a proper file picker. The user can
+from the web interface choose a backup file pair to restore from (picking either one chooses both),
+optionally enter a password (with warning). The file picker starts in the backups dir, but he can
+browse server-side for it. He can't upload a restore file through the web interface. The backup files
+should have names that make it easy to know what they are and when they were made."* Amends D861's
+status ("a restore of the keys' file is the command line's alone") and the backup package's "orpheum
+restore is a command-line operation … never an endpoint".
+
+1. **A backup is restored from the web**, by choosing a **pair**: a backup and the keys' file made
+   with it. Choosing either chooses both.
+2. **The password for the keys is optional.** Without it, the page warns that the secrets will not
+   restore, and offers to restore anyway.
+3. **The backup is chosen on the server, never uploaded.** A file picker opens in the backups folder,
+   and can browse the server's folders for another.
+4. **A backup's file names say what it is and when it was made.**
+5. **The file picker is to be designed by the owner** (in Claude Design); this decision's build waits
+   on it.
+
+**Status:** decided; planned in [web-restore.md](../design/plans/web-restore.md), the picker in
+[file-picker.md](../design/plans/file-picker.md); not built.

@@ -866,7 +866,9 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D858](working-notes.md#d858--over-an-episode-a-chromecasts-cast-offers-androids-cast-controls--and-) Over an episode, a Chromecast's cast offers Android's cast controls ⏮ and ⏭
 - [D859](working-notes.md#d859--a-role-has-no-capability-for-watching-from-away-downloading-or-deleting-media) A role has no capability for watching from away, downloading or deleting media
 - [D860](working-notes.md#d860--whether-an-admin-administers-from-away-is-a-setting-an-admin-changes-on-network-amending-d856) Whether an admin administers from away is a setting an admin changes on Network, amending D856
-- [D861](working-notes.md#d861--the-servers-security-defaults-and-floors-before-the-next-release) The server's security defaults and floors before the next release
+- [D861](working-notes.md#d861--the-servers-security-defaults-and-floors-before-the-next-release) The server's security defaults and floors before the next release — *revisited by D863*
+- [D862](working-notes.md#d862--in-a-window-that-already-fills-the-screen-the-play-page-fills-the-window-and-asks-the-browser-for-no-full-screen) In a window that already fills the screen, the Play page fills the window and asks the browser for no full screen
+- [D863](working-notes.md#d863--a-restore-is-offered-from-the-web-a-backup-and-its-keys-chosen-as-a-pair-on-the-server-the-password-optional-and-warned-amends-d861) A restore is offered from the web: a backup and its keys chosen as a pair on the server, the password optional and warned; amends D861
 
 ## Archived
 
