@@ -25040,7 +25040,7 @@ and D385's two remaining "Play here from" ends.
    §1 and D385, "Play here from" has no end left to offer it, and goes.
 
 **Proven by:**
-- 1: internal/core/live/registry_test.go (TestRegistry_ADeviceReceivingACastIsNoOnesTargetUntilItEnds, TestRegistry_ASenderCastingElsewhereLeavesTheReceiverItControlled), internal/core/api/casts_test.go (TestCast_ADeviceReceivingIsNoOnesTargetUntilItTakesControlBack), web/packages/sdk/src/live-connection.test.ts ("keeps the devices receiving a cast as it is told, which no device may cast to (D386 §1)"), web/apps/web/src/cast-to.test.tsx ("shows a device receiving a cast unavailable, and a cast to one raced is refused with its name (D386 §1)"), web/e2e/cast.spec.ts; on devices, VQ142
+- 1: reversed by D867 §8, the last cast to an Orpheum receiver winning: its tests became internal/core/live/registry_test.go (TestRegistry_TheLastCastToAReceiverWinsTheOneItReplacedLeftAsTakenOver, TestRegistry_ASenderCastingElsewhereLeavesTheReceiverItControlled) and internal/core/api/casts_test.go (TestCast_TheLastCastToAReceiverWinsAndTheOneItReplacedIsToldSo)
 - 2: web/apps/web/src/play-castee-controls.test.tsx ("goes home, saying in a pop-up there that the server no longer knows the cast, as its session is gone (D386 §2)", "goes home, saying so, where the server lists the cast no more"), web/apps/web/src/cast-receiver.test.tsx ("goes home, saying in a pop-up there that the server no longer knows its cast (D386 §2)") (the cast remote's tests moved to the Play page over the castee or ended by D555 §5, §8)
 
 **Status:** Decided 2026-10-30; built (2026-10-30) in the core and the web client. §1 in

@@ -7209,3 +7209,16 @@ item, and the owner is given only the steps that table says the lead cannot do (
   3. Join by a link signed in, then open it in a browser that isn't signed in and move it there.
   Report whether that account no longer shows the session. (`internal/core/together/links.go`,
   `web/apps/web/src/together-ended.tsx`)
+- [ ] **VQ583** — Host from here moves a session between your own devices, asking first only where a
+  cast ends, and the device it left can take it back (D867 §7, §13). Verify: on staging, the same
+  admin signed in on a laptop and a phone, and an Orpheum TV: 1. Start a session on the laptop and
+  cast it to the TV. Report whether the phone's pill reads "Together on ‹laptop›", dimmed. 2. On the
+  phone, press Host from here in Watching with. Report whether it moves without a question and the
+  TV's cast follows the phone. 3. Cast from the phone to a receiver signed in to another account,
+  then press Host from here on the laptop. Report whether the question names that receiver and its
+  cast ends. 4. On the laptop, report whether it says
+  "Now hosting on ‹phone›." with Take back, and whether Take back moves it back without a question.
+  5. Open your own session's link and press Host from here. Report whether you land on the film's
+  Play page. 6. As a signed-in guest, open your link on a second device and move your place there.
+  Report whether the first offers Take back in Watching with, and whether it brings the place back.
+  (`internal/core/together/own_host_here.go`, `web/apps/web/src/together-watching-with.tsx`)
