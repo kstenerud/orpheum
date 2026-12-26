@@ -39,6 +39,7 @@ A period's length differs, so the rate is what compares.
 | 12-22 03:30 to 12-23 09:15 | 30 | 94.9M | 3.2M | 42% | 3,320 | 112 | not counted | 56 | not counted over the period |
 | 12-23 09:15 to 12-24 07:50 | 22.5 | 36.7M | 1.6M | 59% | 1,729 | 77 | not counted | 30 | not counted over the period |
 | 12-24 07:50 to 12-25 00:10 | 16.5 | 63.3M | 3.8M | 38% | 2,062 | 125 | not counted | 34 | not counted over the period |
+| 12-25 00:10 to 12-26 00:05 | 24 | 72.9M | 3.0M | 56% | 3,408 | 142 | not counted | 58 | not counted over the period |
 
 The first period's work was uneven, 71% of it on 12-13, so its rate understates a working day's.
 
@@ -302,7 +303,23 @@ gate audit's proposals F, G and the deleted test file's narrowing, built at the 
 held for all but one; the lead's compactions, one in every 60 calls, are the cost to watch, as
 each merge reads a slice's diff whole.
 
-**Seen after (2026-12-26):** to be written.
+**Seen after (2026-12-26):** the rate fell to 3.0M an hour, but the lead's share rose to 56% and
+its compactions to 58, again one in every 59 calls.
+
+## 2026-12-25 to 12-26
+
+**Found:** 72.9M weighted tokens in 24 hours, 3.0M an hour. The lead took 56%: 3,408 calls (142 an
+hour, the most yet) and 58 compactions, on merging slice 6b and the D817, D818, D820, D856, D860 and
+D861 builds, then the batch's `make check-pr`: three files split under 800 lines, a stale cast
+test, and four revert-red tests written for wiring the agents left untested. Agents took 44%; two
+ran past their budgets, D850 (471 tool calls on 300) and D861 points 4 and 5 (260 on 250).
+
+**Changed:** nothing for tokens. The lead's calls an hour are the cost to watch: the batch's
+gate failures were found only at its `make check-pr`, after the agents had finished; a build brief
+that asks for each changed file's revert-red test before the agent reports would move that work
+into the agent, where it is cheaper than the lead's compacted context.
+
+**Seen after (2026-12-27):** to be written.
 
 ## Held back, to weigh against what is seen
 
