@@ -148,6 +148,19 @@ describe("a Watch Together guest's bar (D766)", () => {
     expect(heard.map((each) => each.methodAndPath)).not.toContain("GET /items/2");
   });
 
+  // The owner, 2026-12-26: a film with no poster showed the No poster card with nothing in it.
+  it("shows a guest's film with no poster by the still the group names, in the No poster card, as Home does", async () => {
+    const still = "b2".repeat(32);
+    await asAGuest(
+      {},
+      { ...guestsWelcome, group: { ...namedFilm, itemId: 2, stillSha256: still } },
+    );
+    await settleUntil(() => within().querySelector(".poster--with-still .poster__still") !== null);
+    expect(
+      within().querySelector(".poster--with-still .poster__still")?.getAttribute("src"),
+    ).toContain(still);
+  });
+
   it("has no × on a guest's bar, off the Play page or on it, nor a link elsewhere: their ‹ alone leaves, asked first (P16, D787 §7)", async () => {
     const placed = await asAGuest({ "POST /together/leave": [204, null] });
     expect(buttonNamed(within(), "Close")).toBeUndefined();

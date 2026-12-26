@@ -421,8 +421,9 @@ func (current *session) groupView(now time.Time) *GroupView {
 	return &GroupView{
 		State: current.group.state, PositionMs: current.positionAt(now).Milliseconds(), Rate: current.group.rate,
 		FileID: current.group.fileID, ItemID: current.group.itemID, FilmName: current.group.named.Name,
-		PosterSha256: current.group.named.PosterSha256, DurationMs: current.group.named.DurationMs,
-		ShowName: current.group.named.ShowName, SeasonNumber: current.group.named.SeasonNumber,
+		PosterSha256: current.group.named.PosterSha256, StillSha256: current.group.named.StillSha256,
+		DurationMs: current.group.named.DurationMs,
+		ShowName:   current.group.named.ShowName, SeasonNumber: current.group.named.SeasonNumber,
 		EpisodeNumber: current.group.named.EpisodeNumber, Year: current.group.named.Year,
 		Genres: namedGenres(current.group.named.Genres),
 		Event:  current.group.event, ByMemberID: current.group.byMember,

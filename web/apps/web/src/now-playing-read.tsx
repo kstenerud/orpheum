@@ -169,7 +169,7 @@ function castTitle(t: TFunction, on: CastOn): string {
 }
 
 /** What a session's film is known by. */
-type SessionFilm = Pick<Playing, "title" | "fileId" | "posterSha256"> & {
+type SessionFilm = Pick<Playing, "title" | "fileId" | "posterSha256" | "stillSha256"> & {
   readonly durationMs: number;
 };
 
@@ -188,6 +188,7 @@ function useSessionFilm(session: SessionState | undefined): SessionFilm {
     title: position.filmName ?? t("cast.aFilm"),
     fileId,
     posterSha256: position.posterSha256,
+    stillSha256: position.stillSha256,
     durationMs: position.durationMs ?? 0,
   };
 }

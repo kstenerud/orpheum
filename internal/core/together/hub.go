@@ -85,7 +85,9 @@ type Played struct {
 type FilmName struct {
 	Name         string
 	PosterSha256 string
-	DurationMs   int64
+	// StillSha256 is the 16:9 picture shown in the poster's place where there is no poster.
+	StillSha256 string
+	DurationMs  int64
 	// ShowName, SeasonNumber and EpisodeNumber are an episode's second line; Year and Genres (the
 	// first two) a film's (D787 §9).
 	ShowName      string
@@ -601,8 +603,10 @@ type Viewer struct {
 	FileID int64
 	ItemID int64
 	// PosterSha256 is the poster of what the session plays, the one image of the host's libraries the
-	// viewer may see (D762); "" for none.
+	// viewer may see (D762); "" for none. StillSha256 is the picture shown in its place where it has
+	// none, the one other image the viewer may see.
 	PosterSha256 string
+	StillSha256  string
 	// Rights are what the viewer may do to playback, their link's (D271 §4).
 	Rights Rights
 	// PersonUserID is the member's person, once any of their devices joined signed in, whose
@@ -626,7 +630,8 @@ func (hub *Hub) viewerByCredential(credential string) (Viewer, bool) {
 	}
 	viewer := Viewer{
 		SessionID: viewed.id, MemberID: viewing.id, HostUserID: viewed.hostUserID, FileID: viewed.group.fileID,
-		ItemID: viewed.group.itemID, PosterSha256: viewed.group.named.PosterSha256, Rights: viewing.rightsHeld(),
+		ItemID: viewed.group.itemID, PosterSha256: viewed.group.named.PosterSha256,
+		StillSha256: viewed.group.named.StillSha256, Rights: viewing.rightsHeld(),
 	}
 	if viewing.person != nil {
 		viewer.PersonUserID = viewing.person.UserID

@@ -559,6 +559,12 @@ func filmNameFor(dependencies *api.Dependencies) together.NamesFilm {
 		if poster, err := dependencies.Browser.PosterOf(ctx, work.TitleID); err == nil {
 			named.PosterSha256 = poster
 		}
+		// A film with no poster shows its still in the poster's place, as its card does.
+		if named.PosterSha256 == "" {
+			if still, err := dependencies.Browser.NoPosterStillOf(ctx, work.TitleID, work.TitleKind); err == nil {
+				named.StillSha256 = still
+			}
+		}
 		return named
 	}
 }

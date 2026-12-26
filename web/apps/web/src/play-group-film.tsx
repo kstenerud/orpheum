@@ -312,6 +312,7 @@ function useSessionsWayBackFilm(connection: TogetherConnection): WayBackFilm | u
         ? undefined
         : {
             posterSha256: group.posterSha256,
+            stillSha256: group.stillSha256,
             title: group.filmName ?? t("cast.aFilm"),
             line: wayBackLine(t, group),
           },

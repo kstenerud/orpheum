@@ -101,7 +101,8 @@ func (server *Server) artReached(ctx context.Context, input *ArtInput) (*Depende
 }
 
 // viewersPoster is the server's dependencies and whether the image input asks for is the poster of
-// the film the session of a viewer's membership its credentials carry plays; nil dependencies where
+// the film the session of a viewer's membership its credentials carry plays, or the still shown in
+// its place where it has none; nil dependencies where
 // they carry no viewer's.
 func (server *Server) viewersPoster(input *ArtInput) (*Dependencies, bool) {
 	dependencies, err := server.readyDependencies()
@@ -120,7 +121,8 @@ func (server *Server) viewersPoster(input *ArtInput) (*Dependencies, bool) {
 			continue
 		}
 		isViewer = true
-		if viewer.PosterSha256 != "" && viewer.PosterSha256 == input.SourceSha256 {
+		if input.SourceSha256 != "" &&
+			(viewer.PosterSha256 == input.SourceSha256 || viewer.StillSha256 == input.SourceSha256) {
 			return dependencies, true
 		}
 	}

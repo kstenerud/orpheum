@@ -121,6 +121,8 @@ export interface GroupView {
   readonly filmName?: string | undefined;
   /** The poster of what plays, the one image of the host's a viewer may fetch (D762); undefined for none. */
   readonly posterSha256?: string | undefined;
+  /** The 16:9 picture shown in the poster's place, for a film with no poster; a viewer may fetch it too. */
+  readonly stillSha256?: string | undefined;
   /** How long what plays runs; undefined where unknown. */
   readonly durationMs?: number | undefined;
   /** An episode's show; undefined for a film or where unknown (D787 §9). */
@@ -527,7 +529,7 @@ const groupStates: readonly GroupState[] = ["idle", "waiting", "paused", "playin
 
 /**
  * The group, as the server's GroupView sends it: state, positionMs, rate and fileId always; itemId,
- * event, byMemberId, seekedFromMs, isHeldPlaying, filmName, posterSha256, durationMs, showName, seasonNumber, episodeNumber, year and genres omitted where
+ * event, byMemberId, seekedFromMs, isHeldPlaying, filmName, posterSha256, stillSha256, durationMs, showName, seasonNumber, episodeNumber, year and genres omitted where
  * zero, empty or false (omitempty).
  */
 const groupSchema: GenericSchema<unknown, GroupView> = object({
@@ -542,6 +544,7 @@ const groupSchema: GenericSchema<unknown, GroupView> = object({
   isHeldPlaying: optional(boolean(), false),
   filmName: optional(string()),
   posterSha256: optional(string()),
+  stillSha256: optional(string()),
   durationMs: optional(number()),
   showName: optional(string()),
   seasonNumber: optional(number()),

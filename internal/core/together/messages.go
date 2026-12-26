@@ -673,7 +673,9 @@ type GroupView struct {
 	// a guest by link alone, who cannot read its title (D762); absent where unknown.
 	FilmName     string `json:"filmName,omitempty"`
 	PosterSha256 string `json:"posterSha256,omitempty"`
-	DurationMs   int64  `json:"durationMs,omitempty"`
+	// StillSha256 is the 16:9 picture shown in the poster's place, for a film with no poster.
+	StillSha256 string `json:"stillSha256,omitempty"`
+	DurationMs  int64  `json:"durationMs,omitempty"`
 	// ShowName, SeasonNumber and EpisodeNumber are the second line of an episode, Year and Genres (its
 	// first two) of a film, for the same guest (D787 §9); each absent where unknown.
 	ShowName      string   `json:"showName,omitempty"`

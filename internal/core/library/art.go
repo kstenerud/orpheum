@@ -274,6 +274,21 @@ func (browser *Browser) withLandscapes(ctx context.Context, page Page) (Page, er
 	return page, nil
 }
 
+// NoPosterStillOf is the 16:9 picture a title of kind shows in its poster's place where PosterOf finds
+// no poster, as its page shows it: its own still (an episode's), else its kind's card's picture
+// (withTitleNoPosterStill); "" for none.
+func (browser *Browser) NoPosterStillOf(ctx context.Context, titleID int64, kind string) (string, error) {
+	art, err := browser.itemArt(ctx, titleID)
+	if err != nil || art.StillSha256 != "" {
+		return art.StillSha256, err
+	}
+	art.PosterSha256 = ""
+	if art, err = browser.withTitleNoPosterStill(ctx, titleID, kind, art); err != nil {
+		return "", err
+	}
+	return art.NoPosterStillSha256, nil
+}
+
 // withTitleNoPosterStill is a title's page art with the picture its poster's place shows when it has
 // no poster, by its kind: a film's (withNoPosterStill), an other video's (withOtherNoPosterStill);
 // none for an episode or an extra.
