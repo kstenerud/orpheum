@@ -44733,7 +44733,7 @@ every join from a device off the seat ("That clashes with something that already
    other than the place the link moves. Starting a session from a device off the seat is refused as
    before, and anywhere else the seat is taken by Use it here.
 
-**Status:** decided (2026-12-26).
+**Status:** built (2026-12-26), "fix(together): a signed-in guest's link opened on another of their devices asks once and takes the seat", walked on staging (VQ581).
 
 **Proven by:**
 - 1: `together-seat.test.tsx`'s "asks a signed-in guest's other device opened by their link only the link's Move here, which takes the seat (D869)"
@@ -44758,8 +44758,8 @@ stayed their account's.
    alone on their page, as before (D867 §12), and a signed-in guest in the notice at home that says
    their place moved.
 
-**Status:** decided (2026-12-26).
+**Status:** built (2026-12-26), "feat(together): every device a guest's place moved away from may take it back, signed in or not" and "fix(web): a notice told as a page holding entries goes home stays on home", walked on staging (VQ586).
 
 **Proven by:**
 - 1: `take_back_test.go`'s "TestTakeBack_TheDeviceAPlaceMovedAwayFromTakesItBackSignedInOrNot", `together_take_back_test.go`'s "TestTogether_TheDeviceAPlaceMovedAwayFromTakesItBack"
-- 2: `notice-note.test.tsx`'s "offers a signed-in guest whose place moved away Take back, by the membership held here", `play-group-over.test.tsx`'s "offers Take back, which moves the place back here by the membership held here, asking nothing, and keeps the new one with the link"
+- 2: `notice-note.test.tsx`'s "offers a signed-in guest whose place moved away Take back, by the membership held here", "told by a page holding entries, shows on home once the page has gone there, and stays", `play-group-over.test.tsx`'s "offers Take back, which moves the place back here by the membership held here, asking nothing, and keeps the new one with the link"
