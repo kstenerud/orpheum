@@ -1,16 +1,18 @@
-> **ABOUTME:** The plan for restoring a backup from the web client (D863): choosing a backup and
-> its keys' file as a pair on the server, the optional password and its warning, how a running
-> server restores (a restart that applies it before the database opens), the backups' names, and
-> the questions left for the owner. Waits on the file picker (file-picker.md).
+> **ABOUTME:** The plan for restoring a backup from the web client (D863, D864): choosing on the
+> server a backup that holds its keys sealed inside it, the optional password and its warning, how a
+> running server restores (a restart, or a halt where nothing restarts it, that applies it before the
+> database opens), a new server's first-page restore, and the backups' names. Waits on the file
+> picker (file-picker.md).
 
 # Restoring from the Web
 
 - **Status:** SKETCH — 2026-12-26, at the owner's request (D863: *"we start off with a plan"*).
-  Nothing built. Its build waits on the file picker, which the owner designs
-  ([file-picker.md](file-picker.md)), and on §6's questions.
+  Nothing built. §6's questions answered by the owner the same day (D864). Its build waits on the
+  file picker, which the owner designs ([file-picker.md](file-picker.md)).
 - **Depends on:** [backup-restore.md](backup-restore.md) (the backups and `orpheum restore`, built),
   [file-picker.md](file-picker.md) (owed).
-- **Decisions:** [D863](../../decisions/working-notes.md) (this), amending
+- **Decisions:** [D863](../../decisions/working-notes.md) (this) and
+  [D864](../../decisions/working-notes.md) (the answers to §6, amending D863 §1's pair), amending
   [D861](../../decisions/working-notes.md) §4's "a restore of the keys' file is the command line's
   alone"; it applies [D242](../../decisions/working-notes.md) §5 (a backup is a tarball of the
   persistent directory), [D181](../../decisions/working-notes.md) (an older backup is migrated) and
@@ -42,9 +44,9 @@ line of input. A beta tester on Windows or a NAS has no such shell to hand.
 1. **Admin → Updates and backups → Restore a backup…** opens the file picker in the backups folder.
    The copies folder is one step away, and the person can browse the server's other folders for a
    backup put there by hand (a USB disk). Nothing is uploaded (D863 §3).
-2. **They choose a backup, or its keys' file; either chooses the pair** (D863 §1). The picker shows
-   the pair as one row with what it is and when it was made (§5), and whether its keys' file is
-   there.
+2. **They choose a backup**, one file holding its keys sealed inside it (D864 §2). The picker shows
+   what it is and when it was made (§5), and whether it holds keys. An older copy, made before the
+   keys went inside, is paired with the `orpheum-keys.sealed` beside it, if there is one.
 3. **The restore page says what it will do**, from `MakePlan`'s plan in words a person reads: the
    backup's date, that what is there now is kept first and where, that an older backup is brought up
    to date. Then it shows the **password** field for the keys.
@@ -54,7 +56,9 @@ line of input. A beta tester on Windows or a NAS has no such shell to hand.
    and keys (for TMDB, Trakt and the like) won't be restored: you'll enter them again. The server also
    gets a new certificate, so devices may ask to trust it again."* Its buttons are **Restore anyway**
    and **Enter the password**. (Words are a draft; the interface standard's checklist applies.)
-6. **Restore** confirms once more ("The server restarts and is back in about a minute; everyone
+6. **Who may:** an admin, at home, or away while administering from away is on (D860), who types
+   their own password again first (D864 §3).
+7. **Restore** confirms once more ("The server restarts and is back in about a minute; everyone
    watching is stopped"), then the server restarts and restores (§4). The page waits for it and says
    when it is back; the person signs in again if the backup's accounts differ.
 
@@ -70,8 +74,16 @@ line of input. A beta tester on Windows or a NAS has no such shell to hand.
 3. **At the start, before the store opens**, a restore order is carried out by the same `Restore`
    as `orpheum restore`, and removed, whatever the outcome. A restore that fails leaves the old
    instance standing (it was kept first) and is said on Updates and backups at the next sign-in.
-4. **Every way the server is run must start it again after that exit:** the compose files say
-   `restart: unless-stopped`; the Mac and any service unit must be checked (§6, question 4).
+4. **Where nothing restarts the server (D864 §5),** the restore is still allowed. The page warns
+   before it confirms: *"Nothing starts this server again by itself: once it stops, start it again
+   by hand to finish the restore."* The server then writes the order and **halts**: everyone
+   watching is stopped, the database is closed, and every page and request is answered only with
+   *"The server is waiting to be started again to finish restoring a backup"*, until a person
+   restarts it. The restore page, reloaded, shows the same.
+5. **How the server knows which:** whatever runs it says so (the container images and the service
+   units set a flag that they restart it on that exit); a server not told so halts, the safe
+   assumption. The compose files say `restart: unless-stopped`; the Mac's launcher and any service
+   unit are checked in the build.
 
 A wrong order cannot loop: it is removed before the restore runs.
 
@@ -84,37 +96,40 @@ Proposed, for the owner:
 | The hourly one | `backup-20261226T140000Z.tar.gz` | `orpheum-backup-2026-12-26-1400-hourly.tar.gz` |
 | An admin's | `backup-20261226T140000Z.tar.gz` | `orpheum-backup-2026-12-26-1400-by-admin.tar.gz` |
 | Kept by a restore | `pre-restore-20261226T140000Z.tar.gz` | `orpheum-backup-2026-12-26-1400-before-restore.tar.gz` |
-| Its keys | `orpheum-keys.sealed`, one per folder | the backup's name with `.keys` for `.tar.gz` |
+| Its keys | `orpheum-keys.sealed`, one per folder | sealed inside each backup (D864 §2) |
 
 - The time is the server's local time, which a person reads, with the zone written inside the
   backup; today's names are UTC.
-- **A pair needs a keys' file per backup.** Today one keys' file stands for every copy. Proposed: each
-  backup, and each copy, gets its own `.keys` beside it once an admin has chosen a password, so a
-  pair is two files of one name. Keys change seldom, so most are alike; each is a few kilobytes.
-- The server still reads the old names, so a backup made before the change restores.
+- Agreed as proposed, in local time (D864 §1).
+- **The keys go inside each backup** (D864 §2), sealed as `orpheum-keys.sealed` is today, by the key
+  Argon2id made from the admin's chosen password and kept as the secret `BackupKeysKey`, so sealing
+  needs no one and no Argon2id run per backup. Until an admin chooses that password, a backup holds no
+  sealed keys, and its restore warns as a restore without the password does. An admin's own backup
+  with the box ticked still holds the keys themselves, as today.
+- The server still reads the old names, and an older copy's `orpheum-keys.sealed`, so a backup made
+  before the change restores.
 
-## 6. Questions for the owner
+## 6. The owner's answers (D864)
 
-1. **The names** of §5: the words, and local time over UTC.
-2. **A keys' file per backup** (§5), in the backups folder as well as the copies folder.
-3. **Who may restore, and from where.** Proposed: an admin, at home, or away only while
-   administering from away is on (D860), who types their own password again first, as a restore
-   replaces every account.
-4. **A new server's first page:** does it offer "Restore from a backup" before any account exists
-   (the case of a machine that died)? Then anyone at home who reaches the page first could restore;
-   today the first person there becomes the admin, which is the same trust.
-5. **Where the server cannot restart itself** (a Mac run by hand, a service unit without restart), is
-   the restore refused with a message, or left for the person to start the server again?
+1. **The names** of §5, in local time: agreed.
+2. **The keys:** sealed inside each backup, so it is always one file, not a pair.
+3. **Who may restore:** an admin, at home or away while administering from away is on, who types
+   their own password again: agreed.
+4. **A new server's first page offers "Restore from a backup"** before any account exists: yes. Then
+   whoever reaches the page first may restore, the same trust as becoming the first admin; the
+   password for the keys is asked there as on Updates and backups.
+5. **Where nothing restarts the server:** allowed, with a warning, then halted until restarted (§4).
 
 ## 7. The build, once answered
 
 - The file picker (file-picker.md), its listing a new admin endpoint over the core's own folders
   (`internal/core/instancedir` reads them; the node's `/nodes/{name}/folders` reads the node's).
-- `POST /backups/restore` (plan and check), the restore order, the start's carrying it out, and the
-  exit status the supervisors restart on.
-- The keys' file per backup and the new names, the old still read.
-- The restore page and its warning.
+- `POST /backups/restore` (plan and check), the restore order, the start's carrying it out, the
+  exit status the supervisors restart on, the flag that says one does, and the halted state.
+- The keys sealed inside each backup and the new names, the old names and keys' file still read.
+- The restore page and its warnings; the first page's "Restore from a backup".
 - Tests: a restore order carried out at the start and removed; a wrong password changes nothing; no
-  password warns and restores the rest; the order removed when its restore fails; the old names still
-  restore; a browser test of the warning's buttons. A device check (a VQ item) of a restore on the
+  password warns and restores the rest; the order removed when its restore fails; the old names and
+  an old copy's keys' file still restore; an unsupervised server halts and answers only its waiting;
+  a browser test of the warnings' buttons. A device check (a VQ item) of a restore on the
   Windows compose file.

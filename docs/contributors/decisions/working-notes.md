@@ -44469,5 +44469,30 @@ restore is a command-line operation … never an endpoint".
 5. **The file picker is to be designed by the owner** (in Claude Design); this decision's build waits
    on it.
 
-**Status:** decided; planned in [web-restore.md](../design/plans/web-restore.md), the picker in
+**Status:** decided, §1 amended by D864 (one file, its keys inside); planned in [web-restore.md](../design/plans/web-restore.md), the picker in
 [file-picker.md](../design/plans/file-picker.md); not built.
+
+## D864 — A restore from the web: one file holding its keys, local-time names, an admin re-signing, a first-run restore, and a halt where nothing restarts the server; amends D863
+
+**Decided by the owner** (2026-12-26), answering web-restore.md §6: *"1: agreed. 2: Actually can we
+embed the sealed keys into the rest of the restore file so that it's always together? 3: agreed. 4:
+yes. 5: if the user needs to manually restart, we allow reloading and then go into a halted state
+until the user restarts (with warning)."* Amends D863 §1 (a backup and its keys chosen as a pair).
+
+1. **Names** are web-restore.md §5's: `orpheum-backup-<date>-<hhmm>-<kind>.tar.gz`, the kind
+   `hourly`, `by-admin` or `before-restore`, in the server's local time, the zone written inside the
+   backup. The old names still restore.
+2. **A backup holds its keys sealed inside it**, so a backup is one file and never a pair: every
+   backup, in the backups folder and the copies folder, carries the keys sealed by the key made from
+   the password an admin chose (D861 §4), once one is chosen. The separate `orpheum-keys.sealed` is
+   no longer written; one beside an older copy is still read.
+3. **Who restores:** an admin, at home, or away while administering from away is on (D860), who types
+   their own password again first.
+4. **A new server's first page offers "Restore from a backup"** before any account exists.
+5. **Where nothing restarts the server**, the restore is still allowed: the page warns first that the
+   server must then be started again by hand; the server checks the backup, writes the restore order,
+   and halts, its database closed, answering only that it waits to be started again to finish the
+   restore, until a person restarts it.
+
+**Status:** decided; planned in [web-restore.md](../design/plans/web-restore.md); not built. The
+build waits on the file picker (D863 §5).

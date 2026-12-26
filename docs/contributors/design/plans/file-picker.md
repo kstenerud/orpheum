@@ -1,5 +1,5 @@
 > **ABOUTME:** A placeholder for the file picker the owner is to design (D863 §5): what the
-> restore from the web needs of it, and what today's folder chooser does. The design is the owner's.
+> restore from the web (D863, D864) needs of it, and what today's folder chooser does. The design is the owner's.
 
 # A File Picker
 
@@ -15,8 +15,8 @@
 - **Opens in a given folder** (the backups folder), with others one step away (the copies folder).
 - **Browses the server's own folders**, not only a media machine's, and shows **files** as well as
   folders, narrowed to the kind asked for.
-- **Shows a backup and its keys' file as one choice**: either chooses both, and it says when a keys'
-  file is missing.
+- **Shows each backup as one file**, its keys sealed inside it (D864 §2), and says whether it holds
+  them.
 - **Says what each file is and when it was made**, and its size.
 - **Chooses; never uploads.**
 - Works with a remote on a television as well as a mouse and a keyboard (ui.md).
