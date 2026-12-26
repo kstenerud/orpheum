@@ -106,6 +106,11 @@ leaves none and does not spend the day's mark.
   could not place `api/openapi.json`, which the batch changed. The run failed on a file
   with nothing to notice, since tested or explained (the owner's `Refactor-Only:` for `metadata.go`).
   Nothing tossed; no proposal.
+- **The next run** (2026-12-26, 1256 s, failed) passed code revert-red; browser revert-red found four
+  files no test noticed reverted. Three now have tests ("test(web): the sign-in failures are on the
+  account and person pages, and the gallery's lapse is a year at most (D861)"); the fourth,
+  `identify.tsx`, only lost `useLookAgain` to `look-again.tsx` unchanged (D857), and carries the
+  owner's `Refactor-Only:` (2026-12-26).
 
 ### 2026-12-26: make check
 
