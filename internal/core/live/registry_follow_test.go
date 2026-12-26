@@ -39,6 +39,30 @@ func TestRegistry_ACastToAnOrpheumReceiverFollowsAPartMovedAndIsSentFromWhereItM
 	}
 }
 
+// A cast to an Orpheum receiver that followed a part away follows it back as it is taken back, so the
+// device it was sent from sends it again by itself (D867 §14).
+func TestRegistry_ACastThatFollowedAPartAwayFollowsItBack(t *testing.T) {
+	t.Parallel()
+	registry := NewRegistry(handedNothing, minted(), newClock(), quietLogger())
+	phoneBox := &inbox{}
+	registry.Connect(owner, phone, anySession, inFront, phoneBox.send)
+	registry.Connect(owner, laptop, anySession, inFront, (&inbox{}).send)
+	registry.Connect(owner, television, anySession, inFront, (&inbox{}).send)
+	castToTheTV(t, registry)
+	registry.SentFrom(owner, laptop, registry.FollowingCastsOf(owner, laptop))
+	back := registry.FollowingCastsOf(owner, phone)
+	if !slices.Equal(back, []int64{1}) {
+		t.Fatalf("following back to the phone = %v; want cast 1", back)
+	}
+	registry.SentFrom(owner, phone, back)
+	if casts := registry.CastsOf(owner, phone); len(casts) != 1 || casts[0].SenderDeviceID != phone {
+		t.Errorf("the phone's casts are %+v; want cast 1, sent from it again", casts)
+	}
+	if told, _ := phoneBox.last(MessageSending); told.Sending == nil || told.Sending.CastID != 1 {
+		t.Errorf("the phone was told it sends %+v; want cast 1", told.Sending)
+	}
+}
+
 // A cast to a Google Cast guest receiver never follows a part moved: it ends (D867 §7).
 func TestRegistry_ACastToAGuestReceiverNeverFollowsAPartMoved(t *testing.T) {
 	t.Parallel()
