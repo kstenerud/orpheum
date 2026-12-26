@@ -300,6 +300,25 @@ describe("a Watch Together guest's page as their session ends", () => {
     mounted.unmount();
   });
 
+  // VQ580's walk on staging, 2026-12-26: a guest who left from the Play page was told only that the
+  // session was over.
+  it.each<[TogetherEndReason, string]>([
+    ["left", "You left the session."],
+    ["ejected", "The host removed you from the session."],
+    ["hostEnded", "The host ended the session."],
+  ])(
+    "still says why the session ended (%s) on the guest's page mounted afresh, as the Play page gives way to it",
+    async (reason, told) => {
+      const { mounted, services } = await endedFor(reason, undefined);
+      await settleUntil(() => document.querySelector('[role="alertdialog"]') !== null);
+      mounted.unmount();
+      const again = await mount(withServices(<GuestsWayIn frame={linkGuestsFrame} />, services));
+      await settleUntil(() => document.querySelector('[role="alertdialog"]') !== null);
+      expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain(told);
+      again.unmount();
+    },
+  );
+
   it("keeps Join again, and no dialog, for a guest by link sent away for the host's connection (D778 §4)", async () => {
     const { mounted, place } = await endedFor("uploadFull", undefined);
     expect(buttonWithText(mounted.container, "Join again")).toBeDefined();

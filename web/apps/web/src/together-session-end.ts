@@ -17,8 +17,7 @@ import { noteHostedElsewhere, readSessionState, useHostedElsewhere } from "./ses
 import {
   forgetEndedHere,
   forgetMembership,
-  isEndedHere,
-  movedAwayLinkHere,
+  endedHere,
   noteEndedHere,
   readMembership,
 } from "./together-storage.ts";
@@ -105,7 +104,7 @@ export function useSessionEnd(isSignedIn: boolean, secret: string | undefined): 
         homeTold(navigation, t(`together.overNotice.${overReason(reason)}`), ended);
         return;
       }
-      noteEndedHere(tabStorage(), movedLink);
+      noteEndedHere(tabStorage(), { reason, movedLink });
       setEndedAs({ ended, movedLink });
       setEndReason(reason);
     };
@@ -132,23 +131,32 @@ type EndedAs = Pick<SessionEnd, "ended" | "movedLink">;
 const endedAsNothing: EndedAs = { ended: undefined, movedLink: undefined };
 
 /**
- * A guest by link alone's session noted as ended in this tab, for their page mounted afresh after it:
- * a place moved away, if its link was noted (the Play page gives way to the guest's own, VQ581), with
- * Take back by it; else gone.
+ * A guest by link alone's session noted as ended in this tab, for their page mounted afresh after it,
+ * as the Play page gives way to their own (VQ580, VQ581): why, said as it was, and the link a place
+ * moved away by, for Take back; a reason the page says nothing of its own for, as gone.
  */
 function endedBefore(isLinkGuest: boolean): {
   readonly reason: TogetherEndReason | undefined;
   readonly endedAs: EndedAs;
 } {
-  if (!isLinkGuest || !isEndedHere(tabStorage())) {
+  const noted = isLinkGuest ? endedHere(tabStorage()) : undefined;
+  if (noted === undefined) {
     return { reason: undefined, endedAs: endedAsNothing };
   }
-  const movedLink = movedAwayLinkHere(tabStorage());
   return {
-    reason: movedLink === undefined ? "gone" : "movedAway",
-    endedAs: { ended: undefined, movedLink },
+    reason: reasonsSaidAgain.find((each) => each === noted.reason) ?? "gone",
+    endedAs: { ended: undefined, movedLink: noted.movedLink },
   };
 }
+
+/** The reasons a guest by link alone's page, mounted afresh after its end, says as they were. */
+const reasonsSaidAgain: readonly TogetherEndReason[] = [
+  "hostEnded",
+  "idle",
+  "ejected",
+  "movedAway",
+  "left",
+];
 
 /** The link this browser's guest joined by, read as their place moves away by it (D867 §12). */
 function movedLinkOf(reason: TogetherEndReason): string | undefined {
