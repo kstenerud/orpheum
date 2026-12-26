@@ -24,10 +24,10 @@ const (
 func administeringDefinitions() []Definition {
 	return []Definition{
 		{
-			Key: ShouldAdministerFromAway, Kind: KindBool, StartJSON: json.RawMessage("true"),
+			Key: ShouldAdministerFromAway, Kind: KindBool, StartJSON: json.RawMessage("false"),
 			Description: "whether an admin's session administers from any network, not only from the house's; " +
 				"off, from home alone, judged at every request (D860 §1, D302 §2)",
-			StartSource: "D860 §1, the owner: on as the server starts, changed by an admin on the Network page",
+			StartSource: "D866, the owner: off as the server starts, turned on by an admin at home on the Network page",
 		},
 	}
 }

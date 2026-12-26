@@ -44528,8 +44528,12 @@ unless set"; the rest of D860 stands.
 
 1. **The setting `shouldAdministerFromAway` starts off**: a new server's admin administers from home
    alone (D302 §2) until an admin at home turns it on, on Network.
-2. **A server that already holds the setting keeps its value**: a setting is written at the start only
-   where it is missing (the settings' seed), so a server that ran D860 keeps what it has, and one
-   updating from a release before D860 starts with it off.
+2. **A server takes the new start at its next start unless an admin chose the value**: the settings'
+   seed writes a missing setting's start and moves one no admin has changed to it, so a server that
+   ran D860 with the setting untouched starts with it off, and one whose admin set it keeps theirs.
 
-**Status:** decided.
+**Status:** decided; **built** (2026-12-26).
+
+**Proven by:**
+- 1: `scope_test.go`'s "TestAdmin_AdministersFromAwayWhileTheServersSettingAllowsIt"
+- 2: `seed_starts_test.go`'s "TestSeed_MovesOnlyUnmodifiedSettingsToAChangedStartingValue"

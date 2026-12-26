@@ -9468,7 +9468,7 @@ go of 2026-12-26:
   walked in each browser by the owner (VQ577, VQ578).
 - **The core and the node's one list of idle work** (this file, 2026-12-18).
 - **D856**, administering from away is the config's `admin_from_away`, allowed unless set false;
-  since D860, a setting an admin changes on Network.
+  since D860, a setting an admin changes on Network, and since D866 starting off.
 - Item 7, the hook against a wait on `pgrep -f`, was already built on 2026-12-24.
 
 Plans to write, the owner's to decide:

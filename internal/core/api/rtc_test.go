@@ -95,6 +95,7 @@ func TestRTCOffer_ALinkAskedForOverTheConnectionIsMadeAtTheOfferingPagesOrigin(t
 	t.Cleanup(func() { _ = rtc.Close() }) //nolint:errcheck // the test is over
 	harness.server.SetRTC(rtc)
 	token := harness.createAdminAndSignIn(t)
+	harness.allowAdminsFromAway(t)
 	//nolint:contextcheck // the harness's requests carry the test's context
 	connection := rtcapitest.Connect(t, func(_ context.Context, offer rtcapi.Description) (rtcapi.Description, error) {
 		answered := harness.doWithHeader(t, http.MethodPost, "/rtc/offer", token,
@@ -135,8 +136,9 @@ func TestRTCOffer_AReadOverADataChannelIsGzippedWhereTheClientAsks(t *testing.T)
 	t.Cleanup(func() { _ = rtc.Close() }) //nolint:errcheck // the test is over
 	harness.server.SetRTC(rtc)
 	token := harness.createAdminAndSignIn(t)
+	harness.allowAdminsFromAway(t)
 	// A data channel's request is not from the house, so the admin reads /config, an answer the core
-	// gzips, from away, as the server allows unless its config says not (D856 §1).
+	// gzips, from away, as the server allows while its setting is on (D860 §1).
 	link := connectedOverRTC(t, harness, token)
 	read := func(encoding string) rtcapitest.Reply {
 		return link.Do(rtcapi.RequestHead{
