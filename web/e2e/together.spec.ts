@@ -319,9 +319,10 @@ async function playsOnIntoTheNext(
       await expect
         .poll(
           async () => {
-            const offset = Math.abs((await offsetMs(host, guest)) ?? Number.POSITIVE_INFINITY);
+            // Signed, the host's position less the guest's: below 0, the guest is ahead (F4).
+            const offset = (await offsetMs(host, guest)) ?? Number.POSITIVE_INFINITY;
             offsets.push(Math.round(offset));
-            return offset <= withinMs();
+            return Math.abs(offset) <= withinMs();
           },
           { timeout: 30_000 },
         )

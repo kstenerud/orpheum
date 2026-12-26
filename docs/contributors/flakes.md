@@ -139,6 +139,19 @@ the seek-only suspect does not explain this run. Owed: read what the second epis
 with a steady 290 ms offset when it has not gone seek-only (its rate correction's dead band and
 whether a correction is sent at all after the episode change).
 
+**Suspect (2026-12-26, the second):** the group, not the guest. D587's `placeByLeader`
+(`internal/core/together/leader_reports.go`) keeps the leader's reports for `leaderReportsKeptFor`,
+15 s, and places the group at the one projecting furthest ahead, taking a report to be only ever
+late. After the episode change the group starts at the leader's first report of playing
+(`startLeaderReports`). If the host's video says it plays before its time moves (a start of some
+300 ms), that early report keeps the group, and so the guest following it, about 300 ms ahead of
+the host for up to 15 s, with the leader reporting every 5 s (`leaderStateEveryMs`). A fix amends
+D587, so it goes to the owner, not into the code.
+
+**Taken (2026-12-26):** the poll keeps the offset signed, the host's position less the guest's, so
+a failure shows the direction. **Next step:** below 0 (the guest ahead) supports the second suspect;
+above 0 refutes it.
+
 ### F7 — `app.test.tsx`: 25 tests time out at once under load
 
 **Seen as:** `settleUntil: this never held within about 12 s: () => container.querySelector(".app-shell") !== null`
