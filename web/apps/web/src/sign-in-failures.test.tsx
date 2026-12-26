@@ -6,8 +6,11 @@ import "./people-words.ts";
 
 import { afterEach, expect, it } from "vitest";
 
+import { Account } from "./account.tsx";
 import { SignInFailures } from "./sign-in-failures.tsx";
-import { mount, type Mounted } from "./test-dom.tsx";
+import { mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
+import { withServices } from "./test-services.tsx";
+import { UserPage } from "./user.tsx";
 
 let mounted: Mounted | undefined;
 
@@ -42,4 +45,40 @@ it("tells an admin of a person's failed sign-ins by the person's name (D861 §5)
 it("says nothing while no sign-in failed", async () => {
   mounted = await mount(<SignInFailures account={{}} />);
   expect(mounted.container.textContent).toBe("");
+});
+
+it("is on the person's own account page, in their words (D861 §5)", async () => {
+  mounted = await mount(
+    withServices(
+      <Account />,
+      servedBy({
+        "GET /me": [200, { id: 1, name: "owner", role: "user", isAdmin: false, ...failed }],
+        "GET /libraries": [200, { libraries: [] }],
+      }),
+    ),
+  );
+  const page = mounted.container;
+  await settleUntil(() => page.querySelector(".sign-in-failures") !== null);
+  expect(page.querySelector(".sign-in-failures")?.textContent).toContain(
+    "Sign-ins to your account with a wrong password since you last signed in: 3.",
+  );
+});
+
+it("is on the person's page an admin reads, by their name (D861 §5)", async () => {
+  mounted = await mount(
+    withServices(
+      <UserPage userId={5} />,
+      servedBy({
+        "GET /me": [200, { id: 1, name: "owner", role: "admin", isAdmin: true }],
+        "GET /users/5": [200, { user: { id: 5, name: "Dan", role: "user", ...failed } }],
+        "GET /users/5/devices": [200, { devices: [] }],
+        "GET /roles": [200, { capabilities: [], roles: [] }],
+      }),
+    ),
+  );
+  const page = mounted.container;
+  await settleUntil(() => page.querySelector(".sign-in-failures") !== null);
+  expect(page.querySelector(".sign-in-failures")?.textContent).toContain(
+    "Sign-ins as Dan with a wrong password since Dan last signed in: 3.",
+  );
 });
