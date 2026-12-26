@@ -70,6 +70,21 @@ leaves none and does not spend the day's mark.
   the file that made it stale. That shows whether the web's dependency set is too wide. It is a
   report change, saving nothing until it finds a wide set.
 
+### 2026-12-26: make spot
+
+- **Runs:** 219 in the day, median 46 s, 74 failed. 38 runs, 652 s, ran on a tree an earlier run had
+  passed; 20, 1038 s, ran again on a tree that had failed. The slowest, 189 s (2026-12-25 22:46, main
+  checkout, the D861 §5 sign-in failures' first commit, failed) at a load of 18.7 to 28.4: go test of
+  9 packages 146 s, vitest on 439 files 121 s, golangci-lint 27 s, go vet 27 s, the reference-scale
+  test 22 s.
+- **Needed, or tossed?** Needed: the change was a new migration step, the generated API and SDK, and
+  a word in `en.ts`, which every page's tests render, so the 439 files were what it reached. The
+  1038 s on failed trees is commits refused and retried after a fix elsewhere in the tree (the lint
+  of a moved function, a page's size ceiling), each run testing again what had passed. The 652 s on
+  passed trees is not explained by the report: the pass key (12-22) should have ended those runs at
+  once. Not yet read which part of the key differed; the next audit should make the report say
+  (`gate_audit.decided` on a key's miss). No proposal until it does.
+
 ### 2026-12-25: make spot
 
 - **Runs:** 209 in the day, median 32 s, 68 failed, most in agents' worktrees. 36 runs, 338 s, ran on
