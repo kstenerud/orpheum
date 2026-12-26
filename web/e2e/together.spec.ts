@@ -128,13 +128,15 @@ test(
     await endSession(host);
     // Its session ended, it works no more: told as the page opens, not for something the person did,
     // a polite status, not an alert, in the one set of words for every link that does not work
-    // (D778 §3).
-    await latePage.goto(link);
-    await expect(latePage.getByRole("heading", { name: "This link doesn't work" })).toBeVisible();
+    // (D778 §3). Opened in a new page: going to the address the page is already at moves within it,
+    // and reads nothing again.
+    const again = await late.newPage();
+    await again.goto(link);
+    await expect(again.getByRole("heading", { name: "This link doesn't work" })).toBeVisible();
     await expect(
-      latePage.getByRole("status").filter({ hasText: "Ask whoever sent it for a new one" }),
+      again.getByRole("status").filter({ hasText: "Ask whoever sent it for a new one" }),
     ).toBeVisible();
-    await expect(latePage.getByRole("button", { name: "Move here" })).toHaveCount(0);
+    await expect(again.getByRole("button", { name: "Move here" })).toHaveCount(0);
     await late.close();
     await hostContext.close();
     await guestContext.close();

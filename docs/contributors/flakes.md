@@ -468,6 +468,11 @@ their say.
   not visible within 5000 ms at `together-pages.ts:142`, and the only failure of the run. Alone
   on the same tree (`--project firefox --repeat-each 3`) it passed three of three in 27.5 s. The
   next step's timing is not yet taken: it is the second occurrence in two days.
+- 2026-12-26 17:24 UTC, the lead's `make check-pr-failed` on main, after the D867 §14 docs commit
+  (no code changed since the last check-pr, where it passed). The same assertion, now at
+  `together-pages.ts:176`; the page's snapshot was the heading "Connecting to the server…", a step
+  before the 12-21 snapshot's `Loading…`: the guest's connection through the discovery had not
+  opened within 5 s. Third occurrence: the next step below is owed.
 
 **Read 2026-12-21:** alone it passed three runs of three (`--repeat-each 3`), each about 25 s, so the
 join page is slow to draw through the discovery and has 5 s under the full tier's load.
