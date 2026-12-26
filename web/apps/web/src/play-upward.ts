@@ -9,6 +9,8 @@ import type { Upward } from "./upward.ts";
 /** The film the way back names (P1, P9): its poster and its two lines. */
 export interface WayBackFilm {
   readonly posterSha256: string | undefined;
+  /** The still its "No poster" card shows where it has no poster (stillOf). */
+  readonly stillSha256?: string | undefined;
   /** The first line: the film's or the episode's name, as the bar names it. */
   readonly title: string;
   /**

@@ -167,4 +167,4 @@ export function useTitleName(): (title: TitleDetail) => string {
         });
 }
 
-export { posterOf } from "./title-read.ts";
+export { posterOf, stillOf } from "./title-read.ts";

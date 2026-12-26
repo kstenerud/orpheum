@@ -197,7 +197,7 @@ function WayBackFilmShown(props: { readonly film: WayBackFilm }): JSX.Element {
   return (
     <>
       <span className="player-back__poster">
-        <Poster sourceSha256={film.posterSha256} isTile />
+        <Poster sourceSha256={film.posterSha256} stillSha256={film.stillSha256} isTile />
       </span>
       <span className="player-back__words">
         <span className="player-back__title">{film.title}</span>

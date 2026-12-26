@@ -220,6 +220,7 @@ function WayBack(props: {
       leaving={props.leaving}
       film={{
         posterSha256: playing.posterSha256,
+        stillSha256: playing.stillSha256,
         title: playing.title,
         line:
           source.durationMs > 0 ? (
@@ -307,7 +308,7 @@ function WhatPlays(props: { readonly playing: Playing }): JSX.Element {
   return (
     <>
       <span className="now-playing__thumb">
-        <Poster sourceSha256={playing.posterSha256} isTile />
+        <Poster sourceSha256={playing.posterSha256} stillSha256={playing.stillSha256} isTile />
       </span>
       <span className="now-playing__words">
         <span className="now-playing__title">{playing.title}</span>

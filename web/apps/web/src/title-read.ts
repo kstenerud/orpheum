@@ -18,15 +18,19 @@ export type TitleDetail = components["schemas"]["ItemBody"];
 
 /**
  * The poster drawn of the title, in the bar and full screen's way back, as Home's rows draw it: its
- * own; an episode's, which never has one, its series'; else an episode's still.
+ * own; an episode's, which never has one, its series'. A poster only: a still is 16:9, made in no
+ * portrait size, so it is drawn inside the "No poster" card (stillOf), never as the poster.
  */
 export function posterOf(title: TitleDetail): string | undefined {
-  return (
-    title.art.posterSha256 ??
-    title.episode?.seriesPosterSha256 ??
-    title.art.stillSha256 ??
-    title.art.noPosterStillSha256
-  );
+  return title.art.posterSha256 ?? title.episode?.seriesPosterSha256;
+}
+
+/**
+ * The still a title with no poster shows in its "No poster" card (Poster's stillSha256), as Home's
+ * rows show it: an episode's own still, else the frame or backdrop kept for a title with no poster.
+ */
+export function stillOf(title: TitleDetail): string | undefined {
+  return title.art.stillSha256 ?? title.art.noPosterStillSha256;
 }
 
 /** The title itemId's detail, read with options, and how to read it again. */

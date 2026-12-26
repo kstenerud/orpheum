@@ -59,6 +59,8 @@ export interface Playing {
   /** The film's file; 0 while nothing plays. */
   readonly fileId: number;
   readonly posterSha256: string | undefined;
+  /** The still its "No poster" card shows where it has no poster (stillOf). */
+  readonly stillSha256?: string | undefined;
   readonly source: PlayerSource;
   /** Whether it is as the server last said it, this device reconnecting. */
   readonly isLastHeard: boolean;
@@ -123,13 +125,14 @@ export function useCastPlaying(
     durationMs: on.durationMs,
     isHeard,
   });
-  const { posterSha256 } = useRemoteTitle(cast.casts, on);
+  const { posterSha256, stillSha256 } = useRemoteTitle(cast.casts, on);
   const around = useAroundFile(on.fileId, on.fileId !== 0);
   const castsMoves = useRemoteMoves(sent, around);
   return {
     title: castTitle(t, on),
     fileId: on.fileId,
     posterSha256,
+    stillSha256,
     source: withRights(source, workedSession),
     isLastHeard: !isSendingToldNow,
     cast: sent,
