@@ -40,6 +40,9 @@ export const enNowPlaying = {
       with: "With {{count}}",
       invited: "Invited · waiting",
       withHost: "With {{host}}",
+      // The session, or one's part in it, on another of one's devices (D867 §7).
+      elsewhere: "Together elsewhere",
+      elsewhereNamed: "Together on {{device}}",
       outputName: "Playing on: {{label}}",
       companyName: "Watching with: {{label}}",
       pillName: "Playing and watching: {{label}}",

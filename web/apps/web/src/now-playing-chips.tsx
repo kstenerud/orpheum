@@ -18,18 +18,25 @@ import type { SessionOutput } from "./session-output.ts";
 import { useSessionOutput } from "./session-store.ts";
 import type { Company } from "./session-company.ts";
 import { useCompany } from "./together-membership.ts";
+import { useHostedElsewhereHere } from "./together-mine.ts";
 
 /**
  * The bar's one pill (D766 §B9), where it stands and whether anyone else watches: pressed, the
  * session sheet at its top, a cast started there moving film as the output chip's does. Faint while
- * lit and the live connection is down (VQ477).
+ * lit and the live connection is down (VQ477). Inactive while the person's session is on another of
+ * their devices, which this one takes over from the sheet (D867 §7).
  */
 export function NowPlayingPill(props: {
   readonly isCompact: boolean;
   readonly film?: CastFilm | undefined;
 }): JSX.Element {
   const output = outputChipOf(useSessionOutput().where);
-  const company = companyChipOf(useCompany());
+  const ownCompany = companyChipOf(useCompany());
+  const elsewhere = useHostedElsewhereHere();
+  const company: Extract<SessionChipState, { kind: "company" }> =
+    elsewhere === undefined
+      ? ownCompany
+      : { kind: "company", company: { who: "elsewhere", device: elsewhere.deviceName } };
   const isLastHeard = !useLive().isSendingToldNow;
   return (
     <SessionChip

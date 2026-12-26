@@ -62,6 +62,11 @@
   transition-delay: var(--delay-as-last-heard);
 }
 
+/* The session on another of the person's devices, none here until taken over (D867 §7): faint. */
+.session-chip--inactive {
+  opacity: 0.55;
+}
+
 /* A hover is a pointer's, as base.css's. */
 :where(:root:not([data-input="touch"])) .session-chip:hover .session-chip__face {
   border-color: currentcolor;
