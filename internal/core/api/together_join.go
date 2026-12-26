@@ -106,7 +106,7 @@ func (server *Server) joinTogether(ctx context.Context, input *JoinTogetherInput
 	}
 	if err != nil {
 		server.logger.InfoContext(ctx, "watch together: a join was refused",
-			append([]any{slogx.EventKey, "togetherJoinRefused", "err", err}, signedInAttributes(signedIn)...)...)
+			append([]any{slogx.EventKey, "togetherJoinRefused"}, refusalAttributes(err, signedIn)...)...)
 		server.logger.DebugContext(ctx, "watch together: the refused join's name",
 			slogx.EventKey, "togetherJoinRefusedName", "name", name)
 		return nil, server.togetherError(ctx, "join a session", err)

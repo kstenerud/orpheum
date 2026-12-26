@@ -3,7 +3,7 @@
 /**
  * Joining a Watch Together session by its link: asking whether the link would admit its holder now
  * (POST /together/join/check), and the join itself (POST /together/join), which answers the
- * membership.
+ * membership; and taking back a place that moved away from this device (POST /together/take-back).
  */
 
 import type { components } from "@orpheum/sdk/gen/api";
@@ -14,8 +14,14 @@ import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
 import { dataOrThrow, problemText } from "./problem.ts";
 import { useServices } from "./services.ts";
+import { noteHostedElsewhere } from "./session-store.ts";
 import { hostOwnSessionHere } from "./together-mine.ts";
-import { forgetEndedHere, keepMembership, type Membership } from "./together-storage.ts";
+import {
+  forgetEndedHere,
+  keepMembership,
+  type Membership,
+  type MovedAway,
+} from "./together-storage.ts";
 import { useRequest } from "./use-request.ts";
 
 /**
@@ -38,6 +44,11 @@ export interface JoinRequests {
   readonly checkLink: (secret: string) => Promise<LinkAnswer>;
   /** Joins as asked, with the click's idempotency key; fails with why it was refused. */
   readonly join: (asked: JoinAsked, idempotencyKey: string) => Promise<Joined>;
+  /**
+   * Takes back the place that moved away from this device by the membership it held here, signed in
+   * or not, with the click's idempotency key (D870); fails with why it was refused.
+   */
+  readonly takeBack: (credential: string, idempotencyKey: string) => Promise<Joined>;
 }
 
 /** Asking of a link and joining by it. */
@@ -64,6 +75,13 @@ export function useJoinRequests(): JoinRequests {
       join: async (asked, idempotencyKey) =>
         dataOrThrow(
           await api.POST("/together/join", { body: asked, ...idempotent(idempotencyKey) }),
+        ),
+      takeBack: async (credential, idempotencyKey) =>
+        dataOrThrow(
+          await api.POST("/together/take-back", {
+            body: { membershipCredential: credential },
+            ...idempotent(idempotencyKey),
+          }),
         ),
     }),
     [api],
@@ -161,19 +179,20 @@ export interface TakeBack {
 }
 
 /**
- * Take back, for a guest by link alone whose place moved to another device by its link (D867 §12):
- * the link, movedLink, joined again here moving the place back, asked no question as the move away
- * was (D867 §5), the membership kept with the link as a join keeps it, and onBack called, which opens
- * the session again. Undefined where no place moved away.
+ * Take back, for a guest whose place moved to another device, signed in or not, whoever holds it now
+ * (D870, amending D867 §12–13): the membership this device held, moved.credential, presented to take
+ * the place back here, asked no question as the move away was (D867 §5), the new membership kept with
+ * the link it was joined by, and onBack called, which opens the session again. Undefined where no
+ * place moved away.
  */
 export function useTakeBack(
-  movedLink: string | undefined,
+  moved: MovedAway | undefined,
   onBack: () => void,
 ): TakeBack | undefined {
   const { t } = useTranslation();
-  const { join } = useJoinRequests();
+  const { takeBack } = useJoinRequests();
   const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
-  if (movedLink === undefined) {
+  if (moved === undefined) {
     return undefined;
   }
   return {
@@ -181,8 +200,12 @@ export function useTakeBack(
     problem,
     take: () => {
       runRequest(async (idempotencyKey) => {
-        const joined = await join({ secret: movedLink, shouldMoveHere: true }, idempotencyKey);
-        keepMembership(browserStorage(), "viewer", { ...membershipOf(joined), link: movedLink });
+        const taken = await takeBack(moved.credential, idempotencyKey);
+        keepMembership(browserStorage(), "viewer", {
+          ...membershipOf(taken),
+          ...(moved.link === undefined ? {} : { link: moved.link }),
+        });
+        noteHostedElsewhere(undefined); // a seat's "moved to" on this device, taken back (D867 §14)
         forgetEndedHere(tabStorage());
         onBack();
       });

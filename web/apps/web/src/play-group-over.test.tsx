@@ -115,6 +115,8 @@ describe("a Watch Together guest's page as their session ends", () => {
     const { mounted, services } = await endedFor("movedAway", "signed-in-token");
     expect(services.navigation.route()).toEqual({ screen: "home" });
     expect(currentNotice()?.text).toContain("Your place in");
+    // Taken back by the membership held here, whoever holds the place now (D870).
+    expect(currentNotice()?.moved).toEqual({ credential: "viewer-credential", link: undefined });
     expect(readHostedElsewhere()).toEqual({
       sessionId: 1,
       deviceName: undefined,
@@ -329,7 +331,7 @@ describe("a Watch Together guest's page as their session ends", () => {
 });
 
 // D867 §12: "A guest's place moving by their link: the old device says the place has moved and offers
-// a button to take it back."
+// a button to take it back." Taken back by the membership held here (D870).
 describe("a guest by link alone whose place moved to another device by its link", () => {
   /** The guest's page, back in session 1 by the link it joined by, whose place then moves away. */
   async function movedAway(): Promise<{
@@ -347,7 +349,7 @@ describe("a guest by link alone whose place moved to another device by its link"
       ...servedBy(
         {
           ...iceOfSessionOne,
-          "POST /together/join": [
+          "POST /together/take-back": [
             200,
             { sessionId: 1, memberId: 2, membershipCredential: "taken-back", locator: "l" },
           ],
@@ -367,7 +369,7 @@ describe("a guest by link alone whose place moved to another device by its link"
     return { mounted, heard, services };
   }
 
-  it("offers Take back, which moves the place back here by its link, asking nothing, and keeps the membership", async () => {
+  it("offers Take back, which moves the place back here by the membership held here, asking nothing, and keeps the new one with the link", async () => {
     const { mounted, heard } = await movedAway();
     expect(window.localStorage.getItem("orpheum.together.viewer")).toBeNull();
     // Whoever opened the link may not be them, so it says the place moved, not that they moved it
@@ -377,8 +379,8 @@ describe("a guest by link alone whose place moved to another device by its link"
     );
     await click(buttonWithText(document.body, "Take back"));
     expect(heard.at(-1)).toEqual({
-      methodAndPath: "POST /together/join",
-      body: { secret: "the-link", shouldMoveHere: true },
+      methodAndPath: "POST /together/take-back",
+      body: { membershipCredential: "viewer-credential" },
     });
     expect(JSON.parse(window.localStorage.getItem("orpheum.together.viewer") ?? "{}")).toEqual({
       sessionId: 1,
@@ -402,10 +404,11 @@ describe("a guest by link alone whose place moved to another device by its link"
     );
     await click(buttonWithText(document.body, "Take back"));
     expect(heard.at(-1)).toEqual({
-      methodAndPath: "POST /together/join",
-      body: { secret: "the-link", shouldMoveHere: true },
+      methodAndPath: "POST /together/take-back",
+      body: { membershipCredential: "viewer-credential" },
     });
     expect(window.sessionStorage.getItem("orpheum.together.movedAwayLink")).toBeNull();
+    expect(window.sessionStorage.getItem("orpheum.together.movedAwayCredential")).toBeNull();
     again.unmount();
   });
 

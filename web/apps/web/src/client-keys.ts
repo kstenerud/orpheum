@@ -31,6 +31,7 @@ const clientKeys = new Set([
   // the site its join named, where the guest goes on (D781).
   "orpheum.together.endedHere",
   // The link a guest by link alone's place moved away by, noted with its end, for Take back (D867 §12).
+  "orpheum.together.movedAwayCredential",
   "orpheum.together.movedAwayLink",
   // That this browser shows no talking face over the film (talking-face-choice.ts, D798).
   "orpheum.together.isTalkingFaceHidden",

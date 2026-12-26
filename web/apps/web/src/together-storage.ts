@@ -135,28 +135,45 @@ export function membershipHeaders(credential: string): { readonly authorization:
  */
 const endedHereKey = "orpheum.together.endedHere";
 
-/** The tab's key for the link a guest by link alone's place moved away by, for Take back (D867 §12). */
+/**
+ * The tab's keys for the membership a guest by link alone held as their place moved away, which Take
+ * back presents, and the link they joined by, kept with the membership taken back (D870).
+ */
+const movedAwayCredentialKey = "orpheum.together.movedAwayCredential";
 const movedAwayLinkKey = "orpheum.together.movedAwayLink";
 
-/** Why a session ended here, and the link a place moved away by (noteEndedHere). */
+/**
+ * A place that moved away from this device: the membership it held here, which Take back presents
+ * (POST /together/take-back, D870), and the link it was joined by, where it was.
+ */
+export interface MovedAway {
+  readonly credential: string;
+  readonly link: string | undefined;
+}
+
+/** Why a session ended here, and the place that moved away, where it did (noteEndedHere). */
 export interface EndedHere {
   readonly reason: string;
-  readonly movedLink: string | undefined;
+  readonly moved: MovedAway | undefined;
 }
 
 /**
- * Notes, in the tab's storage, that the session this page's guest was in ended, why, and the link
- * their place moved away by if it did, for their page mounted afresh as the Play page gives way to it
- * (VQ580, VQ581); the membership itself is forgotten as it ends. Where they go on from it is the
- * page's dead end's (D807 §2).
+ * Notes, in the tab's storage, that the session this page's guest was in ended, why, and their place
+ * that moved away if it did, for their page mounted afresh as the Play page gives way to it (VQ580,
+ * VQ581); the membership itself is forgotten as it ends. Where they go on from it is the page's dead
+ * end's (D807 §2).
  */
-export function noteEndedHere(storage: StringStorage, { reason, movedLink }: EndedHere): void {
+export function noteEndedHere(storage: StringStorage, { reason, moved }: EndedHere): void {
   storage.setItem(endedHereKey, reason);
-  if (movedLink === undefined) {
-    storage.removeItem(movedAwayLinkKey);
+  storage.removeItem(movedAwayCredentialKey);
+  storage.removeItem(movedAwayLinkKey);
+  if (moved === undefined) {
     return;
   }
-  storage.setItem(movedAwayLinkKey, movedLink);
+  storage.setItem(movedAwayCredentialKey, moved.credential);
+  if (moved.link !== undefined) {
+    storage.setItem(movedAwayLinkKey, moved.link);
+  }
 }
 
 /** Whether the session this page's guest was in ended, as noted. */
@@ -164,18 +181,24 @@ export function isEndedHere(storage: StringStorage): boolean {
   return storage.getItem(endedHereKey) !== null;
 }
 
-/** Why the session this page's guest was in ended, and the link their place moved away by, as noted. */
+/** Why the session this page's guest was in ended, and their place that moved away, as noted. */
 export function endedHere(storage: StringStorage): EndedHere | undefined {
   const reason = storage.getItem(endedHereKey);
   if (reason === null) {
     return undefined;
   }
-  return { reason, movedLink: storage.getItem(movedAwayLinkKey) ?? undefined };
+  const credential = storage.getItem(movedAwayCredentialKey);
+  const moved =
+    credential === null
+      ? undefined
+      : { credential, link: storage.getItem(movedAwayLinkKey) ?? undefined };
+  return { reason, moved };
 }
 
 /** Forgets that a session ended here: the guest joins again, or joins another. */
 export function forgetEndedHere(storage: StringStorage): void {
   storage.removeItem(endedHereKey);
+  storage.removeItem(movedAwayCredentialKey);
   storage.removeItem(movedAwayLinkKey);
 }
 

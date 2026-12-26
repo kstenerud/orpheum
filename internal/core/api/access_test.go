@@ -100,6 +100,7 @@ var secretsChecked = map[string]string{
 	"echoReachability":         "the nonce, answered only if this server made it (Reachability.Recognises)",
 	"joinTogether":             "the Watch Together link's secret (Together.Join)",
 	"checkTogetherLink":        "the Watch Together link's secret (Together.StandingOfLink)",
+	"takeTogetherBack":         "the membership credential the place moved away from (Together.TakeBack)",
 	"start": "the session's token for its first read, checked as GET /me checks it (signedInOrGuestUnsaid); " +
 		"without one, only what anyone may read: the compatibility answer, the manifest and the page (D723 §1)",
 }

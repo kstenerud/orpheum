@@ -10860,6 +10860,21 @@
         ],
         "type": "object"
       },
+      "TakeTogetherBackInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "membershipCredential": {
+            "description": "The membership this device held as the place moved away",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "membershipCredential"
+        ],
+        "type": "object"
+      },
       "TilesInterestInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -22599,6 +22614,54 @@
           "Watch Together"
         ],
         "x-orpheum-capability": "member"
+      }
+    },
+    "/together/take-back": {
+      "post": {
+        "operationId": "takeTogetherBack",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TakeTogetherBackInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinTogetherOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {},
+          {
+            "session": []
+          }
+        ],
+        "summary": "Take a guest's place back to this device, which it moved away from, by the membership this device held; signed in or not, whoever holds it now (D870)",
+        "tags": [
+          "Watch Together"
+        ],
+        "x-orpheum-capability": "none"
       }
     },
     "/together/up-next": {

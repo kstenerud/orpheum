@@ -291,7 +291,10 @@ type member struct {
 	// credentials are the credentials its devices say hello with, the newest last: one per
 	// device that had the membership, so having it back on one cuts off no other (D267 §3).
 	credentials []credential
-	devices     map[int64]*device
+	// takenFrom are the hashes of the credentials of devices the place moved away from, the newest
+	// last, each of which may take it back (TakeBack, D870).
+	takenFrom [][sha256.Size]byte
+	devices   map[int64]*device
 	// lostAt is when the last device of their own went without their leaving, zero while one is
 	// attached or none ever was (notePresence, D867 §1).
 	lostAt time.Time

@@ -44738,3 +44738,28 @@ every join from a device off the seat ("That clashes with something that already
 **Proven by:**
 - 1: `together-seat.test.tsx`'s "asks a signed-in guest's other device opened by their link only the link's Move here, which takes the seat (D869)"
 - 2: `seat_test.go`'s "TestJoin_ASignedInGuestsDeviceOffTheirSeatTakesItByTheLinksOneQuestion"
+
+## D870 — Every device a guest's place moved away from may take it back, signed in or not; amends D867 §12 and §13
+
+**Decided by the owner** (2026-12-26, asked of a signed-in phone whose place an unsigned browser
+took by the link, which then went home with no Take back: *"Any time a device in a session has its
+seat taken, we always pop up a requestor offering to take it back. It makes no difference whether
+either device is logged in or not. You can only do the initial seat-taking with the invite link, but
+you can always take back."*). D867 §12 took a place back by its link, which a signed-in guest's
+device does not keep, and D867 §13's Take back for a signed-in guest was offered only while the place
+stayed their account's.
+
+1. **The server keeps the membership each device held as the place moves away**, and that
+   membership, presented, takes the place back to the device (`POST /together/take-back`), whoever
+   holds it now and whether either device is signed in. It takes it back once; the device it leaves
+   is told the place moved, and may take it back in turn. A session ended, or a host's membership,
+   takes nothing back; a person in another session is refused as a join is (D372 §8).
+2. **Every device whose place moved away is offered Take back** by that membership: a guest by link
+   alone on their page, as before (D867 §12), and a signed-in guest in the notice at home that says
+   their place moved.
+
+**Status:** decided (2026-12-26).
+
+**Proven by:**
+- 1: `take_back_test.go`'s "TestTakeBack_TheDeviceAPlaceMovedAwayFromTakesItBackSignedInOrNot", `together_take_back_test.go`'s "TestTogether_TheDeviceAPlaceMovedAwayFromTakesItBack"
+- 2: `notice-note.test.tsx`'s "offers a signed-in guest whose place moved away Take back, by the membership held here", `play-group-over.test.tsx`'s "offers Take back, which moves the place back here by the membership held here, asking nothing, and keeps the new one with the link"

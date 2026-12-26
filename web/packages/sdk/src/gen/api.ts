@@ -3026,6 +3026,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/together/take-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take a guest's place back to this device, which it moved away from, by the membership this device held; signed in or not, whoever holds it now (D870) */
+        post: operations["takeTogetherBack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/together/up-next": {
         parameters: {
             query?: never;
@@ -6998,6 +7015,10 @@ export interface components {
             nodeName: string;
             /** @description Each of the server's own videos */
             videos: components["schemas"]["SystemVideoBody"][] | null;
+        };
+        TakeTogetherBackInputBody: {
+            /** @description The membership this device held as the place moved away */
+            membershipCredential: string;
         };
         TilesInterestInputBody: {
             /** @description The items whose tiles are in view */
@@ -14457,6 +14478,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StartPlaybackOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    takeTogetherBack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TakeTogetherBackInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinTogetherOutputBody"];
                 };
             };
             /** @description Error */

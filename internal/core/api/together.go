@@ -267,6 +267,12 @@ func (server *Server) registerTogetherMembers(tags []string) {
 		Extensions: callableBy(capabilityNone, schemeSession),
 	}, server.checkTogetherLink)
 	huma.Register(server.humaAPI, huma.Operation{
+		OperationID: "takeTogetherBack", Method: http.MethodPost, Path: "/together/take-back", Tags: tags,
+		Summary: "Take a guest's place back to this device, which it moved away from, by the membership " +
+			"this device held; signed in or not, whoever holds it now (D870)",
+		Extensions: callableBy(capabilityNone, schemeSession),
+	}, server.takeTogetherBack)
+	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "playTogether", Method: http.MethodPost, Path: "/together/playback", Tags: tags,
 		Summary:    "A viewer's playback of what the session plays now (D246 §3)",
 		Extensions: callableBy(capabilityMember),

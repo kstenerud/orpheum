@@ -211,12 +211,19 @@ func (hub *Hub) moveHere(
 // cutOff tells every device the member is on that their place moved away, to the device named
 // toDevice where it is known (D740 §4), and lets go of them: none of their credentials admits
 // anything more. A part moved to another device: by its link (moveHere), or to another device of its
-// person's (HostHere, GuestHere).
+// person's (HostHere, GuestHere). Each device's own credential is kept as one the place was taken from,
+// which may take it back (TakeBack, D870).
 func (each *member) cutOff(toDevice string) {
 	for id, attached := range each.devices {
 		attached.send(Outbound{Type: MessageEnded, Reason: "movedAway", Device: toDevice})
 		delete(each.devices, id)
 	}
+	for _, held := range each.credentials {
+		if held.castID == 0 && held.castOf == ([sha256.Size]byte{}) {
+			each.takenFrom = append(each.takenFrom, held.hash)
+		}
+	}
+	each.takenFrom = each.takenFrom[max(0, len(each.takenFrom)-credentialsKeptPerMember):]
 	each.credentials = nil
 }
 

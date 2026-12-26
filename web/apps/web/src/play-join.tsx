@@ -148,8 +148,8 @@ function EndedHere(props: {
   readonly reason: NonNullable<SessionEnd["endReason"]>;
   readonly end: SessionEnd;
 }): JSX.Element {
-  const { endWords, ended, movedLink, over } = props.end;
-  const takeBack = useTakeBack(movedLink, over.again);
+  const { endWords, ended, moved, over } = props.end;
+  const takeBack = useTakeBack(moved, over.again);
   return (
     <SessionOver
       reason={props.reason}

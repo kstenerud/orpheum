@@ -24,7 +24,7 @@ import type { TakeBack } from "./together-joining.ts";
  * played as their own (WhoseFilm), the membership forgotten already; a guest by link alone has no
  * library to play it from, and has one button (the playback batch's plan, §1): Close, or, where
  * onOk is given, OK, which does it (D778 §4: where every dead end goes). A guest whose place moved
- * to another device by its link has Take back beside it, where takeBack is given (D867 §12).
+ * to another device has Take back beside it, where takeBack is given, signed in or not (D870).
  */
 export function SessionEndedDialog(props: {
   readonly ended: EndedSession | undefined;
@@ -35,7 +35,7 @@ export function SessionEndedDialog(props: {
   readonly onClose: () => void;
   /** Where given, the one button is OK, which does this in place of closing (D778 §4). */
   readonly onOk?: (() => void) | undefined;
-  /** Take back, for a place moved to another device by its link (D867 §12). */
+  /** Take back, for a place moved to another device (D870). */
   readonly takeBack?: TakeBack | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
@@ -91,7 +91,7 @@ export function SessionEndedDialog(props: {
   );
 }
 
-/** Take back's button, where it is offered (D867 §12), pressed once until its request is answered. */
+/** Take back's button, where it is offered (D870), pressed once until its request is answered. */
 function TakeBackButton(props: { readonly takeBack: TakeBack | undefined }): JSX.Element | null {
   const { t } = useTranslation();
   const { takeBack } = props;

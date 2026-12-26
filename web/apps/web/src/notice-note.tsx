@@ -10,6 +10,7 @@ import { ProblemReportDialog } from "./problem-report.tsx";
 import type { ReportedPlayback } from "./reported-playback.ts";
 import { useRoute } from "./services.ts";
 import { SessionEndedDialog } from "./together-ended-code.tsx";
+import { useTakeBack } from "./together-joining.ts";
 
 /**
  * The tab's notice (notice.ts), a pop-up over the screen (the owner, 2026-10-29: the notice that a
@@ -19,7 +20,8 @@ import { SessionEndedDialog } from "./together-ended-code.tsx";
  * ended is that session's own pop-up (SessionEndedDialog), told to a guest signed in, whom the shell
  * holds. A notice that offers Report a problem (D761 §8) has it beside its OK, focus on the OK:
  * chosen, the report's dialog replaces the notice, the player's state read as it opens, and closing
- * it brings the notice back (D538 §5).
+ * it brings the notice back (D538 §5). A notice of a guest's place moved away from this device is
+ * the session's ended pop-up too, with Take back beside its Close (MovedAwayDialog, D870).
  */
 export function NoticeNote(): JSX.Element | null {
   const { t } = useTranslation();
@@ -33,6 +35,9 @@ export function NoticeNote(): JSX.Element | null {
   };
   if (notice.ended !== undefined) {
     return <SessionEndedDialog ended={notice.ended} isSignedIn onClose={close} />;
+  }
+  if (notice.moved !== undefined) {
+    return <MovedAwayDialog notice={notice} onClose={close} />;
   }
   const { report } = notice;
   return (
@@ -60,6 +65,28 @@ export function NoticeNote(): JSX.Element | null {
         />
       ) : null}
     </ModalDialog>
+  );
+}
+
+/**
+ * The pop-up of a signed-in guest's place moved away from this device, as the session's end tells it,
+ * with Take back, which takes it back here whoever holds it now, signed in or not (D870); taken back,
+ * the pop-up goes, and the guest is held to their session as one joined here is.
+ */
+function MovedAwayDialog(props: {
+  readonly notice: Notice;
+  readonly onClose: () => void;
+}): JSX.Element {
+  const { notice, onClose } = props;
+  const takeBack = useTakeBack(notice.moved, onClose);
+  return (
+    <SessionEndedDialog
+      ended={undefined}
+      told={notice.text}
+      isSignedIn
+      onClose={onClose}
+      takeBack={takeBack}
+    />
   );
 }
 

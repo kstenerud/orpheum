@@ -5,6 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Navigation } from "./navigation.ts";
 import type { ReportedPlayback } from "./reported-playback.ts";
 import type { EndedSession } from "./together-ended-session.ts";
+import type { MovedAway } from "./together-storage.ts";
 
 /**
  * A word for the person on the page they are taken to, such as why what they were in ended (the
@@ -26,6 +27,11 @@ export interface Notice {
    * (D761 §8): undefined where the page holds no film's playback to say.
    */
   readonly report?: (() => ReportedPlayback | undefined) | undefined;
+  /**
+   * The place in a Watch Together session that moved away from this device, where that is what it
+   * tells, which the notice offers to take back beside its OK (D870).
+   */
+  readonly moved?: MovedAway | undefined;
 }
 
 let shown: Notice | undefined;
@@ -59,15 +65,23 @@ export function showNoticeOfferingReport(
 /**
  * Takes the page home, in its place, and shows text there as the notice: home first, so the notice
  * pops up on the screen it stays on (notice-note.tsx). What ended under the page has nowhere better
- * to go: a signed-in guest's Watch Together session, a cast the server no longer knows (D386 §2).
+ * to go: a signed-in guest's Watch Together session, a cast the server no longer knows (D386 §2). Of
+ * a session, the notice is the one of its end, about.ended, or of the place that moved away from
+ * here, about.moved, offering it back (D870).
  */
 export function homeTold(
   navigation: Pick<Navigation, "replace">,
   text: string,
-  ended?: EndedSession,
+  about: { readonly ended?: EndedSession | undefined; readonly moved?: MovedAway | undefined } = {},
 ): void {
   navigation.replace({ screen: "home" });
-  showNotice(text, ended);
+  const { ended, moved } = about;
+  if (moved === undefined) {
+    showNotice(text, ended);
+    return;
+  }
+  shown = { text, moved };
+  tellChanged();
 }
 
 /** Takes notice away, when it is still the one shown. */

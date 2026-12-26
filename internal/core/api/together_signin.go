@@ -48,3 +48,9 @@ func signedInAttributes(signedIn *together.SignedIn) []any {
 	}
 	return []any{logKeyUserID, signedIn.UserID}
 }
+
+// refusalAttributes are a Watch Together log line's attributes, after its event, for a join or a take
+// back by someone signed in as signedIn, or nobody, refused for err (D870).
+func refusalAttributes(err error, signedIn *together.SignedIn) []any {
+	return append([]any{"err", err}, signedInAttributes(signedIn)...)
+}

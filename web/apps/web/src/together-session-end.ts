@@ -20,6 +20,7 @@ import {
   endedHere,
   noteEndedHere,
   readMembership,
+  type MovedAway,
 } from "./together-storage.ts";
 import { monotonicMs } from "./use-together.ts";
 import { versionRefusalWords } from "./version-words.ts";
@@ -42,10 +43,10 @@ export interface SessionEnd {
   /** The session as its host ended it, for a guest by link alone, told so here (board 38). */
   readonly ended: EndedSession | undefined;
   /**
-   * The link of a guest by link alone whose place moved to another device, which Take back opens
-   * again here (D867 §12); undefined for any other end.
+   * The place of a guest by link alone that moved to another device, which Take back takes back here
+   * (D870); undefined for any other end.
    */
-  readonly movedLink: string | undefined;
+  readonly moved: MovedAway | undefined;
   readonly over: SessionEndWays;
 }
 
@@ -58,8 +59,8 @@ export interface SessionEnd {
  * again on the page loaded again, unless a link is in its address. Refused for its hello's version,
  * the page reloads once, as an out-of-date page does (D675 §9), going home with no word where its
  * person has one, and is not over; where no reload mends it, it says why in endWords (D675 §10–11).
- * A guest by link alone whose place moved to another device keeps its link, in movedLink, for Take
- * back, until the page goes (D867 §12).
+ * A guest whose place moved to another device keeps the membership it held, for Take back, signed
+ * in or not (D870): by link alone in moved, until the page goes; signed in, in the notice at home.
  */
 export function useSessionEnd(isSignedIn: boolean, secret: string | undefined): SessionEnd {
   const { t } = useTranslation();
@@ -91,9 +92,9 @@ export function useSessionEnd(isSignedIn: boolean, secret: string | undefined): 
         return;
       }
       // Read before the membership goes: who ended it, and how far the group watched (board 38),
-      // and the link of a place moved away, for Take back (D867 §12).
+      // and the membership of a place moved away, for Take back (D870).
       const ended = reason === "hostEnded" ? endedHereOf() : undefined;
-      const movedLink = movedLinkOf(reason);
+      const moved = movedAwayOf(reason);
       notedIfTakenFrom(isSignedIn, reason);
       forgetMembership(browserStorage(), "viewer");
       if (isSignedIn && reason === "left") {
@@ -101,11 +102,11 @@ export function useSessionEnd(isSignedIn: boolean, secret: string | undefined): 
         return;
       }
       if (isSignedIn) {
-        homeTold(navigation, t(`together.overNotice.${overReason(reason)}`), ended);
+        homeTold(navigation, t(`together.overNotice.${overReason(reason)}`), { ended, moved });
         return;
       }
-      noteEndedHere(tabStorage(), { reason, movedLink });
-      setEndedAs({ ended, movedLink });
+      noteEndedHere(tabStorage(), { reason, moved });
+      setEndedAs({ ended, moved });
       setEndReason(reason);
     };
     return {
@@ -124,16 +125,16 @@ export function useSessionEnd(isSignedIn: boolean, secret: string | undefined): 
   return { endReason, endWords, ...endedAs, over };
 }
 
-/** What a guest by link alone's end keeps of their session: who ended it, and the link moved away. */
-type EndedAs = Pick<SessionEnd, "ended" | "movedLink">;
+/** What a guest by link alone's end keeps of their session: who ended it, and the place moved away. */
+type EndedAs = Pick<SessionEnd, "ended" | "moved">;
 
 /** No session's end kept. */
-const endedAsNothing: EndedAs = { ended: undefined, movedLink: undefined };
+const endedAsNothing: EndedAs = { ended: undefined, moved: undefined };
 
 /**
  * A guest by link alone's session noted as ended in this tab, for their page mounted afresh after it,
- * as the Play page gives way to their own (VQ580, VQ581): why, said as it was, and the link a place
- * moved away by, for Take back; a reason the page says nothing of its own for, as gone.
+ * as the Play page gives way to their own (VQ580, VQ581): why, said as it was, and the place that
+ * moved away, for Take back; a reason the page says nothing of its own for, as gone.
  */
 function endedBefore(isLinkGuest: boolean): {
   readonly reason: TogetherEndReason | undefined;
@@ -145,7 +146,7 @@ function endedBefore(isLinkGuest: boolean): {
   }
   return {
     reason: reasonsSaidAgain.find((each) => each === noted.reason) ?? "gone",
-    endedAs: { ended: undefined, movedLink: noted.movedLink },
+    endedAs: { ended: undefined, moved: noted.moved },
   };
 }
 
@@ -158,15 +159,20 @@ const reasonsSaidAgain: readonly TogetherEndReason[] = [
   "left",
 ];
 
-/** The link this browser's guest joined by, read as their place moves away by it (D867 §12). */
-function movedLinkOf(reason: TogetherEndReason): string | undefined {
-  return reason === "movedAway" ? readMembership(browserStorage(), "viewer")?.link : undefined;
+/**
+ * The membership this browser's guest held, and the link they joined by, read as their place moves
+ * away, which Take back presents (D870).
+ */
+function movedAwayOf(reason: TogetherEndReason): MovedAway | undefined {
+  const kept = reason === "movedAway" ? readMembership(browserStorage(), "viewer") : undefined;
+  return kept === undefined ? undefined : { credential: kept.credential, link: kept.link };
 }
 
 /**
  * Notes a signed-in guest's place, moved away from this device, as taken from here, so the seat's
  * screen says where it moved and offers it back (together-seat.tsx, D867 §14): read before the
- * membership is forgotten. A guest by link alone is offered Take back on their page (movedLink).
+ * membership is forgotten. Take back itself is offered by the notice at home, by the membership held
+ * here, whoever holds the place now (D870).
  */
 function notedIfTakenFrom(isSignedIn: boolean, reason: TogetherEndReason): void {
   if (isSignedIn && reason === "movedAway") {

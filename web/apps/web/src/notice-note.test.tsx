@@ -6,7 +6,13 @@ import "./i18n.ts";
 import { act } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { currentNotice, dismissNotice, showNotice, showNoticeOfferingReport } from "./notice.ts";
+import {
+  currentNotice,
+  dismissNotice,
+  homeTold,
+  showNotice,
+  showNoticeOfferingReport,
+} from "./notice.ts";
 import { NoticeNote } from "./notice-note.tsx";
 import { startAt } from "./router.ts";
 import {
@@ -184,5 +190,42 @@ describe("NoticeNote", () => {
     showNotice("You left the Watch Together session.");
     mounted = await mount(withServices(<NoticeNote />, testServices("token", "/")));
     expect(buttonWithText(mounted.container, "Report a problem")).toBeUndefined();
+  });
+
+  // D870, the owner: "Any time a device in a session has its seat taken, we always pop up a requestor
+  // offering to take it back. It makes no difference whether either device is logged in or not."
+  it("offers a signed-in guest whose place moved away Take back, by the membership held here", async () => {
+    window.localStorage.removeItem("orpheum.together.viewer");
+    const heard: Heard[] = [];
+    const services = servedBy(
+      {
+        "POST /together/take-back": [
+          200,
+          { sessionId: 1, memberId: 2, membershipCredential: "taken-back", locator: "l" },
+        ],
+      },
+      heard,
+      "token",
+    );
+    homeTold(
+      services.navigation,
+      "Your place in the Watch Together session moved to another device.",
+      {
+        moved: { credential: "held-here", link: undefined },
+      },
+    );
+    mounted = await mount(withServices(<NoticeNote />, services));
+    await click(buttonWithText(mounted.container, "Take back"));
+    await settleUntil(() => currentNotice() === undefined);
+    expect(heard.at(-1)).toEqual({
+      methodAndPath: "POST /together/take-back",
+      body: { membershipCredential: "held-here" },
+    });
+    expect(JSON.parse(window.localStorage.getItem("orpheum.together.viewer") ?? "{}")).toEqual({
+      sessionId: 1,
+      credential: "taken-back",
+      locator: "l",
+    });
+    window.localStorage.removeItem("orpheum.together.viewer");
   });
 });
