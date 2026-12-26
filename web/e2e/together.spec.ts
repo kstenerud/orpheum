@@ -74,7 +74,7 @@ function addressesIn(harPath: string): string[] {
 }
 
 test(
-  "an invitation works once, only once joined, and no credential is ever in an address",
+  "an invitation works until its session ends, another browser opening it is offered the place, and no credential is ever in an address",
   { tag: oneBrowserTag },
   async ({ browser }, testInfo) => {
     const hostHar = testInfo.outputPath("host.har");
@@ -112,18 +112,13 @@ test(
     await soundOn.click();
     expect(await video.evaluate((element: HTMLVideoElement) => element.muted)).toBe(false);
 
-    // Joined, it is spent: another browser opening it is told so at once, before any form (VQ172).
+    // Joined, it still works until the session ends, naming a place: another browser opening it is
+    // asked whether to move the place there, with no name to give (D867 §4, §5, §13).
     const late = await browser.newContext();
     const latePage = await late.newPage();
     await latePage.goto(link);
-    // Told as the page opens, not for something the person did: a polite status, not an alert, in
-    // the one set of words for every link that does not work (D778 §3).
-    await expect(latePage.getByRole("heading", { name: "This link doesn't work" })).toBeVisible();
-    await expect(
-      latePage.getByRole("status").filter({ hasText: "Ask whoever sent it for a new one" }),
-    ).toBeVisible();
+    await expect(latePage.getByRole("button", { name: "Move here" })).toBeVisible();
     await expect(latePage.getByRole("button", { name: "Join" })).toHaveCount(0);
-    await late.close();
 
     const secrets = [
       secret,
@@ -131,6 +126,16 @@ test(
       ...(await credentialsOf(guestContext, guest)),
     ];
     await endSession(host);
+    // Its session ended, it works no more: told as the page opens, not for something the person did,
+    // a polite status, not an alert, in the one set of words for every link that does not work
+    // (D778 §3).
+    await latePage.goto(link);
+    await expect(latePage.getByRole("heading", { name: "This link doesn't work" })).toBeVisible();
+    await expect(
+      latePage.getByRole("status").filter({ hasText: "Ask whoever sent it for a new one" }),
+    ).toBeVisible();
+    await expect(latePage.getByRole("button", { name: "Move here" })).toHaveCount(0);
+    await late.close();
     await hostContext.close();
     await guestContext.close();
     const addresses = [...addressesIn(hostHar), ...addressesIn(guestHar)];

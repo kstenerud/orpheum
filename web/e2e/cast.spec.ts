@@ -215,7 +215,7 @@ test(
 );
 
 test(
-  "a receiver is no other device's target, and goes home when the remote stops casting, its one way to bring the film back, the remote's page staying where it is",
+  "a receiver showing a cast stays another device's target, and goes home when the remote stops casting, its one way to bring the film back, the remote's page staying where it is",
   { tag: oneBrowserTag },
   async ({ browser }) => {
     const thirdContext = await browser.newContext();
@@ -223,16 +223,19 @@ test(
       await castBetweenTwo(
         browser,
         async ({ sender, receiver }) => {
-          // A third device's Cast dialog lists only what can take a cast now: the sender, its tab in
-          // front, and not the receiver while it receives (D386 §1; the owner, 2026-11-23: "Just show
-          // the name and type of anything currently reachable").
+          // A third device's Cast dialog lists what is reachable: the sender, its tab in front, and the
+          // receiver while it receives, which a cast from here would take over, the last cast winning
+          // (D867 §8, reversing D386 §1; the owner, 2026-11-23: "Just show the name and type of
+          // anything currently reachable").
           const third = await thirdContext.newPage();
           await signIn(third);
           await openFilm(third, minuteFilm);
           await barPill(third).click();
           const listed = sessionSheet(third).locator(".cast-to__devices li");
-          await expect(listed).toHaveCount(1, { timeout: 10_000 });
-          await expect(listed.getByRole("button")).toBeEnabled();
+          await expect(listed).toHaveCount(2, { timeout: 10_000 });
+          for (const each of await listed.getByRole("button").all()) {
+            await expect(each).toBeEnabled();
+          }
 
           // The remote brings the film back by Stop casting alone (D388), in the session sheet its Cast
           // sign opens (D444, D752 §4).
