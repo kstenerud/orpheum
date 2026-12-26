@@ -520,11 +520,11 @@
 //
 //   - A device casts only to another of its person's devices connected now; the receiver is handed
 //     the cast on its live socket and joins the sender device's own session, which the sender commands
-//     (D841), and either may end it, the other told why (D337). A device receiving a cast is no device's target
-//     until it ends, refused as receiving_a_cast (D386 §1), and a cast back to a device casting to
-//     the asker is refused as casting_here. Enforced by
+//     (D841), and either may end it, the other told why (D337). The last cast to a receiver wins, the
+//     one it replaced ending as receiverTakenByAnother (D867 §8), and a cast back to a device casting
+//     to the asker is refused as casting_here. Enforced by
 //     TestCast_ADeviceCastsOnlyToAnotherOfItsPersonsConnectedNow,
-//     TestCast_ADeviceReceivingIsNoOnesTargetUntilItTakesControlBack and
+//     TestCast_TheLastCastToAReceiverWinsAndTheOneItReplacedIsToldSo and
 //     TestCast_AReceiversCastBackToItsSenderIsRefused.
 //
 //   - A cast's answer (its list, play, Use and moves along its sequence) hands the asking device the

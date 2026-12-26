@@ -261,8 +261,8 @@ func (server *Server) castMovesTo(
 // startCast starts casting from the asking device to another of the person's, connected now, which
 // is handed it on its live connection: the cast plays in the sender device's own session in Watch
 // Together's hub, the receiver joined to it and the sender commanding (D88, D337, D841), playing the
-// video given, if any, and every one the person plays after it until it ends (D364). A device that
-// receives a cast is no device's target until that cast ends, receiving_a_cast (D386 §1), and one
+// video given, if any, and every one the person plays after it until it ends (D364). The last cast to
+// a receiver wins: the one it showed ends, its sender told another device took it over (D867 §8). One
 // that casts to the asker, directly or through others, is not its target, casting_here; the cast the
 // sender controlled before ends, as stopped (D337 §6).
 func (server *Server) startCast(ctx context.Context, input *StartCastInput) (*StartCastOutput, error) {
@@ -310,9 +310,13 @@ func (server *Server) startCast(ctx context.Context, input *StartCastInput) (*St
 		_ = dependencies.Together.EndCast(ctx, opened.CastID, principal.UserID, together.CastStopped)
 		return nil, server.castRefused(ctx, principal, "start", err, "to", input.Body.ToDeviceID)
 	}
-	for _, each := range left { // the sender went on to another receiver
+	for _, each := range left { // the sender went on to another receiver, or the receiver to this cast
+		reason := together.CastStopped
+		if each.IsTakenOver(cast) {
+			reason = together.CastReceiverTakenByAnother // its sender told another device took over (D867 §8)
+		}
 		//nolint:errcheck // gone is ended
-		_ = dependencies.Together.EndCast(ctx, each.ID, principal.UserID, together.CastStopped)
+		_ = dependencies.Together.EndCast(ctx, each.ID, principal.UserID, reason)
 	}
 	server.logger.InfoContext(ctx, "cast: a device cast to another",
 		slogx.EventKey, "castStarted", "castId", cast.ID, logKeyUserID, cast.UserID,
@@ -679,8 +683,6 @@ func castError(err error) error {
 	switch {
 	case errors.Is(err, live.ErrNotConnected), errors.Is(err, live.ErrNotInFront):
 		return newError(http.StatusConflict, CodeConflict, err.Error())
-	case errors.Is(err, live.ErrReceiving):
-		return newError(http.StatusConflict, CodeReceivingACast, err.Error())
 	case errors.Is(err, live.ErrCastingHere):
 		return newError(http.StatusConflict, CodeCastingHere, err.Error())
 	case errors.Is(err, live.ErrToItself):

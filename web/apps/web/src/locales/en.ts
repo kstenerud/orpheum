@@ -112,7 +112,6 @@ const enOwn = {
       "This page and the server are different versions. Reload the page to get the server's own.",
     unknownKey:
       "This page sent the server something it does not understand. Reload the page to get the server's own.",
-    receivingACast: "That device is showing another cast. Cast to it once that cast ends.",
     castingHere:
       "That device is casting to this one, so this one cannot cast to it. Stop that cast on it first.",
     linkUsed: "This link was already used to make an account. Sign in instead.",

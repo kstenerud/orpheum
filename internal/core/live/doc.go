@@ -18,13 +18,13 @@
 //     socket, never registered: review-only.
 //   - A cast goes only to another of the asker's own devices that is connected now (D337 §1, §2);
 //     each sender controls one receiver, a cast elsewhere leaving the one it controlled (D337 §6).
-//     A device receiving a cast is no device's target until that cast ends, its own sender's
-//     included, and the person's connections are told which devices receive (D386 §1). A device
+//     The last cast to a receiver wins, the one it showed left as taken over (D867 §8), and the
+//     person's connections are told which devices receive. A device
 //     that casts to the sender, directly or through the devices it casts to, is not its target: the
 //     cast back would close a loop (ErrCastingHere). Enforced by
 //     TestRegistry_ACastGoesOnlyToAnotherConnectedDeviceOfTheSamePerson,
 //     TestRegistry_ASenderCastingElsewhereLeavesTheReceiverItControlled,
-//     TestRegistry_ADeviceReceivingACastIsNoOnesTargetUntilItEnds and
+//     TestRegistry_TheLastCastToAReceiverWinsTheOneItReplacedLeftAsTakenOver and
 //     TestRegistry_ACastBackToADeviceCastingHereIsRefused.
 //   - The hand-off reaches one connection of the receiver, its tab in front, the one that came to the
 //     front last; a device with none in front is refused, and the person's connections are told which
@@ -145,8 +145,8 @@
 // # Read before changing
 //
 //   - D364: casting is a session with a device, ended only by Stop, take-back, its sender casting
-//     elsewhere or the receiver gone; it revises D337, D338 and D358. D386 §1: no cast takes a
-//     receiving device over. D389 §1: the end of the Watch Together session it takes a part in
+//     elsewhere or the receiver gone; it revises D337, D338 and D358. D867 §8: the last cast to
+//     a receiver wins, reversing D386 §1. D389 §1: the end of the Watch Together session it takes a part in
 //     ends it too, which D555 §7 has the hub weigh.
 //   - D337: casting to one's own signed-in devices, and its §9 answers (plans/cast-to-device.md);
 //     D338, the owner's changes after the first build: the tab in front receives.

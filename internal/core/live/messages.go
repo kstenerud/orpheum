@@ -140,7 +140,7 @@ type Outbound struct {
 	// which a cast can go to (D338 §2).
 	InFrontDeviceIDs []int64 `json:"inFrontDeviceIds,omitempty"`
 	// ReceivingDeviceIDs are a devices message's: those of the person's devices receiving a cast now,
-	// which no device may cast to until it ends (D386 §1). A receiver gone a while stays one.
+	// which a cast to it takes over (D867 §8). A receiver gone a while stays one.
 	ReceivingDeviceIDs []int64 `json:"receivingDeviceIds,omitempty"`
 	// Receive is a receive message's cast.
 	Receive *Receive `json:"receive,omitempty"`

@@ -277,41 +277,44 @@ func TestRegistry_ACastGoesOnlyToAnotherConnectedDeviceOfTheSamePerson(t *testin
 	}
 }
 
-// A device receiving a cast is no device's target until that cast ends, the same sender's included:
-// a cast to it is refused, its cast going on untouched, and the person's every connection is told
-// which of their devices receive, as each cast starts and ends (D386 §1, the owner: "When a device
-// is being cast to, no other device may cast to it until the current casting ends").
-func TestRegistry_ADeviceReceivingACastIsNoOnesTargetUntilItEnds(t *testing.T) {
+// The last cast to a receiver wins (D867 §8): a cast from another device to one receiving replaces
+// the cast it showed, left as taken over, its sender's pages told it sends no more, and the receiver
+// handed the new one; the person's every connection is told which of their devices receive, as each
+// cast starts and ends.
+func TestRegistry_TheLastCastToAReceiverWinsTheOneItReplacedLeftAsTakenOver(t *testing.T) {
 	t.Parallel()
 	registry := NewRegistry(handedNothing, minted(), newClock(), quietLogger())
-	tvBox, laptopBox := &inbox{}, &inbox{}
-	registry.Connect(owner, phone, anySession, inFront, (&inbox{}).send)
+	phoneBox, tvBox, laptopBox := &inbox{}, &inbox{}, &inbox{}
+	registry.Connect(owner, phone, anySession, inFront, phoneBox.send)
 	registry.Connect(owner, television, anySession, inFront, tvBox.send)
 	registry.Connect(owner, laptop, anySession, inFront, laptopBox.send)
 	castToTheTV(t, registry, 1, phone)
 	if told, _ := laptopBox.last(MessageDevices); !slices.Equal(told.ReceivingDeviceIDs, []int64{television}) {
 		t.Errorf("the laptop was told %v receive; want the TV", told.ReceivingDeviceIDs)
 	}
-	for name, sender := range map[string]int64{"another device": laptop, "the same sender": phone} {
-		_, _, err := registry.Cast(
-			Cast{ID: 2, UserID: owner, SenderDeviceID: sender, ReceiverDeviceID: television}, opened(2, "b"))
-		if !errors.Is(err, ErrReceiving) {
-			t.Errorf("a cast from %s to the receiving TV: %v; want ErrReceiving", name, err)
-		}
+	second := Cast{ID: 2, UserID: owner, SenderDeviceID: laptop, ReceiverDeviceID: television}
+	_, left, err := registry.Cast(second, opened(2, "b"))
+	if err != nil {
+		t.Fatalf("the laptop's cast to the receiving TV: %v; want it to take the TV over", err)
 	}
-	if casts := registry.CastsOf(owner, television); len(casts) != 1 || casts[0].ID != 1 {
-		t.Errorf("the TV holds %+v; want cast 1 alone", casts)
+	if len(left) != 1 || left[0].ID != 1 || !left[0].IsTakenOver(second) {
+		t.Errorf("the laptop's cast left %+v; want cast 1, taken over", left)
 	}
-	if handed := tvBox.count(MessageReceive); handed != 1 {
-		t.Errorf("the TV was handed %d casts; want the first alone", handed)
+	if casts := registry.CastsOf(owner, television); len(casts) != 1 || casts[0].ID != 2 {
+		t.Errorf("the TV holds %+v; want cast 2 alone", casts)
 	}
-	if _, err := registry.End(owner, phone, 1, together.CastStopped); err != nil {
+	if handed := tvBox.count(MessageReceive); handed != 2 {
+		t.Errorf("the TV was handed %d casts; want both, the last replacing the first", handed)
+	}
+	if told, _ := phoneBox.last(MessageSending); told.Sending != nil {
+		t.Errorf("the phone was told it sends %+v; want nothing, its cast taken over", told.Sending)
+	}
+	if _, err := registry.End(owner, laptop, 2, together.CastStopped); err != nil {
 		t.Fatal(err)
 	}
 	if told, _ := laptopBox.last(MessageDevices); len(told.ReceivingDeviceIDs) != 0 {
 		t.Errorf("after the cast ended the laptop was told %v receive; want none", told.ReceivingDeviceIDs)
 	}
-	castToTheTV(t, registry, 3, laptop)
 }
 
 // A device casting to another may not be cast to by it, nor by a device it casts to through others:

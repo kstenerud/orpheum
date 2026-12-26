@@ -26,9 +26,6 @@ var (
 	ErrNoCast = errors.New("no such cast")
 	// ErrNotInFront is a cast to a device connected now on which no Orpheum tab is in front (D338 §2).
 	ErrNotInFront = errors.New("that device has no Orpheum tab in front")
-	// ErrReceiving is a cast to a device that receives a cast now, which no device may take over
-	// until that cast ends (D386 §1).
-	ErrReceiving = errors.New("that device is showing another cast")
 	// ErrCastingHere is a cast to a device that casts, directly or through the devices it casts to,
 	// to the asking one: the cast back would close a loop, each device both remote and receiver of the
 	// other (the owner's 11-20 batch, finding 6).
@@ -296,11 +293,12 @@ func (registry *Registry) Connected(userID int64) []int64 {
 // the session it was made for, kept while the hub says so (Hands), to the receiver's tab in front, the one that
 // came to the front last (D338 §2), and telling the sender's pages it sends it, and the person's
 // connections that the receiver receives now. The receiver must be another of the person's devices,
-// connected now, with a tab in front, that receives no cast: one that does is no device's target
-// until its cast ends, the same sender's included (D386 §1); nor may it cast, directly or through
-// the devices it casts to, to the sender, which would close a loop (ErrCastingHere). The cast its
-// sender controlled before, if any, ends (D337 §6: each sender controls one receiver), returned in
-// left for its session to be ended, its receiver told it was stopped.
+// connected now, with a tab in front; nor may it cast, directly or through the devices it casts to,
+// to the sender, which would close a loop (ErrCastingHere). The cast its sender controlled before, if
+// any, ends (D337 §6: each sender controls one receiver), and so does the cast the receiver showed,
+// the last cast to a receiver winning (D867 §8): each returned in left for its session to be ended,
+// the one from another sender as taken over by this one (IsTakenOver), that sender told it sends no
+// more.
 func (registry *Registry) Cast(cast Cast, opened Hand) (started Cast, left []Cast, err error) {
 	if cast.ReceiverDeviceID == cast.SenderDeviceID {
 		return Cast{}, nil, ErrToItself
@@ -314,9 +312,6 @@ func (registry *Registry) Cast(cast Cast, opened Hand) (started Cast, left []Cas
 	if !owner.mayCast(cast.SenderDeviceID, cast.ReceiverDeviceID) {
 		return Cast{}, nil, ErrNotConnected
 	}
-	if owner.casts[cast.ReceiverDeviceID] != nil {
-		return Cast{}, nil, ErrReceiving
-	}
 	if owner.castsTo(cast.ReceiverDeviceID, cast.SenderDeviceID) {
 		return Cast{}, nil, ErrCastingHere
 	}
@@ -325,9 +320,14 @@ func (registry *Registry) Cast(cast Cast, opened Hand) (started Cast, left []Cas
 		return Cast{}, nil, ErrNotInFront
 	}
 	for receiverID, held := range owner.casts {
-		if held.SenderDeviceID == cast.SenderDeviceID {
+		if held.SenderDeviceID == cast.SenderDeviceID || receiverID == cast.ReceiverDeviceID {
 			left = append(left, held.Cast)
 			owner.endCastTo(receiverID, registry.clock.Now())
+		}
+	}
+	for _, each := range left {
+		if each.IsTakenOver(cast) {
+			registry.tellSending(owner, each.SenderDeviceID)
 		}
 	}
 	held := &heldCast{Cast: cast, hand: opened}
@@ -339,6 +339,12 @@ func (registry *Registry) Cast(cast Cast, opened Hand) (started Cast, left []Cas
 	registry.tellSending(owner, cast.SenderDeviceID)
 	owner.tellDevices()
 	return cast, left, nil
+}
+
+// IsTakenOver is whether ended, a cast left as Cast started by, was taken over by it: another
+// sender's cast to by's receiver, which by replaced (D867 §8).
+func (ended Cast) IsTakenOver(by Cast) bool {
+	return ended.SenderDeviceID != by.SenderDeviceID && ended.ReceiverDeviceID == by.ReceiverDeviceID
 }
 
 // CastsOf is the casts userID's device deviceID sends or receives.
@@ -738,7 +744,7 @@ func (owner *person) devicesInFront() []int64 {
 	return listed(devices)
 }
 
-// devicesReceiving is the person's devices that receive a cast now, by id, in order (D386 §1), guest
+// devicesReceiving is the person's devices that receive a cast now, by id, in order, guest
 // receivers left out.
 func (owner *person) devicesReceiving() []int64 {
 	devices := map[int64]bool{}

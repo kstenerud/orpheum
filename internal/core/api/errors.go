@@ -63,9 +63,6 @@ const (
 	// CodeOwnSession is a link to a Watch Together session opened by its own host, signed in, which
 	// is refused, the check and the join alike, for the page to offer the hosting there (D867 §12).
 	CodeOwnSession Code = "ownSession"
-	// CodeReceivingACast is a cast to a device that receives another cast now, which no device may
-	// take over until that cast ends (D386 §1).
-	CodeReceivingACast Code = "receivingACast"
 	// CodeCastingHere is a cast to a device that casts to the asking one, directly or through the
 	// devices it casts to: the cast back would close a loop (live.ErrCastingHere).
 	CodeCastingHere Code = "castingHere"
@@ -95,7 +92,7 @@ func codes() []Code {
 		CodeStale, CodeRateLimited, CodeQuotaExhausted, CodeProviderError, CodeNodeSilent, CodeFileUnavailable,
 		CodeMediaUnreachable, CodePreparing, CodePrepareFailed, CodeCannotConvert, CodeTooSlowToConvert,
 		CodeNoRoomToMake, CodeDiskFull,
-		CodePlaybackGone, CodeMigrating, CodeInAnotherSession, CodePlaceElsewhere, CodeOwnSession, CodeReceivingACast,
+		CodePlaybackGone, CodeMigrating, CodeInAnotherSession, CodePlaceElsewhere, CodeOwnSession,
 		CodeCastingHere, CodeLinkUsed, CodeInternal, CodeVersionMismatch, CodeUnknownKey,
 	}
 }

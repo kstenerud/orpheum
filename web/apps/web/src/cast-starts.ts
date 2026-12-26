@@ -69,7 +69,6 @@ export function useStartsCasts(
         ? t("cast.chromecastFailed")
         : problemText(t, cause, {
             conflict: t("cast.notInFront", { name: chosenNameRef.current }),
-            receivingACast: t("cast.receivingAnother", { name: chosenNameRef.current }),
             castingHere: t("cast.castingHere", { name: chosenNameRef.current }),
           }),
     );

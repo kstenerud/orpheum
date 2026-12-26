@@ -357,11 +357,11 @@ func TestCast_GoesOnlyToADeviceWithATabInFront(t *testing.T) {
 	}
 }
 
-// A device receiving a cast is no device's target until it ends: a cast to it, from another device
-// or from its own sender again, is refused, receiving_a_cast, and its remote goes on; the person's
-// devices are told it receives. The receiver taking control back ends the cast for the remote, told
-// so, and says where it stood; the device may then be cast to again (D386 §1, D337 §4).
-func TestCast_ADeviceReceivingIsNoOnesTargetUntilItTakesControlBack(t *testing.T) {
+// The last cast to a receiver wins: a cast from another device to one receiving takes it over, and
+// the first cast ends, its remote told another device took over its receiver (D867 §8, as a Google
+// Cast sender is, D804). The receiver taking control back ends the cast for the remote, and says
+// where it stood (D337 §4).
+func TestCast_TheLastCastToAReceiverWinsAndTheOneItReplacedIsToldSo(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	phoneToken := harness.createAdminAndSignIn(t)
@@ -377,19 +377,15 @@ func TestCast_ADeviceReceivingIsNoOnesTargetUntilItTakesControlBack(t *testing.T
 	})
 	phoneRemote := harness.dialCast(t, first.MembershipCredential, together.RolePanel)
 	phoneRemote.awaitWelcome()
-	wantError(t, harness.startCast(t, laptopToken, television, 5_000), http.StatusConflict, api.CodeReceivingACast)
-	wantError(t, harness.startCast(t, phoneToken, television, 5_000), http.StatusConflict, api.CodeReceivingACast)
-	wantError(t, harness.do(t, http.MethodPost, fmt.Sprintf("/me/casts/%d/end", first.CastID), laptopToken,
-		map[string]string{"reason": "stopped"}), http.StatusNotFound, api.CodeNotFound)
-	ended := harness.do(t, http.MethodPost, fmt.Sprintf("/me/casts/%d/end", first.CastID), tvToken,
+	second := startedCast(t, harness.startCast(t, laptopToken, television, 5_000))
+	if reason := phoneRemote.awaitEnded(); reason != together.CastReceiverTakenByAnother {
+		t.Errorf("the phone's remote was told %q, want %q", reason, together.CastReceiverTakenByAnother)
+	}
+	ended := harness.do(t, http.MethodPost, fmt.Sprintf("/me/casts/%d/end", second.CastID), tvToken,
 		map[string]string{"reason": "takenBack"})
 	if ended.status != http.StatusOK || !strings.Contains(ended.body, `"positionMs":`) {
 		t.Errorf("the TV's take-back = %d %s; want where it stood", ended.status, ended.body)
 	}
-	if reason := phoneRemote.awaitEnded(); reason != together.CastTakenBack {
-		t.Errorf("the phone's remote was told %q, want %q", reason, together.CastTakenBack)
-	}
-	startedCast(t, harness.startCast(t, laptopToken, television, 5_000))
 }
 
 // A receiver's cast back to the device casting to it is refused, casting_here, and the cast goes on:

@@ -478,14 +478,13 @@ describe("setting a cast up (D364 §1, §2; D337 §2)", () => {
     );
   });
 
-  it("lists no device receiving a cast, and a cast to one raced is refused with its name (D386 §1)", async () => {
+  it("lists a device receiving a cast, the last cast to it winning (D867 §8)", async () => {
     const services = servedBy(
       {
         "GET /me/devices": [
           200,
           { devices: [device(1, "Laptop", true), device(2, "Fire TV"), device(3, "Pixel")] },
         ],
-        "POST /me/casts": refusal(409, "receivingACast"),
       },
       [],
       "token",
@@ -509,13 +508,8 @@ describe("setting a cast up (D364 §1, §2; D337 §2)", () => {
     const items = [...mounted.container.querySelectorAll(".cast-to__devices li")].map(
       (item) => item.textContent,
     );
-    expect(items).toEqual(["Pixel"]);
-    expect(buttonWithText(mounted.container, "Fire TV")).toBeUndefined();
-    expect(buttonWithText(mounted.container, "Pixel")?.matches(":disabled")).toBe(false);
-    await click(buttonWithText(mounted.container, "Pixel"));
-    expect(mounted.container.querySelector("[role=alert]")?.textContent).toBe(
-      "Pixel is showing another cast. Cast to it once that cast ends.",
-    );
+    expect(items).toEqual(["Fire TV", "Pixel"]);
+    expect(buttonWithText(mounted.container, "Fire TV")?.matches(":disabled")).toBe(false);
   });
 
   // The owner's 11-20 batch, finding 6: the receiver's Cast listed the Mac casting to it, and casting

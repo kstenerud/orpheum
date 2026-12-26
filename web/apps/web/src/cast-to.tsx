@@ -46,8 +46,9 @@ interface CastTargetsProps {
  * has: its taking makes the session the server's and the live connection says so (useLive's
  * sending); a cast ended first, never taken, is said in a line. A cast this device sends unanswered that
  * this page is not waiting on, the dialog closed while it asked, shows asking too, to be cancelled
- * (AskingWithCancel). A device with no Orpheum tab in front, or receiving a cast, is not listed,
- * and a cast to it, raced, is refused with what to do (D338 §2) or its name (D386 §1). The device casting to this one is not listed, and a cast
+ * (AskingWithCancel). A device with no Orpheum tab in front is not listed, and a cast to it, raced,
+ * is refused with what to do (D338 §2); one receiving a cast is, a cast to it taking it over (D867
+ * §8). The device casting to this one is not listed, and a cast
  * back to one casting here through others is refused with its name (casting_here; the owner's 11-20
  * batch, finding 6). After them, the browser's own list, Chromecast… or AirPlay… (BrowserCastEntry, D740 §1). One
  * cast at a time (D523 §7): while the film plays on AirPlay, AirPlay alone is shown, no device and no
@@ -92,8 +93,7 @@ function chromecastOf(
  */
 function CastTargetsOffered(props: CastTargetsProps): JSX.Element {
   const { t } = useTranslation();
-  const { isConnected, connectedDeviceIds, inFrontDeviceIds, receivingDeviceIds, sending } =
-    useLive();
+  const { isConnected, connectedDeviceIds, inFrontDeviceIds, sending } = useLive();
   const guest = useGuestCast();
   const isUnreachedLong = useHasWaited(!isConnected, reconnectingSaidForMs);
   const isReconnecting = !isConnected && !isUnreachedLong;
@@ -127,7 +127,7 @@ function CastTargetsOffered(props: CastTargetsProps): JSX.Element {
             devices={devices}
             isStale={!isConnected}
             isUnreached={isUnreachedLong}
-            states={{ inFrontDeviceIds, receivingDeviceIds }}
+            inFrontDeviceIds={inFrontDeviceIds}
             onCast={castTo}
           />
           <BrowserCastEntry
@@ -287,22 +287,17 @@ function AskingWithCancel(props: {
   );
 }
 
-/** Which of the person's devices have an Orpheum tab in front, and which receive a cast now. */
-interface TargetStates {
-  readonly inFrontDeviceIds: readonly number[];
-  readonly receivingDeviceIds: readonly number[];
-}
-
 /**
  * The devices to cast to as they are read: Loaded's words while loading or failed. Only a device
  * that can take a cast now is listed (the owner, 2026-11-23: "Just show the name and type of
- * anything currently reachable"): one with an Orpheum tab in front (D338 §2) showing no other cast
- * (D386 §1). The device casting to this one, if any, is not listed either: a cast back would close
- * a loop.
+ * anything currently reachable"): one with an Orpheum tab in front (D338 §2), showing another cast
+ * or not, the last cast to it winning (D867 §8). The device casting to this one, if any, is not
+ * listed: a cast back would close a loop.
  */
 function Targets(props: {
   readonly devices: Resource<Device[]>;
-  readonly states: TargetStates;
+  /** The person's devices with an Orpheum tab in front. */
+  readonly inFrontDeviceIds: readonly number[];
   /** The live connection is down, so the devices are as last told: none is offered. */
   readonly isStale: boolean;
   /** It has been down reconnectingSaidForMs: the server could not be reached, read or not (D564 §4). */
@@ -311,7 +306,7 @@ function Targets(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const castingHereId = useLive().receiving?.fromDeviceId;
-  const { inFrontDeviceIds, receivingDeviceIds } = props.states;
+  const { inFrontDeviceIds } = props;
   if (props.isUnreached) {
     return <StatusNote told={{ kind: "problem", text: t("problem.unreachable") }} />;
   }
@@ -320,10 +315,7 @@ function Targets(props: {
       resource={props.devices}
       render={(devices) => {
         const targets = devices.filter(
-          (device) =>
-            device.id !== castingHereId &&
-            inFrontDeviceIds.includes(device.id) &&
-            !receivingDeviceIds.includes(device.id),
+          (device) => device.id !== castingHereId && inFrontDeviceIds.includes(device.id),
         );
         return targets.length === 0 ? (
           <p>{t("cast.none")}</p>
