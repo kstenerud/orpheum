@@ -44498,3 +44498,19 @@ until the user restarts (with warning)."* Amends D863 §1 (a backup and its keys
 server; a server without it halts) agreed by the owner (2026-12-26: *"Agreed on the design. The file
 picker design will follow later"*); planned in [web-restore.md](../design/plans/web-restore.md); not
 built. The build waits on the file picker (D863 §5).
+
+## D865 — In a window that fills the screen, Esc never leaves the window's full screen, and the browser's toolbar is the browser's setting; amends D862
+
+**Decided by the owner** (2026-12-26), on their walk of VQ577: *"When in full screen mode, esc
+behaves like a back button, but exits fullscreen if you're on the home page. Clicking the orpheum
+full screen button while in fullscreen mode switches to overlay controls, but only safari removes the
+URL bar. on chrome and firefox it stays."* Asked, they chose "Esc does nothing" and "Browser setting".
+
+1. **Where the window fills the screen** (`isBrowserFullscreen`), **Esc is always kept from the
+   browser**: Back where there is one (D862 §1), nothing where there is none, as on the home page. The
+   window's full screen is left the Mac's way.
+2. **The browser's toolbar in the window's full screen is the browser's setting**, which the page
+   cannot change without the Fullscreen API and the loss of Esc as Back; the page asks nothing more,
+   and the user documentation says how to hide it in Chrome and Firefox.
+
+**Status:** decided; not built.
