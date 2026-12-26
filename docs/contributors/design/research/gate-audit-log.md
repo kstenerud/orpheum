@@ -70,6 +70,16 @@ leaves none and does not spend the day's mark.
   the file that made it stale. That shows whether the web's dependency set is too wide. It is a
   report change, saving nothing until it finds a wide set.
 
+### 2026-12-26: make check
+
+- **Runs:** 24 in the day, median 122 s, 12 failed. The slowest, 510 s against a budget of 90 s
+  (2026-12-25 18:57, main checkout, passed) at a load of 8.0 to 11.4: the browser steps 411 s
+  (web-test-browser 236 s, test-e2e-reached 175 s, all 41 specs, both passes), go-test 96 s.
+- **Needed, or tossed?** Eleven steps trusted their passes. The 41 specs were reached, not widened
+  for want of a map: the changes since its nearest pass were the Chromecast Play fix and the
+  withdrawn banner's storage key, in the player and the shell every spec loads. web-test-browser-related
+  narrowed to what the changes reach. Nothing tossed; no proposal.
+
 ### 2026-12-26: make spot
 
 - **Runs:** 219 in the day, median 46 s, 74 failed. 38 runs, 652 s, ran on a tree an earlier run had
