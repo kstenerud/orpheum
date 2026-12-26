@@ -733,3 +733,19 @@ func TestUnused_TheAnotherCopyCheckReadsAsRetiredByD437(t *testing.T) {
 		t.Errorf("the retired check reads as %+v, want retired by D437", retired)
 	}
 }
+
+// A row of the Watch Together link's lifetime, which D867 §4 retired, reads as retired by D867, not as
+// a typo: an admin upgrading sees why their old value no longer acts.
+func TestUnused_TheTogetherLinkLifetimeReadsAsRetiredByD867(t *testing.T) {
+	t.Parallel()
+	service, _ := newSeededService(t)
+	storetest.ExecRaw(t, service.database.Path(),
+		"INSERT INTO setting (key, value_json, set_at_ms) VALUES ('togetherLinkLifetimeSeconds', '3600', 1)")
+	unused, err := service.Unused(t.Context())
+	if err != nil || len(unused) != 1 {
+		t.Fatalf("Unused = %v, %v; want the one row", unused, err)
+	}
+	if retired := unused[0].Retired; retired == nil || !strings.Contains(retired.Reason, "D867") {
+		t.Errorf("the link lifetime reads as %+v, want retired by D867", retired)
+	}
+}
