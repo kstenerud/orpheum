@@ -9502,3 +9502,42 @@ queue items in the status; a spike on a Chromecast settles it before the decisio
 
 The owner, 2026-12-25: "yes put it in this release." The spike settled the question: the commands
 alone enable the buttons, and a press arrives as a QUEUE_UPDATE (idiosyncrasies.md). Built as D858.
+
+### Next batch: Watch Together status, links and devices (D867; the owner, 2026-12-26)
+
+A session on production lost its voice after about an hour while the host's view still said
+"Connected", and the guest was then shown only as "Away" (D867 gives the log's evidence). The owner
+set out the model D867 records. Read against the code (2026-12-26), sorted by size:
+
+**Already so:** one session per account (D867 §6); a host may wander, a guest may not, signed in or
+not (`together-guest-hold.ts`, D787); a browser returning by its own link is the same person
+(`play-join.tsx`, D267 §1); Remove ends the person's links and Invite makes a new one (§9).
+
+**Small:**
+- The pill's dialog's two lines (§11): new keys under *Cast to* (`cast-to.tsx`) and *Watching with*
+  (`together-watching-with.tsx`), replacing `cast.none`'s instructions and `watchTogether.explain`
+  where they say the same.
+- The person dialog (§10, `together-people.tsx` `PersonDialog`): heading "name (host's name)";
+  "Voice loudness" for Adjust volume, without Reset; "Show invite link"; Remove; no `relinkExplain`,
+  no New link (`RelinkButton` and the server's `AnotherLinkFor` go, D311 §5).
+- Status words (§1) in place of `presenceOf`'s "away"/"here", and the stale `isAway` comment (A151).
+
+**Medium:**
+- The leaving message on `pagehide` (§2): a new client message (a client protocol bump), and the core
+  removing a member who left while keeping one whose connection was lost, with the time it was lost
+  for "Connection lost · N min".
+- "Can't hear them" (§3): a connected call's inbound audio read from the call's statistics, no audio
+  for a few seconds being the signal, so "Connected" never stands over silence again.
+- The pop-up (§3): the talking circle over the picture for a few seconds on poor, lost, can't hear,
+  back and left.
+
+**New:**
+- A link reusable until the session ends (§4): `links.go` loses single use, expiry and the ending of a
+  place's other links; `checkTogetherLink`, D780's spent hashes and VQ172(3) change with it.
+- Moving a place by its link, and a signed-in guest's new device asking on opening (§5), the old
+  device's pop-up naming what happened.
+- One host device at a time (§7, **to confirm**: it reverses D771 §10 and D842 §1): the inactive pill,
+  the take-over question, the old device's pop-up, its casts following, and the confirmation where a
+  cast cannot.
+- The last cast to a receiver winning (§8, **to confirm**: it reverses D386 §1, where an Orpheum
+  receiver refuses a second cast; the owner believed last-wins already the behaviour).

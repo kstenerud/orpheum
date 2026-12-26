@@ -44543,3 +44543,62 @@ unless set"; the rest of D860 stands.
 - 1: `scope_test.go`'s "TestAdmin_AdministersFromAwayWhileTheServersSettingAllowsIt"
 - 2: `seed_starts_test.go`'s "TestSeed_MovesOnlyUnmodifiedSettingsToAChangedStartingValue"
 - 3: `admin_away_upgrade_step_test.go`'s "TestMigrate_AnUpgradedServerAdministersFromAwayAfterStep0134AndANewOneDoesNot"
+
+## D867 — Watch Together: a person's status in words and passing pop-ups, a link that works until the session ends, one host device at a time, the last cast winning; amends D267, D318, D346, D386, D771 and others
+
+**Decided by the owner** (2026-12-26), after a session on production lost its voice after about an
+hour while the host's page still said it was connected. The evidence, from production's log of that
+day: the call ran direct from 08:18; at 09:46:48 its round trip rose to 4.9 s and the guest's side
+received nothing from 09:46:53; the host's device declared the call failed at 09:47:15 and offered
+it again three times, unanswered; the guest's connection ended at 09:47:54 (the browser stopped
+answering), their devices left the roster, and the guest messaged the host outside the app. The
+host's view said "Connected" for those 66 seconds with no audio arriving, and afterwards showed the
+guest only as "Away", in a panel that is normally closed, a word the owner read as the counterpart
+of "Host" (someone not local), not as "gone". Asked, the owner: *"Status words are fine."*
+
+1. **A person's status is said in words**, in their row and wherever they are listed:
+   - **Watching**, or what their player is doing: **Paused**, **Loading**, **Catching up**;
+   - **Connection poor** while their link is judged poor (D740 §10);
+   - **Connection lost · N min** when their last device's connection ended without leaving, kept,
+     its minutes counting, until a device of theirs is back or the session ends.
+   "Away" is no longer said.
+2. **Leaving removes them**: closing the page or pressing Leave takes their row away entirely. The
+   page sends an explicit leaving message as it is hidden for good (`pagehide`); a connection that
+   ends without one is lost (§1), not left.
+3. **A noteworthy change pops up**: the person's talking circle (D798) appears over the picture with
+   the new status for a few seconds, then goes. Noteworthy: connection poor, connection lost,
+   **can't hear them** (a connected call from which no audio has arrived for a few seconds), back,
+   and left.
+4. **An invite link connects whatever browser or app opens it to the session, as often as it is
+   used, until the session ends** (the owner: *"It can be re-used as many times as you like until
+   the session ends."*). A link names one place, a person; it no longer expires unused (D346) nor is
+   spent by its first use (D246 §3, D267 §1), and using one ends no other (D318 §2).
+5. **Opening the link where another device has that place asks whether to move it here**; moving it
+   ends it on the old device, which says in a pop-up what happened. The same for a signed-in guest
+   who opens Orpheum on another device while their session is on: they are asked on opening (D267
+   §2's offer becomes a question, not a button in the pill's dialog).
+6. **One Watch Together session per account at a time** (D372 §8 with D842 §1, unchanged). **A host
+   may go elsewhere in the app; a guest may not, signed in or not** (D787, unchanged).
+7. **A host may be signed in and using several devices, but only one of them has the session**
+   (amends D771 §10 and D842 §1, under which Host from here admits the device beside the others).
+   Every other device of theirs shows the pill as inactive; pressing it while the session is on asks
+   whether to take the session over here. Taking it over ends it on the old device, which says so in
+   a pop-up, and brings the old device's casts in the session along where this device can control
+   them; where one cannot follow (another network, say), a confirmation first says that the cast
+   ends if the session moves here.
+8. **Casts from one account do not conflict until two go to the same receiver, and then the last
+   wins** (amends D386 §1, under which an Orpheum receiver already showing a cast refuses a second;
+   Google Cast's receivers already behave so, D804). The owner believed this already the behaviour.
+9. **A leaked link is handled by removal**: the guest tells the host outside the app, the host
+   removes them, which ends their link (D318 §3), and sends a new invite. No New link in the dialog
+   (amends D311 §5, D312 §3 and D740 §4's moves by a new link).
+10. **The host's dialog for a person** (amends D281 §5 and D768 §4) holds, in order: the name the
+    guest chose, followed by the host's name for them in brackets when the host gave one; **Voice
+    loudness** with its slider; **Show invite link** and **Remove**. No Reset, no New link, and no
+    explanation.
+11. **The pill's dialog's words:** under *Cast to*, "Any device on this network with Orpheum open
+    will show up here."; under *Watching with*, "What you play, plays for them too."
+
+**Status:** decided; not built. To build as one batch, the build list in the plan file's "Next
+batch: Watch Together status, links and devices (D867)". §7 and §8 reverse earlier decisions the
+owner believed already in force, so they go back to the owner to confirm before that work starts.
