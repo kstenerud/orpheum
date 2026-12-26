@@ -70,6 +70,35 @@ leaves none and does not spend the day's mark.
   the file that made it stale. That shows whether the web's dependency set is too wide. It is a
   report change, saving nothing until it finds a wide set.
 
+### 2026-12-26: make check-browser
+
+- **Runs:** 16 in the day, median 210 s, 7 failed. The slowest, 379 s (2026-12-25 10:22, main
+  checkout, passed) at a load of 19.6 to 5.8: web-test-browser 209 s, test-e2e-reached 170 s.
+- **Needed, or tossed?** web-test-browser-related ran every test because "Home and a library's list
+  have no gear" deleted `library-configure.css` with its page. The deleted-source change built today
+  (12-25's check-turn entry) follows the page, but a deleted stylesheet still widens to everything,
+  as the reach reads no CSS. test-e2e-reached ran every spec, both passes, because
+  `key-listening.ts` was new and in no chunk the map knows: the map cannot place a file it has not
+  built, which is needed. **Proposal for the owner:** a deleted stylesheet narrows as a deleted
+  source now does, to the tests that reach the files importing it at the base. A stylesheet is
+  deleted with its page, so it would let that run narrow as far as the page's own deletion; how
+  much of the 209 s that saves is not measured. It comes up a few turns a week while slices move
+  pages.
+
+### 2026-12-26: make check-pr
+
+- **Runs:** 14 in the day, median 469 s, 8 failed. The slowest, 1332 s against a budget of 3510 s
+  (2026-12-25 23:14, the D852–D861 batch, failed) at a load of 16.7 to 3.0: revert-red 1050 s (84
+  files, 35 stale, 49 never or not yet probed), the browser tier 187 s, web-lint-full 66 s,
+  integration 54 s.
+- **Needed, or tossed?** Needed: the batch was 53 commits, and none of its 84 files had a verdict
+  current for its own change, so every probe was owed. The two slowest, `ui-gallery-settings.tsx`
+  and `identify.tsx`, each ran about 280 s of vitest related after its narrower steps passed: the
+  ladder doing its job on a revert no narrower test caught. The browser tier ran because the map
+  could not place `api/openapi.json`, which the batch changed. The run failed on a file
+  with nothing to notice, since tested or explained (the owner's `Refactor-Only:` for `metadata.go`).
+  Nothing tossed; no proposal.
+
 ### 2026-12-26: make check
 
 - **Runs:** 24 in the day, median 122 s, 12 failed. The slowest, 510 s against a budget of 90 s
