@@ -7151,7 +7151,6 @@ item, and the owner is given only the steps that table says the lead cannot do (
   each as a QUEUE_UPDATE and its move. Step 4 is proven by `caf-media-session.test.ts`'s "offers ⏭
   and ⏮ only where the cast can move that way, each making its move", not by the device. The Pixel's
   notification shade shows Chrome's own card for the cast (Pause and Stop), not this one.
-
 - [ ] **VQ577** — In a window that already fills the screen, the Play page fills the window and asks
   the browser for no full screen, so Esc is Back; the full-screen button moves between the film
   filling the window and the page's layout (D862; the owner's Mac, 2026-12-14). Verify: the owner, on
