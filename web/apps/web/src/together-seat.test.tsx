@@ -1,0 +1,183 @@
+// @vitest-environment happy-dom
+// SPDX-License-Identifier: MPL-2.0
+
+/**
+ * A signed-in guest's seat (D867 §14, together-seat.tsx): another of their devices is of no use but to
+ * take it, Use it here, which asks first only where it ends casts; the device it was taken from says
+ * where it moved and offers it back; a device receiving a cast, and a host's other devices, are
+ * untouched.
+ */
+
+import "./i18n.ts";
+import { afterEach, expect, it } from "vitest";
+
+import { App } from "./app.tsx";
+import { tabStorage } from "./browser-storage.ts";
+import { markReceiving } from "./cast-receiving-mark.ts";
+import { noteHostedElsewhere } from "./session-store.ts";
+import {
+  buttonWithText,
+  click,
+  mount,
+  servedBy,
+  settleUntil,
+  type Answers,
+  type Heard,
+  type Mounted,
+} from "./test-dom.tsx";
+import { withServices } from "./test-services.tsx";
+import { liveAndSession } from "./test-together.ts";
+
+let mounted: Mounted | undefined;
+
+afterEach(() => {
+  mounted?.unmount();
+  mounted = undefined;
+  window.sessionStorage.clear();
+  window.localStorage.clear();
+  noteHostedElsewhere(undefined);
+});
+
+/** What the signed-in shell asks of the server besides the person's sessions. */
+const shellAnswers: Answers = {
+  "GET /me/devices": [200, { devices: [] }],
+  "GET /libraries": [200, { libraries: [] }],
+  "GET /me": [200, { id: 1, name: "partner", role: "user", isAdmin: false }],
+  "GET /home": [200, { continueWatching: [] }],
+  "GET /items": [200, { items: [], nextCursor: "" }],
+  "GET /client-settings": [
+    200,
+    {
+      screenRefreshFirstWaitSeconds: 2,
+      screenRefreshLongestWaitSeconds: 30,
+      screenRefreshFailedWaitSeconds: 5,
+      interestSaidEverySeconds: 30,
+      shouldShowDeveloperPages: false,
+    },
+  ],
+};
+
+/** The person's part as a guest in session 3, on their device deviceName, as GET /me/together lists it. */
+function partOn(deviceName: string, castsEnding?: string[]): Answers {
+  const listed = { sessionId: 3, memberId: 4, isHost: false, deviceName, castsEnding };
+  return { "GET /me/together": [200, { sessions: [listed] }] };
+}
+
+/** The part taken to this device: the server's answer to Use it here. */
+const takenHere: Answers = {
+  "POST /together/3/part-here": [
+    200,
+    { sessionId: 3, memberId: 4, membershipCredential: "moved-here", locator: "here" },
+  ],
+};
+
+/** Whether the app's pages are drawn: the navigation, which the seat's screen has none of. */
+function isTheAppDrawn(container: HTMLElement): boolean {
+  return container.querySelector(".navigation__rail") !== null;
+}
+
+it("shows only the seat on a signed-in guest's other device, naming where it is, with Sign out under it, and Use it here takes it", async () => {
+  const heard: Heard[] = [];
+  const services = servedBy(
+    { ...shellAnswers, ...partOn("the Mac"), ...takenHere },
+    heard,
+    "token",
+  );
+  mounted = await mount(withServices(<App />, services));
+  const { container } = mounted;
+  await settleUntil(() => buttonWithText(container, "Use it here") !== undefined);
+  expect(container.textContent).toContain("You're watching together on the Mac.");
+  expect(isTheAppDrawn(container)).toBe(false);
+  expect(buttonWithText(container, "Sign out")).toBeDefined();
+  await click(buttonWithText(container, "Use it here"));
+  expect(heard.map((each) => each.methodAndPath)).toContain("POST /together/3/part-here");
+  await settleUntil(() => buttonWithText(container, "Use it here") === undefined);
+  expect(window.localStorage.getItem("orpheum.together.viewer")).toContain("moved-here");
+});
+
+it("asks first where taking the seat ends casts, naming each, and takes it once confirmed (D867 §7)", async () => {
+  const heard: Heard[] = [];
+  const services = servedBy(
+    { ...shellAnswers, ...partOn("the Mac", ["the TV"]), ...takenHere },
+    heard,
+    "token",
+  );
+  mounted = await mount(withServices(<App />, services));
+  const { container } = mounted;
+  await settleUntil(() => buttonWithText(container, "Use it here") !== undefined);
+  await click(buttonWithText(container, "Use it here"));
+  const dialog = (): HTMLElement | null => document.querySelector("dialog[open]");
+  await settleUntil(() => dialog() !== null);
+  expect(dialog()?.textContent).toContain("Use it here?");
+  expect(dialog()?.textContent).toContain("Casting to the TV ends.");
+  expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /together/3/part-here");
+  await click(buttonWithText(dialog() ?? container, "Use it here"));
+  expect(heard.map((each) => each.methodAndPath)).toContain("POST /together/3/part-here");
+});
+
+it("says on the device the seat was taken from where it moved, and takes it back asking nothing (D867 §13)", async () => {
+  const heard: Heard[] = [];
+  const services = servedBy(
+    { ...shellAnswers, ...partOn("the phone", ["the TV"]), ...takenHere },
+    heard,
+    "token",
+  );
+  noteHostedElsewhere({ sessionId: 3, deviceName: undefined, isGuest: true, isTakenFrom: true });
+  mounted = await mount(withServices(<App />, services));
+  const { container } = mounted;
+  await settleUntil(() => container.textContent.includes("moved to the phone"));
+  expect(container.textContent).toContain("Your place in the session moved to the phone.");
+  await click(buttonWithText(container, "Use it here"));
+  expect(document.querySelector("dialog[open]")).toBeNull();
+  expect(heard.map((each) => each.methodAndPath)).toContain("POST /together/3/part-here");
+});
+
+it("shows the seat as the server says the person's part moved to another device, and lets the app be once it lists it no more, with no reload", async () => {
+  const listed = { sessionId: 3, memberId: 4, isHost: false, deviceName: "the Mac" };
+  const services = servedBy(
+    {
+      ...shellAnswers,
+      "GET /me/together": [
+        [200, { sessions: [] }],
+        [200, { sessions: [listed] }],
+        [200, { sessions: [] }],
+      ],
+    },
+    [],
+    "token",
+  );
+  const sockets = liveAndSession();
+  mounted = await mount(
+    withServices(<App />, { ...services, openTogetherSocket: sockets.openSocket }),
+  );
+  const { container } = mounted;
+  await sockets.live.accept();
+  await settleUntil(() => isTheAppDrawn(container));
+  await sockets.live.say({ type: "together" });
+  await settleUntil(() => buttonWithText(container, "Use it here") !== undefined);
+  expect(isTheAppDrawn(container)).toBe(false);
+  await sockets.live.say({ type: "together" });
+  await settleUntil(() => isTheAppDrawn(container));
+  expect(buttonWithText(container, "Use it here")).toBeUndefined();
+});
+
+it("leaves a device receiving a cast as it is: a receiver of the guest's cast is no device of the session's", async () => {
+  markReceiving(tabStorage(), 5);
+  const services = servedBy({ ...shellAnswers, ...partOn("the Mac") }, [], "token");
+  noteHostedElsewhere({ sessionId: 3, deviceName: "the Mac", isGuest: true });
+  mounted = await mount(withServices(<App />, services));
+  expect(buttonWithText(mounted.container, "Use it here")).toBeUndefined();
+});
+
+it("leaves a host's other device as it is: a host uses any number of devices", async () => {
+  const hosted = { sessionId: 3, memberId: 1, isHost: true, deviceName: "the Mac" };
+  const services = servedBy(
+    { ...shellAnswers, "GET /me/together": [200, { sessions: [hosted] }] },
+    [],
+    "token",
+  );
+  mounted = await mount(withServices(<App />, services));
+  const { container } = mounted;
+  await settleUntil(() => isTheAppDrawn(container));
+  expect(buttonWithText(container, "Use it here")).toBeUndefined();
+});

@@ -6,10 +6,10 @@ import "./watch-together.css";
 import type { TogetherEndReason } from "@orpheum/sdk/together";
 import { useCallback, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { ConfirmDialog } from "./confirm-button.tsx";
+import { castsEndingWords } from "./casts-ending.ts";
 import { useLinkGuest } from "./play-guest.ts";
 import { problemText } from "./problem.ts";
 import { useToken } from "./services.ts";
@@ -105,9 +105,8 @@ function GuestsSession(props: {
  * The session the person hosts on another of their devices, in Watching with: that it is
  * on, there ("Now hosting on ‹device›"), and Host from here, which makes this tab its host's one
  * device, the other told it moved and staying (D442 §2, D740 §4). Starting another is not offered: it
- * would end this one (D372 §8). A part they have as a guest on another device is said and moved here
- * the same way, in a guest's words, Move it here (D555, the owner's point 3). Where the move ends
- * casts, the press asks first, naming them (D867 §7); on the device it moved away from, the press
+ * would end this one (D372 §8). A signed-in guest's part on another device is the seat's, which a
+ * screen of its own offers instead (together-seat.tsx, D867 §14). Where the move ends casts, the press asks first, naming them (D867 §7); on the device it moved away from, the press
  * is Take back, and asks nothing (D867 §13).
  */
 function OnElsewhere(props: { readonly elsewhere: HostedElsewhere }): JSX.Element {
@@ -115,7 +114,7 @@ function OnElsewhere(props: { readonly elsewhere: HostedElsewhere }): JSX.Elemen
   const moveHere = useMoveHere(props.elsewhere);
   const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
   const [isAsking, setIsAsking] = useState(false);
-  const { deviceName, isGuest = false, castsEnding = [], isTakenFrom = false } = props.elsewhere;
+  const { deviceName, castsEnding = [], isTakenFrom = false } = props.elsewhere;
   const move = (): void => {
     runRequest(async (idempotencyKey) => {
       await moveHere(idempotencyKey);
@@ -125,10 +124,8 @@ function OnElsewhere(props: { readonly elsewhere: HostedElsewhere }): JSX.Elemen
     <>
       <p>
         {deviceName === undefined
-          ? t(isGuest ? "watchTogether.joinedElsewhere" : "watchTogether.onElsewhere")
-          : t(isGuest ? "watchTogether.joinedElsewhereNamed" : "watchTogether.onElsewhereNamed", {
-              device: deviceName,
-            })}
+          ? t("watchTogether.onElsewhere")
+          : t("watchTogether.onElsewhereNamed", { device: deviceName })}
       </p>
       <button
         type="button"
@@ -142,12 +139,12 @@ function OnElsewhere(props: { readonly elsewhere: HostedElsewhere }): JSX.Elemen
           }
         }}
       >
-        {t(pressWords(isGuest, isTakenFrom))}
+        {t(pressWords(isTakenFrom))}
       </button>
       {isAsking ? (
         <ConfirmDialog
           {...castsEndingWords(t, deviceName, castsEnding)}
-          confirmLabel={t(pressWords(isGuest, false))}
+          confirmLabel={t(pressWords(false))}
           isHarmless
           onConfirm={move}
           onClose={() => {
@@ -161,38 +158,6 @@ function OnElsewhere(props: { readonly elsewhere: HostedElsewhere }): JSX.Elemen
 }
 
 /** What the press that moves a part here says: Take back where it moved away from here (D867 §13). */
-function pressWords(isGuest: boolean, isTakenFrom: boolean): string {
-  if (isTakenFrom) {
-    return "watchTogether.takeBack";
-  }
-  return isGuest ? "watchTogether.moveHere" : "watchTogether.hostHere";
-}
-
-/**
- * Host from here's question where the move ends casts: each cast that cannot follow named, and an
- * AirPlay cast, the browser's own and unseen by the server, said in general (D867 §7).
- */
-function castsEndingWords(
-  t: TFunction,
-  deviceName: string | undefined,
-  castsEnding: readonly string[],
-): {
-  question: string;
-  consequence: string;
-  lines: { text: string; isLoud: boolean }[];
-} {
-  return {
-    question: t("watchTogether.hostHereQuestion"),
-    consequence:
-      deviceName === undefined
-        ? t("watchTogether.hostHereConsequenceUnnamed")
-        : t("watchTogether.hostHereConsequence", { device: deviceName }),
-    lines: [
-      ...castsEnding.map((receiver) => ({
-        text: t("watchTogether.castEnds", { receiver }),
-        isLoud: false,
-      })),
-      { text: t("watchTogether.airPlayEnds"), isLoud: false },
-    ],
-  };
+function pressWords(isTakenFrom: boolean): string {
+  return isTakenFrom ? "watchTogether.takeBack" : "watchTogether.hostHere";
 }

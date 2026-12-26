@@ -51,6 +51,7 @@ import {
   Title,
   TogetherLeft,
   GuestsWayIn,
+  SeatElsewhere,
   UiGallery,
   UserPage,
   Users,
@@ -75,6 +76,8 @@ import { usePathMoveCount, useRoute, useServices, useToken } from "./services.ts
 import { useHasBackMySessions } from "./together-mine.ts";
 import { useMembership } from "./together-membership.ts";
 import { GuestHeld } from "./together-guest-held.tsx";
+import type { HostedElsewhere } from "./session-store.ts";
+import { useSeatElsewhere } from "./seat-elsewhere.ts";
 import { forgetMembership } from "./together-storage.ts";
 import { useIsTheJoinAsked } from "./together-viewer-address.ts";
 import { SessionVoiceProvider } from "./together-voice.tsx";
@@ -307,6 +310,26 @@ function OverEveryPage(props: {
   return props.debugPanel === undefined ? null : <DebugDrawer panel={props.debugPanel} />;
 }
 
+/**
+ * The route's screen, or, where a signed-in guest's seat is on another of their devices, the seat's
+ * screen alone (together-seat.tsx, D867 §14).
+ */
+function ScreenOrSeat(props: {
+  readonly route: Route;
+  readonly seat: HostedElsewhere | undefined;
+  readonly onSignOut: () => void;
+}): JSX.Element {
+  return props.seat === undefined ? (
+    <GuestHeld>
+      <Screen route={props.route} />
+    </GuestHeld>
+  ) : (
+    <LaterScreen resetKey="seat-elsewhere">
+      <SeatElsewhere seat={props.seat} onSignOut={props.onSignOut} />
+    </LaterScreen>
+  );
+}
+
 function PersonSignedIn(props: {
   readonly me: Resource<components["schemas"]["UserBody"]>;
   readonly readMeAgain: () => void;
@@ -338,6 +361,8 @@ function PersonSignedIn(props: {
   // A session this person is in follows them to this device (D267 §2); one not had back is
   // offered again by the screens that start or join one.
   useHasBackMySessions();
+  // A signed-in guest's seat on another of their devices: this one is of no use but to take it (D867 §14).
+  const seat = useSeatElsewhere();
   return (
     <IsAdminContext value={isAdmin}>
       <DebugSwitchContext value={debugSwitch}>
@@ -350,7 +375,7 @@ function PersonSignedIn(props: {
                     isAdmin={isAdmin}
                     signedInAs={signedInAsOf(me)}
                     currentScreen={route.screen}
-                    isAlone={isTheJoinAsked}
+                    isAlone={isTheJoinAsked || seat !== undefined}
                     libraryOrder={libraryOrderOf(me)}
                     onLibraryOrderChange={writeLibraryOrder}
                     administersFromHomeAt={administersFromHomeAt(me)}
@@ -359,9 +384,7 @@ function PersonSignedIn(props: {
                     onSignOut={signOut}
                   >
                     <MeContext value={signedInMe}>
-                      <GuestHeld>
-                        <Screen route={route} />
-                      </GuestHeld>
+                      <ScreenOrSeat route={route} seat={seat} onSignOut={signOut} />
                     </MeContext>
                     <OverEveryPage debugPanel={shownDebugPanel} />
                   </AppShell>

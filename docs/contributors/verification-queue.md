@@ -7219,6 +7219,17 @@ item, and the owner is given only the steps that table says the lead cannot do (
   cast ends. 4. On the laptop, report whether it says
   "Now hosting on ‹phone›." with Take back, and whether Take back moves it back without a question.
   5. Open your own session's link and press Host from here. Report whether you land on the film's
-  Play page. 6. As a signed-in guest, open your link on a second device and move your place there.
-  Report whether the first offers Take back in Watching with, and whether it brings the place back.
+  Play page. 6. A signed-in guest's other device is walked in VQ584: their seat (D867 §14) replaced
+  Take back in Watching with for them.
   (`internal/core/together/own_host_here.go`, `web/apps/web/src/together-watching-with.tsx`)
+- [ ] **VQ584** — A signed-in guest watches together from one device at a time, the seat (D867 §14).
+  Verify: on staging, the admin hosting on a laptop, and a second account signed in on a phone and a
+  tablet, and an Orpheum TV: 1. Join the admin's session by its link on the phone. Report whether the
+  tablet then shows only "You're watching together on ‹phone›." with Use it here and Sign out, and
+  no pages. 2. On the tablet press Use it here. Report whether it joins without a question, and
+  whether the phone then shows "Your place in the session moved to ‹tablet›." with Use it here. 3.
+  On the phone press Use it here. Report whether the place comes back without a question. 4. Cast
+  from the phone to the TV, then press Use it here on the tablet. Report whether it asks first,
+  naming the TV, and whether the TV's cast ends once confirmed. 5. Report whether the TV, receiving
+  the phone's cast, ever shows the seat's screen. 6. On the laptop, report whether the admin's other
+  devices stay usable. (`internal/core/together/seat.go`, `web/apps/web/src/together-seat.tsx`)

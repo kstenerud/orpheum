@@ -136,9 +136,9 @@ function movedLinkOf(reason: TogetherEndReason): string | undefined {
 }
 
 /**
- * Notes a signed-in guest's place, moved away from this device, as taken from here, so Watching with
- * offers Take back (D867 §13): read before the membership is forgotten. A guest by link alone is
- * offered it on their page (movedLink).
+ * Notes a signed-in guest's place, moved away from this device, as taken from here, so the seat's
+ * screen says where it moved and offers it back (together-seat.tsx, D867 §14): read before the
+ * membership is forgotten. A guest by link alone is offered Take back on their page (movedLink).
  */
 function notedIfTakenFrom(isSignedIn: boolean, reason: TogetherEndReason): void {
   if (isSignedIn && reason === "movedAway") {

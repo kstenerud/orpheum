@@ -676,7 +676,7 @@ const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 140, // from 139, 2026-12-25: Controllers seen's words, <1 kB
   /** The client's entry, which Home draws from. */
-  "apps/web/src/client-main.tsx": 330, // from 329, 2026-12-26: another's status popping up in their talking circle (status-pop-ups.ts, D867 §3), <1 kB, no dependency; from 328, 2026-12-26: Safari's full screen under a Mac's notch (isBelowTheNotch) and a paused film's Play taken up (takeUpOwnSessionsFilm), <1 kB, no dependency
+  "apps/web/src/client-main.tsx": 331, // from 330, 2026-12-26: whether a signed-in guest's seat is on another device, which decides if any page shows (seat-elsewhere.ts, D867 §14), <1 kB, no dependency; from 329, 2026-12-26: another's status popping up in their talking circle (status-pop-ups.ts, D867 §3), <1 kB, no dependency; from 328, 2026-12-26: Safari's full screen under a Mac's notch (isBelowTheNotch) and a paused film's Play taken up (takeUpOwnSessionsFilm), <1 kB, no dependency
   /** Every other page that plays nothing. */
   other: 398, // from 397, 2026-12-23: a TV's four margins (D814), <1 kB, no dependency
   /** A page that plays: it carries hls.js and the player. */

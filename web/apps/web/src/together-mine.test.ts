@@ -3,18 +3,11 @@
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import {
-  failOnUnexpectedRequests,
-  refusal,
-  servedBy,
-  unreachable,
-  type Heard,
-} from "./test-dom.tsx";
+import { failOnUnexpectedRequests, refusal, servedBy, unreachable } from "./test-dom.tsx";
 import {
   haveBackMySessions,
   moveGuestPartHere,
   moveHostingHere,
-  movePlaceBackByLink,
   noteGuestPlaceTakenFrom,
 } from "./together-mine.ts";
 import { noteHostedElsewhere, readHostedElsewhere } from "./session-store.ts";
@@ -218,26 +211,21 @@ describe("Take back, for a signed-in guest whose place moved away from this devi
     window.localStorage.removeItem("orpheum.together.viewer");
   }
 
-  it("notes the place as taken from here, with the link it was joined by", () => {
+  it("notes the place as taken from here, without the link it was joined by: the seat is taken back by Use it here, not by its link (D867 §14)", () => {
     takenFrom();
     expect(readHostedElsewhere()).toEqual({
       sessionId: 7,
       deviceName: undefined,
       isGuest: true,
       isTakenFrom: true,
-      link: "the-link",
     });
   });
 
-  it("keeps it noted though the person's sessions lack it, the place another account's by its link", async () => {
+  it("drops it once the person's sessions lack it, the place gone (D867 §14)", async () => {
     takenFrom();
     const { api } = servedBy({ "GET /me/together": [200, { sessions: [] }] }, [], "token");
     await haveBackMySessions(api);
-    expect(readHostedElsewhere()).toMatchObject({
-      sessionId: 7,
-      isTakenFrom: true,
-      link: "the-link",
-    });
+    expect(readHostedElsewhere()).toBeUndefined();
   });
 
   it("keeps it taken from here as the person's sessions name it on their other device", async () => {
@@ -279,33 +267,6 @@ describe("Take back, for a signed-in guest whose place moved away from this devi
     await haveBackMySessions(api);
     expect(readHostedElsewhere()).toMatchObject({ sessionId: 3, isTakenFrom: true });
     await haveBackMySessions(api);
-    expect(readHostedElsewhere()).toBeUndefined();
-  });
-
-  it("moves the place back here by its link, asking nothing more, this browser keeping it", async () => {
-    takenFrom();
-    const heard: Heard[] = [];
-    const { api } = servedBy(
-      {
-        "POST /together/join": [
-          200,
-          { sessionId: 7, memberId: 9, membershipCredential: "taken-back", locator: "here" },
-        ],
-      },
-      heard,
-      "token",
-    );
-    expect(await movePlaceBackByLink(api, "the-link", "key")).toBe(true);
-    expect(heard.at(-1)).toEqual({
-      methodAndPath: "POST /together/join",
-      body: { secret: "the-link", shouldMoveHere: true },
-    });
-    expect(JSON.parse(window.localStorage.getItem("orpheum.together.viewer") ?? "{}")).toEqual({
-      sessionId: 7,
-      credential: "taken-back",
-      locator: "here",
-      link: "the-link",
-    });
     expect(readHostedElsewhere()).toBeUndefined();
   });
 });

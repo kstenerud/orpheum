@@ -37,8 +37,8 @@ import {
 
 /**
  * The session the person hosts on another device, as this tab hosts none, or, isGuest, the one they
- * joined signed in whose part is on another device, as this browser keeps none for it: its id, and the
- * name of the device it is on, where the server knows one (D442 §1; D555, the owner's point 3).
+ * joined signed in whose part is on another device, their seat (D867 §14), as this browser keeps none
+ * for it: its id, and the name of the device it is on, where the server knows one (D442 §1).
  */
 export interface HostedElsewhere {
   readonly sessionId: number;
@@ -48,8 +48,6 @@ export interface HostedElsewhere {
   readonly castsEnding?: readonly string[];
   /** Whether it moved away from this device, which then takes it back asking nothing (D867 §5, §13). */
   readonly isTakenFrom?: boolean;
-  /** The link of a guest's place taken from here, which Take back joins by again (D867 §13). */
-  readonly link?: string;
 }
 
 /** One person in a session, as the tab knows them. */
@@ -296,14 +294,7 @@ function saidOf(note: HostedElsewhere | undefined): string {
     return "";
   }
   const { sessionId, deviceName, isGuest = false, castsEnding = [], isTakenFrom = false } = note;
-  return JSON.stringify([
-    sessionId,
-    deviceName ?? null,
-    isGuest,
-    castsEnding,
-    isTakenFrom,
-    note.link ?? null,
-  ]);
+  return JSON.stringify([sessionId, deviceName ?? null, isGuest, castsEnding, isTakenFrom]);
 }
 
 /** The session the person hosts on another device, as last learned. */

@@ -43,6 +43,8 @@ const signOutNamedIn: Readonly<Record<string, number>> = {
   "account-menu.tsx": 1,
   // A client that did not start has no shell and no such page: its own button, and its confirm's.
   "client-failed.tsx": 2,
+  // A signed-in guest's seat on another device shows no shell (D867 §14): its own, asking the shell's question.
+  "together-seat.tsx": 2,
 };
 
 /** A row told whether focus arrives at it by anything but the one rule (isArrivalRow). */

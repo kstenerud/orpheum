@@ -6,6 +6,7 @@ import type { Series as SeriesComponent } from "./series.tsx";
 import type { Settings as SettingsComponent } from "./settings.tsx";
 import type { Title as TitleComponent } from "./title.tsx";
 import type { GuestsWayIn as GuestsWayInComponent } from "./play-join.tsx";
+import type { SeatElsewhere as SeatElsewhereComponent } from "./together-seat.tsx";
 import type { UiGallery as UiGalleryComponent } from "./ui-gallery.tsx";
 import type { Identify as IdentifyComponent } from "./identify.tsx";
 import type { FailedFiles as FailedFilesComponent } from "./failed-files.tsx";
@@ -58,6 +59,9 @@ const loadPlay = async (): Promise<{ default: typeof PlayComponent }> => ({
 });
 const loadGuestsWayIn = async (): Promise<{ default: typeof GuestsWayInComponent }> => ({
   default: (await import("./play-join.tsx")).GuestsWayIn,
+});
+const loadSeatElsewhere = async (): Promise<{ default: typeof SeatElsewhereComponent }> => ({
+  default: (await import("./together-seat.tsx")).SeatElsewhere,
 });
 const loadCastReady = async (): Promise<{ default: typeof CastReadyComponent }> => ({
   default: (await import("./cast-ready.tsx")).CastReady,
@@ -189,6 +193,10 @@ export let Play: ScreenOf<typeof PlayComponent> = play.component;
 export let GuestsWayIn: LazyScreenOf<typeof GuestsWayInComponent> = lazyScreen(
   "guests-way-in",
   loadGuestsWayIn,
+);
+export let SeatElsewhere: LazyScreenOf<typeof SeatElsewhereComponent> = lazyScreen(
+  "seat-elsewhere",
+  loadSeatElsewhere,
 );
 export let CastReady: LazyScreenOf<typeof CastReadyComponent> = lazyScreen(
   "cast-ready",
@@ -367,6 +375,7 @@ export function resetLazyScreensForTests(): void {
   play = preloadableScreen("play", loadPlay);
   Play = play.component;
   GuestsWayIn = lazyScreen("guests-way-in", loadGuestsWayIn);
+  SeatElsewhere = lazyScreen("seat-elsewhere", loadSeatElsewhere);
   CastReady = lazyScreen("cast-ready", loadCastReady);
   Settings = lazyScreen("settings", loadSettings);
   UiGallery = lazyScreen("ui-gallery", loadUiGallery);
