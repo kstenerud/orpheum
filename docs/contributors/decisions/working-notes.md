@@ -44520,7 +44520,7 @@ Firefox (VQ578, 2026-12-26).
 - 1: `input-commands.test.tsx`'s "keeps an Escape that finds no Back from the browser where the window fills the screen, and leaves it to one that does not"
 - 2: `film-fullscreen.test.ts`'s "moves between filling the window and the page's layout at the button, asking the browser for no full screen"
 
-## D866 — Administering from away starts off; an admin at home turns it on, amending D860 §1 and D856 §1
+## D866 — Administering from away starts off on a new server and on for one upgraded; an admin at home changes it, amending D860 §1 and D856 §1
 
 **Decided by the owner** (2026-12-26), as the release of D860 began: *"Do we default remote admin to
 true or false? It should default to false"*. Amends D860 §1's "starting on" and D856 §1's "`true`
@@ -44531,9 +44531,15 @@ unless set"; the rest of D860 stands.
 2. **A server takes the new start at its next start unless an admin chose the value**: the settings'
    seed writes a missing setting's start and moves one no admin has changed to it, so a server that
    ran D860 with the setting untouched starts with it off, and one whose admin set it keeps theirs.
+3. **A server being upgraded is on** (the owner, the same day: *"Let's flip it on for anyone upgrading
+   so that they don't get locked out while visiting family during christmas, but for new installs
+   it's off by default."*): migration step 0134 writes the setting on, as an admin's choice so that
+   §2 moves it nowhere, on a server that has people; a new server has none when its steps run, so
+   it starts off. An admin turns it off on Network.
 
 **Status:** decided; **built** (2026-12-26).
 
 **Proven by:**
 - 1: `scope_test.go`'s "TestAdmin_AdministersFromAwayWhileTheServersSettingAllowsIt"
 - 2: `seed_starts_test.go`'s "TestSeed_MovesOnlyUnmodifiedSettingsToAChangedStartingValue"
+- 3: `admin_away_upgrade_step_test.go`'s "TestMigrate_AnUpgradedServerAdministersFromAwayAfterStep0134AndANewOneDoesNot"

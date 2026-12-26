@@ -871,7 +871,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D863](working-notes.md#d863--a-restore-is-offered-from-the-web-a-backup-and-its-keys-chosen-as-a-pair-on-the-server-the-password-optional-and-warned-amends-d861) A restore is offered from the web: a backup and its keys chosen as a pair on the server, the password optional and warned; amends D861 — *revisited by D864*
 - [D864](working-notes.md#d864--a-restore-from-the-web-one-file-holding-its-keys-local-time-names-an-admin-re-signing-a-first-run-restore-and-a-halt-where-nothing-restarts-the-server-amends-d863) A restore from the web: one file holding its keys, local-time names, an admin re-signing, a first-run restore, and a halt where nothing restarts the server; amends D863
 - [D865](working-notes.md#d865--in-a-window-that-fills-the-screen-esc-never-leaves-the-windows-full-screen-and-the-browsers-toolbar-is-the-browsers-setting-amends-d862) In a window that fills the screen, Esc never leaves the window's full screen, and the browser's toolbar is the browser's setting; amends D862
-- [D866](working-notes.md#d866--administering-from-away-starts-off-an-admin-at-home-turns-it-on-amending-d860-1-and-d856-1) Administering from away starts off; an admin at home turns it on, amending D860 §1 and D856 §1
+- [D866](working-notes.md#d866--administering-from-away-starts-off-on-a-new-server-and-on-for-one-upgraded-an-admin-at-home-changes-it-amending-d860-1-and-d856-1) Administering from away starts off on a new server and on for one upgraded; an admin at home changes it, amending D860 §1 and D856 §1
 
 ## Archived
 
