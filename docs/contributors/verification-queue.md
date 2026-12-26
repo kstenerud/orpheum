@@ -7151,7 +7151,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   each as a QUEUE_UPDATE and its move. Step 4 is proven by `caf-media-session.test.ts`'s "offers ⏭
   and ⏮ only where the cast can move that way, each making its move", not by the device. The Pixel's
   notification shade shows Chrome's own card for the cast (Pause and Stop), not this one.
-- [ ] **VQ577** — In a window that already fills the screen, the Play page fills the window and asks
+- [x] **VQ577** — In a window that already fills the screen, the Play page fills the window and asks
   the browser for no full screen, so Esc is Back; the full-screen button moves between the film
   filling the window and the page's layout (D862; the owner's Mac, 2026-12-14). Verify: the owner, on
   their Mac, staging first, in the installed client put in the Mac's own full screen: 1. Open a film.
@@ -7160,3 +7160,13 @@ item, and the owner is given only the steps that table says the lead cannot do (
   Press it again. Report whether the film fills the window again. 4. Press Esc. Report whether it goes
   Back to the page before, the window still filling the screen. 5. Repeat 1 and 4 in Safari's own
   full screen. (`web/apps/web/src/film-fullscreen.ts`, `play-video.ts`, `full-screen.ts`)
+  **Verified 2026-12-26** by the owner (staging): *"Full screen works, but it's a bit weird."* The
+  button moved to the controls over the picture and back, and Esc was Back. Two findings, D865: Esc
+  on the home page left the window's full screen (VQ578); Chrome and Firefox kept their address bars,
+  their own setting (idiosyncrasies.md).
+- [ ] **VQ578** — In a window that fills the screen, Esc on the home page does nothing; it never
+  leaves the window's full screen (D865 §1; the owner's walk of VQ577, 2026-12-26). Verify: the owner,
+  on their Mac, staging first, in Chrome, Firefox and Safari, each put in the Mac's own full screen:
+  1. Open the home page. Press Esc. Report whether the window stays in full screen and nothing else
+  happens. 2. Open a film's page, then press Esc. Report whether it goes Back to the home page, still
+  full screen. (`web/apps/web/src/input-commands.ts`)

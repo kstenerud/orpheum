@@ -44513,4 +44513,8 @@ URL bar. on chrome and firefox it stays."* Asked, they chose "Esc does nothing" 
    cannot change without the Fullscreen API and the loss of Esc as Back; the page asks nothing more,
    and the user documentation says how to hide it in Chrome and Firefox.
 
-**Status:** decided; not built.
+**Status:** decided; **built** (2026-12-26); the owner's Mac to confirm (VQ578).
+
+**Proven by:**
+- 1: `input-commands.test.tsx`'s "keeps an Escape that finds no Back from the browser where the window fills the screen, and leaves it to one that does not"
+- 2: `film-fullscreen.test.ts`'s "moves between filling the window and the page's layout at the button, asking the browser for no full screen"
