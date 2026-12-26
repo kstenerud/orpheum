@@ -40,6 +40,7 @@ A period's length differs, so the rate is what compares.
 | 12-23 09:15 to 12-24 07:50 | 22.5 | 36.7M | 1.6M | 59% | 1,729 | 77 | not counted | 30 | not counted over the period |
 | 12-24 07:50 to 12-25 00:10 | 16.5 | 63.3M | 3.8M | 38% | 2,062 | 125 | not counted | 34 | not counted over the period |
 | 12-25 00:10 to 12-26 00:05 | 24 | 72.9M | 3.0M | 56% | 3,408 | 142 | not counted | 58 | not counted over the period |
+| 12-26 00:05 to 12-26 05:45 | 5.7 | 3.1M | 0.5M | 100% | 244 | 43 | not counted | 5 | not counted over the period |
 
 The first period's work was uneven, 71% of it on 12-13, so its rate understates a working day's.
 
@@ -318,6 +319,18 @@ ran past their budgets, D850 (471 tool calls on 300) and D861 points 4 and 5 (26
 gate failures were found only at its `make check-pr`, after the agents had finished; a build brief
 that asks for each changed file's revert-red test before the agent reports would move that work
 into the agent, where it is cheaper than the lead's compacted context.
+
+**Seen after (2026-12-26):** no agent ran, so the brief's change was not tried; the period was the
+lead's alone, small work at 43 calls an hour, with a compaction in every 49 calls.
+
+## 2026-12-26
+
+**Found:** 3.1M weighted tokens in 5.7 hours, 0.5M an hour, the lowest rate yet. No agents: the
+lead's 244 calls made the setting's new label, A150, D862 built with its browser test and VQ577,
+D863's web-restore plan and the file picker's placeholder, and a staging deploy. 5 compactions.
+
+**Changed:** nothing for tokens. A morning of the lead's small, well-located changes costs a sixth
+of a build day's rate; the compactions, one in every 49 calls, are still the cost to watch.
 
 **Seen after (2026-12-27):** to be written.
 
