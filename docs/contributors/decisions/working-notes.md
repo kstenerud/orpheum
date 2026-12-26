@@ -44623,6 +44623,10 @@ of "Host" (someone not local), not as "gone". Asked, the owner: *"Status words a
       Google Cast sender is (D804) (refines §8).
     - **The host's own account opening its own session's invite link is refused**: it says this is
       their own session and offers to take the hosting over on that device (§7).
+    - **Everyone sees "Connection poor" pop up** for the person whose connection it is (amends D740
+      §10, under which only that person was told and the others saw a mark).
+    - **Turning off Show who's talking (D798) hides the status pop-ups too**: they are the talking
+      circle with words.
 
 **Status:** decided; not built. To build as one batch, the build list in the plan file's "Next
 batch: Watch Together status, links and devices (D867)". §7 and §8, which reverse earlier decisions

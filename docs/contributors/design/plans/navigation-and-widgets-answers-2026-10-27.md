@@ -9563,7 +9563,6 @@ not (`together-guest-hold.ts`, D787); a browser returning by its own link is the
   `safety.md`: "works once, expires after an hour").
 - Every wire change refuses every older client (`OldestProtocolVersion == ProtocolVersion`), the Mac
   app and a separately deployed cast receiver included; `protocol-surface.json` is a gate baseline.
-- Still open (not asked): who sees "Connection poor" as a pop-up, given D740 §10 tells only the
-  person whose link is poor; whether D798's Show who's talking off hides status pop-ups too; whether
-  status follows the person's own device (the one holding voice) or any device of theirs, a castee
-  counting as one in `roster.go`.
+- Answered (§12): everyone sees "Connection poor" pop up; Show who's talking off hides the status
+  pop-ups too. Still open: whether status follows the person's own device (the one holding voice) or
+  any device of theirs, a castee counting as one in `roster.go`.
