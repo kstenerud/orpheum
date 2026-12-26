@@ -482,6 +482,13 @@ never comes: read the sheet's scroll-into-view of the link.
   player that loses a tenth of its time again after each correction is one not scheduled to play in
   real time, the same load as before. The batch (withdrawn releases, a Chromecast's connect) touches
   neither Watch Together nor the player.
+- 2026-12-26 21:52 UTC, the lead's `make check-pr` on main (`test-acceptance-home`), seen as on
+  12-25: the guest fell behind to about 2.1 s and held there until the 120 s timeout. No revert-red
+  probe ran beside it (check-pr stopped the background one at 21:48 and its own ran after), and
+  check-pr's parallel group had ended as it started (21:49:58–21:52:15): no gate job of this machine
+  ran beside it, which weakens the load reading of 12-25. The batch since the last green run (D869,
+  D870, the notice told from a page holding entries) touches Watch Together's membership and the
+  notice, not playback or sync. Run again alone (`make test-acceptance-home`), it passed in 1.1 min.
 
 **Next step:** if it recurs, read whether it recurs only when revert-red's probes run beside the
 browser tier; if so, propose to the owner that the tier wait for them, never a wider bound without

@@ -44761,6 +44761,12 @@ stayed their account's.
 A refused take back is logged as a refused join is, by the same attributes: the error and who was
 signed in (`refusalAttributes`), so the join's refusal line reads as it did.
 
+The link alone first takes a place, but D867 §14's seat stays (the owner, 2026-12-26, asked whether
+this amends it: *"We'd need to keep guest devices from doing anything other than watch together
+while a session is active, so that would remain the other way to take over a session."*): a
+signed-in guest's other device, which shows only the seat while their session is active, takes the
+place by Use it here, without the link.
+
 **Status:** built (2026-12-26), "feat(together): every device a guest's place moved away from may take it back, signed in or not" and "fix(web): a notice told as a page holding entries goes home stays on home", walked on staging (VQ586).
 
 **Proven by:**
