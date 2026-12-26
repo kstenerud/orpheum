@@ -49,6 +49,19 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A151 — Said a signed-in guest can go elsewhere in the app during a session, which D787 ended (2026-12-26)
+
+- **What happened:** proposing status words for Watch Together's people, the lead said a member who
+  joined signed in "can still go elsewhere in the app" and proposed treating that as leaving. The
+  owner: *"When they're in a watch together session as a guest, they can't go elsewhere in the
+  app."* D787 keeps a guest on the playback page and amends D372 §9, the decision the lead
+  remembered. The roster's code comment (`isAway` in together-people.tsx) still says "elsewhere in the
+  app", and the lead read that comment instead of the decision index.
+- **Caught by:** the owner, reading the proposal.
+- **Gate:** none. Before stating a behaviour from a code comment, check the decision index for a
+  later decision that revisits the one the comment cites; the stale comment is to be fixed with the
+  build that replaces "Away".
+
 ### A150 — Told the owner to link Trakt on production before 2027-01-03, when both households linked long ago (2026-12-26)
 
 - **What happened:** the Trakt production-access plan (§4, §5 step 2) told the owner to link their
