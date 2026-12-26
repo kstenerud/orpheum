@@ -9092,6 +9092,11 @@ finishes after the file's environment has started closing. The console write tha
 screen has loaded (or unmount it inside `act`) before the test ends. Found during the check-pr batch of
 the slow-test journal. It was not fixed then: it never failed in check-pr itself.
 
+**Done (2026-12-26).** Logging each load of the session-ended pop-up's code showed two tests, "tells
+a viewer the host ended the session" and "…idle for hours (D346)", unmount while that load is under
+way; it finished during a later test. Both now wait for the pop-up, as the link guest's test beside
+them did, and the register's entry F1 is gone.
+
 ### Next batch: a guest on Firefox for Android now and then hears no voice after Join (the owner, 2026-12-20)
 
 The owner joined a Watch Together session by link on Firefox 162 for Android (Android 17, autoplay at

@@ -167,6 +167,9 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     await server.say(welcome);
     await server.say({ type: "ended", reason: "hostEnded" });
     expect(mounted.container.textContent).toContain("The host ended the session.");
+    // The pop-up's code loads as it is first shown (together-ended-code.tsx): unmounted before it
+    // has, it finishes outside act, and under load as the file's worker closes (flake F1).
+    await settleUntil(() => mounted.container.querySelector("dialog") !== null);
     mounted.unmount();
   });
 
@@ -209,6 +212,8 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     expect(mounted.container.textContent).toContain(
       "The session was closed because nothing had happened in it for hours.",
     );
+    // As the host's ending: the pop-up's code is waited for before the page goes.
+    await settleUntil(() => mounted.container.querySelector("dialog") !== null);
     mounted.unmount();
   });
 

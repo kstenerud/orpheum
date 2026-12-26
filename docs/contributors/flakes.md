@@ -25,23 +25,6 @@ holds one, names the entry under the failure (`known_flakes.py`;
 
 ## Entries
 
-### F1 — `play-group-session.test.tsx`: an EnvironmentTeardownError under load
-
-**Seen as:** `Closing rpc while "onUserConsoleLog" was pending`
-
-All its tests pass; vitest fails the run on an unhandled error as the file's worker closes, while
-a console write is still being sent to the main process. The file prints nothing of its own, so the
-write is the code under test's or React's.
-
-**Occurrences:**
-- 2026-12-19, an agent's `make check` on the UI revamp's slice 5; passed alone and on re-run.
-- 2026-12-20 15:08 UTC, `make check-turn` while another test run held the CPUs; all 14 tests passed
-  alone.
-
-**Next step:** run the file with `--reporter=verbose --silent=false` under load (two web test runs
-at once) and find what logs as it ends; then whether a timer or a socket of the session outlives
-the test's teardown.
-
 ### F2 — `play-castee-overlay.test.tsx`: a `settleUntil` timed out under load
 
 **Seen as:** `settleUntil: this never held within about 12 s: () => sockets.session.heard.at(-1)?.["command"] === "seek"`,
