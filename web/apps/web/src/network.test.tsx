@@ -193,7 +193,7 @@ async function administeringFromAwayTurnedOff(isFromHome: boolean, heard: Heard[
     () => page.querySelector('#setting-shouldAdministerFromAway [role="switch"]') !== null,
   );
   expect(page.querySelector("#setting-shouldAdministerFromAway")?.textContent).toContain(
-    "Administer from away from home",
+    "Administer from outside the home",
   );
   await settleAnswers();
   await click(page.querySelector('#setting-shouldAdministerFromAway [role="switch"]'));
