@@ -222,6 +222,8 @@ export interface RosterDevice {
    * presence: their status follows a device of their own (D867 §12); false for every other.
    */
   readonly isCastee?: boolean;
+  /** Its own word that its voice sends (together-voice-hearing.ts, D867 §12); false until it says. */
+  readonly isSendingVoice?: boolean;
 }
 
 /** One member in the roster: the name they chose, whether they host, and their devices. */
@@ -568,7 +570,7 @@ const playbackSchema: GenericSchema<unknown, PlaybackReport> = object({
 
 /**
  * A roster device, as the server's DeviceView sends it: id and role always; isBuffering, isLeader and
- * isLinkPoor and isCastee omitted where false, cannotKeepUp, status, leadsBecause, playback and castState where none
+ * isLinkPoor, isCastee and isSendingVoice omitted where false, cannotKeepUp, status, leadsBecause, playback and castState where none
  * (omitempty).
  */
 const rosterDeviceSchema: GenericSchema<unknown, RosterDevice> = object({
@@ -583,6 +585,7 @@ const rosterDeviceSchema: GenericSchema<unknown, RosterDevice> = object({
   castState: optional(knownOrNone(castStates)),
   isLinkPoor: optional(boolean(), false),
   isCastee: optional(boolean(), false),
+  isSendingVoice: optional(boolean(), false),
 });
 
 /**

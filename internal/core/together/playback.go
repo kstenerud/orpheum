@@ -247,6 +247,8 @@ func (current *session) takeAside(ctx context.Context, now time.Time, who *membe
 		current.sendRosterIfChanged()
 	case MessageLink:
 		current.takeLink(ctx, who, from, message.Link)
+	case MessageVoiceSending:
+		current.takeVoiceSending(ctx, who, from, message.IsSendingVoice)
 	case MessageHello, MessagePing, MessageState, MessageCommand, MessageSuspend, MessageResume, MessageCastState,
 		MessageRole, MessageRTC, MessageWelcome, MessagePong, MessageGroup, MessageRoster, MessageError, MessageEnded,
 		MessageHostMoved:

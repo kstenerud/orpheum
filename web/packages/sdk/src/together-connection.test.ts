@@ -611,10 +611,7 @@ describe("reading the server's messages", () => {
         type: "roster",
         roster: [
           {
-            id: 1,
-            name: "A",
-            joinOrder: 0,
-            isHost: false,
+            ...{ id: 1, name: "A", joinOrder: 0, isHost: false },
             devices: [
               {
                 id: 4,
@@ -623,6 +620,7 @@ describe("reading the server's messages", () => {
                 status: undefined,
                 isLeader: false,
                 isLinkPoor: false,
+                isSendingVoice: false,
                 isCastee: false,
                 castState: undefined,
               },

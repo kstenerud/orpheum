@@ -8,6 +8,7 @@ import { whenPageChanges } from "./shown-page.ts";
 import { expectedPositionMs } from "./together-drift.ts";
 import { stateFlagsOf, type PlayerNote, type PlayerState } from "./together-notes.ts";
 import { LinkSaying, stallSeenEveryMs, type TellsLink } from "./together-link.ts";
+import { VoiceSendingSaying, type TellsVoiceSending } from "./together-voice-hearing.ts";
 import { isLeaderOf } from "./together-roster.ts";
 import { heardUnknownKey } from "./together-unknown-key.ts";
 import {
@@ -196,6 +197,7 @@ class SessionConnection
     TellsCannotKeepUp,
     TellsStanding,
     TellsLink,
+    TellsVoiceSending,
     TellsCastState,
     RelaysVoiceSignals,
     CarriesSoundChoices,
@@ -228,6 +230,9 @@ class SessionConnection
   readonly #link = new LinkSaying(
     (link) => this.#send({ type: "link", link }),
     () => ({ player: this.#readPlayer?.(), group: this.#snapshot.group }),
+  );
+  readonly #voiceSending = new VoiceSendingSaying((isSendingVoice) =>
+    this.#send({ type: "voiceSending", isSendingVoice }),
   );
   #timers: ReturnType<typeof setInterval>[] = [];
   #reconnectTimer: ReturnType<typeof setTimeout> | undefined;
@@ -309,6 +314,7 @@ class SessionConnection
   };
 
   readonly setLink = this.#link.tell;
+  readonly setSendingVoice = this.#voiceSending.tell;
 
   readonly setCastState = (state: CastState): void => {
     if (state !== this.#castState) {
@@ -618,6 +624,7 @@ class SessionConnection
       this.#send({ type: "castState", castState: this.#castState });
     }
     this.#link.welcomed();
+    this.#voiceSending.welcomed();
     const lost = this.#lost;
     this.#lost = undefined;
     if (lost !== undefined) {
@@ -770,6 +777,7 @@ export function createTogetherConnection(
   TellsCannotKeepUp &
   TellsStanding &
   TellsLink &
+  TellsVoiceSending &
   TellsCastState &
   RelaysVoiceSignals &
   CarriesSoundChoices &

@@ -46,6 +46,10 @@ const (
 	// MessageLink is a device's own judgement of its link, poor or fine (Link, D740 §10): shown to
 	// everyone in the roster, it changes nothing of whom the group waits for.
 	MessageLink MessageType = "link"
+	// MessageVoiceSending is a device's voice saying whether it sends: its microphone on and not
+	// muted (IsSendingVoice). Shown to everyone in the roster, it lets the others' devices judge that
+	// they cannot hear it while its call carries nothing to them (D867 §12).
+	MessageVoiceSending MessageType = "voiceSending"
 	// MessageRole is a device saying the part it now fulfils (DeviceRole, D759) and, as its hello does,
 	// whether it can set its player's rate: a page's one connection takes the part of what the page
 	// does now, a player mounting or leaving it.
@@ -145,28 +149,6 @@ const (
 func (standing Standing) isKnown() bool {
 	switch standing {
 	case StandingNone, StandingNeedsTap:
-		return true
-	}
-	return false
-}
-
-// Link is a device's own judgement of its link, from its call's loss and round trip and its film's
-// stalls, which only the device can measure: said on a change, with its own hysteresis, so the roster
-// changes seldom (D740 §10).
-type Link string
-
-// The judgements a device says of its link.
-const (
-	// LinkFine is a link that carries the call and the film, what a device that says nothing has.
-	LinkFine Link = "fine"
-	// LinkPoor is a link that drops the call or stalls the film.
-	LinkPoor Link = "poor"
-)
-
-// isKnown is whether link is a judgement a device may say.
-func (link Link) isKnown() bool {
-	switch link {
-	case LinkFine, LinkPoor:
 		return true
 	}
 	return false
@@ -511,6 +493,8 @@ type Inbound struct {
 	CastState CastState `json:"castState,omitempty"`
 	// Link, in a link, is the device's own judgement of its link (D740 §10).
 	Link Link `json:"link,omitempty"`
+	// IsSendingVoice, in a voiceSending, is whether the device's voice sends (D867 §12).
+	IsSendingVoice bool `json:"isSendingVoice,omitempty"`
 	// ReadyOnMs and LoadsFaster, in a state, are how much film loaded ahead the player is ready on
 	// now, 3 s after a seek on a link that keeps up well, else 10 s (D283 §1), and how many times
 	// faster than it plays its last chunk of picture loaded: whether the shorter rule applied.
@@ -787,6 +771,9 @@ type DeviceView struct {
 	// IsCastee is whether the device is a cast's in its person's place, a TV they cast to, which
 	// never counts as their presence: their status follows a device of their own (D867 §12).
 	IsCastee bool `json:"isCastee,omitempty"`
+	// IsSendingVoice is the device's own word that its voice sends (MessageVoiceSending), by which
+	// the others' devices judge they cannot hear it (D867 §12).
+	IsSendingVoice bool `json:"isSendingVoice,omitempty"`
 }
 
 // CannotKeepUp is a device whose link carries less than its lowest quality needs, with both

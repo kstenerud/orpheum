@@ -143,6 +143,10 @@
 //     it per device (IsLinkPoor) and sends a roster only as it changes; any other word is refused. The
 //     server measures nothing of a link itself (D740 §10). Enforced by
 //     TestHub_TheRosterSaysWhoseLinkIsPoor.
+//   - Each device's voice says whether it sends (MessageVoiceSending); the roster carries it per
+//     device (IsSendingVoice) and sends a roster only as it changes. The others' devices judge by it
+//     that they cannot hear it; the server hears nothing of a call itself (D867 §12). Enforced by
+//     TestHub_TheRosterSaysWhoseVoiceSends.
 //   - A member's choice of their film's sound made on a device of theirs (MessageSound), a cast's
 //     remote, is relayed to their own other devices that play it, which carry it out as their own
 //     press, and to no one else's; one no remote may make is refused. The server keeps nothing of

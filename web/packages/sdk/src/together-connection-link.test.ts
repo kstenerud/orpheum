@@ -154,3 +154,36 @@ describe("a device's own judgement of its link (D740 §10)", () => {
     expect(links()).toEqual(["poor", "poor", "fine"]);
   });
 });
+
+describe("a device's word that its voice sends (D867 §12)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("says it only as it changes, again on each new connection, and reads the others' in the roster", () => {
+    const { sockets, connection } = welcomed(() => playing);
+    const said = (): unknown[] =>
+      sockets.sent
+        .filter((each) => each["type"] === "voiceSending")
+        .map((each) => each["isSendingVoice"] ?? false);
+    connection.setSendingVoice(false);
+    expect(said()).toEqual([]); // a new device sends nothing until it says
+    connection.setSendingVoice(true);
+    connection.setSendingVoice(true);
+    expect(said()).toEqual([true]);
+    sockets.opened[0]!.onClose(1006);
+    vi.advanceTimersByTime(reconnectWaitMs(0));
+    sockets.opened[1]!.onOpen();
+    sockets.opened[1]!.onMessage(JSON.stringify(welcome));
+    expect(said()).toEqual([true, true]);
+    connection.setSendingVoice(false);
+    expect(said()).toEqual([true, true, false]);
+    const devices = [{ id: 9, role: "video", isSendingVoice: true }];
+    const roster = [{ id: 7, name: "Gran", devices }];
+    sockets.opened[1]!.onMessage(JSON.stringify({ type: "roster", roster }));
+    expect(connection.snapshot().roster[0]?.devices[0]?.isSendingVoice).toBe(true);
+  });
+});

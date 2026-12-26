@@ -673,6 +673,7 @@ function useGalleryVoice(): VoiceInUse {
     },
     readMicrophoneLevel: () => 0,
     readHeardLevels: () => Promise.resolve(new Map()),
+    readUnheard: () => Promise.resolve(new Set()),
   };
   return {
     credential,

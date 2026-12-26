@@ -4,7 +4,13 @@ import { reportFailure } from "./problem.ts";
 import { setVoiceLive } from "./voice-live.ts";
 import { waitMs } from "./wait-ms.ts";
 import { voiceFirstStatsAfterMs, voiceStatsEveryMs } from "./together-voice-stats.ts";
-import { watchCallsLink, type MeasuredCall, type TellsLink } from "./together-link.ts";
+import { watchCallsLink, type TellsLink } from "./together-link.ts";
+import {
+  connectedCallsOf,
+  HearingJudge,
+  heardCallsOf,
+  type TellsVoiceSending,
+} from "./together-voice-hearing.ts";
 import {
   CallEntry,
   heardLevelsOf,
@@ -34,7 +40,11 @@ import {
 } from "./together.ts";
 import type { IceServer } from "./rtc-types.ts";
 import { followVoicesGain, ownGainOf, playedGain, type VoicesGain } from "./together-voice-gain.ts";
-import type { VoiceCallDiagnosis, VoiceCallReading } from "./together-voice-diagnosis.ts";
+import {
+  unreadCall,
+  type VoiceCallDiagnosis,
+  type VoiceCallReading,
+} from "./together-voice-diagnosis.ts";
 import {
   attemptOf,
   networkOf,
@@ -108,18 +118,16 @@ export interface TogetherVoice {
    * volume for it: what their talking ring reads where their voice plays (D742 §1).
    */
   readonly readHeardLevels: () => Promise<ReadonlyMap<number, number>>;
+  /** Whom this device cannot hear now, by member id, each look against the one before (HearingJudge). */
+  readonly readUnheard: () => Promise<ReadonlySet<number>>;
 }
 
-/**
- * What voice needs: what its second device of the membership, attached for voice (D120), connects
- * by, its page's showing again checking its socket at once; its relay's ICE servers; its devices.
- */
 /**
  * The page's one connection of the membership, held for voice until released (D759): voice rides it, as a
  * page is one device to its session whatever it shows, and is no second device of its own.
  */
 interface HeldVoiceConnection {
-  readonly connection: TogetherConnection & RelaysVoiceSignals & TellsLink;
+  readonly connection: TogetherConnection & RelaysVoiceSignals & TellsLink & TellsVoiceSending;
   /** Lets the connection go: the page closes it once nothing else holds it. */
   readonly release: () => void;
 }
@@ -144,15 +152,6 @@ export interface TogetherVoiceOptions<Microphone extends VoiceMicrophone> extend
   /** What every other person's voice is scaled by (D768 §2); 1, as they came, where absent. */
   readonly voicesGain?: VoicesGain | undefined;
 }
-
-/** A diagnosis of a call that could not read itself: its account still goes (D727 §5). */
-const unreadCall: VoiceCallReading = {
-  iceState: "unread",
-  ownCandidates: "unread",
-  partnerCandidates: "unread",
-  candidatePairs: "unread",
-  carriedBy: "none",
-};
 
 const offSnapshot: VoiceSnapshot = {
   status: "off",
@@ -189,7 +188,7 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
   /** Which start is the current one: a microphone that opens after a stop is closed at once. */
   #generation = 0;
   #microphone: Microphone | undefined;
-  #connection: (TogetherConnection & RelaysVoiceSignals & TellsLink) | undefined;
+  #connection: HeldVoiceConnection["connection"] | undefined;
   /** Lets the held connection go (HeldVoiceConnection.release); undefined while none is held. */
   #release: (() => void) | undefined;
   #unsubscribes: (() => void)[] = [];
@@ -209,6 +208,7 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
    * calls ask it at once. Voice's own, apart from the page's connection to its core (D727 §2).
    */
   readonly #relayNeeded = new Map<number, number>();
+  readonly #hearing = new HearingJudge();
 
   constructor(options: TogetherVoiceOptions<Microphone>) {
     this.#options = options;
@@ -315,6 +315,7 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
     clearInterval(this.#measuring);
     this.#measuring = undefined;
     this.#stopLookingAtLink?.();
+    this.#connection?.setSendingVoice(false);
     this.#release?.();
     this.#release = undefined;
     this.#connection = undefined;
@@ -357,6 +358,9 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
   readonly readHeardLevels = async (): Promise<ReadonlyMap<number, number>> =>
     await heardLevelsOf(this.#calls.values());
 
+  readonly readUnheard = async (): Promise<ReadonlySet<number>> =>
+    await this.#hearing.look(heardCallsOf(this.#calls.values(), this.#connection?.snapshot()));
+
   /** How loud memberId's voice plays: as set, else as it came, scaled by the balance (playedGain). */
   #gainOf(memberId: number): number {
     return playedGain(this.#snapshot.partnerGains[memberId] ?? 1, this.#options.voicesGain);
@@ -364,6 +368,7 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
 
   #change(next: VoiceSnapshot): void {
     this.#snapshot = next;
+    this.#connection?.setSendingVoice(next.status === "on" && !next.isMuted);
     setVoiceLive(
       next.status === "on" && next.partners.some((partner) => partner.state === "connected"),
     );
@@ -399,14 +404,11 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
     this.#measuring = setInterval(() => {
       this.#reportCalls(connection);
     }, voiceStatsEveryMs);
-    this.#stopLookingAtLink = watchCallsLink(() => this.#connectedCalls(), connection);
-  }
-
-  /** The calls connected now, whose measures judge this device's link (D740 §10). */
-  #connectedCalls(): MeasuredCall[] {
-    return [...this.#calls.values()]
-      .filter((entry) => !entry.isClosed && entry.partner().state === "connected")
-      .flatMap((entry) => entry.call ?? []);
+    // The calls connected now, whose measures judge this device's link (D740 §10).
+    this.#stopLookingAtLink = watchCallsLink(
+      () => connectedCallsOf(this.#calls.values()).map((connected) => connected.call),
+      connection,
+    );
   }
 
   /** Tells the core's log how each connected call is going (D262 §1). */

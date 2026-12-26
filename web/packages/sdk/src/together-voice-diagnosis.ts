@@ -31,6 +31,15 @@ export interface VoiceCallReading extends VoiceCallDiagnosis {
   readonly carriedBy: string;
 }
 
+/** A diagnosis of a call that could not read itself: its account still goes (D727 §5). */
+export const unreadCall: VoiceCallReading = {
+  iceState: "unread",
+  ownCandidates: "unread",
+  partnerCandidates: "unread",
+  candidatePairs: "unread",
+  carriedBy: "none",
+};
+
 /** The most characters of each of a diagnosis's texts, as the core takes them (diagnosisTextMost). */
 export const voiceCallDiagnosisTextMost = 300;
 

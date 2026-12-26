@@ -322,6 +322,8 @@ type device struct {
 	standing Standing
 	// isLinkPoor is its own last word that its link is poor (takeLink); false until it says.
 	isLinkPoor bool
+	// isSendingVoice is its own last word that its voice sends (takeVoiceSending); false until it says.
+	isSendingVoice bool
 	// cast is the cast whose credential it said hello with, its castee's or its remote's, found as it
 	// says anything (heardFrom); nil for any other device. saysCastState is whether it has said what
 	// state that cast is in, as only its castee does, which its roster entry then shows (D555 §4).
@@ -384,8 +386,8 @@ func (each *device) takeState(message Inbound) {
 			each.playback = message.Playback
 		}
 	case MessageHello, MessagePing, MessageCommand, MessageRTC, MessageNote, MessageStanding, MessageSound,
-		MessagePicture, MessageCastState, MessageLink, MessageRole, MessageWelcome, MessagePong, MessageGroup,
-		MessageRoster, MessageError, MessageEnded, MessageHostMoved:
+		MessagePicture, MessageCastState, MessageLink, MessageVoiceSending, MessageRole, MessageWelcome, MessagePong,
+		MessageGroup, MessageRoster, MessageError, MessageEnded, MessageHostMoved:
 	}
 }
 

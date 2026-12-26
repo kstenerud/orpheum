@@ -111,3 +111,41 @@ func TestHub_LogsARememberedRelayedCallWithoutAnAttemptWithoutIt(t *testing.T) {
 		t.Errorf("the remembered call's line is not its account:\n%s", line)
 	}
 }
+
+// A device's word that its voice sends is in everyone's roster, logged, and sent again only as it
+// changes: the others judge by it whether they hear it (D867 §12).
+func TestHub_TheRosterSaysWhoseVoiceSends(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	_, hostBox := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
+	guest := stage.join(t)
+	guestDevice, _ := stage.attach(t, guest.MembershipCredential, RolePanel)
+	guestSends := func() bool {
+		for _, each := range hostBox.last(MessageRoster).Roster {
+			if each.ID == guest.MemberID && len(each.Devices) == 1 {
+				return each.Devices[0].IsSendingVoice
+			}
+		}
+		t.Fatal("the host's roster has no guest with one device")
+		return false
+	}
+	if guestSends() {
+		t.Error("a device that has said nothing of its voice sends; want not")
+	}
+	stage.hub.Handle(t.Context(), guestDevice, Inbound{Type: MessageVoiceSending, IsSendingVoice: true})
+	if !guestSends() {
+		t.Error("a device that said its voice sends does not send in the host's roster")
+	}
+	if !strings.Contains(stage.logs.String(), "isSending=true") {
+		t.Error("a device's voice starting to send was not logged")
+	}
+	rosters := hostBox.count(MessageRoster)
+	stage.hub.Handle(t.Context(), guestDevice, Inbound{Type: MessageVoiceSending, IsSendingVoice: true})
+	if hostBox.count(MessageRoster) != rosters {
+		t.Error("a device saying again that its voice sends sent the roster again; want nothing new")
+	}
+	stage.hub.Handle(t.Context(), guestDevice, Inbound{Type: MessageVoiceSending})
+	if guestSends() {
+		t.Error("a device that said its voice stopped sending still sends")
+	}
+}

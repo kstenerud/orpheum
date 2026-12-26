@@ -58,7 +58,12 @@ function fakeCall(setup: VoiceCallSetup<VoiceMicrophone>): FakeCall {
 let open: TogetherVoice[] = [];
 
 interface Hearing {
+  readonly voice: TogetherVoice;
   readonly calls: FakeCall[];
+  /** Tells its session a message, as the server would. */
+  readonly tell: (message: Record<string, unknown>) => void;
+  /** Each word its session was told of its voice's sending, in order. */
+  readonly sending: () => unknown[];
   /** Each link its session was told, in order. */
   readonly links: () => unknown[];
   /** Lets count looks at its link go by, its socket kept alive. */
@@ -87,7 +92,8 @@ async function hearing(): Promise<Hearing> {
     relay: undefined,
     fetchIceServers: () => Promise.resolve([]),
     devices: {
-      openMicrophone: () => Promise.reject(new Error("no microphone here")),
+      openMicrophone: () =>
+        Promise.resolve({ getAudioTracks: () => [{ enabled: true, stop: () => undefined }] }),
       startCall: (setup) => {
         const call = fakeCall(setup);
         calls.push(call);
@@ -125,7 +131,11 @@ async function hearing(): Promise<Hearing> {
     call.setup.events.onState("connected");
   }
   return {
+    voice,
     calls,
+    tell,
+    sending: () =>
+      sent.filter((each) => each["type"] === "voiceSending").map((each) => each["isSendingVoice"]),
     links: () => sent.filter((each) => each["type"] === "link").map((each) => each["link"]),
     looks: async (count) => {
       for (let look = 0; look < count; look += 1) {
@@ -184,5 +194,37 @@ describe("voice's judgement of this device's link (D740 §10)", () => {
     measure(100, 1800); // 100 of 1900 since it began, 5.3%
     await looks(4);
     expect(links()).toEqual(["poor", "fine"]);
+  });
+});
+
+describe("voice's word of its sending, and whom it cannot hear (D867 §12)", () => {
+  it("tells its session its voice sends while its microphone is on and not muted", async () => {
+    vi.useFakeTimers();
+    const { voice, sending } = await hearing();
+    expect(sending()).toEqual([]); // hearing alone sends nothing
+    await voice.start({ shouldCancelEcho: false, shouldLevel: true });
+    expect(sending()).toEqual([true]);
+    voice.setMuted(true);
+    voice.setMuted(false);
+    voice.stop();
+    expect(sending()).toEqual([true, false, true, false]);
+  });
+
+  it("cannot hear one whose device says it sends and whose connected call carried nothing since its last look", async () => {
+    vi.useFakeTimers();
+    const { voice, calls, tell } = await hearing();
+    const devices = [{ id: 30, role: "panel", isSendingVoice: true }];
+    tell({
+      type: "roster",
+      roster: [
+        { id: 7, name: "Gran", devices: [{ id: 20, role: "panel" }] },
+        { id: 8, name: "Karl", devices },
+        { id: 6, name: "Bo", devices: [{ id: 40, role: "panel" }] }, // silent: not sending
+      ],
+    });
+    expect(await voice.readUnheard()).toEqual(new Set());
+    expect(await voice.readUnheard()).toEqual(new Set([8])); // Bo's call carried nothing either
+    calls[0]!.measured = { ...clearCall, packetsReceived: 501 };
+    expect(await voice.readUnheard()).toEqual(new Set());
   });
 });

@@ -8,6 +8,28 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
+// Link is a device's own judgement of its link, from its call's loss and round trip and its film's
+// stalls, which only the device can measure: said on a change, with its own hysteresis, so the roster
+// changes seldom (D740 §10).
+type Link string
+
+// The judgements a device says of its link.
+const (
+	// LinkFine is a link that carries the call and the film, what a device that says nothing has.
+	LinkFine Link = "fine"
+	// LinkPoor is a link that drops the call or stalls the film.
+	LinkPoor Link = "poor"
+)
+
+// isKnown is whether link is a judgement a device may say.
+func (link Link) isKnown() bool {
+	switch link {
+	case LinkFine, LinkPoor:
+		return true
+	}
+	return false
+}
+
 // status is where the device stands with its group (DeviceStatus), isPlaying whether the session
 // plays a film and isLeader whether the device leads it: what its page waits on first, then its
 // player's state. A follower that buffers catches up; the leader that does is the group's buffering
@@ -91,5 +113,18 @@ func (current *session) takeLink(ctx context.Context, who *member, from *device,
 	current.logger.InfoContext(ctx, "watch together: a device judged its link",
 		append([]any{slogx.EventKey, "togetherDeviceLink"},
 			append(current.deviceAttributes(who, from), "link", string(link))...)...)
+	current.sendRoster()
+}
+
+// takeVoiceSending keeps a device's word that its voice sends, logs each change, and tells everyone,
+// whose devices judge by it that they cannot hear it while its call carries nothing (D867 §12).
+func (current *session) takeVoiceSending(ctx context.Context, who *member, from *device, isSending bool) {
+	if isSending == from.isSendingVoice {
+		return
+	}
+	from.isSendingVoice = isSending
+	current.logger.InfoContext(ctx, "watch together: a device said whether its voice sends",
+		append([]any{slogx.EventKey, "togetherVoiceSending"},
+			append(current.deviceAttributes(who, from), "isSending", isSending)...)...)
 	current.sendRoster()
 }
