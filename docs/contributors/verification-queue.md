@@ -7194,3 +7194,9 @@ item, and the owner is given only the steps that table says the lead cannot do (
   ever named so. 4. Leave on one. Report whether "Left" pops up and no corner note. 5. Turn "Show
   who's talking" off. Report whether nothing pops up. 6. Report whether the pop-up is legible over
   the picture on a phone and a TV. (`web/apps/web/src/status-pop-ups.ts`)
+- [ ] **VQ581** — A guest's link moves their place to the device that opens it, asked first
+  (D867 §4, §5, §9). Verify: on two real devices, staging: 1. Join a session as a guest by link on
+  the first. 2. Open the same link on the second and choose Move here. Report whether the first says
+  the place moved and stops, and the second keeps the guest's name and any control the host gave.
+  3. Open it on the first again and decline. Report whether nothing moves.
+  (`internal/core/together`, `web/apps/web/src/together-join.tsx`)
