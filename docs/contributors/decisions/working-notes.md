@@ -40773,7 +40773,7 @@ brings the film back here at the receiver's place) stand and agree with the ruli
 - 6: `cast-devices-open.test.tsx`'s "shows a device's new name the moment the server says the devices
   changed, the menu open"; TestLive_APersonsOpenPagesAreToldTheirDevicesChanged;
   `live-connection.test.ts`
-- 7: TestHub_AGuestStartsWithNoControlAtEveryJoin, TestHub_TheHostGivesAndTakesAGuestsControlAtOnce,
+- 7: TestHub_AGuestStartsWithNoControlAndKeepsItWhenTheirPlaceMoves, TestHub_TheHostGivesAndTakesAGuestsControlAtOnce,
   TestHub_OnlyTheHostGivesRightsAndOnlyToAGuestWhoIsIn; `play-group-no-controls.test.tsx`'s "tells
   them they can now control playback as the host gives it, and nothing at a join with none"; VQ506
 - 8: TestGuestCastPart_IsAnotherDeviceOfTheGuestsWithTheirRights; `google-cast.test.tsx`'s "asks its
