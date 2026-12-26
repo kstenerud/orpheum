@@ -310,3 +310,28 @@ func TestTogether_ASignedInJoinAndItsDeviceAreLoggedByUserID(t *testing.T) {
 		t.Errorf("deviceConnected = %s; want the hub's device as memberDeviceId alone", connected)
 	}
 }
+
+// The host's other device is told which casts moving the session there would end: one to that very
+// device cannot follow, and is named; none is named where nothing would end (D867 §7).
+func TestTogether_TheHostsOtherDeviceIsToldTheCastsAMoveHereEnds(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	opened := harness.openTogether(t, admin)
+	harness.dialTogetherSignedIn(t, opened.Body.MembershipCredential, admin).awaitWelcome()
+	phoneToken := harness.signIn(t, "owner", "owner-password") // the host's other device
+	phone := harness.thisDevice(t, phoneToken)
+	harness.dialLive(t, phoneToken).awaitDevices(phone)
+	if before := harness.mine(t, phoneToken).Body.Sessions; len(before) != 1 || len(before[0].CastsEnding) != 0 {
+		t.Errorf("with no cast, the phone's sessions are %+v; want one, ending no cast", before)
+	}
+	startedCast(t, harness.startCast(t, admin, phone, 0))
+	after := harness.mine(t, phoneToken).Body.Sessions
+	if len(after) != 1 || len(after[0].CastsEnding) != 1 || after[0].CastsEnding[0] == "" {
+		t.Errorf("with the host's cast to the phone, its sessions are %+v; want one, ending that cast", after)
+	}
+	if hosts := harness.mine(t, admin).Body.Sessions; len(hosts) != 1 || len(hosts[0].CastsEnding) != 0 {
+		t.Errorf("the hosting device's sessions are %+v; want none ended, the session there", hosts)
+	}
+}

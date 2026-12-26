@@ -18,6 +18,8 @@ type MyTogetherBody struct {
 	MembershipCredential string `doc:"This device's credential for a session you joined whose part is on none of your devices; none while it is on one, nor for the one you host: each stays on its device until moved (D442 §1, D555)" json:"membershipCredential,omitempty" required:"false"` //nolint:lll // one struct tag
 	Locator              string `doc:"What this device finds the server by through a discovery, with a credential alone" json:"locator,omitempty"`                                                                                                                                              //nolint:lll // one struct tag
 	DeviceName           string `doc:"The name of your device your part in the session is on now, the host's or a guest's, where it is on one" json:"deviceName,omitempty" required:"false"`                                                                                                    //nolint:lll // one struct tag
+	// CastsEnding is said for a part on another device: the casts that would end were it moved here.
+	CastsEnding []string `doc:"For a part on another of your devices, the receivers of its casts that end if it moves to this device: each but a cast to an Orpheum receiver of yours, which follows (D867 §7); none follow while this device sends one" json:"castsEnding,omitempty" required:"false"` //nolint:lll // one struct tag
 }
 
 // MyTogetherOutput is every session the signed-in person is in.
@@ -64,10 +66,30 @@ func (server *Server) myTogetherBody(
 			if err != nil {
 				return MyTogetherOutputBody{}, err
 			}
+			body.CastsEnding = castsEnding(dependencies, principal, each.Devices)
 		}
 		output.Sessions = append(output.Sessions, body)
 	}
 	return output, nil
+}
+
+// castsEnding is the receivers' names of the casts sent from devices, the devices a part of
+// principal's is on, that would end were it moved to principal's device: each but those that may
+// follow it there (D867 §7). None where the part is on that device, or the device is unknown.
+func castsEnding(dependencies *Dependencies, principal auth.Principal, devices []int64) []string {
+	if principal.DeviceID == 0 || slices.Contains(devices, principal.DeviceID) {
+		return nil
+	}
+	following := dependencies.Live.FollowingCastsOf(principal.UserID, principal.DeviceID)
+	var names []string
+	for _, device := range devices {
+		for _, cast := range dependencies.Live.CastsOf(principal.UserID, device) {
+			if cast.SenderDeviceID == device && !slices.Contains(following, cast.ID) {
+				names = append(names, cast.ReceiverName)
+			}
+		}
+	}
+	return names
 }
 
 // deviceNamed is the name of the first of userID's devices in ids, or "" when none is theirs.

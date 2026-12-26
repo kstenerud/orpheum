@@ -5052,6 +5052,8 @@ export interface components {
             subtitleStyle?: "automatic" | "simple" | "full";
         };
         MyTogetherBody: {
+            /** @description For a part on another of your devices, the receivers of its casts that end if it moves to this device: each but a cast to an Orpheum receiver of yours, which follows (D867 §7); none follow while this device sends one */
+            castsEnding?: string[] | null;
             /** @description The name of your device your part in the session is on now, the host's or a guest's, where it is on one */
             deviceName?: string;
             isHost: boolean;

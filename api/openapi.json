@@ -5272,6 +5272,16 @@
       },
       "MyTogetherBody": {
         "properties": {
+          "castsEnding": {
+            "description": "For a part on another of your devices, the receivers of its casts that end if it moves to this device: each but a cast to an Orpheum receiver of yours, which follows (D867 §7); none follow while this device sends one",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "deviceName": {
             "description": "The name of your device your part in the session is on now, the host's or a guest's, where it is on one",
             "type": "string"
