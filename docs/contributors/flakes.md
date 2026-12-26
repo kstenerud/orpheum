@@ -199,6 +199,23 @@ waits. Passed three runs alone.
 **Next step:** if it recurs, read which work its trace shows still running, and let the test wait
 for that to end too.
 
+### F28 — `web/apps/web/src/navigation-television.browser.test.tsx`, "keeps the rail's room while the first read is waited on, drawing none of its places", in Chromium
+
+**Seen as:** `AssertionError: expected 76 to be close to 84, received difference is 8, but expected 0.5`
+
+The rail drawn while the first read is waited on was 8 px narrower than the rail drawn with its
+places (76 against 84), at line 371.
+
+**Occurrences:**
+- 2026-12-26 06:16 UTC, the lead's end-of-turn `make check-browser` on main, after the D865 commit
+  (Esc kept from the browser in a window filling the screen, `input-commands.ts`: no layout), with
+  `./staging quick` running beside it; 1 of 72 files failed. The file passed alone three times of
+  three at once after (22 tests).
+
+**Next step:** if it recurs, read its failure screenshot (`.dev/browser-mode-results/failure-screenshots/`)
+for what the waiting rail lacks; suspect a width measured before the rail's font or icons loaded
+in the first mount, which the test reads at once after the five places appear.
+
 ### F27 — `web/apps/web/src/together-guest-skip.test.tsx`, "offers Skip intro to a guest the host lets seek, which seeks the group; none to one who may not (D471 §1)"
 
 **Seen as:** `expected 70 to be 90 // Object.is equality`
