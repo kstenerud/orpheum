@@ -149,6 +149,16 @@ func (bench *copiesBench) row(fileID int64) string {
 			itoa(fileID)), "; ")
 }
 
+// checkTheFilesAlone checks that table, keyed by file_id, holds the first place's file's row alone:
+// none of the copy merged into it.
+func (bench *copiesBench) checkTheFilesAlone(table string) {
+	bench.t.Helper()
+	of := storetest.QueryRaw(bench.t, bench.database.Path(), "SELECT file_id FROM "+table)
+	if !slices.Equal(of, []string{itoa(bench.first)}) {
+		bench.t.Errorf("%s holds the rows of %v; want the file's alone", table, of)
+	}
+}
+
 // filingWord is how a place is filed, in the words the API answers with: skipped or errored as it was
 // stored, else attached for a sidecar, copy for a place holding a file found first elsewhere, and
 // video (D426 section 4).
@@ -172,6 +182,8 @@ func TestCopies_AFileFoundAtASecondPlaceWithTheSameBytesIsOneFileAtTwoPlaces(t *
 		"INSERT INTO media_segment (file_id, type, start_ms, end_ms, provider, confidence_share) VALUES "+
 			"("+itoa(bench.second)+", 'intro', 0, 90000, 'chapters', 1), "+
 			"("+itoa(bench.second)+", 'credits', 2000000, 2100000, 'person', 1)")
+	storetest.ExecRaw(t, bench.database.Path(), "INSERT INTO file_probe_output (file_id, output) VALUES "+
+		"("+itoa(bench.first)+", x'1f8b'), ("+itoa(bench.second)+", x'1f8b')")
 	if owed := bench.sweep(); !slices.Equal(owed, []int64{bench.first, bench.second}) {
 		t.Fatalf("the sweep queued the whole reads of %v; want both places' files", owed)
 	}
@@ -194,10 +206,9 @@ func TestCopies_AFileFoundAtASecondPlaceWithTheSameBytesIsOneFileAtTwoPlaces(t *
 		t.Errorf("the tracks = %v; want the file's own, and the subtitle beside the copy now the file's: %v",
 			tracks, wantTracks)
 	}
-	if probes := storetest.QueryRaw(t, bench.database.Path(), "SELECT file_id FROM file_probe"); !slices.Equal(
-		probes, []string{itoa(bench.first)}) {
-		t.Errorf("the probes are of %v; want the file's alone", probes)
-	}
+	// The copy's probe goes, and what ffprobe wrote of it with it (D868 §2); the file's are kept.
+	bench.checkTheFilesAlone("file_probe")
+	bench.checkTheFilesAlone("file_probe_output")
 	segments := storetest.QueryRaw(t, bench.database.Path(), "SELECT file_id, type, provider FROM media_segment")
 	if want := []string{itoa(bench.first) + "|credits|person"}; !slices.Equal(segments, want) {
 		t.Errorf("the segments = %v; want the one a person set of the copy, now the file's: %v", segments, want)

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/node/execx"
+	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
 // answeringRunner answers every ffprobe run with output, but a run refuse says is refused, and counts
@@ -110,5 +111,37 @@ func TestReparse_OutputThatIsNotKeptOutputIsAnError(t *testing.T) {
 		if _, isWhole, err := proberAnswering(&answeringRunner{}).Reparse(t.Context(), output); err == nil || isWhole {
 			t.Errorf("Reparse(%q) = whole %v, %v; want an error", output, isWhole, err)
 		}
+	}
+}
+
+// D868 §2, D534 §1: a sound whose long first packet the first packets cannot judge is listed alone by
+// a run of its own, and that run is kept with the others: the probe read again from the kept output
+// is the file's, and ffprobe runs no more.
+func TestReparse_ASoundListedAloneIsReadAgainFromItsKeptRun(t *testing.T) {
+	t.Parallel()
+	fake := testutil.InstallFakeFFmpeg(t, testutil.FakeReply{
+		Stdout: string(ffprobeOutputOfSound(t, soundPackets(1407883, 3))),
+	})
+	runner, err := execx.NewRunner(fake.Directory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	prober := NewProber(runner, time.Minute)
+	probed, kept, err := prober.ProbeKeepingOutput(t.Context(), execx.Film{Path: "/media/film.mp4"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls := fake.Calls(t)
+	checkListedAlone(t, slices.DeleteFunc(slices.Clone(calls), isFieldSampling))
+	reparsed, isWhole, err := prober.Reparse(t.Context(), kept)
+	if err != nil || !isWhole {
+		t.Fatalf("Reparse = whole %v, %v; want the probe again", isWhole, err)
+	}
+	if again := fake.Calls(t); len(again) != len(calls) {
+		t.Errorf("reading the kept output again ran ffprobe %d more times: %+v", len(again)-len(calls),
+			again[len(calls):])
+	}
+	if !reflect.DeepEqual(reparsed, probed) {
+		t.Errorf("the probe read again is\n%+v\nwant the file's\n%+v", reparsed, probed)
 	}
 }

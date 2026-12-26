@@ -80,6 +80,32 @@ func TestRunNode_TheNodeScansItsRootAndTheCoreHearsEveryRecord(t *testing.T) {
 	}
 }
 
+// D868 §3: the node the binary starts reads a video's probe again (nodeproto.CommandReadProbe): a
+// film scanned before ffprobe's output was kept is read again at the next start, and the core keeps
+// the probe and the output, where a node with no reader of probes answers that it reads none.
+func TestRunNode_ReadsAProbeAgainForAFilmKeepingNoOutput(t *testing.T) {
+	t.Parallel()
+	scanned := scanOnce(t, "nfo", "nodeScanFinished")
+	storetest.ExecRaw(t, openDatabase(t, scanned.config).Path(), "DELETE FROM file_probe_output")
+	captured := newCapturedLog("ready", "probeReadAgain", "probeReadFailed")
+	server := serveWithNode(t, scanned.config, captured, "ready")
+	select {
+	case <-captured.signals["probeReadAgain"]:
+	case <-captured.signals["probeReadFailed"]:
+		t.Errorf("the node did not read the film's probe again:\n%s", testutil.LineWith(t, captured.String(),
+			"probeReadFailed"))
+	case <-time.After(serveWaitLimit):
+		t.Errorf("the core did not hear the film's probe read again within %v:\n%s", serveWaitLimit, captured)
+	}
+	if stopped := server.stop(); stopped != nil {
+		t.Errorf("serve returned %v", stopped)
+	}
+	if kept := storetest.QueryRaw(t, openDatabase(t, scanned.config).Path(),
+		"SELECT count(*) FROM file_probe_output"); !slices.Equal(kept, []string{"1"}) {
+		t.Errorf("the outputs kept number %v; want the film's", kept)
+	}
+}
+
 // scanResult is what scanOnce ran.
 type scanResult struct {
 	config Config

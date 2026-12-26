@@ -14,6 +14,7 @@ var workCommandTypes = []nodeproto.CommandType{
 	nodeproto.CommandEncodeArtwork, nodeproto.CommandExtractSubtitle, nodeproto.CommandReadThrough,
 	nodeproto.CommandMakeChunks, nodeproto.CommandList, nodeproto.CommandExamine, nodeproto.CommandHashWhole,
 	nodeproto.CommandMakeSystemVideos, nodeproto.CommandFindRepeats, nodeproto.CommandMakeTrickplay,
+	nodeproto.CommandReadProbe,
 }
 
 // notRecordedYet are the kinds of node work whose result is still taken by its job alone, so one that
