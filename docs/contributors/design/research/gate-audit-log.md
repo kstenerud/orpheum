@@ -80,6 +80,18 @@ leaves none and does not spend the day's mark.
   withdrawn banner's storage key, in the player and the shell every spec loads. web-test-browser-related
   narrowed to what the changes reach. Nothing tossed; no proposal.
 
+### 2026-12-26: make check-turn
+
+- **Runs:** 30 in the day, median 111 s, 11 failed. The slowest, 269 s against a budget of 90 s
+  (2026-12-25 21:26, main checkout, passed) at a load of 6.4 rising to 39.1, with build agents beside
+  it: go-test 255 s, web-test 252 s, go-vet 248 s, web-format-check 214 s, go-lint 213 s.
+  check-generated-sql, check-generated-api and web-typecheck trusted their passes.
+- **Needed, or tossed?** web-test again ran every test because a web source file had been deleted
+  (`network-admin-away.tsx`, D861 §2): the case 12-25's proposal names, a second turn in two days.
+  The proposal stands, not yet decided by the owner: a deleted source file narrows the web run to the
+  tests that reached it at the base, plus those reaching what changed. The rest of the run was the
+  load. No new proposal.
+
 ### 2026-12-26: make spot
 
 - **Runs:** 219 in the day, median 46 s, 74 failed. 38 runs, 652 s, ran on a tree an earlier run had
