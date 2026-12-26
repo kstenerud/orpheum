@@ -19,6 +19,7 @@ import {
   refusal,
   servedBy,
   settleUntil,
+  type Heard,
   type Mounted,
 } from "./test-dom.tsx";
 import type { Services } from "./services.ts";
@@ -288,6 +289,68 @@ describe("a Watch Together guest's page as their session ends", () => {
     expect(buttonWithText(mounted.container, "Join again")).toBeDefined();
     expect(document.querySelector('[role="alertdialog"]')).toBeNull();
     expect(place.left).toEqual([]);
+    mounted.unmount();
+  });
+});
+
+// D867 §12: "A guest's place moving by their link: the old device says the place has moved and offers
+// a button to take it back."
+describe("a guest by link alone whose place moved to another device by its link", () => {
+  /** The guest's page, back in session 1 by the link it joined by, whose place then moves away. */
+  async function movedAway(): Promise<{ readonly mounted: Mounted; readonly heard: Heard[] }> {
+    window.localStorage.setItem(
+      "orpheum.together.viewer",
+      JSON.stringify({ sessionId: 1, credential: "viewer-credential", link: "the-link" }),
+    );
+    const heard: Heard[] = [];
+    const server = fakeTogetherServer();
+    const services = {
+      ...servedBy(
+        {
+          ...iceOfSessionOne,
+          "POST /together/join": [
+            200,
+            { sessionId: 1, memberId: 2, membershipCredential: "taken-back", locator: "l" },
+          ],
+        },
+        heard,
+        undefined,
+      ),
+      navigation: createNavigation(fakePlace("/together")),
+      openTogetherSocket: server.openSocket,
+    };
+    const mounted = await mount(withServices(<GuestsWayIn frame={linkGuestsFrame} />, services));
+    await click(buttonWithText(mounted.container, "Tap to continue"));
+    await server.accept();
+    await server.say(welcome);
+    await server.say({ type: "ended", reason: "movedAway" });
+    await settleUntil(() => document.querySelector('[role="alertdialog"]') !== null);
+    return { mounted, heard };
+  }
+
+  it("offers Take back, which moves the place back here by its link, asking nothing, and keeps the membership", async () => {
+    const { mounted, heard } = await movedAway();
+    expect(window.localStorage.getItem("orpheum.together.viewer")).toBeNull();
+    await click(buttonWithText(document.body, "Take back"));
+    expect(heard.at(-1)).toEqual({
+      methodAndPath: "POST /together/join",
+      body: { secret: "the-link", shouldMoveHere: true },
+    });
+    expect(JSON.parse(window.localStorage.getItem("orpheum.together.viewer") ?? "{}")).toEqual({
+      sessionId: 1,
+      credential: "taken-back",
+      locator: "l",
+      link: "the-link",
+    });
+    await settleUntil(() => document.querySelector('[role="alertdialog"]') === null);
+    expect(window.sessionStorage.getItem("orpheum.together.endedHere")).toBeNull();
+    mounted.unmount();
+  });
+
+  it("offers no Take back for a session that ended otherwise", async () => {
+    const { mounted } = await endedFor("hostEnded", undefined);
+    await settleUntil(() => document.querySelector('[role="alertdialog"]') !== null);
+    expect(buttonWithText(document.body, "Take back")).toBeUndefined();
     mounted.unmount();
   });
 });

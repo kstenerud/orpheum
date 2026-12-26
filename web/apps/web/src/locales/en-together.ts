@@ -179,6 +179,8 @@ export const enTogether = {
       keepWatching: "Keep watching on your own",
       close: "Close",
       ok: "OK",
+      // A guest by link alone whose place moved to another device takes it back here (D867 §12).
+      takeBack: "Take back",
     },
     // Said on the home page a signed-in guest is taken to as their session ends (notice.ts); sent
     // away for the host's connection (uploadFull), they stay on the session's page with Join again.

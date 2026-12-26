@@ -10,6 +10,7 @@ import { problemText } from "./problem.ts";
 import { useWhoIsHere } from "./who-is-here.ts";
 import { SessionEndedDialog } from "./together-ended-code.tsx";
 import type { EndedSession } from "./together-ended-session.ts";
+import type { TakeBack } from "./together-joining.ts";
 import { NoLink } from "./together-join.tsx";
 import type { SessionsAsked } from "./together-session-end.ts";
 import { forgetEndedHere } from "./together-storage.ts";
@@ -52,12 +53,15 @@ export function NoSessionHere(props: {
  * to nothing, is told it in the session's pop-up over this page (SessionEndedDialog): their host
  * ending it, as read when it ended (board 38), else why; its OK goes where every dead end goes
  * (useDeadEnd): the site the core's start named, else nowhere, the page saying it can be closed
- * (D807 §3, §4, amending D778 §4), the session no longer noted as ended here. A signed-in guest has the shell's navigation around it, and goes home from it.
+ * (D807 §3, §4, amending D778 §4), the session no longer noted as ended here. A place moved to
+ * another device by its link is offered back there, by Take back (D867 §12). A signed-in guest has the shell's navigation around it, and goes home from it.
  */
 export function SessionOver(props: {
   readonly reason: TogetherEndReason;
   readonly words?: string | undefined;
   readonly ended?: EndedSession | undefined;
+  /** Take back, for a guest by link alone whose place moved to another device (D867 §12). */
+  readonly takeBack?: TakeBack | undefined;
   readonly onAgain: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
@@ -84,6 +88,7 @@ export function SessionOver(props: {
           ended={props.ended}
           told={told}
           isSignedIn={false}
+          takeBack={props.takeBack}
           onClose={
             isLinkGuest
               ? goOn

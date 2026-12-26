@@ -12,8 +12,10 @@ import { chipLetter } from "./person-letter.ts";
 import { PlayIcon } from "./player-icons.tsx";
 import { startAt } from "./router.ts";
 import { useServices } from "./services.ts";
+import { StatusNote } from "./status-note.tsx";
 import { useTitleReadIfAny } from "./title-read.ts";
 import type { EndedSession } from "./together-ended-session.ts";
+import type { TakeBack } from "./together-joining.ts";
 
 /**
  * The pop-up that tells a guest their session ended: their host ending it (board 38), the host's chip
@@ -21,7 +23,8 @@ import type { EndedSession } from "./together-ended-session.ts";
  * why, in the words told. A guest signed in here may keep watching the film on their own from there,
  * played as their own (WhoseFilm), the membership forgotten already; a guest by link alone has no
  * library to play it from, and has one button (the playback batch's plan, §1): Close, or, where
- * onOk is given, OK, which does it (D778 §4: where every dead end goes).
+ * onOk is given, OK, which does it (D778 §4: where every dead end goes). A guest whose place moved
+ * to another device by its link has Take back beside it, where takeBack is given (D867 §12).
  */
 export function SessionEndedDialog(props: {
   readonly ended: EndedSession | undefined;
@@ -32,10 +35,12 @@ export function SessionEndedDialog(props: {
   readonly onClose: () => void;
   /** Where given, the one button is OK, which does this in place of closing (D778 §4). */
   readonly onOk?: (() => void) | undefined;
+  /** Take back, for a place moved to another device by its link (D867 §12). */
+  readonly takeBack?: TakeBack | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
   const { navigation } = useServices();
-  const { ended, onClose, onOk } = props;
+  const { ended, onClose, onOk, takeBack } = props;
   const heading = useEndedHeading(ended, props.told);
   const film = ended?.film;
   const keepWatching =
@@ -73,15 +78,37 @@ export function SessionEndedDialog(props: {
             {onOk === undefined ? t("together.ended.close") : t("together.ended.ok")}
           </button>
           {keepWatching}
+          <TakeBackButton takeBack={takeBack} />
         </>
       }
     >
       <Stack space="3">
         <EndedHeading ended={ended} heading={heading} />
         {film === undefined ? null : <WatchedUpTo film={film} isSignedIn={props.isSignedIn} />}
+        <TakeBackProblem takeBack={takeBack} />
       </Stack>
     </ModalDialog>
   );
+}
+
+/** Take back's button, where it is offered (D867 §12), pressed once until its request is answered. */
+function TakeBackButton(props: { readonly takeBack: TakeBack | undefined }): JSX.Element | null {
+  const { t } = useTranslation();
+  const { takeBack } = props;
+  if (takeBack === undefined) {
+    return null;
+  }
+  return (
+    <button type="button" disabled={takeBack.isBusy} onClick={takeBack.take}>
+      {t("together.ended.takeBack")}
+    </button>
+  );
+}
+
+/** Why Take back failed, where it did. */
+function TakeBackProblem(props: { readonly takeBack: TakeBack | undefined }): JSX.Element | null {
+  const problem = props.takeBack?.problem;
+  return problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />;
 }
 
 /** What the pop-up is headed: who ended the session, else, no host known, why it is over (told). */

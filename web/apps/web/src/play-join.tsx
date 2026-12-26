@@ -15,8 +15,9 @@ import { useWhoIsHere } from "./who-is-here.ts";
 import type { LinkGuestsFrame } from "./app-shell.tsx";
 import { groupPlaysOf, type GroupPlays } from "./together-group-plays.ts";
 import { JoinForm } from "./together-join.tsx";
+import { useTakeBack } from "./together-joining.ts";
 import { useMembership } from "./together-membership.ts";
-import { useGoneFromUnder, useSessionEnd } from "./together-session-end.ts";
+import { useGoneFromUnder, useSessionEnd, type SessionEnd } from "./together-session-end.ts";
 import { forgetEndedHere, keepMembership, type Membership } from "./together-storage.ts";
 import { useKeptVideo, useViewerVoiceDevices } from "./together-tap.ts";
 import {
@@ -50,7 +51,8 @@ export function GuestsWayIn(props: { readonly frame: LinkGuestsFrame }): JSX.Ele
   // the same link opened again comes back as the same member (D267 §1).
   const membership = secret === undefined || kept?.link === secret ? kept : undefined;
   const isSignedIn = useWhoIsHere() === "signedIn";
-  const { endReason, endWords, ended, over } = useSessionEnd(isSignedIn, secret);
+  const sessionEnd = useSessionEnd(isSignedIn, secret);
+  const { endReason, over } = sessionEnd;
   // Made before the Join, so its tap, and any tap after, lets the film and the voices play with
   // sound: one tap gives a guest both, whichever starts first (the owner, 2026-10-13).
   const keptVideo = useKeptVideo();
@@ -65,7 +67,7 @@ export function GuestsWayIn(props: { readonly frame: LinkGuestsFrame }): JSX.Ele
   if (endReason !== undefined) {
     return (
       <FramedUnless isSignedIn={isSignedIn} frame={props.frame}>
-        <SessionOver reason={endReason} words={endWords} ended={ended} onAgain={over.again} />
+        <EndedHere reason={endReason} end={sessionEnd} />
       </FramedUnless>
     );
   }
@@ -135,6 +137,27 @@ function LinkGuestsSession(props: {
         </LinkGuestsCastHolder>
       </GuestSessionHolder>
     </LinkGuestContext>
+  );
+}
+
+/**
+ * The session's end, for reason, as the page shows it, with Take back where the guest's place moved
+ * to another device by its link (D867 §12).
+ */
+function EndedHere(props: {
+  readonly reason: NonNullable<SessionEnd["endReason"]>;
+  readonly end: SessionEnd;
+}): JSX.Element {
+  const { endWords, ended, movedLink, over } = props.end;
+  const takeBack = useTakeBack(movedLink, over.again);
+  return (
+    <SessionOver
+      reason={props.reason}
+      words={endWords}
+      ended={ended}
+      takeBack={takeBack}
+      onAgain={over.again}
+    />
   );
 }
 

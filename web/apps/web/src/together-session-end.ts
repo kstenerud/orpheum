@@ -40,6 +40,11 @@ export interface SessionEnd {
   readonly endWords: string | undefined;
   /** The session as its host ended it, for a guest by link alone, told so here (board 38). */
   readonly ended: EndedSession | undefined;
+  /**
+   * The link of a guest by link alone whose place moved to another device, which Take back opens
+   * again here (D867 §12); undefined for any other end.
+   */
+  readonly movedLink: string | undefined;
   readonly over: SessionEndWays;
 }
 
@@ -52,6 +57,8 @@ export interface SessionEnd {
  * again on the page loaded again, unless a link is in its address. Refused for its hello's version,
  * the page reloads once, as an out-of-date page does (D675 §9), going home with no word where its
  * person has one, and is not over; where no reload mends it, it says why in endWords (D675 §10–11).
+ * A guest by link alone whose place moved to another device keeps its link, in movedLink, for Take
+ * back, until the page goes (D867 §12).
  */
 export function useSessionEnd(isSignedIn: boolean, secret: string | undefined): SessionEnd {
   const { t } = useTranslation();
@@ -60,7 +67,7 @@ export function useSessionEnd(isSignedIn: boolean, secret: string | undefined): 
     !isSignedIn && secret === undefined && isEndedHere(tabStorage()) ? "gone" : undefined,
   );
   const [endWords, setEndWords] = useState<string | undefined>(undefined);
-  const [ended, setEnded] = useState<EndedSession | undefined>(undefined);
+  const [endedAs, setEndedAs] = useState<EndedAs>(endedAsNothing);
   const over = useMemo(() => {
     const endAsked = (reason: TogetherEndReason): void => {
       if (reason === "uploadFull") {
@@ -83,8 +90,10 @@ export function useSessionEnd(isSignedIn: boolean, secret: string | undefined): 
         setEndReason(reason);
         return;
       }
-      // Read before the membership goes: who ended it, and how far the group watched (board 38).
+      // Read before the membership goes: who ended it, and how far the group watched (board 38),
+      // and the link of a place moved away, for Take back (D867 §12).
       const ended = reason === "hostEnded" ? endedHereOf() : undefined;
+      const movedLink = movedLinkOf(reason);
       forgetMembership(browserStorage(), "viewer");
       if (isSignedIn && reason === "left") {
         showNotice(t("together.overNotice.left")); // the page stays: their own leaving (R25)
@@ -95,7 +104,7 @@ export function useSessionEnd(isSignedIn: boolean, secret: string | undefined): 
         return;
       }
       noteEndedHere(tabStorage());
-      setEnded(ended);
+      setEndedAs({ ended, movedLink });
       setEndReason(reason);
     };
     return {
@@ -106,12 +115,23 @@ export function useSessionEnd(isSignedIn: boolean, secret: string | undefined): 
       again: () => {
         forgetEndedHere(tabStorage());
         setEndWords(undefined);
-        setEnded(undefined);
+        setEndedAs(endedAsNothing);
         setEndReason(undefined);
       },
     };
   }, [isSignedIn, navigation, t]);
-  return { endReason, endWords, ended, over };
+  return { endReason, endWords, ...endedAs, over };
+}
+
+/** What a guest by link alone's end keeps of their session: who ended it, and the link moved away. */
+type EndedAs = Pick<SessionEnd, "ended" | "movedLink">;
+
+/** No session's end kept. */
+const endedAsNothing: EndedAs = { ended: undefined, movedLink: undefined };
+
+/** The link this browser's guest joined by, read as their place moves away by it (D867 §12). */
+function movedLinkOf(reason: TogetherEndReason): string | undefined {
+  return reason === "movedAway" ? readMembership(browserStorage(), "viewer")?.link : undefined;
 }
 
 /** The session this browser's guest is in, read as its host ends it (EndedSession), where it is known. */

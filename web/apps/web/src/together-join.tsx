@@ -20,7 +20,7 @@ import { useServices } from "./services.ts";
 import { useWhoIsHere } from "./who-is-here.ts";
 import { useMe } from "./signed-in-me.ts";
 import { SubmitButton } from "./submit-button.tsx";
-import { useJoinRequests, useLinkState, type LinkState } from "./together-joining.ts";
+import { membershipOf, useJoinRequests, useLinkState, type LinkState } from "./together-joining.ts";
 import { hostOwnSessionHere } from "./together-mine.ts";
 import type { Membership } from "./together-storage.ts";
 import { useRequest } from "./use-request.ts";
@@ -410,22 +410,6 @@ function JoinNameField(props: {
       onChange={fields.editing("body.name", setTypedName)}
     />
   );
-}
-
-/**
- * The membership a join's answer gives: its session, its credential, and the locator a discovery
- * finds it by.
- */
-function membershipOf(joined: {
-  readonly sessionId: number;
-  readonly membershipCredential: string;
-  readonly locator: string;
-}): Membership {
-  return {
-    sessionId: joined.sessionId,
-    credential: joined.membershipCredential,
-    locator: joined.locator,
-  };
 }
 
 /**

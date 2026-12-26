@@ -8,10 +8,14 @@
 
 import type { components } from "@orpheum/sdk/gen/api";
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 
+import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
-import { dataOrThrow } from "./problem.ts";
+import { dataOrThrow, problemText } from "./problem.ts";
 import { useServices } from "./services.ts";
+import { forgetEndedHere, keepMembership, type Membership } from "./together-storage.ts";
+import { useRequest } from "./use-request.ts";
 
 /**
  * What a join sends: the link's secret, the name of a new place or moving the link's place here, the
@@ -130,4 +134,57 @@ export function useLinkState(secret: string, isJoinShown: boolean): LinkRead {
     };
   }, [checkLink, secret, isJoinShown]);
   return read.secret === secret ? read : { state: "asking" };
+}
+
+/**
+ * The membership a join's answer gives: its session, its credential, and the locator a discovery
+ * finds it by.
+ */
+export function membershipOf(joined: {
+  readonly sessionId: number;
+  readonly membershipCredential: string;
+  readonly locator: string;
+}): Membership {
+  return {
+    sessionId: joined.sessionId,
+    credential: joined.membershipCredential,
+    locator: joined.locator,
+  };
+}
+
+/** Take back, as the session's end offers it: the press, and its request's state. */
+export interface TakeBack {
+  readonly isBusy: boolean;
+  readonly problem: string | undefined;
+  readonly take: () => void;
+}
+
+/**
+ * Take back, for a guest by link alone whose place moved to another device by its link (D867 §12):
+ * the link, movedLink, joined again here moving the place back, asked no question as the move away
+ * was (D867 §5), the membership kept with the link as a join keeps it, and onBack called, which opens
+ * the session again. Undefined where no place moved away.
+ */
+export function useTakeBack(
+  movedLink: string | undefined,
+  onBack: () => void,
+): TakeBack | undefined {
+  const { t } = useTranslation();
+  const { join } = useJoinRequests();
+  const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
+  if (movedLink === undefined) {
+    return undefined;
+  }
+  return {
+    isBusy,
+    problem,
+    take: () => {
+      runRequest(async (idempotencyKey) => {
+        const joined = await join({ secret: movedLink, shouldMoveHere: true }, idempotencyKey);
+        keepMembership(browserStorage(), "viewer", { ...membershipOf(joined), link: movedLink });
+        forgetEndedHere(tabStorage());
+        onBack();
+      });
+    },
+  };
 }
