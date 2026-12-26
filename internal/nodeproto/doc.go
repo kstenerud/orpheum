@@ -23,10 +23,15 @@
 //     TestProtocolVersion_IsRaisedWithAnyChangeToTheRoutes. A change to what a value means is the
 //     review's.
 //   - Every probe says the ProbeVersion that read it, raised with any change to what the probe says
-//     of a file, so a file an older probe read is read again (D535 §1, §2). A change to the probe's
-//     fields fails until it is raised and its shape recorded:
-//     TestProbeVersion_IsRaisedWithAnyChangeToTheProbe; the wire's shape counts the version, so a
-//     raise raises ProtocolVersion too. A change to how a fact is read is the review's.
+//     of a file, so a file an older probe read is read again (D535 §1, §2). A fact added or removed
+//     fails until it is raised and its facts recorded:
+//     TestProbeVersion_IsRaisedWithAnyChangeToWhatTheProbeReads; the wire's shape counts the version,
+//     so a raise raises ProtocolVersion too. A change to how a fact is read is the review's.
+//   - Every probe says the ProbeShapeVersion it is spelled at, raised with any change to its fields,
+//     a rename, a unit or a move among them, which a step upgrades a kept probe through and reads no
+//     file (D868 §1). A change to the probe's fields fails until it is raised and its shape recorded:
+//     TestProbeShapeVersion_IsRaisedWithAnyChangeToHowTheProbeIsSpelled; its step and golden,
+//     internal/core/library's TestDecodeProbe_EachShapeUpgradesToTheNewest.
 //   - Each thing the node makes has a recipe (recipe.go), raised with any change to the FFmpeg
 //     arguments it is made by, and named in the key of what it made, so what an older recipe made is
 //     never served as the new one's (D536 §1, §2). Each recipe's first version adds nothing to a key

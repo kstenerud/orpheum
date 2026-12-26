@@ -1,0 +1,109 @@
+{
+  "version": 5,
+  "shapeVersion": 2,
+  "format": {
+    "formatNames": ["matroska", "webm"],
+    "durationMs": 5400000,
+    "bitRateKbps": 4001,
+    "containerTitle": "A test clip",
+    "recordedAtMs": 1262304000000,
+    "disc": {"kind": "bluray", "titleNumber": 800}
+  },
+  "streams": [
+    {
+      "streamIndex": 0,
+      "kind": "video",
+      "codec": "h264",
+      "codecProfile": "High",
+      "containerLanguage": "und",
+      "language": "",
+      "containerTitle": "Picture",
+      "disposition": ["default"],
+      "durationMs": 5400000,
+      "dataEndMs": 5399958,
+      "bitRateKbps": 3500,
+      "video": {
+        "width": 720,
+        "height": 576,
+        "pixelFormat": "yuv420p",
+        "frameRate": "25/1",
+        "colorTransfer": "bt709",
+        "colorPrimaries": "bt709",
+        "sampleAspectWidth": 64,
+        "sampleAspectHeight": 45,
+        "fieldOrder": "tt",
+        "needsRetiming": true
+      },
+      "audio": {"channelCount": 0, "channelLayout": "", "sampleRateHz": 0},
+      "attachment": {"filename": "", "mimeType": ""}
+    },
+    {
+      "streamIndex": 1,
+      "kind": "audio",
+      "codec": "aac",
+      "codecProfile": "LC",
+      "containerLanguage": "ger",
+      "language": "de",
+      "containerTitle": "Stereo",
+      "disposition": ["default", "dub"],
+      "durationMs": 5400000,
+      "dataEndMs": 5400021,
+      "bitRateKbps": 128,
+      "video": {
+        "width": 0,
+        "height": 0,
+        "pixelFormat": "",
+        "frameRate": "",
+        "colorTransfer": "",
+        "colorPrimaries": ""
+      },
+      "audio": {"channelCount": 2, "channelLayout": "stereo", "sampleRateHz": 48000, "firstPacketStretchMs": 2900},
+      "attachment": {"filename": "", "mimeType": ""}
+    },
+    {
+      "streamIndex": 2,
+      "kind": "audio",
+      "codec": "ac3",
+      "codecProfile": "",
+      "containerLanguage": "eng",
+      "language": "en",
+      "containerTitle": "",
+      "disposition": [],
+      "durationMs": 5400000,
+      "bitRateKbps": 1,
+      "video": {
+        "width": 0,
+        "height": 0,
+        "pixelFormat": "",
+        "frameRate": "",
+        "colorTransfer": "",
+        "colorPrimaries": ""
+      },
+      "audio": {"channelCount": 6, "channelLayout": "5.1(side)", "sampleRateHz": 48000},
+      "attachment": {"filename": "", "mimeType": ""}
+    },
+    {
+      "streamIndex": 3,
+      "kind": "attachment",
+      "codec": "ttf",
+      "codecProfile": "",
+      "containerLanguage": "",
+      "language": "",
+      "containerTitle": "",
+      "disposition": [],
+      "durationMs": 0,
+      "bitRateKbps": 0,
+      "video": {
+        "width": 0,
+        "height": 0,
+        "pixelFormat": "",
+        "frameRate": "",
+        "colorTransfer": "",
+        "colorPrimaries": ""
+      },
+      "audio": {"channelCount": 0, "channelLayout": "", "sampleRateHz": 0},
+      "attachment": {"filename": "font.ttf", "mimeType": "font/ttf"}
+    }
+  ],
+  "chapters": [{"startMs": 0, "endMs": 600000, "containerTitle": "Chapter 1"}]
+}

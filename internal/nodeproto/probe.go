@@ -6,9 +6,10 @@ import "slices"
 
 // ProbeVersion is the version of what the node's probe says of a file: raised with any change to it,
 // a fact added, removed or read otherwise, so a file read by an older probe is read again on its own
-// (D535 §1, §2). A change to the probe's shape fails until it is raised and the shape recorded:
-// TestProbeVersion_IsRaisedWithAnyChangeToTheProbe. Raising it raises ProtocolVersion too, as the
-// wire's shape counts it, so a core and its nodes always probe at one version.
+// (D535 §1, §2). A fact added or removed fails until it is raised and the facts recorded:
+// TestProbeVersion_IsRaisedWithAnyChangeToWhatTheProbeReads. A change only to how a fact is spelled
+// raises ProbeShapeVersion instead, and reads no file (D868 §1). Raising it raises ProtocolVersion
+// too, as the wire's shape counts it, so a core and its nodes always probe at one version.
 //
 // 1 is the probe with a sound's first packet's stretch (D534 §1), the first version that counts. 2
 // measures where each picture's and sound's data ends (ProbeStream.DataEndMs) and takes the film's
@@ -18,6 +19,17 @@ import "slices"
 // picture whose stream says it is progressive is interlaced where a few of its pictures, decoded at
 // places along the film, are coded as interlaced fields (the 12-13 batch's item 3): the shape is 4's.
 const ProbeVersion = 5
+
+// ProbeShapeVersion is the version of how the kept probe is spelled: raised with a change to a fact's
+// name, unit or place that says nothing new of a file, each raise with a step upgrading a probe kept at
+// the shape before, so no file is read again for a spelling (D868 §1). A change to the probe's fields
+// fails until it is raised and the shape recorded:
+// TestProbeShapeVersion_IsRaisedWithAnyChangeToHowTheProbeIsSpelled.
+//
+// 1 is every probe kept before shapes had a version, which says none: its bit rates in bits per
+// second, bitRateBps, or already in kbit/s. 2 names its bit rates in whole kbit/s, bitRateKbps (D784
+// §6), and says its shape.
+const ProbeShapeVersion = 2
 
 // TrackEndToleranceMs is how long before its film's end a picture's or a sound's data may end and still
 // be taken to last the film: a few frames' rounding of a container, never a track that ends early. A
@@ -32,10 +44,13 @@ const TrackEndToleranceMs = 500
 type Probe struct {
 	// Version is the ProbeVersion of the node that read it; zero for a probe kept before probes
 	// had a version, which is older than every version that counts (D535 §1).
-	Version  int            `json:"version,omitempty"`
-	Format   ProbeFormat    `json:"format"`
-	Streams  []ProbeStream  `json:"streams"`
-	Chapters []ProbeChapter `json:"chapters"`
+	Version int `json:"version,omitempty"`
+	// ShapeVersion is the ProbeShapeVersion the probe is spelled at; zero for a probe kept before
+	// shapes had a version, which is of shape 1 (D868 §1).
+	ShapeVersion int            `json:"shapeVersion,omitempty"`
+	Format       ProbeFormat    `json:"format"`
+	Streams      []ProbeStream  `json:"streams"`
+	Chapters     []ProbeChapter `json:"chapters"`
 }
 
 // ProbeFormat is the container.
