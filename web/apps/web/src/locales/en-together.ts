@@ -249,14 +249,23 @@ export const enTogether = {
     hostHere: "Host from here",
     // The session moved away from this device, taken back asking nothing (D867 §13).
     takeBack: "Take back",
-    // Host from here's question where the move ends casts (D867 §7).
+    // Asked at a Watch Together press on a device the person's session is not on (D867 §14).
+    sessionOn: "You have a session on {{device}}.",
+    sessionOnUnnamed: "You have a session on another of your devices.",
+    hostHereMoves: "Host from here moves it to this device.",
+    // The seat's Use it here, where taking the seat ends casts (D867 §7, §14, casts-ending.ts).
     hostHereQuestion: "Host from here?",
     hostHereConsequence: "Some casts from {{device}} can't follow the session here, and end.",
     hostHereConsequenceUnnamed:
       "Some casts from your other device can't follow the session here, and end.",
+    // The decline, which leaves the session where it is and this device with none (D867 §14).
+    notNow: "Not now",
+    // The one cast a move ends (D867 §14): a device sends at most one (D337 §6).
     castEnds: "Casting to {{receiver}} ends.",
-    // An AirPlay cast is the browser's own, which the server cannot see (D867 §7).
-    airPlayEnds: "An AirPlay cast from that device ends.",
+    // An AirPlay cast is the browser's own, which the server cannot see (D867 §7, §14).
+    airPlayEnds: "If it casts by AirPlay there, that cast ends.",
+    // After Take back, the AirPlay cast the move away ended, cast again by one press (D867 §14).
+    airPlayAgain: "Cast to AirPlay again",
     nothingPlays: "Nothing is playing",
     backToTheFilm: "Back to the film",
     makeLinkHeading: "Invite someone",

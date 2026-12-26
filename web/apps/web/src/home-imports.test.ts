@@ -674,7 +674,7 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // dependency came with it. Meant: a setting looks the same wherever it is.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
-  "apps/web/src/loader-main.tsx": 140, // from 139, 2026-12-25: Controllers seen's words, <1 kB
+  "apps/web/src/loader-main.tsx": 141, // from 140, 2026-12-26: the words of Host from here asked at a Watch Together press and of AirPlay cast again after Take back (en-together.ts, D867 §14), <1 kB; from 139, 2026-12-25: Controllers seen's words, <1 kB
   /** The client's entry, which Home draws from. */
   "apps/web/src/client-main.tsx": 331, // from 330, 2026-12-26: whether a signed-in guest's seat is on another device, which decides if any page shows (seat-elsewhere.ts, D867 §14), <1 kB, no dependency; from 329, 2026-12-26: another's status popping up in their talking circle (status-pop-ups.ts, D867 §3), <1 kB, no dependency; from 328, 2026-12-26: Safari's full screen under a Mac's notch (isBelowTheNotch) and a paused film's Play taken up (takeUpOwnSessionsFilm), <1 kB, no dependency
   /** Every other page that plays nothing. */

@@ -4,12 +4,10 @@ import { useSessionVoice } from "./session-voice.ts";
 import "./watch-together.css";
 
 import type { TogetherEndReason } from "@orpheum/sdk/together";
-import { useCallback, useState, type JSX } from "react";
+import { useCallback, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
-import { ConfirmDialog } from "./confirm-button.tsx";
-import { castsEndingWords } from "./casts-ending.ts";
 import { useLinkGuest } from "./play-guest.ts";
 import { problemText } from "./problem.ts";
 import { useToken } from "./services.ts";
@@ -17,21 +15,24 @@ import { useOverWhenEnded } from "./together-group-plays.ts";
 import { GuestsSessionPanel } from "./together-guest-panel.tsx";
 import { LeaveButton } from "./together-leave.tsx";
 import { useMembership } from "./together-membership.ts";
+import { OwnSessionControls } from "./together-host-elsewhere.tsx";
+import { useCastsBackOnTakeBack } from "./together-cast-back-press.ts";
+import { CastBackOffer } from "./together-cast-back-offer.tsx";
 import { useMoveHere, useHostedElsewhereHere } from "./together-mine.ts";
 import { useSessionState, type HostedElsewhere } from "./session-store.ts";
 import { useSessionEnd } from "./together-session-end.ts";
 import type { Membership } from "./together-storage.ts";
 import { useRequest } from "./use-request.ts";
 import { useTogether } from "./use-together.ts";
-import { WatchTogetherControls } from "./watch-together.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { TalkingFaceSwitch } from "./talking-face-switch.tsx";
 
 /**
  * Who watches with this person, the session sheet's Watching with (session-sheet.tsx), the one place
  * Watch Together is worked from (D752 §4): for a guest, signed in or by link, their session and Leave; for a host
- * whose session is on another of their devices, where it is, and Host from here (D442 §2, D740 §4),
- * which a device receiving its cast never offers (D446 §4); for one who may host, starting a session
+ * whose session is on another of their devices, the controls as with none, whose Invite someone asks
+ * Host from here first (D867 §14, together-host-elsewhere.tsx), or, where it moved away from this
+ * device, where it is and Take back (D867 §13); for one who may host, starting a session
  * and running it, voice and the volumes, the people and Invite, and ending it (watch-together.tsx),
  * which onClose is told (D385's Also); in a session, the switch for who talks over the film (D798).
  * What plays, and the way back to its film, is the sheet's
@@ -45,13 +46,22 @@ export function WatchingWith(props: {
   const viewing = useMembership(browserStorage, "viewer");
   const isGuest = viewing !== undefined && !isHosting;
   const elsewhere = useHostedElsewhereHere();
-  const isElsewhere = elsewhere !== undefined;
+  // The host's other device looks as it would with no session (D867 §14); where the session moved
+  // away from it, it says so, with Take back.
+  const takenFrom = elsewhere?.isTakenFrom === true ? elsewhere : undefined;
+  // Here, not in Take back's own part, which goes as the session comes back, a picker still open.
+  const castsBack = useCastsBackOnTakeBack(props.onClose);
   return (
     <section className="watch-together">
       {isGuest ? <GuestsSession membership={viewing} onEnded={props.onClose} /> : null}
-      {elsewhere === undefined ? null : <OnElsewhere elsewhere={elsewhere} />}
-      {isGuest || isElsewhere ? null : (
-        <WatchTogetherControls onEnded={props.onClose} onInvite={props.onInvite} />
+      {takenFrom === undefined ? null : <TakeBack elsewhere={takenFrom} onTakeBack={castsBack} />}
+      <CastBackOffer />
+      {isGuest || takenFrom !== undefined ? null : (
+        <OwnSessionControls
+          elsewhere={elsewhere}
+          onEnded={props.onClose}
+          onInvite={props.onInvite}
+        />
       )}
       <TalkingFaceSwitch />
     </section>
@@ -102,24 +112,22 @@ function GuestsSession(props: {
 }
 
 /**
- * The session the person hosts on another of their devices, in Watching with: that it is
- * on, there ("Now hosting on ‹device›"), and Host from here, which makes this tab its host's one
- * device, the other told it moved and staying (D442 §2, D740 §4). Starting another is not offered: it
- * would end this one (D372 §8). A signed-in guest's part on another device is the seat's, which a
- * screen of its own offers instead (together-seat.tsx, D867 §14). Where the move ends casts, the press asks first, naming them (D867 §7); on the device it moved away from, the press
- * is Take back, and asks nothing (D867 §13).
+ * The session the person hosts, moved away from this device to another of theirs, in Watching with:
+ * where it is ("Now hosting on ‹device›"), and Take back, which asks nothing and makes this tab its
+ * host's one device again, the other told it moved and staying (D442 §2, D740 §4, D867 §13). Starting
+ * another is not offered: it would end this one (D372 §8). Take back brings back, within its press,
+ * the cast the move away ended here (together-cast-back.ts, D867 §14). A signed-in guest's part on
+ * another device is the seat's, which a screen of its own offers (together-seat.tsx).
  */
-function OnElsewhere(props: { readonly elsewhere: HostedElsewhere }): JSX.Element {
+function TakeBack(props: {
+  readonly elsewhere: HostedElsewhere;
+  /** Told, within Take back's press, to bring back the cast the move away ended. */
+  readonly onTakeBack: (sessionId: number) => void;
+}): JSX.Element {
   const { t } = useTranslation();
   const moveHere = useMoveHere(props.elsewhere);
   const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
-  const [isAsking, setIsAsking] = useState(false);
-  const { deviceName, castsEnding = [], isTakenFrom = false } = props.elsewhere;
-  const move = (): void => {
-    runRequest(async (idempotencyKey) => {
-      await moveHere(idempotencyKey);
-    });
-  };
+  const { deviceName, sessionId } = props.elsewhere;
   return (
     <>
       <p>
@@ -132,32 +140,15 @@ function OnElsewhere(props: { readonly elsewhere: HostedElsewhere }): JSX.Elemen
         className="watch-together__start"
         disabled={isBusy}
         onClick={() => {
-          if (castsEnding.length === 0 || isTakenFrom) {
-            move();
-          } else {
-            setIsAsking(true);
-          }
+          props.onTakeBack(sessionId);
+          runRequest(async (idempotencyKey) => {
+            await moveHere(idempotencyKey);
+          });
         }}
       >
-        {t(pressWords(isTakenFrom))}
+        {t("watchTogether.takeBack")}
       </button>
-      {isAsking ? (
-        <ConfirmDialog
-          {...castsEndingWords(t, deviceName, castsEnding)}
-          confirmLabel={t(pressWords(false))}
-          isHarmless
-          onConfirm={move}
-          onClose={() => {
-            setIsAsking(false);
-          }}
-        />
-      ) : null}
       {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
     </>
   );
-}
-
-/** What the press that moves a part here says: Take back where it moved away from here (D867 §13). */
-function pressWords(isTakenFrom: boolean): string {
-  return isTakenFrom ? "watchTogether.takeBack" : "watchTogether.hostHere";
 }

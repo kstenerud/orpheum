@@ -10,6 +10,7 @@ import type { Navigation } from "./navigation.ts";
 import { reloadsForRefusedHello } from "./newer-client.ts";
 import { homeTold, showNotice } from "./notice.ts";
 import { useServices } from "./services.ts";
+import { keepCastTakenFrom } from "./together-cast-back.ts";
 import { haveBackMySessions, noteGuestPlaceTakenFrom } from "./together-mine.ts";
 import { endedSessionOf, type EndedSession } from "./together-ended-session.ts";
 import { noteHostedElsewhere, readSessionState, useHostedElsewhere } from "./session-store.ts";
@@ -251,7 +252,8 @@ export function useHostsSessionOver(): (
 /**
  * The page stays where it is as the session it hosted moves to another device of the person's,
  * movedTo, rather than going home (D740 §4, amending D442 §2): noted as hosted there, so Watch
- * Together offers Host from here and not a start, which would end it, and told where it is hosted now.
+ * Together offers Host from here and not a start, which would end it, and told where it is hosted now;
+ * the cast the move ends here kept for Take back to bring back (D867 §14).
  */
 function staysAsTheSessionMoves(
   t: TFunction,
@@ -259,6 +261,7 @@ function staysAsTheSessionMoves(
   movedTo: string | undefined,
 ): void {
   const deviceName = movedTo === "" ? undefined : movedTo;
+  keepCastTakenFrom(sessionId);
   noteHostedElsewhere({ sessionId, deviceName, isTakenFrom: true });
   showNotice(
     deviceName === undefined

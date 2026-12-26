@@ -3,8 +3,9 @@
 
 /**
  * A session the person is in on another of their devices, in the session sheet's Watching with
- * (together-watching-with.tsx, D752 §4): where the session they host is, and Host from here; a
- * signed-in guest's part elsewhere is the seat's screen's (together-seat.test.tsx, D867 §14).
+ * (together-watching-with.tsx, D752 §4): on the host's other device, nothing until a Watch Together
+ * press asks Host from here (D867 §14); Take back where it moved away; a signed-in guest's part
+ * elsewhere is the seat's screen's (together-seat.test.tsx).
  */
 
 import "./i18n.ts";
@@ -57,7 +58,14 @@ function watchingWith(): HTMLElement {
   return section;
 }
 
-it("says the session the person hosts is on another device, by its name, and hosts it from here, this tab its host then (D442 §2, D740 §4)", async () => {
+/** The innermost open dialog whose words hold words: a question over the sheet's own. */
+function dialogSaying(words: string): HTMLElement | undefined {
+  return [...document.querySelectorAll<HTMLElement>("dialog[open]")].findLast((each) =>
+    each.textContent.includes(words),
+  );
+}
+
+it("looks on the host's other device as with no session, and says where it is only at Invite someone, which asks Host from here (D867 §14)", async () => {
   const heard: Heard[] = [];
   const services = servedBy(
     {
@@ -71,15 +79,47 @@ it("says the session the person hosts is on another device, by its name, and hos
   services.navigation.go({ screen: "play", fileId: 9, start: resumes });
   noteHostedElsewhere({ sessionId: 3, deviceName: "the Mac" });
   mounted = await mount(withServices(<TheSheet />, services));
-  await settleUntil(() => buttonWithText(watchingWith(), "Host from here") !== undefined);
-  expect(watchingWith().textContent).toContain("Now hosting on the Mac.");
-  // Starting another would end the one on the Mac (D372 §8): it is not offered.
-  expect(buttonWithText(watchingWith(), "Invite someone")).toBeUndefined();
-  await click(buttonWithText(watchingWith(), "Host from here"));
-  expect(heard.map((each) => each.methodAndPath)).toContain("POST /together/3/host-here");
-  await settleUntil(() => buttonWithText(watchingWith(), "End session for everyone") !== undefined);
-  expect(window.sessionStorage.getItem("orpheum.together.host")).toContain("moved-here");
+  await settleUntil(() => buttonWithText(watchingWith(), "Invite someone") !== undefined);
+  expect(watchingWith().textContent).not.toContain("the Mac");
   expect(buttonWithText(watchingWith(), "Host from here")).toBeUndefined();
+  await click(buttonWithText(watchingWith(), "Invite someone"));
+  const question = dialogSaying("You have a session on the Mac.");
+  expect(question?.textContent).toContain("Host from here moves it to this device.");
+  expect(question?.textContent).toContain("If it casts by AirPlay there, that cast ends.");
+  await click(question === undefined ? undefined : buttonWithText(question, "Host from here"));
+  await settleUntil(() => buttonWithText(watchingWith(), "End session for everyone") !== undefined);
+  expect(heard.map((each) => each.methodAndPath)).toContain("POST /together/3/host-here");
+  expect(window.sessionStorage.getItem("orpheum.together.host")).toContain("moved-here");
+});
+
+it("does nothing when the host declines Host from here, and asks again at the next press (D867 §14)", async () => {
+  const heard: Heard[] = [];
+  const services = servedBy({ ...theSheetsDevices }, heard, "token");
+  services.navigation.go({ screen: "play", fileId: 9, start: resumes });
+  noteHostedElsewhere({ sessionId: 3, deviceName: "the Mac" });
+  mounted = await mount(withServices(<TheSheet />, services));
+  await settleUntil(() => buttonWithText(watchingWith(), "Invite someone") !== undefined);
+  const asked = heard.length;
+  await click(buttonWithText(watchingWith(), "Invite someone"));
+  const question = dialogSaying("You have a session on the Mac.");
+  await click(question === undefined ? undefined : buttonWithText(question, "Not now"));
+  expect(dialogSaying("You have a session on the Mac.")).toBeUndefined();
+  // Nothing sent, no invite opened, no session started: as it was.
+  expect(heard.slice(asked).map((each) => each.methodAndPath)).toEqual([]);
+  expect(document.body.textContent).not.toContain("Who is it for?");
+  expect(window.sessionStorage.getItem("orpheum.together.host")).toBeNull();
+  await click(buttonWithText(watchingWith(), "Invite someone"));
+  expect(dialogSaying("You have a session on the Mac.")).toBeDefined();
+});
+
+it("asks with no device named where the other device's name is not known (D867 §14)", async () => {
+  const services = servedBy({ ...theSheetsDevices }, [], "token");
+  services.navigation.go({ screen: "play", fileId: 9, start: resumes });
+  noteHostedElsewhere({ sessionId: 3, deviceName: undefined });
+  mounted = await mount(withServices(<TheSheet />, services));
+  await settleUntil(() => buttonWithText(watchingWith(), "Invite someone") !== undefined);
+  await click(buttonWithText(watchingWith(), "Invite someone"));
+  expect(dialogSaying("You have a session on another of your devices.")).toBeDefined();
 });
 
 it("offers a signed-in guest's part on another device nowhere in the sheet: the seat's screen offers it (D867 §14)", async () => {
@@ -92,35 +132,17 @@ it("offers a signed-in guest's part on another device nowhere in the sheet: the 
   expect(buttonWithText(watchingWith(), "Host from here")).toBeUndefined();
 });
 
-it("asks first where Host from here ends casts, naming each, and hosts it here once confirmed (D867 §7)", async () => {
-  const heard: Heard[] = [];
-  const services = servedBy(
-    {
-      ...theSheetsDevices,
-      "POST /together/3/host-here": [200, { sessionId: 3, membershipCredential: "moved-here" }],
-      "GET /together/3": [200, hostedSession],
-    },
-    heard,
-    "token",
-  );
+it("names in Host from here's question the one cast the move ends, and AirPlay not beside it (D867 §14)", async () => {
+  const services = servedBy({ ...theSheetsDevices }, [], "token");
   services.navigation.go({ screen: "play", fileId: 9, start: resumes });
   noteHostedElsewhere({ sessionId: 3, deviceName: "the Mac", castsEnding: ["the guest's TV"] });
   mounted = await mount(withServices(<TheSheet />, services));
-  await settleUntil(() => buttonWithText(watchingWith(), "Host from here") !== undefined);
-  await click(buttonWithText(watchingWith(), "Host from here"));
-  expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /together/3/host-here");
-  const asked = document.body.textContent;
-  expect(asked).toContain("Casting to the guest's TV ends.");
-  expect(asked).toContain("An AirPlay cast from that device ends.");
-  // the innermost open dialog saying the question, which the sheet's own holds
-  const question = [...document.querySelectorAll<HTMLElement>("dialog[open]")].findLast((each) =>
-    each.textContent.includes("Host from here?"),
-  );
-  await click(question === undefined ? undefined : buttonWithText(question, "Host from here"));
-  await settleUntil(() =>
-    heard.some((each) => each.methodAndPath === "POST /together/3/host-here"),
-  );
-  expect(heard.map((each) => each.methodAndPath)).toContain("POST /together/3/host-here");
+  await settleUntil(() => buttonWithText(watchingWith(), "Invite someone") !== undefined);
+  await click(buttonWithText(watchingWith(), "Invite someone"));
+  const question = dialogSaying("You have a session on the Mac.");
+  expect([...(question?.querySelectorAll("li") ?? [])].map((each) => each.textContent)).toEqual([
+    "Casting to the guest's TV ends.",
+  ]);
 });
 
 it("offers Take back on the device the session moved away from, which asks nothing (D867 §13)", async () => {

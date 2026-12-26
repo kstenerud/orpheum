@@ -52,34 +52,44 @@ export function AirPlayEntry(props: {
       </>
     );
   }
-  return <AirPlayStart here={here} origin={origin} onPressed={props.onPressed} />;
-}
-
-/** AirPlay pressable once the grant asked for as it shows is had; pressed, the film goes to it. */
-function AirPlayStart(props: {
-  readonly here: AirPlayHere;
-  readonly origin: string;
-  readonly onPressed?: (() => void) | undefined;
-}): JSX.Element {
-  const { t } = useTranslation();
-  const { here, origin } = props;
-  const grant = useAirPlayGrantOnOpening(here, origin);
   return (
     <>
       <hr className="cast-to__separator" />
-      <button
-        type="button"
-        disabled={grant.state !== "loaded"}
-        onClick={() => {
-          if (grant.state === "loaded") {
-            here.start(grant.value.url);
-            props.onPressed?.();
-          }
-        }}
-      >
-        <FindDevicesIcon />
-        {t("cast.airPlaySearch")}
-      </button>
+      <AirPlayStart
+        here={here}
+        origin={origin}
+        label={t("cast.airPlaySearch")}
+        onPressed={props.onPressed}
+      />
     </>
+  );
+}
+
+/**
+ * AirPlay pressable, saying label, once the grant asked for as it shows is had; pressed, the film goes
+ * to it: Cast's menu's, and the AirPlay cast offered again after Take back (together-cast-back-offer.tsx).
+ */
+export function AirPlayStart(props: {
+  readonly here: AirPlayHere;
+  readonly origin: string;
+  readonly label: string;
+  readonly onPressed?: (() => void) | undefined;
+}): JSX.Element {
+  const { here, origin } = props;
+  const grant = useAirPlayGrantOnOpening(here, origin);
+  return (
+    <button
+      type="button"
+      disabled={grant.state !== "loaded"}
+      onClick={() => {
+        if (grant.state === "loaded") {
+          here.start(grant.value.url);
+          props.onPressed?.();
+        }
+      }}
+    >
+      <FindDevicesIcon />
+      {props.label}
+    </button>
   );
 }

@@ -60,6 +60,7 @@ const dangerousActions: readonly (readonly [file: string, confirmKey: string])[]
   ["./filing-report.tsx", "filingReport.deleteConfirm"],
   ["./system.tsx", "system.retireNodeConfirm"],
   ["./title.tsx", "title.retireFileConfirm"],
+  ["./together-host-elsewhere.tsx", "watchTogether.hostHere"],
   ["./together-join.tsx", "together.leaveAndJoin"],
   ["./together-people.tsx", "watchTogether.ejectConfirm"],
   ["./together-people.tsx", "watchTogether.withdrawConfirm"],

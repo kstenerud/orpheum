@@ -7212,9 +7212,9 @@ item, and the owner is given only the steps that table says the lead cannot do (
 - [ ] **VQ583** — Host from here moves a session between your own devices, asking first only where a
   cast ends, and the device it left can take it back (D867 §7, §13). Verify: on staging, the same
   admin signed in on a laptop and a phone, and an Orpheum TV: 1. Start a session on the laptop and
-  cast it to the TV. Report whether the phone's pill reads "Together on ‹laptop›", dimmed. 2. On the
-  phone, press Host from here in Watching with. Report whether it moves without a question and the
-  TV's cast follows the phone. 3. Cast from the phone to a receiver signed in to another account,
+  cast it to the TV. Report whether the phone's pill reads as with no session (D867 §14). 2. On the
+  phone, press Invite someone in Watching with, then Host from here in the question it asks. Report
+  whether it names no cast that ends, and whether the TV's cast follows the phone. 3. Cast from the phone to a receiver signed in to another account,
   then press Host from here on the laptop. Report whether the question names that receiver and its
   cast ends. 4. On the laptop, report whether it says
   "Now hosting on ‹phone›." with Take back, and whether Take back moves it back without a question.
@@ -7233,3 +7233,16 @@ item, and the owner is given only the steps that table says the lead cannot do (
   naming the TV, and whether the TV's cast ends once confirmed. 5. Report whether the TV, receiving
   the phone's cast, ever shows the seat's screen. 6. On the laptop, report whether the admin's other
   devices stay usable. (`internal/core/together/seat.go`, `web/apps/web/src/together-seat.tsx`)
+- [ ] **VQ585** — Host from here on the host's other device is asked only at a Watch Together press,
+  and Take back brings back the Google Cast or AirPlay cast the move ended (D867 §14). Verify: on
+  staging, the same admin signed in on two devices: 1. Start a session on the first. On the second,
+  report whether the pill and the session sheet look as with no session, then press Invite someone:
+  report whether it asks "You have a session on ‹first›." with Host from here and Not now, and that
+  Not now does nothing. 2. In Chrome on the second, cast to a Google Cast device, then press Host from
+  here on the first: report whether the question names that device. On the second, press Take back:
+  report whether Chrome's picker opens within that press and the film plays on the device picked.
+  3. In Safari on an iPhone or Mac, play the session's film on AirPlay, then take the session to the
+  other device. Report whether AirPlay stopped or played on (the page only pauses it). Press Take
+  back: where AirPlay stopped, report whether "Cast to AirPlay again" shows and one press of it opens
+  AirPlay's picker and plays there; where it played on, whether no such offer shows.
+  (`web/apps/web/src/together-cast-back.ts`, `web/apps/web/src/together-host-elsewhere.tsx`)
