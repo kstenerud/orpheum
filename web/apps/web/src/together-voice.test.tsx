@@ -5,20 +5,8 @@ import { SessionVoiceContext } from "./session-voice.ts";
 import "./i18n.ts";
 
 import { relayCredentialsOf } from "@orpheum/sdk/core-target";
-import {
-  coreProtocolVersion,
-  startingTuning,
-  type SyncTuning,
-  noRight,
-} from "@orpheum/sdk/together";
-import type {
-  MicrophoneProcessing,
-  VoiceCall,
-  VoiceCallSetup,
-  VoiceMicrophone,
-} from "@orpheum/sdk/together-voice-call";
+import { coreProtocolVersion } from "@orpheum/sdk/together";
 import { holdRelayCredentials } from "@orpheum/sdk/together-voice-relay";
-import type { BrowserVoiceDevices } from "@orpheum/sdk-web";
 import { createUpdateWatch } from "./app-update.ts";
 import { thisDeviceName } from "./device.ts";
 import { act, useLayoutEffect, useState, type JSX } from "react";
@@ -36,11 +24,12 @@ import {
   enter,
   mount,
   openTheSessionSheet,
-  servedBy,
   type Heard,
+  type servedBy,
 } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
-import { fakeTogetherServer, type FakeTogetherServer } from "./test-together.ts";
+import type { FakeTogetherServer } from "./test-together.ts";
+import { fakeDevices, membership, relay, voiceServices, welcome } from "./test-voice.ts";
 import { HostPlaysTogether } from "./together-host.tsx";
 import { noteHostedElsewhere, readHostedElsewhere } from "./session-store.ts";
 import { linkGuestsFrame } from "./app-shell.tsx";
@@ -54,138 +43,6 @@ import {
 import { movesSoundToTheEarpiece, talkRingEveryMs, talkRingOf } from "./together-talk.ts";
 import { useVoice } from "./use-voice.ts";
 import { setVoicesBalance } from "./voices-balance.ts";
-
-/** A call as a test sees it. */
-interface FakeCall extends VoiceCall {
-  readonly setup: VoiceCallSetup<MediaStream>;
-  gain: number | undefined;
-  /** What it was told to send since it was made: the microphone, or nothing. */
-  readonly sent: (VoiceMicrophone | undefined)[];
-}
-
-/** Stand-in devices for voice: a microphone of one track, and the calls made. */
-interface FakeDevices {
-  readonly devices: BrowserVoiceDevices;
-  readonly track: MediaStreamTrack;
-  readonly calls: FakeCall[];
-  /** Whether each opening of the microphone asked for the browser's processing. */
-  readonly processedAsked: MicrophoneProcessing[];
-  /** How many times the microphone's track was stopped. */
-  readonly stoppedTracks: () => number;
-}
-
-function fakeDevices(openMicrophone?: () => Promise<MediaStream>): FakeDevices {
-  let stopped = 0;
-  const track = {
-    enabled: true,
-    stop: () => {
-      stopped += 1;
-    },
-  } as unknown as MediaStreamTrack;
-  const microphone = { getAudioTracks: () => [track] } as unknown as MediaStream;
-  const calls: FakeCall[] = [];
-  const processedAsked: MicrophoneProcessing[] = [];
-  return {
-    track,
-    calls,
-    processedAsked,
-    stoppedTracks: () => stopped,
-    devices: {
-      openMicrophone: (processing) => {
-        processedAsked.push(processing);
-        return openMicrophone?.() ?? Promise.resolve(microphone);
-      },
-      startCall: (setup) => {
-        const call: FakeCall = {
-          setup,
-          gain: undefined,
-          sent: [],
-          send: (sent) => {
-            call.sent.push(sent);
-          },
-          offer: () => Promise.resolve("offer"),
-          answer: () => Promise.resolve("answer"),
-          accept: () => Promise.resolve(),
-          addCandidate: () => Promise.resolve(),
-          setGain: (gain) => {
-            call.gain = gain;
-          },
-          measure: () => Promise.reject(new Error("not measured here")),
-          readLevel: () => Promise.resolve({ level: 0, receivedAtMs: undefined }),
-          diagnose: () => Promise.reject(new Error("not diagnosed here")),
-          close: () => undefined,
-        };
-        calls.push(call);
-        return call;
-      },
-      readMicrophoneLevel: () => 0.1,
-      measureMicrophone: () => ({}),
-      prepareToHear: () => undefined,
-      isWaitingForATap: () => false,
-      subscribeToTapWaiting: () => () => undefined,
-      playAtTap: () => undefined,
-      microphoneClosed: () => undefined,
-      close: () => undefined,
-    },
-  };
-}
-
-const membership = { sessionId: 1, credential: "viewer-credential" };
-
-/** A tuning whose microphone processing is the opposite of the starting one's in both parts. */
-const echoCancelledTuning: SyncTuning = {
-  ...startingTuning,
-  shouldCancelMicrophoneEcho: true,
-  shouldBrowserLevelMicrophone: false,
-};
-
-const relay = { urls: ["turn:orpheum.test:443"], username: "u", credential: "p", expiresAtMs: 1 };
-
-/** The welcome of this person's voice device 8; Karl's voice device 4 is in the session too. */
-const welcome = {
-  type: "welcome",
-  rights: noRight,
-  tuning: echoCancelledTuning,
-  seq: 1,
-  sessionId: 1,
-  memberId: 2,
-  deviceId: 8,
-  group: { state: "idle", positionMs: 0, rate: 1, fileId: 0 },
-  roster: [
-    {
-      id: 1,
-      name: "Karl",
-      isHost: true,
-      devices: [
-        { id: 3, role: "video" },
-        { id: 4, role: "panel" },
-      ],
-    },
-    {
-      id: 2,
-      name: "Gran",
-      devices: [
-        { id: 7, role: "video" },
-        { id: 8, role: "panel" },
-      ],
-    },
-  ],
-};
-
-function voiceServices(
-  devices: FakeDevices,
-  heard: Heard[] = [],
-): { services: ReturnType<typeof servedBy>; server: FakeTogetherServer } {
-  const server = fakeTogetherServer();
-  return {
-    server,
-    services: {
-      ...servedBy({ "GET /together/1/ice": [200, { iceServers: [relay] }] }, heard),
-      openTogetherSocket: server.openSocket,
-      voiceDevices: () => devices.devices,
-    },
-  };
-}
 
 /** The Talk button, found by its name, which is for screen readers: it shows only an icon. */
 function talkButton(container: Element, name: string): Element | undefined {
