@@ -192,7 +192,8 @@ export function useTakeBack(
 
 /**
  * Host from here, for a signed-in host who opened their own session's link: makes this tab the
- * session's host (D867 §12), then goes to the home page, D867 naming no place to go.
+ * session's host (D867 §12), then opens the Play page of the session's film, or the home page while
+ * nothing plays yet (D867 §13), as Watch Together's old address leads a host there (TogetherLeft).
  */
 export function useHostOwnSessionHere(): {
   readonly isBusy: boolean;
@@ -208,7 +209,7 @@ export function useHostOwnSessionHere(): {
     hostHere: () => {
       runRequest(async (idempotencyKey) => {
         await hostOwnSessionHere(api, idempotencyKey);
-        navigation.replace({ screen: "home" });
+        navigation.replace({ screen: "watch-together" });
       });
     },
   };

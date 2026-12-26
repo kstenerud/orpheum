@@ -329,7 +329,7 @@ describe("a link whose place is on another device already (D867 §5)", () => {
 });
 
 describe("a link of the person's own session (D867 §12)", () => {
-  it("says it is their own session in the form's place, and Host from here hosts it here and goes home", async () => {
+  it("says it is their own session in the form's place, and Host from here hosts it here and goes to the session's film (D867 §13)", async () => {
     const heard: Heard[] = [];
     const services = servedBy(
       {
@@ -361,7 +361,8 @@ describe("a link of the person's own session (D867 §12)", () => {
     await click(buttonWithText(mounted.container, "Host from here"));
     expect(heard.map((each) => each.methodAndPath)).toContain("POST /together/3/host-here");
     expect(window.sessionStorage.getItem("orpheum.together.host")).toContain("hosted-here");
-    expect(services.navigation.route()).toEqual({ screen: "home" });
+    // Watch Together's old address, which leads a host to their session's film, else home
+    expect(services.navigation.route()).toEqual({ screen: "watch-together" });
     mounted.unmount();
   });
 });
