@@ -168,4 +168,26 @@ describe("the Play page's film played alone through the device's own session (D8
     expect(server.heard).not.toContainEqual(expect.objectContaining({ command: "pause" }));
     unmount();
   });
+
+  it("plays the film its session holds paused by its person, as Play opens it again from its title's page (the owner, 2026-12-26)", async () => {
+    const { server, unmount } = await playedAlone(playingVideo());
+    await server.say({
+      ...welcome(5),
+      group: { state: "paused", positionMs: 9000, rate: 1, fileId: 5 },
+    });
+    expect(server.heard).toContainEqual(expect.objectContaining({ command: "play" }));
+    expect(server.heard).not.toContainEqual(expect.objectContaining({ command: "changeItem" }));
+    unmount();
+  });
+
+  it("leaves paused the film its session holds paused by its person, as it comes back from a cast's end paused (D555 §5)", async () => {
+    const { server, unmount } = await playedAlone(document.createElement("video"));
+    await server.say({
+      ...welcome(5),
+      group: { state: "paused", positionMs: 9000, rate: 1, fileId: 5 },
+    });
+    expect(server.heard).not.toContainEqual(expect.objectContaining({ command: "play" }));
+    expect(server.heard).not.toContainEqual(expect.objectContaining({ command: "pause" }));
+    unmount();
+  });
 });

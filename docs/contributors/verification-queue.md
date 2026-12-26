@@ -7164,7 +7164,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   button moved to the controls over the picture and back, and Esc was Back. Two findings, D865: Esc
   on the home page left the window's full screen (VQ578); Chrome and Firefox kept their address bars,
   their own setting (idiosyncrasies.md).
-- [ ] **VQ578** — In a window that fills the screen, Esc on the home page does nothing; it never
+- [x] **VQ578** — In a window that fills the screen, Esc on the home page does nothing; it never
   leaves the window's full screen (D865 §1; the owner's walk of VQ577, 2026-12-26). Verify: the owner,
   on their Mac, staging first, in Chrome, Firefox and Safari, each put in the Mac's own full screen:
   1. Open the home page. Press Esc. Report whether the window stays in full screen and nothing else
@@ -7177,3 +7177,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
   so the page judged it not full screen (idiosyncrasies.md, "Safari's full screen on a Mac with a notch
   is short of the screen"); fixed. **Owed:** step 1 again in Safari; and in Safari full screen, open a
   film: report whether it fills the window by itself (D862).
+  **Walked again 2026-12-26** by the owner (staging), after the fix: *"behavior is now consistent
+  across browsers"*.
+- [ ] **VQ579** — A film paused on its Play page, left for its title's page, and opened again by Play
+  plays from where it was paused (the owner, 2026-12-26: *"pressing play there returns to the film
+  paused. It should start it playing again"*). Verify: the owner, on their Mac, staging, any browser:
+  1. Play a film, pause it, then go back to its title's page. 2. Press Play. Report whether it plays
+  from where it was paused. (`web/apps/web/src/together-leading.ts`, `takeUpOwnSessionsFilm`)

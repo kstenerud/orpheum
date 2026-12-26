@@ -83,13 +83,8 @@ export function useLeadingPlayer(leading: LeadingPlayer): void {
         { fileId, itemId, video, startPositionMs, putOnPositionMs, isPutOnPaused },
         isFirst,
       );
-    } else if (isFirst && isOwnSession === true && isHeldOnToPlay(connection.snapshot())) {
-      // The film its own session holds still, played by a player gone: a cast's receiver, its cast
-      // ended. Opened here paused, as a cast's end alone brings it back (D555 §5), it is not played on
-      // by the session's hold as this player comes (D375 §2); its pause is its person's (D840 §1).
-      if (isPutOnPausedOf({ video, isPutOnPaused })) {
-        connection.command({ command: "pause" });
-      }
+    } else if (isFirst && isOwnSession === true) {
+      takeUpOwnSessionsFilm(connection, isPutOnPausedOf({ video, isPutOnPaused }));
     }
   }, [
     isOwnSession,
@@ -123,18 +118,27 @@ export function useLeadingPlayer(leading: LeadingPlayer): void {
 }
 
 /**
- * Whether the own session of snapshot holds its film to play, playing or held for want of a player
- * to play on as one comes (D375), while no other player is in it and it is not opened to others
- * (D840 §1, D841 §3): a person's pause is no hold.
+ * Takes up the film the device's own session holds already as this player comes to it, alone in it
+ * and the session not opened to others (D840 §1, D841 §3), paused or playing as this player is
+ * opened, its person's (D840 §1). Played by a player gone, a cast's receiver, its cast ended, and
+ * opened here paused, as a cast's end alone brings it back (D555 §5), it is not played on by the
+ * session's hold (D375 §2). Paused by its person on a Play page they left, and opened again by
+ * Play, it plays, as a film opened by Play does (the owner, 2026-12-26: "If I pause a film and then
+ * exit to the info page, pressing play there returns to the film paused. It should start it playing
+ * again").
  */
-function isHeldOnToPlay(snapshot: TogetherSnapshot): boolean {
+function takeUpOwnSessionsFilm(connection: TogetherConnection, isOpenedPaused: boolean): void {
+  const snapshot = connection.snapshot();
   const { group } = snapshot;
-  return (
-    group !== undefined &&
-    (group.state !== "paused" || group.isHeldPlaying) &&
-    snapshot.isOpen !== true &&
-    otherPlayersOf(snapshot).length === 0
-  );
+  if (group === undefined || snapshot.isOpen === true || otherPlayersOf(snapshot).length > 0) {
+    return;
+  }
+  const isPausedByItsPerson = group.state === "paused" && !group.isHeldPlaying;
+  if (isOpenedPaused && !isPausedByItsPerson) {
+    connection.command({ command: "pause" });
+  } else if (!isOpenedPaused && isPausedByItsPerson) {
+    connection.command({ command: "play" });
+  }
 }
 
 /** Whether the first session is told the film waits paused, as LeadingPlayer's isPutOnPaused says. */
