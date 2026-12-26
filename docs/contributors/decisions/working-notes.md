@@ -44655,6 +44655,27 @@ of "Host" (someone not local), not as "gone". Asked, the owner: *"Status words a
       with the host's takeover.
     - **A link the core does not know says so plainly**, not "not found or may have expired": links
       no longer expire unused (§4).
+14. **A person's other devices, and the seat** (the owner, 2026-12-26, answering the proposals the
+    build of §7 raised; they refine §7, §12 and §13, and amend D442 §2, D555 and D740 §4):
+    - **A host's other device looks as it would with no session**: no pill naming where the session
+      is, no "Together on ‹device›". Only when the person does anything of Watch Together there
+      (opening Watching with, starting a session, Invite) is it said that they have a session on
+      ‹device›, with Host from here. Declined, nothing happens: the device carries on with no
+      session, the other's untouched, and the next such press asks again.
+    - **Host from here on one's own link with nothing playing goes to the home page** (agreed).
+    - **Host from here asks first only where the move ends a cast**, and the device hosting has at
+      most one cast, which the question names; AirPlay is said only inside it.
+    - **A guest moving their place is asked the same way.** Take back asks nothing, and **brings
+      back the cast the person had going**: a cast to an Orpheum receiver by itself, and a Google
+      Cast or AirPlay one by one press of Take back's or of the "Cast to ‹receiver› again" it
+      offers, since a browser opens a cast only from a press and shows its own picker.
+    - **A signed-in guest holds one seat on the server while in a session**: the app is theirs on one
+      device at a time (a receiver of their cast is no device here). Another of their devices
+      signed in to it offers to take the seat, and is otherwise of no use while the seat is held
+      elsewhere. Taken, only the device that held the seat is told, and offered it back. Out of a
+      session, and for a host, any number of devices works as before. The seat replaces a signed-in
+      guest's "Joined elsewhere" and Move it here (D555), and with them the gap of a guest whose
+      device holds no link (§13's Take back): a seat is taken by account, not by link.
 
 **Status:** decided; not built. To build as one batch, the build list in the plan file's "Next
 batch: Watch Together status, links and devices (D867)". §7 and §8, which reverse earlier decisions

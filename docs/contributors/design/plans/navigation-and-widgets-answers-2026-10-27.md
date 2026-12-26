@@ -9579,3 +9579,14 @@ not (`together-guest-hold.ts`, D787); a browser returning by its own link is the
 - Answered (§12): everyone sees "Connection poor" pop up; Show who's talking off hides the status
   pop-ups too; status follows the device the person joined on (the one holding voice), so a castee,
   which counts among their devices in `roster.go`, never keeps them "Watching".
+
+**D867 §14 (the owner, 2026-12-26 evening), built in two parts after C3:**
+- *Seat* (core and web): a signed-in guest in a session holds one seat; another of their devices
+  signed in shows a screen offering to take it and nothing else; taking it moves their part there
+  (`GuestHere`), only the old device told, and offered it back. It replaces a signed-in guest's
+  "Joined elsewhere" and Move it here (D555), and the no-link Take back gap.
+- *Host's other device and Take back* (web, little core): a host's other device shows no session (no
+  "Together on ‹device›" pill) until a Watch Together action there, which asks "You have a session
+  on ‹device›" with Host from here; declined, nothing happens. The question names the one cast that
+  ends. Take back brings back the cast the move ended: an Orpheum receiver by itself, a Google Cast
+  or AirPlay one by one press.
