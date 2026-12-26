@@ -4,7 +4,7 @@ import type { TFunction } from "i18next";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { chipLetter } from "./person-chip.tsx";
+import { chipLetter } from "./person-letter.ts";
 import { shownName, type SessionState } from "./session-store.ts";
 import { useCredentialHere, useSessionHere } from "./together-membership.ts";
 import { useUnheard } from "./voice-unheard.ts";
@@ -15,7 +15,7 @@ import { useUnheard } from "./voice-unheard.ts";
 // (together-over-the-film.tsx). Measured during the render, as the corner notes' news is.
 
 /** What popped up: the person's new status, in the talking circle's words. */
-export type StatusPopUpKind = "poor" | "lost" | "unheard" | "back" | "left";
+type StatusPopUpKind = "poor" | "lost" | "unheard" | "back" | "left";
 
 /** One pop-up: whose, by the name they are shown by and their chip, and what. */
 export interface StatusPopUp {

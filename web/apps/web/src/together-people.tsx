@@ -12,7 +12,7 @@ import { missingText, useFormFields } from "./form-fields.ts";
 import { submitWith } from "./form-row.tsx";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import { minutesSince, useNowMs } from "./minutes-since.ts";
-import { chipLetter } from "./person-chip.tsx";
+import { chipLetter } from "./person-letter.ts";
 import { personStatusText } from "./person-status.ts";
 import { SessionPanel, type PanelPerson } from "./session-panel.tsx";
 import { StatusNote } from "./status-note.tsx";

@@ -7,7 +7,8 @@ import { Fragment, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useNowMs } from "./minutes-since.ts";
-import { chipLetter, PersonChip } from "./person-chip.tsx";
+import { PersonChip } from "./person-chip.tsx";
+import { chipLetter } from "./person-letter.ts";
 import { personStatusOf, personStatusText } from "./person-status.ts";
 import { rateText } from "./rate-text.ts";
 import { groupEventText, isAction } from "./together-events.ts";

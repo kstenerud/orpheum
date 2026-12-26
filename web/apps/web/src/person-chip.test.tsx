@@ -3,13 +3,8 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import {
-  chipLetter,
-  PersonChip,
-  personColourCount,
-  personColourOf,
-  PersonRow,
-} from "./person-chip.tsx";
+import { PersonChip, personColourCount, personColourOf, PersonRow } from "./person-chip.tsx";
+import { chipLetter } from "./person-letter.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 
 let mounted: Mounted | undefined;

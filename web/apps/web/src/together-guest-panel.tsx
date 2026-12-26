@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 
 import { Cluster } from "./layout.tsx";
 import { useNowMs } from "./minutes-since.ts";
-import { chipLetter } from "./person-chip.tsx";
+import { chipLetter } from "./person-letter.ts";
 import { personStatusText } from "./person-status.ts";
 import { resumes } from "./router.ts";
 import { useServices } from "./services.ts";

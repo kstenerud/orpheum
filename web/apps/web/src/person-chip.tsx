@@ -19,17 +19,6 @@ export function personColourOf(joinOrder: number): number {
 }
 
 /**
- * What a person's chip shows of their name: its first letter, a capital, one letter whatever the
- * font or the reader's magnification, the full name a press or a focus away (D757, amending D440 §2).
- * A letter is what a reader sees as one, an accent or a joined emoji with it.
- */
-export function chipLetter(name: string): string {
-  const segments = new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(name.trim());
-  const first = segments.containing(0)?.segment;
-  return first === undefined ? "?" : first.toLocaleUpperCase();
-}
-
-/**
  * A person as a round chip of their letters, filled with their colour (D740 §2), ringed in it while
  * they talk; one invited and not here yet is drawn dashed and unfilled, in the colour they will have
  * where it is known; one whose connection is poor carries a weak-signal mark, one bar of three, at its

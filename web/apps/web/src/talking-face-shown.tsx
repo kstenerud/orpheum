@@ -5,7 +5,8 @@ import "./talking-face-shown.css";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { chipLetter, PersonChip } from "./person-chip.tsx";
+import { PersonChip } from "./person-chip.tsx";
+import { chipLetter } from "./person-letter.ts";
 import { Pill } from "./pill.tsx";
 import { useStatusPopUp, type StatusPopUp } from "./status-pop-ups.ts";
 import { useTalkingFace } from "./talking-face.ts";

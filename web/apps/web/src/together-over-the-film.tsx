@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 
 import { CornerNotes, useCornerNotes, type NoteTold } from "./corner-notes.tsx";
 import { clockText } from "./date-time-text.ts";
-import { chipLetter } from "./person-chip.tsx";
+import { chipLetter } from "./person-letter.ts";
 import { useLinkGuest } from "./play-guest.ts";
 import { useFilmsStageAround } from "./drawn-film-stage.ts";
 import { useSessionHere } from "./together-membership.ts";
