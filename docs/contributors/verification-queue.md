@@ -7212,6 +7212,14 @@ item, and the owner is given only the steps that table says the lead cannot do (
   away is still offered Take back after their Play page gives way", and walked again: steps 1–3
   passed, the second asked Move here or Decline and keeping the name; a Decline moved nothing. Control
   the host gave is the owner's to see on real devices.
+  **Walked 2026-12-26** by the owner (staging, a guest signed in on a phone, the link opened on a Mac
+  signed in as them): asked twice, Use it here and then the link's Move here; tried again, asked only
+  Move here, whose press the server refused ("That clashes with something that already exists").
+  Fixed by "fix(together): a signed-in guest's link opened on another of their devices asks once and
+  takes the seat" (D869), and walked by the lead with two signed-in contexts of a second tester
+  account: the second device, already showing Use it here, opened the link and was asked only Move
+  here; pressed, it played the group's film, and the first said the place moved to it, with Use it
+  here.
 - [ ] **VQ582** — A moved place can be taken back, a host's own link is refused, and a place is
   whoever opened its link last (D867 §12, §13). Verify: on two real devices, staging: 1. As the
   host, signed in, open your own session's invite link on another device. Report whether it says
