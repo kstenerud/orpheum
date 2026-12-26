@@ -339,6 +339,10 @@ class WebTests(unittest.TestCase):
         self.assertEqual(spot_check.web_test_run(["web/apps/web/src/gone.css"], "base", reach),
                          spot_check.WHOLE_WEB_SUITE, "a deleted file the reach does not read: every test")
         self.assertEqual(len(asked), 4, "a deleted stylesheet is not asked of the reach")
+        self.assertEqual(spot_check.WHOLE_WEB_SUITE,
+                         "the whole web unit suite, which a deleted web file not a source, or one every web test "
+                         "reads, calls for (`make check`)",
+                         "what spot says of the whole suite: a deleted source no longer calls for it")
 
     def test_a_change_the_reach_cannot_follow_runs_vitest_related_as_make_check_does(self):
         # No TypeScript to read with: a changed test and a source go to vitest related, test and all.
