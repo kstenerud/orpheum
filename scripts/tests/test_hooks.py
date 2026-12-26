@@ -259,6 +259,22 @@ class StandingOrdersAndDebts(unittest.TestCase):
         log.write_text(log.read_text().replace("Audit: daily since 2026-12-15.", "Audit: ended 2026-12-30."))
         self.assertEqual(said("2026-12-31"), "", "the owner ended it")
 
+    def test_a_provider_review_of_an_earlier_month_is_said_at_a_sessions_start(self):
+        project = self.project()
+        ops = project / "ops"
+        def said(day: str) -> str:
+            result = run_hook("on_session_start.py", {}, CLAUDE_PROJECT_DIR=str(project), ORPHEUM_TODAY=day,
+                              ORPHEUM_OPS_DIR=str(ops))
+            return result.get("hookSpecificOutput", {}).get("additionalContext", "")
+        self.assertEqual(said("2027-01-01"), "", "no ops repository, nothing to review")
+        ops.mkdir()
+        (ops / "providers.md").write_text("# Providers\n\nReviewed: 2026-12-25\n")
+        self.assertEqual(said("2026-12-31"), "", "reviewed this month")
+        self.assertIn("provider review is owed", said("2027-01-01"))
+        self.assertIn("2026-12-25", said("2027-01-01"))
+        (ops / "providers.md").write_text("# Providers\n")
+        self.assertIn("no \"Reviewed: YYYY-MM-DD\" line", said("2026-12-31"))
+
     def test_the_settings_register_both(self):
         hooks = json.loads((ROOT / ".claude" / "settings.json").read_text())["hooks"]
         self.assertIn("on_session_start.py", json.dumps(hooks["SessionStart"]))

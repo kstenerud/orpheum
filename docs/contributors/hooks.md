@@ -57,7 +57,9 @@
   and never refuses: a refusal mid-work costs a call itself (the owner, 2026-12-15).
   `scripts/token_usage.py` is the ledger, read at a batch's end; while the owner has the audit made
   daily, `on_session_start.py` says when the day's entry is not yet in
-  [`token-audit-log.md`](design/research/token-audit-log.md).
+  [`token-audit-log.md`](design/research/token-audit-log.md), and when a month has turned since the
+  provider plan's last review (`../orpheum-ops/providers.md`, its `Reviewed:` line), it says that review
+  is owed (the owner, 2026-12-23).
 - **One test run at a time** (the owner, 2026-11-04): `make check`, `make spot`, check-pr, revert-red,
   the background probe and a test command typed in a session (`go test`, `vitest`, `npm test`,
   `playwright`, …, which `pre_bash.py` runs through `scripts/gate_lock.py`, in its own shell, so a `cd`

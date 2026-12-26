@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # ABOUTME: SessionStart hook: tells the session what the last batch still owes, such as a full
 # ABOUTME: check-pr after a targeted re-run passed (process review F2), and when the day's token
-# ABOUTME: audit is not yet in its log; shown, never run.
+# ABOUTME: audit is not yet in its log, and when the month's provider review is owed; shown, never run.
 from __future__ import annotations
 
 import datetime
@@ -11,6 +11,7 @@ import os
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 import hooklib
 
@@ -20,6 +21,11 @@ AUDIT_IS_DAILY = re.compile(r"^Audit: daily\b", re.M)
 AUDIT_ENTRY = re.compile(r"^## (\d{4}-\d{2}-\d{2})$", re.M)
 # The day it is, in place of the clock's: the tests' own day.
 TODAY_VARIABLE = "ORPHEUM_TODAY"
+# The provider plan is the private ops repository's, checked out beside this one (orpheum-ops's
+# README, Layout); ORPHEUM_OPS_DIR names it elsewhere, and in the tests.
+OPS_DIR_VARIABLE = "ORPHEUM_OPS_DIR"
+PROVIDERS = "providers.md"
+PROVIDERS_REVIEWED = re.compile(r"^Reviewed: (\d{4}-\d{2}-\d{2})$", re.M)
 
 
 def today() -> datetime.date:
@@ -40,11 +46,30 @@ def audit_due() -> str | None:
             "by its \"How a day's entry is made\" before the day's work ends (the owner, 2026-12-15).")
 
 
+def providers_review_due() -> str | None:
+    """What to say when the provider plan's last review is of an earlier month than today's."""
+    ops = Path(os.environ.get(OPS_DIR_VARIABLE) or hooklib.ROOT.parent / "orpheum-ops")
+    try:
+        plan = (ops / PROVIDERS).read_text(encoding="utf-8")
+    except OSError:
+        return None  # no ops repository here: a contributor's clone, CI
+    found = PROVIDERS_REVIEWED.search(plan)
+    if found is None:
+        return (f"{ops / PROVIDERS} has no \"Reviewed: YYYY-MM-DD\" line, so its monthly review "
+                "cannot be told owed: put the line back (the owner, 2026-12-23).")
+    reviewed, now = datetime.date.fromisoformat(found.group(1)), today()
+    if (reviewed.year, reviewed.month) >= (now.year, now.month):
+        return None
+    return (f"The monthly provider review is owed: {ops / PROVIDERS} was last reviewed "
+            f"{reviewed}. Work through its \"Monthly review\" list, set its Reviewed line to "
+            "today and commit it in orpheum-ops before the day's work ends (the owner, 2026-12-23).")
+
+
 def main() -> None:
     hooklib.read_event()
     done = subprocess.run([sys.executable, str(hooklib.ROOT / "scripts" / "check_pr_debt.py"), "show"],
                           cwd=hooklib.ROOT, capture_output=True, text=True, check=False)
-    said = "\n\n".join(part for part in (done.stdout.strip(), audit_due()) if part)
+    said = "\n\n".join(part for part in (done.stdout.strip(), audit_due(), providers_review_due()) if part)
     if said:
         json.dump({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": said}}, sys.stdout)
 
