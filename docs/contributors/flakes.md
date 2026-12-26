@@ -149,6 +149,12 @@ draws its shell, so the whole file fails together, not 25 tests each on its own.
   first. The file passed alone at once after, 28 of 28 in 19 s. The hook named F25 for it: F25's
   signature, `AssertionError: expected false to be true`, was in three of these failures too, and
   F25's entry, fixed that morning, is removed with this occurrence.
+- 2026-12-26 ~15:15 UTC, the lead's `make check-turn` on main while an agent built in its worktree, a
+  load near 57: app.test.tsx's 25 failed together, and so did 25 of `play-group-shell.test.tsx`'s
+  (the first a 15 s timeout, then "Join" never drawn and no Watch Together socket opened) and one of
+  `play-group-held.test.tsx`'s (a 15 s timeout). The three files passed alone at once after, 61 of
+  61 in 21 s. A second file failing whole the same way says the shared wait is not app.test.tsx's
+  own.
 
 **Next step:** whether the 25 share one wait (a fake timer, a provider's first fetch) that a loaded machine
 outruns. If the Firefox pair recurs, give them entries of their own.
