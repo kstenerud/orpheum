@@ -44602,6 +44602,28 @@ of "Host" (someone not local), not as "gone". Asked, the owner: *"Status words a
 11. **The pill's dialog's words:** under *Cast to*, "Any device on this network with Orpheum open
     will show up here."; under *Watching with*, "What you play, plays for them too."
 
+12. **An independent audit's answers** (the owner, 2026-12-26, asked after an audit of this plan
+    against the code; they refine §2, §3, §5, §7 and §8):
+    - **Closing the page keeps the place** (refines §2; keeps D780 §2, D372 §10 and D267 §1's way
+      back): the person's row says they closed it; their place, the control the host gave it and
+      their casts stay, so a reload or a window closed by accident returns them with nothing lost.
+      Only Leave, or the host's Remove, takes their row away.
+    - **"Can't hear them" is judged by the voice connection** (its keep-alive traffic), and only
+      while the other person says they are sending: silence and mute never raise it (refines §3).
+    - **A guest's place moving by their link** (§5): the old device says the place has moved and
+      offers a button to take it back. The place keeps its name and the control the host gave it:
+      it is the same person on another device (amends D752 §7 for a move).
+    - **Only a cast to an Orpheum receiver of the same account follows a moved place**, the core
+      controlling it whatever the network; a Google Cast or AirPlay cast lives in the old device's
+      browser or player and ends, which the confirmation says before the move (refines §5 and §7).
+    - **Taking the host's session over moves the session to the new device**; the old device shows
+      "Now hosting on ‹device›" (D740 §4) with a way to take it back, and holds no session of its
+      own until one is started (refines §7; amends D771 §1, §6 and §8, D842 §2).
+    - **A cast that loses its receiver to a later one is told so**: "‹device› took over the TV", as a
+      Google Cast sender is (D804) (refines §8).
+    - **The host's own account opening its own session's invite link is refused**: it says this is
+      their own session and offers to take the hosting over on that device (§7).
+
 **Status:** decided; not built. To build as one batch, the build list in the plan file's "Next
 batch: Watch Together status, links and devices (D867)". §7 and §8, which reverse earlier decisions
 the owner believed already in force, confirmed by the owner the same day: one host device at a time,

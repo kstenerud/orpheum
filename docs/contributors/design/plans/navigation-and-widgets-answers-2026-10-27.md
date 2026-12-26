@@ -9542,3 +9542,28 @@ not (`together-guest-hold.ts`, D787); a browser returning by its own link is the
   cast cannot.
 - The last cast to a receiver winning (§8, confirmed by the owner 2026-12-26; it reverses D386 §1, where an Orpheum
   receiver refuses a second cast; the owner believed last-wins already the behaviour).
+
+**The audit (2026-12-26) and the owner's answers (D867 §12)** change the sizes above:
+- §2 becomes "closed, place kept": the core keeps a closed member as it keeps a lost one, and only
+  Leave or Remove ends the place (`Hub.Leave` today ends their casts, `castsLeave`). `pagehide` is
+  unreliable on iOS app switches and Android tab discards, and a WebSocket send inside it may never
+  leave: a page closed so reads as lost, which is acceptable; cast receivers already close with 1001
+  and are not people.
+- §3's "can't hear them" reads the call's transport (candidate-pair bytes or STUN), not audio: a
+  closed microphone sends nothing (`#closeMicrophone`), and DTX sends little in silence.
+- §5 and §7 are core-model changes, not dialog work: a session belongs to its device (`ownDevice`,
+  `hub.own`), so taking over moves it; `castsGoAlong` moves only the joining device's casts, and
+  `moveTo` resets name and control (`links.go`), which §12 now keeps; the old device's "moved"
+  pop-up gains Take back.
+- §8 brings back D364's replacing cast and changes the wire (`ErrReceiving`, 409
+  `receiving_a_cast`, `receivingDeviceIds`, `cast-to.tsx`'s "Showing another cast"); its tests change
+  with `Test-Weakened` citing D867 §8.
+- The links (§4) take `togetherLinkLifetimeSeconds` out (`registry_together.go`, `sections.go`,
+  `lifetimes.go`, the locale labels) and change the users' safety pages (`safety-in-detail.md`,
+  `safety.md`: "works once, expires after an hour").
+- Every wire change refuses every older client (`OldestProtocolVersion == ProtocolVersion`), the Mac
+  app and a separately deployed cast receiver included; `protocol-surface.json` is a gate baseline.
+- Still open (not asked): who sees "Connection poor" as a pop-up, given D740 §10 tells only the
+  person whose link is poor; whether D798's Show who's talking off hides status pop-ups too; whether
+  status follows the person's own device (the one holding voice) or any device of theirs, a castee
+  counting as one in `roster.go`.
