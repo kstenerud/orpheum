@@ -243,7 +243,9 @@ func TestGuestCastPart_EndsAsItsSendingDevicesCredentialGoes(t *testing.T) {
 	}
 	_, hostBox := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
 	receiver, castBox := stage.attach(t, part.MembershipCredential, RoleVideo)
-	if _, _, err = stage.hub.GuestHere(t.Context(), guest.SessionID, partner.UserID, castingFrom(partner)); err != nil {
+	if _, _, err = stage.hub.GuestHere(t.Context(), HereAsk{
+		SessionID: guest.SessionID, UserID: partner.UserID, DeviceID: castingFrom(partner),
+	}); err != nil {
 		t.Fatal(err)
 	}
 	if _, isViewer := stage.hub.ViewerOf(guest.MembershipCredential); isViewer {

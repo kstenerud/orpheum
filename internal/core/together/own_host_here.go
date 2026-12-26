@@ -5,39 +5,79 @@ package together
 import "slices"
 
 // HostedHere is what Host here made: the asking device's credential, the casts it ended as the
-// session moved to that device, and the casts it took along as the device was admitted instead.
+// session moved to that device, the casts of the asking device's that came along into it, and the
+// casts that followed the move (D867 §7).
 type HostedHere struct {
-	Credential string
-	Ended      []EndedCast
-	CastsMoved []int64
+	Credential    string
+	Ended         []EndedCast
+	CastsMoved    []int64
+	CastsFollowed []int64
 }
 
-// admitHere admits the host's device deviceID into opened, their device's own session opened to
-// others, beside the devices already in it (D842 §1): a person has one open session, so Host here
-// on another device of theirs joins it, and moves nothing; no device of theirs is cut off and no cast
-// ends. The device takes part here (member.fromDevices), its own session suspended meanwhile, and
-// its casts at home come along, as at a join (castsGoAlong). It returns the casts moved. The caller
-// holds the mutex.
-func (hub *Hub) admitHere(opened *session, host *member, made madeCredential, deviceID int64) []int64 {
-	host.addCredential(made)
-	if deviceID != 0 && deviceID != opened.ownDevice && !slices.Contains(host.fromDevices, deviceID) {
-		host.fromDevices = append(host.fromDevices, deviceID)
+// HereAsk is a move of userID's part in the session sessionID to the device that asks, deviceID
+// (HostHere, GuestHere).
+type HereAsk struct {
+	SessionID, UserID, DeviceID int64
+	// ToDevice is the asking device's name by its sign-in, which names the part's device from now
+	// (D740 §4); none: the next hello names it.
+	ToDevice string
+	// Following are the casts that may follow the move, each to an Orpheum receiver of userID's
+	// account (D867 §7); every other cast of the part ends as it moves.
+	Following []int64
+}
+
+// move is the ask as partHere moves a part.
+func (ask HereAsk) move() partMove {
+	return partMove{toDevice: ask.ToDevice, toDeviceID: ask.DeviceID, toUserID: ask.UserID, following: ask.Following}
+}
+
+// partMove is where partHere moves a part to: the device's name and id, and the account whose casts in
+// following go along with it (D867 §7), none where toUserID is 0.
+type partMove struct {
+	toDevice   string
+	toDeviceID int64
+	toUserID   int64
+	following  []int64
+}
+
+// follows is whether the cast goes along with the part to to.toDeviceID rather than end: a cast of
+// to.toUserID's account to an Orpheum receiver, which the caller named in following (D867 §7).
+func (to partMove) follows(cast *casting) bool {
+	return to.toUserID != 0 && to.toDeviceID != 0 && cast.userID == to.toUserID && !cast.isGuests() &&
+		slices.Contains(to.following, cast.id)
+}
+
+// hostOwnHere moves opened, a device's own session opened to others, to the host's device that asks,
+// whose own session it is from now (D867 §7, reversing D771 §10 and D842 §2): one device hosts at a
+// time. Every other device of the host's is told the session moved there and cut off, as for any
+// session (partHere); a cast that follows plays on in it, sent from the asking device now, and every
+// other ends. The device it was hosted on holds no session of its own until one is started (OpenOwn
+// opens it anew). The asking device's own session is left to its idle end, its casts coming along
+// into this one as at a join (castsGoAlong). Asked from the device it is on, it is a new credential
+// alone. The caller holds the mutex.
+func (hub *Hub) hostOwnHere(opened *session, host *member, made madeCredential, ask HereAsk) HostedHere {
+	if ask.DeviceID == 0 || ask.DeviceID == opened.ownDevice {
+		host.addCredential(made)
+		opened.touch(hub.clock.Now())
+		return HostedHere{Credential: made.credential}
 	}
-	moved := hub.castsGoAlong(deviceID)
-	opened.touch(hub.clock.Now())
-	opened.sendRoster()
-	return moved
-}
-
-// admittedGoHome ends the parts of the devices Host here admitted into closed, as it closes
-// (closeOwn): each takes part in its own session again, and each cast sent from one goes home to it,
-// playing on (moveCastHome), as a guest's does at a leave. The caller holds the mutex.
-func (hub *Hub) admittedGoHome(closed *session, host *member) {
-	admitted := host.fromDevices
+	// the session is the asking device's own from now: its credential is not one an opening gave
+	made.isFromOpening = false
+	ended, followed := hub.partHere(opened, host, made, ask.move())
+	for _, each := range followed {
+		hub.casts[each].isInOwnSession = false // here already: not one of the asking device's at home
+	}
+	host.fromDevices = devicesOf(ask.DeviceID)
+	moved := hub.castsGoAlong(ask.DeviceID)
 	host.fromDevices = nil
+	hub.forgetOwn(opened)
+	opened.ownDevice = ask.DeviceID
+	hub.own[ask.DeviceID] = opened.id
 	for _, each := range hub.casts {
-		if each.sessionID == closed.id && each.memberID == host.id && slices.Contains(admitted, each.senderDevice) {
-			hub.moveCastHome(each)
+		if each.sessionID == opened.id && each.memberID == host.id && each.senderDevice == ask.DeviceID {
+			each.isInOwnSession = true
 		}
 	}
+	opened.sendRoster()
+	return HostedHere{Credential: made.credential, Ended: ended, CastsMoved: moved, CastsFollowed: followed}
 }

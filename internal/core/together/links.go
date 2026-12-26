@@ -159,8 +159,9 @@ func (hub *Hub) Join(ctx context.Context, secret, name string, signedIn *SignedI
 	}
 	joined.touch(hub.clock.Now())
 	var ended []EndedCast
+	var followed []int64
 	if holder != nil {
-		ended = hub.moveHere(joined, holder, made, person, deviceID)
+		ended, followed = hub.moveHere(joined, holder, made, person, deviceID, leaving.Following)
 	} else {
 		hub.lastID++
 		holder = &member{
@@ -176,7 +177,7 @@ func (hub *Hub) Join(ctx context.Context, secret, name string, signedIn *SignedI
 	hub.linksChanged()
 	return Joined{
 		SessionID: joined.id, MemberID: holder.id, MembershipCredential: made.credential, Locator: made.locator,
-		CastsMoved: moved, CastsEnded: ended,
+		CastsMoved: moved, CastsEnded: ended, CastsFollowed: followed,
 	}, nil
 }
 
@@ -184,15 +185,20 @@ func (hub *Hub) Join(ctx context.Context, secret, name string, signedIn *SignedI
 // their device (partHere; D867 §5): every device it was on is told it moved away and cut off, its
 // casts end, and it keeps its name and the control the host gave it (D867 §12, amending D752 §7 for
 // a move). It is the opener's from now, whoever opened its link last: a signed-in opener's account's,
-// and no account's where the opener is not signed in, person nil (D867 §13). It returns the casts it
-// ended. The caller holds the mutex.
+// and no account's where the opener is not signed in, person nil (D867 §13). A cast of the opener's
+// account in following follows the place (D867 §7); none does for an opener not signed in. It returns
+// the casts it ended and those that followed. The caller holds the mutex.
 func (hub *Hub) moveHere(
-	movedIn *session, moved *member, made madeCredential, person *Person, fromDevice int64,
-) []EndedCast {
-	ended := hub.partHere(movedIn, moved, made, "")
+	movedIn *session, moved *member, made madeCredential, person *Person, fromDevice int64, following []int64,
+) ([]EndedCast, []int64) {
+	to := partMove{toDeviceID: fromDevice, following: following}
+	if person != nil {
+		to.toUserID = person.UserID
+	}
+	ended, followed := hub.partHere(movedIn, moved, made, to)
 	moved.fromDevices = devicesOf(fromDevice)
 	moved.person = person
-	return ended
+	return ended, followed
 }
 
 // cutOff tells every device the member is on that their place moved away, to the device named

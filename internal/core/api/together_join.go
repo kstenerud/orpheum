@@ -69,6 +69,15 @@ type JoinTogetherOutput struct {
 	}
 }
 
+// followingTo is the casts of the account signedIn is that may follow a place its link moves to
+// signedIn's device (D867 §7); none for one not signed in.
+func followingTo(dependencies *Dependencies, signedIn *together.SignedIn) []int64 {
+	if signedIn == nil {
+		return nil
+	}
+	return dependencies.Live.FollowingCastsOf(signedIn.UserID, signedIn.DeviceID)
+}
+
 func (server *Server) joinTogether(ctx context.Context, input *JoinTogetherInput) (*JoinTogetherOutput, error) {
 	dependencies, err := server.readyDependencies()
 	if err != nil {
@@ -85,7 +94,7 @@ func (server *Server) joinTogether(ctx context.Context, input *JoinTogetherInput
 	}
 	joined, err := dependencies.Together.Join(ctx, input.Body.Secret, name, signedIn, together.Leaving{
 		HeldCredential: input.Body.HeldCredential, ShouldLeave: input.Body.ShouldLeaveOther,
-		ShouldMoveHere: input.Body.ShouldMoveHere,
+		ShouldMoveHere: input.Body.ShouldMoveHere, Following: followingTo(dependencies, signedIn),
 	})
 	if errors.Is(err, together.ErrNoSession) {
 		isWrongSecret := !errors.Is(err, together.ErrLinkSpent)
@@ -110,6 +119,8 @@ func (server *Server) joinTogether(ctx context.Context, input *JoinTogetherInput
 	server.logger.DebugContext(ctx, "watch together: the joined member's name", slogx.EventKey, "togetherJoinedName",
 		logKeySessionID, joined.SessionID, logKeyMemberID, joined.MemberID, "name", name)
 	if person != nil { // a guest's cast goes into the session they join (D555 §7)
+		server.castsFollow(ctx, dependencies, sentFrom{userID: person.UserID, deviceID: signedIn.DeviceID},
+			joined.SessionID, joined.CastsFollowed)
 		server.castsFollowIn(ctx, dependencies, bearerToken(input.Authorization), joined)
 		server.castsTakePart(ctx, dependencies, person.UserID, joined.SessionID)
 	}

@@ -33,6 +33,9 @@ type Leaving struct {
 	HeldCredential string
 	ShouldLeave    bool
 	ShouldMoveHere bool
+	// Following are the casts that may follow a place moved here (ShouldMoveHere), each to an Orpheum
+	// receiver of the opener's account (D867 §7); every other of the place's ends.
+	Following []int64
 }
 
 // InAnotherSessionError is a join refused because its person is in another session, which they

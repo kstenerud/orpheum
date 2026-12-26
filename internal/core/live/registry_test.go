@@ -288,7 +288,7 @@ func TestRegistry_TheLastCastToAReceiverWinsTheOneItReplacedLeftAsTakenOver(t *t
 	registry.Connect(owner, phone, anySession, inFront, phoneBox.send)
 	registry.Connect(owner, television, anySession, inFront, tvBox.send)
 	registry.Connect(owner, laptop, anySession, inFront, laptopBox.send)
-	castToTheTV(t, registry, 1, phone)
+	castToTheTV(t, registry)
 	if told, _ := laptopBox.last(MessageDevices); !slices.Equal(told.ReceivingDeviceIDs, []int64{television}) {
 		t.Errorf("the laptop was told %v receive; want the TV", told.ReceivingDeviceIDs)
 	}
@@ -328,7 +328,7 @@ func TestRegistry_ACastBackToADeviceCastingHereIsRefused(t *testing.T) {
 	registry.Connect(owner, phone, anySession, inFront, phoneBox.send)
 	registry.Connect(owner, television, anySession, inFront, (&inbox{}).send)
 	registry.Connect(owner, laptop, anySession, inFront, (&inbox{}).send)
-	castToTheTV(t, registry, 1, phone)
+	castToTheTV(t, registry)
 	_, _, err := registry.Cast(Cast{ID: 2, UserID: owner, SenderDeviceID: television, ReceiverDeviceID: phone},
 		opened(2, "b"))
 	if !errors.Is(err, ErrCastingHere) {
@@ -360,7 +360,7 @@ func TestRegistry_ASenderCastingElsewhereLeavesTheReceiverItControlled(t *testin
 	registry.Connect(owner, phone, anySession, inFront, phoneBox.send)
 	registry.Connect(owner, television, anySession, inFront, (&inbox{}).send)
 	registry.Connect(owner, laptop, anySession, inFront, (&inbox{}).send)
-	castToTheTV(t, registry, 1, phone)
+	castToTheTV(t, registry)
 	_, left, err := registry.Cast(Cast{ID: 2, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: laptop},
 		opened(2, "b"))
 	if err != nil || len(left) != 1 || left[0].ID != 1 {
@@ -374,10 +374,11 @@ func TestRegistry_ASenderCastingElsewhereLeavesTheReceiverItControlled(t *testin
 	}
 }
 
-// castToTheTV starts the cast castID from the owner's device sender to their television, nothing
-// playing, and is the cast as it started.
-func castToTheTV(t *testing.T, registry *Registry, castID, sender int64) Cast {
+// castToTheTV starts cast 1 from the owner's phone to their television, nothing playing, and is the
+// cast as it started.
+func castToTheTV(t *testing.T, registry *Registry) Cast {
 	t.Helper()
+	const castID, sender = int64(1), phone
 	started, _, err := registry.Cast(
 		Cast{ID: castID, UserID: owner, SenderDeviceID: sender, ReceiverDeviceID: television},
 		opened(castID, "credential"))

@@ -136,13 +136,13 @@ commit names them in `Test-Weakened:` (the owner, 2026-12-24).
   from its device, so `OpenOwn` refuses it (`ErrOwnSuspended`, the live socket hands nothing) and
   `EndStale` keeps it; every way a part ends clears it. A party opened from no device (the API with
   no registered device, and the tests' stage) still takes its host's casts by person. VQ558.
-- D842 §1's Host here, after commit 7: into a device's own session opened, `HostHere` admits the
-  asking device beside the others (`admitHere`, `own_host_here.go`) and moves nothing: no device cut
-  off, no cast ended, no guest told the host moved. The device is listed in the host's
-  `member.fromDevices` (the guest's one `fromDevice` became that list), so its own session is
-  suspended and its casts at home come along, as at a join; End sends them home and ends the
-  suspension (`admittedGoHome`). A cast is at home only in its sender device's own session, not in
-  one its device was admitted into. A party from no device still moves by `partHere`.
+- D842 §1's Host here, after commit 7, admitted the asking device beside the others; D867 §7
+  replaced it: into a device's own session opened, `HostHere` moves the session to the asking device
+  (`hostOwnHere`, `own_host_here.go`), whose own session it is from then on. The device it was on is
+  cut off, told where it moved, and holds no own session until one is opened anew; the guests are
+  told the host moved. A cast to an Orpheum receiver of the host's account follows, sent from the
+  asking device now; any other ends, and the asking device's casts at home come along, as at a
+  join. A party from no device still moves by `partHere`.
 - D771 §9's close before a join was already built, by D372 §8's question: an own session opened is
   one its person hosts, so a join from any device of theirs is refused `inAnotherSession` (`IsHost`)
   until they say to leave it, and leaving it closes it (`hostEnds`, `closeOwn`); the device's own is

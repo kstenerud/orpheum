@@ -475,6 +475,9 @@ type Joined struct {
 	CastsMoved []int64
 	// CastsEnded are the casts of a place moved here by its link, ended as it moved (moveHere).
 	CastsEnded []EndedCast
+	// CastsFollowed are the casts of a part moved here that followed it, each to an Orpheum receiver
+	// of the account it moved to (D867 §7), sent from the asking device now.
+	CastsFollowed []int64
 }
 
 // Eject removes a member: each of their devices is told the session ended for them, and their

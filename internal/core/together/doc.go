@@ -367,14 +367,17 @@
 //     which devices it is on and given no credential; moved to one (HostHere), that device is the
 //     host's one, every other told it moved away, to that device by its sign-in's name, and cut off,
 //     and every guest staying, told the host moved there (MessageHostMoved) (D442, amending D267 §2;
-//     D740 §4). Into a device's own session opened to others, though, Host here moves nothing: the
-//     asking device is admitted beside the others (admitHere), its casts at home come along and its
-//     own session is suspended until End closes the opened one (D842 §1). Enforced by
+//     D740 §4). A device's own session opened to others moves the same, one device hosting at a
+//     time, and is the asking device's own from now, its casts at home coming along; the device it
+//     was on holds none until one is opened anew (hostOwnHere; D867 §7, reversing D842 §1). A cast
+//     of a moved part to an Orpheum receiver of its account follows it, sent from the asking device
+//     now; any other ends (D867 §7). Enforced by
 //     TestMine_TheHostsSessionStaysOnTheDeviceThatStartedIt,
 //     TestHostHere_MakesTheAskingDeviceTheHostsOne,
 //     TestHostHere_TellsTheGuestsAndTheOldDeviceWhereTheHostMoved,
-//     TestOwnHostHere_AdmitsTheDeviceIntoTheOpenSessionAndMovesNothing and, through the API,
-//     TestTogether_TheHostsOtherDeviceIsToldWhereTheSessionIsAndJoinsItHere.
+//     TestOwnHostHere_MovesTheSessionToTheAskingDeviceItsOrpheumCastFollowing,
+//     TestOwnHostHere_EndsACastThatCannotFollow and, through the API,
+//     TestTogether_TheHostsOtherDeviceIsToldWhereTheSessionIsAndHostsItHere.
 //   - The host puts on only a film their role reaches (D243 §4), and a viewer plays only what is on,
 //     while they are in. Enforced by TestHub_TheHostChangesWhatPlaysOnlyToAFilmTheyMayPlay,
 //     TestHub_AViewerPlaysWhatTheSessionPlaysWhileTheyAreIn and, through the API,

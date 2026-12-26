@@ -197,9 +197,9 @@ func TestTogether_ADeviceWhoseSignInCannotBeCheckedIsClosed(t *testing.T) {
 }
 
 // The session a person hosts stays on the device that started it: their other device asking is told
-// it is on, on that device by name, with no credential, and Host here admits it into it beside that
-// device, which plays on, told nothing (D442 §1, D842 §1). Only its host does (D442 §2).
-func TestTogether_TheHostsOtherDeviceIsToldWhereTheSessionIsAndJoinsItHere(t *testing.T) {
+// it is on, on that device by name, with no credential, and Host here moves it there, the device it
+// was on told it moved away (D442 §1, D867 §7). Only its host does (D442 §2).
+func TestTogether_TheHostsOtherDeviceIsToldWhereTheSessionIsAndHostsItHere(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
@@ -228,8 +228,9 @@ func TestTogether_TheHostsOtherDeviceIsToldWhereTheSessionIsAndJoinsItHere(t *te
 		t.Fatalf("POST %s = %d %s; want the session and a credential for this device", path, moved.status, moved.body)
 	}
 	harness.dialTogetherSignedIn(t, here.Body.MembershipCredential, phone).awaitWelcome()
-	laptop.send(together.Inbound{Type: together.MessagePing, Channel: "together"})
-	laptop.awaitPong() // still in, never told it moved away
+	if reason := laptop.awaitEnded(); reason != "movedAway" {
+		t.Errorf("the device it was on was told %q; want movedAway, one device hosting at a time", reason)
+	}
 }
 
 // A signed-in guest's other device asking is told their part is on, on that device by name, with no

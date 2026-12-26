@@ -21,7 +21,6 @@ func (hub *Hub) closeOwn(ctx context.Context, closed *session) {
 	for _, each := range closed.members {
 		if each.isHost {
 			each.takeOpenedBack()
-			hub.admittedGoHome(closed, each)
 			continue
 		}
 		hub.castsLeave(closed, each, CastSessionEnded)

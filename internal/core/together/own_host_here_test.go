@@ -3,29 +3,32 @@
 package together
 
 import (
-	"errors"
 	"slices"
 	"testing"
 )
 
-// admittedHere is an own session Start opened on device 7, with a guest and a cast from device 8,
-// and Host here asked on device 8.
-type admittedHere struct {
+// movedHere is an own session Start opened on device 7, with a guest, a cast from device 7 and one
+// from device 8 at home, and Host here asked on device 8.
+type movedHere struct {
 	ownStage
-	started  Opened
-	cast     CastOpened
-	guestBox *inbox
-	hosted   HostedHere
+	started   Opened
+	opening   CastOpened
+	phoneCast CastOpened
+	guestBox  *inbox
+	hosted    HostedHere
 }
 
-// hostHereOnThePhone opens device 7's own session, a guest in it, casts from device 8, and asks
-// Host here on device 8.
-func hostHereOnThePhone(t *testing.T) admittedHere {
+// hostHereOnThePhone opens device 7's own session, casts from device 7 and from device 8, admits a
+// guest, and asks Host here on device 8, the casts in following allowed to follow (D867 §7).
+func hostHereOnThePhone(t *testing.T, following func(movedHere) []int64) movedHere {
 	t.Helper()
-	stage := admittedHere{ownStage: ownPlaying(t, 7), guestBox: &inbox{}}
+	stage := movedHere{ownStage: ownPlaying(t, 7), guestBox: &inbox{}}
 	stage.started = startOn(t, stage.hub, stage.owner, 7)
 	var err error
-	if stage.cast, err = stage.hub.OpenCast(t.Context(), stage.owner, "", 8, 0); err != nil {
+	if stage.opening, err = stage.hub.OpenCast(t.Context(), stage.owner, "", 7, 9); err != nil {
+		t.Fatal(err)
+	}
+	if stage.phoneCast, err = stage.hub.OpenCast(t.Context(), stage.owner, "", 8, 0); err != nil {
 		t.Fatal(err)
 	}
 	link, err := stage.hub.AddLink(t.Context(), stage.started.SessionID, stage.owner.UserID, "a friend", testOrigin)
@@ -40,69 +43,75 @@ func hostHereOnThePhone(t *testing.T) admittedHere {
 		nil, testTuning, stage.guestBox.send); err != nil {
 		t.Fatal(err)
 	}
-	if stage.hosted, err = stage.hub.HostHere(t.Context(), stage.started.SessionID, stage.owner.UserID, 8,
-		"Phone"); err != nil {
+	if stage.hosted, err = stage.hub.HostHere(t.Context(), HereAsk{
+		SessionID: stage.started.SessionID, UserID: stage.owner.UserID, DeviceID: 8, ToDevice: "Phone",
+		Following: following(stage),
+	}); err != nil {
 		t.Fatal(err)
 	}
 	return stage
 }
 
-// Host here on another device of the host's, into their device's own session opened, admits that
-// device and moves nothing (D842 §1): the opening device plays on, told nothing, its credential
-// still the host's; no guest hears the host moved; and the asking device's cast comes along into the
-// session, its own session suspended.
-func TestOwnHostHere_AdmitsTheDeviceIntoTheOpenSessionAndMovesNothing(t *testing.T) {
+// Host here on another device of the host's, into their device's own session opened, moves the
+// session to it (D867 §7, reversing D842 §1's admission): the opening device is told it moved to the
+// phone and let go, Start's credential admitting nothing more; the guest hears the host moved; the
+// session is the phone's own from now, the opening device holding none until one is opened anew; the
+// opening device's cast to an Orpheum receiver follows, and the phone's cast at home comes along.
+func TestOwnHostHere_MovesTheSessionToTheAskingDeviceItsOrpheumCastFollowing(t *testing.T) {
 	t.Parallel()
-	stage := hostHereOnThePhone(t)
-	opened, cast := stage.started.SessionID, stage.cast.CastID
-	if len(stage.hosted.Ended) != 0 || !slices.Equal(stage.hosted.CastsMoved, []int64{cast}) {
-		t.Errorf("Host here ended %+v and moved %v; want none ended and cast %d moved",
-			stage.hosted.Ended, stage.hosted.CastsMoved, cast)
+	stage := hostHereOnThePhone(t, func(stage movedHere) []int64 { return []int64{stage.opening.CastID} })
+	opened := stage.started.SessionID
+	if len(stage.hosted.Ended) != 0 || !slices.Equal(stage.hosted.CastsFollowed, []int64{stage.opening.CastID}) ||
+		!slices.Equal(stage.hosted.CastsMoved, []int64{stage.phoneCast.CastID}) {
+		t.Errorf("Host here ended %+v, followed %v and moved %v; want none ended, cast %d followed, %d moved",
+			stage.hosted.Ended, stage.hosted.CastsFollowed, stage.hosted.CastsMoved,
+			stage.opening.CastID, stage.phoneCast.CastID)
 	}
-	if stage.box.count(MessageEnded) != 0 {
-		t.Errorf("the opening device's player was told %+v; want it playing on", stage.box.last(MessageEnded))
+	if told := stage.box.last(MessageEnded); told.Reason != "movedAway" || told.Device != "Phone" {
+		t.Errorf("the opening device's player was told %q to %q; want movedAway to the phone", told.Reason, told.Device)
 	}
-	for name, credential := range map[string]string{
-		"Start's": stage.started.MembershipCredential, "the phone's": stage.hosted.Credential,
-	} {
-		if sessionID, _, isMember := stage.hub.MemberOf(credential); !isMember || sessionID != opened {
-			t.Errorf("%s credential names session %d (%v); want the opened one, %d", name, sessionID, isMember,
-				opened)
+	checkTheSessionIsThePhones(t, stage)
+	if stage.guestBox.count(MessageHostMoved) != 1 {
+		t.Error("the guest was not told the host moved")
+	}
+	for _, cast := range []int64{stage.opening.CastID, stage.phoneCast.CastID} {
+		if sessionID, isHost := stage.hub.CastPart(cast, stage.owner.UserID); sessionID != opened || !isHost {
+			t.Errorf("cast %d is in session %d (host %v); want the moved one, %d, as the host's", cast, sessionID,
+				isHost, opened)
 		}
-	}
-	if stage.guestBox.count(MessageHostMoved) != 0 {
-		t.Error("the guest was told the host moved; want nothing moved")
-	}
-	if sessionID, _ := stage.hub.CastPart(cast, stage.owner.UserID); sessionID != opened {
-		t.Errorf("the phone's cast is in session %d; want the opened one, %d", sessionID, opened)
-	}
-	if _, err := stage.hub.OpenOwn(t.Context(), stage.owner, 8); !errors.Is(err, ErrOwnSuspended) {
-		t.Errorf("the phone's own session asked for = %v; want ErrOwnSuspended", err)
 	}
 }
 
-// End of the opened session sends home what Host here admitted (D842 §1, D841 §1): the phone's cast
-// plays at home again, and the phone's own session is its own, no longer suspended, even once Start
-// opens the first device's again.
-func TestOwnHostHere_EndSendsTheAdmittedDeviceAndItsCastHome(t *testing.T) {
+// checkTheSessionIsThePhones checks the session Host here moved is the phone's, by its credential and
+// as its own, and no longer the opening device's (D867 §7).
+func checkTheSessionIsThePhones(t *testing.T, stage movedHere) {
+	t.Helper()
+	opened := stage.started.SessionID
+	if _, _, isMember := stage.hub.MemberOf(stage.started.MembershipCredential); isMember {
+		t.Error("Start's credential still admits; want it let go with its device")
+	}
+	if sessionID, _, isMember := stage.hub.MemberOf(stage.hosted.Credential); !isMember || sessionID != opened {
+		t.Errorf("the phone's credential names session %d (%v); want the moved one, %d", sessionID, isMember, opened)
+	}
+	if own, err := stage.hub.OpenOwn(t.Context(), stage.owner, 8); err != nil || own.SessionID != opened {
+		t.Errorf("the phone's own session = %d, %v; want the moved one, %d", own.SessionID, err, opened)
+	}
+	if own, err := stage.hub.OpenOwn(t.Context(), stage.owner, 7); err != nil || own.SessionID == opened {
+		t.Errorf("the opening device's own session = %d, %v; want one opened anew", own.SessionID, err)
+	}
+}
+
+// A cast the caller does not name as following, one to a Google Cast receiver, ends as Host here
+// moves the session, movedAway, as at any move (D867 §7).
+func TestOwnHostHere_EndsACastThatCannotFollow(t *testing.T) {
 	t.Parallel()
-	stage := hostHereOnThePhone(t)
-	if err := stage.hub.End(t.Context(), stage.started.SessionID, stage.owner.UserID); err != nil {
-		t.Fatal(err)
+	stage := hostHereOnThePhone(t, func(movedHere) []int64 { return nil })
+	if !slices.Equal(stage.hosted.Ended, []EndedCast{{CastID: stage.opening.CastID, UserID: stage.owner.UserID}}) ||
+		len(stage.hosted.CastsFollowed) != 0 {
+		t.Errorf("Host here ended %+v and followed %v; want cast %d ended alone", stage.hosted.Ended,
+			stage.hosted.CastsFollowed, stage.opening.CastID)
 	}
-	if sessionID, _ := stage.hub.CastPart(stage.cast.CastID, stage.owner.UserID); sessionID != 0 {
-		t.Errorf("after End the phone's cast is a part in session %d; want it home", sessionID)
-	}
-	if _, err := stage.hub.OpenOwn(t.Context(), stage.owner, 8); err != nil {
-		t.Errorf("the phone's own session asked for after End = %v; want it back", err)
-	}
-	// Start again on the opening device: the phone was sent home, so it is no part of it.
-	reopened := startOn(t, stage.hub, stage.owner, 7)
-	if sessionID, _ := stage.hub.CastPart(stage.cast.CastID, stage.owner.UserID); sessionID != 0 {
-		t.Errorf("after Start again the phone's cast is a part in session %d (%d reopened); want it home",
-			sessionID, reopened.SessionID)
-	}
-	if _, err := stage.hub.OpenOwn(t.Context(), stage.owner, 8); err != nil {
-		t.Errorf("the phone's own session asked for after Start again = %v; want it its own", err)
+	if sessionID, _ := stage.hub.CastPart(stage.opening.CastID, stage.owner.UserID); sessionID != 0 {
+		t.Errorf("the ended cast is in session %d; want none", sessionID)
 	}
 }

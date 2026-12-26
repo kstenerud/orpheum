@@ -223,28 +223,26 @@ func (each *member) signedInDevices() []int64 {
 	return devices
 }
 
-// HostHere moves the session hostUserID hosts to the device that asks, which becomes the host's one
+// HostHere moves the session ask.UserID hosts to the device that asks, which becomes the host's one
 // device: a new credential for it, every other device of the host's told the session moved away and
 // cut off, none of their credentials admitting anything more, so the host plays in one place (D267
-// §3, D442 §2). A lead of theirs passes on as a gone device's does. A cast of theirs ends, movedAway,
-// on the one end path, its castee told and its credentials taken back: a castee carried over could be
-// left with no remote that works it, as a Chromecast cast from Chrome is from Firefox (the owner,
-// 2026-11-25). The asking device's name by its sign-in, toDevice, names the host's device in the
-// roster from now (none: the next hello names it), and is told to the old devices as they are cut
-// off, so each says where the session is hosted now, and to every guest, who stays, as where the host
-// moved (D740 §4). It returns the credential and the casts it ended, for their casters' pages to be
-// told. In a device's own session opened to others it moves nothing: the asking device, deviceID, is
-// admitted beside the others (admitHere, D842 §1), and it returns the casts that came along.
-func (hub *Hub) HostHere(ctx context.Context, sessionID, hostUserID, deviceID int64, toDevice string) (
-	HostedHere, error,
-) {
+// §3, D442 §2). A lead of theirs passes on as a gone device's does. A cast of theirs to an Orpheum
+// receiver of their account the caller names in ask.Following follows the session to the device
+// (D867 §7); every other ends, movedAway, on the one end path, its castee told and its credentials
+// taken back: a Google Cast castee carried over could be left with no remote that works it, as a
+// Chromecast cast from Chrome is from Firefox (the owner, 2026-11-25). The asking device's name names
+// the host's device in the roster from now, and is told to the old devices as they are cut off, so
+// each says where the session is hosted now, and to every guest, who stays, as where the host moved
+// (D740 §4). A device's own session opened to others becomes the asking device's own (hostOwnHere,
+// D867 §7). It returns the credential and the casts it ended, moved and followed.
+func (hub *Hub) HostHere(ctx context.Context, ask HereAsk) (HostedHere, error) {
 	made, err := newCredential(hub.random)
 	if err != nil {
 		return HostedHere{}, err
 	}
 	hub.mutex.Lock()
 	defer hub.unlockTelling(ctx)
-	hosted, err := hub.hostedSession(sessionID, hostUserID)
+	hosted, err := hub.hostedSession(ask.SessionID, ask.UserID)
 	if err != nil {
 		return HostedHere{}, err
 	}
@@ -255,66 +253,86 @@ func (hub *Hub) HostHere(ctx context.Context, sessionID, hostUserID, deviceID in
 		return HostedHere{}, ErrNoSession
 	}
 	if hosted.ownDevice != 0 {
-		return HostedHere{Credential: made.credential, CastsMoved: hub.admitHere(hosted, host, given, deviceID)}, nil
+		return hub.hostOwnHere(hosted, host, given, ask), nil
 	}
-	return HostedHere{Credential: made.credential, Ended: hub.partHere(hosted, host, given, toDevice)}, nil
+	ended, followed := hub.partHere(hosted, host, given, ask.move())
+	return HostedHere{Credential: made.credential, Ended: ended, CastsFollowed: followed}, nil
 }
 
-// GuestHere moves the part userID, signed in, has as a guest in the session sessionID to the device
-// that asks, as HostHere moves a host's (D555, the owner's point 3: everyone takes part from one
-// place): a new credential and locator for it, every other device of theirs told their place moved
-// away and cut off, a cast of theirs ended as HostHere ends one, and deviceID the device they take
-// part from now, its own session suspended (D842 §2). It returns the casts it ended too. ErrNoMember
-// for one not their guest.
-func (hub *Hub) GuestHere(ctx context.Context, sessionID, userID, deviceID int64) (Joined, []EndedCast, error) {
+// GuestHere moves the part ask.UserID, signed in, has as a guest in the session to the device that
+// asks, as HostHere moves a host's (D555, the owner's point 3: everyone takes part from one place): a
+// new credential and locator for it, every other device of theirs told their place moved away and
+// cut off, a cast of theirs following or ended as HostHere's does (D867 §7), and the asking device the
+// one they take part from now, its own session suspended (D842 §2). It returns the casts it ended
+// too. ErrNoMember for one not their guest.
+func (hub *Hub) GuestHere(ctx context.Context, ask HereAsk) (Joined, []EndedCast, error) {
 	made, err := newCredential(hub.random)
 	if err != nil {
 		return Joined{}, nil, err
 	}
 	hub.mutex.Lock()
 	defer hub.unlockTelling(ctx)
-	joined, found := hub.sessions[sessionID]
+	joined, found := hub.sessions[ask.SessionID]
 	if !found || !joined.isParty() {
 		return Joined{}, nil, ErrNoSession
 	}
 	for _, guest := range joined.members {
-		if guest.isHost || guest.person == nil || guest.person.UserID != userID {
+		if guest.isHost || guest.person == nil || guest.person.UserID != ask.UserID {
 			continue
 		}
-		ended := hub.partHere(joined, guest, made, "")
-		guest.fromDevices = devicesOf(deviceID)
+		ended, followed := hub.partHere(joined, guest, made, partMove{
+			toDeviceID: ask.DeviceID, toUserID: ask.UserID, following: ask.Following,
+		})
+		guest.fromDevices = devicesOf(ask.DeviceID)
 		hub.linksChanged()
 		return Joined{
 			SessionID: joined.id, MemberID: guest.id, MembershipCredential: made.credential, Locator: made.locator,
+			CastsFollowed: followed,
 		}, ended, nil
 	}
 	return Joined{}, nil, ErrNoMember
 }
 
-// partHere ends each cast that is the member's part in the session, movedAway, then makes made the
-// one credential of theirs, every other device cut off and told it moved to toDevice, which names the
-// member's device from now (none: the next hello names it), and tells the session: the part runs on
-// the asking device alone, playing itself. A host's move is told to the guests before the roster
-// that shows the host on no device, so a guest's page hears a move and not a leaving (D740 §4). It
-// returns the casts it ended. The caller holds the mutex.
-func (hub *Hub) partHere(movedIn *session, moved *member, made madeCredential, toDevice string) []EndedCast {
-	ended := []EndedCast{}
+// partHere moves each cast that is the member's part in the session and follows the move (dest.follows)
+// to the asking device, its devices let go as a cast's moving into a part lets them go, to say hello
+// again by a credential read anew (letMovedGo), its castee playing on (D867 §7); ends each other,
+// movedAway; then makes made the one credential of theirs, every other device cut off and told it
+// moved to dest.toDevice, which names the member's device from now (none: the next hello names it), and
+// tells the session: the part runs on the asking device alone. A host's move is told to the guests
+// before the roster that shows the host on no device, so a guest's page hears a move and not a
+// leaving (D740 §4). It returns the casts it ended and those that followed. The caller holds the
+// mutex.
+func (hub *Hub) partHere(movedIn *session, moved *member, made madeCredential, dest partMove) (
+	ended []EndedCast, followed []int64,
+) {
+	ended = []EndedCast{}
+	now := hub.clock.Now()
 	for _, each := range hub.casts {
-		if each.sessionID == movedIn.id && each.memberID == moved.id {
+		if each.sessionID != movedIn.id || each.memberID != moved.id {
+			continue
+		}
+		if !dest.follows(each) {
 			ended = append(ended, EndedCast{CastID: each.id, UserID: each.userID})
 			hub.endCast(each, CastMovedAway)
+			continue
 		}
+		hub.letMovedGo(movedIn, moved, each.id, now)
+		each.senderDevice = dest.toDeviceID
+		if each.held != "" { // a guest's page holds the membership the move makes now
+			each.held = made.credential
+		}
+		followed = append(followed, each.id)
 	}
-	moved.deviceName = deviceNameOf(toDevice)
+	slices.Sort(followed)
+	moved.deviceName = deviceNameOf(dest.toDevice)
 	moved.cutOff(moved.deviceName)
 	moved.addCredential(made)
 	if moved.isHost {
 		// The host's devices are all cut off: every device left is a guest's.
 		movedIn.broadcast(Outbound{Type: MessageHostMoved, MemberID: moved.id, Device: moved.deviceName})
 	}
-	now := hub.clock.Now()
 	movedIn.touch(now)
 	movedIn.leaderStillHere(now, moved.isHost, goneRemoved)
 	movedIn.sendRoster()
-	return ended
+	return ended, followed
 }
