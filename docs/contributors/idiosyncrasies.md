@@ -65,6 +65,7 @@ User-Agent (D263; the User-Agent is logged only).
 | Chrome's Cast picker listed no device; closed, the page said a failure the app does not expect. | [Chrome's Cast picker, closed having found no device, answers session_error, not cancel](#chromes-cast-picker-closed-having-found-no-device-answers-session_error-not-cancel) |
 | OK on a Fire TV's "Up next" offer went to the title's page instead of playing the next episode. | [Silk leaves full screen a moment after its element is taken away and another put there in the same press](#silk-leaves-full-screen-a-moment-after-its-element-is-taken-away-and-another-put-there-in-the-same-press) |
 | On the owner's Mac, in a window in the Mac's own full screen, Esc on the home page left full screen; on every other page it was Back. | [A Mac browser's window full screen is left by an Esc the page does not take](#a-mac-browsers-window-full-screen-is-left-by-an-esc-the-page-does-not-take) |
+| On the owner's Mac, Safari in the Mac's own full screen was not judged full screen; Chrome and Firefox were. | [Safari's full screen on a Mac with a notch is short of the screen](#safaris-full-screen-on-a-mac-with-a-notch-is-short-of-the-screen) |
 | In the Mac's own full screen, the film filled the window but Chrome and Firefox kept their address bars; Safari hid its own. | [Chrome and Firefox on a Mac keep their toolbars in the window's full screen unless told not to, and a page cannot hide them](#chrome-and-firefox-on-a-mac-keep-their-toolbars-in-the-windows-full-screen-unless-told-not-to-and-a-page-cannot-hide-them) |
 | A film cast to Chrome or a Fire TV played muted, with no way to turn the sound on by remote, and out of full screen. | [A cast receiver is started by a message, so the browser gives it neither sound nor full screen](#a-cast-receiver-is-started-by-a-message-so-the-browser-gives-it-neither-sound-nor-full-screen) |
 | A page said "The server could not be reached" after 40 s with the core there; its report said only "TypeError: Failed to fetch". | [A Response made from a stream that fails reads as "Failed to fetch" or an AbortError, never the stream's own error](#a-response-made-from-a-stream-that-fails-reads-as-failed-to-fetch-or-an-aborterror-never-the-streams-own-error) |
@@ -3532,13 +3533,33 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   so the home page's Esc reached the browser, whose own Esc there leaves full screen. Which of the
   owner's browsers did so was not recorded. After the change, Chrome and Firefox stay full screen,
   but Safari still leaves it at the home page's Esc, though it goes Back elsewhere (the owner's walk
-  of VQ578, 2026-12-26); not yet understood: a page's `preventDefault` on Esc is said to keep Safari
-  in full screen ([Mozilla bug 1688584](https://bugzilla.mozilla.org/show_bug.cgi?id=1688584)), so
-  the page may not judge Safari's window as filling the screen there.
+  of VQ578, 2026-12-26): the page did not judge Safari's window as filling the screen, so its Esc
+  was not kept (the entry below, "Safari's full screen on a Mac with a notch is short of the screen");
+  a page's `preventDefault` on Esc does keep Safari in full screen
+  ([Mozilla bug 1688584](https://bugzilla.mozilla.org/show_bug.cgi?id=1688584)).
 - **What we do:** where the window fills the screen, the input layer keeps every Esc from the browser,
   Back or not (`isFullWindowsDeadEnd`, `input-commands.ts`; D865). The person leaves the window's full
   screen the Mac's way.
 - **Evidence:** [device] the owner's Mac, staging, 2026-12-26.
+
+### Safari's full screen on a Mac with a notch is short of the screen
+
+- **Technology:** Safari on a Mac whose screen has a camera's notch, in the Mac's own full screen.
+- **Symptom:** the page judged Safari not full screen: Esc on the home page left full screen
+  (VQ578), where Chrome and Firefox on the same Mac stayed.
+- **Cause:** macOS puts Safari's full-screen window under the notch, short of the screen's height:
+  a window of 1710 by 1073 at 39 px down a screen of 1710 by 1112, never exactly the screen's size,
+  which is how `isBrowserFullscreen` knew a full screen, and Safari has no fullscreen display mode.
+  A window zoomed to fill the part of the screen a window is given (`screen.availHeight`, 1072 at
+  40 px down) is no full screen and nearly the same size; it differs by reaching no higher than that
+  part, where the full screen's window is 1 px taller than it. The earlier claim (2026-10-25) that
+  Safari's full-screen window is the screen's size was wrong on this Mac, so a film opened there did
+  not fill the window by itself either (D862) until the fix.
+- **What we do:** a window the screen's whole width, down to its bottom, and taller than the part a
+  window is given counts as full screen (`isBelowTheNotch`, `input-mode.ts`; its test in
+  `input-mode.test.ts` holds the owner's readings both ways).
+- **Evidence:** [device] the owner's Mac, staging, 2026-12-26: `outerWidth/outerHeight`, `screenY`,
+  `screen.width/height` and `screen.availHeight` read in Safari's console, full screen and zoomed.
 
 ### Chrome and Firefox on a Mac keep their toolbars in the window's full screen unless told not to, and a page cannot hide them
 

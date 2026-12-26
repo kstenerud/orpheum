@@ -7173,3 +7173,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   **Walked 2026-12-26** by the owner (staging): step 2 passed in all three; step 1 passed in Chrome
   and Firefox; **Safari left full screen** at the home page's Esc. Open: idiosyncrasies.md, "A Mac
   browser's window full screen is left by an Esc the page does not take".
+  Cause found the same day: Safari's full-screen window under the Mac's notch is short of the screen,
+  so the page judged it not full screen (idiosyncrasies.md, "Safari's full screen on a Mac with a notch
+  is short of the screen"); fixed. **Owed:** step 1 again in Safari; and in Safari full screen, open a
+  film: report whether it fills the window by itself (D862).

@@ -50,22 +50,31 @@ describe("a browser that is itself full screen", () => {
       readonly isAutomated?: boolean;
       readonly isTouch?: boolean;
       readonly outer?: readonly [number, number];
+      readonly top?: number;
+      readonly availableHeight?: number;
     } = {},
-  ): BrowserWindow => ({
-    width: inner[0],
-    height: inner[1],
-    outerWidth: more.outer?.[0] ?? inner[0],
-    outerHeight: more.outer?.[1] ?? inner[1] + 80,
-    screenWidth: screen[0],
-    screenHeight: screen[1],
-    isFullscreenDisplay: more.isFullscreenDisplay ?? false,
-    isAutomated: more.isAutomated ?? false,
-    isTouch: more.isTouch ?? false,
-  });
+  ): BrowserWindow => {
+    const outer = more.outer ?? [inner[0], inner[1] + 80];
+    const defaults = { top: 0, availableHeight: screen[1], isFullscreenDisplay: false };
+    const given = { ...defaults, isAutomated: false, isTouch: false, ...more };
+    return {
+      width: inner[0],
+      height: inner[1],
+      outerWidth: outer[0],
+      outerHeight: outer[1],
+      top: given.top,
+      screenWidth: screen[0],
+      screenHeight: screen[1],
+      screenAvailableHeight: given.availableHeight,
+      isFullscreenDisplay: given.isFullscreenDisplay,
+      isAutomated: given.isAutomated,
+      isTouch: given.isTouch,
+    };
+  };
 
   it("is known by a window exactly its screen's size, or by Chromium's fullscreen display mode", () => {
     expect(isBrowserFullscreen(sized([1920, 1080], [1920, 1080]))).toBe(true);
-    // Safari full screen on the owner's Mac, its toolbar showing over a smaller page.
+    // Safari full screen on a Mac without a notch, its toolbar showing over a smaller page.
     expect(isBrowserFullscreen(sized([1710, 1021], [1710, 1112], { outer: [1710, 1112] }))).toBe(
       true,
     );
@@ -81,6 +90,13 @@ describe("a browser that is itself full screen", () => {
       false,
     );
     expect(isBrowserFullscreen(sized([1280, 800], [1280, 800], { isAutomated: true }))).toBe(false);
+  });
+
+  it("is known by Safari's window under a Mac's notch, short of the screen, and not by a window zoomed to fill what a window is given (the owner's Mac, 2026-12-26)", () => {
+    const notched = { top: 39, outer: [1710, 1073], availableHeight: 1072 } as const;
+    expect(isBrowserFullscreen(sized([1710, 1021], [1710, 1112], notched))).toBe(true);
+    const zoomed = { top: 40, outer: [1710, 1072], availableHeight: 1072 } as const;
+    expect(isBrowserFullscreen(sized([1710, 1020], [1710, 1112], zoomed))).toBe(false);
   });
 
   it("is not a phone's browser by its window alone, always its screen's size (the owner's S23, 2026-10-30)", () => {

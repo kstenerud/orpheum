@@ -170,8 +170,12 @@ export interface BrowserWindow {
   /** The window's own size, its toolbar and frame included. */
   readonly outerWidth: number;
   readonly outerHeight: number;
+  /** How far below the screen's top the window starts. */
+  readonly top: number;
   readonly screenWidth: number;
   readonly screenHeight: number;
+  /** The height of the screen's part a window is given: its menu bar's, its dock's left out. */
+  readonly screenAvailableHeight: number;
   /** Whether Chromium says the fullscreen display mode. */
   readonly isFullscreenDisplay: boolean;
   /** Whether automation drives the browser (navigator.webdriver), as a test's does. */
@@ -186,22 +190,36 @@ export interface BrowserWindow {
 /**
  * Whether the browser itself is full screen, as by F11 or a Mac's full-screen window, where the page
  * is told nothing: Chromium says it as the fullscreen display mode, and any browser's window then is
- * exactly its screen's size, its page so too in Chromium and Firefox, its window with its toolbar in
- * Safari, which keeps its toolbar showing in full screen (the owner's Mac, 2026-10-25: a page of
- * 1710 by 1021 on a screen of 1710 by 1112). A maximised window is not: a menu bar or a taskbar
- * keeps part of the screen. A test's browser, whose screen is whatever its window was made, is
- * judged by the display mode alone, as is a phone's or a tablet's, whose browser's window is always its
- * screen's size (the owner's S23, 2026-10-30: every Play page filled the window over the banner). A
- * film there plays full screen at once, as on a television (the owner, 2026-10-25: "Is there a way to
- * detect if a desktop browser is in fullscreen mode? If so, we should auto-fullscreen").
+ * exactly its screen's size, its page so too in Chromium and Firefox; or Safari's window is below the
+ * camera's notch of a Mac that has one (isBelowTheNotch). A maximised window is not: a menu bar or a
+ * taskbar keeps part of the screen. A test's browser, whose screen is whatever its window was made,
+ * is judged by the display mode alone, as is a phone's or a tablet's, whose browser's window is always
+ * its screen's size (the owner's S23, 2026-10-30: every Play page filled the window over the banner).
+ * A film there plays full screen at once, as on a television (the owner, 2026-10-25: "Is there a way
+ * to detect if a desktop browser is in fullscreen mode? If so, we should auto-fullscreen").
  */
 export function isBrowserFullscreen(browser: BrowserWindow): boolean {
   const isPageScreenSized =
     browser.width === browser.screenWidth && browser.height === browser.screenHeight;
   const isWindowScreenSized =
     browser.outerWidth === browser.screenWidth && browser.outerHeight === browser.screenHeight;
-  const isScreenSized = isPageScreenSized || isWindowScreenSized;
+  const isScreenSized = isPageScreenSized || isWindowScreenSized || isBelowTheNotch(browser);
   return browser.isFullscreenDisplay || (isScreenSized && !browser.isAutomated && !browser.isTouch);
+}
+
+/**
+ * Whether the window is Safari's full screen on a Mac with a camera's notch, which puts it under the
+ * notch, short of the screen's height (the owner's Mac, 2026-12-26: a window of 1710 by 1073 at 39 px
+ * down a screen of 1710 by 1112): the screen's whole width down to its bottom, and taller than the
+ * part a window is given, which no window but a full screen's is (the same Mac's window zoomed to
+ * fill that part: 1710 by 1072 at 40 px down, all of it).
+ */
+function isBelowTheNotch(browser: BrowserWindow): boolean {
+  return (
+    browser.outerWidth === browser.screenWidth &&
+    browser.top + browser.outerHeight === browser.screenHeight &&
+    browser.outerHeight > browser.screenAvailableHeight
+  );
 }
 
 /** This window and browser, as isBrowserFullscreen reads them. */
@@ -211,8 +229,10 @@ export function thisBrowserWindow(): BrowserWindow {
     height: window.innerHeight,
     outerWidth: window.outerWidth,
     outerHeight: window.outerHeight,
+    top: window.screenY,
     screenWidth: window.screen.width,
     screenHeight: window.screen.height,
+    screenAvailableHeight: window.screen.availHeight,
     isFullscreenDisplay: window.matchMedia("(display-mode: fullscreen)").matches,
     isAutomated: navigator.webdriver,
     isTouch: isTouchPointer(),
