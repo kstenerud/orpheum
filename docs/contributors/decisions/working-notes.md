@@ -44440,7 +44440,11 @@ the screen").
 3. Not chosen: keeping Esc by the browser's keyboard lock (Chrome and Edge alone, and a held Esc
    still leaves).
 
-**Status:** decided; not built.
+**Status:** decided; **built** (2026-12-26); the owner's Mac to confirm (VQ577).
+
+**Proven by:**
+- 1: `play-next-full-screen.browser.test.tsx`'s "fills the window as a player opens in a window that fills the screen, asking no full screen, its button moving to the page's layout and back (D862)"
+- 2: `film-fullscreen.test.ts`'s "moves between filling the window and the page's layout at the button, asking the browser for no full screen"
 
 ## D863 — A restore is offered from the web: a backup and its keys chosen as a pair on the server, the password optional and warned; amends D861
 

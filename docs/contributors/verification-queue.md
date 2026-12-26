@@ -7151,3 +7151,13 @@ item, and the owner is given only the steps that table says the lead cannot do (
   each as a QUEUE_UPDATE and its move. Step 4 is proven by `caf-media-session.test.ts`'s "offers ⏭
   and ⏮ only where the cast can move that way, each making its move", not by the device. The Pixel's
   notification shade shows Chrome's own card for the cast (Pause and Stop), not this one.
+
+- [ ] **VQ577** — In a window that already fills the screen, the Play page fills the window and asks
+  the browser for no full screen, so Esc is Back; the full-screen button moves between the film
+  filling the window and the page's layout (D862; the owner's Mac, 2026-12-14). Verify: the owner, on
+  their Mac, staging first, in the installed client put in the Mac's own full screen: 1. Open a film.
+  Report whether it fills the window with its controls over the picture. 2. Press the full-screen
+  button. Report whether the page's smaller layout shows, the window still filling the screen. 3.
+  Press it again. Report whether the film fills the window again. 4. Press Esc. Report whether it goes
+  Back to the page before, the window still filling the screen. 5. Repeat 1 and 4 in Safari's own
+  full screen. (`web/apps/web/src/film-fullscreen.ts`, `play-video.ts`, `full-screen.ts`)

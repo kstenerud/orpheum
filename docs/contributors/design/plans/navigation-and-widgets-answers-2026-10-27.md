@@ -8345,7 +8345,7 @@ stick by subtitle style on the remade trials.
   that window (the lead's offer: it moves between the player filling the window and the page's
   smaller layout, asking no full screen of the browser).
 - **Recorded as [D862](../../decisions/working-notes.md)** (2026-12-26): the owner took the lead's
-  offer for the button. Not built.
+  offer for the button. Built 2026-12-26; the owner's Mac to confirm (VQ577).
 - **Not possible, as far as is known (unverified):** a client that opens in full screen by
   itself; a browser gives full screen to a press alone.
 
