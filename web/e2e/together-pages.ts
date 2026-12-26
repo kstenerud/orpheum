@@ -25,6 +25,38 @@ const voiceConcealedAtMostShare = 0.02;
 /** D243 §9: two clients in step are within 200 ms of each other. */
 export const inStepWithinMs = 200;
 
+/**
+ * How far a follower correcting by seeks alone is in step (the owner, 2026-12-26, for F4): the drift
+ * it leaves alone, startingTuning's seekOnlyLeaveDriftUpToMs (D268 §2). A rate change timed as too
+ * costly makes a follower seek-only, and it then sends no correction under this.
+ */
+export const seekOnlyInStepWithinMs = 400;
+
+/**
+ * Whether a page's Watch Together follower has said it corrects by seeks alone since `forget` was
+ * last called: its correctsBySeeks note (together-notes.ts), read off the frames its socket sends.
+ * Watched from before the page opens the session.
+ */
+export function watchSeekOnly(page: Page): {
+  readonly forget: () => void;
+  readonly said: () => boolean;
+} {
+  let wasSaid = false;
+  page.on("websocket", (socket) => {
+    socket.on("framesent", ({ payload }) => {
+      if (typeof payload === "string" && payload.includes('"kind":"correctsBySeeks"')) {
+        wasSaid = true;
+      }
+    });
+  });
+  return {
+    forget: () => {
+      wasSaid = false;
+    },
+    said: () => wasSaid,
+  };
+}
+
 /** Where a page's player is, and when it was read, on the machine's clock both pages share. */
 async function positionOf(
   page: Page,

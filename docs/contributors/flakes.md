@@ -138,9 +138,14 @@ times more: it failed twice and then passed, so on CI's runner it failed 4 of 5 
 v0.11.0 was tagged at, and v0.11.0 was released on the green one. That rate makes it the end-to-end
 job's main red, not an occasional one.
 
-**Next step:** the follower's state (seek-only or not) is not in the page for a test to read; reading
-it needs the SDK to expose it (the Debug drawer, or a data attribute), a change to propose to the
-owner with the next occurrence's readings. Then take the test's tolerance to the owner.
+**Taken (2026-12-26, the owner agreeing):** a guest gone seek-only is in step within the drift it
+leaves alone, 400 ms (`seekOnlyInStepWithinMs`, together-pages.ts), and within 200 otherwise. The
+follower's state needed no change to the SDK: the test reads the `correctsBySeeks` note the guest's
+follower already sends on its socket (`watchSeekOnly`), from the second episode's follower on. A
+failure names the tolerance it was held to. Passed locally 3 of 3; CI's runs confirm or refute it.
+
+**Next step:** if CI fails it at 200 ms, the guest never said it went seek-only and the suspect is
+wrong; if at 400, the offset is not the drift left alone.
 
 ### F7 — `app.test.tsx`: 25 tests time out at once under load
 

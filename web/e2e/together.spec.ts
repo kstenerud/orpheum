@@ -26,9 +26,11 @@ import {
   join,
   offsetMs,
   pageWithMicrophone,
+  seekOnlyInStepWithinMs,
   startSessionWithLink,
   talkAlone,
   talkBothWays,
+  watchSeekOnly,
 } from "./together-pages.ts";
 
 /** How long two people talk before their voice is measured against D243 §9's bounds. */
@@ -269,6 +271,7 @@ async function playsOnIntoTheNext(
   try {
     const host = await hostContext.newPage();
     const guest = await guestContext.newPage();
+    const seekOnly = watchSeekOnly(guest);
     await signIn(host);
     const link = await startSessionWithLink(host);
     await guest.goto(link);
@@ -293,6 +296,7 @@ async function playsOnIntoTheNext(
     if (how === "pressed") {
       await host.getByRole("button", { name: /Up next: /u }).click();
     }
+    seekOnly.forget(); // the first episode's follower is gone
     await expect.poll(() => lengthOf(host), { timeout: 30_000 }).toBe(20);
     // The guest follows into it, sent no stop as the host's player moved on (D246 §5), and plays
     // it in step with the host.
@@ -300,21 +304,26 @@ async function playsOnIntoTheNext(
       .poll(() => lengthOf(guest), { timeout: 30_000, message: "the guest plays the second" })
       .toBe(20);
     await expect.poll(() => isPlaying(guest), { timeout: 30_000 }).toBe(true);
-    // Every reading is kept, so a failure shows whether the offset was closing or held (F4).
+    // Every reading is kept, so a failure shows whether the offset was closing or held (F4). A
+    // guest gone seek-only is in step within the drift it leaves alone (the owner, 2026-12-26).
     const offsets: number[] = [];
+    const withinMs = (): number => (seekOnly.said() ? seekOnlyInStepWithinMs : inStepWithinMs);
     try {
       await expect
         .poll(
           async () => {
             const offset = Math.abs((await offsetMs(host, guest)) ?? Number.POSITIVE_INFINITY);
             offsets.push(Math.round(offset));
-            return offset;
+            return offset <= withinMs();
           },
           { timeout: 30_000 },
         )
-        .toBeLessThanOrEqual(inStepWithinMs);
+        .toBe(true);
     } catch (cause) {
-      throw new Error(`the guest never in step; its offsets, ms: ${offsets.join(", ")}`, { cause });
+      throw new Error(
+        `the guest never in step within ${String(withinMs())} ms; its offsets, ms: ${offsets.join(", ")}`,
+        { cause },
+      );
     }
     await endSession(host);
   } finally {
