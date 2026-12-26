@@ -44576,7 +44576,10 @@ of "Host" (someone not local), not as "gone". Asked, the owner: *"Status words a
 5. **Opening the link where another device has that place asks whether to move it here**; moving it
    ends it on the old device, which says in a pop-up what happened. The same for a signed-in guest
    who opens Orpheum on another device while their session is on: they are asked on opening (D267
-   §2's offer becomes a question, not a button in the pill's dialog).
+   §2's offer becomes a question, not a button in the pill's dialog). A guest's casts in the session
+   move with their place as a host's do (§7): along where the new device can control them, else
+   after a confirmation that they end (the owner, 2026-12-26: *"the "moving the cast" thing would
+   also affect guests who are in a watch together session and casting"*).
 6. **One Watch Together session per account at a time** (D372 §8 with D842 §1, unchanged). **A host
    may go elsewhere in the app; a guest may not, signed in or not** (D787, unchanged).
 7. **A host may be signed in and using several devices, but only one of them has the session**

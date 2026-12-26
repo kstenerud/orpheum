@@ -9535,7 +9535,8 @@ not (`together-guest-hold.ts`, D787); a browser returning by its own link is the
 - A link reusable until the session ends (§4): `links.go` loses single use, expiry and the ending of a
   place's other links; `checkTogetherLink`, D780's spent hashes and VQ172(3) change with it.
 - Moving a place by its link, and a signed-in guest's new device asking on opening (§5), the old
-  device's pop-up naming what happened.
+  device's pop-up naming what happened; the guest's casts follow, or a confirmation says they end
+  (today `partHere` ends them, `CastMovedAway`).
 - One host device at a time (§7, confirmed by the owner 2026-12-26; it reverses D771 §10 and D842 §1): the inactive pill,
   the take-over question, the old device's pop-up, its casts following, and the confirmation where a
   cast cannot.
