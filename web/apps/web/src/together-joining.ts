@@ -14,6 +14,7 @@ import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
 import { dataOrThrow, problemText } from "./problem.ts";
 import { useServices } from "./services.ts";
+import { hostOwnSessionHere } from "./together-mine.ts";
 import { forgetEndedHere, keepMembership, type Membership } from "./together-storage.ts";
 import { useRequest } from "./use-request.ts";
 
@@ -184,6 +185,30 @@ export function useTakeBack(
         keepMembership(browserStorage(), "viewer", { ...membershipOf(joined), link: movedLink });
         forgetEndedHere(tabStorage());
         onBack();
+      });
+    },
+  };
+}
+
+/**
+ * Host from here, for a signed-in host who opened their own session's link: makes this tab the
+ * session's host (D867 §12), then goes to the home page, D867 naming no place to go.
+ */
+export function useHostOwnSessionHere(): {
+  readonly isBusy: boolean;
+  readonly problem: string | undefined;
+  readonly hostHere: () => void;
+} {
+  const { t } = useTranslation();
+  const { api, navigation } = useServices();
+  const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
+  return {
+    isBusy,
+    problem,
+    hostHere: () => {
+      runRequest(async (idempotencyKey) => {
+        await hostOwnSessionHere(api, idempotencyKey);
+        navigation.replace({ screen: "home" });
       });
     },
   };
