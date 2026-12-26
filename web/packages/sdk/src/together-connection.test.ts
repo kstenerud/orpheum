@@ -69,7 +69,6 @@ const welcome = {
 
 let monotonicNowMs = 0;
 const monotonicMs = (): number => monotonicNowMs;
-
 beforeEach(() => {
   vi.useFakeTimers();
   monotonicNowMs = 1000.4;
@@ -624,6 +623,7 @@ describe("reading the server's messages", () => {
                 status: undefined,
                 isLeader: false,
                 isLinkPoor: false,
+                isCastee: false,
                 castState: undefined,
               },
             ],

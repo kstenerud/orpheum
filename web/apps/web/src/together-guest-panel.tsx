@@ -6,7 +6,9 @@ import { useState, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Cluster } from "./layout.tsx";
+import { useNowMs } from "./minutes-since.ts";
 import { chipLetter } from "./person-chip.tsx";
+import { personStatusText } from "./person-status.ts";
 import { resumes } from "./router.ts";
 import { useServices } from "./services.ts";
 import { SessionPanel, type PanelPerson } from "./session-panel.tsx";
@@ -31,13 +33,18 @@ function youMayText(t: TFunction, rights: PlaybackRights | undefined): string {
 }
 
 /**
- * A person's row as a guest sees it: the host, themselves with what they may do, or another, whose
- * ⋮ opens their voice's volume (D768 §4) where onOptions is given, the session's voice being on.
+ * A person's row as a guest sees it: the host, themselves with what they may do, or another by their
+ * status in words (D867 §1), whose ⋮ opens their voice's volume (D768 §4) where onOptions is given, the session's voice being on.
  */
 function guestsRow(
   t: TFunction,
   person: SessionPerson,
-  made: { readonly letters: string; readonly onOptions: ((memberId: number) => void) | undefined },
+  made: {
+    readonly letters: string;
+    readonly onOptions: ((memberId: number) => void) | undefined;
+    /** The page's clock, in Unix ms, which counts a lost connection's minutes (useNowMs). */
+    readonly nowMs: number;
+  },
 ): PanelPerson {
   const row = {
     key: `member-${String(person.memberId)}`,
@@ -51,7 +58,7 @@ function guestsRow(
   }
   const detail = person.isHost
     ? t("watchTogether.panel.host")
-    : t(person.isTalking === true ? "watchTogether.panel.hereTalking" : "watchTogether.panel.here");
+    : (personStatusText(t, person.status, made.nowMs) ?? "");
   const { onOptions } = made;
   const options =
     onOptions === undefined
@@ -112,6 +119,7 @@ export function GuestsSessionPanel(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const [openedId, setOpenedId] = useState<number | undefined>(undefined);
+  const nowMs = useNowMs();
   const { voice } = props;
   const people = [...(props.session?.people ?? [])].sort(hostFirst);
   const host = props.session?.host;
@@ -130,6 +138,7 @@ export function GuestsSessionPanel(props: {
         guestsRow(t, person, {
           letters: chipLetter(person.name),
           onOptions: voice === undefined ? undefined : setOpenedId,
+          nowMs,
         }),
       )}
       sound={

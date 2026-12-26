@@ -34,6 +34,7 @@ import { liveAndSession, iceOfSessionOne } from "./test-together.ts";
 import { TogetherNews } from "./together-news.tsx";
 import { HostsSessionPanel } from "./together-people.tsx";
 import { isSessionPanelOpen } from "./session-panel-open.ts";
+import type { SessionState } from "./session-store.ts";
 import type { SessionDetails } from "./hosted-details.ts";
 import { atPhoneWidth } from "./test-phone-width.ts";
 
@@ -586,20 +587,23 @@ describe("a guest by link alone on the Play page of the group's film (D740's sli
   });
 });
 
-describe("who is away from the session's page (D372 §9)", () => {
+describe("who lost their connection to the session (D372 §9, D867 §1)", () => {
+  const lostAtMs = Date.now() - 3 * 60_000;
   const roster = [
     { id: 1, name: "Karl", isHost: true, devices: [{ id: 3, role: "video" }] },
-    { id: 2, name: "Gran", isHost: false, devices: [] },
+    { id: 2, name: "Gran", isHost: false, devices: [], lostAtMs },
   ] as unknown as readonly RosterMember[];
 
-  it("says, in who is here, a member with no device on the session's page is away", async () => {
+  it("says, in who is here, a member whose last device of their own went that their connection was lost", async () => {
     const snapshot = { status: "connected", roster } as unknown as TogetherSnapshot;
     const mounted = await mount(<TogetherNews snapshot={snapshot} />);
-    expect(wordsWithoutChips(mounted.container)).toContain("Here: Karl and Gran (away)");
+    expect(wordsWithoutChips(mounted.container)).toContain(
+      "Here: Karl and Gran (Connection lost · 3 min)",
+    );
     mounted.unmount();
   });
 
-  it("says so on the host's list of people, once the roster is known", async () => {
+  it("says so on the host's list of people, once the session is known, and nothing before", async () => {
     const details = {
       sessionId: 1,
       members: [
@@ -621,12 +625,28 @@ describe("who is away from the session's page (D372 §9)", () => {
     expect(unknown.container.querySelectorAll(".person-row__name")[1]?.textContent).toBe(
       "Gran (Mum)",
     );
-    expect(gransDetail(unknown.container)).toBe("Here");
+    expect(gransDetail(unknown.container)).toBe("");
     unknown.unmount();
+    const session = {
+      people: [
+        { memberId: 1, name: "Karl", isHost: true, isYou: true, joinOrder: 0 },
+        {
+          memberId: 2,
+          name: "Gran",
+          isHost: false,
+          isYou: false,
+          joinOrder: 1,
+          status: { kind: "lost", lostAtMs },
+        },
+      ],
+    } as unknown as SessionState;
     const known = await mount(
-      withServices(<HostsSessionPanel {...actions} roster={roster} />, servedBy({})),
+      withServices(
+        <HostsSessionPanel {...actions} roster={roster} session={session} />,
+        servedBy({}),
+      ),
     );
-    expect(gransDetail(known.container)).toBe("Away");
+    expect(gransDetail(known.container)).toBe("Connection lost · 3 min");
     known.unmount();
   });
 });

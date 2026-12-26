@@ -389,6 +389,11 @@
 //     TestHub_AnUnknownRoleIsRefused.
 //   - Voice signalling goes only to the device it names. Enforced by
 //     TestHub_RelaysVoiceSignallingToTheDeviceItNames.
+//   - A person's connection is lost when the last device of their own goes, and found when one comes
+//     back; a device attached by a cast's credential (a castee) never counts, and its going or coming
+//     changes nothing (D867 §1, §12). Enforced by
+//     TestHub_APersonIsLostWhenTheLastDeviceOfTheirOwnGoesAndACasteeNeverCounts and
+//     TestHub_APersonWithADeviceOfTheirOwnBesideTheOneGoneIsNotLost.
 //   - A discovery finds the core by each unused link's locate hash, its offers proven under the link's
 //     key, and by each membership device's locator, its offers proven under the device's credential;
 //     a used link locates nothing, the host's device has its own session's locator, and ending a

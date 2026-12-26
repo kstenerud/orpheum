@@ -748,6 +748,10 @@ type MemberView struct {
 	// two people of one name apart (D742 §3); absent until such a device attaches.
 	Device  string       `json:"device,omitempty"`
 	Devices []DeviceView `json:"devices"`
+	// LostAtMs is when their connection was lost, in milliseconds of the Unix epoch: the last device of
+	// their own, no castee, went without their leaving. Kept, everyone's minutes counting from it,
+	// until one is back or the session ends; absent while one is attached (D867 §1, §12).
+	LostAtMs int64 `json:"lostAtMs,omitempty"`
 }
 
 // DeviceView is one of a member's devices, its role and its health.
@@ -778,6 +782,9 @@ type DeviceView struct {
 	// IsLinkPoor is the device's own word that its link is poor (Link, D740 §10), which marks its
 	// person's chip on every device.
 	IsLinkPoor bool `json:"isLinkPoor,omitempty"`
+	// IsCastee is whether the device is a cast's in its person's place, a TV they cast to, which
+	// never counts as their presence: their status follows a device of their own (D867 §12).
+	IsCastee bool `json:"isCastee,omitempty"`
 }
 
 // CannotKeepUp is a device whose link carries less than its lowest quality needs, with both

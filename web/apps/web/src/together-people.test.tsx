@@ -112,14 +112,30 @@ describe("the host's list of people, each with their chip (D740 §2)", () => {
 });
 
 describe("the session's panel as its host has it (D740's slice 6)", () => {
-  it("puts you, the host, first, then each member and each link not used yet", async () => {
+  it("puts you, the host, first, then each member by their status (D867 §1) and each link not used yet", async () => {
+    const granLost = {
+      people: [
+        { memberId: 1, name: "Karl", isHost: true, isYou: true, joinOrder: 0 },
+        {
+          memberId: 5,
+          name: "Gran",
+          isHost: false,
+          isYou: false,
+          joinOrder: 3,
+          status: { kind: "lost", lostAtMs: Date.now() - 3 * 60_000 },
+        },
+      ],
+    } as unknown as SessionState;
     mounted = await mount(
-      withServices(<HostsSessionPanel {...actions} roster={roster} />, servedBy({})),
+      withServices(
+        <HostsSessionPanel {...actions} roster={roster} session={granLost} />,
+        servedBy({}),
+      ),
     );
 
     expect(rows(mounted)).toEqual([
       "You | Host",
-      "Gran (Mum) | Away",
+      "Gran (Mum) | Connection lost · 3 min",
       "Grandma | Not here yet · link made just now",
     ]);
   });

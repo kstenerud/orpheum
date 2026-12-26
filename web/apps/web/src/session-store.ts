@@ -24,6 +24,7 @@ import { useEffect, useSyncExternalStore } from "react";
 
 import { resetOnEachTestMount } from "./screen-code-load.ts";
 import { monotonicMs } from "./monotonic-clock.ts";
+import { isOwnLinkPoor, personStatusOf, type PersonStatus } from "./person-status.ts";
 import {
   castTakenWithinMs,
   outputAfter,
@@ -68,10 +69,12 @@ export interface SessionPerson {
    */
   readonly isTalking: boolean | undefined;
   /**
-   * Whether their connection is poor: one of their devices judges its own link so (D740 §10), its
-   * voice breaking up or its film stalling.
+   * Whether their connection is poor: a device of their own, never a castee, judges its link so
+   * (D740 §10, D867 §12), its voice breaking up or its film stalling.
    */
   readonly isLinkPoor: boolean;
+  /** Their status, as their row says it in words (D867 §1); undefined where none is known. */
+  readonly status?: PersonStatus | undefined;
   /** What they may do to playback; undefined where the tab is not told (another guest's). */
   readonly rights: PlaybackRights | undefined;
 }
@@ -482,7 +485,8 @@ function sessionStateOf(
         joinOrder: member.joinOrder,
         device: member.device,
         isTalking: isYou ? (isTalking ?? false) : othersTalking?.has(member.id),
-        isLinkPoor: member.devices.some((device) => device.isLinkPoor === true),
+        isLinkPoor: isOwnLinkPoor(member),
+        status: personStatusOf(member, snapshot.group?.state === "paused"),
         rights: rightsOf(member.isHost, isYou, snapshot.rights),
       };
     })

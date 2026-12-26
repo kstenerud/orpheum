@@ -6,7 +6,9 @@ import type { TFunction } from "i18next";
 import { Fragment, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useNowMs } from "./minutes-since.ts";
 import { chipLetter, PersonChip } from "./person-chip.tsx";
+import { personStatusOf, personStatusText } from "./person-status.ts";
 import { rateText } from "./rate-text.ts";
 import { groupEventText, isAction } from "./together-events.ts";
 import { rosterNamesShown } from "./session-store.ts";
@@ -82,8 +84,9 @@ function eventText(
 }
 
 /**
- * Who is here, each by their chip (D740 §2) and the name they chose, one away said so, listed as the
- * language lists names: "Here: Karl and Gran (away)".
+ * Who is here, each by their chip (D740 §2) and the name they chose, one whose connection was lost
+ * said so (D867 §1), listed as the language lists names: "Here: Karl and Gran (Connection lost · 3
+ * min)".
  */
 function PeopleHere(props: {
   readonly roster: readonly RosterMember[];
@@ -91,10 +94,17 @@ function PeopleHere(props: {
   readonly shown: (member: RosterMember) => string;
 }): JSX.Element {
   const { t, i18n } = useTranslation();
+  const nowMs = useNowMs();
   const { roster, shown } = props;
-  const names = roster.map((member) =>
-    member.devices.length === 0 ? t("together.away", { name: shown(member) }) : shown(member),
-  );
+  const names = roster.map((member) => {
+    const status = personStatusOf(member, false);
+    return status?.kind === "lost"
+      ? t("together.withStatus", {
+          name: shown(member),
+          status: personStatusText(t, status, nowMs),
+        })
+      : shown(member);
+  });
   // What stands between the names, as the language lists them: ", " and " and " in English.
   const between = new Intl.ListFormat(i18n.language, { type: "conjunction" })
     .formatToParts(names)

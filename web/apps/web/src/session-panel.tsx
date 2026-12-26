@@ -16,7 +16,7 @@ export interface PanelPerson {
   readonly key: string;
   /** The name line: "You", a member's shown name, who a link is for. */
   readonly name: string;
-  /** The words under the name: "Host", "Here · talking", "Not here yet · link made just now". */
+  /** The words under the name: "Host", "Watching", "Not here yet · link made just now". */
   readonly detail: string;
   readonly letters: string;
   /** Their place in the join order, which gives their colour (D740 §2); undefined until known. */
@@ -95,8 +95,8 @@ export function SessionPanel(props: {
 }
 
 /**
- * One person's row: their chip and name, what more is said of them, "Poor connection" where it is
- * (D740 §10), a guest's Can control switch for the host, and ⋮.
+ * One person's row: their chip and name, what more is said of them, "Connection poor" where it is
+ * (D740 §10, D867 §1), a guest's Can control switch for the host, and ⋮.
  */
 function PanelRow(props: { readonly person: PanelPerson }): JSX.Element {
   const { t } = useTranslation();

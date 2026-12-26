@@ -288,6 +288,9 @@ type member struct {
 	// device that had the membership, so having it back on one cuts off no other (D267 §3).
 	credentials []credential
 	devices     map[int64]*device
+	// lostAt is when the last device of their own went without their leaving, zero while one is
+	// attached or none ever was (notePresence, D867 §1).
+	lostAt time.Time
 }
 
 // device is one connected client of a member.
@@ -674,6 +677,7 @@ func (hub *Hub) Attach(
 	attachedMember.devices[hub.lastID] = attachedDevice
 	attachedMember.nameDevice(hello.DeviceName)
 	hub.heardFrom(attachedMember, attachedDevice, now)
+	attachedMember.notePresence(attachedDevice, now)
 	send(Outbound{
 		Type: MessageWelcome, Seq: attached.group.seq, SessionID: attached.id,
 		MemberID: attachedMember.id, DeviceID: hub.lastID, IsHost: attachedMember.isHost,
@@ -707,6 +711,7 @@ func (hub *Hub) Detach(ctx context.Context, attachment Attachment, because GoneB
 		return
 	}
 	delete(left.devices, attachment.DeviceID)
+	left.notePresence(gone, hub.clock.Now())
 	detached.endRun(left, gone, string(because))
 	if gone.id == detached.leaderID {
 		detached.leaderGone(hub.clock.Now(), left.isHost, because)

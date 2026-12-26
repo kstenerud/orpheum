@@ -13,6 +13,7 @@ import { submitWith } from "./form-row.tsx";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import { minutesSince, useNowMs } from "./minutes-since.ts";
 import { chipLetter } from "./person-chip.tsx";
+import { personStatusText } from "./person-status.ts";
 import { SessionPanel, type PanelPerson } from "./session-panel.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { useHostRequests } from "./together-hosting.ts";
@@ -261,14 +262,6 @@ function LinkDialog(
 /** Which row of the people's list has its dialog open. */
 type Opened = { readonly memberId: number } | { readonly linkId: number } | undefined;
 
-/**
- * Whether the session's roster has member with no device on the session's page: away, elsewhere in
- * the app or their page closed (D372 §9); false while the roster is not known or does not have them.
- */
-function isAway(roster: readonly RosterMember[] | undefined, member: SessionMember): boolean {
-  return roster?.find((each) => each.id === member.id)?.devices.length === 0;
-}
-
 /** member's place in the session's join order, as the roster gives it; undefined until it does. */
 function joinOrderOf(
   roster: readonly RosterMember[] | undefined,
@@ -319,16 +312,13 @@ interface RowsMade {
   ) => void;
 }
 
-/** Where a member is: "Here · talking", "Away". */
+/**
+ * A member's status in words, as the session's one store has it: "Watching", "Connection lost · 3 min"
+ * (D867 §1); nothing until it is known.
+ */
 function presenceOf(made: RowsMade, member: SessionMember): string {
-  const { t, props } = made;
-  return isAway(props.roster, member)
-    ? t("watchTogether.panel.away")
-    : t(
-        isTalkingIn(props.session, member.id) === true
-          ? "watchTogether.panel.hereTalking"
-          : "watchTogether.panel.here",
-      );
+  const status = made.props.session?.people.find((each) => each.memberId === member.id)?.status;
+  return personStatusText(made.t, status, made.nowMs) ?? "";
 }
 
 /**

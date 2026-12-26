@@ -113,20 +113,20 @@ describe("what everyone in a session is told", () => {
     expect(shown).not.toContain("Karl&#x27;s connection");
   });
 
-  it("draws who is here by their chips, each before their name, one away said so (D740 §2)", async () => {
+  it("draws who is here by their chips, each before their name, one whose connection was lost said so (D740 §2, D867 §1)", async () => {
     const away = {
       ...snapshot,
       roster: snapshot.roster.map((member) =>
-        member.isHost ? member : { ...member, devices: [] },
+        member.isHost ? member : { ...member, devices: [], lostAtMs: Date.now() - 3 * 60_000 },
       ),
     };
     const mounted = await mount(<TogetherNews snapshot={away} />);
     const here = [...mounted.container.querySelectorAll("p")].find((each) =>
       each.textContent.startsWith("Here:"),
     );
-    expect(wordsWithoutChips(here)).toBe("Here: Karl and Kim (away)");
+    expect(wordsWithoutChips(here)).toBe("Here: Karl and Kim (Connection lost · 3 min)");
     // Each chip just before its name.
-    expect(here?.textContent).toBe("Here: K Karl and K Kim (away)");
+    expect(here?.textContent).toBe("Here: K Karl and K Kim (Connection lost · 3 min)");
     expect(
       [...(here?.querySelectorAll(".person-chip") ?? [])].map((chip) =>
         chip.getAttribute("data-colour"),

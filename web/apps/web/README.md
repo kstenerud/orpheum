@@ -575,8 +575,10 @@ The web client: the browser and phone interface, served embedded by the core. MP
   joined, or, while the group plays nothing, waits on that page, saying so, for the host to start a
   film, then moves to its Play page; no dialog opens there (`ToTheGroupsFilm`;
   the owner, 2026-10-30; VQ193). As the group's film stops, a signed-in guest waits on its Play page,
-  saying so, never sent back to `/together`, which stays a guest by link's landing (D774 §2). A member with no device on the session's page is said away, in
-  who is here and on the host's list of people. A guest by link alone comes back by the same link in
+  saying so, never sent back to `/together`, which stays a guest by link's landing (D774 §2). A member is said by their status in words (D867 §1,
+  `src/person-status.ts`): Watching, Paused, Loading, Catching up, or, the last device of their own
+  gone, Connection lost with its minutes, a castee never counting (D867 §12), in who is here and on
+  the session's list of people; Connection poor follows where their own link is. A guest by link alone comes back by the same link in
   the same browser (D267 §1). `src/play-group-shell.test.tsx`; on devices, VQ172. Their session ended, a guest by link alone is told so on that page
   and in a dialog over it, whose OK goes where every dead end goes (`src/dead-end.tsx`): the
   site the core's start named, as Decline's, else nowhere, the page saying it can be closed (D807

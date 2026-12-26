@@ -215,6 +215,11 @@ export interface RosterDevice {
   readonly castState?: CastState | undefined;
   /** Its own word that its link is poor (together-link.ts, D740 §10); false until it says. */
   readonly isLinkPoor?: boolean;
+  /**
+   * Whether it is a cast's in its person's place, a TV they cast to, which never counts as their
+   * presence: their status follows a device of their own (D867 §12); false for every other.
+   */
+  readonly isCastee?: boolean;
 }
 
 /** One member in the roster: the name they chose, whether they host, and their devices. */
@@ -238,6 +243,12 @@ export interface RosterMember {
    * D752 §7); absent for the host, who has every right.
    */
   readonly rights?: PlaybackRights | undefined;
+  /**
+   * When their connection was lost, in milliseconds of the Unix epoch: the last device of their own
+   * went without their leaving; kept until one is back or the session ends (D867 §1, §12). Absent
+   * while one is attached.
+   */
+  readonly lostAtMs?: number | undefined;
 }
 
 /**
@@ -554,7 +565,7 @@ const playbackSchema: GenericSchema<unknown, PlaybackReport> = object({
 
 /**
  * A roster device, as the server's DeviceView sends it: id and role always; isBuffering, isLeader and
- * isLinkPoor omitted where false, cannotKeepUp, status, leadsBecause, playback and castState where none
+ * isLinkPoor and isCastee omitted where false, cannotKeepUp, status, leadsBecause, playback and castState where none
  * (omitempty).
  */
 const rosterDeviceSchema: GenericSchema<unknown, RosterDevice> = object({
@@ -568,11 +579,12 @@ const rosterDeviceSchema: GenericSchema<unknown, RosterDevice> = object({
   playback: optional(playbackSchema),
   castState: optional(knownOrNone(castStates)),
   isLinkPoor: optional(boolean(), false),
+  isCastee: optional(boolean(), false),
 });
 
 /**
  * A roster, as the server's MemberView sends each member: joinOrder omitted where 0, isHost where
- * false, and rights for the host (omitempty).
+ * false, rights for the host and lostAtMs while they are not lost (omitempty).
  */
 const rosterSchema: GenericSchema<unknown, readonly RosterMember[]> = array(
   object({
@@ -583,6 +595,7 @@ const rosterSchema: GenericSchema<unknown, readonly RosterMember[]> = array(
     device: optional(string()),
     devices: array(rosterDeviceSchema),
     rights: optional(rightsSchema),
+    lostAtMs: optional(number()),
   }),
 );
 

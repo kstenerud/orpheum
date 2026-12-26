@@ -34,11 +34,11 @@ describe("a guest's Watching with, in the session sheet (D740's slice 6; D752 §
 
   /**
    * The dialog of a guest of session 5, welcomed with rights, the host and one other in it, Gran,
-   * whose devices are gransDevices.
+   * whose devices are gransDevices: by default her phone, nothing playing.
    */
   async function guestsDialog(
     rights: typeof pauseOnly,
-    gransDevices: readonly unknown[] = [],
+    gransDevices: readonly unknown[] = [{ id: 8, role: "both" }],
   ): Promise<Awaited<ReturnType<typeof mount>>> {
     keepMembership(browserStorage(), "viewer", { sessionId: 5, credential: "guest-credential" });
     // The session's own socket opens first: a guest's dialog reads nothing before it.
@@ -103,7 +103,7 @@ describe("a guest's Watching with, in the session sheet (D740's slice 6; D752 §
     const mounted = await guestsDialog(pauseOnly, [{ id: 8, role: "both", isLinkPoor: true }]);
     expect(panelRows(document.body)).toEqual([
       "Karl | Host",
-      "Gran | Here · Poor connection",
+      "Gran | Here · Connection poor",
       "You | Can play and pause for everyone",
     ]);
     const chips = [...document.querySelectorAll(".session-panel__person .person-chip")];

@@ -17,7 +17,7 @@ func (current *session) roster() []MemberView {
 	for _, each := range current.members {
 		view := MemberView{
 			ID: each.id, Name: each.name, JoinOrder: each.joinOrder, IsHost: each.isHost, Device: each.deviceName,
-			Devices: []DeviceView{},
+			Devices: []DeviceView{}, LostAtMs: each.lostAtMs(),
 		}
 		if !each.isHost {
 			view.Rights = new(each.rights)
@@ -33,7 +33,7 @@ func (current *session) roster() []MemberView {
 				Suspended: attached.suspended, RTTMs: attached.rttMs, CannotKeepUp: attached.cannotKeepUp,
 				Status: attached.status(current.group.fileID != 0, isLeader), IsLeader: isLeader,
 				Playback: attached.playback, LeadsBecause: leadsBecause, CastState: attached.castState(),
-				IsLinkPoor: attached.isLinkPoor,
+				IsLinkPoor: attached.isLinkPoor, IsCastee: each.isCastee(attached),
 			})
 		}
 		slices.SortFunc(view.Devices, func(one, other DeviceView) int { return cmp.Compare(one.ID, other.ID) })

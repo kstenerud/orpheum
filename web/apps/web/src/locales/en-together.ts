@@ -62,9 +62,8 @@ export const enTogether = {
     reconnecting: "Connection lost. Reconnecting…",
     // Before who is here, each drawn by their chip and name (together-news.tsx).
     here: "Here:",
-    // A member with no device on the session's page: wandered elsewhere in the app, or their page
-    // closed or lost (D372 §9); the roster cannot tell which.
-    away: "{{name}} (away)",
+    // A person whose connection was lost, their status after their name (D867 §1).
+    withStatus: "{{name}} ({{status}})",
     status: {
       needsTap: "{{name}}: needs to tap the page to start",
       loading: "{{name}}: loading the film",
@@ -94,8 +93,9 @@ export const enTogether = {
     // A connection one of a person's devices judges poor: its voice breaking up or its film stalling
     // (D740 §10).
     link: {
-      // Under their name in the session's panel, after what more is said of them: "Here · Poor connection".
-      poorDetail: "{{detail}} · Poor connection",
+      // Under their name in the session's panel, after their status: "Watching · Connection poor"
+      // (D867 §1).
+      poorDetail: "{{detail}} · Connection poor",
       // Told once, over the film, to the person whose connection it is alone; again only after it was
       // fine for a minute.
       yoursPoor: "Your connection is poor",
@@ -262,15 +262,23 @@ export const enTogether = {
     withdrawQuestion: "Withdraw this link?",
     withdrawConsequence: "No one can join by this link.",
     withdrawConfirm: "Withdraw it",
+    // A person's status, in their row and wherever they are listed (person-status.ts, D867 §1):
+    // "Away" is no longer said.
+    status: {
+      // Connected, with no player of theirs saying anything: nothing plays, or a voice alone.
+      here: "Here",
+      watching: "Watching",
+      paused: "Paused",
+      loading: "Loading",
+      catchingUp: "Catching up",
+      // The last device of their own went without their leaving, in whole minutes since.
+      lost: "Connection lost · {{minutes}} min",
+    },
     // The session's panel (session-panel.tsx, D740's slice 6).
     panel: {
       yourSound: "Your sound",
       you: "You",
       host: "Host",
-      here: "Here",
-      hereTalking: "Here · talking",
-      // A member with no device on the session's page (D372 §9).
-      away: "Away",
       // How long ago its link was made, in whole minutes.
       notHereYetJustMade: "Not here yet · link made just now",
       notHereYetMade: "Not here yet · link made {{minutes}} min ago",
