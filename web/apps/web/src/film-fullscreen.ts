@@ -2,7 +2,12 @@
 
 import { useEffect, type RefObject } from "react";
 
-import { screenOrientationOf } from "./input-mode.ts";
+import {
+  isBrowserFullscreen,
+  isOnTelevision,
+  screenOrientationOf,
+  thisBrowserWindow,
+} from "./input-mode.ts";
 
 /** The class that has a player's stage fill the browser's window where full screen was refused. */
 export const fillsWindowClass = "film-player__stage--fills-window";
@@ -202,7 +207,21 @@ export function toggleFullScreen(stage: Element | null | undefined, page: Docume
     video.webkitEnterFullscreen();
     return;
   }
+  // In a window that already fills the screen the player fills the window, and asks the browser for
+  // no full screen, whose Esc would take the film out of it instead of going Back (D862 §2).
+  if (isTheWindowTheScreen() && !stage.hasAttribute(keptFillingAttribute)) {
+    setFillsWindow(stage, !stage.classList.contains(fillsWindowClass));
+    return;
+  }
   fillTheScreen(stage, page);
+}
+
+/**
+ * Whether this window already fills the screen, as by F11 or a Mac's full-screen window, off a
+ * television (isBrowserFullscreen), where the Play page fills the window and asks no full screen (D862).
+ */
+export function isTheWindowTheScreen(): boolean {
+  return !isOnTelevision() && isBrowserFullscreen(thisBrowserWindow());
 }
 
 /** A video that has its own full screen, as an iPhone's alone does where requestFullscreen is missing. */

@@ -18,7 +18,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 
 import { resumes } from "./router.ts";
-import { followFillsWindow, toggleFullScreen } from "./film-fullscreen.ts";
+import { fillsWindowClass, followFillsWindow, toggleFullScreen } from "./film-fullscreen.ts";
 import { directDecision } from "./test-fixtures.ts";
 import {
   filmDetail,
@@ -108,7 +108,9 @@ describe("the Play page in full screen, as Next or Previous plays another file",
     expect(asked[0]).toBe(document.documentElement);
   });
 
-  it("asks full screen of the page as a player opens in a browser itself full screen", async () => {
+  it("fills the window as a player opens in a window that fills the screen, asking no full screen, its button moving to the page's layout and back (D862)", async () => {
+    // The owner's Mac, 2026-12-14: in a full-screen window, Esc took the film out of the page's
+    // full screen instead of going Back; asked for none, Esc is Back.
     const realMatchMedia = window.matchMedia.bind(window);
     // "all" matches everywhere: the display mode's query answered as a full-screen browser does.
     vi.spyOn(window, "matchMedia").mockImplementation((query) =>
@@ -117,8 +119,17 @@ describe("the Play page in full screen, as Next or Previous plays another file",
     const asked = recordFullScreenAsks();
     await page.viewport(1280, 800);
     walking = await mountApp(walkServices(filmToPlay, "/play/1030"));
-    await expect.poll(() => asked.length).toBe(1);
-    expect(asked[0]).toBe(document.documentElement);
+    const isFilling = (): boolean | undefined =>
+      document.querySelector(".film-player__stage")?.classList.contains(fillsWindowClass);
+    await expect.poll(isFilling).toBe(true);
+    const button = (): HTMLElement | null => document.querySelector<HTMLElement>(FULL_SCREEN);
+    await expect.poll(() => button()?.getAttribute("aria-label")).toBe("Leave full screen");
+    button()?.click();
+    await expect.poll(isFilling).toBe(false);
+    await expect.poll(() => button()?.getAttribute("aria-label")).toBe("Full screen");
+    button()?.click();
+    await expect.poll(isFilling).toBe(true);
+    expect(asked).toEqual([]);
   });
 
   it("draws none of the shell's navigation as the next file's Play page waits for its playback", async () => {

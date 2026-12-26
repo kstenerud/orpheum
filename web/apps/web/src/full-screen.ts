@@ -5,6 +5,7 @@ import { useCallback, useSyncExternalStore, type RefObject } from "react";
 import {
   followFillsWindow,
   isAStageFillingTheWindow,
+  isTheWindowTheScreen,
   toggleFullScreen,
 } from "./film-fullscreen.ts";
 
@@ -54,6 +55,19 @@ export function useIsFullScreen(): boolean {
  */
 export function useIsBrowserFullScreen(): boolean {
   return useSyncExternalStore(followFullScreen, isBrowserFullScreen, isNotFullScreen);
+}
+
+/**
+ * Whether the full screen button's press leaves: the browser's full screen, or, in a window that
+ * already fills the screen, a stage filling it, whose press goes back to the page's layout (D862 §2).
+ */
+function isPressLeaving(): boolean {
+  return isBrowserFullScreen() || (isAStageFillingTheWindow(document) && isTheWindowTheScreen());
+}
+
+/** Whether the full screen button's press leaves now (isPressLeaving), for the button to say so. */
+export function useIsFullScreenButtonLeaving(): boolean {
+  return useSyncExternalStore(followFullScreen, isPressLeaving, isNotFullScreen);
 }
 
 /**

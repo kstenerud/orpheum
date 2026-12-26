@@ -12,10 +12,14 @@ import {
   type RefObject,
 } from "react";
 
-import { fillTheScreen, useStageFillingAsTheDeviceHasIt } from "./film-fullscreen.ts";
+import {
+  isTheWindowTheScreen,
+  setFillsWindow,
+  useStageFillingAsTheDeviceHasIt,
+} from "./film-fullscreen.ts";
 import type { MovedDown } from "./film-parts.ts";
 import { useReadHomeAgain } from "./home-read.ts";
-import { isBrowserFullscreen, isOnTelevision, thisBrowserWindow } from "./input-mode.ts";
+import { isOnTelevision } from "./input-mode.ts";
 import { useFullScreenLeftAsBack } from "./input-told.ts";
 import { useLatest } from "./latest.ts";
 import { OriginalTriesContext } from "./original-waits.ts";
@@ -25,7 +29,6 @@ import type { DecideAgain, DecideAgainCause } from "./play-opened.ts";
 import { useNotesPlayingHere } from "./playing-here.ts";
 import { deviceFilmReported } from "./device-film.ts";
 import { pausedAndLengthOf } from "./reopen.ts";
-import { keepThePressForTheStart } from "./start-refused.ts";
 import type { PlaybackDecision } from "./watching.ts";
 
 // The video the Play page (play.tsx) plays: its stage as the device has it, its play state kept on
@@ -78,17 +81,16 @@ export function useStageAsTheDeviceHasIt(video: HTMLVideoElement | null, isOwn: 
 }
 
 /**
- * Puts the player's stage full screen as it opens where the browser itself is full screen (F11, a
- * Mac's full-screen window), as a television's player does (the owner, 2026-10-25); where the
- * browser refuses, it fills the window (fillTheScreen).
+ * Has the player's stage fill the window as it opens where the window already fills the screen (F11, a
+ * Mac's full-screen window), as a television's player does (the owner, 2026-10-25), asking the browser
+ * for no full screen, so Esc is Back there as on every other page (D862 §1; the owner's Mac,
+ * 2026-12-14: Esc took the film out of the page's full screen instead).
  */
 function useFullscreenAsTheBrowserIs(video: HTMLVideoElement | null): void {
   useEffect(() => {
     const stage = video?.closest(".film-player__stage");
-    const isAsked = !isOnTelevision() && isBrowserFullscreen(thisBrowserWindow());
-    if (isAsked && video !== null && stage instanceof HTMLElement) {
-      keepThePressForTheStart(video);
-      fillTheScreen(stage, document, true);
+    if (stage instanceof HTMLElement && isTheWindowTheScreen()) {
+      setFillsWindow(stage, true);
     }
   }, [video]);
 }

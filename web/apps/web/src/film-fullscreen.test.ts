@@ -11,6 +11,29 @@ import {
   toggleFullScreen,
 } from "./film-fullscreen.ts";
 
+describe("a player's stage in a window that already fills the screen (D862)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("moves between filling the window and the page's layout at the button, asking the browser for no full screen", () => {
+    const realMatchMedia = window.matchMedia.bind(window);
+    // "all" matches everywhere: the display mode's query answered as a full-screen browser does.
+    vi.spyOn(window, "matchMedia").mockImplementation((query) =>
+      realMatchMedia(query === "(display-mode: fullscreen)" ? "all" : query),
+    );
+    const stage = document.createElement("div");
+    const asked = vi.fn((): Promise<void> => Promise.resolve());
+    stage.requestFullscreen = asked;
+    document.documentElement.requestFullscreen = asked;
+    toggleFullScreen(stage, document);
+    expect(stage.classList.contains(fillsWindowClass)).toBe(true);
+    toggleFullScreen(stage, document);
+    expect(stage.classList.contains(fillsWindowClass)).toBe(false);
+    expect(asked).not.toHaveBeenCalled();
+  });
+});
+
 describe("a player's stage put full screen (the owner's Mac, Safari, 2026-10-25)", () => {
   it("fills the window where the browser refuses full screen", async () => {
     const stage = document.createElement("div");
