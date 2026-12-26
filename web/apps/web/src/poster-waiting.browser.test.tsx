@@ -14,6 +14,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { Poster } from "./poster.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
+import { withServices } from "./test-services.tsx";
 
 describe("a poster still to come, laid out by a real browser", () => {
   let mounted: Mounted | undefined;
@@ -24,9 +25,11 @@ describe("a poster still to come, laid out by a real browser", () => {
 
   it("is a faded clock 30% of the poster wide, centred on a poster-shaped card, under an image with no ground", async () => {
     mounted = await mount(
-      <div style={{ width: "240px" }}>
-        <Poster sourceSha256="ab12" isTile />
-      </div>,
+      withServices(
+        <div style={{ width: "240px" }}>
+          <Poster sourceSha256="ab12" isTile />
+        </div>,
+      ),
     );
     const waiting = mounted.container.querySelector<HTMLElement>(".poster-waiting");
     const clock = waiting?.querySelector<SVGElement>(".poster__clock");
