@@ -107,7 +107,9 @@ In the Mac's own full screen (the green button, or Ctrl-Cmd-F), a film fills the
 hides its toolbar. Chrome and Firefox keep theirs unless told not to; a web page cannot hide them:
 
 - **Chrome:** untick **View › Always Show Toolbar in Full Screen**.
-- **Firefox:** in full screen, right-click the toolbar and tick **Hide Toolbars**.
+- **Firefox:** in full screen, right-click the toolbar and tick **Hide Toolbars**. If the menu has
+  no such item, type `about:config` in the address bar, accept the warning, search for
+  `browser.fullscreen.autohide` and set it to `true`.
 
 The toolbar then shows only when the pointer reaches the top of the screen. Esc in Orpheum goes
 Back; it never leaves the full screen. Leave it the Mac's way.
