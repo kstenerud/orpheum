@@ -30,9 +30,7 @@ type CompanyState =
   | { readonly who: "alone" }
   | { readonly who: "with"; readonly count: number }
   | { readonly who: "invited" }
-  | { readonly who: "guest"; readonly host: string }
-  /** The person's session, or their part in one, on another of their devices (D867 §7). */
-  | { readonly who: "elsewhere"; readonly device: string | undefined };
+  | { readonly who: "guest"; readonly host: string };
 
 /** A chip's state: the output's, the company's, or both in the bar's one pill (D766 §B9). */
 export type SessionChipState =
@@ -81,21 +79,12 @@ function pillShown(
 ): { readonly label: string; readonly isLit: boolean } {
   const output = outputShown(state.output, t);
   const isAlone = state.company.who === "alone";
-  const isOff = isAlone || state.company.who === "elsewhere";
   const screen =
     state.output.where === "handingOver"
       ? output.label
       : t("nowPlaying.chip.on", { screen: output.label });
-  const company = companyWords(state.company, t);
-  return { label: `${screen} · ${company}`, isLit: output.isLit || !isOff };
-}
-
-/** The pill's company words: Alone, Together, or Together on ‹device› while it is on another. */
-function companyWords(company: CompanyState, t: TFunction): string {
-  if (company.who === "elsewhere") {
-    return companyShown(company, t).label;
-  }
-  return t(company.who === "alone" ? "nowPlaying.chip.alone" : "nowPlaying.chip.together");
+  const company = t(isAlone ? "nowPlaying.chip.alone" : "nowPlaying.chip.together");
+  return { label: `${screen} · ${company}`, isLit: output.isLit || !isAlone };
 }
 
 /** The company chip's words and light. */
@@ -112,19 +101,7 @@ function companyShown(
       return { label: t("nowPlaying.chip.invited"), isLit: true };
     case "guest":
       return { label: t("nowPlaying.chip.withHost", { host: company.host }), isLit: true };
-    case "elsewhere":
-      return company.device === undefined
-        ? { label: t("nowPlaying.chip.elsewhere"), isLit: false }
-        : { label: t("nowPlaying.chip.elsewhereNamed", { device: company.device }), isLit: false };
   }
-}
-
-/**
- * Whether the chip is inactive: the session is on another of the person's devices, and this one has
- * none of its own until it takes it over (D867 §7, §12).
- */
-function isInactive(state: SessionChipState): boolean {
-  return state.kind !== "output" && state.company.who === "elsewhere";
 }
 
 /** What each kind of chip is called aloud, its words after. */
@@ -158,9 +135,6 @@ export function SessionChip(props: {
   }
   if (props.isCompact === true) {
     classes.push("session-chip--compact");
-  }
-  if (isInactive(props.state)) {
-    classes.push("session-chip--inactive");
   }
   const name = chipNames[props.state.kind];
   return (
