@@ -9536,8 +9536,8 @@ not (`together-guest-hold.ts`, D787); a browser returning by its own link is the
   place's other links; `checkTogetherLink`, D780's spent hashes and VQ172(3) change with it.
 - Moving a place by its link, and a signed-in guest's new device asking on opening (§5), the old
   device's pop-up naming what happened.
-- One host device at a time (§7, **to confirm**: it reverses D771 §10 and D842 §1): the inactive pill,
+- One host device at a time (§7, confirmed by the owner 2026-12-26; it reverses D771 §10 and D842 §1): the inactive pill,
   the take-over question, the old device's pop-up, its casts following, and the confirmation where a
   cast cannot.
-- The last cast to a receiver winning (§8, **to confirm**: it reverses D386 §1, where an Orpheum
+- The last cast to a receiver winning (§8, confirmed by the owner 2026-12-26; it reverses D386 §1, where an Orpheum
   receiver refuses a second cast; the owner believed last-wins already the behaviour).

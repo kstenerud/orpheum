@@ -44600,5 +44600,6 @@ of "Host" (someone not local), not as "gone". Asked, the owner: *"Status words a
     will show up here."; under *Watching with*, "What you play, plays for them too."
 
 **Status:** decided; not built. To build as one batch, the build list in the plan file's "Next
-batch: Watch Together status, links and devices (D867)". §7 and §8 reverse earlier decisions the
-owner believed already in force, so they go back to the owner to confirm before that work starts.
+batch: Watch Together status, links and devices (D867)". §7 and §8, which reverse earlier decisions
+the owner believed already in force, confirmed by the owner the same day: one host device at a time,
+and the last cast winning.
