@@ -7194,12 +7194,24 @@ item, and the owner is given only the steps that table says the lead cannot do (
   ever named so. 4. Leave on one. Report whether "Left" pops up and no corner note. 5. Turn "Show
   who's talking" off. Report whether nothing pops up. 6. Report whether the pop-up is legible over
   the picture on a phone and a TV. (`web/apps/web/src/status-pop-ups.ts`)
+  **Walked 2026-12-26** by the lead (staging, desktop Chromium as host and as a guest by link, the
+  guest's page closed for lost, as Playwright's offline cuts no WebRTC): steps 1, 4 and 5 passed:
+  "Connection lost" popped at once and "Back" as the page came back, each for 5 s, with no corner
+  note; Leave popped "Left" with no corner note; nothing popped with "Show who's talking" off. The
+  walk found the guest who left told "This session is over."; fixed by "fix(web): a guest who leaves
+  from the Play page is told they left, not that the session is over" and walked again. Steps 2, 3
+  and 6 are the owner's: real devices, a throttled link, real sound.
 - [ ] **VQ581** — A guest's link moves their place to the device that opens it, asked first
   (D867 §4, §5, §9). Verify: on two real devices, staging: 1. Join a session as a guest by link on
   the first. 2. Open the same link on the second and choose Move here. Report whether the first says
   the place moved and stops, and the second keeps the guest's name and any control the host gave.
   3. Open it on the first again and decline. Report whether nothing moves.
   (`internal/core/together`, `web/apps/web/src/together-join.tsx`)
+  **Walked 2026-12-26** by the lead (staging, two desktop Chromium contexts): the first device was
+  told only "This session is over." as its place moved; fixed by "fix(web): a guest whose place moved
+  away is still offered Take back after their Play page gives way", and walked again: steps 1–3
+  passed, the second asked Move here or Decline and keeping the name; a Decline moved nothing. Control
+  the host gave is the owner's to see on real devices.
 - [ ] **VQ582** — A moved place can be taken back, a host's own link is refused, and a place is
   whoever opened its link last (D867 §12, §13). Verify: on two real devices, staging: 1. As the
   host, signed in, open your own session's invite link on another device. Report whether it says
@@ -7209,6 +7221,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
   3. Join by a link signed in, then open it in a browser that isn't signed in and move it there.
   Report whether that account no longer shows the session. (`internal/core/together/links.go`,
   `web/apps/web/src/together-ended.tsx`)
+  **Walked 2026-12-26** by the lead (staging, desktop Chromium, a phone-sized context): steps 1 and
+  2 passed after the fix VQ581 names: the own link said "This is your own session." with Host from
+  here, which hosted there; Take back brought the place back unasked, and the second said it moved
+  away. Step 3 needs a second account: the owner's.
 - [ ] **VQ583** — Host from here moves a session between your own devices, asking first only where a
   cast ends, and the device it left can take it back (D867 §7, §13). Verify: on staging, the same
   admin signed in on a laptop and a phone, and an Orpheum TV: 1. Start a session on the laptop and
@@ -7222,6 +7238,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
   Play page. 6. A signed-in guest's other device is walked in VQ584: their seat (D867 §14) replaced
   Take back in Watching with for them.
   (`internal/core/together/own_host_here.go`, `web/apps/web/src/together-watching-with.tsx`)
+  **Walked 2026-12-26** by the lead (staging, lead-tests on a desktop and a phone-sized Chromium,
+  no TV): step 1's pill passed, as no session; step 4 passed: "Now hosting on Chrome on Android."
+  with Take back, which moved it back unasked; step 5 passed, landing on the film's Play page. Steps
+  2 and 3 need a TV and another account's receiver: the owner's.
 - [ ] **VQ584** — A signed-in guest watches together from one device at a time, the seat (D867 §14).
   Verify: on staging, the admin hosting on a laptop, and a second account signed in on a phone and a
   tablet, and an Orpheum TV: 1. Join the admin's session by its link on the phone. Report whether the
@@ -7246,3 +7266,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   back: where AirPlay stopped, report whether "Cast to AirPlay again" shows and one press of it opens
   AirPlay's picker and plays there; where it played on, whether no such offer shows.
   (`web/apps/web/src/together-cast-back.ts`, `web/apps/web/src/together-host-elsewhere.tsx`)
+  **Walked 2026-12-26** by the lead (staging, two desktop Chromium contexts): step 1 passed: no
+  session shown, Invite someone asked "You have a session on Chrome on Linux." with Not now, which
+  did nothing, and Host from here, which moved it. Where the first device's page had closed it said
+  "another of your devices". Steps 2 and 3 are the owner's: Chrome's picker and AirPlay.
