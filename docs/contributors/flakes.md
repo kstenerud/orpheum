@@ -129,6 +129,13 @@ reading and held at 303–317 for the rest of the poll, never closing. That is a
 sent, as the suspect says, not a slow catch-up; and on an unloaded CI runner, so load is not needed
 for it. Put to the owner the same day with the step below.
 
+**Read (2026-12-26, CI's re-run):** the same job run again failed the same way: 247 ms at the first
+reading, then 311–320 held to the end. Locally the test passed 3 of 3 alone, 3 of 3 pinned to two
+CPUs (`taskset -c 0,1`), and 3 of 3 at v0.10.0 pinned the same, so it is CI's runner alone that
+shows it, and not this batch's change: its one sync change, `takeUpOwnSessionsFilm`
+(together-leading.ts), acts only for a device alone in its own session. v0.11.0 was released over it
+(`ACCEPT_RED_CI`).
+
 **Next step:** the follower's state (seek-only or not) is not in the page for a test to read; reading
 it needs the SDK to expose it (the Debug drawer, or a data attribute), a change to propose to the
 owner with the next occurrence's readings. Then take the test's tolerance to the owner.
