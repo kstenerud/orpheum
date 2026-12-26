@@ -50,8 +50,6 @@ export interface HostRequests {
   readonly makeLink: (id: number, asked: LinkAsked, idempotencyKey: string) => Promise<MadeLink>;
   /** Withdraws a link not used yet. */
   readonly withdrawLink: (id: number, linkId: number) => Promise<void>;
-  /** A new link for a member's place. */
-  readonly relink: (member: SessionMemberRef, idempotencyKey: string) => Promise<MadeLink>;
   /** Removes a member from the session. */
   readonly eject: (member: SessionMemberRef, idempotencyKey: string) => Promise<void>;
   /** Sets what a guest may do to playback, each right apart, as the server keeps them (D752 §7). */
@@ -86,13 +84,6 @@ export function useHostRequests(): HostRequests {
           }),
         );
       },
-      relink: async ({ sessionId, memberId }, idempotencyKey) =>
-        dataOrThrow(
-          await api.POST("/together/{id}/members/{member}/links", {
-            params: { path: { id: sessionId, member: memberId } },
-            ...idempotent(idempotencyKey),
-          }),
-        ),
       eject: async ({ sessionId, memberId }, idempotencyKey) => {
         throwIfRefused(
           await api.POST("/together/{id}/members/{member}/eject", {

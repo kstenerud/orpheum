@@ -115,9 +115,8 @@ export const enTogether = {
       balance: "Voices ↔ Film",
       balanceFilm: "Film",
       balanceVoices: "Voices",
-      // In a person's ⋮: how loud their voice plays for you alone (D768 §4).
-      adjustVolume: "Adjust volume",
-      resetVolume: "Reset",
+      // In a person's ⋮: how loud their voice plays for you alone (D768 §4, D867 §10).
+      voiceLoudness: "Voice loudness",
       connecting: "Voice: connecting…",
       connectingTo: "Voice: connecting to {{names, list}}…",
       connectedTo: "Voice: hearing {{names, list}}",
@@ -209,8 +208,8 @@ export const enTogether = {
   },
   watchTogether: {
     heading: "Watch Together",
-    explain:
-      "Invite someone, and your session starts as you make their link. While it is on, what you play plays for them too.",
+    // Under Watching with, before a session is on (D867 §11).
+    explain: "What you play, plays for them too.",
     cannotHost:
       "This browser cannot keep in step with a group, so it cannot host one. On an iPhone or iPad, update to iOS 17.1 or later.",
     mayNotHost: "Your role may not host Watch Together. An administrator can change that.",
@@ -257,10 +256,7 @@ export const enTogether = {
     ejectQuestion: "Remove {{name}} from the session?",
     ejectConsequence: "{{name}} leaves the session and can't come back by their link.",
     ejectConfirm: "Remove them",
-    relink: "New link",
-    relinkExplain:
-      "{{name}} stays in until the new link is used. Whoever joins by it takes their place, and the devices they came in on are cut off.",
-    showLink: "Show link",
+    showLink: "Show invite link",
     waitingLink: "A link for {{note}}, not used yet",
     withdraw: "Withdraw",
     withdrawQuestion: "Withdraw this link?",

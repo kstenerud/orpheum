@@ -15,7 +15,7 @@ import { minutesSince, useNowMs } from "./minutes-since.ts";
 import { chipLetter } from "./person-chip.tsx";
 import { SessionPanel, type PanelPerson } from "./session-panel.tsx";
 import { StatusNote } from "./status-note.tsx";
-import { useHostRequests, type HostRequests } from "./together-hosting.ts";
+import { useHostRequests } from "./together-hosting.ts";
 import { useInviteFocused } from "./together-invite-focus.ts";
 import type { Issued } from "./together-inviting.ts";
 import { SubmitButton } from "./submit-button.tsx";
@@ -162,60 +162,21 @@ function sendThenReload(
 }
 
 /**
- * Gives member a new link for their place: someone moving to another device, not signed in, comes
- * back by one. They stay in until it is used; whoever joins by it then takes their place, with its
- * note and rights, and the devices they came in on are cut off (D311 §5, D312 §3; the owner,
- * 2026-10-19). Returns the link to pass on.
- */
-async function relink(
-  requests: HostRequests,
-  member: SessionMember & { readonly sessionId: number },
-  idempotencyKey: string,
-): Promise<Issued> {
-  const made = await requests.relink(
-    { sessionId: member.sessionId, memberId: member.id },
-    idempotencyKey,
-  );
-  return {
-    note: member.hostNote ?? member.name,
-    secret: made.secret,
-    link: made.link,
-    expiresAtMs: made.expiresAtMs,
-  };
-}
-
-/** A new link for a member's place, which takes it over once used (D311 §5, D312 §3). */
-function RelinkButton(props: PeopleActions & { readonly member: SessionMember }): JSX.Element {
-  const { t } = useTranslation();
-  const requests = useHostRequests();
-  const { member, sessionId } = props;
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        props.run(async (idempotencyKey) => {
-          props.onIssued(await relink(requests, { ...member, sessionId }, idempotencyKey));
-          props.onChanged();
-        });
-      }}
-    >
-      {t("watchTogether.relink")}
-    </button>
-  );
-}
-
-/**
- * What the host does with one member, from ⋮ on their row (D281 §5): how loud their voice plays,
- * Adjust volume (D768 §4), where the session's voice is on; the link they joined by to show again,
- * which brings them back on the browser that joined (D267 §5), a new link (§4), or removing them.
+ * What the host does with one member, from ⋮ on their row (D867 §10, amending D281 §5 and D768 §4),
+ * in order: headed by the name they chose, the host's for them in brackets where it says more; Voice
+ * loudness, where the session's voice is on; the link they joined by to show again, which brings them
+ * back on the browser that joined (D267 §5); and Remove. No new link and no explanation: a leaked link
+ * is handled by removing them (D867 §9).
  */
 function PersonDialog(
   props: PeopleActions & {
     readonly member: SessionMember;
     /** The name the member is shown by (shownName). */
     readonly name: string;
+    /** Its heading: their name, the host's note in brackets where it says more (namedWithNote). */
+    readonly heading: string;
     readonly joinedBy: SessionLink | undefined;
-    /** The session's voice, whose gain for the member Adjust volume sets; none drawn where undefined. */
+    /** The session's voice, whose gain for the member Voice loudness sets; none drawn where undefined. */
     readonly voice?: VoiceInUse | undefined;
     readonly onClose: () => void;
   },
@@ -224,12 +185,10 @@ function PersonDialog(
   const { eject } = useHostRequests();
   const { member, joinedBy, sessionId } = props;
   return (
-    <ActionDialog heading={props.name} onClose={props.onClose}>
-      {member.hostNote === undefined ? null : <p>{member.hostNote}</p>}
+    <ActionDialog heading={props.heading} onClose={props.onClose}>
       {props.voice === undefined ? null : (
         <AdjustVolume voice={props.voice} memberId={member.id} name={props.name} />
       )}
-      <p>{t("watchTogether.relinkExplain", { name: props.name })}</p>
       <div className="watch-together__actions">
         {joinedBy === undefined ? null : (
           <button
@@ -241,7 +200,6 @@ function PersonDialog(
             {t("watchTogether.showLink")}
           </button>
         )}
-        <RelinkButton {...props} />
         <ConfirmButton
           label={t("watchTogether.eject")}
           question={t("watchTogether.ejectQuestion", { name: props.name })}
@@ -400,12 +358,12 @@ function hostsRow(made: RowsMade, host: SessionMember, letters: string): PanelPe
  * a guest invited as "Anna" who joined as Anna is "Anna", never "Anna (Anna)" (the revamp's final
  * measurement, 2026-12-20), and one with no note is never "Anna ()".
  */
-function namedWithNote(made: RowsMade, member: SessionMember, name: string): string {
+function namedWithNote(t: TFunction, member: SessionMember, name: string): string {
   const note = (member.hostNote ?? "").trim();
   if (note === "" || note.toLocaleLowerCase() === member.name.trim().toLocaleLowerCase()) {
     return name;
   }
-  return made.t("watchTogether.member", { name, note });
+  return t("watchTogether.member", { name, note });
 }
 
 /**
@@ -417,7 +375,7 @@ function membersRow(made: RowsMade, member: SessionMember, letters: string): Pan
   const name = made.shown(member);
   return {
     key: `member-${String(member.id)}`,
-    name: namedWithNote(made, member, name),
+    name: namedWithNote(t, member, name),
     detail: presenceOf(made, member),
     letters,
     joinOrder: joinOrderOf(made.props.roster, member),
@@ -554,6 +512,7 @@ export function HostsSessionPanel(props: HostsPanelProps): JSX.Element {
           {...actions}
           member={openMember}
           name={shown(openMember)}
+          heading={namedWithNote(t, openMember, shown(openMember))}
           joinedBy={props.details.links?.find((link) => link.usedByMemberId === openMember.id)}
           onClose={close}
         />

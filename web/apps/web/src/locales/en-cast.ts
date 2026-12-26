@@ -32,7 +32,8 @@ export const enCast = {
     playingOnAirPlay: "Playing on AirPlay",
     airPlayControls: "AirPlay controls",
     chromecastFailed: "The Chromecast could not take the cast. Try again.",
-    none: "None of your other devices can take a cast now. Open Orpheum on the device you want to watch on, signed in as you, with its tab in front, and it shows here.",
+    // Under Cast to, while no device can take a cast (D867 §11).
+    none: "Any device on this network with Orpheum open will show up here.",
     // Beside a receiver's Stop casting here over its film, the device that cast (D740's board 45).
     fromSender: "From {{name}}",
     asking: "Asking {{name}}…",

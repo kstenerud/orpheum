@@ -1615,7 +1615,8 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   kept on the device (`src/kept-level.ts`, D768 §3), so it moves the voices on an iPhone too, where
   the film's volume is the buttons'. Each row is one stop of the d-pad: Right from mute goes to its
   slider, Left and Right set the slider, Up and Down move between rows, a finger drags each. Each person's own volume is in their ⋮
-  as Adjust volume, with Reset, on the host's panel and a guest's alike (`AdjustVolume`, D768 §4);
+  as Voice loudness, with no Reset, on the host's panel and a guest's alike (`AdjustVolume`, D768 §4,
+  D867 §10);
   the session's Your sound has the same balance as a level slider, Voices at its left, in the film's
   volume's place (`src/voices-balance-slider.tsx`, D768 §1). Talk sits beside 🔊 in a session on a
   device with a microphone (`SessionTalk`, `src/has-microphone.ts`, D440 §3).
@@ -1902,7 +1903,7 @@ for anything a person sees, [standards/ui.md](../../../docs/contributors/standar
   their Play page), `play-group.tsx` and `play-group-film.tsx` (the Play page of the group's film, a guest's), `together-what-plays.tsx` (asking a guest's session what it plays),
   `together-leave.tsx` (a guest's Leave), `together-host.tsx` (the host's player in their session), `together-news.tsx` and
   `together-events.ts` (who is here and the named events), `use-together.ts` (the session's
-  connection), `together-voice.tsx` (voice's controls, and each person's Adjust volume), `volume-range.tsx` (every volume slider, which a touch anywhere moves), `kept-level.ts` (a level kept on the device: the film's volume, the voices' balance), `voices-balance.ts` and `voices-balance-slider.tsx` (the Voices ↔ Film balance and its level slider, D768), `together-storage.ts` (the memberships this tab keeps, its casts' too),
+  connection), `together-voice.tsx` (voice's controls, and each person's Voice loudness), `volume-range.tsx` (every volume slider, which a touch anywhere moves), `kept-level.ts` (a level kept on the device: the film's volume, the voices' balance), `voices-balance.ts` and `voices-balance-slider.tsx` (the Voices ↔ Film balance and its level slider, D768), `together-storage.ts` (the memberships this tab keeps, its casts' too),
   `subtitles.tsx` (the subtitle menu and offset) and `subtitle-search.tsx` (finding and fetching a
   subtitle a file lacks, from OpenSubtitles, D224), `this-device.tsx` (the This device page: its
   name, poster size, controller and subtitle style), `magnification.ts` (the device's poster size,

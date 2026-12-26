@@ -67,18 +67,16 @@ describe("the session's panel as a guest has it (D768)", () => {
     expect(filmVolume()).toBe(1);
   });
 
-  it("opens Adjust volume, with Reset, from another person's ⋮, and gives no ⋮ to the guest's own row (D768 §4)", async () => {
+  it("opens Voice loudness, with no Reset, from another person's ⋮, and gives no ⋮ to the guest's own row (D768 §4, D867 §10)", async () => {
     const set: [number, number][] = [];
     mounted = await drawn(voiceNoting(set));
     expect(mounted.container.querySelector('[aria-label="Options for Grace"]')).toBeNull();
     await click(document.querySelector('[role="button"][aria-label="Options for Kim"]'));
-    const adjust = document.querySelector('dialog section[aria-label="Adjust volume"]');
+    const adjust = document.querySelector('dialog section[aria-label="Voice loudness"]');
     const range = adjust?.querySelector<HTMLInputElement>('input[aria-label="Kim\'s voice"]');
     expect([range?.value, range?.max]).toEqual(["200", "400"]);
-    const reset = [...(adjust?.querySelectorAll("button") ?? [])].find(
-      (button) => button.textContent === "Reset",
-    );
-    await click(reset);
+    expect(adjust?.querySelectorAll("button")).toHaveLength(0);
+    await enter(range, "100");
     expect(set).toEqual([[3, 1]]);
   });
 

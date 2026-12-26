@@ -387,9 +387,9 @@ function partnerGainOf(snapshot: Pick<VoiceSnapshot, "partnerGains">, memberId: 
 }
 
 /**
- * Adjust volume, in another person's ⋮ (D768 §4): their voice's slider, from silent to
- * partnerGainMost, 1 as it came, the one way it is set, and Reset, back to as it came. It is their
- * voice for you alone, on top of the Voices ↔ Film slider, which scales every voice (D768 §2).
+ * Voice loudness, in another person's ⋮ (D768 §4, D867 §10): their voice's slider, from silent to
+ * partnerGainMost, 1 as it came, the one way it is set, with no Reset. It is their voice for you
+ * alone, on top of the Voices ↔ Film slider, which scales every voice (D768 §2).
  */
 export function AdjustVolume(props: {
   readonly voice: Pick<VoiceInUse, "voice" | "snapshot">;
@@ -400,8 +400,8 @@ export function AdjustVolume(props: {
   const { t } = useTranslation();
   const { voice, memberId } = props;
   return (
-    <section className="together-voice__adjust" aria-label={t("together.voice.adjustVolume")}>
-      <h3 className="together-voice__adjust-heading">{t("together.voice.adjustVolume")}</h3>
+    <section className="together-voice__adjust" aria-label={t("together.voice.voiceLoudness")}>
+      <h3 className="together-voice__adjust-heading">{t("together.voice.voiceLoudness")}</h3>
       <VolumeRange
         value={partnerGainOf(voice.snapshot, memberId)}
         most={partnerGainMost}
@@ -410,14 +410,6 @@ export function AdjustVolume(props: {
           voice.voice.setPartnerGain(memberId, value);
         }}
       />
-      <button
-        type="button"
-        onClick={() => {
-          voice.voice.setPartnerGain(memberId, 1);
-        }}
-      >
-        {t("together.voice.resetVolume")}
-      </button>
     </section>
   );
 }

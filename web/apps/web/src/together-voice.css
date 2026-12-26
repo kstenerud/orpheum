@@ -176,7 +176,7 @@
   }
 }
 
-/* Adjust volume in a person's ⋮ (D768 §4): its heading, the slider across the dialog, then Reset. */
+/* Voice loudness in a person's ⋮ (D768 §4, D867 §10): its heading, then the slider across the dialog. */
 .together-voice__adjust {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

@@ -116,7 +116,7 @@ describe("the device list as the live connection says what is open", () => {
     );
     await server.accept();
     await server.say({ type: "devices", deviceIds: [1] });
-    expect(mounted.container.textContent).toContain("None of your other devices");
+    expect(mounted.container.textContent).toContain("Any device on this network with Orpheum open");
     routes["GET /me/devices"] = [200, { devices: [device(1, "Mac", true), device(2, "Phone")] }];
     await server.say({ type: "devices", deviceIds: [1, 2], inFrontDeviceIds: [2] });
     expect(mounted.container.textContent).toContain("Phone");

@@ -135,7 +135,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     mounted = await mount(menu);
     await server.accept();
     await server.say({ type: "devices", deviceIds: [1] });
-    await settleUntil(() => mounted?.container.textContent.includes("None of your") === true);
+    await settleUntil(() => mounted?.container.textContent.includes("Any device on") === true);
     expect(buttonWithText(mounted.container, chromecastSearch)).toBeUndefined();
     mounted.unmount();
     givenHints(chromeHints);
@@ -181,7 +181,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
       );
       await server.accept();
       await server.say({ type: "devices", deviceIds: [1] });
-      await settleUntil(() => mounted?.container.textContent.includes("None of your") === true);
+      await settleUntil(() => mounted?.container.textContent.includes("Any device on") === true);
       const buttons = [...mounted.container.querySelectorAll("button")];
       expect(buttons.filter((each) => each.textContent === chromecastSearch)).toHaveLength(1);
     } finally {

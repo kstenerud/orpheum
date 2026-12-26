@@ -173,7 +173,9 @@ it("has the pill over the film open the session sheet at Playing on, the page st
   if (dialog === null) {
     throw new Error("no sheet opened");
   }
-  await settleUntil(() => dialog.textContent.includes("None of your other devices"));
+  await settleUntil(() =>
+    dialog.textContent.includes("Any device on this network with Orpheum open"),
+  );
   expect(isSessionPanelOpen()).toBe(true);
   expect(document.activeElement?.textContent).toBe("Playing on");
   await fire(dialog, new Event("cancel", { cancelable: true }));

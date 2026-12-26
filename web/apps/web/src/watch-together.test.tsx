@@ -23,7 +23,7 @@ import {
   type Heard,
 } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
-import { askedOfWatchingWith, liveAndSession, theSheetsDevices } from "./test-together.ts";
+import { liveAndSession, theSheetsDevices } from "./test-together.ts";
 import { LiveProvider } from "./live.tsx";
 import { tabStorage } from "./browser-storage.ts";
 import { keepMembership } from "./together-storage.ts";
@@ -221,7 +221,7 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     const mounted = await mount(withServices(<WatchTogether />, services));
     // Its row says how long ago it was made (D740); its link, shown again, until when it admits.
     await click(optionsOf(mounted.container, "Grandma"));
-    await click(buttonWithText(document.body, "Show link"));
+    await click(buttonWithText(document.body, "Show invite link"));
     expect(document.querySelector("dialog[open]")?.textContent).toContain(
       timeText(expiresAt, i18n.language),
     );
@@ -257,48 +257,6 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-
-  it("gives a guest a new link for their place, keeping them in until it is used (D311 §5, D312 §3)", async () => {
-    hostSession();
-    const heard: Heard[] = [];
-    const gran = { id: 2, name: "Gran", hostNote: "Grandma", isHost: false };
-    const services = servedBy(
-      {
-        ...theSheetsDevices,
-        "GET /together/3": [
-          [200, { sessionId: 3, links: [], members: [karl, gran] }],
-          [
-            200,
-            {
-              sessionId: 3,
-              links: [{ id: 5, hostNote: "Grandma" }],
-              members: [karl, gran],
-            },
-          ],
-        ],
-        "POST /together/3/members/2/links": [
-          201,
-          { linkId: 5, secret: "efghjkmnpqrstvwxyz0123456789a" },
-        ],
-      },
-      heard,
-      "token",
-    );
-    const mounted = await mount(withServices(<WatchTogether />, services));
-    await click(optionsOf(mounted.container, "Gran (Grandma)"));
-    expect(mounted.container.textContent).toContain("Gran stays in until the new link is used.");
-    await click(buttonWithText(mounted.container, "New link"));
-    // No one is removed: the new link takes Gran's place only once it is used.
-    expect(askedOfWatchingWith(heard)).toEqual([
-      "GET /together/3",
-      "POST /together/3/members/2/links",
-      "GET /together/3",
-    ]);
-    expect(mounted.container.querySelector("output")?.textContent).toBe(
-      "http://orpheum.test/t#efghjkmnpqrstvwxyz0123456789a",
-    );
-    mounted.unmount();
   });
 
   it("shows the session had back from the server after it drew, started on another device (D267 §2)", async () => {
@@ -372,14 +330,14 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     );
     const mounted = await mount(withServices(<WatchTogether />, services));
     await click(optionsOf(mounted.container, "Gran (Grandma)"));
-    await click(buttonWithText(mounted.container, "Show link"));
+    await click(buttonWithText(mounted.container, "Show invite link"));
     expect(mounted.container.querySelector("output")?.textContent).toBe(
       "http://orpheum.test/t#ghjkmnpqrstvwxyz0123456789abc",
     );
     // The link shown in the controls' place until Done brings them back (D752 §4).
     await click(buttonWithText(mounted.container, "Done"));
     await click(optionsOf(mounted.container, "a cousin"));
-    await click(buttonWithText(mounted.container, "Show link"));
+    await click(buttonWithText(mounted.container, "Show invite link"));
     expect(mounted.container.querySelector("output")?.textContent).toBe(
       "http://orpheum.test/t#hjkmnpqrstvwxyz0123456789abcd",
     );
@@ -387,12 +345,12 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     await click(buttonWithText(mounted.container, "Done"));
     // While a discovery has claimed the server, the link it names in the discovery's form is passed on.
     await click(optionsOf(mounted.container, "a friend"));
-    await click(buttonWithText(mounted.container, "Show link"));
+    await click(buttonWithText(mounted.container, "Show invite link"));
     expect(mounted.container.querySelector("output")?.textContent).toBe(discoveryLink);
     mounted.unmount();
   });
 
-  it("runs voice and the Voices ↔ Film slider beside the people, which moves the voices and never the film, and each person's voice volume in their ⋮ (D281 §4, D768)", async () => {
+  it("runs voice and the Voices ↔ Film slider beside the people, which moves the voices and never the film, and each person's voice volume in their ⋮ (D281 §4, D768, D867 §10)", async () => {
     hostSession();
     const gran = { id: 2, name: "Gran", hostNote: "Grandma", isHost: false };
     const services = servedBy(
@@ -431,14 +389,13 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     await click(optionsOf(mounted.container, "Gran (Grandma)"));
     const dialog = mounted.container
       .querySelector(".watch-together__dialog")
-      ?.closest<HTMLElement>('dialog[aria-label="Gran"]');
+      ?.closest<HTMLElement>('dialog[aria-label="Gran (Grandma)"]');
     expect(dialog).not.toBeNull();
-    const adjust = dialog?.querySelector<HTMLElement>('section[aria-label="Adjust volume"]');
+    const adjust = dialog?.querySelector<HTMLElement>('section[aria-label="Voice loudness"]');
     if (adjust === null || adjust === undefined) {
-      throw new Error("no Adjust volume in Gran's ⋮");
+      throw new Error("no Voice loudness in Gran's ⋮");
     }
     expect(adjust.querySelector('input[aria-label="Gran\'s voice"]')).not.toBeNull();
-    expect(buttonWithText(adjust, "Reset")).toBeDefined();
     // Closed as Escape closes it, the dialog having no cross (D538 §2).
     await act(async () => {
       dialog?.dispatchEvent(new Event("cancel", { cancelable: true }));
@@ -525,13 +482,23 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
       ),
     );
     await click(optionsOf(mounted.container, "Gran (Grandma)"));
-    const dialog = mounted.container.querySelector<HTMLElement>('dialog[aria-label="Gran"]');
+    const dialog = mounted.container.querySelector<HTMLElement>(
+      'dialog[aria-label="Gran (Grandma)"]',
+    );
     expect(dialog?.textContent).toContain("Gran");
     expect(dialog?.querySelector('input[aria-label="Gran\'s voice"]')).not.toBeNull();
     // Nor in their row.
     expect(
       rowStarting(mounted.container, "Gran (Grandma)")?.querySelector("input[type=range]"),
     ).toBeNull();
+    mounted.unmount();
+  });
+
+  it("says under Watching with, before a session is on, that what you play plays for them too (D867 §11)", async () => {
+    const mounted = await mount(withServices(<WatchTogether />, servedBy(theSheetsDevices)));
+    expect(mounted.container.querySelector(".watch-together > p")?.textContent).toBe(
+      "What you play, plays for them too.",
+    );
     mounted.unmount();
   });
 

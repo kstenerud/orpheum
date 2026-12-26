@@ -6486,8 +6486,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
   2. Drag it to the Voices end: report whether the voice is louder than at the middle, and the film
      neither dips nor rises.
   3. Reload the page on the iPhone: report whether the slider is where it was left.
-  4. On the iPhone, open the host's ⋮ › Adjust volume, move it down, then Reset: report whether
-     only that voice moves, and Reset brings it back.
+  4. On the iPhone, open the host's ⋮ › Voice loudness (D867 §10: no Reset), move it down, then
+     back to the middle: report whether only that voice moves, and the middle brings it back.
   (`web/apps/web/src/voices-balance.ts`, `web/packages/sdk/src/together-voice-gain.ts`)
 - [ ] **VQ528** — One quality for limited networks, and limited networks remembered for the person
   (D769). The tests fake the browser's network and the core's address; only a phone on a carrier,

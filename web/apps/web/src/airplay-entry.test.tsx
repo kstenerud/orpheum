@@ -126,13 +126,15 @@ describe("AirPlay in Cast's menu (D473, D523)", () => {
     unoffer = offerAirPlayHere(fakeHere(true));
     await openMenu();
     const menu = mounted?.container ?? document.body;
-    expect(menu.textContent).not.toContain("None of your other devices");
+    expect(menu.textContent).not.toContain("Any device on this network with Orpheum open");
     expect(menu.textContent).toContain("Playing on AirPlay");
     mounted?.unmount();
     unoffer();
     unoffer = offerAirPlayHere(fakeHere(false));
     await openMenu();
-    expect(mounted?.container.textContent).toContain("None of your other devices");
+    expect(mounted?.container.textContent).toContain(
+      "Any device on this network with Orpheum open",
+    );
   });
 
   it("offers no AirPlay where this tab plays nothing that AirPlay is offered for", async () => {

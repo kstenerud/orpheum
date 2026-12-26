@@ -346,7 +346,7 @@ describe("setting a cast up (D364 §1, §2; D337 §2)", () => {
     forgetEveryAnswer();
   });
 
-  it("says none is open when no other device is", async () => {
+  it("says under Cast to that any device on this network with Orpheum open shows up, when no other device is (D867 §11)", async () => {
     const services = servedBy(
       { "GET /me/devices": [200, { devices: [device(1, "Laptop", true), device(2, "Fire TV")] }] },
       [],
@@ -364,7 +364,7 @@ describe("setting a cast up (D364 §1, §2; D337 §2)", () => {
     await server.accept();
     await server.say({ type: "devices", deviceIds: [1] });
     expect(mounted.container.textContent).toContain(
-      "None of your other devices can take a cast now",
+      "Any device on this network with Orpheum open will show up here.",
     );
   });
 
