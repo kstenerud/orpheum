@@ -138,11 +138,13 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     ).toBe(true);
     await press("{Enter}");
     await drawn("main h1");
-    await expect.poll(() => isFocusIn("main")).toBe(true);
-    const arrived = focusedName();
+    // A window's list beside the page is in main too, and its Devices row holds focus until the page's
+    // arrival takes it: what Right must go back to is the page's, waited for (F24).
+    await expect.poll(() => isFocusIn("main") && !isFocusIn(".listed-pages__list")).toBe(true);
+    const arrived = document.activeElement;
     expect(await pressUntil("{ArrowLeft}", () => isFocusIn(".navigation"))).toBe(true);
     expect(await pressUntil("{ArrowRight}", () => isFocusIn("main"))).toBe(true);
-    expect(focusedName()).toBe(arrived);
+    expect(document.activeElement).toBe(arrived);
   });
 
   // The owner, 2026-12-16: "when I select server or manage or about, it doesn't move focus off the

@@ -285,7 +285,7 @@ page opening in Firefox takes the focus from the test frame opened before it"; F
 It passed alone at once after, 10 tests in both browsers. The assertion's message now says whether
 the frame had the window's focus, which the next failure settles.
 
-### F24 — `web/apps/web/src/input-pages.browser.test.tsx`, a test the log does not name, in revert-red's probe
+### F24 — `web/apps/web/src/input-pages.browser.test.tsx`, "opens Devices from You's list by OK…", in revert-red's probe and in Firefox
 
 **Seen as:** `Not taken as web/apps/web/src/system-address-at-home.tsx's red: apps/web/src/input-pages.browser.test.tsx failed with it reverted and did not fail when run again`
 
@@ -294,9 +294,20 @@ the frame had the window's focus, which the next failure settles.
   the file failed with `system-address-at-home.tsx` reverted (which no test in it reaches) and
   passed when run again, still reverted. Revert-red rightly did not take it as the file's red.
 
-**Next step:** the probe's log keeps no failing assertion, so the test is unknown. If it recurs,
-read the probe tree's vitest output before it is cleared. If it does not recur by the next two
-`make check-pr` runs, remove the entry.
+- 2026-12-26 ~20:18 UTC, the Stop hook's `make check-browser`, in Firefox, with revert-red's
+  probe trees running beside it: "opens Devices from You's list by OK with focus on the page, and
+  Right from the rail goes back to it", `expected '' to be 'Devices'` at the last assertion. The
+  probe trees wt-0, wt-1 and wt-5 kept the same test's failure screenshot, so this is F24's test.
+
+**Read (2026-12-26):** the screenshot has focus on the Devices page's Code field. The test recorded
+what had focus as soon as focus was in `main`, but the list's own Devices row is in `main` too and
+keeps focus until the page's arrival takes it. Under load the record was taken on the row, the
+arrival then moved focus to the field, and Right from the rail rightly went back to the field.
+
+**Fixed 2026-12-26** (`test(web): the walk from You's list to Devices waits for the page's arrival
+before taking what Right goes back to`): it waits for focus inside the page, beside the list, and
+compares the element, not its name. Remove the entry if it does not recur by the next two
+`make check-pr` runs.
 
 ### F23 — `web/e2e/cast.spec.ts:282`, "a receiver ends the cast by its own Stop casting here, over its film, going home as the sender swaps the film back to the video here, paused, saying nothing of the end", in Chromium
 
