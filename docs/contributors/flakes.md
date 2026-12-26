@@ -133,8 +133,10 @@ for it. Put to the owner the same day with the step below.
 reading, then 311–320 held to the end. Locally the test passed 3 of 3 alone, 3 of 3 pinned to two
 CPUs (`taskset -c 0,1`), and 3 of 3 at v0.10.0 pinned the same, so it is CI's runner alone that
 shows it, and not this batch's change: its one sync change, `takeUpOwnSessionsFilm`
-(together-leading.ts), acts only for a device alone in its own session. v0.11.0 was released over it
-(`ACCEPT_RED_CI`).
+(together-leading.ts), acts only for a device alone in its own session. The owner ran the job three
+times more: it failed twice and then passed, so on CI's runner it failed 4 of 5 runs at the commit
+v0.11.0 was tagged at, and v0.11.0 was released on the green one. That rate makes it the end-to-end
+job's main red, not an occasional one.
 
 **Next step:** the follower's state (seek-only or not) is not in the page for a test to read; reading
 it needs the SDK to expose it (the Debug drawer, or a data attribute), a change to propose to the
