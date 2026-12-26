@@ -9564,5 +9564,5 @@ not (`together-guest-hold.ts`, D787); a browser returning by its own link is the
 - Every wire change refuses every older client (`OldestProtocolVersion == ProtocolVersion`), the Mac
   app and a separately deployed cast receiver included; `protocol-surface.json` is a gate baseline.
 - Answered (§12): everyone sees "Connection poor" pop up; Show who's talking off hides the status
-  pop-ups too. Still open: whether status follows the person's own device (the one holding voice) or
-  any device of theirs, a castee counting as one in `roster.go`.
+  pop-ups too; status follows the device the person joined on (the one holding voice), so a castee,
+  which counts among their devices in `roster.go`, never keeps them "Watching".

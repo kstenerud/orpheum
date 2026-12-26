@@ -44627,6 +44627,10 @@ of "Host" (someone not local), not as "gone". Asked, the owner: *"Status words a
       §10, under which only that person was told and the others saw a mark).
     - **Turning off Show who's talking (D798) hides the status pop-ups too**: they are the talking
       circle with words.
+    - **A person's status follows the device they joined on, the one holding their voice**, not any
+      device of theirs: a guest whose phone dropped off while their TV, cast to from it, plays on
+      reads "Connection lost · N min" and pops up so; a castee never counts as their presence
+      (refines §1).
 
 **Status:** decided; not built. To build as one batch, the build list in the plan file's "Next
 batch: Watch Together status, links and devices (D867)". §7 and §8, which reverse earlier decisions
