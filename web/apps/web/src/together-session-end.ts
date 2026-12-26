@@ -247,7 +247,7 @@ function staysAsTheSessionMoves(
   movedTo: string | undefined,
 ): void {
   const deviceName = movedTo === "" ? undefined : movedTo;
-  noteHostedElsewhere({ sessionId, deviceName });
+  noteHostedElsewhere({ sessionId, deviceName, isTakenFrom: true });
   showNotice(
     deviceName === undefined
       ? t("together.overNotice.movedElsewhere")

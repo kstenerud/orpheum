@@ -242,6 +242,16 @@ export const enTogether = {
     moveHere: "Move it here",
     // Makes this device the host's of the session hosted on another of theirs (D740 §4).
     hostHere: "Host from here",
+    // The session moved away from this device, taken back asking nothing (D867 §13).
+    takeBack: "Take back",
+    // Host from here's question where the move ends casts (D867 §7).
+    hostHereQuestion: "Host from here?",
+    hostHereConsequence: "Some casts from {{device}} can't follow the session here, and end.",
+    hostHereConsequenceUnnamed:
+      "Some casts from your other device can't follow the session here, and end.",
+    castEnds: "Casting to {{receiver}} ends.",
+    // An AirPlay cast is the browser's own, which the server cannot see (D867 §7).
+    airPlayEnds: "An AirPlay cast from that device ends.",
     nothingPlays: "Nothing is playing",
     backToTheFilm: "Back to the film",
     makeLinkHeading: "Invite someone",

@@ -4,10 +4,12 @@ import { useSessionVoice } from "./session-voice.ts";
 import "./watch-together.css";
 
 import type { TogetherEndReason } from "@orpheum/sdk/together";
-import { useCallback, type JSX } from "react";
+import { useCallback, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
+import { ConfirmDialog } from "./confirm-button.tsx";
 import { useLinkGuest } from "./play-guest.ts";
 import { problemText } from "./problem.ts";
 import { useToken } from "./services.ts";
@@ -104,13 +106,21 @@ function GuestsSession(props: {
  * on, there ("Now hosting on ‹device›"), and Host from here, which makes this tab its host's one
  * device, the other told it moved and staying (D442 §2, D740 §4). Starting another is not offered: it
  * would end this one (D372 §8). A part they have as a guest on another device is said and moved here
- * the same way, in a guest's words, Move it here (D555, the owner's point 3).
+ * the same way, in a guest's words, Move it here (D555, the owner's point 3). Where the move ends
+ * casts, the press asks first, naming them (D867 §7); on the device it moved away from, the press
+ * is Take back, and asks nothing (D867 §13).
  */
 function OnElsewhere(props: { readonly elsewhere: HostedElsewhere }): JSX.Element {
   const { t } = useTranslation();
   const moveHere = useMoveHere(props.elsewhere);
   const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
-  const { deviceName, isGuest = false } = props.elsewhere;
+  const [isAsking, setIsAsking] = useState(false);
+  const { deviceName, isGuest = false, castsEnding = [], isTakenFrom = false } = props.elsewhere;
+  const move = (): void => {
+    runRequest(async (idempotencyKey) => {
+      await moveHere(idempotencyKey);
+    });
+  };
   return (
     <>
       <p>
@@ -125,14 +135,64 @@ function OnElsewhere(props: { readonly elsewhere: HostedElsewhere }): JSX.Elemen
         className="watch-together__start"
         disabled={isBusy}
         onClick={() => {
-          runRequest(async (idempotencyKey) => {
-            await moveHere(idempotencyKey);
-          });
+          if (castsEnding.length === 0 || isTakenFrom) {
+            move();
+          } else {
+            setIsAsking(true);
+          }
         }}
       >
-        {t(isGuest ? "watchTogether.moveHere" : "watchTogether.hostHere")}
+        {t(pressWords(isGuest, isTakenFrom))}
       </button>
+      {isAsking ? (
+        <ConfirmDialog
+          {...castsEndingWords(t, deviceName, castsEnding)}
+          confirmLabel={t(pressWords(isGuest, false))}
+          isHarmless
+          onConfirm={move}
+          onClose={() => {
+            setIsAsking(false);
+          }}
+        />
+      ) : null}
       {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
     </>
   );
+}
+
+/** What the press that moves a part here says: Take back where it moved away from here (D867 §13). */
+function pressWords(isGuest: boolean, isTakenFrom: boolean): string {
+  if (isTakenFrom) {
+    return "watchTogether.takeBack";
+  }
+  return isGuest ? "watchTogether.moveHere" : "watchTogether.hostHere";
+}
+
+/**
+ * Host from here's question where the move ends casts: each cast that cannot follow named, and an
+ * AirPlay cast, the browser's own and unseen by the server, said in general (D867 §7).
+ */
+function castsEndingWords(
+  t: TFunction,
+  deviceName: string | undefined,
+  castsEnding: readonly string[],
+): {
+  question: string;
+  consequence: string;
+  lines: { text: string; isLoud: boolean }[];
+} {
+  return {
+    question: t("watchTogether.hostHereQuestion"),
+    consequence:
+      deviceName === undefined
+        ? t("watchTogether.hostHereConsequenceUnnamed")
+        : t("watchTogether.hostHereConsequence", { device: deviceName }),
+    lines: [
+      ...castsEnding.map((receiver) => ({
+        text: t("watchTogether.castEnds", { receiver }),
+        isLoud: false,
+      })),
+      { text: t("watchTogether.airPlayEnds"), isLoud: false },
+    ],
+  };
 }

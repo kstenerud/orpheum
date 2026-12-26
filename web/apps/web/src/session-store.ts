@@ -44,6 +44,10 @@ export interface HostedElsewhere {
   readonly sessionId: number;
   readonly deviceName: string | undefined;
   readonly isGuest?: boolean;
+  /** The receivers of the casts that end were it moved here, as GET /me/together says (D867 §7). */
+  readonly castsEnding?: readonly string[];
+  /** Whether it moved away from this device, which then takes it back asking nothing (D867 §5, §13). */
+  readonly isTakenFrom?: boolean;
 }
 
 /** One person in a session, as the tab knows them. */
@@ -290,11 +294,16 @@ function isSameElsewhere(
   one: HostedElsewhere | undefined,
   other: HostedElsewhere | undefined,
 ): boolean {
-  return (
-    one?.sessionId === other?.sessionId &&
-    one?.deviceName === other?.deviceName &&
-    one?.isGuest === other?.isGuest
-  );
+  return saidOf(one) === saidOf(other);
+}
+
+/** What a note of a session elsewhere says, as one string to compare. */
+function saidOf(note: HostedElsewhere | undefined): string {
+  if (note === undefined) {
+    return "";
+  }
+  const { sessionId, deviceName, isGuest = false, castsEnding = [], isTakenFrom = false } = note;
+  return JSON.stringify([sessionId, deviceName ?? null, isGuest, castsEnding, isTakenFrom]);
 }
 
 /** The session the person hosts on another device, as last learned. */

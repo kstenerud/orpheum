@@ -174,7 +174,11 @@ function haveBackListed(listed: readonly MyTogether[], askedHosting: number | un
   noteHostedElsewhere(
     hosted === undefined || readMembership(tabStorage(), "host") !== undefined
       ? joinedElsewhere(listed, hosted?.sessionId)
-      : { sessionId: hosted.sessionId, deviceName: hosted.deviceName },
+      : {
+          sessionId: hosted.sessionId,
+          deviceName: hosted.deviceName,
+          ...(hosted.castsEnding ? { castsEnding: hosted.castsEnding } : {}),
+        },
   );
   for (const each of listed) {
     // A session the person hosts is not had back as a guest's, though another device of theirs

@@ -163,3 +163,60 @@ it("stops offering to move a session here once the server says the person's part
   await settleUntil(() => buttonWithText(watchingWith(), "Move it here") === undefined);
   expect(buttonWithText(watchingWith(), "Invite someone")).toBeDefined();
 });
+
+it("asks first where Host from here ends casts, naming each, and hosts it here once confirmed (D867 §7)", async () => {
+  const heard: Heard[] = [];
+  const services = servedBy(
+    {
+      ...theSheetsDevices,
+      "POST /together/3/host-here": [200, { sessionId: 3, membershipCredential: "moved-here" }],
+      "GET /together/3": [200, hostedSession],
+    },
+    heard,
+    "token",
+  );
+  services.navigation.go({ screen: "play", fileId: 9, start: resumes });
+  noteHostedElsewhere({ sessionId: 3, deviceName: "the Mac", castsEnding: ["the guest's TV"] });
+  mounted = await mount(withServices(<TheSheet />, services));
+  await settleUntil(() => buttonWithText(watchingWith(), "Host from here") !== undefined);
+  await click(buttonWithText(watchingWith(), "Host from here"));
+  expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /together/3/host-here");
+  const asked = document.body.textContent;
+  expect(asked).toContain("Casting to the guest's TV ends.");
+  expect(asked).toContain("An AirPlay cast from that device ends.");
+  // the innermost open dialog saying the question, which the sheet's own holds
+  const question = [...document.querySelectorAll<HTMLElement>("dialog[open]")].findLast((each) =>
+    each.textContent.includes("Host from here?"),
+  );
+  await click(question === undefined ? undefined : buttonWithText(question, "Host from here"));
+  await settleUntil(() =>
+    heard.some((each) => each.methodAndPath === "POST /together/3/host-here"),
+  );
+  expect(heard.map((each) => each.methodAndPath)).toContain("POST /together/3/host-here");
+});
+
+it("offers Take back on the device the session moved away from, which asks nothing (D867 §13)", async () => {
+  const heard: Heard[] = [];
+  const services = servedBy(
+    {
+      ...theSheetsDevices,
+      "POST /together/3/host-here": [200, { sessionId: 3, membershipCredential: "moved-here" }],
+      "GET /together/3": [200, hostedSession],
+    },
+    heard,
+    "token",
+  );
+  services.navigation.go({ screen: "play", fileId: 9, start: resumes });
+  noteHostedElsewhere({
+    sessionId: 3,
+    deviceName: "the Mac",
+    castsEnding: ["the guest's TV"],
+    isTakenFrom: true,
+  });
+  mounted = await mount(withServices(<TheSheet />, services));
+  await settleUntil(() => buttonWithText(watchingWith(), "Take back") !== undefined);
+  expect(watchingWith().textContent).toContain("Now hosting on the Mac.");
+  expect(buttonWithText(watchingWith(), "Host from here")).toBeUndefined();
+  await click(buttonWithText(watchingWith(), "Take back"));
+  expect(heard.map((each) => each.methodAndPath)).toContain("POST /together/3/host-here");
+});

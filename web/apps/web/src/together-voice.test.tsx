@@ -646,6 +646,7 @@ describe("the host's page as the session it hosts ends (D389 §1)", () => {
     expect(readHostedElsewhere()).toEqual({
       sessionId: hostMembership.sessionId,
       deviceName: "the television",
+      isTakenFrom: true,
     });
     noteHostedElsewhere(undefined);
   });
