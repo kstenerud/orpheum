@@ -26,6 +26,19 @@ import { forgetMembership, keepMembership } from "./together-storage.ts";
 
 const credential = "talking-face-browser-test";
 
+/** Ann, this tab's person, and Kim, the host, on a device of her own. */
+const ann = { id: 1, name: "Ann", joinOrder: 0, isHost: false, devices: [] };
+const kim = {
+  id: 3,
+  name: "Kim",
+  joinOrder: 1,
+  isHost: true,
+  devices: [{ id: 30, role: "video" }],
+};
+
+let roster: readonly unknown[] = [ann, kim];
+const listeners = new Set<() => void>();
+
 let mounted: Mounted | undefined;
 let detach: (() => void) | undefined;
 
@@ -35,6 +48,8 @@ afterEach(() => {
   detach?.();
   detach = undefined;
   noteOthersTalking(credential, undefined);
+  roster = [ann, kim];
+  listeners.clear();
   forgetMembership(browserStorage(), "viewer");
 });
 
@@ -63,20 +78,26 @@ async function overlayInASession(): Promise<HTMLElement> {
     throw new Error("no stage drawn");
   }
   stage.prepend(video);
-  const snapshot = {
-    status: "connected",
-    memberId: 1,
-    isHost: false,
-    roster: [
-      { id: 1, name: "Ann", joinOrder: 0, isHost: false, devices: [] },
-      { id: 3, name: "Kim", joinOrder: 1, isHost: true, devices: [] },
-    ],
-  } as unknown as TogetherSnapshot;
+  let snapshot: TogetherSnapshot | undefined;
+  const snapshotNow = (): TogetherSnapshot => {
+    if (snapshot?.roster !== roster) {
+      snapshot = {
+        status: "connected",
+        memberId: 1,
+        isHost: false,
+        roster,
+      } as unknown as TogetherSnapshot;
+    }
+    return snapshot;
+  };
   // Fed once drawn: each test mount forgets the store (session-store.ts, resetOnEachTestMount).
   act(() => {
     detach = feedSession(credential, {
-      subscribe: () => () => undefined,
-      snapshot: () => snapshot,
+      subscribe: (listener) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+      snapshot: snapshotNow,
     });
   });
   return stage;
@@ -109,5 +130,21 @@ describe("the talking face over the film (R57)", () => {
       noteOthersTalking(credential, []);
     });
     await expect.poll(() => Number(getComputedStyle(face()).opacity), { timeout: 3000 }).toBe(0);
+  });
+
+  it("shows a status popped up at once, the chip at its own size beside its words (D867 §3)", async () => {
+    await overlayInASession();
+    act(() => {
+      roster = [ann, { ...kim, devices: [], lostAtMs: 1_000 }];
+      for (const listener of listeners) {
+        listener();
+      }
+    });
+    await expect.poll(() => document.querySelector(".talking-face[data-status]")).not.toBeNull();
+    expect(getComputedStyle(face()).opacity).toBe("1");
+    expect(getComputedStyle(face()).paddingTop).toBe("0px");
+    const chip = face().querySelector<HTMLElement>(".person-chip");
+    const icon = chip?.parentElement;
+    expect(icon?.getBoundingClientRect().width).toBe(chip?.getBoundingClientRect().width);
   });
 });
