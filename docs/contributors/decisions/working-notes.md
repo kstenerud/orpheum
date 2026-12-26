@@ -44636,3 +44636,24 @@ of "Host" (someone not local), not as "gone". Asked, the owner: *"Status words a
 batch: Watch Together status, links and devices (D867)". §7 and §8, which reverse earlier decisions
 the owner believed already in force, confirmed by the owner the same day: one host device at a time,
 and the last cast winning.
+
+## D868 — The kept probe's shape has a version of its own, and the node keeps ffprobe's raw output; amends D535 and D649
+
+**Decided by the owner** (2026-12-22, agreeing the lead's proposal; ordered 2026-12-26). A raise of
+the probe's version that concerns every file (D649) reads every file again, spinning the library's
+disks for a change that may not need them: in D784 §6's wire slice, `bitRateBps` became `bitRateKbps`
+in the kept probe and `probeShapeByVersion[5]` was re-recorded rather than raised, since a raise
+would have re-probed the whole library.
+
+1. **The kept probe's shape has its own version.** A change in how the probe is spelled (a rename, a
+   unit, a moved field) adds an upgrade step from the older shape, with a golden per shape, and never
+   reads the file. A change in what is read still raises `ProbeVersion`.
+   `TestProbeVersion_IsRaisedWithAnyChangeToTheProbe` splits into one test for each. The first step
+   is D784 §6's bit rates.
+2. **The node keeps ffprobe's raw output, compressed, beside the parsed probe.** A change to the
+   parse re-reads the stored output. Only a change to how ffprobe runs (its flags, frame counting, a
+   new FFmpeg) reads the media, scoped by its concerns.
+3. **Files probed before this get their raw output by a slow pass at idle** (the owner, 2026-12-26:
+   *"use a slow pass at idle"*), with the node's other idle work, never while anything plays.
+
+**Status:** decided; not built.

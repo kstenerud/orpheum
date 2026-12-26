@@ -9164,6 +9164,9 @@ amending D535 and D649:
 Not in the next release (the owner, 2026-12-22, agreeing the lead's proposal); the release after. That release already carries the D783
 renames, compat v2 and migrations 0124–0126, and nothing in it needs this.
 
+**Ordered (the owner, 2026-12-26), recorded as D868:** files probed before it are filled in by a slow
+pass at idle (*"use a slow pass at idle"*). It ships in the release after v0.11.0, with D867.
+
 ### Next batch: a film whose picture is upright (the owner, 2026-12-22)
 
 On a phone, full screen turns to landscape today, which the owner finds fine. Orpheum's code locks no
