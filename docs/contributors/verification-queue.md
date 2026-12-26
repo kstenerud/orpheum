@@ -7185,3 +7185,12 @@ item, and the owner is given only the steps that table says the lead cannot do (
   1. Play a film, pause it, then go back to its title's page. 2. Press Play. Report whether it plays
   from where it was paused. (`web/apps/web/src/together-leading.ts`, `takeUpOwnSessionsFilm`)
   **Walked 2026-12-26** by the owner (staging): *"confirmed working"*.
+- [ ] **VQ580** — Another person's change of status pops up in their talking circle for about 5 s
+  (D867 §3, §12). Verify: on two real devices in one Watch Together session, "Show who's talking"
+  on: 1. Drop one device's network. Report whether the other shows "Connection lost" and, when it is
+  restored, "Back", with no "joined" note. 2. Throttle one device's link. Report whether "Connection
+  poor" shows at each change from fine to poor. 3. Stop one device's audio while its call stays up,
+  its microphone on. Report whether "Can't hear them" shows; and that nobody silent but unmuted is
+  ever named so. 4. Leave on one. Report whether "Left" pops up and no corner note. 5. Turn "Show
+  who's talking" off. Report whether nothing pops up. 6. Report whether the pop-up is legible over
+  the picture on a phone and a TV. (`web/apps/web/src/status-pop-ups.ts`)
