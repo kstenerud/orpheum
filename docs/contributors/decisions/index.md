@@ -865,12 +865,13 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D857](working-notes.md#d857--an-admins--on-a-titles-page-offers-look-again) An admin's ⋮ on a title's page offers Look again
 - [D858](working-notes.md#d858--over-an-episode-a-chromecasts-cast-offers-androids-cast-controls--and-) Over an episode, a Chromecast's cast offers Android's cast controls ⏮ and ⏭
 - [D859](working-notes.md#d859--a-role-has-no-capability-for-watching-from-away-downloading-or-deleting-media) A role has no capability for watching from away, downloading or deleting media
-- [D860](working-notes.md#d860--whether-an-admin-administers-from-away-is-a-setting-an-admin-changes-on-network-amending-d856) Whether an admin administers from away is a setting an admin changes on Network, amending D856
+- [D860](working-notes.md#d860--whether-an-admin-administers-from-away-is-a-setting-an-admin-changes-on-network-amending-d856) Whether an admin administers from away is a setting an admin changes on Network, amending D856 — *revisited by D866*
 - [D861](working-notes.md#d861--the-servers-security-defaults-and-floors-before-the-next-release) The server's security defaults and floors before the next release — *revisited by D863*
 - [D862](working-notes.md#d862--in-a-window-that-already-fills-the-screen-the-play-page-fills-the-window-and-asks-the-browser-for-no-full-screen) In a window that already fills the screen, the Play page fills the window and asks the browser for no full screen — *revisited by D865*
 - [D863](working-notes.md#d863--a-restore-is-offered-from-the-web-a-backup-and-its-keys-chosen-as-a-pair-on-the-server-the-password-optional-and-warned-amends-d861) A restore is offered from the web: a backup and its keys chosen as a pair on the server, the password optional and warned; amends D861 — *revisited by D864*
 - [D864](working-notes.md#d864--a-restore-from-the-web-one-file-holding-its-keys-local-time-names-an-admin-re-signing-a-first-run-restore-and-a-halt-where-nothing-restarts-the-server-amends-d863) A restore from the web: one file holding its keys, local-time names, an admin re-signing, a first-run restore, and a halt where nothing restarts the server; amends D863
 - [D865](working-notes.md#d865--in-a-window-that-fills-the-screen-esc-never-leaves-the-windows-full-screen-and-the-browsers-toolbar-is-the-browsers-setting-amends-d862) In a window that fills the screen, Esc never leaves the window's full screen, and the browser's toolbar is the browser's setting; amends D862
+- [D866](working-notes.md#d866--administering-from-away-starts-off-an-admin-at-home-turns-it-on-amending-d860-1-and-d856-1) Administering from away starts off; an admin at home turns it on, amending D860 §1 and D856 §1
 
 ## Archived
 

@@ -44519,3 +44519,17 @@ Firefox (VQ578, 2026-12-26).
 **Proven by:**
 - 1: `input-commands.test.tsx`'s "keeps an Escape that finds no Back from the browser where the window fills the screen, and leaves it to one that does not"
 - 2: `film-fullscreen.test.ts`'s "moves between filling the window and the page's layout at the button, asking the browser for no full screen"
+
+## D866 — Administering from away starts off; an admin at home turns it on, amending D860 §1 and D856 §1
+
+**Decided by the owner** (2026-12-26), as the release of D860 began: *"Do we default remote admin to
+true or false? It should default to false"*. Amends D860 §1's "starting on" and D856 §1's "`true`
+unless set"; the rest of D860 stands.
+
+1. **The setting `shouldAdministerFromAway` starts off**: a new server's admin administers from home
+   alone (D302 §2) until an admin at home turns it on, on Network.
+2. **A server that already holds the setting keeps its value**: a setting is written at the start only
+   where it is missing (the settings' seed), so a server that ran D860 keeps what it has, and one
+   updating from a release before D860 starts with it off.
+
+**Status:** decided.
