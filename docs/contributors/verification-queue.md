@@ -7179,8 +7179,9 @@ item, and the owner is given only the steps that table says the lead cannot do (
   film: report whether it fills the window by itself (D862).
   **Walked again 2026-12-26** by the owner (staging), after the fix: *"behavior is now consistent
   across browsers"*.
-- [ ] **VQ579** — A film paused on its Play page, left for its title's page, and opened again by Play
+- [x] **VQ579** — A film paused on its Play page, left for its title's page, and opened again by Play
   plays from where it was paused (the owner, 2026-12-26: *"pressing play there returns to the film
   paused. It should start it playing again"*). Verify: the owner, on their Mac, staging, any browser:
   1. Play a film, pause it, then go back to its title's page. 2. Press Play. Report whether it plays
   from where it was paused. (`web/apps/web/src/together-leading.ts`, `takeUpOwnSessionsFilm`)
+  **Walked 2026-12-26** by the owner (staging): *"confirmed working"*.

@@ -9457,16 +9457,18 @@ setting. Also, I want a plan built around the idea of making a safety & security
 important settings that impact security. It would be one of the top-level server admin menus. Also for
 ops and paperwork, build any plans that haven't been built yet."*
 
-In this release:
+In this release, **all built** (2026-12-25 and 26) and on staging; the release follows the owner's
+go of 2026-12-26:
 - **D855**, the cast notification's second line: a film's year, an episode's series.
 - **D857**, Look again in an admin's ⋮ on a title's page.
 - **D820**, the remote's 🔊 holds the film's level on every device.
 - **D817**, Rename this screen from the cast's ⚙; nothing asks as a cast starts.
 - **D818**, a page whose membership ended leaves; a poster stops asking. Reproduced on staging first.
-- **A film in a window that fills the screen** (this file, 2026-12-14): its decision is recorded once
-  a page's telling so is checked in each browser.
+- **A film in a window that fills the screen** (this file, 2026-12-14): built as D862 and D865,
+  walked in each browser by the owner (VQ577, VQ578).
 - **The core and the node's one list of idle work** (this file, 2026-12-18).
-- **D856**, administering from away is the config's `admin_from_away`, allowed unless set false.
+- **D856**, administering from away is the config's `admin_from_away`, allowed unless set false;
+  since D860, a setting an admin changes on Network.
 - Item 7, the hook against a wait on `pgrep -f`, was already built on 2026-12-24.
 
 Plans to write, the owner's to decide:

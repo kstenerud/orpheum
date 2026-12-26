@@ -44440,7 +44440,7 @@ the screen").
 3. Not chosen: keeping Esc by the browser's keyboard lock (Chrome and Edge alone, and a held Esc
    still leaves).
 
-**Status:** decided; **built** (2026-12-26); the owner's Mac to confirm (VQ577).
+**Status:** decided; **built** (2026-12-26); confirmed on the owner's Mac (VQ577, 2026-12-26).
 
 **Proven by:**
 - 1: `play-next-full-screen.browser.test.tsx`'s "fills the window as a player opens in a window that fills the screen, asking no full screen, its button moving to the page's layout and back (D862)"
@@ -44513,7 +44513,8 @@ URL bar. on chrome and firefox it stays."* Asked, they chose "Esc does nothing" 
    cannot change without the Fullscreen API and the loss of Esc as Back; the page asks nothing more,
    and the user documentation says how to hide it in Chrome and Firefox.
 
-**Status:** decided; **built** (2026-12-26); the owner's Mac to confirm (VQ578).
+**Status:** decided; **built** (2026-12-26); confirmed on the owner's Mac in Safari, Chrome and
+Firefox (VQ578, 2026-12-26).
 
 **Proven by:**
 - 1: `input-commands.test.tsx`'s "keeps an Escape that finds no Back from the browser where the window fills the screen, and leaves it to one that does not"
