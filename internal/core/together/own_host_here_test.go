@@ -15,6 +15,8 @@ type movedHere struct {
 	opening   CastOpened
 	phoneCast CastOpened
 	guestBox  *inbox
+	// casteeBox is the opening device's cast's receiver's, which said hello by its credential.
+	casteeBox *inbox
 	hosted    HostedHere
 }
 
@@ -22,10 +24,14 @@ type movedHere struct {
 // guest, and asks Host here on device 8, the casts in following allowed to follow (D867 §7).
 func hostHereOnThePhone(t *testing.T, following func(movedHere) []int64) movedHere {
 	t.Helper()
-	stage := movedHere{ownStage: ownPlaying(t, 7), guestBox: &inbox{}}
+	stage := movedHere{ownStage: ownPlaying(t, 7), guestBox: &inbox{}, casteeBox: &inbox{}}
 	stage.started = startOn(t, stage.hub, stage.owner, 7)
 	var err error
 	if stage.opening, err = stage.hub.OpenCast(t.Context(), stage.owner, "", 7, 9); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = stage.hub.Attach(t.Context(), Inbound{Credential: stage.opening.ReceiverCredential, Role: RoleVideo},
+		nil, testTuning, stage.casteeBox.send); err != nil {
 		t.Fatal(err)
 	}
 	if stage.phoneCast, err = stage.hub.OpenCast(t.Context(), stage.owner, "", 8, 0); err != nil {
@@ -79,6 +85,26 @@ func TestOwnHostHere_MovesTheSessionToTheAskingDeviceItsOrpheumCastFollowing(t *
 			t.Errorf("cast %d is in session %d (host %v); want the moved one, %d, as the host's", cast, sessionID,
 				isHost, opened)
 		}
+	}
+}
+
+// A cast that follows Host here is lent from the seat, not from the device it was sent from (D871
+// §3, §5): its receiver is told nothing and keeps its credential, which the cast hands it again
+// rather than a new one. Let go and handed a new credential, a television kept playing the part it
+// had and never took the one handed (the torture walk on staging, 2026-12-27, Finding C).
+func TestOwnHostHere_LeavesTheFollowingCastsReceiverAsItWas(t *testing.T) {
+	t.Parallel()
+	stage := hostHereOnThePhone(t, func(stage movedHere) []int64 { return []int64{stage.opening.CastID} })
+	if count := stage.casteeBox.count(MessageEnded); count != 0 {
+		t.Errorf("the following cast's receiver was told %d ends, the last %q; want none", count,
+			stage.casteeBox.last(MessageEnded).Reason)
+	}
+	hand, err := stage.hub.HandCast(stage.opening.CastID, stage.owner.UserID, CastHand{
+		Credential: stage.opening.ReceiverCredential, CastSession: stage.opening.Receiver.CastSession,
+	})
+	if err != nil || hand.Credential != stage.opening.ReceiverCredential {
+		t.Errorf("the following cast handed its receiver a new credential (%v, %v); want the one it holds",
+			hand.Credential != stage.opening.ReceiverCredential, err)
 	}
 }
 

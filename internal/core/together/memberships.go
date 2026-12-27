@@ -296,9 +296,9 @@ func (hub *Hub) GuestHere(ctx context.Context, ask HereAsk) (Joined, []EndedCast
 }
 
 // partHere moves each cast that is the member's part in the session and follows the move (dest.follows)
-// to the asking device, its devices let go as a cast's moving into a part lets them go, to say hello
-// again by a credential read anew (letMovedGo), its castee playing on (D867 §7); ends each other,
-// movedAway; then makes made the one credential of theirs, every other device cut off and told it
+// to the asking device, which sends it from now: the cast is lent from the seat, not from a device, so
+// its credentials and its devices stay as they are and its castee is told nothing (D871 §3, §5); ends
+// each other, movedAway; then makes made the one credential of theirs, every other device cut off and told it
 // moved to dest.toDevice, which names the member's device from now (none: the next hello names it), and
 // tells the session: the part runs on the asking device alone. A host's move is told to the guests
 // before the roster that shows the host on no device, so a guest's page hears a move and not a
@@ -318,7 +318,6 @@ func (hub *Hub) partHere(movedIn *session, moved *member, made madeCredential, d
 			hub.endCast(each, CastMovedAway)
 			continue
 		}
-		hub.letMovedGo(movedIn, moved, each.id, now)
 		each.senderDevice = dest.toDeviceID
 		if each.held != "" { // a guest's page holds the membership the move makes now
 			each.held = made.credential

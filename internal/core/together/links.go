@@ -8,6 +8,7 @@ import (
 	"crypto/subtle"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	discoverylink "github.com/kstenerud/orpheum/discovery/link"
@@ -212,19 +213,27 @@ func (hub *Hub) moveHere(
 // toDevice where it is known (D740 §4), and lets go of them: none of their credentials admits
 // anything more. A part moved to another device: by its link (moveHere), or to another device of its
 // person's (HostHere, GuestHere). Each device's own credential is kept as one the place was taken from,
-// which may take it back (TakeBack, D870).
+// which may take it back (TakeBack, D870). A cast still in the hub (castID) followed the move, as the
+// caller ended every other: its credentials and the devices that said hello by them stay, told
+// nothing, as the cast is lent from the seat and not from the device it left (D871 §3).
 func (each *member) cutOff(toDevice string) {
-	for id, attached := range each.devices {
-		attached.send(Outbound{Type: MessageEnded, Reason: "movedAway", Device: toDevice})
-		delete(each.devices, id)
-	}
+	casts := map[[sha256.Size]byte]bool{}
 	for _, held := range each.credentials {
-		if held.castID == 0 && held.castOf == ([sha256.Size]byte{}) {
+		switch {
+		case held.castID != 0:
+			casts[held.hash] = true
+		case held.castOf == ([sha256.Size]byte{}):
 			each.takenFrom = append(each.takenFrom, held.hash)
 		}
 	}
+	for id, attached := range each.devices {
+		if !casts[attached.credentialHash] {
+			attached.send(Outbound{Type: MessageEnded, Reason: "movedAway", Device: toDevice})
+			delete(each.devices, id)
+		}
+	}
 	each.takenFrom = each.takenFrom[max(0, len(each.takenFrom)-credentialsKeptPerMember):]
-	each.credentials = nil
+	each.credentials = slices.DeleteFunc(each.credentials, func(held credential) bool { return !casts[held.hash] })
 }
 
 // endLinksOf ends every link of a member's place as they leave the session: revoking a place ends
