@@ -11,6 +11,7 @@ import {
   noRight,
   startingTuning,
 } from "@orpheum/sdk/together";
+import { castSilentAfterMs } from "@orpheum/sdk/cast-state";
 import { castReportEveryMs } from "@orpheum/sdk/together-connection";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -447,5 +448,28 @@ describe("a guest's Chromecast says where it is each 5 s, its silence ending its
       socket()?.onMessage(JSON.stringify({ type: "pong", tMono: 0 }));
     }
     stop();
+  });
+});
+
+describe("a guest's Chromecast whose session's connection is lost (D823 §1)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // The night of 2026-12-27's torture test: a person's cast took its film off once the core had
+  // ended it for silence, a guest's did not, and kept its film on the TV indefinitely.
+  it("ends its part once nothing has been heard on its session for as long as the core ends a cast after, and not before", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const guest = guestsPart();
+    guest.part.start();
+    guest.socket()?.onOpen();
+    guest.socket()?.onMessage(JSON.stringify(welcome));
+    vi.advanceTimersByTime(castSilentAfterMs - 1);
+    guest.socket()?.onMessage(JSON.stringify({ type: "pong", tMono: 0 }));
+    vi.advanceTimersByTime(castSilentAfterMs - 1);
+    expect(guest.ended).toEqual([]);
+    vi.advanceTimersByTime(1);
+    expect(guest.ended).toEqual(["receiverGone"]);
+    expect(guest.isClosed()).toBe(true);
   });
 });

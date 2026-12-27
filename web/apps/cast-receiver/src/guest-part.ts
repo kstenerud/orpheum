@@ -30,6 +30,7 @@ import { followGroup, tellsNoFilmHere } from "@orpheum/sdk/together-follow-group
 
 import { receiverFormats } from "./device.ts";
 import { reportPlayerFailed } from "./failure-reports.ts";
+import { LostCastWatch, hearingEachMessage } from "./lost-cast.ts";
 import { ReceiverPicturePanel, type PictureDecision } from "./picture-panel.ts";
 import type { Reached } from "./reach.ts";
 import { receiverClaims } from "./receiver-name.ts";
@@ -135,6 +136,18 @@ export class GuestPart {
   /** The range it asks for, the guest's for it; the film's own where none was chosen. */
   private soundRangeMode: PlayerSoundRangeMode | undefined;
   private isWelcomed = false;
+  /**
+   * The wait after which a part whose session's connection has brought nothing for as long as the
+   * core ends a cast after is taken as ended (D823 §1), as a person's cast's is: the core ends a
+   * guest's cast so too, and a TV that never heard it kept its film on the screen.
+   */
+  private readonly lostCast = new LostCastWatch(() => {
+    this.options.note(
+      "nothing heard on the guest's session for as long as the core ends a cast: taking it off",
+    );
+    this.leave();
+    this.options.onEnded("receiverGone");
+  });
 
   constructor(private readonly options: GuestPartOptions) {
     this.soundRangeMode = options.soundRangeMode;
@@ -147,7 +160,12 @@ export class GuestPart {
       credential,
       clientScript: "cast-receiver",
       ...receiverClaims(document),
-      openSocket: reached.openSocket,
+      // Each message heard on the session's connection times the lost part's span again (D823 §1).
+      openSocket: hearingEachMessage(reached.openSocket, () => {
+        if (this.together === together) {
+          this.lostCast.heard();
+        }
+      }),
       monotonicMs: () => performance.now(),
       stateEveryMs: castReportEveryMs, // its silence ends the cast (D555 §3)
       pingEveryMs: castReceiverPingEveryMs, // a drop noticed within that silence (D826 §2)
@@ -318,6 +336,7 @@ export class GuestPart {
   private leave(): void {
     const together = this.together;
     this.together = undefined;
+    this.lostCast.stop();
     this.stopHearingSound?.();
     this.stopHearingSound = undefined;
     together?.close();
