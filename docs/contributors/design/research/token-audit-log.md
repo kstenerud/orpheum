@@ -42,6 +42,7 @@ A period's length differs, so the rate is what compares.
 | 12-25 00:10 to 12-26 00:05 | 24 | 72.9M | 3.0M | 56% | 3,408 | 142 | not counted | 58 | not counted over the period |
 | 12-26 00:05 to 12-26 05:45 | 5.7 | 3.1M | 0.5M | 100% | 244 | 43 | not counted | 5 | not counted over the period |
 | 12-26 05:45 to 12-27 07:10 | 25.5 | 41.5M | 1.6M | 40% | 1,426 | 56 | not counted | 24 | not counted over the period |
+| 12-27 07:10 to 12-27 23:40 | 16.5 | 37.1M | 2.2M | 87% | 2,565 | 155 | not counted | 45 | not counted over the period |
 
 The first period's work was uneven, 71% of it on 12-13, so its rate understates a working day's.
 
@@ -351,7 +352,23 @@ gap (the lead's own refactor) and one recurrence of F16.
 a brief's budget sized to the part, as the 200 to 300 ones were, held. The batch's `make check-pr`
 found nothing an agent had left, unlike 12-25's.
 
-**Seen after (2026-12-28):** to be written.
+**Seen after (2026-12-28):** the lead built the next batch itself and the agents' share fell to
+13%, with none over its budget; the lead's own pace nearly tripled, to 155 calls an hour, with a
+compaction in every 57.
+
+## 2026-12-27
+
+**Found:** 37.1M weighted tokens in 16.5 hours, 2.2M an hour. The lead took 87%: 2,565 calls and
+45 compactions, building D874 §1–§9 and D872 §6 itself, then the overnight walks of Take over and
+casting on the Pixel, the desktop and the Chromecast, with the fixes they found and two
+`make check-pr` runs. Thirteen agents, all read-only diagnoses and surveys, took 13%, none past its
+budget (the most, 89 calls of 120).
+
+**Changed:** nothing for tokens. A device walk is many small calls, each one script and a read of
+its state, so the lead's rate of calls is high while its cost a call stays low; agents briefed for
+a read-only diagnosis with a budget of 50 to 120 kept within it.
+
+**Seen after (2026-12-29):** to be written.
 
 ## Held back, to weigh against what is seen
 
