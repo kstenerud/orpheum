@@ -44938,10 +44938,21 @@ goes out until this is built (the owner, 2026-12-27).
    here become this one take over (one way to do each job), and a guest by link, who has no account
    and so no list, keeps Move here and Take back by their link.
 
-**Status:** decided (2026-12-27); §1–§5 built (2026-12-27) for a device's film in its own session,
-awaiting the owner's walk (VQ590); §6, a Watch Together session or seat carried by a take over and
-Host from here and Move here folded into it, not built: a device in Watch Together is not listed
-yet.
+**Status:** decided (2026-12-27); §1–§6 built (2026-12-27), awaiting the owner's walks (VQ590,
+VQ594). §6 is built where it moves anything: a session a device hosts stays its own and is listed
+and moved with the guests untouched, and a signed-in guest's seat is listed and taken over by the
+seat's move, "feat(take-over): a signed-in guest's seat is listed in Playing and taken over by its
+move". The old prompts are still shown beside it (the host's other device's Host from here, the
+signed-in guest's Move here screen, Watching with's Take back): whether they go, and what Invite does
+on a device whose session plays elsewhere, is put to the owner (the night of 2026-12-27's report).
+
+**Proven by:**
+- 1: `me_playing_test.go`'s "TestMyPlaying_AnotherDevicesFilmIsListedAndTakenOver", VQ590
+- 2: VQ590
+- 3: `me_playing_test.go`'s "TestMyPlaying_AnotherDevicesFilmIsListedAndTakenOver"
+- 4: `session-playing.test.tsx`'s "warns before taking over a film on a receiver this device cannot reach, and Play here instead resumes it here (D872 §4)"
+- 5: `session-playing.test.tsx`'s "says on the device taken from which device took over its film, with Take back, which resumes it where it stood at the move (D872 §5)"
+- 6: `me_playing_network_test.go`'s "TestMyPlaying_ASignedInGuestsSeatIsListedAndTakenOverOnItsNetwork", `session-playing.test.tsx`'s "takes over a seat another device holds as a signed-in guest by the seat's move (D872 §6)", VQ594
 
 ## D873 — You take only casts that are yours, a cast that cannot follow ends and the device that took over plays, and a Chromecast plays on with no sender; amends D867 §14, D871 §6 and D872 §3
 
@@ -45040,4 +45051,17 @@ Asked by the lead the same evening, the owner chose (2026-12-27):
 10. **What the night's torture test finds** that breaks or hurts use is fixed, with its test, and
     deployed to staging; what needs a design choice is written up for the owner, not built.
 
-**Status:** decided (2026-12-27).
+**Status:** decided (2026-12-27); §1–§9 built (2026-12-27), awaiting the owner's walks (VQ592,
+VQ593); §10 is not built: it is a way of working, not code. A seat's move (D872 §6) offers no
+choice of cast: `part-here` takes no `castKept`, put to the owner with the night's report.
+
+**Proven by:**
+- 1: `me_playing_network_test.go`'s "TestMyPlaying_AFilmOnAnotherNetworkIsNeitherListedNorTakenOver" and "TestMyPlaying_ACastWhoseReceiverIsOnTheAskersNetworkIsListedWhereverItsSender", VQ592
+- 2: `device_networks_internal_test.go`'s "TestDeviceNetworks_TwoDevicesShareANetworkThroughAThirdOnBothFamilies" and "TestSeenNetworksOf_AConnectionNamesEveryNetworkOfItsAddresses"
+- 3: `device_networks_internal_test.go`'s "TestDeviceNetworks_TwoDevicesShareANetworkThroughAThirdOnBothFamilies" and "TestDeviceNetworks_AnotherPersonsDeviceSharesNone"
+- 4: `session-playing.test.tsx`'s "takes over, where this device casts and cannot reach the other's receiver, onto its own cast, unwarned (D874 §4)"
+- 5: `session-playing.test.tsx`'s "warns before taking over a film on a receiver this device cannot reach, and Play here instead resumes it here (D872 §4)", VQ591
+- 6: `me_playing_test.go`'s "TestMyPlaying_AnotherDevicesFilmIsListedAndTakenOver", `session-playing.test.tsx`'s "takes on a film that stood paused at the move, waiting paused here where it stood (D874 §6)"
+- 7: `me_playing_network_test.go`'s "TestMyPlaying_TakingOverWhereBothCastKeepsTheCastChosen", `session-playing.test.tsx`, VQ593
+- 8: `device_networks_internal_test.go`'s "TestDeviceNetworks_TwoDevicesShareANetworkThroughAThirdOnBothFamilies"
+- 9: `session-playing.test.tsx`'s "says, where the device that took over is on another network and so not listed, which took over, with OK alone (D874 §9)", VQ592

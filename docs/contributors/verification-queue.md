@@ -7411,3 +7411,29 @@ item, and the owner is given only the steps that table says the lead cannot do (
   offers "Cast to ‹the Chromecast› again". (`internal/core/live/registry_follow.go`,
   `internal/core/api/me_playing.go`, `web/apps/web/src/google-cast.ts`,
   `web/apps/web/src/take-over.ts`)
+- [ ] **VQ592** — Take over lists only the devices on the asking device's network, and Take back
+  is offered only while the two share one (D874 §1, §8, §9). Verify: on staging, signed in as one
+  account on a desktop Chrome on the home Wi-Fi and the phone's Chrome. 1. Play a film on the desktop.
+  On the phone, on the same Wi-Fi, open the pill's sheet: report whether the desktop's row is listed.
+  2. Turn the phone's Wi-Fi off, on mobile data, and open the sheet again: report whether the
+  desktop's row is gone. 3. Back on Wi-Fi, take the film over on the phone; then turn the phone's
+  Wi-Fi off. On the desktop, report whether the taken-over dialog says the phone took over, with OK
+  alone and no Take back. (`internal/core/api/device_networks.go`,
+  `internal/core/api/me_playing.go`, `web/apps/web/src/session-sheet.tsx`)
+- [ ] **VQ593** — Where the device taking over and the one taken from both cast, the dialog offers
+  "Continue on" each receiver (D874 §7). Verify: on staging, signed in as one account on a desktop
+  Chrome and a second desktop or laptop Chrome, both on the home Wi-Fi with two Chromecasts. 1. Cast
+  a film from each to a different Chromecast. 2. On the second, open the sheet and press the first's
+  row: report whether the dialog shows two buttons, "Continue on ‹the first's Chromecast›" and
+  "Continue on ‹the second's Chromecast›", and no Take over. 3. Press the first's: report whether
+  that Chromecast plays on, the second's stops, and the second's Play page is its remote. 4. Repeat,
+  pressing the second's own: report whether the film plays on the second's Chromecast from where it
+  stood, and the first's stops. (`internal/core/api/together_join.go`,
+  `web/apps/web/src/take-over.ts`)
+- [ ] **VQ594** — A signed-in guest's seat is listed on their other device and taken over there
+  (D872 §6). Verify: on staging, you host a Watch Together session on a desktop; your partner,
+  signed in, joins on their laptop by your invite. 1. On your partner's phone, signed in as them, on
+  the same Wi-Fi, open the sheet: report whether the laptop's row is listed under Playing. 2. Press it
+  and Take over: report whether the phone joins the session where it plays, the laptop leaves it, and
+  you, the host, see one seat for your partner throughout. (`internal/core/together/own_playing.go`,
+  `web/apps/web/src/take-over.ts`)
