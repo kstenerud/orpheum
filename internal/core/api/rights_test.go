@@ -12,11 +12,13 @@ import (
 )
 
 // A guest signed in browses no library from joining until the session ends for them, and its host
-// browses on: the guest's reads of the library are refused, who they are lists no browse right and
-// their shell no library; the host ending the session gives them all back (D871 §12).
+// browses on: the guest's reads of the library are refused, an item's, a season's and a folder's
+// among them, who they are lists no browse right, their shell no library, and their page's start no
+// screen; the host ending the session gives them all back (D871 §12).
 func TestRights_AGuestSignedInBrowsesNoLibraryUntilTheSessionEndsForThem(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
+	harness.server.ServeCompat("v1.2.3", nil)
 	host := harness.createAdminAndSignIn(t)
 	harness.shelveFilms(t)
 	guest := harness.signInPartner(t)
@@ -28,6 +30,16 @@ func TestRights_AGuestSignedInBrowsesNoLibraryUntilTheSessionEndsForThem(t *test
 		if read := harness.do(t, http.MethodGet, path, host, nil); read.status != http.StatusOK {
 			t.Errorf("the host's GET %s = %d %s; want it read", path, read.status, read.body)
 		}
+	}
+	// Refused before what they name is looked up: none need exist.
+	named := []string{
+		"/items/1", "/items/1/groups/1?limit=10", "/items/1/not-in-order?limit=10", "/libraries/1/folders?sort=name",
+	}
+	for _, path := range named {
+		wantError(t, harness.do(t, http.MethodGet, path, guest, nil), http.StatusForbidden, api.CodeBrowsingMasked)
+	}
+	if _, body := harness.started(t, guest, "/"); firstReadOf(t, body).Screen != nil {
+		t.Errorf("the guest's start at / carried a screen, %s; want none", body.FirstRead)
 	}
 	if rights, libraries := harness.rightsAndLibraries(t, guest); slices.Contains(rights, api.RightBrowse) ||
 		!slices.Contains(rights, api.RightSignOut) || len(libraries) != 0 {
