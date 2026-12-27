@@ -223,7 +223,7 @@ func (each *member) cutOff(toDevice string) {
 		case held.castID != 0:
 			casts[held.hash] = true
 		case held.castOf == ([sha256.Size]byte{}):
-			each.takenFrom = append(each.takenFrom, held.hash)
+			each.takenFrom = append(each.takenFrom, held)
 		}
 	}
 	for id, attached := range each.devices {

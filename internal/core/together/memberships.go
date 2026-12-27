@@ -38,9 +38,11 @@ type credential struct {
 }
 
 // madeCredential is a new credential and its locator, before the member keeps their hashes; the
-// host's has no locator. Its isFromOpening is credential.isFromOpening.
+// host's has no locator. Its isFromOpening is credential.isFromOpening. One a device holds already,
+// bound to the seat again (TakeBack), has no locator but the hash of the one that device keeps.
 type madeCredential struct {
 	credential, locator string
+	locatorHash         string
 	isFromOpening       bool
 }
 
@@ -68,12 +70,24 @@ func (each *member) addCredential(made madeCredential) {
 // castOf casting, castID the hub's cast it is the castee's of (0 for an AirPlay grant's hold, no
 // castee's); zero and 0 for a device's own.
 func (each *member) addCastCredential(made madeCredential, castOf [sha256.Size]byte, castID int64) bool {
+	kept := made.kept()
+	kept.castOf, kept.castID = castOf, castID
+	return each.keepCredential(kept)
+}
+
+// kept is the credential a member keeps of made: its hashes.
+func (made madeCredential) kept() credential {
 	kept := credential{
-		hash: sha256.Sum256([]byte(made.credential)), castOf: castOf, castID: castID, isFromOpening: made.isFromOpening,
+		hash: sha256.Sum256([]byte(made.credential)), locatorHash: made.locatorHash, isFromOpening: made.isFromOpening,
 	}
 	if made.locator != "" {
 		kept.locatorHash = discoverylink.LocatorHash(made.locator)
 	}
+	return kept
+}
+
+// keepCredential admits kept's devices too, as addCastCredential does.
+func (each *member) keepCredential(kept credential) bool {
 	each.credentials = append(each.credentials, kept)
 	if !each.dropOldest(credentialsKeptPerMember, func(held credential) bool { return held.castID == 0 }) {
 		return false

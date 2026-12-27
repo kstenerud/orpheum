@@ -205,8 +205,10 @@ export function useTakeBack(
     take: () => {
       runRequest(async (idempotencyKey) => {
         const taken = await takeBack(moved.credential, idempotencyKey);
+        // The membership held here before, bound again: the server makes no new locator (D871 §3).
+        const locator = taken.locator === "" ? (moved.locator ?? "") : taken.locator;
         keepMembership(browserStorage(), "viewer", {
-          ...membershipOf(taken),
+          ...membershipOf({ ...taken, locator }),
           ...(moved.link === undefined ? {} : { link: moved.link }),
         });
         noteHostedElsewhere(undefined); // a seat's "moved to" on this device, taken back (D867 §14)

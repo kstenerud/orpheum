@@ -141,14 +141,18 @@ const endedHereKey = "orpheum.together.endedHere";
  */
 const movedAwayCredentialKey = "orpheum.together.movedAwayCredential";
 const movedAwayLinkKey = "orpheum.together.movedAwayLink";
+const movedAwayLocatorKey = "orpheum.together.movedAwayLocator";
 
 /**
  * A place that moved away from this device: the membership it held here, which Take back presents
- * (POST /together/take-back, D870), and the link it was joined by, where it was.
+ * (POST /together/take-back, D870), and the link it was joined by, where it was. Its locator, where it
+ * had one, is kept too: taking the place back binds the same membership to it again, and the server
+ * makes no new locator for it (D871 §3).
  */
 export interface MovedAway {
   readonly credential: string;
   readonly link: string | undefined;
+  readonly locator?: string | undefined;
 }
 
 /** Why a session ended here, and the place that moved away, where it did (noteEndedHere). */
@@ -167,12 +171,16 @@ export function noteEndedHere(storage: StringStorage, { reason, moved }: EndedHe
   storage.setItem(endedHereKey, reason);
   storage.removeItem(movedAwayCredentialKey);
   storage.removeItem(movedAwayLinkKey);
+  storage.removeItem(movedAwayLocatorKey);
   if (moved === undefined) {
     return;
   }
   storage.setItem(movedAwayCredentialKey, moved.credential);
   if (moved.link !== undefined) {
     storage.setItem(movedAwayLinkKey, moved.link);
+  }
+  if (moved.locator !== undefined) {
+    storage.setItem(movedAwayLocatorKey, moved.locator);
   }
 }
 
@@ -188,11 +196,14 @@ export function endedHere(storage: StringStorage): EndedHere | undefined {
     return undefined;
   }
   const credential = storage.getItem(movedAwayCredentialKey);
-  const moved =
-    credential === null
-      ? undefined
-      : { credential, link: storage.getItem(movedAwayLinkKey) ?? undefined };
-  return { reason, moved };
+  return { reason, moved: credential === null ? undefined : movedAwayKept(storage, credential) };
+}
+
+/** The place that moved away holding credential, as noted with it. */
+function movedAwayKept(storage: StringStorage, credential: string): MovedAway {
+  const link = storage.getItem(movedAwayLinkKey) ?? undefined;
+  const locator = storage.getItem(movedAwayLocatorKey);
+  return locator === null ? { credential, link } : { credential, link, locator };
 }
 
 /** Forgets that a session ended here: the guest joins again, or joins another. */
@@ -200,6 +211,7 @@ export function forgetEndedHere(storage: StringStorage): void {
   storage.removeItem(endedHereKey);
   storage.removeItem(movedAwayCredentialKey);
   storage.removeItem(movedAwayLinkKey);
+  storage.removeItem(movedAwayLocatorKey);
 }
 
 /**

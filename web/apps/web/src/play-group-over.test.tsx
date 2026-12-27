@@ -333,26 +333,36 @@ describe("a Watch Together guest's page as their session ends", () => {
 // D867 §12: "A guest's place moving by their link: the old device says the place has moved and offers
 // a button to take it back." Taken back by the membership held here (D870).
 describe("a guest by link alone whose place moved to another device by its link", () => {
-  /** The guest's page, back in session 1 by the link it joined by, whose place then moves away. */
-  async function movedAway(): Promise<{
+  /**
+   * The guest's page, back in session 1 by the link it joined by and holding its place by viewer
+   * (a locator too where it has one), whose place then moves away; takenBack is what Take back
+   * answers.
+   */
+  async function movedAway(
+    viewer: Record<string, unknown> = {
+      sessionId: 1,
+      credential: "viewer-credential",
+      link: "the-link",
+    },
+    takenBack: Record<string, unknown> = {
+      sessionId: 1,
+      memberId: 2,
+      membershipCredential: "taken-back",
+      locator: "l",
+    },
+  ): Promise<{
     readonly mounted: Mounted;
     readonly heard: Heard[];
     readonly services: Services;
   }> {
-    window.localStorage.setItem(
-      "orpheum.together.viewer",
-      JSON.stringify({ sessionId: 1, credential: "viewer-credential", link: "the-link" }),
-    );
+    window.localStorage.setItem("orpheum.together.viewer", JSON.stringify(viewer));
     const heard: Heard[] = [];
     const server = fakeTogetherServer();
     const services = {
       ...servedBy(
         {
           ...iceOfSessionOne,
-          "POST /together/take-back": [
-            200,
-            { sessionId: 1, memberId: 2, membershipCredential: "taken-back", locator: "l" },
-          ],
+          "POST /together/take-back": [200, takenBack],
         },
         heard,
         undefined,
@@ -390,6 +400,22 @@ describe("a guest by link alone whose place moved to another device by its link"
     });
     await settleUntil(() => document.querySelector('[role="alertdialog"]') === null);
     expect(window.sessionStorage.getItem("orpheum.together.endedHere")).toBeNull();
+    mounted.unmount();
+  });
+
+  it("keeps the locator it held the place by where Take back binds the same membership again and names none (D871 §3)", async () => {
+    const { mounted } = await movedAway(
+      { sessionId: 1, credential: "viewer-credential", locator: "the-locator", link: "the-link" },
+      { sessionId: 1, memberId: 2, membershipCredential: "viewer-credential", locator: "" },
+    );
+    await click(buttonWithText(document.body, "Take back"));
+    await settleUntil(() => document.querySelector('[role="alertdialog"]') === null);
+    expect(JSON.parse(window.localStorage.getItem("orpheum.together.viewer") ?? "{}")).toEqual({
+      sessionId: 1,
+      credential: "viewer-credential",
+      locator: "the-locator",
+      link: "the-link",
+    });
     mounted.unmount();
   });
 

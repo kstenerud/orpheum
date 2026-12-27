@@ -65,7 +65,7 @@ type JoinTogetherOutput struct {
 		SessionID            int64  `json:"sessionId"`
 		MemberID             int64  `json:"memberId"`
 		MembershipCredential string `json:"membershipCredential"`
-		Locator              string `doc:"What this device finds the server by through a discovery" json:"locator"`
+		Locator              string `doc:"What this device finds the server by through a discovery; empty where the device keeps the one it has, its place taken back by the credential it held it by (D871 §3)" json:"locator"` //nolint:lll // one struct tag
 	}
 }
 

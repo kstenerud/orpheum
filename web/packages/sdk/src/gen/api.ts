@@ -4807,7 +4807,7 @@ export interface components {
             shouldMoveHere?: boolean;
         };
         JoinTogetherOutputBody: {
-            /** @description What this device finds the server by through a discovery */
+            /** @description What this device finds the server by through a discovery; empty where the device keeps the one it has, its place taken back by the credential it held it by (D871 §3) */
             locator: string;
             /** Format: int64 */
             memberId: number;

@@ -160,12 +160,18 @@ const reasonsSaidAgain: readonly TogetherEndReason[] = [
 ];
 
 /**
- * The membership this browser's guest held, and the link they joined by, read as their place moves
- * away, which Take back presents (D870).
+ * The membership this browser's guest held, the link they joined by and its locator, read as their
+ * place moves away, which Take back presents (D870) and binds again (D871 §3).
  */
 function movedAwayOf(reason: TogetherEndReason): MovedAway | undefined {
   const kept = reason === "movedAway" ? readMembership(browserStorage(), "viewer") : undefined;
-  return kept === undefined ? undefined : { credential: kept.credential, link: kept.link };
+  if (kept === undefined) {
+    return undefined;
+  }
+  const moved = { credential: kept.credential, link: kept.link };
+  return kept.locator === undefined || kept.locator === ""
+    ? moved
+    : { ...moved, locator: kept.locator };
 }
 
 /**
