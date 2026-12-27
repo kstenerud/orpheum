@@ -44887,4 +44887,17 @@ names; and an Orpheum app on the television (Android TV, Fire TV, Apple TV's oth
 television an Orpheum receiver, which stays at a move by §5 alone. AirPlay stays a tap on Apple's
 picker even natively.
 
-**Status:** decided (2026-12-27), not built.
+**Status:** decided (2026-12-27); built (2026-12-27), "fix(together): the device a seat leaves stops controlling the cast it lent", "feat(api): a guest signed in browses no library, and who is signed in lists their rights", "feat(web): the web draws what a device's rights allow, admin and browsing among them" and "feat(web): a signed-in guest's other device speaks a guest by link's words", but §8 not built: the core knows no cast's kind, and the offer is put to the owner. §5's loose reading of an address seen as IPv4 on one side and IPv6 on the other is not built either. Walked on devices in VQ588.
+
+**Proven by:**
+- 1: `seat_test.go`'s "TestOpen_RefusesASignedInGuestsDeviceOffTheirSeat"
+- 2: `here_again_test.go`'s "TestHostHere_BindsTheCredentialTheDeviceHeldAgain", "TestGuestHere_BindsTheCredentialTheDeviceHeldAgain"
+- 3: `take_back_test.go`'s "TestTakeBack_HoldsThePlaceByTheCredentialAndLocatorItHeldItBy", `cast-receiving.test.tsx`'s "takes the same cast handed again with its person's part in Watch Together, and takes a credential that differs for the same part, the one it held let go (D364 §11, D372 §8, D871 §3)"
+- 4: `own_host_here_test.go`'s "TestOwnHostHere_LeavesTheFollowingCastsReceiverAsItWas"
+- 5: `together_follow_local_test.go`'s "TestTogether_ACastFollowsASeatMovedOnlyToADeviceOnItsReceiversNetwork", `registry_follow_test.go`'s "TestRegistry_ACastWhoseReceiverIsElsewhereDoesNotFollowAPartMoved"
+- 6: VQ588
+- 7: VQ588
+- 9: `together_follow_local_test.go`'s "TestTogether_ACastFollowsASeatMovedOnlyToADeviceOnItsReceiversNetwork"
+- 10: `cast_hand_test.go`'s "TestCast_HandCastKeepsACredentialForTheDeviceItWasHandedToAlone", `own_host_here_test.go`'s "TestOwnHostHere_LetsGoOfTheLeftDevicesHoldOnTheFollowingCast", `together-seat.test.tsx`'s "shows only the seat on a signed-in guest's other device, naming where it is, in a guest by link's words with Sign out under it, and Move here takes it (D871 §10)"
+- 11: `together_follow_local_test.go`'s "TestTogether_ACastFollowsASeatMovedOnlyToADeviceOnItsReceiversNetwork" (the cast stays where it can), VQ588
+- 12: `rights_test.go`'s "TestRights_AGuestSignedInBrowsesNoLibraryUntilTheSessionEndsForThem", "TestRights_AdministeringIsAnAdminsRight", `places_test.go`'s "TestHub_IsGuestInHoldsFromJoiningUntilTheSessionEndsForThem", `app-rights.test.tsx`'s "draws what the device's rights allow, never what its role says (D871 §12)"

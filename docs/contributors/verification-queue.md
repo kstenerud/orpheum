@@ -7271,7 +7271,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
   devices stay usable. (`internal/core/together/seat.go`, `web/apps/web/src/together-seat.tsx`)
   **Walked 2026-12-26** by the lead (staging, the admin's stand-in lead-tests hosting on a desktop
   Chromium, lead-guest on a phone-sized and a tablet-sized context): steps 1, 2, 3 and 6 passed. Steps
-  4 and 5 need an Orpheum TV: the owner's.
+  4 and 5 need an Orpheum TV: the owner's. Since D871 §10 the tablet's words are a guest by link's,
+  Move here and Take back in place of Use it here; VQ588 walks them.
 - [x] **VQ586** — Every device a guest's place moved away from is offered Take back, signed in or not
   (D870). Verify: on staging, the admin hosting, a second account signed in on a phone, and a browser
   signed in to nothing: 1. Join the admin's session by its link on the phone, then open the link in
@@ -7311,3 +7312,15 @@ item, and the owner is given only the steps that table says the lead cannot do (
   within a few seconds, without touching the microphone button. 3. Plug the headset back in and
   choose it in the browser's site settings if needed; report whether you are still heard, and
   whether a mute pressed before step 2 stayed muted. (`web/packages/sdk/src/together-voice-microphone.ts`)
+- [ ] **VQ588** — A seat's casts and rights on devices (D871). Verify: on staging, the admin hosting
+  on a laptop, and a second account signed in on a phone and a tablet on the same network, an Orpheum
+  TV and a Chromecast: 1. The second account joins by its link on the phone. Report whether the
+  tablet then shows "You're in this session on ‹phone›. Move your place here? …" with Move here and
+  Sign out, and whether no page of the tablet or the phone offers Home or a library until the host
+  ends the session. 2. Cast from the phone to the Orpheum TV, press Move here on the tablet, then
+  report whether the TV plays on uninterrupted, whether the tablet now controls it, and whether the
+  phone shows "Your place in this session moved to ‹tablet›…" with Take back and controls the cast no
+  more (§5, §10). 3. As 2, casting by Google Cast to the Chromecast from Chrome. Report whether the
+  cast stays (§6). 4. As 2, by AirPlay from an iPhone. Report whether the cast ends at the move (§7).
+  (`internal/core/together/cast_hand.go`, `internal/core/api/rights.go`,
+  `web/apps/web/src/together-seat.tsx`, `web/apps/web/src/rights.ts`)

@@ -116,6 +116,13 @@
 //   - Every handler is the Server method its operation's OperationID names, so the API document
 //     and the code say one name. Enforced by TestArch_APIHandlersAreNamedForTheirOperations.
 //
+//   - A device's rights are one list, GET /me's rights (rights.go, D871 §12): browse, signOut and
+//     administer. A person who is a guest in a Watch Together session has browsing masked on every
+//     device of theirs until the session ends for them, and the library's reads refuse them with
+//     browsingMasked; a host keeps browsing, and administering is an admin's right where they may
+//     administer from. Enforced by TestRights_AGuestSignedInBrowsesNoLibraryUntilTheSessionEndsForThem
+//     and TestRights_AdministeringIsAnAdminsRight.
+//
 //   - Every operation declares who may call it where it is registered (callableBy, access.go): its
 //     capability as x-orpheum-capability (signedIn, admin, accountSecurity, editMetadata,
 //     hostTogether, member, media, or none for a secret in the request itself) and

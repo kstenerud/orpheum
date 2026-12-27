@@ -457,6 +457,9 @@
 //     are never refused. Enforced by TestOpen_RefusesASignedInGuestsDeviceOffTheirSeat,
 //     TestJoin_ASignedInGuestsDeviceOffTheirSeatTakesItByTheLinksOneQuestion and
 //     TestMine_TheDeviceThatHasBackAPartOnNoDeviceIsItsSeat.
+//   - A person signed in is a guest (IsGuestIn), on every device of theirs, from their joining a
+//     session until it ends for them, and a host never is: the API masks their browsing meanwhile
+//     (D871 §12). Enforced by TestHub_IsGuestInHoldsFromJoiningUntilTheSessionEndsForThem.
 //
 // # Read before changing
 //
