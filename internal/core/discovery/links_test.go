@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/discovery/discoveryproto"
+	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
 // settableLinks are the core's links and locators as a test sets them.
@@ -80,5 +81,40 @@ func TestStep_AClaimedCoreTellsItsDiscoveryItsLinksWhenTheyChangeAndUnderEachNew
 	built.service.step(ctx) // the heartbeat's session is refused, a new one opened, and the links sent under it
 	if hashes, _ = sent(); len(hashes) != 3 {
 		t.Errorf("under a new session the links were sent %d times in all; want them sent again", len(hashes))
+	}
+}
+
+func TestStep_AClaimedCoreTellsItsDiscoveryANewLocatorBeforeItsHeartbeat(t *testing.T) {
+	t.Parallel()
+	built := newWorld(t)
+	ctx := t.Context()
+	links := &settableLinks{}
+	built.service.parts.Links = links.read
+	links.set(nil, []string{"hash-of-a-locator"})
+	if _, err := built.service.Connect(ctx, built.issuer, built.fake.chain.ID()); err != nil {
+		t.Fatal(err)
+	}
+	built.fake.claim()
+	built.service.step(ctx)
+	built.service.step(ctx)
+	// A sign-in makes a locator as the heartbeat falls due; the heartbeat's answer waits on the
+	// discovery's probe of the core's addresses, held here.
+	links.set(nil, []string{"hash-of-a-locator", "hash-of-a-new-locator"})
+	built.clock.Advance(heartbeatEvery)
+	heartbeat := built.fake.pause(t, "PUT /addresses")
+	stepped := make(chan struct{})
+	go func() {
+		defer close(stepped)
+		built.service.step(ctx)
+	}()
+	testutil.Receive(t, heartbeat.arrived, "the step's heartbeat, its time come")
+	built.fake.mutex.Lock()
+	locators := slices.Clone(built.fake.locators)
+	built.fake.mutex.Unlock()
+	heartbeat.release()
+	testutil.Receive(t, stepped, "the step to end")
+	if len(locators) == 0 ||
+		!slices.Equal(locators[len(locators)-1].Hashes, []string{"hash-of-a-locator", "hash-of-a-new-locator"}) {
+		t.Errorf("while the heartbeat waited the discovery held locators %+v; want the new one told first", locators)
 	}
 }

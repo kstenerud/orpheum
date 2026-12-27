@@ -93,7 +93,9 @@
 //     TestDeviceCode_ItsOutcomeOpensWithTheDevicesKeyAndARefusalSendsNone.
 //   - A claimed core tells its discovery every link and device locator it may find the core by, as
 //     their hashes, the full sets, when they change and under each new session (discovery-core.md
-//     K7). TestStep_AClaimedCoreTellsItsDiscoveryItsLinksWhenTheyChangeAndUnderEachNewSession.
+//     K7), before a heartbeat that may wait on the discovery's probe of its addresses.
+//     TestStep_AClaimedCoreTellsItsDiscoveryItsLinksWhenTheyChangeAndUnderEachNewSession,
+//     TestStep_AClaimedCoreTellsItsDiscoveryANewLocatorBeforeItsHeartbeat.
 //   - A core its discovery no longer holds enrols again and shows the new code.
 //     TestStep_EnrolsAgainWhenTheDiscoveryNoLongerHoldsTheCore.
 //   - The core's zone, once the discovery claims it, is kept, and the claim is told once, so the

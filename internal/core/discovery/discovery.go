@@ -559,21 +559,35 @@ func (service *Service) step(ctx context.Context) time.Duration {
 	service.checkDocument(ctx)
 	switch status.State {
 	case discoveryproto.StateClaimed, discoveryproto.StateGrace:
-		wait := service.heartbeat(ctx, status)
-		// After the heartbeat, which may have opened a new session: one the discovery holds no links
-		// under is told them in the same step.
-		if current := service.Status(); current.IsPublished() && current.Problem == "" {
-			if linkWait, err := service.registerLinks(ctx, current); err != nil {
-				return linkWait
-			}
-		}
-		return wait
+		return service.stepClaimed(ctx, status)
 	case "", discoveryproto.StatePending, discoveryproto.StateFrozen, discoveryproto.StateReleased,
 		discoveryproto.StateDisabled:
 		return service.askStatus(ctx, status)
 	default: // a state a later protocol added: ask, as for one that has ended
 		return service.askStatus(ctx, status)
 	}
+}
+
+// stepClaimed is a claimed core's step: its links and its heartbeat. It returns the wait before the
+// next step.
+func (service *Service) stepClaimed(ctx context.Context, status Status) time.Duration {
+	// A link or locator just made is told before the heartbeat, whose answer waits on the discovery's
+	// probe of the core's addresses, seconds while they cannot be reached: told after it, a page signed
+	// in meanwhile offered under a locator the discovery did not know yet (staging, 2026-12-27).
+	if current := service.Status(); current.Problem == "" {
+		if linkWait, err := service.registerLinks(ctx, current); err != nil {
+			return linkWait
+		}
+	}
+	wait := service.heartbeat(ctx, status)
+	// After the heartbeat, which may have opened a new session: one the discovery holds no links
+	// under is told them in the same step.
+	if current := service.Status(); current.IsPublished() && current.Problem == "" {
+		if linkWait, err := service.registerLinks(ctx, current); err != nil {
+			return linkWait
+		}
+	}
+	return wait
 }
 
 // wait is the setting key's length of time: how long the loop waits before its next look, or its
