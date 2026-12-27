@@ -221,14 +221,19 @@ class Record(unittest.TestCase):
         import tempfile
         self.passes = Path(tempfile.mkdtemp(prefix="spot-passes-")) / "passes"
 
-    def spot(self, web, ran: list[str], tree: str = "tree-1", status: int = 0) -> int:
+    def spot(self, chosen, ran: list[str], tree: str = "tree-1", status: int = 0, failing: str = "") -> int:
         from unittest import mock
 
         import gate_audit
+        planned = chosen if isinstance(chosen, list) else [chosen]
+
+        def execute(run):  # type: ignore[no-untyped-def]
+            ran.append(run.label)
+            return run, 1 if run.label == failing else status, 0.1, ""
         with mock.patch.object(spot_check, "changed_paths", lambda base: ["web/a.ts"]), \
                 mock.patch.object(spot_check, "plan", lambda *a, **k: spot_check.Plan()), \
-                mock.patch.object(spot_check, "runs", lambda *a: [web]), \
-                mock.patch.object(spot_check, "execute", lambda run: (ran.append(run.label), (run, status, 0.1, ""))[1]), \
+                mock.patch.object(spot_check, "runs", lambda *a: list(planned)), \
+                mock.patch.object(spot_check, "execute", execute), \
                 mock.patch.object(spot_check, "journal_web_run", lambda *a: None), \
                 mock.patch.object(spot_check.gate_runs, "tree", lambda: tree), \
                 mock.patch.object(spot_check.gate_runs, "record", lambda record: None), \
@@ -246,6 +251,20 @@ class Record(unittest.TestCase):
         self.spot(spot_check.Run("vitest, 2 test file(s)", ["vitest", "a.test.ts", "b.test.ts"]), ran)
         self.spot(web, ran, tree="tree-2")
         self.assertEqual(ran, ["vitest, 1 test file(s)", "vitest, 2 test file(s)", "vitest, 1 test file(s)"])
+
+    def test_only_the_runs_not_yet_passed_on_the_tree_run_though_the_choice_as_a_whole_changed(self):
+        # The owner, 2026-12-27: "yes" to the spot audit's proposal, each run kept by the tree and its command.
+        ran: list[str] = []
+        go = spot_check.Run("go test, 1 package(s)", ["go", "test", "./a"])
+        web = spot_check.Run("vitest, 1 test file(s)", ["vitest", "a.test.ts"])
+        lint = spot_check.Run("eslint, 1 file(s)", ["eslint", "a.ts"], cwd="web")
+        self.assertEqual(self.spot(web, ran), 0)
+        self.assertEqual(self.spot([go, web], ran), 0)
+        self.assertEqual(ran, ["vitest, 1 test file(s)", "go test, 1 package(s)"], "the web tests passed already")
+        self.assertEqual(self.spot([go, web, lint], ran, failing="eslint, 1 file(s)"), 1)
+        self.assertEqual(self.spot([go, web, lint], ran), 0)
+        self.assertEqual(ran[2:], ["eslint, 1 file(s)", "eslint, 1 file(s)"],
+                         "a failed run runs again, and those that passed beside it do not")
 
     def test_a_failed_run_is_kept_as_no_pass_so_the_next_runs_again(self):
         ran: list[str] = []

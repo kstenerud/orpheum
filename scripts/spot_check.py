@@ -47,10 +47,11 @@ the working tree's uncommitted and untracked files), and runs, at once:
 What it cannot run in the time (the dev build's Go lint, generated code, the integration and browser
 tiers) it names, so a green is never read as `make check`'s.
 
-A run on a tree that already passed the same runs against the same commit says so and ends: 27 runs
-a day, a commit's spot after the one run while working, ran their tests again (the gate audit of
-make spot, 2026-12-22; the owner's "agreed" the same day). The pass is keyed by the runs chosen as
-well as the tree, so the same tree against a new HEAD runs what it now chooses.
+A run that already passed on this tree is not run again, and when every run chosen has, the spot
+check says so and ends: 27 runs a day, a commit's spot after the one run while working, ran their
+tests again (the gate audit of make spot, 2026-12-22; the owner's "agreed" the same day). Each run's
+pass is keyed by the tree and its own command, so the same tree against a new HEAD runs only what it
+now chooses that no pass on it ran (the gate audit of make spot, 2026-12-27; the owner: "yes").
 """
 
 from __future__ import annotations
@@ -423,28 +424,36 @@ def passes_path() -> Path:
     return Path(common) / "orpheum-spot-passes"
 
 
-def pass_key(tree: str | None, base: str, planned: list[Run]) -> str | None:
-    """What a pass vouches for: the tree, the commit it was compared against and the runs that
-    change chose. The tree alone is not enough: after a commit, the same tree against the new HEAD
-    chooses other runs, which no pass on it ran (the gate audit of make spot, 2026-12-22). None
-    when the tree or the base cannot be read, and the runs run."""
-    base_commit = subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{base}^{{commit}}"],
-                                 capture_output=True, text=True, check=False).stdout.strip()
-    if tree is None or not base_commit:
+def pass_key(tree: str | None, run: Run) -> str | None:
+    """What one run's pass vouches for: the tree and that run's command, which reads nothing else.
+    Not the commit compared against nor the other runs chosen: after a commit, the same tree against
+    the new HEAD chose other runs as a whole, and ran again the ones that had passed on it, 153 s on
+    one day (the gate audit of make spot, 2026-12-27; the owner: "yes"). None when the tree cannot
+    be read, and the run runs."""
+    if tree is None:
         return None
-    chosen = [[run.command, run.cwd] for run in planned]
-    return hashlib.sha256(json.dumps([tree, base_commit, chosen]).encode()).hexdigest()
+    return hashlib.sha256(json.dumps([tree, run.command, run.cwd]).encode()).hexdigest()
 
 
-def has_passed(key: str) -> bool:
+def passed_keys() -> set[str]:
     path = passes_path()
-    return path.is_file() and key in path.read_text().split()
+    return set(path.read_text().split()) if path.is_file() else set()
 
 
-def keep_pass(key: str) -> None:
+def keep_passes(keys: list[str]) -> None:
+    if not keys:
+        return
     path = passes_path()
     kept = path.read_text().split() if path.is_file() else []
-    path.write_text("\n".join([*kept, key][-PASSES_KEPT:]) + "\n")
+    path.write_text("\n".join([*kept, *keys][-PASSES_KEPT:]) + "\n")
+
+
+def not_yet_passed(tree: str | None, planned: list[Run]) -> tuple[list[Run], list[Run]]:
+    """The planned runs split into those to run and those that passed on this tree already."""
+    passed = passed_keys()
+    is_done = [pass_key(tree, run) in passed for run in planned]
+    return ([run for run, was in zip(planned, is_done) if not was],
+            [run for run, was in zip(planned, is_done) if was])
 
 
 def is_browser_test(path: str) -> bool:
@@ -482,12 +491,12 @@ def main() -> int:
         return 0
     module, importers = go_importers() if any(p.endswith(".go") for p in paths) else (go_module(), {})
     spot = plan(without_removed_packages(paths), module, importers, readers=go_test_readers(module, go_tests()))
-    planned = runs(spot, module, args.base)
     tree = gate_runs.tree()
-    key = pass_key(tree, args.base, planned)
-    if key is not None and has_passed(key):
-        print(f"spot: this tree passed these same runs against {args.base}; not run again")
-        gate_audit.decided("spot", "the tree passed these same runs; not run again")
+    planned, skipped = not_yet_passed(tree, runs(spot, module, args.base))
+    if skipped:
+        print(f"spot: passed on this tree already, not run again: {', '.join(run.label for run in skipped)}")
+    if not planned:
+        gate_audit.decided("spot", "the tree passed every run chosen; not run again")
         gate_runs.record({"start": gate_runs.started_at(began), "target": "spot",
                           "seconds": round(time.monotonic() - started), "exit": 0, "worktree": gate_runs.worktree(),
                           "loadBefore": load_before, "loadAfter": gate_runs.load(), "cpu": gate_runs.cpu_used(cpu_before),
@@ -511,8 +520,7 @@ def main() -> int:
                       "steps": [[run.label, round(seconds, 1)] for run, _, seconds, _ in
                                 sorted(results, key=lambda done: -done[2])][:gate_runs.STEPS_KEPT],
                       **what_failed(results)})
-    if not failed and key is not None:
-        keep_pass(key)
+    keep_passes([key for run, status, _, _ in results if status == 0 and (key := pass_key(tree, run)) is not None])
     over = f", over its {BUDGET_S} s budget (D279)" if took > BUDGET_S else ""
     print(f"spot: {len(paths)} changed path(s), {'FAILED' if failed else 'passed'} in {took:.0f} s{over}. "
           "Not make check: run it before the commit.")
