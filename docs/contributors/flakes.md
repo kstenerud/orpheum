@@ -296,6 +296,12 @@ have the test wait for the seek as it waits for the command (`settleUntil`), not
   `make check-pr` in the background; 873 of 874 browser tests passed. Seen at line 97 as `the frame
   has the window's focus: false: expected 'none' to be 'numeric'`: the frame had lost the window's
   focus, as suspected below.
+- 2026-12-27 09:44 UTC, the lead's end-of-turn `make check` on main, Firefox, after a staging walk
+  (no agent running); 874 of 875 browser tests passed. Again `the frame has the window's focus:
+  false`: the cause below is settled. The frame-focus keeper cannot help a frame that never had the
+  window's focus (idiosyncrasies.md, the same entry), and there `blur()` fires nothing. The fix,
+  sending the field's `focusout` itself rather than asking the browser's `blur()`, changes what the
+  test exercises and is put to the owner (AGENTS.md rule 5).
 
 **Suspected cause:** the inputmode is given back on the field's blur event, which Firefox does not
 fire in a frame that lost the window's focus to another page opening mid-run (idiosyncrasies.md, "A
