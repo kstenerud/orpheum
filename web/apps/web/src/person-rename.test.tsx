@@ -38,7 +38,16 @@ async function dansPage(meId: number, renamed: Answers[string], heard: Heard[]):
       <UserPage userId={5} />,
       servedBy(
         {
-          "GET /me": [200, { id: meId, name: "owner", role: "admin", isAdmin: true }],
+          "GET /me": [
+            200,
+            {
+              id: meId,
+              name: "owner",
+              role: "admin",
+              isAdmin: true,
+              rights: ["browse", "signOut", "administer"],
+            },
+          ],
           "GET /users/5": [200, { user: { id: 5, name: "Dan", role: "admin", hasPassword: true } }],
           "GET /users/5/devices": [200, { devices: [] }],
           "GET /roles": [200, { capabilities: [], roles: [] }],

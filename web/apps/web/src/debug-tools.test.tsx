@@ -43,7 +43,16 @@ async function appAt(path: string, isAdmin: boolean): Promise<Mounted> {
           "GET /client-settings": [200, {}],
           "GET /me/together": [200, { sessions: [] }],
           "GET /libraries": [200, { libraries: [] }],
-          "GET /me": [200, { id: 1, name: "owner", role: isAdmin ? "admin" : "user", isAdmin }],
+          "GET /me": [
+            200,
+            {
+              id: 1,
+              name: "owner",
+              role: isAdmin ? "admin" : "user",
+              isAdmin,
+              rights: isAdmin ? ["browse", "signOut", "administer"] : ["browse", "signOut"],
+            },
+          ],
           "GET /me/devices": [200, { devices: [] }],
           "GET /home": [200, { continueWatching: [] }],
           "GET /needs-attention": [200, { pages: {} }],

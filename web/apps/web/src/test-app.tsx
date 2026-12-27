@@ -15,10 +15,19 @@ import { testServices, withServices } from "./test-services.tsx";
 export async function signedInMarkupAt(app: JSX.Element, path: string): Promise<string> {
   const send = async (request: Request): Promise<Response> => {
     if (request.method === "GET" && new URL(request.url).pathname.endsWith("/me")) {
-      return new Response(JSON.stringify({ id: 1, name: "owner", role: "user", isAdmin: false }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      });
+      return new Response(
+        JSON.stringify({
+          id: 1,
+          name: "owner",
+          role: "user",
+          isAdmin: false,
+          rights: ["browse", "signOut"],
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      );
     }
     return await new Promise<Response>((_resolve, reject) => {
       request.signal.addEventListener("abort", () => {

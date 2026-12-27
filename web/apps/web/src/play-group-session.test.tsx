@@ -287,7 +287,16 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       {
         "POST /together/join/check": [204, undefined],
         "GET /me/together": [200, { sessions: [] }],
-        "GET /me": [200, { id: 4, name: "Partner", isAdmin: false, canHostWatchTogether: false }],
+        "GET /me": [
+          200,
+          {
+            id: 4,
+            name: "Partner",
+            isAdmin: false,
+            rights: ["browse", "signOut"],
+            canHostWatchTogether: false,
+          },
+        ],
         "POST /together/join": [200, joined],
       },
       "partner-token",
@@ -308,7 +317,16 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       "/t#89abcdefghjkmnpqrstvwxyz01234",
       {
         "POST /together/join/check": [204, undefined],
-        "GET /me": [200, { id: 4, name: "Partner", isAdmin: false, canHostWatchTogether: false }],
+        "GET /me": [
+          200,
+          {
+            id: 4,
+            name: "Partner",
+            isAdmin: false,
+            rights: ["browse", "signOut"],
+            canHostWatchTogether: false,
+          },
+        ],
       },
       "partner-token",
     );

@@ -172,7 +172,8 @@ interface LibrariesPlaceProps {
  * The first places of every look, a rail's, a phone's tabs, a television's rail and a panel alike,
  * in navigation-places.ts's order: Home, the favorites the form shows, each its kind's icon and
  * called its whole name, for two libraries of a kind differ by name alone, and Libraries where the
- * form has it.
+ * form has it. Each only where navigation-places.ts's answer has it: none of them for one whose rights
+ * lack browsing (D871 §12).
  */
 export function MainPlaces(props: PlacesProps & LibrariesPlaceProps): JSX.Element {
   const { t } = useTranslation();
@@ -186,15 +187,10 @@ export function MainPlaces(props: PlacesProps & LibrariesPlaceProps): JSX.Elemen
       isCurrent={drawn.current?.kind === "home"}
     />
   );
+  const hasHome = drawn.places.some((place) => place.kind === "home");
   return (
     <Places look={look}>
-      {placeLooks[look].isHomeOpening ? (
-        <span className="navigation__place" {...openingMark}>
-          {home}
-        </span>
-      ) : (
-        home
-      )}
+      {hasHome ? <OpeningHome look={look} home={home} /> : null}
       {librariesShown(drawn).map((library) => (
         <PlaceItem
           key={library.id}
@@ -210,6 +206,20 @@ export function MainPlaces(props: PlacesProps & LibrariesPlaceProps): JSX.Elemen
         <LibrariesPlace {...props} />
       ) : null}
     </Places>
+  );
+}
+
+/** Home, marked where it is where focus starts as the app opens (openingMark). */
+function OpeningHome(props: {
+  readonly look: PlacesLook;
+  readonly home: JSX.Element;
+}): JSX.Element {
+  return placeLooks[props.look].isHomeOpening ? (
+    <span className="navigation__place" {...openingMark}>
+      {props.home}
+    </span>
+  ) : (
+    props.home
   );
 }
 

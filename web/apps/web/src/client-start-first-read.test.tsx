@@ -24,6 +24,7 @@ const admin = {
   name: "owner",
   role: "admin",
   isAdmin: true,
+  rights: ["browse", "signOut", "administer"],
   canHostWatchTogether: false,
   canManageAccount: true,
   hasNoLibrary: false,

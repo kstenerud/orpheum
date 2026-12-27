@@ -32,7 +32,16 @@ function page(hasPassword: boolean, resetLinkExpiresAt?: number): unknown {
 }
 
 const around = {
-  "GET /me": [200, { id: 1, name: "owner", role: "admin", isAdmin: true }],
+  "GET /me": [
+    200,
+    {
+      id: 1,
+      name: "owner",
+      role: "admin",
+      isAdmin: true,
+      rights: ["browse", "signOut", "administer"],
+    },
+  ],
   "GET /users/5/devices": [200, { devices: [] }],
   "GET /roles": [200, { capabilities: [], roles: [] }],
 } as const;

@@ -126,6 +126,11 @@ export interface AppShellProps {
    * while it asks them to answer their link (useIsTheJoinAsked).
    */
   readonly isAlone?: boolean | undefined;
+  /**
+   * Whether the device's rights lack browsing (rights.ts, D871 §12): a guest's in a Watch Together
+   * session. Its navigation then leads to no library, and it reads none.
+   */
+  readonly isBrowsingMasked?: boolean | undefined;
   readonly onSignOut: () => void;
   /** Who is signed in, and on which device, once known: said in the navigation. */
   readonly signedInAs:
@@ -165,7 +170,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
   const form = navigationFormOf[useDeviceForm()];
   return (
     <UpdateProvider isAdmin={props.isAdmin}>
-      <SharesLibrariesReached>
+      <SharesLibrariesReached isNeeded={props.isBrowsingMasked !== true}>
         <NavigationFrame {...props} form={form} />
       </SharesLibrariesReached>
     </UpdateProvider>
@@ -283,6 +288,7 @@ function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm 
   const household = useHousehold(props.realm);
   const navigation: NavigationProps = {
     isAdmin: props.isAdmin,
+    isBrowsingMasked: props.isBrowsingMasked === true,
     moving,
     signedInAs: props.signedInAs?.name,
     realm: household,
@@ -453,8 +459,11 @@ function useOwnDialogs(onSignOut: () => void): {
  * under the shell (LibrariesReachedContext); its own component, so a new answer draws its readers
  * again, not the whole shell.
  */
-function SharesLibrariesReached(props: { readonly children: ReactNode }): JSX.Element {
-  const libraries = useLibrariesRead();
+function SharesLibrariesReached(props: {
+  readonly isNeeded: boolean;
+  readonly children: ReactNode;
+}): JSX.Element {
+  const libraries = useLibrariesRead(props.isNeeded);
   return <LibrariesReachedContext value={libraries}>{props.children}</LibrariesReachedContext>;
 }
 

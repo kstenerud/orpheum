@@ -59,7 +59,10 @@ export function signedInGuest(
       ...servedBy(
         {
           ...iceOfSessionOne,
-          "GET /me": [200, { id: 4, name: "Gran", role: "user", isAdmin: false }],
+          "GET /me": [
+            200,
+            { id: 4, name: "Gran", role: "user", isAdmin: false, rights: ["browse", "signOut"] },
+          ],
           "GET /client-settings": [200, {}],
           "GET /me/together": [200, { sessions: [] }],
           "GET /libraries": [200, { libraries: [] }],

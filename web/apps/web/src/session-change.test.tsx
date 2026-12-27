@@ -40,8 +40,8 @@ const background: Answers = {
   "GET /me/together": [200, { sessions: [] }],
   "GET /home": [200, { continueWatching: [] }],
   "GET /me": [
-    [200, { id: 1, name: "first", role: "user", isAdmin: false }],
-    [200, { id: 2, name: "second", role: "user", isAdmin: false }],
+    [200, { id: 1, name: "first", role: "user", isAdmin: false, rights: ["browse", "signOut"] }],
+    [200, { id: 2, name: "second", role: "user", isAdmin: false, rights: ["browse", "signOut"] }],
   ],
   "PUT /interest/page": [204, null],
   "DELETE /interest/page": [204, null],

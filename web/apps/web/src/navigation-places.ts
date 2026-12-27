@@ -92,6 +92,8 @@ export type NavigationPlace =
 /** Who the navigation is drawn for. */
 export interface NavigationAudience {
   readonly isAdmin: boolean;
+  /** Whether their rights lack browsing, as a Watch Together guest's do (D871 §12). */
+  readonly isBrowsingMasked?: boolean;
 }
 
 /**
@@ -99,22 +101,33 @@ export interface NavigationAudience {
  * (shownLibraryIds, of libraries' order and the favorites there is room for) and Libraries; then,
  * on a rail and a television's, Server for an admin, whose first page is what needs their
  * attention (the owner, 2026-12-16); and You, the person's own. A phone's tabs are Home, Libraries
- * and You: Server is a row of You's list there (accountRows, R81).
+ * and You: Server is a row of You's list there (accountRows, R81). Whoever's rights lack browsing has
+ * no Home, library nor Libraries: the core refuses them each (D871 §12).
  */
 export function navigationPlaces(
   form: NavigationForm,
   audience: NavigationAudience,
   libraries: { readonly order: LibraryOrder; readonly roomForFavorites: number },
 ): readonly NavigationPlace[] {
+  const places: NavigationPlace[] =
+    audience.isBrowsingMasked === true ? [] : browsingPlaces(form, libraries);
+  if (audience.isAdmin && form !== "tabs") {
+    places.push({ kind: "admin" });
+  }
+  places.push({ kind: "manage" });
+  return places;
+}
+
+/** Home, the libraries shown and Libraries, in order (navigationPlaces). */
+function browsingPlaces(
+  form: NavigationForm,
+  libraries: { readonly order: LibraryOrder; readonly roomForFavorites: number },
+): NavigationPlace[] {
   const places: NavigationPlace[] = [{ kind: "home" }];
   for (const libraryId of shownLibraryIds(form, libraries.order, libraries.roomForFavorites)) {
     places.push({ kind: "library", libraryId });
   }
   places.push({ kind: "libraries" });
-  if (audience.isAdmin && form !== "tabs") {
-    places.push({ kind: "admin" });
-  }
-  places.push({ kind: "manage" });
   return places;
 }
 
@@ -137,6 +150,8 @@ export interface AccountAudience {
   readonly isShowingDeveloperPages: boolean;
   /** Whether anyone is signed in: the server refuses a problem's report from no one (D524 §2). */
   readonly isSignedIn: boolean;
+  /** Whether their rights lack browsing (D871 §12): no Library order, whose page reads the libraries. */
+  readonly isBrowsingMasked?: boolean;
 }
 
 /**
@@ -154,7 +169,10 @@ export function accountRows(
   const isPhone = form === "tabs";
   const rows: AccountRow[] = isPhone && audience.isAdmin ? ["server"] : [];
   // Library order has a row of its own (the owner, 2026-12-16).
-  rows.push("account", "devices", "thisDevice", "libraryOrdering");
+  rows.push("account", "devices", "thisDevice");
+  if (audience.isBrowsingMasked !== true) {
+    rows.push("libraryOrdering");
+  }
   if (audience.isShowingDeveloperPages && !audience.isAdmin) {
     rows.push("uiGallery");
   }

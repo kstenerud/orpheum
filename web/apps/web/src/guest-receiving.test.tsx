@@ -80,7 +80,14 @@ const handed = {
 const guestsAnswers: Readonly<Record<string, readonly [number, unknown]>> = {
   "GET /me": [
     200,
-    { id: 3, name: "Pixel's guest", role: "user", isAdmin: false, isGuestReceiver: true },
+    {
+      id: 3,
+      name: "Pixel's guest",
+      role: "user",
+      isAdmin: false,
+      rights: [],
+      isGuestReceiver: true,
+    },
   ],
   "POST /me/casts/5/accept": [200, { castId: 5 }],
   "GET /files/7/up-next": [

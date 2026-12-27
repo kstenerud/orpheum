@@ -114,6 +114,7 @@ export const networkPageReads: Answers = {
       name: "admin",
       role: "admin",
       isAdmin: true,
+      rights: ["browse", "signOut", "administer"],
       canManageAccount: true,
     },
   ],

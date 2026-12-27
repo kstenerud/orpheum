@@ -149,7 +149,16 @@ describe("joining by a link while signed in", () => {
     const services = servedBy(
       {
         "POST /together/join/check": [204, undefined],
-        "GET /me": [200, { id: 3, name: "someone else", role: "user", isAdmin: false }],
+        "GET /me": [
+          200,
+          {
+            id: 3,
+            name: "someone else",
+            role: "user",
+            isAdmin: false,
+            rights: ["browse", "signOut"],
+          },
+        ],
         "POST /together/join": [
           200,
           { sessionId: 4, memberId: 9, membershipCredential: "new", locator: "l" },
@@ -335,7 +344,16 @@ describe("a link of the person's own session (D867 §12)", () => {
     const services = servedBy(
       {
         "POST /together/join/check": refusal(409, "ownSession"),
-        "GET /me": [200, { id: 1, name: "host", role: "admin", isAdmin: true }],
+        "GET /me": [
+          200,
+          {
+            id: 1,
+            name: "host",
+            role: "admin",
+            isAdmin: true,
+            rights: ["browse", "signOut", "administer"],
+          },
+        ],
         "GET /me/together": [
           200,
           {

@@ -97,6 +97,7 @@ import { forgetTheSession } from "./session-forgetting.ts";
 import { rememberAnswer, type Resource } from "./use-resource.ts";
 import { IsAdminContext } from "./is-admin.ts";
 import { useWhoIsHere } from "./who-is-here.ts";
+import { hasRightOf } from "./rights.ts";
 
 /**
  * The client: sign-in until there is a session, then the shell and the route's screen, every one
@@ -274,7 +275,7 @@ function SignedIn(): JSX.Element {
   const knownAs = session.knownAs();
   if (me.state === "loaded") {
     const kind = isGuestReceiver(me) ? "guestReceiver" : "person";
-    const isAdmin = kind === "person" && me.value.isAdmin;
+    const isAdmin = kind === "person" && hasRightOf(me, "administer") === true;
     if (kind !== knownAs || isAdmin !== session.isKnownAdmin()) {
       session.noteKnownAs(kind, isAdmin);
     }
@@ -341,7 +342,7 @@ function PersonSignedIn(props: {
   const signOut = useSignOut();
   // Until the read of who is signed in answers, an admin is who the session last knew as one.
   const wasAdmin = useMemo(() => session.isKnownAdmin(), [session]);
-  const isAdmin = me.state === "loaded" ? me.value.isAdmin : wasAdmin;
+  const isAdmin = useMemo(() => hasRightOf(me, "administer") ?? wasAdmin, [me, wasAdmin]);
   // Who is signed in, for every screen that needs to know, read once here (D478).
   const signedInMe = useMemo(() => ({ me, readMeAgain, keepMe }), [me, readMeAgain, keepMe]);
   // The Debug drawer, an admin's while this device's switch is on (R72, D755 §4).
@@ -378,6 +379,7 @@ function PersonSignedIn(props: {
                     signedInAs={signedInAsOf(me)}
                     currentScreen={route.screen}
                     isAlone={isTheJoinAsked || seat !== undefined}
+                    isBrowsingMasked={hasRightOf(me, "browse") === false}
                     libraryOrder={libraryOrderOf(me)}
                     onLibraryOrderChange={writeLibraryOrder}
                     administersFromHomeAt={administersFromHomeAt(me)}
@@ -687,7 +689,7 @@ function libraryOrderOf(me: Resource<components["schemas"]["UserBody"]>): Librar
 function administersFromHomeAt(
   me: Resource<components["schemas"]["UserBody"]>,
 ): string | undefined {
-  if (me.state !== "loaded" || me.value.role !== "admin" || me.value.isAdmin) {
+  if (me.state !== "loaded" || me.value.role !== "admin" || hasRightOf(me, "administer") === true) {
     return undefined;
   }
   return me.value.homeAddresses?.[0] ?? "";

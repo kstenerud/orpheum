@@ -52,7 +52,15 @@ async function accountOf(
       servedBy({
         "GET /me": [
           200,
-          { id: 1, name: "owner", role: "user", isAdmin: false, canManageAccount, preferences },
+          {
+            id: 1,
+            name: "owner",
+            role: "user",
+            isAdmin: false,
+            rights: ["browse", "signOut"],
+            canManageAccount,
+            preferences,
+          },
         ],
         "GET /me/own-link": ownLink,
         "GET /libraries": [200, { libraries: [] }],
@@ -141,7 +149,17 @@ describe("your account", () => {
     let switched = 0;
     const services = {
       ...servedBy({
-        "GET /me": [200, { id: 2, name: "partner", role: "user", isAdmin: false, preferences }],
+        "GET /me": [
+          200,
+          {
+            id: 2,
+            name: "partner",
+            role: "user",
+            isAdmin: false,
+            rights: ["browse", "signOut"],
+            preferences,
+          },
+        ],
         "GET /libraries": [200, { libraries: [] }],
       }),
       realm: "lakehouse",

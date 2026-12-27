@@ -51,7 +51,12 @@ const signedIn: WalkAnswers = {
 /** An administrator's answers, for the pages only they reach: Libraries, Users, a library's files. */
 const anAdmin: WalkAnswers = {
   ...signedIn,
-  "GET /me": { ...viewer, role: "admin", isAdmin: true },
+  "GET /me": {
+    ...viewer,
+    role: "admin",
+    isAdmin: true,
+    rights: ["browse", "signOut", "administer"],
+  },
   "GET /libraries": {
     libraries: [
       {

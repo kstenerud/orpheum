@@ -43,7 +43,15 @@ async function devicesOf(
         "GET /me/devices": [200, { devices: [television()] }],
         "GET /me": [
           200,
-          { id: 1, name: "owner", role: "user", isAdmin: false, canManageAccount, homeAddresses },
+          {
+            id: 1,
+            name: "owner",
+            role: "user",
+            isAdmin: false,
+            rights: ["browse", "signOut"],
+            canManageAccount,
+            homeAddresses,
+          },
         ],
         "GET /me/own-link": ownLink,
       }),

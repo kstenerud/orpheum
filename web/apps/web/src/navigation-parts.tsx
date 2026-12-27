@@ -133,6 +133,8 @@ export function isAtLibrary(drawn: NavigationDrawn, library: LibraryBody): boole
 /** What the navigation is drawn for, whatever its form. */
 export interface NavigationProps extends AccountActions {
   readonly isAdmin: boolean;
+  /** Whether the device's rights lack browsing (AppShellProps' isBrowsingMasked, D871 §12). */
+  readonly isBrowsingMasked?: boolean;
   /**
    * The person's order of their libraries as drawn now, and its changing, the shell's one
    * (library-order-moving.ts): Your libraries changes it, and the navigation follows at once.
@@ -167,7 +169,7 @@ export function useNavigationDrawn(
   const attentionCount = useAttentionCount(props.isAdmin && hasAdmin);
   const places = navigationPlaces(
     form,
-    { isAdmin: hasAdmin },
+    { isAdmin: hasAdmin, isBrowsingMasked: props.isBrowsingMasked === true },
     { order: moving.order, roomForFavorites },
   );
   const drawn = {

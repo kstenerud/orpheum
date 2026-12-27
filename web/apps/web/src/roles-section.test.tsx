@@ -402,7 +402,16 @@ it("a person's page shown beside the People page offers the roles the People pag
         {
           ...answers,
           "GET /users": everyone,
-          "GET /me": [200, { id: 1, name: "owner", role: "admin", isAdmin: true }],
+          "GET /me": [
+            200,
+            {
+              id: 1,
+              name: "owner",
+              role: "admin",
+              isAdmin: true,
+              rights: ["browse", "signOut", "administer"],
+            },
+          ],
           "GET /users/5": [
             200,
             { user: { id: 5, name: "cousin", role: "user", hasPassword: true } },
@@ -434,7 +443,16 @@ it("gives a person another role from their page", async () => {
       <UserPage userId={5} />,
       servedBy(
         {
-          "GET /me": [200, { id: 1, name: "owner", role: "admin", isAdmin: true }],
+          "GET /me": [
+            200,
+            {
+              id: 1,
+              name: "owner",
+              role: "admin",
+              isAdmin: true,
+              rights: ["browse", "signOut", "administer"],
+            },
+          ],
           "GET /users/5": [
             200,
             {

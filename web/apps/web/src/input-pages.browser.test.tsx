@@ -267,7 +267,12 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
       walkServices(
         {
           ...signedIn,
-          "GET /me": { ...viewer, role: "admin", isAdmin: true },
+          "GET /me": {
+            ...viewer,
+            role: "admin",
+            isAdmin: true,
+            rights: ["browse", "signOut", "administer"],
+          },
           "GET /items/103": filmDetail(103, "Film 3"),
           "GET /items/103/candidates": {
             provider: "tmdb",

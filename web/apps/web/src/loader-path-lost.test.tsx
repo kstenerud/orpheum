@@ -271,7 +271,13 @@ describe("the loader's page while its path is lost (§28)", () => {
             Response.json({
               token: "a-token",
               deviceSecret: "a-secret",
-              user: { id: 1, name: "karl", role: "admin", isAdmin: true },
+              user: {
+                id: 1,
+                name: "karl",
+                role: "admin",
+                isAdmin: true,
+                rights: ["browse", "signOut", "administer"],
+              },
             }),
           );
     };

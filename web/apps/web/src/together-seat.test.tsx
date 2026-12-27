@@ -43,7 +43,10 @@ afterEach(() => {
 const shellAnswers: Answers = {
   "GET /me/devices": [200, { devices: [] }],
   "GET /libraries": [200, { libraries: [] }],
-  "GET /me": [200, { id: 1, name: "partner", role: "user", isAdmin: false }],
+  "GET /me": [
+    200,
+    { id: 1, name: "partner", role: "user", isAdmin: false, rights: ["browse", "signOut"] },
+  ],
   "GET /home": [200, { continueWatching: [] }],
   "GET /items": [200, { items: [], nextCursor: "" }],
   "GET /client-settings": [

@@ -40,7 +40,14 @@ async function type(container: HTMLElement, label: string, text: string): Promis
 }
 
 /** The person signed in, as GET /me answers. */
-const owner = { id: 1, name: "owner", role: "admin", isAdmin: true, canHostWatchTogether: true };
+const owner = {
+  id: 1,
+  name: "owner",
+  role: "admin",
+  isAdmin: true,
+  rights: ["browse", "signOut", "administer"],
+  canHostWatchTogether: true,
+};
 
 /** The Devices page (D838 K72), served by answers, with a television's code and name entered. */
 async function accountWithCodeEntered(answers: Answers, heard: Heard[]): Promise<Mounted> {

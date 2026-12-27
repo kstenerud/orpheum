@@ -43,6 +43,12 @@ import {
   readCastMemberships,
 } from "./together-storage.ts";
 
+/** GET /me, and the rights it lists (rights.ts), for the owner administering here and as a user. */
+const adminsRights = ["browse", "signOut", "administer"];
+const personsRights = ["browse", "signOut"];
+const ownerAdmin = { id: 1, name: "owner", role: "admin", isAdmin: true, rights: adminsRights };
+const ownerUser = { id: 1, name: "owner", role: "user", isAdmin: false, rights: personsRights };
+
 /**
  * What every screen asks in the background once the shell mounts, regardless of what a test
  * cares about: the alphabet rail's letters, the poll's own waits, this tab's Watch Together
@@ -93,7 +99,7 @@ async function noticeAfterSigningOut(answer: Answers[string]): Promise<string | 
   const services = servedBy(
     {
       ...backgroundAnswers,
-      "GET /me": [200, { id: 1, name: "owner", role: "admin", isAdmin: true }],
+      "GET /me": [200, ownerAdmin],
       "GET /home": [200, { continueWatching: [] }],
       "GET /items": [200, { items: [], nextCursor: "" }],
       "GET /needs-attention": [
@@ -205,8 +211,8 @@ describe("App", () => {
       ...backgroundAnswers,
       // On the core's public name it administers nothing; on its LAN name, once moved there, it does.
       "GET /me": [
-        [200, { id: 1, name: "owner", role: "admin", isAdmin: false }],
-        [200, { id: 1, name: "owner", role: "admin", isAdmin: true }],
+        [200, { ...ownerUser, role: "admin" }],
+        [200, ownerAdmin],
       ],
       "GET /home": [200, { continueWatching: [] }],
       "GET /items": [200, { items: [], nextCursor: "" }],
@@ -245,7 +251,7 @@ describe("App", () => {
   it("keeps an admin's warning sign while what the session may do is read again after a move (the owner, 2026-10-17)", async () => {
     const answers: Answers = {
       ...backgroundAnswers,
-      "GET /me": [200, { id: 1, name: "owner", role: "admin", isAdmin: true }],
+      "GET /me": [200, ownerAdmin],
       "GET /home": [200, { continueWatching: [] }],
       "GET /items": [200, { items: [], nextCursor: "" }],
       "GET /needs-attention": [
@@ -284,7 +290,7 @@ describe("App", () => {
       const services = servedBy(
         {
           ...backgroundAnswers,
-          "GET /me": [200, { id: 1, name: "owner", role: isAdmin ? "admin" : "user", isAdmin }],
+          "GET /me": [200, isAdmin ? ownerAdmin : ownerUser],
           "GET /home": [200, { continueWatching: [] }],
           "GET /items": [200, { items: [], nextCursor: "" }],
           "GET /needs-attention": [
@@ -324,7 +330,7 @@ describe("App", () => {
     const services = servedBy(
       {
         ...backgroundAnswers,
-        "GET /me": [200, { id: 1, name: "owner", role: "admin", isAdmin: true }],
+        "GET /me": [200, ownerAdmin],
         "GET /home": [200, { continueWatching: [] }],
         "GET /items": [200, { items: [], nextCursor: "" }],
         "GET /needs-attention": [
@@ -380,7 +386,7 @@ describe("App", () => {
           "GET /me/together": [200, { sessions: [] }],
           "GET /me/devices": [200, { devices: [] }],
           "GET /libraries": [200, { libraries: [] }],
-          "GET /me": [200, { id: 1, name: "owner", role: "user", isAdmin: false }],
+          "GET /me": [200, ownerUser],
           "GET /home": [200, { continueWatching: [] }],
           "GET /items": [200, { items: [], nextCursor: "" }],
           "GET /client-settings":
@@ -419,7 +425,7 @@ describe("App", () => {
     const served = servedBy(
       {
         ...backgroundAnswers,
-        "GET /me": [200, { id: 1, name: "owner", role: "user", isAdmin: false, preferences }],
+        "GET /me": [200, { ...ownerUser, preferences }],
         "GET /home": [200, { continueWatching: [] }],
         "GET /items": [200, { items: [], nextCursor: "" }],
         "PUT /me/preferences": [204, null],
@@ -459,7 +465,7 @@ describe("App", () => {
             readyAheadOfNextChunkPercent: 300,
           },
         ],
-        "GET /me": [200, { id: 1, name: "owner", role: "user", isAdmin: false }],
+        "GET /me": [200, ownerUser],
         "GET /home": [200, { continueWatching: [] }],
         "GET /items": [200, { items: [], nextCursor: "" }],
       },
@@ -520,7 +526,7 @@ describe("App", () => {
     const services = servedBy(
       {
         ...backgroundAnswers,
-        "GET /me": [200, { id: 1, name: "owner", role: "viewer", isAdmin: false }],
+        "GET /me": [200, { ...ownerUser, role: "viewer" }],
         "GET /home": [200, { continueWatching: [] }],
         "GET /items": [200, { items: [], nextCursor: "" }],
         "DELETE /session": [204, undefined],
@@ -542,7 +548,7 @@ describe("App", () => {
     const services = servedBy(
       {
         ...backgroundAnswers,
-        "GET /me": [200, { id: 1, name: "owner", role: "viewer", isAdmin: false }],
+        "GET /me": [200, { ...ownerUser, role: "viewer" }],
         "GET /home": [200, { continueWatching: [] }],
         "GET /items": [200, { items: [], nextCursor: "" }],
         "DELETE /session": [204, undefined],
@@ -565,10 +571,7 @@ describe("App", () => {
     const services = servedBy(
       {
         ...backgroundAnswers,
-        "GET /me": [
-          200,
-          { id: 1, name: "owner", role: "admin", isAdmin: true, canHostWatchTogether: true },
-        ],
+        "GET /me": [200, { ...ownerAdmin, canHostWatchTogether: true }],
         "GET /home": [200, { continueWatching: [] }],
         "GET /items": [200, { items: [], nextCursor: "" }],
         "GET /needs-attention": [
@@ -630,7 +633,7 @@ describe("the signed-in page's start", () => {
     const heard: Heard[] = [];
     const services = servedBy(
       {
-        "GET /me": [200, { id: 1, name: "owner", role: "user", isAdmin: false }],
+        "GET /me": [200, ownerUser],
         "GET /items": [200, { items: [], nextCursor: "" }],
         "GET /home": [200, { continueWatching: [] }],
         "GET /client-settings": [

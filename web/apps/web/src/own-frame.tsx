@@ -37,6 +37,7 @@ export function OwnFrame(props: {
       isAdmin: props.hasAdmin,
       isShowingDeveloperPages: navigation.isShowingDeveloperPages,
       isSignedIn: navigation.signedInAs !== undefined,
+      isBrowsingMasked: navigation.isBrowsingMasked === true,
     }),
     navigation,
   );

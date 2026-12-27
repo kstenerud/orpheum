@@ -218,7 +218,12 @@ describe("a title's actions row, by a remote", () => {
       walkServices(
         {
           ...signedIn,
-          "GET /me": { ...viewer, role: "admin", isAdmin: true },
+          "GET /me": {
+            ...viewer,
+            role: "admin",
+            isAdmin: true,
+            rights: ["browse", "signOut", "administer"],
+          },
           "GET /items/104": away,
         },
         "/titles/104",

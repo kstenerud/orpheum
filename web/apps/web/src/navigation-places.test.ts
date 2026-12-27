@@ -29,6 +29,7 @@ function word(place: NavigationPlace | undefined): string {
 /** Who a test draws for, and the favorites its rail has room for: five where it does not say. */
 interface Drawn {
   readonly isAdmin: boolean;
+  readonly isBrowsingMasked?: boolean;
   readonly roomForFavorites?: number;
 }
 
@@ -131,6 +132,16 @@ describe("a phone's tabs (D755 §1)", () => {
   });
 });
 
+describe("the places of one whose rights lack browsing, a Watch Together guest's (D871 §12)", () => {
+  it("lead to no library on any form, the core refusing each, and keep Admin and Manage", () => {
+    const guest = { ...viewer, isBrowsingMasked: true };
+    expect(words("rail", seven, guest)).toBe("manage");
+    expect(words("television", seven, guest)).toBe("manage");
+    expect(words("tabs", seven, guest)).toBe("manage");
+    expect(words("rail", seven, { ...admin, isBrowsingMasked: true })).toBe("admin, manage");
+  });
+});
+
 describe("the account's rows", () => {
   const person = {
     isAdmin: false,
@@ -179,6 +190,16 @@ describe("the account's rows", () => {
   it("offer no report of a problem where no one is signed in, whom the server refuses (D524 §2)", () => {
     expect(accountRows("rail", { ...person, isSignedIn: false })).not.toContain("reportProblem");
     expect(accountRows("rail", { ...person, isSignedIn: false })).not.toContain("signOut");
+  });
+
+  it("offer no Library order where browsing is masked, its page reading the libraries (D871 §12)", () => {
+    expect(accountRows("rail", { ...person, isBrowsingMasked: true })).toEqual([
+      "account",
+      "devices",
+      "thisDevice",
+      "reportProblem",
+      "signOut",
+    ]);
   });
 
   it("have the UI gallery for a developer who does not administer, and not for an admin", () => {

@@ -42,11 +42,12 @@ import { resetLazyScreensOnMount } from "./screen-code-load.ts";
 export type WalkAnswers = Readonly<Record<string, unknown>>;
 
 /** A person signed in with no admin's rights, who may host Watch Together. */
-export const viewer = {
+export const viewer: Partial<components["schemas"]["UserBody"]> = {
   id: 1,
   name: "Karl",
   role: "viewer",
   isAdmin: false,
+  rights: ["browse", "signOut"],
   canHostWatchTogether: true,
   canManageAccount: true,
   hasNoLibrary: false,
@@ -362,7 +363,12 @@ export function drawnAll<E extends Element = Element>(selector: string): E[] {
 
 /** An admin's answers, so Manage's pages draw, with a films library of six films. */
 export const anAdmin: WalkAnswers = {
-  "GET /me": { ...viewer, role: "admin", isAdmin: true },
+  "GET /me": {
+    ...viewer,
+    role: "admin",
+    isAdmin: true,
+    rights: ["browse", "signOut", "administer"],
+  },
   "GET /client-settings": {},
   // /r#…'s link, an invitation, so the page draws its form, not the notice of a link that does not
   // work (D778 §3).

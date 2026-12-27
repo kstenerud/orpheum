@@ -52,7 +52,17 @@ it("is on the person's own account page, in their words (D861 §5)", async () =>
     withServices(
       <Account />,
       servedBy({
-        "GET /me": [200, { id: 1, name: "owner", role: "user", isAdmin: false, ...failed }],
+        "GET /me": [
+          200,
+          {
+            id: 1,
+            name: "owner",
+            role: "user",
+            isAdmin: false,
+            rights: ["browse", "signOut"],
+            ...failed,
+          },
+        ],
         "GET /libraries": [200, { libraries: [] }],
       }),
     ),
@@ -69,7 +79,16 @@ it("is on the person's page an admin reads, by their name (D861 §5)", async () 
     withServices(
       <UserPage userId={5} />,
       servedBy({
-        "GET /me": [200, { id: 1, name: "owner", role: "admin", isAdmin: true }],
+        "GET /me": [
+          200,
+          {
+            id: 1,
+            name: "owner",
+            role: "admin",
+            isAdmin: true,
+            rights: ["browse", "signOut", "administer"],
+          },
+        ],
         "GET /users/5": [200, { user: { id: 5, name: "Dan", role: "user", ...failed } }],
         "GET /users/5/devices": [200, { devices: [] }],
         "GET /roles": [200, { capabilities: [], roles: [] }],
