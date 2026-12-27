@@ -44772,3 +44772,51 @@ place by Use it here, without the link.
 **Proven by:**
 - 1: `take_back_test.go`'s "TestTakeBack_TheDeviceAPlaceMovedAwayFromTakesItBackSignedInOrNot", `together_take_back_test.go`'s "TestTogether_TheDeviceAPlaceMovedAwayFromTakesItBack"
 - 2: `notice-note.test.tsx`'s "offers a signed-in guest whose place moved away Take back, by the membership held here", "told by a page holding entries, shows on home once the page has gone there, and stays", `play-group-over.test.tsx`'s "offers Take back, which moves the place back here by the membership held here, asking nothing, and keeps the new one with the link"
+
+## D871 — A Watch Together seat has one holding device, moving it makes nothing new, and a cast is lent from the seat while it stays local and allowed; amends D267, D520, D555, D867 and D870
+
+**Decided by the owner** (2026-12-27), after the torture walk on staging found that any seat move with
+a cast running ended the cast about 20 s later while the television played on alone: the move cut
+off every credential of the member, the cast's among them, and handed the cast again under a new
+one, which the television's page ignored. The owner: *"A seat should exist outside of any keys or
+device-specific things. It's just a seat that comes with privileges in a session. One device at a
+time may hold that seat, and a cast is a right lent out from that seat. So it shouldn't be necessary
+to mint new things or rebuild things other than setting up a device so that it can have the seat
+passed to it, or the cast afforded to it."* And: *"A cast has certain restrictions, in that it must be
+local to the caster, and the person casting must have rights to cast there. If any of that changes,
+the cast must be terminated. Otherwise the new device can take over control."* No release goes out
+until this is built (the owner, 2026-12-27).
+
+Until now a seat (the hub's member) was held by bearer credentials, one per device that had it (D267
+§3), with no field naming which device held it; a cast's television had a credential of its own,
+tied to the credential of the device that cast (D520 §1, D555 §2). A move made a new credential and
+cut off every other, so it ended or rebuilt each cast.
+
+1. **A seat is the member and its rights, held by one device at a time**, which the seat names.
+   Which seat and what it may do are the seat's; which device holds it is one field of it.
+2. **A device is set up once to hold a seat**: a device signed in is known by its device; a device
+   in by link alone gets a device key, made as it first takes the seat. A key stays the device's.
+3. **Moving the seat changes its holder and makes nothing new.** The device it leaves is told and is
+   kept as one the seat was taken from, which may take it back (D870, unchanged).
+4. **A cast is lent from the seat to a receiver**, naming the seat, the person who cast and the
+   receiver, not any device's key. **A seat lends one cast at a time**: a cast from whichever device
+   holds the seat replaces the last (amends D520 §1's "one device casts to one other at a time",
+   counted by the casting device).
+5. **A cast stays while it is local to the caster and the caster may cast there; else it ends.**
+   - **Local**: the seat's holder and the receiver on the same network as the core names a request's
+     (D769, D770: home, a public IPv4 address, an IPv6 /64), read loosely: where the core's names
+     cannot be compared (one device seen over IPv4, the other over IPv6), the network the client
+     says it is on counts too. A network neither the core nor the client can name is not local.
+   - **Allowed**: the holder's person may cast to that receiver: a receiver of their own account
+     (D867 §13), or as the host's rights for them allow.
+   - **When checked**: locality as the seat moves; rights whenever they change (the host taking
+     casting from a guest ends the guest's cast at once). A holder that later leaves the network (a
+     phone dropping to mobile data) does not end the cast.
+   - A cast that passes stays untouched, its receiver told nothing, and the new holder controls it. A
+     cast that fails ends, and the confirmation before the move says so (D867 §5 and §7, unchanged).
+     A Google Cast or AirPlay cast lives in the old device's browser or player and always ends
+     (D867 §13, unchanged).
+6. **This amends D867 §13**, under which a cast to an Orpheum receiver of the same account followed a
+   moved place "whatever the network": a cast to another network now ends.
+
+**Status:** decided (2026-12-27), not built.
