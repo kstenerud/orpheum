@@ -9,11 +9,13 @@
  */
 
 import "./i18n.ts";
-import { afterEach, expect, it } from "vitest";
+import { act } from "react";
+import { afterEach, expect, it, vi } from "vitest";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import type { DevicePlaying } from "./my-playing.ts";
 import { noteHostedElsewhere, readHostedElsewhere } from "./session-store.ts";
+import { chromeHints, givenCastSdk, givenHints, grant } from "./test-google-cast.ts";
 import { heldHere, keepHeldHere, readMembership } from "./together-storage.ts";
 import { SessionSheet } from "./session-sheet.tsx";
 import { MeContext } from "./signed-in-me.ts";
@@ -38,6 +40,8 @@ afterEach(() => {
   mounted = undefined;
   window.sessionStorage.clear();
   window.localStorage.clear();
+  vi.unstubAllGlobals();
+  givenHints(undefined);
 });
 
 const film = {
@@ -84,7 +88,11 @@ const signedIn = {
 async function openSheet(
   playing: readonly DevicePlaying[],
   answers: Answers = {},
-  takenOver?: { readonly sessionId: number; readonly deviceName?: string },
+  given: {
+    readonly takenOver?: { readonly sessionId: number; readonly deviceName?: string };
+    /** More of the page's services, as a Google Cast one's, made from the served ones. */
+    readonly more?: (services: Services) => Partial<Services>;
+  } = {},
 ): Promise<{ readonly heard: Heard[]; readonly services: Services }> {
   const heard: Heard[] = [];
   const services = servedBy(
@@ -95,9 +103,9 @@ async function openSheet(
   mounted = await mount(
     withServices(
       <MeContext value={signedIn}>
-        <SessionSheet section="playingOn" takenOver={takenOver} onClose={() => undefined} />
+        <SessionSheet section="playingOn" takenOver={given.takenOver} onClose={() => undefined} />
       </MeContext>,
-      services,
+      { ...services, ...given.more?.(services) },
     ),
   );
   return { heard, services };
@@ -175,7 +183,7 @@ it("says on the device taken from which device took over its film, with Take bac
         { sessionId: 12, membershipCredential: "back", positionMs: 1_210_000 },
       ],
     },
-    { sessionId: 12, deviceName: "Mac-Chrome" },
+    { takenOver: { sessionId: 12, deviceName: "Mac-Chrome" } },
   );
   await settleUntil(() => buttonWithText(document.body, "Take back") !== undefined);
   expect(document.body.textContent).toContain("Mac-Chrome took over your film");
@@ -197,7 +205,7 @@ it("hosts here again the Watch Together session Take back takes back, noted no m
         { sessionId: 12, membershipCredential: "held", positionMs: 1_210_000 },
       ],
     },
-    { sessionId: 12, deviceName: "Mac-Chrome" },
+    { takenOver: { sessionId: 12, deviceName: "Mac-Chrome" } },
   );
   // As the move away noted it (staysAsTheSessionMoves), once the mount has forgotten every session.
   noteHostedElsewhere({ sessionId: 12, deviceName: "Mac-Chrome", isTakenFrom: true });
@@ -209,4 +217,51 @@ it("hosts here again the Watch Together session Take back takes back, noted no m
   expect(readMembership(tabStorage(), "host")).toMatchObject({ sessionId: 12, credential: "held" });
   expect(readHostedElsewhere()).toBeUndefined();
   expect(heldHere(browserStorage(), 12)).toBeUndefined();
+});
+
+// Staging, 2026-12-27: Take over by Google Cast cast the film from where the list said it stood,
+// as the list was read, not where it stood at the move.
+it("casts a film taken over by Google Cast from where it stood at the move, not as the list was read (D872 §3)", async () => {
+  givenHints(chromeHints);
+  const device = givenCastSdk(vi.stubGlobal);
+  const onTheTv: DevicePlaying = {
+    ...mac,
+    receiver: { kind: "googleCast", name: "Living room TV", isReachable: true },
+  };
+  const { heard } = await openSheet(
+    [onTheTv],
+    {
+      "POST /together/12/host-here": [
+        200,
+        { sessionId: 12, membershipCredential: "taken", positionMs: 1_210_000 },
+      ],
+      "POST /me/casts": [201, { castId: 9, isSender: true, membershipCredential: "sender" }],
+    },
+    {
+      more: (services) => ({
+        session: { ...services.session, locator: () => "locator-1" },
+        castReceiverAppId: "ABCD1234",
+        askGuestCastGrant: () => Promise.resolve(grant),
+        throughDiscovery: {
+          clientApi: "https://discovery.example/api",
+          coreId: "core-1",
+          fingerprint: "fp-1",
+        },
+      }),
+    },
+  );
+  await settleUntil(() => rowOf("Mac-Chrome on Living room TV") !== undefined);
+  await click(rowOf("Mac-Chrome on Living room TV"));
+  await click(buttonWithText(document.body, "Take over"));
+  await settleUntil(() =>
+    heard.some((each) => each.methodAndPath === "POST /together/12/host-here"),
+  );
+  await settleUntil(() => device.sent.length === 1);
+  await act(async () => {
+    device.say({ type: "ready", deviceId: 12 });
+    await Promise.resolve();
+  });
+  await settleUntil(() => heard.some((each) => each.methodAndPath === "POST /me/casts"));
+  const made = heard.find((each) => each.methodAndPath === "POST /me/casts");
+  expect(made?.body).toMatchObject({ fileId: 5, positionMs: 1_210_000 });
 });

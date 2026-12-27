@@ -13,7 +13,7 @@
  */
 
 import type { components } from "@orpheum/sdk/gen/api";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useAirPlayHere } from "./airplay-here.ts";
@@ -92,7 +92,9 @@ export function useTakeOver(playing: DevicePlaying, onDone: () => void): TakingO
   const reach = reachOf(playing.receiver, ways !== undefined, useAirPlayHere() !== undefined);
   const [step, setStep] = useState<TakeOverStep>("asking");
   const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
-  const { castToChromecast } = useStartsCasts(() => filmOf(playing), {
+  // Where the move said the film stood, read as the cast is made, once Chrome's picker has closed.
+  const movedAtRef = useRef<number | undefined>(undefined);
+  const { castToChromecast } = useStartsCasts(() => filmOf(playing, movedAtRef.current), {
     onAsking: () => undefined,
     onStarting: () => undefined,
     onChromecastPicked: onDone,
@@ -113,7 +115,7 @@ export function useTakeOver(playing: DevicePlaying, onDone: () => void): TakingO
     if (reach === "googleCast" && ways !== undefined) {
       castToChromecast(ways, false); // first, within the press, for Chrome to open its picker
       runRequest(async (idempotencyKey) => {
-        await take(idempotencyKey);
+        movedAtRef.current = await take(idempotencyKey);
         setStep("toCastAgain");
       });
       return;
@@ -194,12 +196,15 @@ function isHostedOn(elsewhere: HostedElsewhere | undefined, sessionId: number): 
   return elsewhere?.sessionId === sessionId && elsewhere.isGuest !== true;
 }
 
-/** The film playing plays, from where it stands and paused or not, as a cast is sent it. */
-function filmOf(playing: DevicePlaying): CastFilm {
+/**
+ * The film playing plays, paused or not, as a cast is sent it: from positionMs, where the move said
+ * it stood, else where the list said, which is as it was read.
+ */
+function filmOf(playing: DevicePlaying, positionMs?: number): CastFilm {
   return {
     fileId: playing.fileId,
     itemId: playing.itemId,
-    start: startAt(playing.positionMs),
+    start: startAt(positionMs ?? playing.positionMs),
     isPaused: !playing.isPlaying,
   };
 }
