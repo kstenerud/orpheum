@@ -7396,3 +7396,18 @@ item, and the owner is given only the steps that table says the lead cannot do (
   taken-over dialog opens once home, after the player's held entry is stepped off" and "fix(together): a
   film taken over resumes where it stood at the move, not as its list was read". Step 4 needs a second
   real Chrome with Cast: the owner's.
+  Steps 4 and 5 are replaced by VQ591: a Google Cast cast now follows a take over, and one that
+  cannot follow plays on the device that took over, not in Chrome's picker (D871 §6, D873 §2).
+- [ ] **VQ591** — A film taken over from a Google Cast cast follows it where it can, and otherwise
+  plays on the device that took over, the cast offered again (D871 §6, D873 §2). Verify: on staging,
+  signed in as one account on a desktop Chrome and the phone's Chrome, both on the Chromecast's
+  network. 1. On the desktop, cast a film to the Chromecast with Chrome's Cast. On the phone, open the
+  pill's sheet and press the desktop's row, which reads "‹desktop› on ‹the Chromecast›". Press Take
+  over. Report whether the Chromecast plays on without a break, whether the phone's Play page is its
+  remote, and whether the desktop goes home saying the phone took over its film. 2. Close the
+  desktop's tab. Report whether the Chromecast still plays and the phone still controls it. 3. As 1,
+  but with the phone off the Chromecast's network (on mobile data). Report whether Take over plays the
+  film on the phone from where it stood, whether the Chromecast stops, and whether the Play page
+  offers "Cast to ‹the Chromecast› again". (`internal/core/live/registry_follow.go`,
+  `internal/core/api/me_playing.go`, `web/apps/web/src/google-cast.ts`,
+  `web/apps/web/src/take-over.ts`)

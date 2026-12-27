@@ -44887,7 +44887,7 @@ names; and an Orpheum app on the television (Android TV, Fire TV, Apple TV's oth
 television an Orpheum receiver, which stays at a move by §5 alone. AirPlay stays a tap on Apple's
 picker even natively.
 
-**Status:** decided (2026-12-27); built (2026-12-27), "fix(together): the device a seat leaves stops controlling the cast it lent", "feat(api): a guest signed in browses no library, and who is signed in lists their rights", "feat(web): the web draws what a device's rights allow, admin and browsing among them" and "feat(web): a signed-in guest's other device speaks a guest by link's words" and, after the owner's go ("ys build it"), §8: "feat(together): a device says the cast its browser makes, and a move offers it again" and the web's commit after it, the device telling the core the cast its browser makes, as the core knows no Google Cast or AirPlay cast, and the answer to Move here carrying it. §5's loose reading of an address seen as IPv4 on one side and IPv6 on the other is not built either. Walked on devices in VQ588 and VQ589.
+**Status:** decided (2026-12-27); built (2026-12-27), "fix(together): the device a seat leaves stops controlling the cast it lent", "feat(api): a guest signed in browses no library, and who is signed in lists their rights", "feat(web): the web draws what a device's rights allow, admin and browsing among them" and "feat(web): a signed-in guest's other device speaks a guest by link's words" and, after the owner's go ("ys build it"), §8: "feat(together): a device says the cast its browser makes, and a move offers it again" and the web's commit after it, the device telling the core the cast its browser makes, as the core knows no Google Cast or AirPlay cast, and the answer to Move here carrying it. §6, after D873 §4's test: "feat(together): a Google Cast cast follows a move, its receiver playing on with no sender" and "feat(together): a film taken over from a Google Cast cast follows it, or plays here with the cast offered again". §5's loose reading of an address seen as IPv4 on one side and IPv6 on the other is not built. Walked on devices in VQ588, VQ589 and VQ591.
 
 **Proven by:**
 - 1: `seat_test.go`'s "TestOpen_RefusesASignedInGuestsDeviceOffTheirSeat"
@@ -44895,7 +44895,7 @@ picker even natively.
 - 3: `take_back_test.go`'s "TestTakeBack_HoldsThePlaceByTheCredentialAndLocatorItHeldItBy", `cast-receiving.test.tsx`'s "takes the same cast handed again with its person's part in Watch Together, and takes a credential that differs for the same part, the one it held let go (D364 §11, D372 §8, D871 §3)"
 - 4: `own_host_here_test.go`'s "TestOwnHostHere_LeavesTheFollowingCastsReceiverAsItWas"
 - 5: `together_follow_local_test.go`'s "TestTogether_ACastFollowsASeatMovedOnlyToADeviceOnItsReceiversNetwork", `registry_follow_test.go`'s "TestRegistry_ACastWhoseReceiverIsElsewhereDoesNotFollowAPartMoved"
-- 6: VQ588
+- 6: `registry_follow_test.go`'s "TestRegistry_ACastToAGuestReceiverFollowsAPartMovedItsSenderToldItMovedOn", `me_playing_test.go`'s "TestMyPlaying_AGoogleCastCastOnTheAskersNetworkIsReachedAndFollowsTheTakeOver", `google-cast-rejoin.test.tsx`'s "lets go of a cast's session that went on from another device, telling its receiver nothing it is done with (D871 §6)", VQ588, VQ591
 - 7: VQ588
 - 8: `casting_word_test.go`'s "TestHostHere_OffersTheCastTheDeviceMovedFromSaidItMade", "TestGuestHere_OffersTheCastTheDeviceMovedFromSaidItMade", "TestHub_RefusesACastingNoBrowserMakes", `session-connection.test.ts`'s "says the cast this tab's browser makes as it changes, and no longer once let go (D871 §8)", `together-cast-again.test.tsx`'s "offers, in one press that opens Chrome's picker, the Google Cast the device moved from made", "offers no Google Cast again where this browser makes none, nor AirPlay where this tab offers none", VQ589
 - 9: `together_follow_local_test.go`'s "TestTogether_ACastFollowsASeatMovedOnlyToADeviceOnItsReceiversNetwork"
@@ -44973,11 +44973,13 @@ works first."*
    D871 §6 is built: the sender lets go of its Cast connection without stopping the receiver
    (`endSession(false)`), and the cast follows as an Orpheum receiver's does.
 
-**Status:** decided (2026-12-27); not built: §2 for a Google Cast film and §4's D871 §6 are to
-build, §1 and §3 to read back against the code.
+**Status:** decided (2026-12-27); §2 and §4 built (2026-12-27), "feat(together): a Google Cast
+cast follows a move, its receiver playing on with no sender" and "feat(together): a film taken over
+from a Google Cast cast follows it, or plays here with the cast offered again"; §1 and §3 to read
+back against the code.
 
 **Proven by:**
 - 1: `me_playing_test.go`'s "TestMyPlaying_AnotherPersonsOwnSessionIsNotTakenOver"
-- 2: VQ583
+- 2: `session-playing.test.tsx`'s "plays here, from where it stood at the move, a film taken over from a Google Cast cast that did not follow, its cast offered again (D873 §2)", VQ583, VQ591
 - 3: VQ585
 - 4: VQ588
