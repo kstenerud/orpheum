@@ -518,6 +518,13 @@ never comes: read the sheet's scroll-into-view of the link.
   ran beside it, which weakens the load reading of 12-25. The batch since the last green run (D869,
   D870, the notice told from a page holding entries) touches Watch Together's membership and the
   notice, not playback or sync. Run again alone (`make test-acceptance-home`), it passed in 1.1 min.
+- 2026-12-27 16:41 UTC, the lead's `make check-pr` on main (`test-acceptance-home`), seen as on
+  12-25 at `acceptance.spec.ts:281`, but held, not drifting: the guest stood a steady 237 to 270 ms
+  apart until the 120 s timeout, just over the 200 ms bound. It ran alone again (16:39:16–16:41:32,
+  after the parallel group and before revert-red; the background probe stopped at 16:37:33), a second
+  time against the load reading. The batch (D872: what a person's devices play, told live, and take
+  over) adds a live message and a read of GET /me/playing to every page, not playback or sync. Run
+  again alone (`make test-acceptance-home`), it passed in 45 s, a median of 45 ms apart.
 
 **Next step:** if it recurs, read whether it recurs only when revert-red's probes run beside the
 browser tier; if so, propose to the owner that the tier wait for them, never a wider bound without
