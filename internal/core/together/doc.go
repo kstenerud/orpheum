@@ -19,6 +19,10 @@
 //   - Imports no database/sql or SQLite driver; it keeps nothing past the process (sessions end
 //     with it). Enforced by the depguard rule sql-only-in-store and
 //     TestArch_OnlyStoreImportsDatabaseSQL.
+//   - Keeping nothing, it still gives no id a hub before it gave: its ids, one count for sessions,
+//     links, members, devices and casts, start at the microsecond it was made, so a page that
+//     still holds an id from before the core started again never meets it on something new.
+//     Enforced by TestHub_AHubMadeAfterAnotherGivesNoIDTheFirstGave.
 //   - Every switch over a message type or group state names every value. Enforced by exhaustive.
 //   - Starts no goroutine: a device's reading and writing are the API's, and the hub sends to a
 //     device through the Sender it attached with, which must never block. Review-only (standards/go.md,

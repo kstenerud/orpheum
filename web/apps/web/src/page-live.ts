@@ -433,8 +433,10 @@ function useReceiving(
   );
   const refs = useMemo((): TakingRefs => ({ isReceivingRef, castLeftRef }), []);
   const taken = useTaking(connection, refs, receive);
+  // A cast that ended, not cast onward, leaves castLeftRef as it was: the core hands it no more, and
+  // a cast handed later by its id is another, the core started again since (the owner's walk,
+  // 2026-12-27: a television that had received cast 16 dropped the next cast 16 unanswered).
   const forget = useCallback(() => {
-    castLeftRef.current = receivedRef.current?.castId;
     isReceivingRef.current = false;
     receivedRef.current = undefined;
     forgetReceiving(tabStorage());
@@ -446,6 +448,7 @@ function useReceiving(
   }, [forget, navigation]);
   const endAsCastOnward = useCallback(() => {
     const castId = receivedRef.current?.castId;
+    castLeftRef.current = castId;
     forget();
     if (castId !== undefined) {
       endCastRetrying(api, castId, "receiverCastOnward").catch(() => undefined);

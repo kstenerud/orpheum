@@ -155,7 +155,11 @@ type Hub struct {
 	// partsEnded are the people whose part ended with a session since the lock was taken
 	// (endSession), which onPartChanged is told as it is let go (partsChanged); guarded by mutex.
 	partsEnded []int64
-	lastID     int64 // the last id given a session, link, member or device; guarded by mutex
+	// lastID is the last id given a session, link, member, device or cast; guarded by mutex. It
+	// starts at the microsecond the hub was made (NewHub), so a hub made after the core started again
+	// gives no id the one before gave, to a page that still holds it (the owner's walk, 2026-12-27:
+	// a television that had received cast 16 took the next cast 16 for the one it had let go).
+	lastID int64
 }
 
 // NewHub returns an empty hub, which asks mayPlay whether a host may play what they put on, and
@@ -167,7 +171,7 @@ func NewHub(clockSource clock.Clock, random io.Reader, mayPlay MayPlay, logger *
 		keyframeAtOrBefore: snapToNoKeyframe, neighbour: findNoNeighbour, namesFilm: nameNoFilm,
 		onLinksChanged: tellNoLinksChanged,
 		onCastMoved:    tellNoCastMoved, onCastMovedAlong: tellNoCastMovedAlong,
-		onPartChanged: tellNoPartChanged,
+		onPartChanged: tellNoPartChanged, lastID: clockSource.Now().UnixMicro(),
 	}
 }
 

@@ -353,6 +353,34 @@ describe("the page's live connection, receiving (D364 §2, §3, §5; D337 §4; D
     expect(tabStorage().getItem(receivingKey)).toBeNull();
   });
 
+  // The owner's walk, 2026-12-27: a television that had received cast 16 was handed another cast 16
+  // after the core started again, and left it unanswered, its sender asking on.
+  it("takes a cast handed by the id of one that ended here, the core having started again since", async () => {
+    const heard: Heard[] = [];
+    const services = servedBy({ "POST /me/casts/5/accept": [200, { castId: 5 }] }, heard, "token");
+    const sockets = liveAndSession();
+    mounted = await mount(
+      withServices(
+        <LiveProvider>
+          <Leaving />
+        </LiveProvider>,
+        { ...services, openTogetherSocket: sockets.openSocket },
+      ),
+    );
+    await sockets.live.accept();
+    await sockets.live.say({ type: "receive", receive: handed });
+    await pressToStartTheCast();
+    await click(buttonWithText(mounted.container, "leave"));
+    expect(mounted.container.textContent).not.toContain("receiving cast 5");
+    await sockets.live.say({ type: "receive", receive: { ...handed, fileId: 8 } });
+    await pressToStartTheCast();
+    expect(mounted.container.textContent).toContain("receiving cast 5");
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 8, start: resumes });
+    expect(heard.filter((each) => each.methodAndPath === "POST /me/casts/5/accept")).toHaveLength(
+      2,
+    );
+  });
+
   // The owner's staging, 2026-10-29: casting Forward to the Summit, the person started Watch Together;
   // the cast handed again with its host's part, of the same film, was kept as it was, and the
   // receiver stayed out of the session the person's Watch Together page showed.
