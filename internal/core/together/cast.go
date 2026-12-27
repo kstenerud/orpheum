@@ -379,6 +379,18 @@ func (hub *Hub) endCast(ended *casting, reason string) {
 // endCastAt ends the cast ended for reason as endCast does, its devices told place with its end, where
 // its castee said where its film stood (EndCastAt). The caller holds the mutex.
 func (hub *Hub) endCastAt(ended *casting, reason string, place *CastPlace) {
+	hub.endCastTold(ended, Outbound{Type: MessageEnded, Reason: reason, Place: place})
+}
+
+// endCastMovedTo ends the cast ended as its caster's part moved to the device named toDevice, which
+// its sender's page names as the device that took its film over (D872 §5). The caller holds the mutex.
+func (hub *Hub) endCastMovedTo(ended *casting, toDevice string) {
+	hub.endCastTold(ended, Outbound{Type: MessageEnded, Reason: CastMovedAway, Device: toDevice})
+}
+
+// endCastTold ends the cast ended as endCast does, its devices told told. The caller holds the mutex.
+func (hub *Hub) endCastTold(ended *casting, told Outbound) {
+	reason := told.Reason
 	hub.forget(ended, reason)
 	where, caster := hub.castersPart(ended)
 	if where == nil {
@@ -391,7 +403,6 @@ func (hub *Hub) endCastAt(ended *casting, reason string, place *CastPlace) {
 			hub.endedCasts = append(hub.endedCasts, endedCast{hash: held.hash, reason: reason, endedAt: now})
 		}
 	}
-	told := Outbound{Type: MessageEnded, Reason: reason, Place: place}
 	for _, moved := range ended.movedDevices {
 		moved.send(told)
 	}

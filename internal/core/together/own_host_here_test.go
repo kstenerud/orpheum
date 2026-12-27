@@ -132,6 +132,18 @@ func TestOwnHostHere_LetsGoOfTheLeftDevicesHoldOnTheFollowingCast(t *testing.T) 
 	}
 }
 
+// A cast that cannot follow tells the remote of the device that sent it which device took its film
+// over, as the device's own player is told, for the page casting to go home and say so (D872 §5;
+// VQ590, walked on staging: a phone casting to a Chromecast stayed, paused, and said nothing).
+func TestOwnHostHere_TellsTheEndedCastsRemoteWhichDeviceTookItOver(t *testing.T) {
+	t.Parallel()
+	stage := hostHereOnThePhone(t, func(movedHere) []int64 { return nil })
+	if told := stage.remoteBox.last(MessageEnded); told.Reason != "movedAway" || told.Device != "Phone" {
+		t.Errorf("the opening device's remote on the ended cast was told %q to %q; want movedAway to the phone",
+			told.Reason, told.Device)
+	}
+}
+
 // checkTheSessionIsThePhones checks the session Host here moved is the phone's, by its credential and
 // as its own, and no longer the opening device's (D867 §7).
 func checkTheSessionIsThePhones(t *testing.T, stage movedHere) {

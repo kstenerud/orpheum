@@ -4,6 +4,7 @@ import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot
 import { useEffect, useRef } from "react";
 
 import { loseOwnSession } from "./my-playing.ts";
+import type { Navigation } from "./navigation.ts";
 import { useServices } from "./services.ts";
 import { openTakenOver } from "./session-panel-open.ts";
 
@@ -66,12 +67,25 @@ export function useGoesHomeOnceTakenOver(seen: {
       return;
     }
     video?.pause();
-    loseOwnSession(sessionId);
-    navigation.go({ screen: "home" });
-    // Once home: an entry held over the player (useBrowserBackAnswered) is stepped off first, and
-    // the move home would close a dialog opened before it (useClosesThePanelAsThePageMoves).
-    navigation.whenNoneHeld(() => {
-      openTakenOver(sessionId, takenBy);
-    });
+    goesHomeTakenOver(navigation, sessionId, takenBy);
   }, [isTakenOver, takenBy, sessionId, video, navigation]);
+}
+
+/**
+ * Goes home from a film another device of the person's took over (D872 §5), the own session sessionId
+ * led no more (loseOwnSession), and says there which device, takenBy, took it, with Take back: from
+ * the player (useGoesHomeOnceTakenOver) and from a cast it ended (useGoesHomeOnceCastTakenOver).
+ */
+export function goesHomeTakenOver(
+  navigation: Navigation,
+  sessionId: number,
+  takenBy: string | undefined,
+): void {
+  loseOwnSession(sessionId);
+  navigation.go({ screen: "home" });
+  // Once home: an entry held over the player (useBrowserBackAnswered) is stepped off first, and
+  // the move home would close a dialog opened before it (useClosesThePanelAsThePageMoves).
+  navigation.whenNoneHeld(() => {
+    openTakenOver(sessionId, takenBy);
+  });
 }

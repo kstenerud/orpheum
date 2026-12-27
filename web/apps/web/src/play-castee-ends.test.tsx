@@ -11,6 +11,7 @@ import { tellCastSessionLinked, tellCastSessionLost } from "./cast-session-lost.
 import { CasteePlay } from "./play-castee.tsx";
 import { LiveProvider } from "./live.tsx";
 import { currentNotice, dismissNotice } from "./notice.ts";
+import { closeSessionPanel, isSessionPanelOpen } from "./session-panel-open.ts";
 import {
   cast,
   receiverLeads,
@@ -586,5 +587,17 @@ describe("a Play page's video area as the cast's remote as its cast is taken bac
         tellCastSessionLinked(9); // forgotten for the next test's cast 9
       });
     }
+  });
+  it("goes home and says which device took the film over, where another device of the person's took over the film it cast, the film not swapped back here (D872 §5; VQ590)", async () => {
+    const { services, sockets, onPlayHere } = await casting({});
+    await sockets.live.say({
+      type: "ownSession",
+      ownSession: { sessionId: 31, membershipCredential: "own-credential" },
+    });
+    await sockets.session.say({ type: "ended", reason: "movedAway", device: "Chrome on Mac" });
+    await settleUntil(() => services.navigation.route().screen === "home");
+    await settleUntil(() => isSessionPanelOpen());
+    expect(onPlayHere).not.toHaveBeenCalled();
+    closeSessionPanel();
   });
 });

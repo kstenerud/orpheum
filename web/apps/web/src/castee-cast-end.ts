@@ -21,10 +21,12 @@ import { i18n } from "./i18n.ts";
 import { useLatest } from "./latest.ts";
 import { useMyCastsRead } from "./my-casts-read.ts";
 import { showNotice } from "./notice.ts";
+import { useLive } from "./page-live.ts";
 import { isPausedHere, positionPlayedHere } from "./playing-here.ts";
 import type { ReopenAt } from "./reopen.ts";
-import { useToken } from "./services.ts";
+import { useServices, useToken } from "./services.ts";
 import { usePositionNow } from "./session-position.ts";
+import { goesHomeTakenOver } from "./together-own-let-go.ts";
 import type { Resource } from "./use-resource.ts";
 import { monotonicMs, useTogether } from "./use-together.ts";
 
@@ -96,6 +98,8 @@ export interface CastEnd {
   readonly reason: string;
   readonly stood: ReopenAt | undefined;
   readonly told?: ReopenAt | undefined;
+  /** The device of the person's that took the cast's film over, ending the cast (D872 §5). */
+  readonly movedTo?: string | undefined;
 }
 
 /**
@@ -136,32 +140,70 @@ export function useCastSession(castId: number): {
   }, [isMoved, readCastsAgain]);
   const endReason = isMoved ? undefined : told;
   const isGone = casts.state === "loaded" && own === undefined;
-  const place = endReason === undefined ? undefined : snapshot?.endPlace;
   return {
     credential: own?.membershipCredential,
     connection,
     snapshot,
     casts,
-    over: endOf({ endReason, isGone, stood: () => standsNow(snapshot), told: place }),
+    over: endOf({
+      endReason,
+      isGone,
+      stood: () => standsNow(snapshot),
+      told: snapshot?.endPlace,
+      movedTo: snapshot?.endMovedTo,
+    }),
   };
 }
 
 /**
  * How a cast ended, from its session's end or its absence, and where it stood (stood, as its session
- * says it now, read only once it has ended; told, as its receiver said ending it); undefined while
- * it lasts.
+ * says it now, read only once it has ended; told, as its receiver said ending it, and movedTo, the
+ * device that took it over, of its session's end alone); undefined while it lasts.
  */
 function endOf(cast: {
   readonly endReason: string | undefined;
   readonly isGone: boolean;
   readonly stood: () => ReopenAt | undefined;
   readonly told: ReopenAt | undefined;
+  readonly movedTo: string | undefined;
 }): CastEnd | undefined {
-  const { endReason, isGone, stood, told } = cast;
+  const { endReason, isGone, stood, told, movedTo } = cast;
   if (endReason === undefined && !isGone) {
     return undefined;
   }
-  return { reason: endReason ?? "gone", stood: stood(), told };
+  if (endReason === undefined) {
+    return { reason: "gone", stood: stood() };
+  }
+  return { reason: endReason, stood: stood(), told, movedTo };
+}
+
+/**
+ * Goes home once another device of the person's took over the film this device cast, ending the cast
+ * (D872 §5): the server names the device, and the home page says it took the film over, with Take
+ * back, as the player does (useGoesHomeOnceTakenOver), the film not swapped back here
+ * (useSwapsBackAtTheEnd). Take back moves this device's own session, the one the film was cast from,
+ * kept as the live connection last handed it (VQ590, walked on staging: a phone casting to a
+ * Chromecast stayed, paused, and said nothing).
+ */
+export function useGoesHomeOnceCastTakenOver(over: CastEnd | undefined): void {
+  const { navigation } = useServices();
+  const ownSessionId = useLive().ownSession?.sessionId;
+  const ownSessionIdRef = useRef(ownSessionId);
+  useEffect(() => {
+    ownSessionIdRef.current = ownSessionId ?? ownSessionIdRef.current;
+  }, [ownSessionId]);
+  const movedTo = over?.movedTo;
+  useEffect(() => {
+    if (movedTo === undefined) {
+      return;
+    }
+    const sessionId = ownSessionIdRef.current;
+    if (sessionId === undefined) {
+      navigation.go({ screen: "home" });
+      return;
+    }
+    goesHomeTakenOver(navigation, sessionId, movedTo);
+  }, [movedTo, navigation]);
 }
 
 /**
@@ -243,7 +285,7 @@ export function useSwapsBackAtTheEnd(
     void takeEndAnswerOf(castId); // an answer to a Stop asked before this page was shown is not its own
   }, [castId]);
   useEffect(() => {
-    if (over === undefined || hasSwappedRef.current) {
+    if (over === undefined || over.movedTo !== undefined || hasSwappedRef.current) {
       return;
     }
     hasSwappedRef.current = true;

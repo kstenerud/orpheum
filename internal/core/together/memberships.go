@@ -352,13 +352,14 @@ func (hub *Hub) GuestHere(ctx context.Context, ask HereAsk) (Joined, []EndedCast
 func (hub *Hub) partHere(movedIn *session, moved *member, made madeCredential, dest partMove) movedPart {
 	ended, followed := []EndedCast{}, []int64(nil)
 	now := hub.clock.Now()
+	toDevice := deviceNameOf(dest.toDevice)
 	for _, each := range hub.casts {
 		if each.sessionID != movedIn.id || each.memberID != moved.id {
 			continue
 		}
 		if !dest.follows(each) {
 			ended = append(ended, EndedCast{CastID: each.id, UserID: each.userID})
-			hub.endCast(each, CastMovedAway)
+			hub.endCastMovedTo(each, toDevice)
 			continue
 		}
 		moved.letGoOfCast(each.id, each.senderDevice, dest.toDeviceID)
@@ -369,7 +370,7 @@ func (hub *Hub) partHere(movedIn *session, moved *member, made madeCredential, d
 		followed = append(followed, each.id)
 	}
 	slices.Sort(followed)
-	moved.deviceName = deviceNameOf(dest.toDevice)
+	moved.deviceName = toDevice
 	castAgain := castingOf(moved.devices)
 	moved.cutOff(moved.deviceName)
 	moved.addCredential(made)
