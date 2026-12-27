@@ -44902,3 +44902,40 @@ picker even natively.
 - 10: `cast_hand_test.go`'s "TestCast_HandCastKeepsACredentialForTheDeviceItWasHandedToAlone", `own_host_here_test.go`'s "TestOwnHostHere_LetsGoOfTheLeftDevicesHoldOnTheFollowingCast", `together-seat.test.tsx`'s "shows only the seat on a signed-in guest's other device, naming where it is, in a guest by link's words with Sign out under it, and Move here takes it (D871 §10)"
 - 11: `together_follow_local_test.go`'s "TestTogether_ACastFollowsASeatMovedOnlyToADeviceOnItsReceiversNetwork" (the cast stays where it can), VQ588
 - 12: `rights_test.go`'s "TestRights_AGuestSignedInBrowsesNoLibraryUntilTheSessionEndsForThem", "TestRights_AdministeringIsAnAdminsRight", `places_test.go`'s "TestHub_IsGuestInHoldsFromJoiningUntilTheSessionEndsForThem", `app-rights.test.tsx`'s "draws what the device's rights allow, never what its role says (D871 §12)"
+
+## D872 — Each of a person's devices with a film open is listed in the pill's sheet, and any other may take it over, with or without Watch Together; amends D442, D867 §14 and D871 §8
+
+**Decided by the owner** (2026-12-27), walking D871 §8 on staging: a cast from Chrome on a Mac could
+not be moved to an Android phone at all, as every move (Host from here, Move here, Take back) lived
+inside Watch Together. The owner: *"Moving a cast should be orthogonal to watch together"*, then gave
+the design: *"In the pill popup dialog, we have: Playing: This device on Chromecast 2 [banner + title,
+like in the bottom bar]; Mac-Chrome on Attic TV [banner + title]; Android-Firefox [banner + title].
+Where the last entry 'Android-Firefox' is playing on its own device, not casting. Tapping on any of
+the other devices brings up a dialog with some facts about it, plus a button to take over. When you
+take over, you resume where the device was, on the device it was playing on (if possible - otherwise
+warn), and that device returns to the home page with a dialog explaining what happened."* No release
+goes out until this is built (the owner, 2026-12-27).
+
+1. **The pill's sheet lists what each of the person's devices plays** under Playing: this device
+   first, then each other device of theirs with a film open, playing or paused (the owner's choice,
+   2026-12-27), each named as "‹device› on ‹receiver›" where it casts and "‹device›" where it plays
+   on its own screen, with the film's poster and title as the bottom bar draws them. Each device's
+   own play session (D771 §1) is the source: the core lists them, Watch Together or not.
+2. **Tapping another device opens a dialog** with what is known of it: the film, where it stands,
+   whether it is paused, where it plays, and when the device was last seen; and one button, Take
+   over.
+3. **Take over resumes the film here, where that device was, on the receiver it played on**: a cast
+   to an Orpheum receiver stays and this device controls it (D871 §5); a Google Cast or AirPlay cast,
+   which only a browser makes, is offered again as D871 §8 offers it; a device that played on its
+   own screen hands the film to this one's.
+4. **Where this device cannot reach that receiver, it warns first**, naming the receiver, with Play
+   here instead and Cancel (the owner's choice, 2026-12-27): Play here instead resumes on this
+   device's own screen and ends the other device's cast.
+5. **The device taken over goes home**, with a dialog saying which device took over its film, OK and
+   Take back (the owner's choice, 2026-12-27): Take back is the same take over the other way.
+6. **Watch Together rides along**: taking over a device that hosts or holds a seat in a session moves
+   the session or the seat with it, guests untouched, as D871 moves a seat; Host from here and Move
+   here become this one take over (one way to do each job), and a guest by link, who has no account
+   and so no list, keeps Move here and Take back by their link.
+
+**Status:** decided (2026-12-27); not built.
