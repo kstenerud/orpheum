@@ -705,6 +705,7 @@ func (services *Services) wireJobsInto(ctx context.Context, parts Parts) error {
 	dependencies.Together.OnCastMovedAlong(castMovedAlong(ctx, dependencies, parts.Logger))
 	// Each page of a person whose Watch Together part changed reads it again, whatever changed it.
 	dependencies.Together.OnPartChanged(dependencies.Live.TellTogetherChanged)
+	dependencies.Together.OnPlayingChanged(dependencies.Live.TellPlayingChanged)
 	// Each live socket a session that ended was signed in by is told so and closes, however it ended:
 	// a removed device, a sign-out here or elsewhere, a changed password, a removed person (D621).
 	registry := dependencies.Live

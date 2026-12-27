@@ -63,6 +63,10 @@ const (
 	// it, found again by the device's id on every connection (D771 §8). A Google Cast guest receiver
 	// has none (D829 §2).
 	MessageOwnSession MessageType = "ownSession"
+	// MessagePlaying tells the device that what a device of its person's plays changed (D872 §1): a
+	// film put on or closed, played or paused, cast or taken over. Its page, where it lists them, reads
+	// them again (GET /me/playing), as MessageTogether's reads a part.
+	MessagePlaying MessageType = "playing"
 )
 
 // IsKnown is whether the core knows a message of kind, a device's or its own: a message of a kind
@@ -71,7 +75,7 @@ func (kind MessageType) IsKnown() bool {
 	switch kind {
 	case MessageHello, MessagePing, MessageFront,
 		MessageDevices, MessageReceive, MessageSending, MessagePong, MessageSignedOut, MessageTogether,
-		MessageDevicesChanged, MessageError, MessageWelcome, MessageGuestReady, MessageOwnSession:
+		MessageDevicesChanged, MessageError, MessageWelcome, MessageGuestReady, MessageOwnSession, MessagePlaying:
 		return true
 	default:
 		return false

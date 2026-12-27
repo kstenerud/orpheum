@@ -34,6 +34,9 @@ func tellNoCastMovedAlong(EndedCast) {}
 // tellNoPartChanged tells no one a person's part changed (OnPartChanged).
 func tellNoPartChanged(int64) {}
 
+// tellNoPlayingChanged tells no one what a person's devices play changed (OnPlayingChanged).
+func tellNoPlayingChanged(int64) {}
+
 // Unwired names, by their setters, the hooks the server needs set that are still at the no-op NewHub
 // gave them: none once the server's wiring is whole. OnLinksChanged is set only where the core runs a
 // discovery, so it is not named.
@@ -49,6 +52,7 @@ func (hub *Hub) Unwired() []string {
 		{"OnCastMoved", isNoOp(hub.onCastMoved, tellNoCastMoved)},
 		{"OnCastMovedAlong", isNoOp(hub.onCastMovedAlong, tellNoCastMovedAlong)},
 		{"OnPartChanged", isNoOp(hub.onPartChanged, tellNoPartChanged)},
+		{"OnPlayingChanged", isNoOp(hub.onPlayingChanged, tellNoPlayingChanged)},
 		{"TellsCastsEndedTo", hub.castEnded == nil},
 	} {
 		if hook.isUnwired {

@@ -232,10 +232,15 @@
 //     change one lets its lock go (unlockTelling), rather than each path saying so. Enforced by
 //     TestOnPartChanged_TellsEachPersonWhosePartChangedByAnyPath and
 //     TestOnPartChanged_TellsEveryoneInASessionAsItEnds.
+//   - What each of a person's devices plays in its own session (Playing), a film put on, played or
+//     paused, the device come or gone, a cast from it, is told whoever registered (OnPlayingChanged),
+//     once for each person, as the hub's lock is let go by either way (playingChanged), never for
+//     where it stands alone (D872 §1). Enforced by
+//     TestOnPlayingChanged_TellsThePersonWhatTheirDevicesPlayAsItChanges.
 //   - Every hook the hub asks or tells outside it is set by a setter, since what it calls is made after
 //     the hub, and starts as a named no-op (hooks.go), so no call site checks for an unset one. Those
 //     the server needs, SnapSeeksBy, MovesAlongBy, NamesFilmsBy, OnCastMoved, OnCastMovedAlong,
-//     OnPartChanged and TellsCastsEndedTo, are named by Unwired while unset, and the server's
+//     OnPartChanged, OnPlayingChanged and TellsCastsEndedTo, are named by Unwired while unset, and the server's
 //     wiring leaves none: enforced by TestBuild_WiresEveryHookTheServerNeeds in
 //     internal/core/assembly. One is optional:
 //     OnLinksChanged, set only where the core runs a discovery (cmd/orpheum).

@@ -1695,6 +1695,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/playing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What each of one's devices with a film open plays, playing or paused, and where, Watch Together or not; read again at each live "playing" message (D872 §1) */
+        get: operations["listMyPlaying"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/preferences": {
         parameters: {
             query?: never;
@@ -2813,7 +2830,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Move the session you host to this device, which becomes your one device: the others are told it moved and cut off, and a cast of yours ends (host; D442 §2) */
+        /** Move the session you host to this device, which becomes your one device: the others are told it moved and cut off, and a cast of yours ends (host; D442 §2); or take over another of your devices' own play session (D872 §3) */
         post: operations["hostTogetherHere"];
         delete?: never;
         options?: never;
@@ -3889,6 +3906,39 @@ export interface components {
             limitedNetworkCapKbps: number;
             /** @description The qualities the device's playback in progress is offered, lowest first, the film's own picture among them; none where it plays nothing, plays the film's own file, or has not begun its chunks */
             rungs: components["schemas"]["OfferedRung"][];
+        };
+        DevicePlayingBody: {
+            /** Format: int64 */
+            deviceId: number;
+            deviceName: string;
+            /**
+             * Format: int64
+             * @description 0 where not known
+             */
+            durationMs: number;
+            /** Format: int64 */
+            fileId: number;
+            filmName: string;
+            /** @description Whether it plays, or waits to, rather than standing paused */
+            isPlaying: boolean;
+            /** @description The device asking */
+            isThisDevice: boolean;
+            /** Format: int64 */
+            itemId: number;
+            /**
+             * Format: int64
+             * @description Where the film stands now
+             */
+            positionMs: number;
+            posterSha256?: string;
+            /** @description Where it plays: absent for the device's own screen */
+            receiver?: components["schemas"]["PlayingReceiverBody"];
+            /**
+             * Format: int64
+             * @description The device's own play session, which Take over moves here (POST /together/{id}/host-here)
+             */
+            sessionId: number;
+            stillSha256?: string;
         };
         DeviceReaderLimitInputBody: {
             deviceKey: string;
@@ -5050,6 +5100,9 @@ export interface components {
         MyCastsOutputBody: {
             casts: components["schemas"]["CastBody"][] | null;
         };
+        MyPlayingOutputBody: {
+            devices: components["schemas"]["DevicePlayingBody"][] | null;
+        };
         MyPreferencesBody: {
             /** @description Whether the next episode plays by itself after a countdown */
             isAutoplayOn: boolean;
@@ -5539,6 +5592,14 @@ export interface components {
             stepDownFromMs?: number;
             /** @description The picture the player will step down to, as the master playlist names it; empty for none (D532 §1) */
             stepDownPictureStream?: string;
+        };
+        PlayingReceiverBody: {
+            /** @description For an Orpheum receiver, whether its cast follows to the asking device as it takes over, the two on one network (D871 §5); a Google Cast or AirPlay cast is the asking browser's to make again (D871 §8) */
+            isReachable: boolean;
+            /** @enum {string} */
+            kind: "orpheum" | "googleCast" | "airPlay";
+            /** @description The receiver's name; none for AirPlay, whose receiver a page never learns */
+            name?: string;
         };
         PlaylistBody: {
             /** @description The playlist, as that path answers it */
@@ -11494,6 +11555,35 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listMyPlaying: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPlayingOutputBody"];
+                };
             };
             /** @description Error */
             default: {

@@ -8,6 +8,12 @@ func (registry *Registry) TellTogetherChanged(userID int64) {
 	registry.tellEveryConnection(userID, MessageTogether)
 }
 
+// TellPlayingChanged tells every connection of userID that what a device of theirs plays changed
+// (MessagePlaying): the hub's OnPlayingChanged, whatever path changed it (D872 §1).
+func (registry *Registry) TellPlayingChanged(userID int64) {
+	registry.tellEveryConnection(userID, MessagePlaying)
+}
+
 // TellDevicesChanged tells every connection of userID that a device of theirs changed
 // (MessageDevicesChanged): the API's change of a device, whichever device asked it.
 func (registry *Registry) TellDevicesChanged(userID int64) {

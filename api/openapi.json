@@ -1894,6 +1894,74 @@
         ],
         "type": "object"
       },
+      "DevicePlayingBody": {
+        "properties": {
+          "deviceId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "deviceName": {
+            "type": "string"
+          },
+          "durationMs": {
+            "description": "0 where not known",
+            "format": "int64",
+            "type": "integer"
+          },
+          "fileId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "filmName": {
+            "type": "string"
+          },
+          "isPlaying": {
+            "description": "Whether it plays, or waits to, rather than standing paused",
+            "type": "boolean"
+          },
+          "isThisDevice": {
+            "description": "The device asking",
+            "type": "boolean"
+          },
+          "itemId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "positionMs": {
+            "description": "Where the film stands now",
+            "format": "int64",
+            "type": "integer"
+          },
+          "posterSha256": {
+            "type": "string"
+          },
+          "receiver": {
+            "$ref": "#/components/schemas/PlayingReceiverBody",
+            "description": "Where it plays: absent for the device's own screen"
+          },
+          "sessionId": {
+            "description": "The device's own play session, which Take over moves here (POST /together/{id}/host-here)",
+            "format": "int64",
+            "type": "integer"
+          },
+          "stillSha256": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "deviceId",
+          "deviceName",
+          "isThisDevice",
+          "sessionId",
+          "fileId",
+          "itemId",
+          "filmName",
+          "durationMs",
+          "positionMs",
+          "isPlaying"
+        ],
+        "type": "object"
+      },
       "DeviceReaderLimitInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -5234,6 +5302,23 @@
         ],
         "type": "object"
       },
+      "MyPlayingOutputBody": {
+        "properties": {
+          "devices": {
+            "items": {
+              "$ref": "#/components/schemas/DevicePlayingBody"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "devices"
+        ],
+        "type": "object"
+      },
       "MyPreferencesBody": {
         "properties": {
           "isAutoplayOn": {
@@ -6530,6 +6615,36 @@
         "required": [
           "positionMs",
           "isPaused"
+        ],
+        "type": "object"
+      },
+      "PlayingReceiverBody": {
+        "properties": {
+          "isReachable": {
+            "description": "For an Orpheum receiver, whether its cast follows to the asking device as it takes over, the two on one network (D871 §5); a Google Cast or AirPlay cast is the asking browser's to make again (D871 §8)",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "orpheum",
+              "googleCast",
+              "airPlay"
+            ],
+            "type": "string",
+            "x-extensible-enum": [
+              "orpheum",
+              "googleCast",
+              "airPlay"
+            ]
+          },
+          "name": {
+            "description": "The receiver's name; none for AirPlay, whose receiver a page never learns",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "isReachable"
         ],
         "type": "object"
       },
@@ -18868,6 +18983,43 @@
         "x-orpheum-capability": "accountSecurity"
       }
     },
+    "/me/playing": {
+      "get": {
+        "operationId": "listMyPlaying",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyPlayingOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "What each of one's devices with a film open plays, playing or paused, and where, Watch Together or not; read again at each live \"playing\" message (D872 §1)",
+        "tags": [
+          "Users"
+        ],
+        "x-orpheum-capability": "signedIn"
+      }
+    },
     "/me/preferences": {
       "get": {
         "operationId": "getMyPreferences",
@@ -22897,7 +23049,7 @@
             "session": []
           }
         ],
-        "summary": "Move the session you host to this device, which becomes your one device: the others are told it moved and cut off, and a cast of yours ends (host; D442 §2)",
+        "summary": "Move the session you host to this device, which becomes your one device: the others are told it moved and cut off, and a cast of yours ends (host; D442 §2); or take over another of your devices' own play session (D872 §3)",
         "tags": [
           "Watch Together"
         ],

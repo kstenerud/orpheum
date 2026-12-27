@@ -281,7 +281,7 @@ func (hub *Hub) HostHere(ctx context.Context, ask HereAsk) (HostedHere, error) {
 	}
 	hub.mutex.Lock()
 	defer hub.unlockTelling(ctx)
-	hosted, err := hub.hostedSession(ask.SessionID, ask.UserID)
+	hosted, err := hub.takenOverSession(ask.SessionID, ask.UserID)
 	if err != nil {
 		return HostedHere{}, err
 	}

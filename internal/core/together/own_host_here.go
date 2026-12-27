@@ -54,6 +54,17 @@ func (to partMove) follows(cast *casting) bool {
 		slices.Contains(to.following, cast.id)
 }
 
+// takenOverSession is the session userID's device that asks may move to itself (HostHere): one they
+// host, or any device of theirs' own, opened to others or not, which another device of theirs takes
+// over (D872 §3). Another person's own session not opened is no session, as it is to every lookup by
+// id; one opened is ErrNotHost, as any session they do not host. The caller holds the mutex.
+func (hub *Hub) takenOverSession(sessionID, userID int64) (*session, error) {
+	if own, found := hub.sessions[sessionID]; found && !own.isParty() && own.hostUserID == userID {
+		return own, nil
+	}
+	return hub.hostedSession(sessionID, userID)
+}
+
 // hostOwnHere moves opened, a device's own session opened to others, to the host's device that asks,
 // whose own session it is from now (D867 §7, reversing D771 §10 and D842 §2): one device hosts at a
 // time. Every other device of the host's is told the session moved there and cut off, as for any

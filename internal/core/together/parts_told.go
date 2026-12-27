@@ -113,6 +113,7 @@ func samePart(was, is part) bool {
 // (endCast), by ctx, the context of the call that ended it (D621 step 2), and tells onCastMoved each
 // cast moved, then its devices left behind (tellMovedDevices), and onPartChanged each person whose
 // part in a session changed, as one ended with its session (endSession) or otherwise (partsChanged),
+// then onPlayingChanged each person for whom what a device of theirs plays changed (playingChanged),
 // so a listener may call the hub. It is one of the two
 // places the mutex is let go, with unlockNothingToTell, which a method without a ctx uses
 // (TestArch_TheHubsMutexIsLetGoInOnePlace): every method that takes the lock and has a ctx lets it
@@ -120,6 +121,7 @@ func samePart(was, is part) bool {
 func (hub *Hub) unlockTelling(ctx context.Context) {
 	castsEnded, moved := hub.castsEndedToTell, hub.movedToTell
 	changed := hub.partsChanged()
+	playing := hub.playingChanged()
 	hub.castsEndedToTell, hub.movedToTell = nil, nil
 	hub.mutex.Unlock()
 	for _, each := range castsEnded {
@@ -132,19 +134,27 @@ func (hub *Hub) unlockTelling(ctx context.Context) {
 	for _, userID := range changed {
 		hub.onPartChanged(userID)
 	}
+	for _, userID := range playing {
+		hub.onPlayingChanged(userID)
+	}
 }
 
 // unlockNothingToTell lets the mutex go for a method that has no ctx to tell by, so may end no cast
 // or session, move no cast and change no person's part: a reading, or a change to a cast's or a
 // link's own state. Where it finds one all the same, it logs it (togetherUntold) and leaves it to be
 // told as the next unlockTelling lets the lock go, as before; the package's tests fail on that line.
-// The caller holds the mutex.
+// What a person's devices play, which a cast's own state changes too, needs no ctx, and is told here
+// as there (playingChanged). The caller holds the mutex.
 func (hub *Hub) unlockNothingToTell() {
 	untold := hub.untold()
+	playing := hub.playingChanged()
 	hub.mutex.Unlock()
 	if untold != "" {
 		hub.logger.Error("watch together: a method without a context to tell by left something to tell",
 			slogx.EventKey, "togetherUntold", "untold", untold)
+	}
+	for _, userID := range playing {
+		hub.onPlayingChanged(userID)
 	}
 }
 

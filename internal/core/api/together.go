@@ -258,7 +258,8 @@ func (server *Server) registerTogether() {
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "hostTogetherHere", Method: http.MethodPost, Path: "/together/{id}/host-here", Tags: tags,
 		Summary: "Move the session you host to this device, which becomes your one device: the others " +
-			"are told it moved and cut off, and a cast of yours ends (host; D442 §2)",
+			"are told it moved and cut off, and a cast of yours ends (host; D442 §2); or take over another of " +
+			"your devices' own play session (D872 §3)",
 		Extensions: callableBy(capabilitySignedIn),
 	}, server.hostTogetherHere)
 	huma.Register(server.humaAPI, huma.Operation{

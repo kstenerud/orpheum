@@ -257,6 +257,8 @@ func TestReach_EveryOperationChecksReachIsAnAdminsOrHoldsNoLibraryContent(t *tes
 		"openTogether", "getTogether", "addTogetherLink", "removeTogetherLink",
 		"joinTogether", "checkTogetherLink", "leaveTogether", "takeTogetherBack",
 		"listMyTogether", "hostTogetherHere", "takeTogetherPartHere",
+		// What a person's own devices play, each its own session's film, which they put on (D872 §1).
+		"listMyPlaying",
 		// A person's own casts between their devices: the receiver plays by its own playback, which
 		// checks its reach (D337 §1).
 		"listMyCasts", "endCast", "acceptCast",

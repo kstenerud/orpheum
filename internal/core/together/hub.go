@@ -132,6 +132,9 @@ type Hub struct {
 	// onPartChanged is told each signed-in person whose part in a Watch Together session changed,
 	// after the hub's lock is let go (OnPartChanged); unset, tellNoPartChanged.
 	onPartChanged func(userID int64)
+	// onPlayingChanged is told each signed-in person for whom what a device of theirs plays changed,
+	// after the hub's lock is let go (OnPlayingChanged, D872 §1); unset, tellNoPlayingChanged.
+	onPlayingChanged func(userID int64)
 
 	mutex    sync.Mutex
 	sessions map[int64]*session // guarded by mutex
@@ -155,6 +158,9 @@ type Hub struct {
 	// partsEnded are the people whose part ended with a session since the lock was taken
 	// (endSession), which onPartChanged is told as it is let go (partsChanged); guarded by mutex.
 	partsEnded []int64
+	// toldPlaying is, by person, what their devices play as onPlayingChanged was last told it
+	// (playingChanged); guarded by mutex.
+	toldPlaying map[int64][]devicePlays
 	// lastID is the last id given a session, link, member, device or cast; guarded by mutex. It
 	// starts at the microsecond the hub was made (NewHub), so a hub made after the core started again
 	// gives no id the one before gave, to a page that still holds it (the owner's walk, 2026-12-27:
@@ -171,7 +177,7 @@ func NewHub(clockSource clock.Clock, random io.Reader, mayPlay MayPlay, logger *
 		keyframeAtOrBefore: snapToNoKeyframe, neighbour: findNoNeighbour, namesFilm: nameNoFilm,
 		onLinksChanged: tellNoLinksChanged,
 		onCastMoved:    tellNoCastMoved, onCastMovedAlong: tellNoCastMovedAlong,
-		onPartChanged: tellNoPartChanged, lastID: clockSource.Now().UnixMicro(),
+		onPartChanged: tellNoPartChanged, onPlayingChanged: tellNoPlayingChanged, lastID: clockSource.Now().UnixMicro(),
 	}
 }
 
