@@ -73,6 +73,7 @@ describe("your account", () => {
         name: "owner",
         role: "user",
         isAdmin: false,
+        rights: Array.of<"browse" | "signOut">("browse", "signOut"),
         canManageAccount: true,
         canHostWatchTogether: false,
         canLinkTrakt: false,

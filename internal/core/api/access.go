@@ -17,6 +17,9 @@ const (
 	// Anyone signed in, or a guest receiver for the cast it receives (D465 §2):
 	// requireSignedInOrGuest, its handler holding the guest to its cast.
 	capabilitySignedInOrGuest capability = "signedInOrGuest"
+	// Anyone signed in whose browsing is not masked out, as a guest's seat masks it (D871 §12):
+	// requireBrowsing.
+	capabilityBrowse capability = "browse"
 	// An admin administering here: requireAdmin.
 	capabilityAdmin capability = "admin"
 	// A session that may change its account's security, which a device a code activated may not
@@ -103,7 +106,7 @@ func defaultSchemes(declared capability) []string {
 		return []string{schemeMembership}
 	case capabilityMedia:
 		return []string{schemeSession, schemeMedia}
-	case capabilitySignedIn, capabilitySignedInOrGuest, capabilityAdmin, capabilityAccountSecurity,
+	case capabilitySignedIn, capabilitySignedInOrGuest, capabilityBrowse, capabilityAdmin, capabilityAccountSecurity,
 		capabilityEditMetadata, capabilityHostTogether, capabilityLinkTrakt:
 	}
 	return []string{schemeSession}

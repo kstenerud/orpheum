@@ -180,7 +180,9 @@ func (server *Server) firstRead(ctx context.Context, authorization, address stri
 	body := StartFirstReadBody{Me: me}
 	if !principal.IsGuestReceiver() {
 		body.Me.Shell = server.shellBody(ctx, dependencies, principal)
-		body.Screen = server.startScreen(ctx, dependencies, principal, address)
+		if !isBrowsingMasked(dependencies, principal) {
+			body.Screen = server.startScreen(ctx, dependencies, principal, address)
+		}
 		body.PlaysElsewhere = server.playsElsewhere(ctx, dependencies, principal)
 	}
 	encoded, err := json.Marshal(body)

@@ -135,6 +135,7 @@ describe("joining by a link while signed in", () => {
     name: "partner",
     role: "user",
     isAdmin: false,
+    rights: Array.of<"browse" | "signOut">("browse", "signOut"),
     canManageAccount: true,
     canHostWatchTogether: false,
     canLinkTrakt: false,

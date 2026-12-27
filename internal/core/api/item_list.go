@@ -178,12 +178,12 @@ func (server *Server) registerItemList() {
 		OperationID: "listItems", Method: http.MethodGet, Path: "/items",
 		Summary: "The one list: films, series or other videos by name in the library's locale or newest first, " +
 			"filtered by library, genre, person, decade, unwatched or identification", Tags: tags,
-		Extensions: callableBy(capabilitySignedIn),
+		Extensions: callableBy(capabilityBrowse),
 	}, server.listItems)
 }
 
 func (server *Server) listItems(ctx context.Context, input *ListItemsInput) (*ListItemsOutput, error) {
-	dependencies, principal, err := server.requireSignedIn(ctx, input.Authorization)
+	dependencies, principal, err := server.requireBrowsing(ctx, input.Authorization)
 	if err != nil {
 		return nil, err
 	}

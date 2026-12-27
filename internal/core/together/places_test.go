@@ -107,3 +107,42 @@ func TestHub_JoiningAnotherSessionIsRefusedUntilThePersonSaysToLeaveTheirs(t *te
 		t.Errorf("someone in no session joining = %v; want admitted", err)
 	}
 }
+
+// A person is a guest signed in from their joining until they leave or the session ends, and its host
+// never is one: their browsing is masked out meanwhile (D871 §12).
+func TestHub_IsGuestInHoldsFromJoiningUntilTheSessionEndsForThem(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	friend := Person{UserID: 2, Name: "friend"}
+	join := func() string {
+		made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "a guest", testOrigin)
+		if err != nil {
+			t.Fatal(err)
+		}
+		joined, err := stage.hub.Join(t.Context(), made.Secret, "friend", joiningFrom(friend), Leaving{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return joined.MembershipCredential
+	}
+	if stage.hub.IsGuestIn(friend.UserID) {
+		t.Error("before joining, the friend is a guest")
+	}
+	if err := stage.hub.Leave(t.Context(), join()); err != nil {
+		t.Fatal(err)
+	}
+	if stage.hub.IsGuestIn(friend.UserID) {
+		t.Error("after leaving, the friend is still a guest")
+	}
+	join()
+	if !stage.hub.IsGuestIn(friend.UserID) || stage.hub.IsGuestIn(stage.owner.UserID) {
+		t.Errorf("joined: the friend a guest %v, the host %v; want true and false",
+			stage.hub.IsGuestIn(friend.UserID), stage.hub.IsGuestIn(stage.owner.UserID))
+	}
+	if err := stage.hub.End(t.Context(), stage.opened.SessionID, stage.owner.UserID); err != nil {
+		t.Fatal(err)
+	}
+	if stage.hub.IsGuestIn(friend.UserID) {
+		t.Error("after the host ended the session, the friend is still a guest")
+	}
+}

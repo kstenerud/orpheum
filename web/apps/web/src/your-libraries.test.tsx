@@ -36,6 +36,7 @@ const signedIn: Me = {
   name: "partner",
   role: "user",
   isAdmin: false,
+  rights: ["browse", "signOut"],
   canManageAccount: true,
   canHostWatchTogether: false,
   canLinkTrakt: false,

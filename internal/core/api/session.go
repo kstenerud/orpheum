@@ -39,6 +39,9 @@ type UserBody struct {
 	// any network while the server's setting shouldAdministerFromAway is on, else from the house's
 	// alone, so a page offers nothing it may not do (D297 §6, D860 §1).
 	IsAdmin bool `json:"isAdmin"`
+	// Rights are what the person may do on this device, from where this request came: browse, signOut
+	// and administer, each worked out for the request (D871 §12); none for a guest receiver.
+	Rights []string `enum:"browse,signOut,administer" json:"rights" nullable:"false"`
 	// IsFromHome is whether this request came from the house's network, for an admin alone, so Network
 	// asks before an admin away turns administering from away off, which ends their own administration
 	// there until they are at home (D834 §4, D860 §4); absent for anyone else, and away.
@@ -493,8 +496,9 @@ func (server *Server) shellBody(
 	return shell
 }
 
-// readShell is the client settings and the libraries reached, and where the person administers, how
-// many things need them, the update state and where their account at the discovery is.
+// readShell is the client settings and the libraries reached, none while browsing is masked out
+// (D871 §12), and where the person administers, how many things need them, the update state and where
+// their account at the discovery is.
 func (server *Server) readShell(
 	ctx context.Context, dependencies *Dependencies, principal auth.Principal,
 ) (*ShellBody, error) {
@@ -502,9 +506,12 @@ func (server *Server) readShell(
 	if err != nil {
 		return nil, err
 	}
-	libraries, err := server.librariesReachedBody(ctx, dependencies, principal)
-	if err != nil {
-		return nil, err
+	libraries := []LibraryReachedBody{}
+	if !isBrowsingMasked(dependencies, principal) {
+		libraries, err = server.librariesReachedBody(ctx, dependencies, principal)
+		if err != nil {
+			return nil, err
+		}
 	}
 	shell := &ShellBody{ClientSettings: settings, Libraries: libraries}
 	if dependencies.Discovery != nil {
@@ -528,7 +535,7 @@ func (server *Server) userBody(
 	ctx context.Context, dependencies *Dependencies, principal auth.Principal,
 ) (UserBody, error) {
 	if principal.IsGuestReceiver() {
-		return UserBody{ID: principal.UserID, IsGuestReceiver: true}, nil
+		return UserBody{ID: principal.UserID, IsGuestReceiver: true, Rights: []string{}}, nil
 	}
 	body := UserBody{
 		ID: principal.UserID, Name: principal.Name, Role: string(principal.Role),
@@ -536,6 +543,7 @@ func (server *Server) userBody(
 		CanLinkTrakt:     principal.CanLinkTrakt(),
 		CanManageAccount: principal.CanManageAccount(), HasNoLibrary: principal.Reach.ReachesNone(),
 		IsFromHome: principal.IsAdmin() && isFromHome(ctx),
+		Rights:     server.rightsOf(ctx, dependencies, principal),
 	}
 	preferences, err := server.myPreferencesBody(ctx, dependencies, principal)
 	if err != nil {

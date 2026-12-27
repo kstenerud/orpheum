@@ -42,6 +42,7 @@ function signedIn(subtitleStyle?: "automatic" | "simple" | "full"): Me {
     name: "owner",
     role: "user",
     isAdmin: false,
+    rights: ["browse", "signOut"],
     canManageAccount: true,
     canHostWatchTogether: false,
     canLinkTrakt: false,

@@ -43,6 +43,7 @@ var callerChecks = map[string]callerCheck{
 	// membership (D754 §6).
 	"requireSignedInOrViewingFile":  {"signedIn", []string{schemeSession, schemeMembership}},
 	"requireAdmin":                  {"admin", []string{schemeSession}},
+	"requireBrowsing":               {"browse", []string{schemeSession}},
 	"requireAccountManager":         {"accountSecurity", []string{schemeSession}},
 	"requireMetadataEditor":         {"editMetadata", []string{schemeSession}},
 	"requireMetadataEditorReaching": {"editMetadata", []string{schemeSession}},

@@ -22,6 +22,7 @@ function accountNumbered(id: number): Me {
     name: `person ${String(id)}`,
     role: "user",
     isAdmin: false,
+    rights: ["browse", "signOut"],
     canHostWatchTogether: false,
     canLinkTrakt: false,
     canManageAccount: true,

@@ -5634,7 +5634,7 @@ export interface components {
             message: string;
         } | {
             /** @enum {string} */
-            code: "setupRequired" | "forbidden" | "notFound" | "conflict" | "stale" | "nodeSilent" | "fileUnavailable" | "preparing" | "prepareFailed" | "cannotConvert" | "tooSlowToConvert" | "noRoomToMake" | "diskFull" | "playbackGone" | "migrating" | "placeElsewhere" | "ownSession" | "castingHere" | "linkUsed" | "internal" | "versionMismatch" | "unknownKey";
+            code: "setupRequired" | "forbidden" | "notFound" | "conflict" | "stale" | "nodeSilent" | "fileUnavailable" | "preparing" | "prepareFailed" | "cannotConvert" | "tooSlowToConvert" | "noRoomToMake" | "diskFull" | "playbackGone" | "migrating" | "placeElsewhere" | "ownSession" | "browsingMasked" | "castingHere" | "linkUsed" | "internal" | "versionMismatch" | "unknownKey";
             /** @description For developers, in English */
             message: string;
         };
@@ -7435,6 +7435,7 @@ export interface components {
             lastSignInFailureAtMs?: number;
             name: string;
             preferences?: components["schemas"]["MyPreferencesBody"];
+            rights: ("browse" | "signOut" | "administer")[];
             role: string;
             shell?: components["schemas"]["ShellBody"];
             /** Format: int64 */

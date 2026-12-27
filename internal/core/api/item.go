@@ -78,7 +78,7 @@ func (server *Server) registerItem() {
 		Description: "A credited person is not an item here: their id answers 404, and their page is " +
 			"GET /people/{id} (D425 §7).",
 		Tags:       []string{tagBrowse},
-		Extensions: callableBy(capabilitySignedIn),
+		Extensions: callableBy(capabilityBrowse),
 	}, server.getItem)
 }
 
@@ -90,7 +90,7 @@ type ItemDetailInput struct {
 }
 
 func (server *Server) getItem(ctx context.Context, input *ItemDetailInput) (*ItemDetailOutput, error) {
-	dependencies, principal, err := server.requireSignedIn(ctx, input.Authorization)
+	dependencies, principal, err := server.requireBrowsing(ctx, input.Authorization)
 	if err != nil {
 		return nil, err
 	}

@@ -71,7 +71,7 @@ func (server *Server) registerHome() {
 		OperationID: "getHome", Method: http.MethodGet, Path: "/home",
 		Summary:    "The home screen: what the person is partway through, what is next, the newest films and series",
 		Tags:       []string{"Browse"},
-		Extensions: callableBy(capabilitySignedIn),
+		Extensions: callableBy(capabilityBrowse),
 	}, server.getHome)
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "markHidden", Method: http.MethodPut, Path: "/items/{id}/hidden",
@@ -90,7 +90,7 @@ func (server *Server) registerHome() {
 }
 
 func (server *Server) getHome(ctx context.Context, input *struct{ AuthorizationHeader }) (*HomeOutput, error) {
-	dependencies, principal, err := server.requireSignedIn(ctx, input.Authorization)
+	dependencies, principal, err := server.requireBrowsing(ctx, input.Authorization)
 	if err != nil {
 		return nil, err
 	}

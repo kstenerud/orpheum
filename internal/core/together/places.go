@@ -123,6 +123,16 @@ func (hub *Hub) SignedInDevicesWith(userID int64) []int64 {
 	return devices
 }
 
+// IsGuestIn is whether userID is a guest signed in to a Watch Together session, on any device of
+// theirs, from their joining until the session ends for them: their browsing is masked out meanwhile,
+// and a host's never is (D871 §12).
+func (hub *Hub) IsGuestIn(userID int64) bool {
+	hub.mutex.Lock()
+	defer hub.unlockNothingToTell()
+	return slices.ContainsFunc(hub.placesOf(&Person{UserID: userID}, "", 0),
+		func(each place) bool { return !each.as.isHost })
+}
+
 // isPersons is whether candidate is person's place in the session: they host it, or joined it
 // signed in; false for nobody.
 func (current *session) isPersons(candidate *member, person *Person) bool {

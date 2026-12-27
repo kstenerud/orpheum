@@ -6868,6 +6868,7 @@
                   "migrating",
                   "placeElsewhere",
                   "ownSession",
+                  "browsingMasked",
                   "castingHere",
                   "linkUsed",
                   "internal",
@@ -6893,6 +6894,7 @@
                   "migrating",
                   "placeElsewhere",
                   "ownSession",
+                  "browsingMasked",
                   "castingHere",
                   "linkUsed",
                   "internal",
@@ -11912,6 +11914,17 @@
           "preferences": {
             "$ref": "#/components/schemas/MyPreferencesBody"
           },
+          "rights": {
+            "items": {
+              "enum": [
+                "browse",
+                "signOut",
+                "administer"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
           "role": {
             "type": "string"
           },
@@ -11928,6 +11941,7 @@
           "name",
           "role",
           "isAdmin",
+          "rights",
           "canHostWatchTogether",
           "canLinkTrakt",
           "canManageAccount",
@@ -15040,7 +15054,7 @@
         "tags": [
           "Browse"
         ],
-        "x-orpheum-capability": "signedIn"
+        "x-orpheum-capability": "browse"
       }
     },
     "/guest-receivers": {
@@ -15154,7 +15168,7 @@
         "tags": [
           "Browse"
         ],
-        "x-orpheum-capability": "signedIn"
+        "x-orpheum-capability": "browse"
       }
     },
     "/interest/page": {
@@ -15695,7 +15709,7 @@
         "tags": [
           "Browse"
         ],
-        "x-orpheum-capability": "signedIn"
+        "x-orpheum-capability": "browse"
       }
     },
     "/items/{id}": {
@@ -15774,7 +15788,7 @@
         "tags": [
           "Browse"
         ],
-        "x-orpheum-capability": "signedIn"
+        "x-orpheum-capability": "browse"
       }
     },
     "/items/{id}/candidates": {
@@ -16066,7 +16080,7 @@
         "tags": [
           "Browse"
         ],
-        "x-orpheum-capability": "signedIn"
+        "x-orpheum-capability": "browse"
       }
     },
     "/items/{id}/groups/{group}/watched": {
@@ -16438,7 +16452,7 @@
         "tags": [
           "Browse"
         ],
-        "x-orpheum-capability": "signedIn"
+        "x-orpheum-capability": "browse"
       }
     },
     "/items/{id}/overrides/{field}": {
@@ -16964,7 +16978,7 @@
         "tags": [
           "Libraries"
         ],
-        "x-orpheum-capability": "signedIn"
+        "x-orpheum-capability": "browse"
       },
       "post": {
         "operationId": "createLibrary",
@@ -17354,7 +17368,7 @@
         "tags": [
           "Browse"
         ],
-        "x-orpheum-capability": "signedIn"
+        "x-orpheum-capability": "browse"
       }
     },
     "/libraries/{id}/removal/preview": {
@@ -19883,7 +19897,7 @@
         "tags": [
           "Browse"
         ],
-        "x-orpheum-capability": "signedIn"
+        "x-orpheum-capability": "browse"
       }
     },
     "/playback": {
@@ -20911,7 +20925,7 @@
         "tags": [
           "Browse"
         ],
-        "x-orpheum-capability": "signedIn"
+        "x-orpheum-capability": "browse"
       }
     },
     "/secrets": {

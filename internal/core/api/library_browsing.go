@@ -73,7 +73,7 @@ func (server *Server) registerLibraryBrowsing() {
 		OperationID: "getLibraryFolder", Method: http.MethodGet, Path: "/libraries/{id}/folders",
 		Summary:    "One folder of a library of any kind: the folders in it, and its videos (D349, D539)",
 		Tags:       tags,
-		Extensions: callableBy(capabilitySignedIn),
+		Extensions: callableBy(capabilityBrowse),
 	}, server.getLibraryFolder)
 }
 
@@ -128,7 +128,7 @@ func (server *Server) reachWithout(
 }
 
 func (server *Server) getLibraryFolder(ctx context.Context, input *FolderInput) (*FolderOutput, error) {
-	dependencies, principal, err := server.requireSignedIn(ctx, input.Authorization)
+	dependencies, principal, err := server.requireBrowsing(ctx, input.Authorization)
 	if err != nil {
 		return nil, err
 	}

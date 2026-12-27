@@ -365,6 +365,7 @@ it("a person's page asks once: its first read carries their devices and the role
       name: "someone",
       role: "admin",
       isAdmin: true,
+      rights: ["browse", "signOut", "administer"],
       canManageAccount: true,
       canHostWatchTogether: true,
       canLinkTrakt: false,

@@ -258,7 +258,7 @@ func (server *Server) registerLibraries() {
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "listLibraries", Method: http.MethodGet, Path: "/libraries",
 		Summary: "The libraries; an admin also sees their roots and files by filing", Tags: tags,
-		Extensions: callableBy(capabilitySignedIn),
+		Extensions: callableBy(capabilityBrowse),
 	}, server.listLibraries)
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "setLibraryChangeDetection", Method: http.MethodPut, Path: "/libraries/{id}/change-detection",
@@ -413,7 +413,7 @@ type ListLibrariesInput struct {
 }
 
 func (server *Server) listLibraries(ctx context.Context, input *ListLibrariesInput) (*LibrariesOutput, error) {
-	dependencies, principal, err := server.requireSignedIn(ctx, input.Authorization)
+	dependencies, principal, err := server.requireBrowsing(ctx, input.Authorization)
 	if err != nil {
 		return nil, err
 	}
