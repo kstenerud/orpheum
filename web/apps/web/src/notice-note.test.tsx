@@ -257,4 +257,34 @@ describe("NoticeNote", () => {
     });
     window.localStorage.removeItem("orpheum.together.viewer");
   });
+
+  // The torture walk, staging, 2026-12-27: the tablet a guest's place had moved to left the session,
+  // and Take back on the phone said "That is no longer here: … Go back and try again."
+  it("says a place taken back after it was left is gone, not to try again", async () => {
+    const services = servedBy(
+      {
+        "POST /together/take-back": [
+          404,
+          { error: { code: "notFound", message: "no such member" } },
+        ],
+      },
+      [],
+      "token",
+    );
+    homeTold(
+      services.navigation,
+      "Your place in the Watch Together session moved to another device.",
+      {
+        moved: { credential: "held-here", link: undefined },
+      },
+    );
+    const shown = await mount(withServices(<NoticeNote />, services));
+    mounted = shown;
+    await click(buttonWithText(shown.container, "Take back"));
+    await settleUntil(() => shown.container.textContent.includes("is gone"));
+    expect(shown.container.textContent).toContain(
+      "Your place there is gone: it was left, or the session ended.",
+    );
+    expect(shown.container.textContent).not.toContain("try again");
+  });
 });

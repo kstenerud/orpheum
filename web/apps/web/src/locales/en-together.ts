@@ -181,6 +181,8 @@ export const enTogether = {
       ok: "OK",
       // A guest by link alone whose place moved to another device takes it back here (D867 §12).
       takeBack: "Take back",
+      // Take back's answer where the place is gone: left by the device holding it, or the session over.
+      takeBackGone: "Your place there is gone: it was left, or the session ended.",
     },
     // Said on the home page a signed-in guest is taken to as their session ends (notice.ts); sent
     // away for the host's connection (uploadFull), they stay on the session's page with Join again.

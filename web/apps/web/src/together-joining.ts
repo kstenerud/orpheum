@@ -12,7 +12,7 @@ import { useTranslation } from "react-i18next";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
-import { dataOrThrow, problemText } from "./problem.ts";
+import { ApiProblem, dataOrThrow, problemText } from "./problem.ts";
 import { useServices } from "./services.ts";
 import { noteHostedElsewhere } from "./session-store.ts";
 import { hostOwnSessionHere } from "./together-mine.ts";
@@ -191,7 +191,11 @@ export function useTakeBack(
 ): TakeBack | undefined {
   const { t } = useTranslation();
   const { takeBack } = useJoinRequests();
-  const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
+  const { isBusy, problem, runRequest } = useRequest((cause) =>
+    cause instanceof ApiProblem && cause.code === "notFound"
+      ? t("together.ended.takeBackGone")
+      : problemText(t, cause),
+  );
   if (moved === undefined) {
     return undefined;
   }
