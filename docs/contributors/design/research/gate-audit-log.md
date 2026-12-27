@@ -614,6 +614,24 @@ leaves none and does not spend the day's mark.
   read, as the web steps do, and a run on a tree they passed does not run them again. That saves
   about 160 s of each such run: 246 s in this day. Not built; the gate is the owner's.
 
+### 2026-12-27: make spot
+
+- **Runs:** 138 in the day to 07:50 UTC, median 51 s, 56 failed. The slowest, 213 s (2026-12-26
+  17:11, failed) in an agent's worktree at a load of 39 to 26: vitest on 445 test files 162 s, the web
+  type check 94 s, go test on 5 packages 81 s. Its 28 changed paths reached that far, and it failed
+  in four steps; it was the agent's working run, and every step it ran was needed.
+- **Needed, or tossed?** 12-22's kept pass works: 20 of the 22 runs on a tree that had passed ended in
+  under 8 s. Two did not, 153 s between them. At 18:00:46 the main checkout ran vitest on 446 files
+  for 132 s on a working tree that had passed those same 446 files at 17:58; 17:14:49 did the same
+  for 16 s. Between each pair a commit took part of the change, so the run compared against a new
+  HEAD and chose a slightly different set (20 paths, not 21). The pass is keyed by the tree, the
+  base and the whole set of runs, so one run different threw away the verdicts of all the others.
+  A run's verdict depends on the tree and its command alone; the base only chooses which runs.
+- **Proposal, for the owner:** keep each run's pass by the tree and that run's command, not the
+  whole set by the base too: a run that passed on this tree is not run again, and only the runs not
+  yet passed on it run. That would have saved the 153 s here, and it covers the commit made just
+  after a passing spot. Not built; the gate is the owner's.
+
 ### 2026-12-27: make check-browser
 
 - **Runs:** 11 in the day to 07:05 UTC, all in the main checkout, median 201 s, 3 failed. The
