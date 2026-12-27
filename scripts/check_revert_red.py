@@ -552,7 +552,15 @@ def stylesheets_together(tree: str, base: str, head: str, changes: list[Change],
         verdict = "RED_BUILD" if is_build_failure(output) else "RED_TEST"
         detail = ("a test fails when it is reverted, found by the browser tier" if verdict == "RED_TEST"
                   else "reverting it breaks the build, found by the browser tier")
-        known_red.remember(tree, head, keys[path], ran, verdict, detail, known_red.STYLESHEETS_TOGETHER, reads=reads)
+        if path in noticed_alone and related:
+            # Found by the sheet's own browser-mode run, which reads only the web client: kept by the
+            # failed tests' modules, as a web red found by vitest is, not by the whole tree, which a
+            # server change made stale (two sheets' 693 s, the gate audit of 2026-12-27).
+            known_red.remember(tree, head, keys[path], [*related, path.removeprefix("web/")], verdict, detail,
+                               known_red.STYLESHEETS_TOGETHER, output=output)
+        else:
+            known_red.remember(tree, head, keys[path], ran, verdict, detail, known_red.STYLESHEETS_TOGETHER,
+                               reads=reads)
         settled[path] = Outcome(path, verdict, detail)
     return settled
 

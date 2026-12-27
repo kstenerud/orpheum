@@ -596,6 +596,32 @@ class RevertRedStylesheetsTogether(unittest.TestCase):
         self.assertEqual(kept, [(self.UNCLAIMED, "FAIL its own test")])
         self.assertEqual(settled[self.UNCLAIMED].verdict, "RED_TEST")
 
+    def test_a_sheets_red_found_in_browser_mode_is_kept_by_what_its_failed_tests_read_not_the_whole_tree(self):
+        # Two sheets' reds, found by vitest in browser mode, were kept by every top-level entry of the
+        # tree and made stale by a change to the Go server: 693 s probed again (the gate audit of
+        # 2026-12-27). The browser tier's red still reads the whole tree, the server among it.
+        repo, base = self.repo()
+        kept: list[tuple[str, list[str], dict]] = []
+
+        def own_reds(*_args, **_kwargs):
+            return {self.UNCLAIMED: "FAIL its own test"}
+
+        def remember(_tree, _head, key, ran, verdict, _detail, _part="", output="", reads=None):
+            kept.append((key.split(">", 1)[0], ran if verdict != "GREEN" else [], {"output": output, "reads": reads}))
+
+        tier_red = ["sh", "-c", f"! grep -q old {self.CLAIMED}"]
+        with repo.cwd(), mock.patch.object(rr, "own_browser_mode_reds", own_reds), \
+                mock.patch.object(rr.known_red, "remember", remember), \
+                mock.patch.object(rr.known_red, "remember_failed", lambda *_: None):
+            settled = rr.stylesheets_together(str(repo.root), base, "HEAD", self.changes(), 60, tier_red,
+                                              ["browser-mode"])
+        self.assertEqual(settled[self.UNCLAIMED].verdict, "RED_TEST")
+        own = [entry for entry in kept if self.UNCLAIMED in entry[0]]
+        self.assertEqual(own, [(own[0][0], ["browser-mode", "apps/web/src/c.css"],
+                                {"output": "FAIL its own test", "reads": None})])
+        tier = [entry for entry in kept if self.CLAIMED in entry[0] and entry[1]]
+        self.assertTrue(tier and tier[0][2]["reads"], "the tier's red is kept by the whole tree")
+
     def test_the_tests_reading_the_sheets_as_text_run_with_each_reverted_and_their_red_counts(self):
         # No import reaches a test that reads a sheet from disk, and neither browser run runs it: check-pr
         # called eight sheets green on revert though stylesheet-choices.test.ts failed (2026-11-12).

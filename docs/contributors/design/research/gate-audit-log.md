@@ -670,8 +670,9 @@ leaves none and does not spend the day's mark.
   (`web_modules_read`).
 - **Proposal, for the owner:** keep a stylesheet's red found by vitest in browser mode by its
   failed tests' modules, as a web red found by vitest is, and by the whole tree only when the
-  end-to-end tier found it. That would have saved the two probes' 693 s here. Not built; the gate is
-  the owner's.
+  end-to-end tier found it. That would have saved the two probes' 693 s here.
+- **Agreed** (the owner, 2026-12-27: "gate change: ok"). **Built:** "perf(revert-red): a stylesheet's
+  red found in browser mode is kept by what its failed tests read".
 
 ### 2026-12-27: make check
 
