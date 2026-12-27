@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { reportFailure } from "./problem.ts";
+import { TalkingMicrophone } from "./together-voice-microphone.ts";
 import { setVoiceLive } from "./voice-live.ts";
 import { waitMs } from "./wait-ms.ts";
 import { voiceFirstStatsAfterMs, voiceStatsEveryMs } from "./together-voice-stats.ts";
@@ -16,7 +17,6 @@ import {
   heardLevelsOf,
   microphoneFailureOf,
   partnersIn,
-  stopTracks,
   type MicrophoneProcessing,
   type PartnerDevice,
   type CallRelay,
@@ -185,9 +185,8 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
   readonly #listeners = new Set<() => void>();
   readonly #calls = new Map<number, CallEntry<Microphone>>();
   #snapshot = offSnapshot;
-  /** Which start is the current one: a microphone that opens after a stop is closed at once. */
-  #generation = 0;
-  #microphone: Microphone | undefined;
+  /** The microphone, open while its person talks; one that opens after a stop is closed at once. */
+  readonly #microphone: TalkingMicrophone<Microphone>;
   #connection: HeldVoiceConnection["connection"] | undefined;
   /** Lets the held connection go (HeldVoiceConnection.release); undefined while none is held. */
   #release: (() => void) | undefined;
@@ -212,6 +211,14 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
 
   constructor(options: TogetherVoiceOptions<Microphone>) {
     this.#options = options;
+    this.#microphone = new TalkingMicrophone(options.devices, {
+      reopened: (microphone) => {
+        this.#talkWith(microphone);
+      },
+      failed: (error) => {
+        this.#failedToOpen(error);
+      },
+    });
   }
 
   readonly snapshot = (): VoiceSnapshot => this.#snapshot;
@@ -239,62 +246,58 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
       return;
     }
     this.hear();
-    this.#generation += 1;
-    const generation = this.#generation;
     this.#change({
       ...this.#snapshot,
       status: "starting",
       failure: undefined,
     });
-    let microphone: Microphone;
-    try {
-      microphone = await this.#options.devices.openMicrophone(processing);
-    } catch (error) {
-      if (generation === this.#generation) {
-        this.#change({
-          ...this.#snapshot,
-          status: "failed",
-          failure: microphoneFailureOf(error),
-        });
-        // The browser's own words are for the log, never the person's screen (D758).
-        reportFailure(error, "Orpheum: the microphone did not open", {
-          whatFailed: "voice: opening the microphone",
-        });
-      }
+    // A stop meanwhile closes the opening (TalkingMicrophone.close): undefined, as for a failure.
+    const microphone = await this.#microphone.open(processing);
+    if (microphone === undefined) {
       return;
     }
-    if (generation !== this.#generation) {
-      stopTracks(microphone);
-      return;
-    }
-    this.#microphone = microphone;
+    this.#talkWith(microphone);
+    this.#change({ ...this.#snapshot, status: "on", isMuted: false });
+  };
+
+  /** Sends microphone, opened, on every call, told to the core's log. */
+  #talkWith(microphone: Microphone): void {
     for (const entry of this.#calls.values()) {
       entry.call?.send(microphone);
     }
     this.#connection?.note({ kind: "voiceTalk", why: "talking" });
-    this.#change({ ...this.#snapshot, status: "on", isMuted: false });
-  };
+  }
+
+  /** The microphone did not open: voice failed, saying why, and the others are still heard. */
+  #failedToOpen(error: unknown): void {
+    this.#closeMicrophone();
+    this.#change({
+      ...this.#snapshot,
+      status: "failed",
+      failure: microphoneFailureOf(error),
+    });
+    // The browser's own words are for the log, never the person's screen (D758).
+    reportFailure(error, "Orpheum: the microphone did not open", {
+      whatFailed: "voice: opening the microphone",
+    });
+  }
 
   readonly stop = (): void => {
-    this.#generation += 1;
-    if (this.#microphone !== undefined) {
+    if (this.#microphone.current !== undefined) {
       this.#connection?.note({ kind: "voiceTalk", why: "stopped" });
     }
     this.#closeMicrophone();
     this.#change({ ...this.#snapshot, status: "off", isMuted: false });
   };
 
-  /** Closes the microphone, the calls sending nothing; the others are still heard. */
+  /** Closes the microphone and any opening of it, the calls sending nothing; others are still heard. */
   #closeMicrophone(): void {
-    if (this.#microphone === undefined) {
-      return;
+    if (this.#microphone.current !== undefined) {
+      for (const entry of this.#calls.values()) {
+        entry.call?.send(undefined);
+      }
     }
-    for (const entry of this.#calls.values()) {
-      entry.call?.send(undefined);
-    }
-    stopTracks(this.#microphone);
-    this.#microphone = undefined;
-    this.#options.devices.microphoneClosed();
+    this.#microphone.close();
   }
 
   /** Turns voice off: the page is done with it, told to the core's log as left. */
@@ -305,7 +308,6 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
   /** Turns voice off, telling the core's log the person left. */
   #end(): void {
     this.#connection?.note({ kind: "voiceOff", why: "left" });
-    this.#generation += 1;
     this.#closeMicrophone();
     this.#closeCalls();
     for (const unsubscribe of this.#unsubscribes) {
@@ -324,12 +326,10 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
   }
 
   readonly setMuted = (isMuted: boolean): void => {
-    if (this.#microphone === undefined) {
+    if (this.#microphone.current === undefined) {
       return;
     }
-    for (const track of this.#microphone.getAudioTracks()) {
-      track.enabled = !isMuted;
-    }
+    this.#microphone.setMuted(isMuted);
     this.#connection?.note({ kind: "voiceTalk", why: isMuted ? "muted" : "unmuted" });
     this.#change({ ...this.#snapshot, isMuted });
   };
@@ -351,7 +351,7 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
   }
 
   readonly readMicrophoneLevel = (): number =>
-    this.#microphone === undefined || this.#snapshot.isMuted
+    this.#microphone.current === undefined || this.#snapshot.isMuted
       ? 0
       : this.#options.devices.readMicrophoneLevel();
 
@@ -540,7 +540,7 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
       const call = this.#options.devices.startCall({
         iceServers: [...servers, ...relayServers],
         // Its person talking by the time the call is made sends from the start.
-        microphone: this.#microphone,
+        microphone: this.#microphone.current,
         events: {
           onCandidate: (candidate) => {
             this.#send(entry, { candidate });

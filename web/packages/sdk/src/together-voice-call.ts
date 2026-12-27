@@ -64,6 +64,11 @@ export interface VoiceTrack {
   // eslint-disable-next-line @typescript-eslint/naming-convention -- MediaStreamTrack's own name, which this stands in for
   enabled: boolean;
   stop(): void;
+  /**
+   * Tells listener the track ended without its stop: the device it came from went, a headset
+   * unplugged (production, 2026-12-27).
+   */
+  addEventListener(type: "ended", listener: () => void): void;
 }
 
 /**

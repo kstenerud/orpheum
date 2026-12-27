@@ -43,6 +43,7 @@ export function fakeDevices(openMicrophone?: () => Promise<MediaStream>): FakeDe
     stop: () => {
       stopped += 1;
     },
+    addEventListener: () => undefined,
   } as unknown as MediaStreamTrack;
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- a stand-in stream: a page makes none
   const microphone = { getAudioTracks: () => [track] } as unknown as MediaStream;

@@ -93,7 +93,11 @@ async function hearing(): Promise<Hearing> {
     fetchIceServers: () => Promise.resolve([]),
     devices: {
       openMicrophone: () =>
-        Promise.resolve({ getAudioTracks: () => [{ enabled: true, stop: () => undefined }] }),
+        Promise.resolve({
+          getAudioTracks: () => [
+            { enabled: true, stop: () => undefined, addEventListener: () => undefined },
+          ],
+        }),
       startCall: (setup) => {
         const call = fakeCall(setup);
         calls.push(call);

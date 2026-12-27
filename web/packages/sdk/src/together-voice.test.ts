@@ -187,6 +187,7 @@ function fakeMicrophone(): FakeMicrophone {
     stop: () => {
       isStopped = true;
     },
+    addEventListener: () => undefined,
   };
   return { track, isStopped: () => isStopped, getAudioTracks: () => [track] };
 }
