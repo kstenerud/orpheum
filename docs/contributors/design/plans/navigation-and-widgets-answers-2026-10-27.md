@@ -9590,3 +9590,11 @@ not (`together-guest-hold.ts`, D787); a browser returning by its own link is the
   on ‹device›" with Host from here; declined, nothing happens. The question names the one cast that
   ends. Take back brings back the cast the move ended: an Orpheum receiver by itself, a Google Cast
   or AirPlay one by one press.
+
+### Next batch: a signed-in guest's other device asks for the library at Home (the overnight walk, 2026-12-27)
+
+On staging, lead-guest held a seat in lead-tests' session on the Pixel. Their desktop, signed in as
+the same person, opened Home and fetched `/libraries`. The core refused it, because a guest reads no
+library, and the page logged that as a failure. The person saw nothing wrong; only the log was
+noisy. Home should not ask for the library on a device whose person reads none, or it should treat
+that refusal as an empty library.
