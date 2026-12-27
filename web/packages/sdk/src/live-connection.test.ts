@@ -251,6 +251,31 @@ describe("a page's live connection (D337 §2)", () => {
     expect(connection.snapshot().togetherChanges).toBe(2);
   });
 
+  // The walk on staging, 2026-12-27: a television's page offered to take its person's place in a
+  // session lost with the core's restart, for as long as it stayed open.
+  it("counts a connection welcomed again as a change of the person's part and devices, what it missed while away", () => {
+    vi.useFakeTimers();
+    const sockets = fakeSockets();
+    const connection = createLiveConnection({
+      sessionToken: "session",
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.open();
+    sockets.opened[0]!.onOpen();
+    sockets.opened[0]!.onMessage(JSON.stringify({ type: "welcome" }));
+    expect(connection.snapshot()).toMatchObject({ togetherChanges: 0, devicesChanges: 0 });
+    sockets.opened[0]!.onClose(1006);
+    vi.advanceTimersByTime(reconnectWaitMs(0));
+    sockets.opened[1]!.onOpen();
+    sockets.opened[1]!.onMessage(JSON.stringify({ type: "welcome" }));
+    expect(connection.snapshot()).toMatchObject({
+      isConnected: true,
+      togetherChanges: 1,
+      devicesChanges: 1,
+    });
+  });
+
   it("counts each time the server says the person's devices changed, for the page to read them again (D752 §6)", () => {
     const sockets = fakeSockets();
     const connection = createLiveConnection({

@@ -78,13 +78,14 @@ export interface LiveSnapshot {
   readonly refusalReason: string | undefined;
   /**
    * How many times the server has said, since the page loaded, that the person's Watch Together part
-   * changed, on this device or another of theirs: each time, the page reads it again.
+   * changed, on this device or another of theirs, and the connection came back, whatever it missed:
+   * each time, the page reads it again.
    */
   readonly togetherChanges: number;
   /**
    * How many times the server has said, since the page loaded, that the person's devices changed: one
-   * renamed, signed out or removed, on any of their devices. Each time, the page reads them again
-   * (D752 §6).
+   * renamed, signed out or removed, on any of their devices, and the connection came back, whatever
+   * it missed. Each time, the page reads them again (D752 §6).
    */
   readonly devicesChanges: number;
   /**
@@ -180,6 +181,8 @@ class PageLiveConnection implements LiveConnection {
   #socket: TogetherSocket | undefined;
   #generation = 0;
   #attempt = 0;
+  /** Whether a hello of this connection's has been taken before (welcome). */
+  #wasWelcomed = false;
   #unansweredPings = 0;
   #pinger: ReturnType<typeof setInterval> | undefined;
   #reconnectTimer: ReturnType<typeof setTimeout> | undefined;
@@ -400,6 +403,20 @@ class PageLiveConnection implements LiveConnection {
     this.#act(message);
   }
 
+  /**
+   * The changes counted as missed, at a hello taken again: what the server said while the socket was
+   * away, or forgot as it started again, is not said again, so the page reads it all again. A
+   * television's page offered to take its person's place in a session for as long as it stayed
+   * open, the session lost with the core's restart (the walk on staging, 2026-12-27).
+   */
+  #missedWhileAway(): Pick<LiveSnapshot, "togetherChanges" | "devicesChanges"> | undefined {
+    if (!this.#wasWelcomed) {
+      return undefined;
+    }
+    const { togetherChanges, devicesChanges } = this.#snapshot;
+    return { togetherChanges: togetherChanges + 1, devicesChanges: devicesChanges + 1 };
+  }
+
   /** Acts on a message that says more than a change counted (changesCounted). */
   #act(
     message: Exclude<LiveMessage, { readonly type: "error" | keyof typeof changesCounted }>,
@@ -408,7 +425,8 @@ class PageLiveConnection implements LiveConnection {
       case "welcome":
         // Its hello taken: connected, though the devices follow (live_socket.go sends them next).
         this.#attempt = 0;
-        this.#change({ ...this.#snapshot, isConnected: true });
+        this.#change({ ...this.#snapshot, isConnected: true, ...this.#missedWhileAway() });
+        this.#wasWelcomed = true;
         return;
       case "devices":
         this.#attempt = 0;
