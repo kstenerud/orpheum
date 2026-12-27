@@ -49,6 +49,21 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A152 — Said the owner's devices held other accounts than they do, and that an invite link was served a stale app (2026-12-27)
+
+- **What happened:** the lead's device runbook for VQ581–VQ586 put the laptop on admin and the phone
+  on a second account; the owner's laptop has been signed in as their own account and the phone as
+  admin throughout, which the staging logs of every earlier walk showed by user id. When a step
+  failed, the lead first said the invite link "was a stale copy of the app that tried to join", then
+  that the accounts were "the reverse of what the steps assumed", as if the owner had set them up
+  wrongly. The stale app was the tab Firefox showed on unlocking, open on last night's build, which
+  reconnected at the same moment as the link's new tab; the link's tab ran the current build.
+- **Caught by:** the owner: *"I'd always been connecting this way… Opening a QR code always opens ff
+  to a new tab."*
+- **Gate:** none. Before writing a device runbook, read which account each device holds from the
+  staging logs' user ids of the owner's last walk, and write the steps to that; before naming what a
+  log line's page was, match it to one tab by its build and connection, not by its timing.
+
 ### A151 — Said a signed-in guest can go elsewhere in the app during a session, which D787 ended (2026-12-26)
 
 - **What happened:** proposing status words for Watch Together's people, the lead said a member who
