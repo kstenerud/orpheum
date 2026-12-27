@@ -51,18 +51,32 @@ func TestMyPlaying_AnotherDevicesFilmIsListedAndTakenOver(t *testing.T) {
 		got.Receiver == nil || *got.Receiver != want {
 		t.Fatalf("the phone is shown %+v; want the Mac's own session playing film 1 on the TV", got)
 	}
-	moved := harness.do(t, http.MethodPost, fmt.Sprintf("/together/%d/host-here", own.SessionID), phone, nil)
+	player.send(together.Inbound{Type: together.MessageState, IsPlaying: true, PositionMs: 42_000, FileID: 1})
+	player.send(together.Inbound{Type: together.MessageCommand, Command: together.CommandPause})
+	player.awaitGroup(together.GroupPaused)
+	checkTakenOverAt42s(t, harness.do(t, http.MethodPost, fmt.Sprintf("/together/%d/host-here", own.SessionID),
+		phone, nil))
+	if reason := player.awaitEnded(); reason != "movedAway" {
+		t.Errorf("the Mac was told %q; want movedAway", reason)
+	}
+}
+
+// checkTakenOverAt42s checks the phone's take over of the Mac's film, paused at 42 s while cast to
+// the TV, answers a credential for it, the place the film stood at the move rather than the Playing
+// list's (staging, 2026-12-27), and the Mac's Google Cast offered again (D872 §3, §5).
+func checkTakenOverAt42s(t *testing.T, moved response) {
+	t.Helper()
 	var here api.OpenTogetherOutput
 	if err := json.Unmarshal([]byte(moved.body), &here.Body); err != nil || moved.status != http.StatusOK ||
 		here.Body.MembershipCredential == "" {
 		t.Fatalf("the phone taking over = %d %s; want a credential for it", moved.status, moved.body)
 	}
+	if got := here.Body.PositionMs; got == nil || *got != 42_000 {
+		t.Errorf("the take over resumes at %v; want 42000, where the Mac's film stood", got)
+	}
 	again := api.CastAgainBody{Kind: "googleCast", ReceiverName: "the TV"}
 	if got := here.Body.CastAgain; got == nil || *got != again {
 		t.Errorf("the take over offers %+v again; want the Mac's Google Cast to the TV", got)
-	}
-	if reason := player.awaitEnded(); reason != "movedAway" {
-		t.Errorf("the Mac was told %q; want movedAway", reason)
 	}
 }
 
