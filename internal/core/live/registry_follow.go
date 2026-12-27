@@ -10,8 +10,10 @@ import "slices"
 
 // FollowingCastsOf is the casts of userID's that may follow a part of theirs moved to toDevice, by
 // id, in order (D867 §7): each to an Orpheum receiver, not a Google Cast guest receiver, and not to
-// toDevice itself. None where toDevice sends a cast already: a device sends one cast at most (D337 §6).
-func (registry *Registry) FollowingCastsOf(userID, toDevice int64) []int64 {
+// toDevice itself, and only where isLocal says its receiver is on toDevice's network: a seat moved to a
+// device elsewhere leaves a cast at home behind (D871 §5). None where toDevice sends a cast already: a
+// device sends one cast at most (D337 §6).
+func (registry *Registry) FollowingCastsOf(userID, toDevice int64, isLocal func(receiver int64) bool) []int64 {
 	registry.mutex.Lock()
 	defer registry.mutex.Unlock()
 	following := []int64{}
@@ -20,7 +22,7 @@ func (registry *Registry) FollowingCastsOf(userID, toDevice int64) []int64 {
 		return following
 	}
 	for receiver, held := range owner.casts {
-		if owner.guests[receiver] == nil && receiver != toDevice {
+		if owner.guests[receiver] == nil && receiver != toDevice && isLocal(receiver) {
 			following = append(following, held.ID)
 		}
 	}

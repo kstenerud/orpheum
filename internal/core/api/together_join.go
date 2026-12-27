@@ -69,13 +69,24 @@ type JoinTogetherOutput struct {
 	}
 }
 
-// followingTo is the casts of the account signedIn is that may follow a place its link moves to
+// followingSignedIn is the casts of the account signedIn is that may follow a place its link moves to
 // signedIn's device (D867 §7); none for one not signed in.
-func followingTo(dependencies *Dependencies, signedIn *together.SignedIn) []int64 {
+func (server *Server) followingSignedIn(dependencies *Dependencies, signedIn *together.SignedIn) []int64 {
 	if signedIn == nil {
 		return nil
 	}
-	return dependencies.Live.FollowingCastsOf(signedIn.UserID, signedIn.DeviceID)
+	return server.followingTo(dependencies, signedIn.UserID, signedIn.DeviceID)
+}
+
+// followingTo is the casts of userID's that may follow a seat of theirs moved to toDevice (D867 §7):
+// each whose receiver the server last saw on the network it last saw toDevice on. A device it has not
+// seen since it started, or that named no network, is on none, so its cast stays where it is (D871 §5).
+func (server *Server) followingTo(dependencies *Dependencies, userID, toDevice int64) []int64 {
+	at, isSeen := server.deviceNetworks.networkOf(userID, toDevice)
+	return dependencies.Live.FollowingCastsOf(userID, toDevice, func(receiver int64) bool {
+		there, isThere := server.deviceNetworks.networkOf(userID, receiver)
+		return isSeen && isThere && at != "" && there == at
+	})
 }
 
 func (server *Server) joinTogether(ctx context.Context, input *JoinTogetherInput) (*JoinTogetherOutput, error) {
@@ -94,7 +105,7 @@ func (server *Server) joinTogether(ctx context.Context, input *JoinTogetherInput
 	}
 	joined, err := dependencies.Together.Join(ctx, input.Body.Secret, name, signedIn, together.Leaving{
 		HeldCredential: input.Body.HeldCredential, ShouldLeave: input.Body.ShouldLeaveOther,
-		ShouldMoveHere: input.Body.ShouldMoveHere, Following: followingTo(dependencies, signedIn),
+		ShouldMoveHere: input.Body.ShouldMoveHere, Following: server.followingSignedIn(dependencies, signedIn),
 	})
 	if errors.Is(err, together.ErrNoSession) {
 		isWrongSecret := !errors.Is(err, together.ErrLinkSpent)

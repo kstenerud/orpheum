@@ -18,10 +18,10 @@ func TestRegistry_ACastToAnOrpheumReceiverFollowsAPartMovedAndIsSentFromWhereItM
 	registry.Connect(owner, laptop, anySession, inFront, laptopBox.send)
 	registry.Connect(owner, television, anySession, inFront, (&inbox{}).send)
 	castToTheTV(t, registry)
-	if following := registry.FollowingCastsOf(owner, laptop); !slices.Equal(following, []int64{1}) {
+	if following := registry.FollowingCastsOf(owner, laptop, anywhere); !slices.Equal(following, []int64{1}) {
 		t.Errorf("following to the laptop = %v; want cast 1", following)
 	}
-	if following := registry.FollowingCastsOf(owner, television); len(following) != 0 {
+	if following := registry.FollowingCastsOf(owner, television, anywhere); len(following) != 0 {
 		t.Errorf("following to the TV = %v; want none: it receives the cast", following)
 	}
 	registry.SentFrom(owner, laptop, []int64{1})
@@ -34,8 +34,33 @@ func TestRegistry_ACastToAnOrpheumReceiverFollowsAPartMovedAndIsSentFromWhereItM
 	if told, _ := laptopBox.last(MessageSending); told.Sending == nil || told.Sending.CastID != 1 {
 		t.Errorf("the laptop was told it sends %+v; want cast 1", told.Sending)
 	}
-	if following := registry.FollowingCastsOf(owner, laptop); len(following) != 0 {
+	if following := registry.FollowingCastsOf(owner, laptop, anywhere); len(following) != 0 {
 		t.Errorf("following to the laptop sending = %v; want none", following)
+	}
+}
+
+// anywhere is a receiver's locality where every receiver is on the network a part moved to.
+func anywhere(int64) bool { return true }
+
+// A cast whose receiver is not on the network of the device a part moved to stays behind: it does not
+// follow a seat moved away from home (D871 §5).
+func TestRegistry_ACastWhoseReceiverIsElsewhereDoesNotFollowAPartMoved(t *testing.T) {
+	t.Parallel()
+	registry := NewRegistry(handedNothing, minted(), newClock(), quietLogger())
+	registry.Connect(owner, phone, anySession, inFront, (&inbox{}).send)
+	registry.Connect(owner, laptop, anySession, inFront, (&inbox{}).send)
+	registry.Connect(owner, television, anySession, inFront, (&inbox{}).send)
+	castToTheTV(t, registry)
+	asked := []int64{}
+	elsewhere := func(receiver int64) bool {
+		asked = append(asked, receiver)
+		return false
+	}
+	if following := registry.FollowingCastsOf(owner, laptop, elsewhere); len(following) != 0 {
+		t.Errorf("following to the laptop = %v; want none, the TV not on its network", following)
+	}
+	if !slices.Equal(asked, []int64{television}) {
+		t.Errorf("asked the locality of %v; want the TV's", asked)
 	}
 }
 
@@ -49,8 +74,8 @@ func TestRegistry_ACastThatFollowedAPartAwayFollowsItBack(t *testing.T) {
 	registry.Connect(owner, laptop, anySession, inFront, (&inbox{}).send)
 	registry.Connect(owner, television, anySession, inFront, (&inbox{}).send)
 	castToTheTV(t, registry)
-	registry.SentFrom(owner, laptop, registry.FollowingCastsOf(owner, laptop))
-	back := registry.FollowingCastsOf(owner, phone)
+	registry.SentFrom(owner, laptop, registry.FollowingCastsOf(owner, laptop, anywhere))
+	back := registry.FollowingCastsOf(owner, phone, anywhere)
 	if !slices.Equal(back, []int64{1}) {
 		t.Fatalf("following back to the phone = %v; want cast 1", back)
 	}
@@ -68,7 +93,7 @@ func TestRegistry_ACastToAGuestReceiverNeverFollowsAPartMoved(t *testing.T) {
 	t.Parallel()
 	registry, _ := guestOfThePhone()
 	castToTheTV(t, registry)
-	if following := registry.FollowingCastsOf(owner, laptop); len(following) != 0 {
+	if following := registry.FollowingCastsOf(owner, laptop, anywhere); len(following) != 0 {
 		t.Errorf("following to the laptop = %v; want none, the TV a guest receiver", following)
 	}
 }

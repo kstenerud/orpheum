@@ -635,7 +635,7 @@ func (server *Server) hostTogetherHere(ctx context.Context, input *TogetherHereI
 	}
 	hosted, err := dependencies.Together.HostHere(ctx, together.HereAsk{
 		SessionID: input.SessionID, UserID: principal.UserID, DeviceID: principal.DeviceID, ToDevice: toDevice,
-		Following:      dependencies.Live.FollowingCastsOf(principal.UserID, principal.DeviceID),
+		Following:      server.followingTo(dependencies, principal.UserID, principal.DeviceID),
 		HeldCredential: input.heldCredential(),
 	})
 	if err != nil {
@@ -667,7 +667,7 @@ func (server *Server) takeTogetherPartHere(
 	}
 	joined, ended, err := dependencies.Together.GuestHere(ctx, together.HereAsk{
 		SessionID: input.SessionID, UserID: principal.UserID, DeviceID: principal.DeviceID,
-		Following:      dependencies.Live.FollowingCastsOf(principal.UserID, principal.DeviceID),
+		Following:      server.followingTo(dependencies, principal.UserID, principal.DeviceID),
 		HeldCredential: input.heldCredential(),
 	})
 	if err != nil {

@@ -34,7 +34,7 @@ func (server *Server) takeTogetherBack(ctx context.Context, input *TakeTogetherB
 		return nil, server.authError(ctx, "check the sign-in of someone taking a place back", err)
 	}
 	taken, err := dependencies.Together.TakeBack(ctx, input.Body.MembershipCredential, signedIn,
-		followingTo(dependencies, signedIn))
+		server.followingSignedIn(dependencies, signedIn))
 	if err != nil {
 		server.logger.InfoContext(ctx, "watch together: a take back was refused",
 			append([]any{slogx.EventKey, "togetherTakeBackRefused"}, refusalAttributes(err, signedIn)...)...)

@@ -67,7 +67,7 @@ func (server *Server) myTogetherBody(
 			if err != nil {
 				return MyTogetherOutputBody{}, err
 			}
-			body.CastsEnding = castsEnding(dependencies, principal, each.Devices)
+			body.CastsEnding = server.castsEnding(dependencies, principal, each.Devices)
 		}
 		output.Sessions = append(output.Sessions, body)
 	}
@@ -77,11 +77,13 @@ func (server *Server) myTogetherBody(
 // castsEnding is the receivers' names of the casts sent from devices, the devices a part of
 // principal's is on, that would end were it moved to principal's device: each but those that may
 // follow it there (D867 §7). None where the part is on that device, or the device is unknown.
-func castsEnding(dependencies *Dependencies, principal auth.Principal, devices []int64) []string {
+func (server *Server) castsEnding(
+	dependencies *Dependencies, principal auth.Principal, devices []int64,
+) []string {
 	if principal.DeviceID == 0 || slices.Contains(devices, principal.DeviceID) {
 		return nil
 	}
-	following := dependencies.Live.FollowingCastsOf(principal.UserID, principal.DeviceID)
+	following := server.followingTo(dependencies, principal.UserID, principal.DeviceID)
 	var names []string
 	for _, device := range devices {
 		for _, cast := range dependencies.Live.CastsOf(principal.UserID, device) {
