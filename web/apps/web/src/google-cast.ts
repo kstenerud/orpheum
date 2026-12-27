@@ -439,6 +439,18 @@ function finishQuietly(channel: CastChannel, deviceId: number | undefined): void
 }
 
 /**
+ * Lets go of channel's Cast session, one perhaps ended already, its cast gone on from another device
+ * (letGo, D871 §6): the receiver told nothing, it plays on.
+ */
+function letGoQuietly(channel: CastChannel): void {
+  try {
+    channel.letGo();
+  } catch {
+    // The session is gone already: nothing is left to let go of.
+  }
+}
+
+/**
  * Stops channel's Cast session, one perhaps ended already, its cast stopped with its receiver still
  * its own (stopWithItsCast, D686 §2).
  */
@@ -520,13 +532,15 @@ export function linkCastSession(api: Api, receiver: GuestReceiver, castId: numbe
 
 /**
  * Tells the link which cast the live connection says this device sends now, castId, or undefined for
- * none, and which cast it said, ending it, a person stopped with its receiver still its own,
- * stoppedCastId (D686 §1): the linked cast said sent and then no longer is over (Stop casting, its
- * receiver's end, the server's), and the page is finished with its Cast session (endLinked), stopping
- * it where it is the cast the server said so of (D686 §2). Both are read from the one live message
- * that ends the cast, so the word is never heard after the end it goes with.
+ * none, and what the server said of the cast it ended (ended): stopped by a person with its receiver
+ * still its own (D686 §1), or gone on from another device, a move having taken it along (D871 §6).
+ * The linked cast said sent and then no longer is over here (Stop casting, its receiver's end, the
+ * server's, a move), and the page is finished with its Cast session (endLinked): stopping it where
+ * the server said it was stopped (D686 §2), letting go of it where it went on, and otherwise leaving
+ * it. Both are read from the one live message that ends the cast, so the word is never heard after
+ * the end it goes with.
  */
-function castSentNow(castId: number | undefined, stoppedCastId: number | undefined): void {
+function castSentNow(castId: number | undefined, ended: EndedCastWord): void {
   sentCastId = castId;
   if (linked === undefined) {
     return;
@@ -534,8 +548,22 @@ function castSentNow(castId: number | undefined, stoppedCastId: number | undefin
   if (castId === linked.castId) {
     linked = { ...linked, isSent: true };
   } else if (linked.isSent) {
-    endLinked(stoppedCastId === linked.castId ? "stop" : "leave");
+    endLinked(howLinkedEnds(linked.castId, ended));
   }
+}
+
+/** What the server said, ending a cast this device sent, of how it ended (D686 §1, D871 §6). */
+interface EndedCastWord {
+  readonly stoppedCastId: number | undefined;
+  readonly movedOnCastId: number | undefined;
+}
+
+/** How the page ends castId's linked Cast session, as the server's word of its end says. */
+function howLinkedEnds(castId: number, ended: EndedCastWord): "stop" | "letGo" | "leave" {
+  if (ended.stoppedCastId === castId) {
+    return "stop";
+  }
+  return ended.movedOnCastId === castId ? "letGo" : "leave";
 }
 
 /**
@@ -613,11 +641,12 @@ export function endCastSessionOf(castId: number): void {
 
 /**
  * Finishes with the linked Cast session and forgets it. Its cast stopped with its receiver still its
- * own, by the server's word (D686 §2), it stops the session; otherwise it leaves it (D661), its
+ * own, by the server's word (D686 §2), it stops the session; its cast gone on from another device
+ * (D871 §6), it lets go of it, the receiver told nothing; otherwise it leaves it (D661), its
  * receiver told the page is done with the device it cast to, which stops it unless it serves another
  * sender's cast now.
  */
-function endLinked(how: "stop" | "leave"): void {
+function endLinked(how: "stop" | "letGo" | "leave"): void {
   if (linked === undefined) {
     return;
   }
@@ -625,9 +654,11 @@ function endLinked(how: "stop" | "leave"): void {
   linked = undefined;
   if (how === "stop") {
     stopQuietly(channel);
-    return;
+  } else if (how === "letGo") {
+    letGoQuietly(channel);
+  } else {
+    finishQuietly(channel, deviceId);
   }
-  finishQuietly(channel, deviceId);
 }
 
 /**
@@ -642,11 +673,14 @@ function endLinked(how: "stop" | "leave"): void {
  */
 export function useEndsTheCastSessionWithItsCast(): void {
   const { castReceiverAppId: appId } = useServices();
-  const { sending, isSendingToldNow, castStoppedWithItsReceiver } = useLive();
+  const { sending, isSendingToldNow, castStoppedWithItsReceiver, castMovedOn } = useLive();
   const castId = sending?.castId;
   useEffect(() => {
-    castSentNow(castId, castStoppedWithItsReceiver);
-  }, [castId, castStoppedWithItsReceiver]);
+    castSentNow(castId, {
+      stoppedCastId: castStoppedWithItsReceiver,
+      movedOnCastId: castMovedOn,
+    });
+  }, [castId, castStoppedWithItsReceiver, castMovedOn]);
   const isToldNoneSent = isSendingToldNow && sending === undefined;
   useEffect(() => {
     if (!isToldNoneSent || appId === undefined) {

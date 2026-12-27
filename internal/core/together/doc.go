@@ -386,9 +386,11 @@
 //     D740 §4). A device's own session opened to others moves the same, one device hosting at a
 //     time, and is the asking device's own from now, its casts at home coming along; the device it
 //     was on holds none until one is opened anew (hostOwnHere; D867 §7, reversing D842 §1). A cast
-//     of a moved part to an Orpheum receiver of its account follows it, sent from the asking device
-//     now, its receiver told nothing and keeping its credential, as the cast is lent from the seat
-//     and not from a device (D871 §3, §5); any other ends (D867 §7). A cast's credential is kept for
+//     of a moved part to an Orpheum receiver of its account, a Google Cast device's among them,
+//     follows it, sent from the asking device now, its receiver told nothing and keeping its
+//     credential, as the cast is lent from the seat and not from a device (D871 §3, §5, §6); any
+//     other ends (D867 §7), and only then is the cast the device's browser made offered again
+//     (D871 §8). A cast's credential is kept for
 //     the device it was handed to alone, and the device the seat leaves lets go of the following
 //     cast's, its remote told movedAway, so it controls the cast no more (D871 §10). Enforced by
 //     TestMine_TheHostsSessionStaysOnTheDeviceThatStartedIt,
@@ -398,7 +400,8 @@
 //     TestHostHere_MakesTheAskingDeviceTheHostsOne,
 //     TestHostHere_TellsTheGuestsAndTheOldDeviceWhereTheHostMoved,
 //     TestOwnHostHere_MovesTheSessionToTheAskingDeviceItsOrpheumCastFollowing,
-//     TestOwnHostHere_EndsACastThatCannotFollow and, through the API,
+//     TestOwnHostHere_EndsACastThatCannotFollow,
+//     TestHostHere_OffersNoCastAgainWhereTheCastFollowed and, through the API,
 //     TestTogether_TheHostsOtherDeviceIsToldWhereTheSessionIsAndHostsItHere.
 //   - No one both hosts and guests in a session: no guest's place ever holds its host's account, as
 //     Join and a move by link refuse the host (ErrOwnSession) and GuestHere finds none of theirs

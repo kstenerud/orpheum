@@ -348,7 +348,7 @@ func (hub *Hub) GuestHere(ctx context.Context, ask HereAsk) (Joined, []EndedCast
 // tells the session: the part runs on the asking device alone. A host's move is told to the guests
 // before the roster that shows the host on no device, so a guest's page hears a move and not a
 // leaving (D740 §4). It returns the casts it ended and those that followed, and the cast a device it
-// cut off said its browser made, to offer again (D871 §8). The caller holds the mutex.
+// cut off said its browser made, to offer again (D871 §8), where none followed. The caller holds the mutex.
 func (hub *Hub) partHere(movedIn *session, moved *member, made madeCredential, dest partMove) movedPart {
 	ended, followed := []EndedCast{}, []int64(nil)
 	now := hub.clock.Now()
@@ -372,6 +372,9 @@ func (hub *Hub) partHere(movedIn *session, moved *member, made madeCredential, d
 	slices.Sort(followed)
 	moved.deviceName = toDevice
 	castAgain := castingOf(moved.devices)
+	if len(followed) > 0 {
+		castAgain = nil // a seat lends one cast at a time (D871 §4): the one its browser made followed (§6)
+	}
 	moved.cutOff(moved.deviceName)
 	moved.addCredential(made)
 	if moved.isHost {

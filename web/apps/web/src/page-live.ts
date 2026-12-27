@@ -82,6 +82,12 @@ export interface Live {
    */
   readonly castStoppedWithItsReceiver: number | undefined;
   /**
+   * The cast the server, ending it here, said went on from another device of the person's, a move
+   * having taken it along (D871 §6): read with sending's end, in the same render; undefined for any
+   * other end.
+   */
+  readonly castMovedOn: number | undefined;
+  /**
    * Whether the server has said what this device sends since the page loaded, so a Play may go by
    * sending (PlayOrSendOn); true with no live connection, which sends nothing.
    */
@@ -135,6 +141,7 @@ const nothingLive: Live = {
   receiving: undefined,
   sending: undefined,
   castStoppedWithItsReceiver: undefined,
+  castMovedOn: undefined,
   isSendingKnown: true,
   isSendingToldNow: false,
   answer: undefined,
@@ -275,6 +282,7 @@ function useLiveOf(
   const isConnected = snapshot?.isConnected ?? true;
   const isSendingToldNow = snapshot?.isConnected === true && snapshot.isSendingToldOnSocket;
   const castStoppedWithItsReceiver = castStoppedWithItsReceiverOf(snapshot);
+  const castMovedOn = castMovedOnOf(snapshot);
   return useMemo(
     (): Omit<Live, "hearGuestReady" | "ownSession"> => ({
       isConnected,
@@ -284,6 +292,7 @@ function useLiveOf(
       receiving,
       sending: snapshot?.sending,
       castStoppedWithItsReceiver,
+      castMovedOn,
       isSendingKnown: snapshot?.isSendingKnown ?? true,
       isSendingToldNow,
       answer,
@@ -297,6 +306,7 @@ function useLiveOf(
       snapshot?.receivingDeviceIds,
       snapshot?.sending,
       castStoppedWithItsReceiver,
+      castMovedOn,
       snapshot?.isSendingKnown,
       isSendingToldNow,
       receiving,
@@ -688,4 +698,9 @@ const noSnapshot = (): undefined => undefined;
 /** The cast snapshot's sending message said a person stopped with its receiver still its own (D686 §1). */
 function castStoppedWithItsReceiverOf(snapshot: LiveSnapshot | undefined): number | undefined {
   return snapshot?.castStoppedWithItsReceiver;
+}
+
+/** The cast snapshot's sending message said went on from another device of the person's (D871 §6). */
+function castMovedOnOf(snapshot: LiveSnapshot | undefined): number | undefined {
+  return snapshot?.castMovedOn;
 }

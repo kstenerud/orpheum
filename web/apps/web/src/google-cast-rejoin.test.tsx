@@ -374,6 +374,22 @@ describe("a Cast session the page holds while the server says this device sends 
     expect(session.endedWith.every((stopCasting) => stopCasting === false)).toBe(true);
   });
 
+  // A move took the cast along to another device of the person's, which sends it now (D871 §6): the
+  // page lets go of its session telling the receiver nothing, so the Chromecast plays on.
+  it("lets go of a cast's session that went on from another device, telling its receiver nothing it is done with (D871 §6)", async () => {
+    const session = runningSession();
+    givenRunningCastSdk(session);
+    const server = await aPage();
+    await told(server, sentToTheChromecast);
+    await settleUntil(session.isLinked);
+    await server.say({ type: "sending", movedOn: { castId: 9 } });
+    await settleUntil(() => session.ends() >= 1);
+    // Held still by the fake SDK, it is then an orphan too, whose done names no device: the
+    // receiver, serving a cast, stays (regular-cast.ts).
+    expect(session.said).not.toContainEqual({ type: "done", deviceId: 12 });
+    expect(session.endedWith.every((stopCasting) => stopCasting === false)).toBe(true);
+  });
+
   it("ends none before the server's first word, the page's own being none yet", async () => {
     const orphan = runningSession();
     givenRunningCastSdk(orphan);

@@ -99,3 +99,25 @@ func sameCasting(got, want *Casting) bool {
 	}
 	return *got == *want
 }
+
+// A move whose cast follows offers no cast again: a seat lends one cast at a time (D871 §4), and a
+// Google Cast cast to Orpheum's receiver, the one the device's browser said it made, goes on from the
+// device moved to (D871 §6); one that cannot follow is offered again (§8).
+func TestHostHere_OffersNoCastAgainWhereTheCastFollowed(t *testing.T) {
+	t.Parallel()
+	saysGoogleCast := func(stage movedHere, following []int64) []int64 {
+		said := &Casting{Kind: CastingGoogleCast, ReceiverName: "the TV"}
+		stage.hub.Handle(t.Context(), stage.player, Inbound{Type: MessageCasting, Casting: said})
+		return following
+	}
+	followed := hostHereOnThePhone(t, func(stage movedHere) []int64 {
+		return saysGoogleCast(stage, []int64{stage.opening.CastID})
+	})
+	if followed.hosted.CastAgain != nil {
+		t.Errorf("the move whose cast followed offers %+v again; want none", followed.hosted.CastAgain)
+	}
+	ended := hostHereOnThePhone(t, func(stage movedHere) []int64 { return saysGoogleCast(stage, nil) })
+	if want := (&Casting{Kind: CastingGoogleCast, ReceiverName: "the TV"}); !sameCasting(ended.hosted.CastAgain, want) {
+		t.Errorf("the move whose cast ended offers %+v again; want %+v", ended.hosted.CastAgain, want)
+	}
+}

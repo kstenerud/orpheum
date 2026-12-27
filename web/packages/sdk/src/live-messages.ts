@@ -176,12 +176,14 @@ export type LiveMessage =
   | { readonly type: "receive"; readonly receive: CastToReceive }
   /**
    * The cast this device sends now, undefined for none (D364 §6); in the one that ends a cast a person
-   * stopped with its receiver still its own, that cast (D686 §1).
+   * stopped with its receiver still its own, that cast (D686 §1); in the one that hands a cast on to
+   * another device of the person's, as a move took it along, that cast (movedOn, D871 §6).
    */
   | {
       readonly type: "sending";
       readonly sending?: CastSending | undefined;
       readonly stoppedWithItsReceiver?: { readonly castId: number } | undefined;
+      readonly movedOn?: { readonly castId: number } | undefined;
     }
   /** The answer to a ping, carrying back its tMono. */
   | { readonly type: "pong"; readonly tMono: number }
@@ -234,6 +236,7 @@ const liveSchemas: MessageSchemas<LiveMessage> = new Map<
       type: literal("sending"),
       sending: optional(sendingSchema),
       stoppedWithItsReceiver: optional(object({ castId: number() })),
+      movedOn: optional(object({ castId: number() })),
     }),
   ],
   // live.Outbound omits a zero tMono (omitempty).

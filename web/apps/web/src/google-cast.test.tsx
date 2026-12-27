@@ -557,6 +557,9 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     const services = underTheLoader({}, [], server);
     const finished: (number | undefined)[] = [];
     let stops = 0;
+    const stop = (): void => {
+      stops += 1;
+    };
     const channel: CastChannel = {
       receiverName: "Living room TV",
       send: async () => {
@@ -567,12 +570,9 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
       finish: (deviceId) => {
         finished.push(deviceId);
       },
-      stopWithItsCast: () => {
-        stops += 1;
-      },
-      stopOlderReceiver: () => {
-        stops += 1;
-      },
+      stopWithItsCast: stop,
+      letGo: stop,
+      stopOlderReceiver: stop,
       isOf: () => false,
     };
     mounted = await mount(

@@ -395,6 +395,16 @@ describe("a Cast session finished with", () => {
     expect(castAttemptEventsText()).not.toMatch(/done s\d+|leave s\d+/u);
   });
 
+  it("is left telling its receiver nothing, its cast gone on from another device (D871 §6)", () => {
+    vi.useFakeTimers();
+    beginCastAttempt();
+    const { session, told } = givenAHeldSession(1);
+    channelOf(session, "urn:x-cast:test").letGo();
+    expect(told).toEqual(["endSession(false)"]);
+    expect(castAttemptEventsText()).toMatch(/leave s\d+/u);
+    expect(castAttemptEventsText()).not.toMatch(/done s\d+/u);
+  });
+
   it("notes for the core's log whether it was stopped on the core's word, or how its done went and that it left", async () => {
     vi.useFakeTimers();
     const noted = vi.spyOn(console, "debug").mockImplementation(() => undefined);

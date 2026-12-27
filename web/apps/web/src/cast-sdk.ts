@@ -353,12 +353,36 @@ export interface CastChannel {
    */
   readonly stopWithItsCast: () => void;
   /**
+   * This sender lets go of the session of a cast that went on from another device of the person's, a
+   * move having taken it along (D871 §6): leaves it, telling the receiver nothing, so it plays on
+   * with no sender. The leave is kept for the next request to wait on, as a finish's is.
+   */
+  readonly letGo: () => void;
+  /**
    * Ends the session stopping the receiver application for every sender: only for a receiver page
    * older than this one, which does not listen on the namespace, so it is launched again as it is now.
    */
   readonly stopOlderReceiver: () => void;
   /** Whether session, the SDK's, is the one this channel speaks on. */
   readonly isOf: (session: unknown) => boolean;
+}
+
+/** What the core's log is told of a session stopped on the core's word (D686 §2). */
+const stoppedWord = "the core said its receiver was still this cast's: the session stopped";
+
+/** What the core's log is told of a session let go of, its cast gone on from another device (D871 §6). */
+const movedOnWord =
+  "its cast went on from another device: the session left, the receiver told nothing";
+
+/**
+ * Ends session on the core's word, said, which the core's log is told: isStopping, its receiver
+ * application stopped too, its cast stopped with its receiver still its own (D686 §2); otherwise
+ * left, the receiver told nothing, its cast gone on from another device (D871 §6). Kept for the next
+ * request to wait on, as a finish's leave is.
+ */
+function endOnTheCoresWord(session: unknown, said: string, isStopping: boolean): void {
+  noteFinishForTheLog(castSessionMark(session), Promise.resolve(said));
+  keepEnding(session, endSessionHeard(session, isStopping));
 }
 
 /** session, the SDK's, spoken to on namespace. */
@@ -408,11 +432,10 @@ export function channelOf(session: unknown, namespace: string): CastChannel {
       keepEnding(session, endSessionHeard(session, false));
     },
     stopWithItsCast: () => {
-      noteFinishForTheLog(
-        mark,
-        Promise.resolve("the core said its receiver was still this cast's: the session stopped"),
-      );
-      keepEnding(session, endSessionHeard(session, true));
+      endOnTheCoresWord(session, stoppedWord, true);
+    },
+    letGo: () => {
+      endOnTheCoresWord(session, movedOnWord, false);
     },
     stopOlderReceiver: () => {
       call(session, "endSession", true);

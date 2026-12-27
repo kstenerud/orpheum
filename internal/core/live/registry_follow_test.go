@@ -88,12 +88,21 @@ func TestRegistry_ACastThatFollowedAPartAwayFollowsItBack(t *testing.T) {
 	}
 }
 
-// A cast to a Google Cast guest receiver never follows a part moved: it ends (D867 §7).
-func TestRegistry_ACastToAGuestReceiverNeverFollowsAPartMoved(t *testing.T) {
+// A cast to a Google Cast guest receiver follows a part moved, as an Orpheum receiver's does, its
+// receiver playing on with its sender gone; the device it was sent from is told it went on from
+// another, so its page leaves the Cast session without stopping the receiver (D871 §6, D873 §4).
+func TestRegistry_ACastToAGuestReceiverFollowsAPartMovedItsSenderToldItMovedOn(t *testing.T) {
 	t.Parallel()
-	registry, _ := guestOfThePhone()
+	registry, phoneBox := guestOfThePhone()
 	castToTheTV(t, registry)
-	if following := registry.FollowingCastsOf(owner, laptop, anywhere); len(following) != 0 {
-		t.Errorf("following to the laptop = %v; want none, the TV a guest receiver", following)
+	following := registry.FollowingCastsOf(owner, laptop, anywhere)
+	if !slices.Equal(following, []int64{1}) {
+		t.Fatalf("following to the laptop = %v; want cast 1, to the TV's guest receiver", following)
+	}
+	registry.SentFrom(owner, laptop, following)
+	told, _ := phoneBox.last(MessageSending)
+	if told.Sending != nil || told.MovedOn == nil || told.MovedOn.CastID != 1 {
+		t.Errorf("the phone was told it sends %+v, moved on %+v; want nothing, cast 1 moved on",
+			told.Sending, told.MovedOn)
 	}
 }

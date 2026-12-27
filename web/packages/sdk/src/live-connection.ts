@@ -53,6 +53,12 @@ export interface LiveSnapshot {
    * other. Told in the same change as sending's end, so the page reads both together.
    */
   readonly castStoppedWithItsReceiver: number | undefined;
+  /**
+   * The cast that the sending message which ended it said went on from another device of the
+   * person's, a move having taken it along (D871 §6), until the next sending message: this device
+   * lets go of its Google Cast session without stopping the receiver. Undefined for any other end.
+   */
+  readonly castMovedOn: number | undefined;
   /** Whether the server has said, since the page loaded, what this device sends: none, or a cast. */
   readonly isSendingKnown: boolean;
   /**
@@ -158,6 +164,7 @@ const startingSnapshot: LiveSnapshot = {
   receive: undefined,
   sending: undefined,
   castStoppedWithItsReceiver: undefined,
+  castMovedOn: undefined,
   isSendingKnown: false,
   isSendingToldOnSocket: false,
   isReceiveKnown: false,
@@ -384,13 +391,15 @@ class PageLiveConnection implements LiveConnection {
 
   /**
    * Keeps what this device sends now, as message says, and in the same change the cast it says a
-   * person stopped with its receiver still its own (D686 §1), so the page reads the two together.
+   * person stopped with its receiver still its own (D686 §1), or handed on to another device (D871 §6),
+   * so the page reads the two together.
    */
   #heardSending(message: Extract<LiveMessage, { type: "sending" }>): void {
     this.#change({
       ...this.#snapshot,
       sending: message.sending,
       castStoppedWithItsReceiver: message.stoppedWithItsReceiver?.castId,
+      castMovedOn: message.movedOn?.castId,
       isSendingKnown: true,
       isSendingToldOnSocket: true,
     });
