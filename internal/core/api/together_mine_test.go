@@ -16,6 +16,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/auth"
+	"github.com/kstenerud/orpheum/internal/core/live"
 	"github.com/kstenerud/orpheum/internal/core/together"
 	"github.com/kstenerud/orpheum/internal/testutil"
 )
@@ -334,4 +335,39 @@ func TestTogether_TheHostsOtherDeviceIsToldTheCastsAMoveHereEnds(t *testing.T) {
 	if hosts := harness.mine(t, admin).Body.Sessions; len(hosts) != 1 || len(hosts[0].CastsEnding) != 0 {
 		t.Errorf("the hosting device's sessions are %+v; want none ended, the session there", hosts)
 	}
+}
+
+// The host's other device is told their session is on the device that hosts it, not the television
+// it casts to, whose castee says hello in the same part signed in (D867 §7). The torture walk of
+// 2026-12-27 was told it was on the television, the device used last.
+func TestTogether_TheHostsOtherDeviceIsToldTheDeviceThatCastsNotTheOneCastTo(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	laptopToken := harness.createAdminAndSignIn(t)
+	tvToken := harness.signInOn(t, "Silk on Fire TV")
+	tv := harness.thisDevice(t, tvToken)
+	tvSocket := harness.dialLive(t, tvToken)
+	tvSocket.awaitDevices(tv)
+	opened := harness.openTogether(t, laptopToken)
+	harness.dialTogetherSignedIn(t, opened.Body.MembershipCredential, laptopToken).awaitWelcome()
+	startedCast(t, harness.do(t, http.MethodPost, "/me/casts", laptopToken, map[string]any{
+		"toDeviceId": tv, "togetherCredential": opened.Body.MembershipCredential,
+	}))
+	handed := tvSocket.await(live.MessageReceive, func(live.Outbound) bool { return true }).Receive
+	harness.dialTogetherSignedIn(t, handed.MembershipCredential, tvToken).awaitWelcome()
+	phoneToken := harness.signInOn(t, "Safari on iPad")
+	if sessions := harness.mine(t, phoneToken).Body.Sessions; len(sessions) != 1 ||
+		sessions[0].DeviceName != testDevice.Name {
+		t.Errorf("the phone's sessions are %+v; want the one on %q, the laptop casting", sessions, testDevice.Name)
+	}
+}
+
+// signInOn signs the owner in on a device of its own name, and returns the session's token.
+func (harness testHarness) signInOn(t *testing.T, deviceName string) string {
+	t.Helper()
+	signedIn := harness.do(t, http.MethodPost, "/session", "", map[string]any{
+		"name": "owner", "password": "owner-password", "device": map[string]any{"name": deviceName, "platform": "web"},
+	})
+	token, _ := readSignIn(t, signedIn)
+	return token
 }

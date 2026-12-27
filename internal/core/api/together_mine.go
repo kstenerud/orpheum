@@ -62,7 +62,8 @@ func (server *Server) myTogetherBody(
 			MembershipCredential: each.MembershipCredential, Locator: each.Locator,
 		}
 		if len(each.Devices) > 0 {
-			body.DeviceName, err = server.deviceNamed(ctx, dependencies, principal.UserID, each.Devices)
+			body.DeviceName, err = server.deviceNamed(ctx, dependencies, principal.UserID,
+				partDevices(dependencies, principal.UserID, each.Devices))
 			if err != nil {
 				return MyTogetherOutputBody{}, err
 			}
@@ -90,6 +91,21 @@ func castsEnding(dependencies *Dependencies, principal auth.Principal, devices [
 		}
 	}
 	return names
+}
+
+// partDevices is devices, the devices a part of userID's is on, less each receiving a cast another of
+// them sends: a receiver of the person's own follows in their part (D867 §7) and says hello in it,
+// but the part is where its sender is. The owner's other device was told their session was on the
+// television their laptop cast to, the device they used last (torture walk, 2026-12-27).
+func partDevices(dependencies *Dependencies, userID int64, devices []int64) []int64 {
+	return slices.DeleteFunc(slices.Clone(devices), func(device int64) bool {
+		for _, cast := range dependencies.Live.CastsOf(userID, device) {
+			if cast.ReceiverDeviceID == device && slices.Contains(devices, cast.SenderDeviceID) {
+				return true
+			}
+		}
+		return false
+	})
 }
 
 // deviceNamed is the name of the first of userID's devices in ids, or "" when none is theirs.
