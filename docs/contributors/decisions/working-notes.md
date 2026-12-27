@@ -44984,3 +44984,48 @@ back against the code (2026-12-27): Host here takes only the asker's own session
 - 2: `session-playing.test.tsx`'s "plays here, from where it stood at the move, a film taken over from a Google Cast cast that did not follow, its cast offered again (D873 §2)", VQ583, VQ591
 - 3: `session-playing.test.tsx`'s "says on the device taken from which device took over its film, with Take back, which resumes it where it stood at the move (D872 §5)", VQ585
 - 4: VQ588
+
+## D874 — Take over lists only devices on the asker's network, offers a choice where both devices cast, and takes on the film's state; amends D871 §5 and §8, D872 §1 and §3
+
+**Decided by the owner** (2026-12-27), settling what Take over does in each case. The owner's table,
+"I'm casting" being the device taking over and "they're casting" the device taken from:
+
+| I'm casting | They're casting | Take over |
+| --- | --- | --- |
+| Yes | Yes | Ask whether to go on with their cast or mine |
+| Yes | No | Stop them, play on my cast's receiver |
+| No | Yes | Take over their cast, where I can |
+| No | No | Stop them, play on my device |
+
+Of a cast taken over: *"If it can be moved without interruption, do so. If my client can't take over
+without interruption, but can restart it automatically, do so. If my client can't support the cast,
+warn that the cast will end."* Then: *"Only devices on the same network are shown in the dialog. So
+for example if I have one device on wifi and another on lte, one cannot take over from the other,
+regardless of technical capability."*
+
+1. **Only devices on the asker's network are listed** (amends D872 §1, which listed every device
+   of the account's with a film open). A device on another network is not offered, whatever it
+   could do. A cast whose sender is gone, its receiver playing on (D873 §4), is listed where its
+   receiver is on the asker's network: *"it's effectively my cast via another device, so I should
+   be able to take it over even if that device is asleep."*
+2. **One network is judged by every address a device has, not one.** A device on a network giving
+   both IPv4 and IPv6 is seen by both; two devices are on one network where they share an address's
+   network (an IPv4 address whole, an IPv6 one by its /64, or the core's own home), and devices
+   sharing one with a third, such as the receiver, are on one network with each other too: *"There
+   could be a situation where the old device is on ipv6 only, the cast-to device has both, and the
+   new device is on ipv4 only, in which case it could work."* This replaces D871 §5's single network
+   per device, and the loose reading §5 left unbuilt.
+3. **The threat model allows a loose judgement.** Every device taking part is signed in to the same
+   account or holds a place by the same invite (D873 §1), so two networks wrongly judged one risk
+   nothing beyond a stolen invite, which the host ends by removing the guest and inviting again.
+4. **Where both devices cast, the choice is offered only where the asker can take over the other's
+   cast**; otherwise it keeps its own. Chosen, it does as the matching single row: theirs as "No,
+   Yes", mine as "Yes, No".
+5. **A cast taken over moves without a break where it can; where it cannot but this device can make
+   it again by itself, it does; else Take over warns that the cast will end** (D873 §2's fallback:
+   the film plays on the device). A browser cannot start a Google Cast or AirPlay cast without a
+   person's press in its picker, so in a browser "by itself" is D871 §8's one-press offer.
+6. **Taking over a film takes on its state**: a paused film stays paused, a playing one plays
+   (amends D872 §3, under which it resumed playing).
+
+**Status:** decided (2026-12-27).
