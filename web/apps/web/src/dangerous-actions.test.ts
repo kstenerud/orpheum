@@ -65,7 +65,7 @@ const dangerousActions: readonly (readonly [file: string, confirmKey: string])[]
   ["./together-people.tsx", "watchTogether.ejectConfirm"],
   ["./together-people.tsx", "watchTogether.withdrawConfirm"],
   ["./together-seat.tsx", "nav.signOut"],
-  ["./together-seat.tsx", "watchTogether.useHere"],
+  ["./together-seat.tsx", "together.moveHere"],
   ["./trakt-card.tsx", "trakt.unlink"],
   ["./user.tsx", "people.newLinkConfirm"],
   ["./user.tsx", "person.cancelResetLinkConfirm"],

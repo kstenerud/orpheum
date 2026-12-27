@@ -3,9 +3,9 @@
 
 /**
  * A signed-in guest's seat (D867 §14, together-seat.tsx): another of their devices is of no use but to
- * take it, Use it here, which asks first only where it ends casts; the device it was taken from says
- * where it moved and offers it back; a device receiving a cast, and a host's other devices, are
- * untouched.
+ * move their place there, Move here, in a guest by link's words (D871 §10), which asks first only
+ * where it ends casts; the device it was taken from says where it moved and offers it back, Take
+ * back; a device receiving a cast, and a host's other devices, are untouched.
  */
 
 import "./i18n.ts";
@@ -80,7 +80,7 @@ function isTheAppDrawn(container: HTMLElement): boolean {
   return container.querySelector(".navigation__rail") !== null;
 }
 
-it("shows only the seat on a signed-in guest's other device, naming where it is, with Sign out under it, and Use it here takes it", async () => {
+it("shows only the seat on a signed-in guest's other device, naming where it is, in a guest by link's words with Sign out under it, and Move here takes it (D871 §10)", async () => {
   const heard: Heard[] = [];
   const services = servedBy(
     { ...shellAnswers, ...partOn("the Mac"), ...takenHere },
@@ -89,13 +89,15 @@ it("shows only the seat on a signed-in guest's other device, naming where it is,
   );
   mounted = await mount(withServices(<App />, services));
   const { container } = mounted;
-  await settleUntil(() => buttonWithText(container, "Use it here") !== undefined);
-  expect(container.textContent).toContain("You're watching together on the Mac.");
+  await settleUntil(() => buttonWithText(container, "Move here") !== undefined);
+  expect(container.textContent).toContain(
+    "You're in this session on the Mac. Move your place here? It ends there, and you keep your name.",
+  );
   expect(isTheAppDrawn(container)).toBe(false);
   expect(buttonWithText(container, "Sign out")).toBeDefined();
-  await click(buttonWithText(container, "Use it here"));
+  await click(buttonWithText(container, "Move here"));
   expect(heard.map((each) => each.methodAndPath)).toContain("POST /together/3/part-here");
-  await settleUntil(() => buttonWithText(container, "Use it here") === undefined);
+  await settleUntil(() => buttonWithText(container, "Move here") === undefined);
   expect(window.localStorage.getItem("orpheum.together.viewer")).toContain("moved-here");
 });
 
@@ -108,18 +110,18 @@ it("asks first where taking the seat ends casts, naming each, and takes it once 
   );
   mounted = await mount(withServices(<App />, services));
   const { container } = mounted;
-  await settleUntil(() => buttonWithText(container, "Use it here") !== undefined);
-  await click(buttonWithText(container, "Use it here"));
+  await settleUntil(() => buttonWithText(container, "Move here") !== undefined);
+  await click(buttonWithText(container, "Move here"));
   const dialog = (): HTMLElement | null => document.querySelector("dialog[open]");
   await settleUntil(() => dialog() !== null);
-  expect(dialog()?.textContent).toContain("Use it here?");
+  expect(dialog()?.textContent).toContain("Move your place here?");
   expect(dialog()?.textContent).toContain("Casting to the TV ends.");
   expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /together/3/part-here");
-  await click(buttonWithText(dialog() ?? container, "Use it here"));
+  await click(buttonWithText(dialog() ?? container, "Move here"));
   expect(heard.map((each) => each.methodAndPath)).toContain("POST /together/3/part-here");
 });
 
-it("says on the device the seat was taken from where it moved, and takes it back asking nothing (D867 §13)", async () => {
+it("says on the device the seat was taken from where it moved, and Take back takes it back asking nothing (D867 §13, D871 §10)", async () => {
   const heard: Heard[] = [];
   const services = servedBy(
     { ...shellAnswers, ...partOn("the phone", ["the TV"]), ...takenHere },
@@ -130,8 +132,10 @@ it("says on the device the seat was taken from where it moved, and takes it back
   mounted = await mount(withServices(<App />, services));
   const { container } = mounted;
   await settleUntil(() => container.textContent.includes("moved to the phone"));
-  expect(container.textContent).toContain("Your place in the session moved to the phone.");
-  await click(buttonWithText(container, "Use it here"));
+  expect(container.textContent).toContain(
+    "Your place in this session moved to the phone, so it ended here.",
+  );
+  await click(buttonWithText(container, "Take back"));
   expect(document.querySelector("dialog[open]")).toBeNull();
   expect(heard.map((each) => each.methodAndPath)).toContain("POST /together/3/part-here");
 });
@@ -158,11 +162,11 @@ it("shows the seat as the server says the person's part moved to another device,
   await sockets.live.accept();
   await settleUntil(() => isTheAppDrawn(container));
   await sockets.live.say({ type: "together" });
-  await settleUntil(() => buttonWithText(container, "Use it here") !== undefined);
+  await settleUntil(() => buttonWithText(container, "Move here") !== undefined);
   expect(isTheAppDrawn(container)).toBe(false);
   await sockets.live.say({ type: "together" });
   await settleUntil(() => isTheAppDrawn(container));
-  expect(buttonWithText(container, "Use it here")).toBeUndefined();
+  expect(buttonWithText(container, "Move here")).toBeUndefined();
 });
 
 it("leaves a device receiving a cast as it is: a receiver of the guest's cast is no device of the session's", async () => {
@@ -170,7 +174,7 @@ it("leaves a device receiving a cast as it is: a receiver of the guest's cast is
   const services = servedBy({ ...shellAnswers, ...partOn("the Mac") }, [], "token");
   noteHostedElsewhere({ sessionId: 3, deviceName: "the Mac", isGuest: true });
   mounted = await mount(withServices(<App />, services));
-  expect(buttonWithText(mounted.container, "Use it here")).toBeUndefined();
+  expect(buttonWithText(mounted.container, "Move here")).toBeUndefined();
 });
 
 it("leaves a host's other device as it is: a host uses any number of devices", async () => {
@@ -183,7 +187,7 @@ it("leaves a host's other device as it is: a host uses any number of devices", a
   mounted = await mount(withServices(<App />, services));
   const { container } = mounted;
   await settleUntil(() => isTheAppDrawn(container));
-  expect(buttonWithText(container, "Use it here")).toBeUndefined();
+  expect(buttonWithText(container, "Move here")).toBeUndefined();
 });
 
 it("asks a signed-in guest's other device opened by their link only the link's Move here, which takes the seat (D869)", async () => {

@@ -264,7 +264,7 @@ describe("Take back, for a signed-in guest whose place moved away from this devi
     window.localStorage.removeItem("orpheum.together.viewer");
   }
 
-  it("notes the place as taken from here, without the link it was joined by: the seat is taken back by Use it here, not by its link (D867 §14)", () => {
+  it("notes the place as taken from here, without the link it was joined by: the seat is taken back by Take back, not by its link (D867 §14, D871 §10)", () => {
     takenFrom();
     expect(readHostedElsewhere()).toEqual({
       sessionId: 7,

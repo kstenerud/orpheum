@@ -17,10 +17,10 @@ import { useRequest } from "./use-request.ts";
 
 /**
  * The screen a signed-in guest's other device shows while their seat is elsewhere (D867 §14), in
- * place of every page: that they watch together on ‹device›, or, on the device it was taken from, that
- * their place moved to ‹device›, and Use it here, which takes the seat. Where taking it ends casts of
- * theirs, it asks first, naming them (D867 §7); taken back where it was taken from, it asks nothing
- * (D867 §13). Sign out stays, under it.
+ * place of every page, in a guest by link's words (D871 §10): that they are in the session on
+ * ‹device›, with Move here, which takes the seat, or, on the device it was taken from, that their
+ * place moved to ‹device›, with Take back. Where moving it here ends casts of theirs, it asks first,
+ * naming them (D867 §7); taken back, it asks nothing (D867 §13). Sign out stays, under it.
  */
 export function SeatElsewhere(props: {
   readonly seat: HostedElsewhere;
@@ -38,7 +38,6 @@ export function SeatElsewhere(props: {
   };
   return (
     <Page heading={t("watchTogether.heading")} job={seatWords(t, props.seat)}>
-      <p>{t("watchTogether.seatExplain")}</p>
       <ActionRow
         main={
           <button
@@ -52,7 +51,7 @@ export function SeatElsewhere(props: {
               }
             }}
           >
-            {t("watchTogether.useHere")}
+            {isTakenFrom ? t("watchTogether.takeBack") : t("together.moveHere")}
           </button>
         }
         secondary={
@@ -67,8 +66,8 @@ export function SeatElsewhere(props: {
       {isAsking ? (
         <ConfirmDialog
           {...castsEndingWords(t, deviceName, castsEnding)}
-          question={t("watchTogether.useHereQuestion")}
-          confirmLabel={t("watchTogether.useHere")}
+          question={t("watchTogether.moveHereQuestion")}
+          confirmLabel={t("together.moveHere")}
           isHarmless
           onConfirm={takeHere}
           onClose={() => {
@@ -81,15 +80,15 @@ export function SeatElsewhere(props: {
   );
 }
 
-/** Where the seat is: watching together on ‹device›, or moved there from here; the device named where known. */
+/** Where the seat is, in the session on ‹device› or moved there from here; the device named where known. */
 function seatWords(t: TFunction, seat: HostedElsewhere): string {
   const device = seat.deviceName;
   if (seat.isTakenFrom === true) {
     return device === undefined
-      ? t("watchTogether.seatMoved")
-      : t("watchTogether.seatMovedNamed", { device });
+      ? t("together.over.movedAway")
+      : t("watchTogether.movedAwayNamed", { device });
   }
   return device === undefined
-    ? t("watchTogether.seatHeld")
-    : t("watchTogether.seatHeldNamed", { device });
+    ? t("together.moveHereExplain")
+    : t("watchTogether.moveHereExplainNamed", { device });
 }

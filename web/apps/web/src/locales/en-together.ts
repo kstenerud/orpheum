@@ -238,15 +238,13 @@ export const enTogether = {
     onElsewhere: "Your session is on, on another of your devices.",
     onElsewhereNamed: "Now hosting on {{device}}.",
     // A signed-in guest's seat on another of their devices, every page of this one in its place
-    // (D867 §14): their place is there, or moved there from this device.
-    seatHeld: "You're watching together on another of your devices.",
-    seatHeldNamed: "You're watching together on {{device}}.",
-    seatMoved: "Your place in the session moved to another of your devices.",
-    seatMovedNamed: "Your place in the session moved to {{device}}.",
-    seatExplain: "You watch together from one device at a time. Use it here to watch on this one.",
-    // Takes the signed-in guest's seat from their other device to this one (D867 §14).
-    useHere: "Use it here",
-    useHereQuestion: "Use it here?",
+    // (D867 §14), in a guest by link's words (D871 §10): moveHereExplain where the device is not
+    // known, these where it is, and, its place moved from here, over.movedAway or movedAwayNamed.
+    moveHereExplainNamed:
+      "You're in this session on {{device}}. Move your place here? It ends there, and you keep your name.",
+    movedAwayNamed: "Your place in this session moved to {{device}}, so it ended here.",
+    // Asked where moving the place here ends casts (D867 §7, casts-ending.ts).
+    moveHereQuestion: "Move your place here?",
     // Makes this device the host's of the session hosted on another of theirs (D740 §4).
     hostHere: "Host from here",
     // The session moved away from this device, taken back asking nothing (D867 §13).
