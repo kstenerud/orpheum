@@ -25,24 +25,6 @@ holds one, names the entry under the failure (`known_flakes.py`;
 
 ## Entries
 
-### F30 — `web/apps/web/src/up-next-place.browser.test.tsx`, "Up next over a television's film › is put away by the player's own Back, the film playing on, whose next press leaves the film", in Firefox
-
-**Seen as:** `<video tabindex="-1" playsinline="" preload="auto" src="/no-such-media" class="film-player__video" disablepictureinpicture=""></video> intercepts pointer events`
-
-Playwright's click on the player's Back ("No posterFilm") found the film's video over it, then the
-Back no longer visible, until its 29 s timeout ran out: the overlay hid (its idle fade) between the
-locator resolving and the click landing.
-
-**Occurrences:**
-- 2026-12-27 20:20 UTC, the lead's end-of-turn browser steps on main after "docs(together): HostHere
-  says a Google Cast cast follows too, and D873 §1 and §3 read back"; nothing of the batch is on this
-  test's path, and `make check-pr`'s browser tier passed on the same tree minutes before. 488 of 489
-  browser tests passed, load average 13. The file passed alone at once after, in Chromium and Firefox,
-  8 tests, load average 4.
-
-**Next step:** read whether the test holds the overlay shown (a press or a fake clock) before
-clicking Back, as the overlay's idle fade can hide it under load.
-
 ### F29 — `web/apps/web/src/guest-receiving.test.tsx`, "asks for no route the core refuses a guest, through its cast's film played and its remote's sound and subtitle choices"
 
 **Seen as:** `settleAnswers: still waiting after about 12 s: a screen's code was still coming`

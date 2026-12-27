@@ -60,6 +60,27 @@ async function press(keys: string): Promise<void> {
   await userEvent.keyboard(keys);
 }
 
+/**
+ * Clicks control of the overlay, which a press has shown, showing it again by a press, as a person
+ * does, where its time ran out before the click landed: the overlay hides three seconds after the
+ * last press of a playing film (D407 §6), on the real clock, which a loaded run can outlast between
+ * seeing it shown and the click (F30).
+ */
+async function clickShown(control: HTMLElement): Promise<void> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await userEvent.click(control, { timeout: 2000 });
+      return;
+    } catch (error) {
+      if (shown() === "full" || attempt === 3) {
+        throw error;
+      }
+    }
+    await press("{ArrowUp}");
+    await expect.poll(shown).toBe("full");
+  }
+}
+
 /** The overlay's state, as it draws it. */
 function shown(): string | null | undefined {
   return document.querySelector(".player-overlay")?.getAttribute("data-shown");
@@ -245,7 +266,7 @@ describe("Up next over a television's film", () => {
     await press("{ArrowUp}");
     await expect.poll(shown).toBe("full");
     const up = document.querySelector<HTMLElement>(".player-overlay .player-overlay__up");
-    await userEvent.click(up!);
+    await clickShown(up!);
     await expect.poll(upNextPlay).toBeNull();
     expect(services.navigation.route().screen).toBe("play");
     expect(pause).not.toHaveBeenCalled();
@@ -253,7 +274,7 @@ describe("Up next over a television's film", () => {
     // with it: a press shows it again first, as a person does, however long the run took to here.
     await press("{ArrowUp}");
     await expect.poll(shown).toBe("full");
-    await userEvent.click(up!);
+    await clickShown(up!);
     await expect.poll(() => services.navigation.route().screen).not.toBe("play");
   });
 });
