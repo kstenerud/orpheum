@@ -44843,7 +44843,13 @@ cut off every other, so it ended or rebuilt each cast.
     the caster's account could, by GET /me/casts. **D867 §14's seat stands** (the owner,
     2026-12-27): while a signed-in guest's seat is held, another device of their account is told
     they are in a Watch Together session and offered the seat, and is of no other use until the
-    session ends for them.
+    session ends for them. **That device gets a guest by link's screens** (the owner, 2026-12-27:
+    *"They effectively get the same UI as a not logged in guest has"*), not a page of its own: the
+    link's "You're in this session on another device. Move your place here?" with Move here in
+    place of the seat's "Use it here", and, its place moved away, the same "Your place in this
+    session moved to another device" with Take back. Proposed, for the owner to confirm: the device
+    keeps a way to sign out, which a guest by link has no need of, and is named where the core knows
+    it, as the seat's words name it now.
 11. **What a move leaves, in order of preference** (the owner, 2026-12-27):
     - **The cast stays and the new holder controls it, playback uninterrupted** (§5): the common
       case, which the build makes the ideal one.
