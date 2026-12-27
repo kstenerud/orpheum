@@ -265,11 +265,11 @@ func (each *member) signedInDevices() []int64 {
 // device: a new credential for it, or the one it held where the session moved away from it
 // (ask.HeldCredential, D871 §2), every other device of the host's told the session moved away and
 // cut off, none of their credentials admitting anything more, so the host plays in one place (D267
-// §3, D442 §2). A lead of theirs passes on as a gone device's does. A cast of theirs to an Orpheum
-// receiver of their account the caller names in ask.Following follows the session to the device
-// (D867 §7); every other ends, movedAway, on the one end path, its castee told and its credentials
-// taken back: a Google Cast castee carried over could be left with no remote that works it, as a
-// Chromecast cast from Chrome is from Firefox (the owner, 2026-11-25). The asking device's name names
+// §3, D442 §2). A lead of theirs passes on as a gone device's does. A cast of theirs the caller names
+// in ask.Following, to an Orpheum receiver or a Google Cast device's guest receiver, which plays from
+// the core with no sender (D871 §6), follows the session to the device (D867 §7); every other ends,
+// movedAway, on the one end path, its castee told and its credentials taken back, and the device
+// plays the film itself (D873 §2). The asking device's name names
 // the host's device in the roster from now, and is told to the old devices as they are cut off, so
 // each says where the session is hosted now, and to every guest, who stays, as where the host moved
 // (D740 §4). A device's own session opened to others becomes the asking device's own (hostOwnHere,

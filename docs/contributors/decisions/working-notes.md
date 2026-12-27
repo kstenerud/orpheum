@@ -44975,11 +44975,12 @@ works first."*
 
 **Status:** decided (2026-12-27); §2 and §4 built (2026-12-27), "feat(together): a Google Cast
 cast follows a move, its receiver playing on with no sender" and "feat(together): a film taken over
-from a Google Cast cast follows it, or plays here with the cast offered again"; §1 and §3 to read
-back against the code.
+from a Google Cast cast follows it, or plays here with the cast offered again"; §1 and §3 read
+back against the code (2026-12-27): Host here takes only the asker's own session
+(`takenOverSession`), and Take back resumes the film on the device unless a cast follows it.
 
 **Proven by:**
 - 1: `me_playing_test.go`'s "TestMyPlaying_AnotherPersonsOwnSessionIsNotTakenOver"
 - 2: `session-playing.test.tsx`'s "plays here, from where it stood at the move, a film taken over from a Google Cast cast that did not follow, its cast offered again (D873 §2)", VQ583, VQ591
-- 3: VQ585
+- 3: `session-playing.test.tsx`'s "says on the device taken from which device took over its film, with Take back, which resumes it where it stood at the move (D872 §5)", VQ585
 - 4: VQ588
