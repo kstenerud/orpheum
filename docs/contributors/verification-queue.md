@@ -7281,6 +7281,9 @@ item, and the owner is given only the steps that table says the lead cannot do (
   Chromium, lead-guest on a phone-sized and a tablet-sized context): steps 1, 2, 3 and 6 passed. Steps
   4 and 5 need an Orpheum TV: the owner's. Since D871 §10 the tablet's words are a guest by link's,
   Move here and Take back in place of Use it here; VQ588 walks them.
+  **Walked 2026-12-27** by the lead, in VQ588 step 2's walk, with a real Fire TV stick in Silk
+  receiving the phone's cast: step 5 passed, as the stick showed the film throughout and never the
+  seat's screen. Step 4 is D871's now, and VQ588 step 2 walked it.
 - [x] **VQ586** — Every device a guest's place moved away from is offered Take back, signed in or not
   (D870). Verify: on staging, the admin hosting, a second account signed in on a phone, and a browser
   signed in to nothing: 1. Join the admin's session by its link on the phone, then open the link in
@@ -7319,7 +7322,9 @@ item, and the owner is given only the steps that table says the lead cannot do (
   which device took it". That dialog's Take back played the film on the Pixel's own screen. Chrome's
   picker did not open and nothing was cast again. Whether the question named the Chromecast was not
   read. After the Take back, the Pixel's Watching with read "Now hosting on Chrome on Android.",
-  naming the Pixel itself; that is under diagnosis. Step 2 stays open; step 3 is the owner's.
+  naming the Pixel itself. That is fixed by "fix(web): a session taken back by Take over is hosted
+  here, not noted as hosted on this device". Step 2 stays open: since D872, the taken-over dialog's
+  Take back plays the film on the device itself and does not cast again. Step 3 is the owner's.
 - [ ] **VQ587** — A microphone whose device goes mid-call is opened again and heard (production,
   2026-12-27: a headset pulled out and put back left a guest's voice silent for minutes). Verify: on
   staging, in Chrome on a laptop with a wired headset, join a Watch Together session with voice on
@@ -7340,6 +7345,17 @@ item, and the owner is given only the steps that table says the lead cannot do (
   cast stays (§6). 4. As 2, by AirPlay from an iPhone. Report whether the cast ends at the move (§7).
   (`internal/core/together/cast_hand.go`, `internal/core/api/rights.go`,
   `web/apps/web/src/together-seat.tsx`, `web/apps/web/src/rights.ts`)
+  **Walked 2026-12-27** by the lead (staging, lead-tests hosting on a desktop Chromium; lead-guest on
+  the Pixel's real Chrome as the phone and a tablet-sized desktop Chromium as the tablet; the lead's
+  Fire TV stick in Silk, signed in to lead-guest, as the TV; the Chromecast). Step 2 passed. The
+  tablet read "You're in this session on Chrome on Android. Move your place here? …" with Move here
+  and Sign out. The TV played on uninterrupted. The tablet became the cast's remote, its chip "On Silk
+  on Fire TV · Together" at the TV's place. The phone went home with "Your place in this session
+  moved to Chrome on Linux, so it ended here." and Take back, whose press brought back the place and
+  the remote of the TV playing on. Step 3 failed as built. With the phone casting to the Chromecast
+  by Chrome's Cast, Move here asked "Some casts from Chrome on Android can't follow the session
+  here, and end.", and the cast ended at the move. Nothing cites D871 §6 in the code: it waits on a
+  Chromecast confirming that the receiver plays on with no sender. Step 4 is the owner's.
 - [ ] **VQ589** — A move offers again the cast it ended (D871 §8). Verify: on staging, the admin
   hosting on a laptop, a second device of the admin's own: 1. Cast from the laptop's Chrome to a
   Chromecast (Chrome's own Cast), so that the move ends it, then press Move here on a second device
