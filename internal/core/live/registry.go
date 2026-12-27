@@ -54,12 +54,12 @@ type Hand struct {
 	Session    Session
 }
 
-// Hands is what to hand the receiver of the cast castID that userID cast, given kept, the hand it
-// was handed last: the hub's HandCast, which keeps kept's credential while the cast is in the session
+// Hands is what to hand deviceID, the receiver of the cast castID that userID cast, given kept, the
+// hand it was handed last: the hub's HandCast, which keeps kept's credential while the cast is in the session
 // it was made for and admits it, and makes a new one only when it is in another (D555 §7: it joined,
 // left or started a Watch Together session) or no longer admitted. Its end is the hub's, which moves
 // the cast to play on alone or ends it.
-type Hands func(castID, userID int64, kept Hand) (Hand, error)
+type Hands func(castID, userID, deviceID int64, kept Hand) (Hand, error)
 
 // UnansweredAfter is how long a guest receiver may go uncast to before EndGuests ends it (D465 §1):
 // the wait a cast's question is given, together.CastUnansweredAfter (D358 §4), so a guest receiver
@@ -560,7 +560,7 @@ func (registry *Registry) handOffWaiting(owner *person, deviceID int64) {
 // loaded again, a tab come to the front and a film moved on to, a new one as the cast moves to
 // another session. A hand the hub cannot make leaves it for the next connection, said in a warning.
 func (registry *Registry) handOff(held *heldCast, receiver *connection) {
-	hand, err := registry.hands(held.ID, held.UserID, held.hand)
+	hand, err := registry.hands(held.ID, held.UserID, held.ReceiverDeviceID, held.hand)
 	if err != nil {
 		registry.logger.Warn("live: a cast's receiver was not handed it, no credential made for it",
 			slogx.EventKey, "castHandOffFailed", "castId", held.ID, "userId", held.UserID,

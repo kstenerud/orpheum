@@ -461,8 +461,8 @@ func handedBy(hub *together.Hub) live.HandedOf {
 // handsBy is what hub hands each cast's receiver: the credential it keeps while the cast stays in its
 // session, and that session, as the hub names it (D555 §2, §7).
 func handsBy(hub *together.Hub) live.Hands {
-	return func(castID, userID int64, kept live.Hand) (live.Hand, error) {
-		hand, err := hub.HandCast(castID, userID, together.CastHand{
+	return func(castID, userID, deviceID int64, kept live.Hand) (live.Hand, error) {
+		hand, err := hub.HandCast(castID, userID, deviceID, together.CastHand{
 			Credential: kept.Credential, CastSession: together.CastSession{SessionID: kept.Session.ID},
 		})
 		if err != nil {

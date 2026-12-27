@@ -85,7 +85,7 @@ type fakeHub struct {
 }
 
 // hands is the fake hub's HandCast. The registry calls it under its mutex.
-func (hub *fakeHub) hands(castID, userID int64, kept Hand) (Hand, error) {
+func (hub *fakeHub) hands(castID, userID, _ int64, kept Hand) (Hand, error) {
 	now := Session{ID: castID + aloneSessions}
 	if in := hub.sessions[userID]; in != 0 {
 		now = Session{ID: in, IsPart: true, IsHost: hub.isHost}
@@ -426,7 +426,7 @@ func TestRegistry_AReceiverLoadedAgainIsHandedItsCastAgain(t *testing.T) {
 func TestRegistry_AReceiverNotHandedItsCastForWantOfACredentialIsWarnedOf(t *testing.T) {
 	t.Parallel()
 	var logged bytes.Buffer
-	gone := func(int64, int64, Hand) (Hand, error) { return Hand{}, errors.New("the cast is gone") }
+	gone := func(int64, int64, int64, Hand) (Hand, error) { return Hand{}, errors.New("the cast is gone") }
 	registry := NewRegistry(handedNothing, gone, newClock(), slog.New(slog.NewJSONHandler(&logged, nil)))
 	again := &inbox{}
 	registry.Connect(owner, phone, anySession, inFront, (&inbox{}).send)

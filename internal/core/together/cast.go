@@ -208,8 +208,8 @@ func (hub *Hub) OpenCast(
 	opened.id = hub.lastID
 	hub.casts[opened.id] = opened
 	where, caster := hub.castersPart(opened)
-	caster.addCastPart(sender, opened.id)
-	caster.addCastPart(receiver, opened.id)
+	caster.addCastPart(sender, opened.id, senderDevice)
+	caster.addCastPart(receiver, opened.id, receiverDevice)
 	in := castPlace{cast: opened, where: where, caster: caster}.session()
 	return CastOpened{
 		CastID: opened.id, SenderCredential: sender, ReceiverCredential: receiver,

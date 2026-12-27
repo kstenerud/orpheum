@@ -377,9 +377,13 @@
 //     was on holds none until one is opened anew (hostOwnHere; D867 §7, reversing D842 §1). A cast
 //     of a moved part to an Orpheum receiver of its account follows it, sent from the asking device
 //     now, its receiver told nothing and keeping its credential, as the cast is lent from the seat
-//     and not from a device (D871 §3, §5); any other ends (D867 §7). Enforced by
+//     and not from a device (D871 §3, §5); any other ends (D867 §7). A cast's credential is kept for
+//     the device it was handed to alone, and the device the seat leaves lets go of the following
+//     cast's, its remote told movedAway, so it controls the cast no more (D871 §10). Enforced by
 //     TestMine_TheHostsSessionStaysOnTheDeviceThatStartedIt,
 //     TestOwnHostHere_LeavesTheFollowingCastsReceiverAsItWas,
+//     TestOwnHostHere_LetsGoOfTheLeftDevicesHoldOnTheFollowingCast,
+//     TestCast_HandCastKeepsACredentialForTheDeviceItWasHandedToAlone,
 //     TestHostHere_MakesTheAskingDeviceTheHostsOne,
 //     TestHostHere_TellsTheGuestsAndTheOldDeviceWhereTheHostMoved,
 //     TestOwnHostHere_MovesTheSessionToTheAskingDeviceItsOrpheumCastFollowing,

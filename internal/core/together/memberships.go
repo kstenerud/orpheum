@@ -32,6 +32,10 @@ type credential struct {
 	// castID is, for a credential of a cast in the hub (casting), the cast's id, whose end takes it
 	// back; 0 for any other. Kept apart from the member's own: castCredentialsKept of each cast.
 	castID int64
+	// deviceID is, for a credential of a cast in the hub, the device it was handed to: the cast's
+	// sender or its receiver, so the device a seat leaves stops controlling the cast the seat lent
+	// (D871 §10). 0 for any other, and for one handed to no device known.
+	deviceID int64
 	// isFromOpening is whether it is one a device's own session opened to others gave (Start's, Host here's;
 	// own_open.go), which closing it takes back; the device's own stay (D841 §1).
 	isFromOpening bool
@@ -116,10 +120,11 @@ func (each *member) keepCredential(kept credential) bool {
 	return each.endCastsWhere(func(cast credential) bool { return !senders[cast.castOf] })
 }
 
-// addCastPart admits a device of the cast castID by credential, keeping that cast's newest
-// castCredentialsKept apart from the member's own (D555 §2).
-func (each *member) addCastPart(made string, castID int64) {
-	each.credentials = append(each.credentials, credential{hash: sha256.Sum256([]byte(made)), castID: castID})
+// addCastPart admits deviceID, a device of the cast castID, by credential made, keeping that cast's
+// newest castCredentialsKept apart from the member's own (D555 §2).
+func (each *member) addCastPart(made string, castID, deviceID int64) {
+	each.credentials = append(each.credentials,
+		credential{hash: sha256.Sum256([]byte(made)), castID: castID, deviceID: deviceID})
 	each.dropOldest(castCredentialsKept, func(held credential) bool { return held.castID == castID })
 }
 
@@ -352,6 +357,7 @@ func (hub *Hub) partHere(movedIn *session, moved *member, made madeCredential, d
 			hub.endCast(each, CastMovedAway)
 			continue
 		}
+		moved.letGoOfCast(each.id, each.senderDevice, dest.toDeviceID)
 		each.senderDevice = dest.toDeviceID
 		if each.held != "" { // a guest's page holds the membership the move makes now
 			each.held = made.credential

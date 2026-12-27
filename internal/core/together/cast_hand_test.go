@@ -6,10 +6,11 @@ import (
 	"testing"
 )
 
-// handsAgain is HandCast of the cast castID for userID given kept, failing the test on an error.
+// handsAgain is HandCast of the cast castID for userID given kept, to a receiver of no device known,
+// failing the test on an error.
 func handsAgain(t *testing.T, hub *Hub, castID, userID int64, kept CastHand) CastHand {
 	t.Helper()
-	hand, err := hub.HandCast(castID, userID, kept)
+	hand, err := hub.HandCast(castID, userID, 0, kept)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,5 +108,26 @@ func TestCast_HandCastMakesANewCredentialAsTheCastMovesToAnotherSession(t *testi
 		movedTo == stage.opened.SessionID {
 		t.Errorf("a cast moved out to play alone was handed %+v (new: %v); want a new credential in its "+
 			"own session %d", outAlone.CastSession, outAlone.Credential != inPart.Credential, movedTo)
+	}
+}
+
+// HandCast keeps a credential for the device it was handed to alone (D871 §10): another device asking
+// with it, as one the cast's seat left could, is handed a new one, the kept one being no control of
+// the cast it asks for.
+func TestCast_HandCastKeepsACredentialForTheDeviceItWasHandedToAlone(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	opened, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 9)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hand, err := stage.hub.HandCast(opened.CastID, alone.UserID, 9, opened.Receiver); err != nil ||
+		hand.Credential != opened.ReceiverCredential {
+		t.Errorf("the receiver's own device was handed a new credential (%v); want the one it holds", err)
+	}
+	if hand, err := stage.hub.HandCast(opened.CastID, alone.UserID, 4, opened.Receiver); err != nil ||
+		hand.Credential == opened.ReceiverCredential {
+		t.Errorf("another device asking with the receiver's credential was handed it again (%v); want a new one",
+			err)
 	}
 }

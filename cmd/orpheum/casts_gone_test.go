@@ -158,7 +158,7 @@ func newWiredStage(t *testing.T) castStage {
 	stage.hub = together.NewHub(stage.clock, rand.Reader, func(context.Context, int64, int64) bool { return true },
 		quiet)
 	stage.registry = live.NewRegistry(func(int64, int64) live.Handed { return live.Handed{} },
-		func(_, _ int64, kept live.Hand) (live.Hand, error) { return kept, nil },
+		func(_, _, _ int64, kept live.Hand) (live.Hand, error) { return kept, nil },
 		stage.clock, quiet)
 	bus := events.New(quiet, events.InSubscriptionOrder)
 	stage.hub.TellsCastsEndedTo(bus.CastEnded)

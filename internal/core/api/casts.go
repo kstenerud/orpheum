@@ -639,7 +639,7 @@ func placeOf(input *EndCastInput) *together.CastPlace {
 func (server *Server) castBodyFor(
 	dependencies *Dependencies, cast live.Cast, principal auth.Principal, kept map[int64]together.CastHand,
 ) (CastBody, error) {
-	hand, err := dependencies.Together.HandCast(cast.ID, principal.UserID, kept[cast.ID])
+	hand, err := dependencies.Together.HandCast(cast.ID, principal.UserID, principal.DeviceID, kept[cast.ID])
 	if err != nil {
 		return CastBody{}, fmt.Errorf("make cast %d's credential: %w", cast.ID, err)
 	}

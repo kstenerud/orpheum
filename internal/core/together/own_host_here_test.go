@@ -17,6 +17,8 @@ type movedHere struct {
 	guestBox  *inbox
 	// casteeBox is the opening device's cast's receiver's, which said hello by its credential.
 	casteeBox *inbox
+	// remoteBox is the opening device's remote's, on its cast by the sender's credential.
+	remoteBox *inbox
 	hosted    HostedHere
 }
 
@@ -24,7 +26,10 @@ type movedHere struct {
 // guest, and asks Host here on device 8, the casts in following allowed to follow (D867 §7).
 func hostHereOnThePhone(t *testing.T, following func(movedHere) []int64) movedHere {
 	t.Helper()
-	stage := movedHere{ownStage: ownPlaying(t, 7), guestBox: &inbox{}, casteeBox: &inbox{}}
+	stage := movedHere{
+		ownStage: ownPlaying(t, 7), guestBox: &inbox{}, casteeBox: &inbox{},
+		remoteBox: &inbox{},
+	}
 	stage.started = startOn(t, stage.hub, stage.owner, 7)
 	var err error
 	if stage.opening, err = stage.hub.OpenCast(t.Context(), stage.owner, "", 7, 9); err != nil {
@@ -32,6 +37,10 @@ func hostHereOnThePhone(t *testing.T, following func(movedHere) []int64) movedHe
 	}
 	if _, err = stage.hub.Attach(t.Context(), Inbound{Credential: stage.opening.ReceiverCredential, Role: RoleVideo},
 		nil, testTuning, stage.casteeBox.send); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = stage.hub.Attach(t.Context(), Inbound{Credential: stage.opening.SenderCredential, Role: RolePanel},
+		nil, testTuning, stage.remoteBox.send); err != nil {
 		t.Fatal(err)
 	}
 	if stage.phoneCast, err = stage.hub.OpenCast(t.Context(), stage.owner, "", 8, 0); err != nil {
@@ -99,12 +108,27 @@ func TestOwnHostHere_LeavesTheFollowingCastsReceiverAsItWas(t *testing.T) {
 		t.Errorf("the following cast's receiver was told %d ends, the last %q; want none", count,
 			stage.casteeBox.last(MessageEnded).Reason)
 	}
-	hand, err := stage.hub.HandCast(stage.opening.CastID, stage.owner.UserID, CastHand{
+	hand, err := stage.hub.HandCast(stage.opening.CastID, stage.owner.UserID, 9, CastHand{
 		Credential: stage.opening.ReceiverCredential, CastSession: stage.opening.Receiver.CastSession,
 	})
 	if err != nil || hand.Credential != stage.opening.ReceiverCredential {
 		t.Errorf("the following cast handed its receiver a new credential (%v, %v); want the one it holds",
 			hand.Credential != stage.opening.ReceiverCredential, err)
+	}
+}
+
+// The device a seat leaves stops controlling the cast that follows it (D871 §10): its remote on the
+// cast is told the cast moved away and let go, and the sender's credential it held admits nothing more.
+func TestOwnHostHere_LetsGoOfTheLeftDevicesHoldOnTheFollowingCast(t *testing.T) {
+	t.Parallel()
+	stage := hostHereOnThePhone(t, func(stage movedHere) []int64 { return []int64{stage.opening.CastID} })
+	if told := stage.remoteBox.last(MessageEnded); told.Reason != "movedAway" {
+		t.Errorf("the opening device's remote on the following cast was told %q; want movedAway", told.Reason)
+	}
+	_, err := stage.hub.Attach(t.Context(), Inbound{Credential: stage.opening.SenderCredential, Role: RolePanel},
+		nil, testTuning, (&inbox{}).send)
+	if err == nil {
+		t.Error("the opening device's sender credential still attaches to the following cast; want it let go")
 	}
 }
 
