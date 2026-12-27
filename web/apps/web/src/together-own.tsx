@@ -21,6 +21,8 @@ interface OwnPlayer {
   readonly delivery?: PlaybackReport["delivery"] | undefined;
   /** The playback the film plays by, which the session is told (E6). */
   readonly playbackId?: number | undefined;
+  /** Whether the video plays its film on from the Watch Together session it led here (useLeadingPlayer). */
+  readonly isPlayedOn?: boolean | undefined;
 }
 
 /**
@@ -62,7 +64,7 @@ function OwnLeading(
     sessionToken: token,
     role: "video",
   });
-  const { fileId, video, startPositionMs, delivery, playbackId } = props;
+  const { fileId, video, startPositionMs, delivery, playbackId, isPlayedOn } = props;
   useLeadingPlayer({
     connection,
     isWelcomed: snapshot?.status === "connected",
@@ -73,6 +75,7 @@ function OwnLeading(
     playbackId,
     isPutOnPaused: "asAsked",
     isOwnSession: true,
+    isPlayedOn,
   });
   useLetsGoAsAnotherTabReplacesIt({ snapshot, fileId, onLetGo: props.onLetGo });
   return null;

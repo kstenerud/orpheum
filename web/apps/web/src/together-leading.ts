@@ -53,6 +53,13 @@ export interface LeadingPlayer {
    * unmarked pause and play are its person's (D840 §1). Absent for Watch Together and a receiver.
    */
   readonly isOwnSession?: true | undefined;
+  /**
+   * Whether the video plays its film on from another session it led on this page, the host's Watch
+   * Together session ended here (R25): the film is put on from where the video stands, playing or
+   * paused as it is, as for a session led on into later, and not taken up from where the session
+   * held it, which is where the page began and paused (staging, 2026-12-27).
+   */
+  readonly isPlayedOn?: boolean | undefined;
 }
 
 /**
@@ -65,7 +72,7 @@ export interface LeadingPlayer {
 export function useLeadingPlayer(leading: LeadingPlayer): void {
   const { connection, isWelcomed, fileId, video, startPositionMs, putOnPositionMs, delivery } =
     leading;
-  const { readSound, readPicture, isPutOnPaused, playbackId, isOwnSession } = leading;
+  const { readSound, readPicture, isPutOnPaused, playbackId, isOwnSession, isPlayedOn } = leading;
   // The title the film plays as, which the session is told it plays as too (B0 question 20).
   const itemId = use(OpenedAsContext);
   // The session it put its film on for: each it comes to lead, once (a cast's receiver taking its
@@ -77,17 +84,11 @@ export function useLeadingPlayer(leading: LeadingPlayer): void {
     }
     const isFirst = putOnForRef.current === undefined;
     putOnForRef.current = connection;
-    if (connection.snapshot().group?.fileId !== fileId) {
-      putOn(
-        connection,
-        { fileId, itemId, video, startPositionMs, putOnPositionMs, isPutOnPaused },
-        isFirst,
-      );
-    } else if (isFirst && isOwnSession === true) {
-      takeUpOwnSessionsFilm(connection, isPutOnPausedOf({ video, isPutOnPaused }));
-    }
+    const film = { fileId, itemId, video, startPositionMs, putOnPositionMs, isPutOnPaused };
+    comesToLead(connection, { ...film, isOwnSession, isPlayedOn }, isFirst);
   }, [
     isOwnSession,
+    isPlayedOn,
     connection,
     isWelcomed,
     fileId,
@@ -112,8 +113,19 @@ export function useLeadingPlayer(leading: LeadingPlayer): void {
             readPicture,
             playbackId,
             isOwnSession,
+            hasPlayedAlong: isPlayedOn,
           }),
-    [connection, fileId, video, delivery, readSound, readPicture, playbackId, isOwnSession],
+    [
+      connection,
+      fileId,
+      video,
+      delivery,
+      readSound,
+      readPicture,
+      playbackId,
+      isOwnSession,
+      isPlayedOn,
+    ],
   );
 }
 
@@ -138,6 +150,34 @@ function takeUpOwnSessionsFilm(connection: TogetherConnection, isOpenedPaused: b
     connection.command({ command: "pause" });
   } else if (!isOpenedPaused && isPausedByItsPerson) {
     connection.command({ command: "play" });
+  }
+}
+
+/**
+ * Puts the leading player's film on for connection, the session it comes to lead, unless the session
+ * plays it already, which the first own session takes up (takeUpOwnSessionsFilm); a film played on
+ * from the session it led here is led on into from where the video stands, as a later session is,
+ * whatever its own session held (R25).
+ */
+function comesToLead(
+  connection: TogetherConnection,
+  film: Pick<
+    LeadingPlayer,
+    | "fileId"
+    | "video"
+    | "startPositionMs"
+    | "putOnPositionMs"
+    | "isPutOnPaused"
+    | "isOwnSession"
+    | "isPlayedOn"
+  > & { readonly itemId: number | undefined },
+  isFirst: boolean,
+): void {
+  const isFresh = isFirst && film.isPlayedOn !== true;
+  if (connection.snapshot().group?.fileId !== film.fileId || (isFirst && !isFresh)) {
+    putOn(connection, film, isFresh);
+  } else if (isFresh && film.isOwnSession === true) {
+    takeUpOwnSessionsFilm(connection, isPutOnPausedOf(film));
   }
 }
 

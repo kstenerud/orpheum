@@ -133,6 +133,12 @@ export interface FollowOptions {
    * catch-up seek's jump does. Absent where its start asked no point ahead.
    */
   readonly aheadStartPositionMs?: number | undefined;
+  /**
+   * Whether its video played the film on this page with another group it led, a Watch Together
+   * session that ended here (R25): it has a position of its own from the first, kept until its roster
+   * names a leader, as after any played along (D377 §3, §4). Absent for a player new to its film.
+   */
+  readonly hasPlayedAlong?: boolean | undefined;
 }
 
 /** The events a following player tells the group of, and is moved by. */

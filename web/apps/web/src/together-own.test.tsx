@@ -12,7 +12,9 @@ import { PlaysAlong } from "./cast-receiver.tsx";
 import { LiveContext, useLive } from "./page-live.ts";
 import { mount, servedBy } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
+import { tabStorage } from "./browser-storage.ts";
 import { fakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
+import { forgetMembership } from "./together-storage.ts";
 
 beforeEach(() => {
   window.sessionStorage.clear();
@@ -187,6 +189,33 @@ describe("the Play page's film played alone through the device's own session (D8
       group: { state: "paused", positionMs: 9000, rate: 1, fileId: 5 },
     });
     expect(server.heard).not.toContainEqual(expect.objectContaining({ command: "play" }));
+    expect(server.heard).not.toContainEqual(expect.objectContaining({ command: "pause" }));
+    unmount();
+  });
+
+  it("puts its film on from where the video stands, playing, as the Watch Together session it led ends here, not from where its session held it (R25; staging, 2026-12-27)", async () => {
+    window.sessionStorage.setItem(
+      "orpheum.together.host",
+      JSON.stringify({ sessionId: 3, credential: "host-credential" }),
+    );
+    const video = playingVideo();
+    Object.defineProperty(video, "readyState", { get: () => 4 }); // HAVE_ENOUGH_DATA
+    video.currentTime = 2297;
+    const { server, unmount } = await playedAlone(video);
+    // Ended here, the page staying (R25).
+    await act(() => {
+      forgetMembership(tabStorage(), "host");
+      return Promise.resolve();
+    });
+    await server.accept();
+    // Its own session held the film where the page began, for want of a player while it hosted.
+    await server.say({
+      ...welcome(5),
+      group: { state: "paused", isHeldPlaying: true, positionMs: 2_236_000, rate: 1, fileId: 5 },
+    });
+    expect(server.heard).toContainEqual(
+      expect.objectContaining({ command: "changeItem", fileId: 5, positionMs: 2_297_000 }),
+    );
     expect(server.heard).not.toContainEqual(expect.objectContaining({ command: "pause" }));
     unmount();
   });

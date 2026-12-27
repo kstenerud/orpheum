@@ -115,6 +115,7 @@ export class GroupFollower {
     this.#media = media;
     this.#connection = connection;
     this.#options = options;
+    this.#hasPlayedAlong = options.hasPlayedAlong === true;
     this.#ownMoves = new OwnMoves(() => this.#isOnReceiver());
     this.#loading = new GroupLoading(media, connection);
     this.#followed = new FollowedChanges(connection.snapshot().groupSeq);

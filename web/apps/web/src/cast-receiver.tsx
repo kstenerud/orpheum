@@ -8,7 +8,7 @@ import type { CannotKeepUp, PlaybackReport } from "@orpheum/sdk/together";
 import { castReportEveryMs, type TogetherConnection } from "@orpheum/sdk/together-connection";
 import type { CarriesSoundChoices } from "@orpheum/sdk/together-connection-abilities";
 import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
-import { use, useMemo, type JSX } from "react";
+import { use, useMemo, useState, type JSX } from "react";
 
 import { SoundOnPill } from "./sound-on-pill.tsx";
 import { useReadyAtTheEnd, type Receiving } from "./cast-receiver-moves.ts";
@@ -77,10 +77,22 @@ export function PlaysAlong(props: {
   // The playback this device plays its own film by, which the page's freezes name (E6).
   useNotesPlaybackHere(receiving === undefined ? playbackId : undefined);
   const isHosting = useMembership(tabStorage, "host") !== undefined;
+  // The film this video led a Watch Together session with: ended here, it plays on alone from where
+  // it stands, not from where the device's own session held it as the page began (R25).
+  const [ledTogetherFileId, setLedTogetherFileId] = useState<number | undefined>(undefined);
+  if (isHosting && ledTogetherFileId !== player.fileId) {
+    setLedTogetherFileId(player.fileId);
+  }
   return receiving === undefined ? (
     <>
       <HostPlaysTogether {...player} />
-      {isHosting ? null : <OwnPlays {...player} playbackId={playbackId} />}
+      {isHosting ? null : (
+        <OwnPlays
+          {...player}
+          playbackId={playbackId}
+          isPlayedOn={ledTogetherFileId === player.fileId}
+        />
+      )}
     </>
   ) : (
     <CastReceiver

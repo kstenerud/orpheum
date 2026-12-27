@@ -218,8 +218,9 @@ events, streams and `WebSocket`.
   screen comes back (event `resumedOnReturn`); a player follows it as any paused group, its clock
   still. `apps/web/src/together-events.test.ts`.
 - **A player that has played its film with its group has a position of its own** (D377 §3, §4), said
-  in each state it tells (`remembersPlace`), on that connection and every one after on its page; a
-  page loaded afresh has none until it plays along. On each new connection it keeps where it was
+  in each state it tells (`remembersPlace`), on that connection and every one after on its page, and
+  in the device's own session its video plays on in once the Watch Together session it led ends here
+  (`hasPlayedAlong`, R25); a page loaded afresh has none until it plays along. On each new connection it keeps where it was
   until its roster names a leader, then takes the leader's position as any follower does, so its
   first state tells its own position, which the server takes as the group's should it be chosen to
   lead a group no one leads. `src/together-own-position.test.ts`,
