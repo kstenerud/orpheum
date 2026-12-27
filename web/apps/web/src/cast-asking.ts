@@ -40,7 +40,9 @@ export function useSettlesTheAsking(
     sessionToken: token,
     role: "panel",
   });
-  const endReason = snapshot?.status === "ended" ? snapshot.endReason : undefined;
+  const told = snapshot?.status === "ended" ? snapshot.endReason : undefined;
+  // the cast's own session let go for the Watch Together part it moved to, the cast going on (D555 §2)
+  const endReason = told === "castMoved" ? undefined : told;
   const settle = useSettlesOnce(onNotTaken);
   const output = useSessionOutput();
   useEffect(() => {

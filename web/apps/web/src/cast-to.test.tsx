@@ -285,6 +285,14 @@ describe("setting a cast up (D364 §1, §2; D337 §2)", () => {
     expect(mounted?.container.textContent).not.toContain("ended before it started");
   });
 
+  // A guest's cast moves into their part before Use (D555 §2); the 2026-12-27 walk saw it play twice.
+  it("waits on as the cast's own session is let go for the part it moved to", async () => {
+    const sockets = await castToTheTv([]);
+    await sockets.session.say({ type: "ended", reason: "castMoved" });
+    expect(mounted?.container.textContent).not.toContain("ended before it started");
+    expect(mounted?.container.textContent).toContain("Asking Fire TV…");
+  });
+
   it("says its receiver did not answer, as it says or after 30 s, whatever the receiver (D358 §4, D752 §12)", async () => {
     const said = await castToTheTv([]);
     await said.session.say({ type: "ended", reason: "unanswered" });
