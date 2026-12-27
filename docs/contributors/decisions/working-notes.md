@@ -44887,7 +44887,7 @@ names; and an Orpheum app on the television (Android TV, Fire TV, Apple TV's oth
 television an Orpheum receiver, which stays at a move by §5 alone. AirPlay stays a tap on Apple's
 picker even natively.
 
-**Status:** decided (2026-12-27); built (2026-12-27), "fix(together): the device a seat leaves stops controlling the cast it lent", "feat(api): a guest signed in browses no library, and who is signed in lists their rights", "feat(web): the web draws what a device's rights allow, admin and browsing among them" and "feat(web): a signed-in guest's other device speaks a guest by link's words", but §8 not built: the core knows no cast's kind, and the offer is put to the owner. §5's loose reading of an address seen as IPv4 on one side and IPv6 on the other is not built either. Walked on devices in VQ588.
+**Status:** decided (2026-12-27); built (2026-12-27), "fix(together): the device a seat leaves stops controlling the cast it lent", "feat(api): a guest signed in browses no library, and who is signed in lists their rights", "feat(web): the web draws what a device's rights allow, admin and browsing among them" and "feat(web): a signed-in guest's other device speaks a guest by link's words" and, after the owner's go ("ys build it"), §8: "feat(together): a device says the cast its browser makes, and a move offers it again" and the web's commit after it, the device telling the core the cast its browser makes, as the core knows no Google Cast or AirPlay cast, and the answer to Move here carrying it. §5's loose reading of an address seen as IPv4 on one side and IPv6 on the other is not built either. Walked on devices in VQ588 and VQ589.
 
 **Proven by:**
 - 1: `seat_test.go`'s "TestOpen_RefusesASignedInGuestsDeviceOffTheirSeat"
@@ -44897,6 +44897,7 @@ picker even natively.
 - 5: `together_follow_local_test.go`'s "TestTogether_ACastFollowsASeatMovedOnlyToADeviceOnItsReceiversNetwork", `registry_follow_test.go`'s "TestRegistry_ACastWhoseReceiverIsElsewhereDoesNotFollowAPartMoved"
 - 6: VQ588
 - 7: VQ588
+- 8: `casting_word_test.go`'s "TestHostHere_OffersTheCastTheDeviceMovedFromSaidItMade", "TestGuestHere_OffersTheCastTheDeviceMovedFromSaidItMade", "TestHub_RefusesACastingNoBrowserMakes", `session-connection.test.ts`'s "says the cast this tab's browser makes as it changes, and no longer once let go (D871 §8)", `together-cast-again.test.tsx`'s "offers, in one press that opens Chrome's picker, the Google Cast the device moved from made", "offers no Google Cast again where this browser makes none, nor AirPlay where this tab offers none", VQ589
 - 9: `together_follow_local_test.go`'s "TestTogether_ACastFollowsASeatMovedOnlyToADeviceOnItsReceiversNetwork"
 - 10: `cast_hand_test.go`'s "TestCast_HandCastKeepsACredentialForTheDeviceItWasHandedToAlone", `own_host_here_test.go`'s "TestOwnHostHere_LetsGoOfTheLeftDevicesHoldOnTheFollowingCast", `together-seat.test.tsx`'s "shows only the seat on a signed-in guest's other device, naming where it is, in a guest by link's words with Sign out under it, and Move here takes it (D871 §10)"
 - 11: `together_follow_local_test.go`'s "TestTogether_ACastFollowsASeatMovedOnlyToADeviceOnItsReceiversNetwork" (the cast stays where it can), VQ588

@@ -4,6 +4,8 @@
 import { act } from "react";
 import { describe, expect, it } from "vitest";
 
+import { offerAirPlayHere } from "./airplay-here.ts";
+import { sessionAirPlayGrants } from "./airplay.ts";
 import { connectionOf, holdConnection, type ConnectionOf } from "./session-connection.ts";
 import { welcome } from "./test-castee.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
@@ -135,5 +137,50 @@ describe("the page's one Watch Together connection of a membership", () => {
     act(() => {
       ready.release();
     });
+  });
+
+  it("says the cast this tab's browser makes as it changes, and no longer once let go (D871 §8)", async () => {
+    const { of, server } = aMembership();
+    let isPlaying = false;
+    const unoffer = offerAirPlayHere({
+      mediaToken: "media",
+      grants: sessionAirPlayGrants,
+      isPlaying: () => isPlaying,
+      start: () => undefined,
+      showControls: () => undefined,
+    });
+    const said = (): unknown[] =>
+      server.heard
+        .filter((message) => message["type"] === "casting")
+        .map((message) => message["casting"] ?? "none");
+    const hold = holdConnection(of, player);
+    await server.accept();
+    await server.say(welcome);
+    expect(said()).toEqual([]);
+    isPlaying = true;
+    act(unoffer);
+    const unofferPlaying = offerAirPlayHere({
+      mediaToken: "media",
+      grants: sessionAirPlayGrants,
+      isPlaying: () => isPlaying,
+      start: () => undefined,
+      showControls: () => undefined,
+    });
+    expect(said()).toEqual([{ kind: "airPlay" }]);
+    isPlaying = false;
+    act(unofferPlaying);
+    expect(said()).toEqual([{ kind: "airPlay" }, "none"]);
+    act(() => {
+      hold.release();
+    });
+    const after = offerAirPlayHere({
+      mediaToken: "media",
+      grants: sessionAirPlayGrants,
+      isPlaying: () => true,
+      start: () => undefined,
+      showControls: () => undefined,
+    });
+    expect(said()).toEqual([{ kind: "airPlay" }, "none"]);
+    after();
   });
 });

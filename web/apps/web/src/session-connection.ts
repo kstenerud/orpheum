@@ -4,6 +4,7 @@ import type { DeviceRole, OpenTogetherSocket } from "@orpheum/sdk/together";
 import { createTogetherConnection } from "@orpheum/sdk/together-connection";
 
 import { builtScriptOf } from "./app-update.ts";
+import { tellCastingMadeHere } from "./casting-made-here.ts";
 import { monotonicMs } from "./monotonic-clock.ts";
 import { thisDeviceName } from "./device.ts";
 import { pageClaims } from "./page-build.ts";
@@ -158,7 +159,12 @@ export function holdConnection(of: ConnectionOf, part: ConnectionPart): Connecti
   held.parts.set(holder, part);
   sayParts(held);
   if (held.detach === undefined) {
-    held.detach = feedSession(of.credential, held.connection);
+    const stopFeeding = feedSession(of.credential, held.connection);
+    const stopTellingCasting = tellCastingMadeHere(held.connection);
+    held.detach = () => {
+      stopTellingCasting();
+      stopFeeding();
+    };
     held.connection.open();
   }
   return {

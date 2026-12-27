@@ -17,7 +17,7 @@ import { LeaveButton } from "./together-leave.tsx";
 import { useMembership } from "./together-membership.ts";
 import { OwnSessionControls } from "./together-host-elsewhere.tsx";
 import { useCastsBackOnTakeBack } from "./together-cast-back-press.ts";
-import { CastBackOffer } from "./together-cast-back-offer.tsx";
+import { CastAgainOffer } from "./together-cast-back-offer.tsx";
 import { useMoveHere, useHostedElsewhereHere } from "./together-mine.ts";
 import { useSessionState, type HostedElsewhere } from "./session-store.ts";
 import { useSessionEnd } from "./together-session-end.ts";
@@ -55,7 +55,7 @@ export function WatchingWith(props: {
     <section className="watch-together">
       {isGuest ? <GuestsSession membership={viewing} onEnded={props.onClose} /> : null}
       {takenFrom === undefined ? null : <TakeBack elsewhere={takenFrom} onTakeBack={castsBack} />}
-      <CastBackOffer />
+      <CastAgainOffer onPicked={props.onClose} />
       {isGuest || takenFrom !== undefined ? null : (
         <OwnSessionControls
           elsewhere={elsewhere}

@@ -7324,3 +7324,13 @@ item, and the owner is given only the steps that table says the lead cannot do (
   cast stays (§6). 4. As 2, by AirPlay from an iPhone. Report whether the cast ends at the move (§7).
   (`internal/core/together/cast_hand.go`, `internal/core/api/rights.go`,
   `web/apps/web/src/together-seat.tsx`, `web/apps/web/src/rights.ts`)
+- [ ] **VQ589** — A move offers again the cast it ended (D871 §8). Verify: on staging, the admin
+  hosting on a laptop, a second device of the admin's own: 1. Cast from the laptop's Chrome to a
+  Chromecast (Chrome's own Cast), so that the move ends it, then press Move here on a second device
+  running Chrome. Report whether its session sheet's Watching with shows "Cast to ‹the Chromecast's
+  name› again", whether one press opens Chrome's picker, and whether, picking that Chromecast, the
+  film plays there from where the cast stood. 2. As 1, the second device Firefox on Android. Report
+  whether it offers no cast again. 3. Cast from Safari on a Mac or an iPhone by AirPlay, then Move
+  here on another Apple device in Safari. Report whether it shows "Cast to AirPlay again" and whether
+  its press opens AirPlay's picker. (`internal/core/together/casting_word.go`,
+  `web/apps/web/src/casting-made-here.ts`, `web/apps/web/src/together-cast-back.ts`)

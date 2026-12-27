@@ -15,6 +15,7 @@ import { idempotent, newIdempotencyKey } from "./idempotent.ts";
 import { ApiProblem, dataOrThrow, problemText } from "./problem.ts";
 import { useServices } from "./services.ts";
 import { noteHostedElsewhere } from "./session-store.ts";
+import { offerCastAgain, type CastAgain } from "./together-cast-back.ts";
 import { hostOwnSessionHere } from "./together-mine.ts";
 import {
   forgetEndedHere,
@@ -73,19 +74,31 @@ export function useJoinRequests(): JoinRequests {
         }
       },
       join: async (asked, idempotencyKey) =>
-        dataOrThrow(
-          await api.POST("/together/join", { body: asked, ...idempotent(idempotencyKey) }),
+        offeringCastAgain(
+          dataOrThrow(
+            await api.POST("/together/join", { body: asked, ...idempotent(idempotencyKey) }),
+          ),
         ),
       takeBack: async (credential, idempotencyKey) =>
-        dataOrThrow(
-          await api.POST("/together/take-back", {
-            body: { membershipCredential: credential },
-            ...idempotent(idempotencyKey),
-          }),
+        offeringCastAgain(
+          dataOrThrow(
+            await api.POST("/together/take-back", {
+              body: { membershipCredential: credential },
+              ...idempotent(idempotencyKey),
+            }),
+          ),
         ),
     }),
     [api],
   );
+}
+
+/** joined, its place moved here, the cast the move ended offered again (D871 §8). */
+function offeringCastAgain<
+  Joined extends { readonly sessionId: number; readonly castAgain?: CastAgain },
+>(joined: Joined): Joined {
+  offerCastAgain(joined.sessionId, joined.castAgain);
+  return joined;
 }
 
 /**

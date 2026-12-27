@@ -187,3 +187,40 @@ describe("a device's word that its voice sends (D867 §12)", () => {
     expect(connection.snapshot().roster[0]?.devices[0]?.isSendingVoice).toBe(true);
   });
 });
+
+describe("a device's word on the cast its browser makes (D871 §8)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("says it only as it changes, cut to a name's length, and again on each new connection", () => {
+    const { sockets, connection } = welcomed(() => playing);
+    const said = (): unknown[] =>
+      sockets.sent
+        .filter((each) => each["type"] === "casting")
+        .map((each) => each["casting"] ?? "none");
+    connection.setCasting(undefined);
+    connection.setCasting({ kind: "googleCast", receiverName: "  " });
+    expect(said()).toEqual([]); // a new device casts nothing until it says, and an unnamed device is none
+    connection.setCasting({ kind: "googleCast", receiverName: "the TV" });
+    connection.setCasting({ kind: "googleCast", receiverName: "the TV" });
+    expect(said()).toEqual([{ kind: "googleCast", receiverName: "the TV" }]);
+    sockets.opened[0]!.onClose(1006);
+    vi.advanceTimersByTime(reconnectWaitMs(0));
+    sockets.opened[1]!.onOpen();
+    sockets.opened[1]!.onMessage(JSON.stringify(welcome));
+    connection.setCasting({ kind: "airPlay" });
+    connection.setCasting(undefined);
+    connection.setCasting({ kind: "googleCast", receiverName: "x".repeat(150) });
+    expect(said()).toEqual([
+      { kind: "googleCast", receiverName: "the TV" },
+      { kind: "googleCast", receiverName: "the TV" },
+      { kind: "airPlay" },
+      "none",
+      { kind: "googleCast", receiverName: "x".repeat(100) },
+    ]);
+  });
+});

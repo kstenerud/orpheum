@@ -266,6 +266,7 @@ export const enTogether = {
     airPlayEnds: "If it casts by AirPlay there, that cast ends.",
     // After Take back, the AirPlay cast the move away ended, cast again by one press (D867 §14).
     airPlayAgain: "Cast to AirPlay again",
+    googleCastAgain: "Cast to {{receiver}} again",
     nothingPlays: "Nothing is playing",
     backToTheFilm: "Back to the film",
     makeLinkHeading: "Invite someone",

@@ -40,7 +40,8 @@ export function tellAirPlayChanged(): void {
   }
 }
 
-function watchOffered(watcher: () => void): () => void {
+/** Calls watcher as this tab's film, or whether it plays on AirPlay, changes; returns the unwatch. */
+export function watchAirPlay(watcher: () => void): () => void {
   watchers.add(watcher);
   return () => {
     watchers.delete(watcher);
@@ -57,7 +58,7 @@ export function airPlayHere(): AirPlayHere | undefined {
  * dialog left open as the film changes offers the new one's.
  */
 export function useAirPlayHere(): AirPlayHere | undefined {
-  return useSyncExternalStore(watchOffered, airPlayHere, airPlayHere);
+  return useSyncExternalStore(watchAirPlay, airPlayHere, airPlayHere);
 }
 
 /** Whether this tab's film plays on AirPlay now (D523 §2). */
@@ -70,7 +71,7 @@ function isOnAirPlayNow(): boolean {
  * Cast's menu, its sign over the film and a guest's Cast dialog show (D523 §6, §7).
  */
 export function useIsOnAirPlay(): boolean {
-  return useSyncExternalStore(watchOffered, isOnAirPlayNow, isOnAirPlayNow);
+  return useSyncExternalStore(watchAirPlay, isOnAirPlayNow, isOnAirPlayNow);
 }
 
 /** Offers AirPlay for here, the film this tab plays, till the returned function takes it back. */

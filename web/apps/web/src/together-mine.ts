@@ -8,6 +8,7 @@ import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { idempotent } from "./idempotent.ts";
 import { ApiProblem, dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.ts";
+import { offerCastAgain } from "./together-cast-back.ts";
 import { useMembership } from "./together-membership.ts";
 import {
   noteHostedElsewhere,
@@ -94,6 +95,7 @@ export async function moveHostingHere(
       credential: moved.membershipCredential,
     });
     movedHere(sessionId);
+    offerCastAgain(sessionId, moved.castAgain);
     return true;
   } catch (cause) {
     if (cause instanceof ApiProblem && (cause.code === "notFound" || cause.code === "forbidden")) {
@@ -161,6 +163,7 @@ export async function moveGuestPartHere(
       locator: moved.locator === "" ? held?.locator : moved.locator,
     });
     movedHere(sessionId);
+    offerCastAgain(sessionId, moved.castAgain);
     return true;
   } catch (cause) {
     if (cause instanceof ApiProblem && (cause.code === "notFound" || cause.code === "forbidden")) {
