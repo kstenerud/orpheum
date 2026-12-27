@@ -44840,7 +44840,10 @@ cut off every other, so it ended or rebuilt each cast.
     So a cast is controlled by the seat's holder alone, or by a device the holder lent the cast to:
     no other device of the same account fetches the cast's credential and acts as its remote, and
     the device the seat leaves stops controlling the cast it lent. Until now any signed-in device of
-    the caster's account could, by GET /me/casts.
+    the caster's account could, by GET /me/casts. **D867 §14's seat stands** (the owner,
+    2026-12-27): while a signed-in guest's seat is held, another device of their account is told
+    they are in a Watch Together session and offered the seat, and is of no other use until the
+    session ends for them.
 11. **What a move leaves, in order of preference** (the owner, 2026-12-27):
     - **The cast stays and the new holder controls it, playback uninterrupted** (§5): the common
       case, which the build makes the ideal one.
