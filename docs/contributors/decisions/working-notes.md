@@ -44863,7 +44863,12 @@ cut off every other, so it ended or rebuilt each cast.
     screens by construction. **Signing out is a right too**, which every signed-in person has always
     and a guest by link never (the owner, 2026-12-27: *"Then the UI decides based on that alone"*):
     the core gives a device its rights as one list, and the web decides from that list alone, never
-    from whether it is signed in, a guest or a host.
+    from whether it is signed in, a guest or a host. **Administering is one of the rights in that
+    list** (the owner, 2026-12-27: *"Admin would also be a permission, controlled by whether the
+    person is an admin, and whether admin from remote is set when the person is remote"*): a device
+    has it where its person is an admin and it asks from home, or from away while the server's
+    setting shouldAdministerFromAway is on, the rule the core already applies to each admin request
+    (home_network.go); the list names the outcome, so the web no longer works it out from the role.
 11. **What a move leaves, in order of preference** (the owner, 2026-12-27):
     - **The cast stays and the new holder controls it, playback uninterrupted** (§5): the common
       case, which the build makes the ideal one.
