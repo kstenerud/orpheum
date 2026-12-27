@@ -7,6 +7,7 @@ import { sectionOrder } from "../settings-pages.ts";
 import { settingsWords } from "../settings-words.ts";
 import { en } from "./en.ts";
 import { enCast } from "./en-cast.ts";
+import { enTakeOver } from "./en-take-over.ts";
 import { enCredits } from "./en-credits.ts";
 import { enDevices } from "./en-devices.ts";
 import { enDiscovery } from "./en-discovery.ts";
@@ -49,6 +50,7 @@ const laterWords: Record<string, object> = {
   "./play-words.ts": enPlay,
   "./cast-words.ts": enCast,
   "./now-playing-words.ts": enNowPlaying,
+  "./take-over-words.ts": enTakeOver,
 };
 
 /** The catalogue a source file's keys are read from: the first page's, and the words it brings. */

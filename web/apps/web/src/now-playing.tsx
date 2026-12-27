@@ -68,7 +68,12 @@ export function SessionPanel(): JSX.Element | null {
   const opened = useSessionSheetOpen();
   return opened === undefined ? null : (
     <LaterScreen resetKey="session-sheet">
-      <SessionSheet section={opened.section} film={opened.film} onClose={closeSessionPanel} />
+      <SessionSheet
+        section={opened.section}
+        film={opened.film}
+        takenOver={opened.takenOver}
+        onClose={closeSessionPanel}
+      />
     </LaterScreen>
   );
 }

@@ -273,6 +273,7 @@ describe("a page's live connection (D337 §2)", () => {
       isConnected: true,
       togetherChanges: 1,
       devicesChanges: 1,
+      playingChanges: 1,
     });
   });
 
@@ -289,6 +290,21 @@ describe("a page's live connection (D337 §2)", () => {
     sockets.opened[0]!.onMessage(JSON.stringify({ type: "devicesChanged" }));
     expect(connection.snapshot().devicesChanges).toBe(1);
     expect(connection.snapshot().togetherChanges).toBe(0);
+  });
+
+  it("counts each time the server says what a device of the person's plays changed, for the sheet to read it again (D872 §1)", () => {
+    const sockets = fakeSockets();
+    const connection = createLiveConnection({
+      sessionToken: "session",
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.open();
+    sockets.opened[0]!.onOpen();
+    expect(connection.snapshot().playingChanges).toBe(0);
+    sockets.opened[0]!.onMessage(JSON.stringify({ type: "playing" }));
+    expect(connection.snapshot().playingChanges).toBe(1);
+    expect(connection.snapshot().devicesChanges).toBe(0);
   });
 
   it("hands each guest receiver the core says is ready to those hearing then, and keeps none of it (D684 §1)", () => {

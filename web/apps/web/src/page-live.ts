@@ -52,6 +52,7 @@ import {
 } from "./session-store.ts";
 import { hasPageBeenPressed } from "./start-refused.ts";
 import { useReadsMyDevicesAgainAsTheyChange } from "./my-devices.ts";
+import { useOwnSessionTaken, useReadsMyPlayingAgainAsItChanges } from "./my-playing.ts";
 import { MeContext } from "./signed-in-me.ts";
 import { useHasBackMySessionsAsTheyChange } from "./together-mine.ts";
 import { monotonicMs } from "./use-together.ts";
@@ -169,12 +170,14 @@ function useReadsMyRightsAgainAsTheyChange(changes: number): void {
  * television whose session ended stayed off Cast's menu until a reload (the owner, 2026-12-23). Who
  * is signed in is read again at a change of their part as well, since its rights mask browsing while
  * they are a guest (D871 §12): a phone that joined kept asking for the libraries the core refused.
+ * What their devices play is read again for the sheet's Playing (D872 §1).
  */
 function useReadsAgainWhatChanged(snapshot: LiveSnapshot | undefined): void {
   const togetherChanges = snapshot?.togetherChanges ?? 0;
   useHasBackMySessionsAsTheyChange(togetherChanges);
   useReadsMyRightsAgainAsTheyChange(togetherChanges);
   useReadsMyDevicesAgainAsTheyChange((snapshot?.devicesChanges ?? 0) + togetherChanges);
+  useReadsMyPlayingAgainAsItChanges(snapshot?.playingChanges ?? 0);
 }
 
 /**
@@ -197,7 +200,7 @@ export function usePageLive(): {
   const isInDoubt = useLeavesACastNoOneControls(snapshot?.isReceiveKnown === true, received);
   const listed = useLiveOf(snapshot, received, isInDoubt);
   const hearGuestReady = connection?.hearGuestReady ?? hearNoGuestReady;
-  const ownSession = useOwnSessionKept(snapshot);
+  const ownSession = useOwnSessionTaken(useOwnSessionKept(snapshot));
   const live = useMemo(
     (): Live => ({ ...listed, hearGuestReady, ownSession }),
     [listed, hearGuestReady, ownSession],

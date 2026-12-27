@@ -5308,10 +5308,7 @@
             "items": {
               "$ref": "#/components/schemas/DevicePlayingBody"
             },
-            "type": [
-              "array",
-              "null"
-            ]
+            "type": "array"
           }
         },
         "required": [

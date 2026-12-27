@@ -44938,4 +44938,7 @@ goes out until this is built (the owner, 2026-12-27).
    here become this one take over (one way to do each job), and a guest by link, who has no account
    and so no list, keeps Move here and Take back by their link.
 
-**Status:** decided (2026-12-27); not built.
+**Status:** decided (2026-12-27); §1–§5 built (2026-12-27) for a device's film in its own session,
+awaiting the owner's walk (VQ590); §6, a Watch Together session or seat carried by a take over and
+Host from here and Move here folded into it, not built: a device in Watch Together is not listed
+yet.

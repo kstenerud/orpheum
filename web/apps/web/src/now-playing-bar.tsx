@@ -26,6 +26,7 @@ import { CloseButton } from "./now-playing-close.tsx";
 import {
   barClassOf,
   barCoversThePagesFoot,
+  FilmLine,
   IdleBar,
   TimesLine,
   type BarForm,
@@ -40,7 +41,6 @@ import { useLive } from "./page-live.ts";
 import { usePlayWayBack } from "./play-way-back.ts";
 import { BackArrow } from "./player-back.tsx";
 import { PlayerControls } from "./player-controls.tsx";
-import { Poster } from "./poster.tsx";
 import { resumes, startAtOrResume, type Route } from "./router.ts";
 import { useRoute } from "./services.ts";
 import { useGuestsLeaving } from "./together-guest-held.tsx";
@@ -306,17 +306,13 @@ function WhatPlays(props: { readonly playing: Playing }): JSX.Element {
   const { playing } = props;
   const { source } = playing;
   return (
-    <>
-      <span className="now-playing__thumb">
-        <Poster sourceSha256={playing.posterSha256} stillSha256={playing.stillSha256} isTile />
-      </span>
-      <span className="now-playing__words">
-        <span className="now-playing__title">{playing.title}</span>
-        {source.durationMs > 0 ? (
-          <TimesLine positionMs={source.positionMs} durationMs={source.durationMs} />
-        ) : null}
-      </span>
-    </>
+    <FilmLine
+      posterSha256={playing.posterSha256}
+      stillSha256={playing.stillSha256}
+      title={playing.title}
+      positionMs={source.positionMs}
+      durationMs={source.durationMs}
+    />
   );
 }
 

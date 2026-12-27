@@ -5101,7 +5101,7 @@ export interface components {
             casts: components["schemas"]["CastBody"][] | null;
         };
         MyPlayingOutputBody: {
-            devices: components["schemas"]["DevicePlayingBody"][] | null;
+            devices: components["schemas"]["DevicePlayingBody"][];
         };
         MyPreferencesBody: {
             /** @description Whether the next episode plays by itself after a countdown */

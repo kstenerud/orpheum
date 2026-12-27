@@ -15,6 +15,8 @@ import { withServices } from "./test-services.tsx";
 import { tabStorage } from "./browser-storage.ts";
 import { fakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
 import { forgetMembership } from "./together-storage.ts";
+import type { Services } from "./services.ts";
+import { isSessionPanelOpen } from "./session-panel-open.ts";
 
 beforeEach(() => {
   window.sessionStorage.clear();
@@ -46,8 +48,13 @@ function playingVideo(): HTMLVideoElement {
 async function playedAlone(video: HTMLVideoElement): Promise<{
   readonly server: ReturnType<typeof fakeTogetherServer>;
   readonly unmount: () => void;
+  readonly services: Services;
 }> {
   const server = fakeTogetherServer();
+  const services = {
+    ...servedBy({ ...iceOfSessionOne }, [], "token"),
+    openTogetherSocket: server.openSocket,
+  };
   const mounted = await mount(
     withServices(
       <HandedItsOwn>
@@ -60,11 +67,11 @@ async function playedAlone(video: HTMLVideoElement): Promise<{
           hasNext={false}
         />
       </HandedItsOwn>,
-      { ...servedBy({ ...iceOfSessionOne }, [], "token"), openTogetherSocket: server.openSocket },
+      services,
     ),
   );
   await server.accept();
-  return { server, unmount: mounted.unmount };
+  return { server, unmount: mounted.unmount, services };
 }
 
 /** The own session's welcome, its group as given. */
@@ -147,6 +154,19 @@ describe("the Play page's film played alone through the device's own session (D8
     video.pause();
     await act(() => new Promise((resolve) => setTimeout(resolve, 600)));
     expect(server.heard).toContainEqual(expect.objectContaining({ command: "pause" }));
+    unmount();
+  });
+
+  it("pauses and goes home once another device of the person's takes its film over, saying which (D872 §5)", async () => {
+    const video = playingVideo();
+    const { server, unmount, services } = await playedAlone(video);
+    services.navigation.go({ screen: "play", fileId: 5, start: { kind: "resume" } });
+    await server.say(welcome(5));
+    await server.say({ type: "ended", reason: "movedAway", device: "Mac-Chrome" });
+    await act(() => Promise.resolve());
+    expect(video.paused).toBe(true);
+    expect(services.navigation.route().screen).toBe("home");
+    expect(isSessionPanelOpen()).toBe(true);
     unmount();
   });
 

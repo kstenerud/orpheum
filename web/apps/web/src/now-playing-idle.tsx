@@ -199,16 +199,42 @@ function DeviceFilmOpener(props: { readonly shown: ShownDeviceFilm }): JSX.Eleme
   const durationMs = title.runtimeMs ?? 0;
   return (
     <Link to={playRouteOf(film)} className="now-playing__open">
+      <FilmLine
+        posterSha256={posterOf(title)}
+        stillSha256={stillOf(title)}
+        title={nameOf(title)}
+        positionMs={resumeOf(title, film.fileId)}
+        durationMs={durationMs}
+      />
+    </Link>
+  );
+}
+
+/**
+ * A film as the bar draws it (D766 §B4): its poster, its title and under it where it stands, its
+ * length and when it ends, the length where it is known; the bar's and the sheet's Playing rows'
+ * one drawing (D872 §1).
+ */
+export function FilmLine(props: {
+  readonly posterSha256?: string | undefined;
+  readonly stillSha256?: string | undefined;
+  readonly title: string;
+  readonly positionMs: number;
+  /** 0 where not known: no times then. */
+  readonly durationMs: number;
+}): JSX.Element {
+  return (
+    <>
       <span className="now-playing__thumb">
-        <Poster sourceSha256={posterOf(title)} stillSha256={stillOf(title)} isTile />
+        <Poster sourceSha256={props.posterSha256} stillSha256={props.stillSha256} isTile />
       </span>
       <span className="now-playing__words">
-        <span className="now-playing__title">{nameOf(title)}</span>
-        {durationMs > 0 ? (
-          <TimesLine positionMs={resumeOf(title, film.fileId)} durationMs={durationMs} />
+        <span className="now-playing__title">{props.title}</span>
+        {props.durationMs > 0 ? (
+          <TimesLine positionMs={props.positionMs} durationMs={props.durationMs} />
         ) : null}
       </span>
-    </Link>
+    </>
   );
 }
 

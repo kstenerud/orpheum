@@ -14,6 +14,11 @@ export type SessionSheetSection = "playingOn" | "watchingWith";
 export interface SessionSheetOpen {
   readonly section: SessionSheetSection;
   readonly film?: CastFilm | undefined;
+  /**
+   * The own session another device of the person's took over from this one, which the sheet opens
+   * as its dialog, saying so with Take back (D872 §5), and the device's name where it was told it.
+   */
+  readonly takenOver?: { readonly sessionId: number; readonly deviceName?: string | undefined };
 }
 
 /**
@@ -38,6 +43,14 @@ function setOpened(now: SessionSheetOpen | undefined): void {
 /** Opens the session sheet at section, a cast started there moving film where one is named. */
 export function openSessionSheet(section: SessionSheetSection, film?: CastFilm): void {
   setOpened({ section, film });
+}
+
+/**
+ * Opens, on the device whose own session another device of the person's took over, the dialog that
+ * says so, with Take back (D872 §5).
+ */
+export function openTakenOver(sessionId: number, deviceName: string | undefined): void {
+  setOpened({ section: "playingOn", takenOver: { sessionId, deviceName } });
 }
 
 /** Opens the session sheet at Watching with. */

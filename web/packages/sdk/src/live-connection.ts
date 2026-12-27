@@ -89,6 +89,12 @@ export interface LiveSnapshot {
    */
   readonly devicesChanges: number;
   /**
+   * How many times the server has said, since the page loaded, that what a device of the person's
+   * plays changed, a film put on, paused or closed, a cast from it, and the connection came back,
+   * whatever it missed. Each time, the pill's sheet reads it again (D872 §1).
+   */
+  readonly playingChanges: number;
+  /**
    * This device's own session, as last handed; undefined until handed, and for a device with none,
    * a guest receiver's (D829 §2). A socket opened again hands it again, by a new credential.
    */
@@ -159,6 +165,7 @@ const startingSnapshot: LiveSnapshot = {
   refusalReason: undefined,
   togetherChanges: 0,
   devicesChanges: 0,
+  playingChanges: 0,
   ownSession: undefined,
 };
 
@@ -409,12 +416,17 @@ class PageLiveConnection implements LiveConnection {
    * television's page offered to take its person's place in a session for as long as it stayed
    * open, the session lost with the core's restart (the walk on staging, 2026-12-27).
    */
-  #missedWhileAway(): Pick<LiveSnapshot, "togetherChanges" | "devicesChanges"> | undefined {
+  #missedWhileAway():
+    Pick<LiveSnapshot, "togetherChanges" | "devicesChanges" | "playingChanges"> | undefined {
     if (!this.#wasWelcomed) {
       return undefined;
     }
-    const { togetherChanges, devicesChanges } = this.#snapshot;
-    return { togetherChanges: togetherChanges + 1, devicesChanges: devicesChanges + 1 };
+    const { togetherChanges, devicesChanges, playingChanges } = this.#snapshot;
+    return {
+      togetherChanges: togetherChanges + 1,
+      devicesChanges: devicesChanges + 1,
+      playingChanges: playingChanges + 1,
+    };
   }
 
   /** Acts on a message that says more than a change counted (changesCounted). */

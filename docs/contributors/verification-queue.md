@@ -7334,3 +7334,18 @@ item, and the owner is given only the steps that table says the lead cannot do (
   here on another Apple device in Safari. Report whether it shows "Cast to AirPlay again" and whether
   its press opens AirPlay's picker. (`internal/core/together/casting_word.go`,
   `web/apps/web/src/casting-made-here.ts`, `web/apps/web/src/together-cast-back.ts`)
+- [ ] **VQ590** — A person's devices with a film open are listed in the pill's sheet, and any is
+  taken over (D872). Verify: on staging, signed in as admin on the Mac's Chrome and the phone:
+  1. On the Mac, play a film on its own screen. On the phone, open the pill's sheet. Report whether
+  Playing lists the Mac with the film's poster, title and times, and whether pressing it shows
+  the film, Playing or Paused, "Its own screen" and Last seen. 2. Press Take over. Report whether the
+  phone plays the film from where the Mac stood, and whether the Mac pauses, goes home, and says the
+  phone took over its film, with OK and Take back. 3. Press Take back on the Mac. Report whether the
+  Mac plays it on from where the phone stood and the phone goes home saying so. 4. On the Mac, cast
+  the film to the Chromecast with Chrome's Cast; on the phone in Chrome, open the sheet. Report
+  whether the row reads "‹the Mac› on ‹the Chromecast›", and whether Take over opens Chrome's
+  picker, and picking that Chromecast plays the film there from where it stood. 5. As 4, the phone in
+  Firefox. Report whether Take over warns that this device can't reach the Chromecast, with Cancel
+  and Play here instead, and whether Play here instead plays it on the phone and the Chromecast
+  stops. (`internal/core/api/me_playing.go`, `web/apps/web/src/session-playing.tsx`,
+  `web/apps/web/src/take-over.ts`, `web/apps/web/src/together-own-let-go.ts`)

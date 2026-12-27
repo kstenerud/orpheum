@@ -7,7 +7,11 @@ import { useState, type JSX } from "react";
 import { useLive } from "./page-live.ts";
 import { useToken } from "./services.ts";
 import { useLeadingPlayer } from "./together-leading.ts";
-import { useLetsGoAsAnotherTabReplacesIt, usePausesOnceLetGo } from "./together-own-let-go.ts";
+import {
+  useGoesHomeOnceTakenOver,
+  useLetsGoAsAnotherTabReplacesIt,
+  usePausesOnceLetGo,
+} from "./together-own-let-go.ts";
 import { useTogether } from "./use-together.ts";
 
 /** What the device's own session's player is given: the film, its video, and where it starts. */
@@ -78,5 +82,6 @@ function OwnLeading(
     isPlayedOn,
   });
   useLetsGoAsAnotherTabReplacesIt({ snapshot, fileId, onLetGo: props.onLetGo });
+  useGoesHomeOnceTakenOver({ snapshot, sessionId: props.own.sessionId, video });
   return null;
 }

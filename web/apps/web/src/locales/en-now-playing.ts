@@ -28,6 +28,7 @@ export const enNowPlaying = {
     place: "{{at}} / {{length}}",
     sheet: {
       label: "Playing on and watching with",
+      playing: "Playing",
       playingOn: "Playing on",
       watchingWith: "Watching with",
     },

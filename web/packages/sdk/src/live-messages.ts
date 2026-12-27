@@ -146,9 +146,11 @@ export const sendingSchema: GenericSchema<unknown, CastSending> = object({
 export const changesCounted: {
   readonly together: "togetherChanges";
   readonly devicesChanged: "devicesChanges";
+  readonly playing: "playingChanges";
 } = {
   together: "togetherChanges",
   devicesChanged: "devicesChanges",
+  playing: "playingChanges",
 } as const;
 
 /** Whether message only says something of the person's changed (changesCounted). */
@@ -188,6 +190,8 @@ export type LiveMessage =
   | { readonly type: "together" }
   /** The person's devices changed, one renamed or gone: read them again (D752 §6). */
   | { readonly type: "devicesChanged" }
+  /** What a device of the person's plays changed, here or on another: read it again (D872 §1). */
+  | { readonly type: "playing" }
   /** A guest receiver this device asked a grant for is ready (D684 §1). */
   | { readonly type: "guestReady"; readonly guestReady: GuestReady }
   /** This device's own session, handed as the connection opens (D829 §1). */
@@ -237,6 +241,7 @@ const liveSchemas: MessageSchemas<LiveMessage> = new Map<
   ["signedOut", object({ type: literal("signedOut") })],
   ["together", object({ type: literal("together") })],
   ["devicesChanged", object({ type: literal("devicesChanged") })],
+  ["playing", object({ type: literal("playing") })],
   [
     "guestReady",
     object({

@@ -10,3 +10,56 @@
 .session-sheet__section > h2 {
   margin-block: 0 var(--space-3);
 }
+
+/* Playing (D872 §1): one row a device, its name over its film as the bar draws it, the bar's own
+   height for its poster. */
+.session-playing {
+  --now-playing-height: var(--size-bar-desktop);
+
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.session-playing__row {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  margin: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+.session-playing__device {
+  font-weight: var(--font-weight-strong);
+}
+
+.session-playing__film {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+}
+
+/* The facts of a device picked under Playing (D872 §2): each name beside its value. */
+.session-playing__facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-3) 0 0;
+}
+
+.session-playing__facts > dt {
+  color: var(--color-muted);
+}
+
+.session-playing__facts > dd {
+  margin: 0;
+}

@@ -42,7 +42,7 @@ type PlayingReceiverBody struct {
 // MyPlayingOutput is what each of the person's devices with a film open plays.
 type MyPlayingOutput struct {
 	Body struct {
-		Devices []DevicePlayingBody `json:"devices"`
+		Devices []DevicePlayingBody `json:"devices" nullable:"false"`
 	}
 }
 

@@ -3,6 +3,10 @@
 import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { useEffect, useRef } from "react";
 
+import { loseOwnSession } from "./my-playing.ts";
+import { useServices } from "./services.ts";
+import { openTakenOver } from "./session-panel-open.ts";
+
 /**
  * Pauses video once the device's own session is let go (OwnPlays, D829 §3). The session is told
  * nothing of it: its group plays another film by then, whose events a leader never sends
@@ -41,4 +45,29 @@ export function useLetsGoAsAnotherTabReplacesIt(seen: {
       onLetGo();
     }
   }, [sessionsFileId, fileId, onLetGo]);
+}
+
+/**
+ * Goes home once another device of the person's took this one's film over (D872 §5): the server ends
+ * the device's hold on its own session as moved away, its video then paused, the session led no more
+ * (loseOwnSession), and the home page says which device took it over, with Take back.
+ */
+export function useGoesHomeOnceTakenOver(seen: {
+  readonly snapshot: TogetherSnapshot | undefined;
+  readonly sessionId: number;
+  readonly video: HTMLVideoElement | null;
+}): void {
+  const { navigation } = useServices();
+  const { snapshot, sessionId, video } = seen;
+  const isTakenOver = snapshot?.status === "ended" && snapshot.endReason === "movedAway";
+  const takenBy = snapshot?.endMovedTo;
+  useEffect(() => {
+    if (!isTakenOver) {
+      return;
+    }
+    video?.pause();
+    loseOwnSession(sessionId);
+    navigation.go({ screen: "home" });
+    openTakenOver(sessionId, takenBy);
+  }, [isTakenOver, takenBy, sessionId, video, navigation]);
 }
