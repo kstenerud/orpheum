@@ -32,15 +32,16 @@ func (link Link) isKnown() bool {
 
 // status is where the device stands with its group (DeviceStatus), isPlaying whether the session
 // plays a film and isLeader whether the device leads it: what its page waits on first, then its
-// player's state. A follower that buffers catches up; the leader that does is the group's buffering
-// (D371 §1, §2).
+// player's state. A device whose state said it plays no film here, its film handed to its cast's
+// receiver, waits on nothing of its own: its person's status is then its castee's (D371 §4, D867 §12).
+// A follower that buffers catches up; the leader that does is the group's buffering (D371 §1, §2).
 func (each *device) status(isPlaying, isLeader bool) DeviceStatus {
 	switch {
 	case !each.role.plays():
 		return ""
 	case each.standing == StandingNeedsTap:
 		return StatusNeedsTap
-	case !isPlaying:
+	case !isPlaying, each.saysItPlaysNoFilm():
 		return ""
 	case !each.hasBeenReady:
 		return StatusLoading
@@ -52,6 +53,12 @@ func (each *device) status(isPlaying, isLeader bool) DeviceStatus {
 		return StatusCatchingUp
 	}
 	return StatusWatching
+}
+
+// saysItPlaysNoFilm is whether the device's latest state said its player has no film: a page whose
+// film plays on its cast's receiver (tellsNoFilmHere), not one yet to say anything.
+func (each *device) saysItPlaysNoFilm() bool {
+	return !each.place.at.IsZero() && each.playerFileID == 0
 }
 
 // takeCastState keeps what state a cast's castee says its cast is in with the cast (D555 §4), logs

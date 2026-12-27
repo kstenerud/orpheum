@@ -492,6 +492,39 @@ func TestHub_TheRosterSaysWhereEachPlayerStands(t *testing.T) {
 	}
 }
 
+// The torture walk, 2026-12-27: a guest whose seat moved to her tablet while her film played on her
+// television showed the host "Loading" for good, the tablet having said only that it plays no film
+// here; a page that casts waits on nothing of its own, and its person reads as their castee plays.
+func TestHub_ADeviceWhoseFilmPlaysOnItsCastIsNotLoading(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	host, hostBox := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
+	guest := stage.join(t)
+	guestDevice, _ := stage.attach(t, guest.MembershipCredential, RoleVideo)
+	stage.command(t, host, CommandChangeItem, 7)
+	stage.ready(t, host, false)
+	guestStatus := func() DeviceStatus {
+		for _, each := range hostBox.last(MessageRoster).Roster {
+			if each.ID == guest.MemberID && len(each.Devices) == 1 {
+				return each.Devices[0].Status
+			}
+		}
+		t.Fatal("the host's roster has no guest with one device")
+		return ""
+	}
+	if got := guestStatus(); got != StatusLoading {
+		t.Fatalf("a guest yet to say anything: %q; want loading", got)
+	}
+	stage.hub.Handle(t.Context(), guestDevice, Inbound{Type: MessageState}) // tellsNoFilmHere
+	if got := guestStatus(); got != "" {
+		t.Errorf("a guest whose film plays on her cast: %q; want none of its own", got)
+	}
+	stage.ready(t, guestDevice, false)
+	if got := guestStatus(); got != StatusWatching {
+		t.Errorf("the same guest playing the film here again: %q; want watching", got)
+	}
+}
+
 // A player's state says how it plays the film, delivered as it is or converted, at which quality, on
 // what link, and everyone's roster shows it, a cast's remote among them; a delivery no player says is
 // left out, and a state that says none keeps the last (D371 §4: "information about playback, such as
