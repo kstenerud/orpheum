@@ -24,6 +24,10 @@ type HereAsk struct {
 	// Following are the casts that may follow the move, each to an Orpheum receiver of userID's
 	// account (D867 §7); every other cast of the part ends as it moves.
 	Following []int64
+	// HeldCredential is the credential the asking device held the part by before it moved away,
+	// which holds it again, nothing new made (D871 §2); none, or one the part was not taken from: a
+	// new one.
+	HeldCredential string
 }
 
 // move is the ask as partHere moves a part.

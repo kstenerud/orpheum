@@ -500,6 +500,9 @@ describe("the host's page as the session it hosts ends (D389 §1)", () => {
     expect(services.navigation.route()).toEqual({ screen: "play", fileId: 9, start: resumes });
     expect(window.sessionStorage.getItem("orpheum.together.host")).toBeNull();
     expect(noticeShown()).toBe("Now hosting on the television.");
+    // Held by this device, for a move back here to bind it again (D871 §2).
+    expect(window.localStorage.getItem("orpheum.together.heldHere")).toContain("host-credential");
+    window.localStorage.removeItem("orpheum.together.heldHere");
     expect(readHostedElsewhere()).toEqual({
       sessionId: hostMembership.sessionId,
       deviceName: "the television",

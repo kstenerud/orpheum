@@ -32,10 +32,8 @@ func (hub *Hub) TakeBack(
 	if others := hub.placesOf(person, "", place.id); len(others) > 0 {
 		return Joined{}, refusalFor(others[0])
 	}
-	held := taken.takenFrom[slices.IndexFunc(taken.takenFrom, func(each credential) bool { return each.hash == hash })]
-	taken.takenFrom = slices.DeleteFunc(taken.takenFrom, func(each credential) bool { return each.hash == hash })
+	again := taken.boundAgain(heldCredential, madeCredential{})
 	place.touch(hub.clock.Now())
-	again := madeCredential{credential: heldCredential, locatorHash: held.locatorHash}
 	ended, followed := hub.moveHere(place, taken, again, person, deviceID, following)
 	moved := hub.castsGoAlong(deviceID)
 	place.sendRoster()

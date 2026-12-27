@@ -7085,6 +7085,10 @@ export interface components {
             /** @description The name of what plays; absent while nothing does */
             titleName?: string;
         };
+        TogetherHereInputBody: {
+            /** @description The membership this device held as the part moved away */
+            heldCredential?: string;
+        };
         TogetherLinkBody: {
             /**
              * Format: int64
@@ -14056,7 +14060,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TogetherHereInputBody"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -14247,7 +14255,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TogetherHereInputBody"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

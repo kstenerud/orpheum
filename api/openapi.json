@@ -11031,6 +11031,17 @@
         ],
         "type": "object"
       },
+      "TogetherHereInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "heldCredential": {
+            "description": "The membership this device held as the part moved away",
+            "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "TogetherLinkBody": {
         "properties": {
           "createdAtMs": {
@@ -22805,6 +22816,15 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TogetherHereInputBody"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -23128,6 +23148,15 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TogetherHereInputBody"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {

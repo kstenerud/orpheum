@@ -3,7 +3,13 @@
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { failOnUnexpectedRequests, refusal, servedBy, unreachable } from "./test-dom.tsx";
+import {
+  failOnUnexpectedRequests,
+  type Heard,
+  refusal,
+  servedBy,
+  unreachable,
+} from "./test-dom.tsx";
 import {
   haveBackMySessions,
   moveGuestPartHere,
@@ -153,6 +159,53 @@ describe("having back the sessions a signed-in person is in (D267 §2)", () => {
     await moveHostingHere(api, 3, "key");
     expect(window.sessionStorage.getItem("orpheum.together.host")).toContain("moved-here");
     expect(readHostedElsewhere()).toBeUndefined();
+  });
+
+  it("moves a guest's place back here by the credential it was held by here, keeping the locator held with it where the server names none (D871 §2)", async () => {
+    window.localStorage.setItem(
+      "orpheum.together.viewer",
+      JSON.stringify({ sessionId: 7, credential: "was-here", locator: "held-locator" }),
+    );
+    noteGuestPlaceTakenFrom();
+    window.localStorage.removeItem("orpheum.together.viewer");
+    const heard: Heard[] = [];
+    const { api } = servedBy(
+      {
+        "POST /together/7/part-here": [
+          200,
+          { sessionId: 7, memberId: 9, membershipCredential: "was-here", locator: "" },
+        ],
+      },
+      heard,
+      "token",
+    );
+    expect(await moveGuestPartHere(api, 7, "key")).toBe(true);
+    expect(heard.find((each) => each.methodAndPath === "POST /together/7/part-here")?.body).toEqual(
+      {
+        heldCredential: "was-here",
+      },
+    );
+    expect(window.localStorage.getItem("orpheum.together.viewer")).toContain("held-locator");
+    expect(window.localStorage.getItem("orpheum.together.heldHere")).toBeNull();
+  });
+
+  it("moves a hosted session back here by the credential this device hosted it by, and sends none for a session it never held (D871 §2)", async () => {
+    window.localStorage.setItem(
+      "orpheum.together.heldHere",
+      JSON.stringify({ sessionId: 3, credential: "hosted-here" }),
+    );
+    const heard: Heard[] = [];
+    const { api } = servedBy(
+      {
+        "POST /together/3/host-here": [200, { sessionId: 3, membershipCredential: "hosted-here" }],
+        "POST /together/4/host-here": [200, { sessionId: 4, membershipCredential: "made" }],
+      },
+      heard,
+      "token",
+    );
+    await moveHostingHere(api, 4, "key");
+    await moveHostingHere(api, 3, "key");
+    expect(heard.map((each) => each.body)).toEqual([undefined, { heldCredential: "hosted-here" }]);
   });
 
   it("forgets a session hosted on another device that the server no longer has, as it is moved here, so a new one may start", async () => {

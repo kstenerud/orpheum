@@ -15,7 +15,14 @@ import {
   useHostedElsewhere,
   type HostedElsewhere,
 } from "./session-store.ts";
-import { forgetMembership, keepMembership, readMembership } from "./together-storage.ts";
+import {
+  forgetHeldHere,
+  forgetMembership,
+  heldHere,
+  keepHeldHere,
+  keepMembership,
+  readMembership,
+} from "./together-storage.ts";
 
 /** One session the person is in, as GET /me/together lists it. */
 type MyTogether = components["schemas"]["MyTogetherBody"];
@@ -54,6 +61,7 @@ export function useMoveHere(
 export function noteGuestPlaceTakenFrom(): void {
   const kept = readMembership(browserStorage(), "viewer");
   if (kept !== undefined) {
+    keepHeldHere(browserStorage(), kept); // moved back here, bound again (D871 §2)
     noteHostedElsewhere({
       sessionId: kept.sessionId,
       deviceName: undefined,
@@ -77,6 +85,7 @@ export async function moveHostingHere(
     const moved = dataOrThrow(
       await api.POST("/together/{id}/host-here", {
         params: { path: { id: sessionId } },
+        body: heldBody(sessionId),
         ...idempotent(idempotencyKey),
       }),
     );
@@ -84,14 +93,31 @@ export async function moveHostingHere(
       sessionId: moved.sessionId,
       credential: moved.membershipCredential,
     });
-    noteHostedElsewhere(undefined);
+    movedHere(sessionId);
     return true;
   } catch (cause) {
     if (cause instanceof ApiProblem && (cause.code === "notFound" || cause.code === "forbidden")) {
-      noteHostedElsewhere(undefined);
+      movedHere(sessionId);
       return false;
     }
     throw cause;
+  }
+}
+
+/**
+ * What a move here sends: the credential this browser held the session's place by before it moved
+ * away, for the server to bind again, one key per device (D871 §2); nothing where it held none.
+ */
+function heldBody(sessionId: number): { readonly heldCredential: string } | undefined {
+  const held = heldHere(browserStorage(), sessionId);
+  return held === undefined ? undefined : { heldCredential: held.credential };
+}
+
+/** Session sessionId's place is here, or gone: neither noted elsewhere nor held for a move back. */
+function movedHere(sessionId: number): void {
+  noteHostedElsewhere(undefined);
+  if (heldHere(browserStorage(), sessionId) !== undefined) {
+    forgetHeldHere(browserStorage());
   }
 }
 
@@ -120,22 +146,25 @@ export async function moveGuestPartHere(
   idempotencyKey: string,
 ): Promise<boolean> {
   try {
+    const held = heldHere(browserStorage(), sessionId);
     const moved = dataOrThrow(
       await api.POST("/together/{id}/part-here", {
         params: { path: { id: sessionId } },
+        body: heldBody(sessionId),
         ...idempotent(idempotencyKey),
       }),
     );
     keepMembership(browserStorage(), "viewer", {
       sessionId: moved.sessionId,
       credential: moved.membershipCredential,
-      locator: moved.locator,
+      // A place bound again by the credential held here keeps the locator held with it (D871 §2).
+      locator: moved.locator === "" ? held?.locator : moved.locator,
     });
-    noteHostedElsewhere(undefined);
+    movedHere(sessionId);
     return true;
   } catch (cause) {
     if (cause instanceof ApiProblem && (cause.code === "notFound" || cause.code === "forbidden")) {
-      noteHostedElsewhere(undefined);
+      movedHere(sessionId);
       return false;
     }
     throw cause;

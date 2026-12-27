@@ -120,6 +120,40 @@ export function forgetMembership(storage: StringStorage, role: MembershipRole): 
   tellMembershipChanged();
 }
 
+const heldHereKey = "orpheum.together.heldHere";
+
+/**
+ * Keeps, in this browser, the membership a signed-in person's place in a session (a host's or a
+ * signed-in guest's) was held by on this device as it moves away: moving it back here asks the server
+ * to bind that same credential again, one key per device, rather than make another (D871 §2).
+ */
+export function keepHeldHere(storage: StringStorage, membership: Membership): void {
+  storage.setItem(
+    heldHereKey,
+    JSON.stringify({
+      sessionId: membership.sessionId,
+      credential: membership.credential,
+      locator: membership.locator,
+    }),
+  );
+}
+
+/** The membership this browser held sessionId's place by before it moved away, where it keeps one. */
+export function heldHere(storage: StringStorage, sessionId: number): Membership | undefined {
+  const kept = storage.getItem(heldHereKey);
+  try {
+    const held = kept === null ? undefined : asMembership(JSON.parse(kept));
+    return held?.sessionId === sessionId ? held : undefined;
+  } catch {
+    return undefined; // not what this browser wrote
+  }
+}
+
+/** Forgets the membership held here before a move away: the place is back, or gone. */
+export function forgetHeldHere(storage: StringStorage): void {
+  storage.removeItem(heldHereKey);
+}
+
 /**
  * The header a member's request carries: their membership credential, in place of a session
  * token, never in the address (D154).

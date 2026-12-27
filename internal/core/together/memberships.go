@@ -86,6 +86,23 @@ func (made madeCredential) kept() credential {
 	return kept
 }
 
+// boundAgain is the credential a device returning to the member's seat holds it by: held, where a
+// move took the seat from it (takenFrom), no longer one the seat was taken from, and keeping that
+// credential's locator; else made, the device's first (D871 §2, §3). The caller holds the mutex.
+func (each *member) boundAgain(held string, made madeCredential) madeCredential {
+	if held == "" {
+		return made
+	}
+	hash := sha256.Sum256([]byte(held))
+	at := slices.IndexFunc(each.takenFrom, func(taken credential) bool { return taken.hash == hash })
+	if at < 0 {
+		return made
+	}
+	locatorHash := each.takenFrom[at].locatorHash
+	each.takenFrom = slices.Delete(each.takenFrom, at, at+1)
+	return madeCredential{credential: held, locatorHash: locatorHash, isFromOpening: made.isFromOpening}
+}
+
 // keepCredential admits kept's devices too, as addCastCredential does.
 func (each *member) keepCredential(kept credential) bool {
 	each.credentials = append(each.credentials, kept)
@@ -240,7 +257,8 @@ func (each *member) signedInDevices() []int64 {
 }
 
 // HostHere moves the session ask.UserID hosts to the device that asks, which becomes the host's one
-// device: a new credential for it, every other device of the host's told the session moved away and
+// device: a new credential for it, or the one it held where the session moved away from it
+// (ask.HeldCredential, D871 §2), every other device of the host's told the session moved away and
 // cut off, none of their credentials admitting anything more, so the host plays in one place (D267
 // §3, D442 §2). A lead of theirs passes on as a gone device's does. A cast of theirs to an Orpheum
 // receiver of their account the caller names in ask.Following follows the session to the device
@@ -262,23 +280,24 @@ func (hub *Hub) HostHere(ctx context.Context, ask HereAsk) (HostedHere, error) {
 	if err != nil {
 		return HostedHere{}, err
 	}
-	// no locator; one into an own session opened is taken back as it closes (own_close.go)
-	given := madeCredential{credential: made.credential, isFromOpening: true}
 	host := hosted.hostMember()
 	if host == nil {
 		return HostedHere{}, ErrNoSession
 	}
+	// no locator; one into an own session opened is taken back as it closes (own_close.go)
+	given := host.boundAgain(ask.HeldCredential, madeCredential{credential: made.credential, isFromOpening: true})
 	if hosted.ownDevice != 0 {
 		return hub.hostOwnHere(hosted, host, given, ask), nil
 	}
 	ended, followed := hub.partHere(hosted, host, given, ask.move())
-	return HostedHere{Credential: made.credential, Ended: ended, CastsFollowed: followed}, nil
+	return HostedHere{Credential: given.credential, Ended: ended, CastsFollowed: followed}, nil
 }
 
 // GuestHere moves the part ask.UserID, signed in, has as a guest in the session to the device that
 // asks, as HostHere moves a host's (D555, the owner's point 3: everyone takes part from one place): a
-// new credential and locator for it, every other device of theirs told their place moved away and
-// cut off, a cast of theirs following or ended as HostHere's does (D867 §7), and the asking device the
+// new credential and locator for it, or the credential it held where its place moved away from it
+// and no locator (ask.HeldCredential, D871 §2), every other device of theirs told their place moved
+// away and cut off, a cast of theirs following or ended as HostHere's does (D867 §7), and the asking device the
 // one they take part from now, its own session suspended (D842 §2). It returns the casts it ended
 // too. ErrNoMember for one not their guest.
 func (hub *Hub) GuestHere(ctx context.Context, ask HereAsk) (Joined, []EndedCast, error) {
@@ -296,13 +315,14 @@ func (hub *Hub) GuestHere(ctx context.Context, ask HereAsk) (Joined, []EndedCast
 		if guest.isHost || guest.person == nil || guest.person.UserID != ask.UserID {
 			continue
 		}
-		ended, followed := hub.partHere(joined, guest, made, partMove{
+		given := guest.boundAgain(ask.HeldCredential, made)
+		ended, followed := hub.partHere(joined, guest, given, partMove{
 			toDeviceID: ask.DeviceID, toUserID: ask.UserID, following: ask.Following,
 		})
 		guest.fromDevices = devicesOf(ask.DeviceID)
 		hub.linksChanged()
 		return Joined{
-			SessionID: joined.id, MemberID: guest.id, MembershipCredential: made.credential, Locator: made.locator,
+			SessionID: joined.id, MemberID: guest.id, MembershipCredential: given.credential, Locator: given.locator,
 			CastsFollowed: followed,
 		}, ended, nil
 	}

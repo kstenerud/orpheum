@@ -35,6 +35,9 @@ const clientKeys = new Set([
   "orpheum.together.movedAwayCredential",
   "orpheum.together.movedAwayLink",
   "orpheum.together.movedAwayLocator",
+  // The membership a signed-in person's place was held by on this device before it moved away, bound
+  // again when it moves back (D871 §2).
+  "orpheum.together.heldHere",
   // That this browser shows no talking face over the film (talking-face-choice.ts, D798).
   "orpheum.together.isTalkingFaceHidden",
   // A guest by link's sound range and dialogue boost (together-sound.ts, D598 §2).

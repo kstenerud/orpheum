@@ -39,6 +39,24 @@ type TogetherInput struct {
 	SessionID int64 `minimum:"1" path:"id"`
 }
 
+// TogetherHereInput moves a part to the device that asks, which may name the credential it held the
+// part by before it moved away: that one holds it again, nothing new made (D871 §2). No body, or a
+// credential the part was not taken from, makes one.
+type TogetherHereInput struct {
+	TogetherInput
+	Body *struct {
+		HeldCredential string `doc:"The membership this device held as the part moved away" json:"heldCredential,omitempty" maxLength:"100" required:"false"` //nolint:lll // one struct tag
+	}
+}
+
+// heldCredential is the credential the asking device names, none where it names none.
+func (input *TogetherHereInput) heldCredential() string {
+	if input.Body == nil {
+		return ""
+	}
+	return input.Body.HeldCredential
+}
+
 // TogetherLinkBody is one person's link, as the host sees it.
 type TogetherLinkBody struct {
 	ID       int64  `json:"id"`
@@ -600,11 +618,12 @@ func (server *Server) endTogether(ctx context.Context, input *TogetherInput) (*s
 }
 
 // hostTogetherHere moves the session the signed-in person hosts to the device that asks, and is its
-// new credential (D442 §2), their device's own session opened included, which is the asking device's
-// own from now (D867 §7): one device hosts at a time. A cast of theirs to an Orpheum receiver follows
-// it, sent from the asking device now, and any other ends (D867 §7; the owner, 2026-11-25); the asking
-// device's casts at home come along. Each cast that moved is handed its part.
-func (server *Server) hostTogetherHere(ctx context.Context, input *TogetherInput) (*OpenTogetherOutput, error) {
+// credential, new or the one it held before (D442 §2, D871 §2), their device's own session opened
+// included, which is the asking device's own from now (D867 §7): one device hosts at a time. A cast
+// of theirs to an Orpheum receiver follows it, sent from the asking device now, and any other ends
+// (D867 §7; the owner, 2026-11-25); the asking device's casts at home come along. Each cast that
+// moved is handed its part.
+func (server *Server) hostTogetherHere(ctx context.Context, input *TogetherHereInput) (*OpenTogetherOutput, error) {
 	dependencies, principal, err := server.requireSignedIn(ctx, input.Authorization)
 	if err != nil {
 		return nil, err
@@ -616,7 +635,8 @@ func (server *Server) hostTogetherHere(ctx context.Context, input *TogetherInput
 	}
 	hosted, err := dependencies.Together.HostHere(ctx, together.HereAsk{
 		SessionID: input.SessionID, UserID: principal.UserID, DeviceID: principal.DeviceID, ToDevice: toDevice,
-		Following: dependencies.Live.FollowingCastsOf(principal.UserID, principal.DeviceID),
+		Following:      dependencies.Live.FollowingCastsOf(principal.UserID, principal.DeviceID),
+		HeldCredential: input.heldCredential(),
 	})
 	if err != nil {
 		return nil, server.togetherError(ctx, "move a session here", err)
@@ -636,16 +656,19 @@ func (server *Server) hostTogetherHere(ctx context.Context, input *TogetherInput
 }
 
 // takeTogetherPartHere moves the signed-in person's part in a session they joined to the device that
-// asks, and is its new credential, as hostTogetherHere moves a host's, a cast of theirs to an Orpheum
-// receiver following it and any other ended (D555, the owner's point 3; D867 §7).
-func (server *Server) takeTogetherPartHere(ctx context.Context, input *TogetherInput) (*JoinTogetherOutput, error) {
+// asks, and is its credential, new or the one it held before, as hostTogetherHere moves a host's, a
+// cast of theirs to an Orpheum receiver following it and any other ended (D555, the owner's point 3; D867 §7).
+func (server *Server) takeTogetherPartHere(
+	ctx context.Context, input *TogetherHereInput,
+) (*JoinTogetherOutput, error) {
 	dependencies, principal, err := server.requireSignedIn(ctx, input.Authorization)
 	if err != nil {
 		return nil, err
 	}
 	joined, ended, err := dependencies.Together.GuestHere(ctx, together.HereAsk{
 		SessionID: input.SessionID, UserID: principal.UserID, DeviceID: principal.DeviceID,
-		Following: dependencies.Live.FollowingCastsOf(principal.UserID, principal.DeviceID),
+		Following:      dependencies.Live.FollowingCastsOf(principal.UserID, principal.DeviceID),
+		HeldCredential: input.heldCredential(),
 	})
 	if err != nil {
 		return nil, server.togetherError(ctx, "move a part here", err)

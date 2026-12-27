@@ -17,6 +17,7 @@ import { noteHostedElsewhere, readSessionState, useHostedElsewhere } from "./ses
 import {
   forgetEndedHere,
   forgetMembership,
+  keepHeldHere,
   endedHere,
   noteEndedHere,
   readMembership,
@@ -255,7 +256,8 @@ export function useHostsSessionOver(): (
   const { navigation } = useServices();
   return useCallback(
     (sessionId: number, reason: TogetherEndReason, movedTo?: string) => {
-      if (readMembership(tabStorage(), "host")?.sessionId !== sessionId) {
+      const hosted = readMembership(tabStorage(), "host");
+      if (hosted?.sessionId !== sessionId) {
         return;
       }
       if (reason === "versionMismatch") {
@@ -276,6 +278,7 @@ export function useHostsSessionOver(): (
       }
       forgetMembership(tabStorage(), "host");
       if (reason === "movedAway") {
+        keepHeldHere(browserStorage(), hosted); // moved back here, bound again (D871 §2)
         staysAsTheSessionMoves(t, sessionId, movedTo);
         return;
       }
