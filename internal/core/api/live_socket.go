@@ -86,6 +86,7 @@ func (server *Server) serveLiveSocket(
 		endLiveSocket(ctx, connection, websocket.StatusPolicyViolation, CodeForbidden, "this sign-in has no device")
 		return
 	}
+	server.noteDeviceSeen(ctx, dependencies, principal) // a page may reach the core by this alone a while
 	if principal.IsGuestReceiver() && !dependencies.Live.IsGuest(principal.UserID, principal.DeviceID) {
 		// Its cast ended, or none started in time: it is no one's target (D465 §1).
 		endLiveSocket(ctx, connection, websocket.StatusPolicyViolation, CodeAuthRequired, "sign in first")

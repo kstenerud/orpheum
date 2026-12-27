@@ -70,6 +70,9 @@ const (
 	// CodeCastingHere is a cast to a device that casts to the asking one, directly or through the
 	// devices it casts to: the cast back would close a loop (live.ErrCastingHere).
 	CodeCastingHere Code = "castingHere"
+	// CodeOtherNetwork is a take over of a film a device of the person's plays on another network than
+	// the asking device's, which only a device on its network takes over (D874 §1).
+	CodeOtherNetwork Code = "otherNetwork"
 	// CodeLinkUsed is a read of the invitation link that made an account (auth.ErrLinkUsed): its
 	// person signs in. It says nothing else; any other link that no longer works is
 	// authRequired, unknown, cancelled, replaced and expired alike.
@@ -97,7 +100,7 @@ func codes() []Code {
 		CodeMediaUnreachable, CodePreparing, CodePrepareFailed, CodeCannotConvert, CodeTooSlowToConvert,
 		CodeNoRoomToMake, CodeDiskFull,
 		CodePlaybackGone, CodeMigrating, CodeInAnotherSession, CodePlaceElsewhere, CodeOwnSession, CodeBrowsingMasked,
-		CodeCastingHere, CodeLinkUsed, CodeInternal, CodeVersionMismatch, CodeUnknownKey,
+		CodeCastingHere, CodeOtherNetwork, CodeLinkUsed, CodeInternal, CodeVersionMismatch, CodeUnknownKey,
 	}
 }
 

@@ -6,7 +6,6 @@ import (
 	"context"
 	"net/http"
 	"slices"
-	"sync"
 
 	"github.com/danielgtaylor/huma/v2"
 
@@ -22,49 +21,6 @@ import (
 // is never asked: its person's sender reads and sets them by its device (deviceDataSaver,
 // changeDeviceDataSaver), and the core applies them to the receiver's starts itself
 // (receiverIsNetworkLimited, D850 §4) and to its playbacks in progress (playback.ChangeDataCap).
-
-// deviceNetworks are the networks the core last saw each device at, by device: the network a
-// signed-in request of the device's came from (limitedNetworkOf), "" where it named none. A device
-// not seen since the core started, or since the record was let go, is absent until its next request.
-type deviceNetworks struct {
-	mutex    sync.Mutex
-	byDevice map[int64]seenNetwork // guarded by mutex
-}
-
-// seenNetwork is the network a device was last seen at, and whose device it is.
-type seenNetwork struct {
-	userID  int64
-	network string
-}
-
-// maxSeenDevices bounds deviceNetworks: past it, every record is let go, each device's next request
-// noting its own again, so a guest receiver made for each cast (D465 §1) leaves none behind for good.
-const maxSeenDevices = 4096
-
-// note keeps network as where principal's device was seen; a session with no device keeps none.
-func (networks *deviceNetworks) note(principal auth.Principal, network string) {
-	if principal.DeviceID == 0 {
-		return
-	}
-	networks.mutex.Lock()
-	defer networks.mutex.Unlock()
-	if networks.byDevice == nil || len(networks.byDevice) >= maxSeenDevices {
-		networks.byDevice = map[int64]seenNetwork{}
-	}
-	networks.byDevice[principal.DeviceID] = seenNetwork{userID: principal.UserID, network: network}
-}
-
-// networkOf is the network userID's device deviceID was last seen at, "" where it named none, and
-// whether it was seen.
-func (networks *deviceNetworks) networkOf(userID, deviceID int64) (string, bool) {
-	networks.mutex.Lock()
-	defer networks.mutex.Unlock()
-	seen, isSeen := networks.byDevice[deviceID]
-	if !isSeen || seen.userID != userID {
-		return "", false
-	}
-	return seen.network, true
-}
 
 // DeviceDataSaverOutput is one of a person's devices' data saver (D850 §1, §3).
 type DeviceDataSaverOutput struct {

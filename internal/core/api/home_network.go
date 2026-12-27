@@ -73,6 +73,8 @@ func (server *Server) markingHome(next http.Handler) http.Handler {
 		_, isRelayed := rtcapi.RelayedVia(ctx)
 		network := limitedNetworkOf(request.RemoteAddr, isHome, isRelayed, rtcapi.ClientReflexive(ctx))
 		ctx = withLimitedNetwork(ctx, network)
+		ctx = withSeenNetworks(ctx, seenNetworksOf(request.RemoteAddr, isHome, rtcapi.IsOverWebRTC(ctx), isRelayed,
+			rtcapi.ClientReflexive(ctx), server.isHomeAddress))
 		if named := server.learnAddressAtHome(request, isHome); named.IsValid() {
 			ctx = context.WithValue(ctx, namedAtHomeKey{}, named)
 		}

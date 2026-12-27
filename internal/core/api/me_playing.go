@@ -56,7 +56,8 @@ func (server *Server) registerMyPlaying() {
 	}, server.listMyPlaying)
 }
 
-// listMyPlaying is what each of the signed-in person's devices with a film open plays (D872 §1).
+// listMyPlaying is what each of the signed-in person's devices with a film open plays (D872 §1),
+// of those on the asking device's network alone (D874 §1).
 func (server *Server) listMyPlaying(ctx context.Context, input *AuthorizationHeader) (*MyPlayingOutput, error) {
 	dependencies, principal, err := server.requireSignedIn(ctx, input.Authorization)
 	if err != nil {
@@ -67,9 +68,13 @@ func (server *Server) listMyPlaying(ctx context.Context, input *AuthorizationHea
 		return nil, server.authError(ctx, "list devices", err)
 	}
 	following := server.followingTo(dependencies, principal.UserID, principal.DeviceID)
+	isNear := server.onAskersNetwork(dependencies, principal)
 	output := &MyPlayingOutput{}
 	output.Body.Devices = []DevicePlayingBody{}
 	for _, each := range dependencies.Together.Playing(principal.UserID) {
+		if !isNear(each) {
+			continue
+		}
 		body := DevicePlayingBody{
 			DeviceID: each.DeviceID, DeviceName: deviceNameIn(devices, each.DeviceID),
 			IsThisDevice: each.DeviceID == principal.DeviceID, SessionID: each.SessionID,
@@ -81,6 +86,36 @@ func (server *Server) listMyPlaying(ctx context.Context, input *AuthorizationHea
 		output.Body.Devices = append(output.Body.Devices, body)
 	}
 	return output, nil
+}
+
+// onAskersNetwork is a judge of whether a film one of principal's devices plays is on the network of
+// the device asking (D874 §1, §2): the device asking itself, one on its network, or one whose cast's
+// receiver is, as a cast whose sender sleeps while its receiver plays on (D873 §4). One whose network
+// the core cannot judge is on none (D874 §8).
+func (server *Server) onAskersNetwork(
+	dependencies *Dependencies, principal auth.Principal,
+) func(together.DevicePlaying) bool {
+	shares := server.deviceNetworks.sharingWith(principal.UserID, principal.DeviceID, dependencies.Clock.Now())
+	return func(playing together.DevicePlaying) bool {
+		if playing.DeviceID == principal.DeviceID || shares(playing.DeviceID) {
+			return true
+		}
+		return slices.ContainsFunc(dependencies.Live.CastsOf(principal.UserID, playing.DeviceID),
+			func(cast live.Cast) bool {
+				return cast.SenderDeviceID == playing.DeviceID && shares(cast.ReceiverDeviceID)
+			})
+	}
+}
+
+// isOnAnotherNetwork is whether sessionID is the own session of a device of principal's that the
+// device asking is not on one network with, which Take over does not reach (D874 §1, §9): a session
+// no device of theirs plays is judged by none.
+func (server *Server) isOnAnotherNetwork(
+	dependencies *Dependencies, principal auth.Principal, sessionID int64,
+) bool {
+	isNear := server.onAskersNetwork(dependencies, principal)
+	return slices.ContainsFunc(dependencies.Together.Playing(principal.UserID),
+		func(playing together.DevicePlaying) bool { return playing.SessionID == sessionID && !isNear(playing) })
 }
 
 // receiverOf is where playing's device plays its film: the cast its browser says it makes, else a

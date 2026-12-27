@@ -638,6 +638,10 @@ func (server *Server) hostTogetherHere(ctx context.Context, input *TogetherHereI
 	if err != nil {
 		return nil, err
 	}
+	if server.isOnAnotherNetwork(dependencies, principal, input.SessionID) {
+		return nil, newError(http.StatusConflict, CodeOtherNetwork,
+			"the device playing it is not on this device's network")
+	}
 	hosted, err := dependencies.Together.HostHere(ctx, together.HereAsk{
 		SessionID: input.SessionID, UserID: principal.UserID, DeviceID: principal.DeviceID, ToDevice: toDevice,
 		Following:      server.followingTo(dependencies, principal.UserID, principal.DeviceID),

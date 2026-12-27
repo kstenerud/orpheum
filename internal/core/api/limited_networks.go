@@ -77,6 +77,72 @@ func reflexiveNetworkOf(reflexive []netip.Addr) string {
 	return ""
 }
 
+// seenNetworks are the networks one request names its device on (D874 §2): names, and isWhole where
+// they are all the device is on, as a WebRTC connection's candidates name, rather than the one
+// address family a direct request came by.
+type seenNetworks struct {
+	names   []string
+	isWhole bool
+}
+
+// seenNetworksKey is the context key of the networks a request names its device on.
+type seenNetworksKey struct{}
+
+// seenNetworksOf names the networks a request names its device on (D874 §2): from home, "home";
+// directly from away, the network of the address it came from (clientnet.Of); over WebRTC, every
+// network its connection's addresses name, the client's own unless relayed and each of its
+// server-reflexive ones, both address families, "home" among them where one is the house's
+// (isHomeAddress, which counts the core's own IPv6 networks).
+func seenNetworksOf(
+	remote string, isHome, isOverWebRTC, isRelayed bool, reflexive []netip.Addr, isHomeAddress func(string) bool,
+) seenNetworks {
+	if isHome {
+		return seenNetworks{names: []string{homeNetwork}, isWhole: true}
+	}
+	host, _, err := net.SplitHostPort(remote)
+	if err != nil {
+		host = remote
+	}
+	var names []string
+	if !isRelayed {
+		names = appendNetwork(names, clientnet.Of(host))
+	}
+	if !isOverWebRTC {
+		return seenNetworks{names: names}
+	}
+	for _, address := range reflexive {
+		network := clientnet.Of(address.String())
+		if isHomeAddress(address.String()) {
+			network = homeNetwork
+		}
+		names = appendNetwork(names, network)
+	}
+	return seenNetworks{names: names, isWhole: true}
+}
+
+// appendNetwork is names with network, where it names one and names lacks it.
+func appendNetwork(names []string, network string) []string {
+	if network == "" || slices.Contains(names, network) {
+		return names
+	}
+	return append(names, network)
+}
+
+// withSeenNetworks is ctx noting the networks its request names its device on.
+func withSeenNetworks(ctx context.Context, seen seenNetworks) context.Context {
+	return context.WithValue(ctx, seenNetworksKey{}, seen)
+}
+
+// requestsSeenNetworks are the networks the request whose context ctx is names its device on, as
+// markingHome noted them; none where it noted none.
+func requestsSeenNetworks(ctx context.Context) seenNetworks {
+	seen, isNoted := ctx.Value(seenNetworksKey{}).(seenNetworks)
+	if !isNoted {
+		return seenNetworks{}
+	}
+	return seen
+}
+
 // withLimitedNetwork is ctx noting network, the network its request came from, where it names one.
 func withLimitedNetwork(ctx context.Context, network string) context.Context {
 	if network == "" {

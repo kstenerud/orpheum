@@ -565,7 +565,7 @@ func (server *Server) signedInOrGuestUnsaid(ctx context.Context, authorization s
 		return unsaidSignIn{refused: refused}, server.authError(ctx, "authenticate", err)
 	}
 	rtcapi.NoteClient(ctx, principal.UserID, principal.DeviceID)
-	server.deviceNetworks.note(principal, requestsNetwork(ctx))
+	server.noteDeviceSeen(ctx, dependencies, principal)
 	return unsaidSignIn{dependencies: dependencies, principal: principal}, nil
 }
 

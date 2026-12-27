@@ -96,14 +96,12 @@ func (server *Server) followingSignedIn(dependencies *Dependencies, signedIn *to
 }
 
 // followingTo is the casts of userID's that may follow a seat of theirs moved to toDevice (D867 §7):
-// each whose receiver the server last saw on the network it last saw toDevice on. A device it has not
-// seen since it started, or that named no network, is on none, so its cast stays where it is (D871 §5).
+// each whose receiver is on one network with toDevice, as the core judges it from every network it
+// saw the two on lately and those of the person's other devices between them (D874 §2). A device it
+// has not seen since it started, or that named no network, is on none, so its cast stays where it is.
 func (server *Server) followingTo(dependencies *Dependencies, userID, toDevice int64) []int64 {
-	at, isSeen := server.deviceNetworks.networkOf(userID, toDevice)
-	return dependencies.Live.FollowingCastsOf(userID, toDevice, func(receiver int64) bool {
-		there, isThere := server.deviceNetworks.networkOf(userID, receiver)
-		return isSeen && isThere && at != "" && there == at
-	})
+	return dependencies.Live.FollowingCastsOf(userID, toDevice,
+		server.deviceNetworks.sharingWith(userID, toDevice, dependencies.Clock.Now()))
 }
 
 func (server *Server) joinTogether(ctx context.Context, input *JoinTogetherInput) (*JoinTogetherOutput, error) {

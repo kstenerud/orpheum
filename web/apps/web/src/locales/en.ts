@@ -114,6 +114,8 @@ const enOwn = {
       "This page sent the server something it does not understand. Reload the page to get the server's own.",
     castingHere:
       "That device is casting to this one, so this one cannot cast to it. Stop that cast on it first.",
+    otherNetwork:
+      "That device is on another network than this one now, so it can't be taken over from here.",
     linkUsed: "This link was already used to make an account. Sign in instead.",
     rateLimited: "Too many attempts. Wait a minute, then try again.",
     quotaExhausted: "Today's allowance for this is used up. Try again tomorrow.",
