@@ -73,7 +73,7 @@ type TakeOverStep = "asking" | "warned";
  * Whose cast goes on where this device and the one taken from both cast (D874 §7): the one taken
  * over (theirs) or this device's (mine).
  */
-export type CastKept = "theirs" | "mine";
+type CastKept = "theirs" | "mine";
 
 /** Take over of one device's film, as its dialog offers it. */
 export interface TakingOver {
