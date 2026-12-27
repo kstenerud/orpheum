@@ -11194,6 +11194,14 @@
       "TogetherHereInputBody": {
         "additionalProperties": false,
         "properties": {
+          "castKept": {
+            "description": "Where this device and the one taken from both cast, whose cast goes on: the one taken over (theirs), the other ending, or this device's (mine), theirs ending (D874 §7); none: each that can goes on",
+            "enum": [
+              "theirs",
+              "mine"
+            ],
+            "type": "string"
+          },
           "heldCredential": {
             "description": "The membership this device held as the part moved away",
             "maxLength": 100,

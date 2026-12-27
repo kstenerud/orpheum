@@ -21,6 +21,8 @@ export const enTakeOver = {
     ownScreen: "Its own screen",
     lastSeen: "Last seen",
     takeOver: "Take over",
+    // Where this device and the one taken from both cast, a button for each receiver (D874 §7).
+    continueOn: "Continue on {{receiver}}",
     back: "Back",
     cancel: "Cancel",
     playHereInstead: "Play here instead",

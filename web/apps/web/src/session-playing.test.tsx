@@ -11,7 +11,10 @@
 import "./i18n.ts";
 import { afterEach, expect, it, vi } from "vitest";
 
+import type { CastSending } from "@orpheum/sdk/live-messages";
+
 import { browserStorage, tabStorage } from "./browser-storage.ts";
+import { LiveProvider } from "./live.tsx";
 import type { DevicePlaying } from "./my-playing.ts";
 import { resumes } from "./router.ts";
 import { noteHostedElsewhere, readHostedElsewhere } from "./session-store.ts";
@@ -21,6 +24,7 @@ import { heldHere, keepHeldHere, readMembership } from "./together-storage.ts";
 import { SessionSheet } from "./session-sheet.tsx";
 import { MeContext } from "./signed-in-me.ts";
 import {
+  bodyField,
   buttonWithText,
   click,
   mount,
@@ -31,7 +35,7 @@ import {
   type Mounted,
 } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
-import { theSheetsDevices } from "./test-together.ts";
+import { fakeTogetherServer, theSheetsDevices } from "./test-together.ts";
 import type { Services } from "./services.ts";
 
 let mounted: Mounted | undefined;
@@ -94,6 +98,8 @@ async function openSheet(
     readonly takenOver?: { readonly sessionId: number; readonly deviceName?: string };
     /** More of the page's services, as a Google Cast one's, made from the served ones. */
     readonly more?: (services: Services) => Partial<Services>;
+    /** The cast this device sends, as its live connection says it; none: it sends none. */
+    readonly sending?: CastSending;
   } = {},
 ): Promise<{ readonly heard: Heard[]; readonly services: Services }> {
   const heard: Heard[] = [];
@@ -102,16 +108,35 @@ async function openSheet(
     heard,
     "token",
   );
+  const live = fakeTogetherServer();
   mounted = await mount(
     withServices(
-      <MeContext value={signedIn}>
-        <SessionSheet section="playingOn" takenOver={given.takenOver} onClose={() => undefined} />
-      </MeContext>,
-      { ...services, ...given.more?.(services) },
+      <LiveProvider>
+        <MeContext value={signedIn}>
+          <SessionSheet section="playingOn" takenOver={given.takenOver} onClose={() => undefined} />
+        </MeContext>
+      </LiveProvider>,
+      { ...services, openTogetherSocket: live.openSocket, ...given.more?.(services) },
     ),
   );
+  await live.accept();
+  if (given.sending !== undefined) {
+    await live.say({ type: "sending", sending: given.sending });
+  }
   return { heard, services };
 }
+
+/** The cast this device sends, to its own Chromecast, which said Use. */
+const sendingHere: CastSending = {
+  castId: 9,
+  receiverDeviceId: 7,
+  receiverName: "Chromecast 2",
+  fileId: 5,
+  itemName: "Film 5",
+  durationMs: 0,
+  isAccepted: true,
+  isGuestReceiver: true,
+};
 
 /** The row of the device named name under Playing, a button for any other than this one. */
 function rowOf(name: string): HTMLElement | undefined {
@@ -296,4 +321,50 @@ it("goes on sending a Google Cast cast that followed the film taken over, resumi
   expect(services.navigation.route()).toMatchObject({ start: resumes });
   expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /me/casts");
   expect(takeBackCast(12)).toBeUndefined();
+});
+
+it.each([
+  ["Attic TV", "theirs"],
+  ["Chromecast 2", "mine"],
+] as const)(
+  "offers, where this device casts too, to continue on either receiver: on %s keeps %s (D874 §7)",
+  async (receiver, kept) => {
+    const { heard, services } = await openSheet(
+      [mac],
+      {
+        "POST /together/12/host-here": [
+          200,
+          { sessionId: 12, membershipCredential: "taken", positionMs: 1_200_000 },
+        ],
+      },
+      { sending: sendingHere },
+    );
+    await settleUntil(() => rowOf("Mac-Chrome on Attic TV") !== undefined);
+    await click(rowOf("Mac-Chrome on Attic TV"));
+    expect(buttonWithText(document.body, "Continue on Attic TV")).toBeDefined();
+    expect(buttonWithText(document.body, "Continue on Chromecast 2")).toBeDefined();
+    expect(document.body.textContent).not.toContain("Take over");
+    await click(buttonWithText(document.body, `Continue on ${receiver}`));
+    await settleUntil(() => services.navigation.route().screen === "play");
+    const moved = heard.find((each) => each.methodAndPath === "POST /together/12/host-here");
+    expect(moved === undefined ? undefined : bodyField(moved, "castKept")).toBe(kept);
+  },
+);
+
+it("takes over, where this device casts and cannot reach the other's receiver, onto its own cast, unwarned (D874 §4)", async () => {
+  const beyond: DevicePlaying = {
+    ...mac,
+    receiver: { kind: "orpheum", name: "Attic TV", isReachable: false },
+  };
+  const { heard, services } = await openSheet(
+    [beyond],
+    { "POST /together/12/host-here": [200, { sessionId: 12, membershipCredential: "taken" }] },
+    { sending: sendingHere },
+  );
+  await settleUntil(() => rowOf("Mac-Chrome on Attic TV") !== undefined);
+  await click(rowOf("Mac-Chrome on Attic TV"));
+  await click(buttonWithText(document.body, "Take over"));
+  await settleUntil(() => services.navigation.route().screen === "play");
+  const moved = heard.find((each) => each.methodAndPath === "POST /together/12/host-here");
+  expect(moved === undefined ? undefined : bodyField(moved, "castKept")).toBe("mine");
 });

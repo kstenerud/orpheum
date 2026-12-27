@@ -49,8 +49,17 @@ type TogetherInput struct {
 type TogetherHereInput struct {
 	TogetherInput
 	Body *struct {
-		HeldCredential string `doc:"The membership this device held as the part moved away" json:"heldCredential,omitempty" maxLength:"100" required:"false"` //nolint:lll // one struct tag
+		HeldCredential string `doc:"The membership this device held as the part moved away" json:"heldCredential,omitempty" maxLength:"100" required:"false"`                                                                                                                                            //nolint:lll // one struct tag
+		CastKept       string `doc:"Where this device and the one taken from both cast, whose cast goes on: the one taken over (theirs), the other ending, or this device's (mine), theirs ending (D874 §7); none: each that can goes on" enum:"theirs,mine" json:"castKept,omitempty" required:"false"` //nolint:lll // one struct tag
 	}
+}
+
+// castKept is whose cast the asking device keeps where both cast (D874 §7), "" where it names none.
+func (input *TogetherHereInput) castKept() string {
+	if input.Body == nil {
+		return ""
+	}
+	return input.Body.CastKept
 }
 
 // heldCredential is the credential the asking device names, none where it names none.
@@ -644,7 +653,7 @@ func (server *Server) hostTogetherHere(ctx context.Context, input *TogetherHereI
 	}
 	hosted, err := dependencies.Together.HostHere(ctx, together.HereAsk{
 		SessionID: input.SessionID, UserID: principal.UserID, DeviceID: principal.DeviceID, ToDevice: toDevice,
-		Following:      server.followingTo(dependencies, principal.UserID, principal.DeviceID),
+		Following:      server.followingKept(ctx, dependencies, principal, input.castKept()),
 		HeldCredential: input.heldCredential(),
 	})
 	if err != nil {

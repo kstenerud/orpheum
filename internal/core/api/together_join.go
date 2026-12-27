@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/core/textindex"
 	"github.com/kstenerud/orpheum/internal/core/together"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
@@ -102,6 +103,35 @@ func (server *Server) followingSignedIn(dependencies *Dependencies, signedIn *to
 func (server *Server) followingTo(dependencies *Dependencies, userID, toDevice int64) []int64 {
 	return dependencies.Live.FollowingCastsOf(userID, toDevice,
 		server.deviceNetworks.sharingWith(userID, toDevice, dependencies.Clock.Now()))
+}
+
+// followingKept is the casts of principal's that may follow a session they take over to their device
+// (followingTo), as castKept chooses where both devices cast (D874 §7): "mine", none, so the one taken
+// over ends and the asking device's comes along into the session; "theirs", each that may, the
+// asking device's own casts ended first, as stopped, so its receiver stops; none, each that may.
+func (server *Server) followingKept(
+	ctx context.Context, dependencies *Dependencies, principal auth.Principal, castKept string,
+) []int64 {
+	if castKept == "mine" {
+		return nil
+	}
+	if castKept == "theirs" {
+		for _, each := range dependencies.Live.CastsOf(principal.UserID, principal.DeviceID) {
+			if each.SenderDeviceID != principal.DeviceID {
+				continue
+			}
+			if _, err := dependencies.Live.End(principal.UserID, principal.DeviceID, each.ID,
+				together.CastStopped); err != nil {
+				continue // ended meanwhile
+			}
+			//nolint:errcheck // one ended meanwhile is gone from the hub
+			_ = dependencies.Together.EndCast(ctx, each.ID, principal.UserID, together.CastStopped)
+			server.logger.InfoContext(ctx, "cast: a cast ended",
+				slogx.EventKey, "castEnded", "castId", each.ID, logKeyUserID, principal.UserID,
+				"by", principal.DeviceID, "reason", together.CastStopped)
+		}
+	}
+	return server.followingTo(dependencies, principal.UserID, principal.DeviceID)
 }
 
 func (server *Server) joinTogether(ctx context.Context, input *JoinTogetherInput) (*JoinTogetherOutput, error) {

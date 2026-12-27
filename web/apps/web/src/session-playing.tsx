@@ -100,6 +100,7 @@ export function TakeOverDialog(props: {
   readonly onBack: () => void;
   readonly onClose: () => void;
 }): JSX.Element {
+  const { t } = useTranslation();
   const { playing } = props;
   const taking = useTakeOver(playing, props.onClose);
   return (
@@ -113,7 +114,13 @@ export function TakeOverDialog(props: {
         return true;
       }}
       {...(taking.step === "warned" ? { mark: "warning" } : {})}
-      footer={<TakeOverButtons taking={taking} onBack={props.onBack} />}
+      footer={
+        <TakeOverButtons
+          taking={taking}
+          receiver={receiverNameOf(t, playing)}
+          onBack={props.onBack}
+        />
+      }
     >
       <Facts playing={playing} />
       <TakeOverNotes taking={taking} playing={playing} />
@@ -182,15 +189,46 @@ function Facts(props: { readonly playing: DevicePlaying }): JSX.Element {
 }
 
 /**
- * Take over's buttons at each step: Back and Take over; or the warning's Cancel and Play here
- * instead.
+ * Take over's buttons at each step: Back and Take over, or, where both devices cast, Back and
+ * Continue on each receiver, the other device's first (D874 §7); or the warning's Cancel and Play
+ * here instead.
  */
 function TakeOverButtons(props: {
   readonly taking: TakingOver;
+  /** The other device's receiver, which Continue on names. */
+  readonly receiver: string;
   readonly onBack: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
   const { taking } = props;
+  if (taking.step === "asking" && taking.ownReceiver !== undefined) {
+    return (
+      <>
+        <button type="button" onClick={props.onBack}>
+          {t("takeOver.back")}
+        </button>
+        <button
+          type="button"
+          disabled={taking.isBusy}
+          onClick={() => {
+            taking.keep("theirs");
+          }}
+          {...arrivalMark}
+        >
+          {t("takeOver.continueOn", { receiver: props.receiver })}
+        </button>
+        <button
+          type="button"
+          disabled={taking.isBusy}
+          onClick={() => {
+            taking.keep("mine");
+          }}
+        >
+          {t("takeOver.continueOn", { receiver: taking.ownReceiver })}
+        </button>
+      </>
+    );
+  }
   if (taking.step === "warned") {
     return (
       <>
@@ -282,7 +320,11 @@ function TakeBackDialog(props: {
             </button>
           </>
         ) : (
-          <TakeOverButtons taking={taking} onBack={props.onClose} />
+          <TakeOverButtons
+            taking={taking}
+            receiver={receiverNameOf(t, props.taken)}
+            onBack={props.onClose}
+          />
         )
       }
     >

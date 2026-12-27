@@ -24,6 +24,7 @@ import { dataOrThrow, problemText } from "./problem.ts";
 import { resumes, startAt, type Route } from "./router.ts";
 import { useServices } from "./services.ts";
 import { readHostedElsewhere, type HostedElsewhere } from "./session-store.ts";
+import { useLive } from "./page-live.ts";
 import { offerCastAgain } from "./together-cast-back.ts";
 import { heldBody, hostsHereNow } from "./together-mine.ts";
 import { useRequest } from "./use-request.ts";
@@ -68,9 +69,22 @@ export function reachOf(
 /** Where Take over stands: asked, or warned the receiver is beyond reach. */
 type TakeOverStep = "asking" | "warned";
 
+/**
+ * Whose cast goes on where this device and the one taken from both cast (D874 §7): the one taken
+ * over (theirs) or this device's (mine).
+ */
+export type CastKept = "theirs" | "mine";
+
 /** Take over of one device's film, as its dialog offers it. */
 export interface TakingOver {
   readonly reach: Reach;
+  /**
+   * The receiver this device casts to, where the device taken from casts too and this one can take
+   * its cast over: the dialog offers to go on on either (keep, D874 §4, §7); undefined otherwise.
+   */
+  readonly ownReceiver: string | undefined;
+  /** A press of Continue on either receiver: the film taken over, the cast chosen kept. */
+  readonly keep: (kept: CastKept) => void;
   readonly step: TakeOverStep;
   readonly isBusy: boolean;
   readonly problem: string | undefined;
@@ -93,13 +107,14 @@ export function useTakeOver(playing: DevicePlaying, onDone: () => void): TakingO
     useGuestCast() !== undefined,
     useAirPlayHere() !== undefined,
   );
+  const ownReceiver = useLive().sending?.receiverName;
   const [step, setStep] = useState<TakeOverStep>("asking");
   const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
   const take = useTake(playing, reach);
   const resume = useResume(onDone);
-  const playHere = (): void => {
+  const keep = (castKept?: CastKept): void => {
     runRequest(async (idempotencyKey) => {
-      const moved = await take(idempotencyKey);
+      const moved = await take(idempotencyKey, castKept);
       resume(
         moved.isCastFollowing
           ? { ...playRouteOf(playing), start: resumes }
@@ -107,17 +122,24 @@ export function useTakeOver(playing: DevicePlaying, onDone: () => void): TakingO
       );
     });
   };
+  const playHere = (): void => {
+    keep();
+  };
   return {
     reach,
+    ownReceiver: reach === "here" || reach === "unreachable" ? undefined : ownReceiver,
+    keep,
     step,
     isBusy,
     problem,
     takeOver: () => {
-      if (reach === "unreachable") {
+      if (reach !== "unreachable") {
+        playHere();
+      } else if (ownReceiver === undefined) {
         setStep("warned");
-        return;
+      } else {
+        keep("mine"); // theirs beyond reach, this device's own cast plays it (D874 §4)
       }
-      playHere();
     },
     playHere,
     cancel: () => {
@@ -144,14 +166,17 @@ function useResume(onDone: () => void): (route: Route) => void {
  * a cast of it followed, and where the film stood at the move, in ms, which it resumes from: the
  * list's position is as it was read.
  */
-function useTake(playing: DevicePlaying, reach: Reach): (idempotencyKey: string) => Promise<Moved> {
+function useTake(
+  playing: DevicePlaying,
+  reach: Reach,
+): (idempotencyKey: string, castKept?: CastKept) => Promise<Moved> {
   const { api } = useServices();
-  return async (idempotencyKey) => {
+  return async (idempotencyKey, castKept) => {
     const isHostedElsewhere = isHostedOn(readHostedElsewhere(), playing.sessionId);
     const moved = dataOrThrow(
       await api.POST("/together/{id}/host-here", {
         params: { path: { id: playing.sessionId } },
-        body: heldBody(playing.sessionId),
+        body: { ...heldBody(playing.sessionId), ...(castKept === undefined ? {} : { castKept }) },
         ...idempotent(idempotencyKey),
       }),
     );
@@ -163,7 +188,11 @@ function useTake(playing: DevicePlaying, reach: Reach): (idempotencyKey: string)
       hostsHereNow(moved);
     }
     const isCastFollowing = moved.isCastFollowing === true;
-    if (!isCastFollowing && (reach === "googleCast" || reach === "airPlay")) {
+    if (
+      !isCastFollowing &&
+      castKept !== "mine" &&
+      (reach === "googleCast" || reach === "airPlay")
+    ) {
       offerCastAgain(moved.sessionId, moved.castAgain);
     }
     return { isCastFollowing, positionMs: moved.positionMs, isPaused: moved.isPaused === true };

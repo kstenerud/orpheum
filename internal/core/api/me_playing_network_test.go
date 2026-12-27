@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/kstenerud/orpheum/internal/core/api"
@@ -85,4 +86,60 @@ func TestMyPlaying_ACastWhoseReceiverIsOnTheAskersNetworkIsListedWhereverItsSend
 	if moved.status != http.StatusOK {
 		t.Errorf("the phone taking over = %d %s; want it taken over", moved.status, moved.body)
 	}
+}
+
+// Where the device taking over and the one taken from both cast, the asking device keeps the one it
+// chooses (D874 §7): "theirs", the film's cast following it here and its own ending; "mine", its own
+// coming along into the film's session and the film's cast ending.
+func TestMyPlaying_TakingOverWhereBothCastKeepsTheCastChosen(t *testing.T) {
+	t.Parallel()
+	for _, kept := range []string{"theirs", "mine"} {
+		t.Run(kept, func(t *testing.T) {
+			t.Parallel()
+			harness := newHarness(t)
+			mac := harness.createAdminAndSignIn(t)
+			harness.shelveFilms(t)
+			phone := harness.signIn(t, "owner", "owner-password")
+			theirs := harness.castOwnFilm(t, mac, "the TV")
+			mine := harness.castOwnFilm(t, phone, "the projector")
+			moved := harness.do(t, http.MethodPost, fmt.Sprintf("/together/%d/host-here", theirs.sessionID), phone,
+				map[string]any{"castKept": kept})
+			if moved.status != http.StatusOK {
+				t.Fatalf("the phone taking over = %d %s", moved.status, moved.body)
+			}
+			listed := harness.do(t, http.MethodGet, "/me/casts", phone, nil).body
+			isTheirsOn := strings.Contains(listed, fmt.Sprintf(`"castId":%d`, theirs.castID))
+			isMineOn := strings.Contains(listed, fmt.Sprintf(`"castId":%d`, mine.castID))
+			if left := harness.do(t, http.MethodGet, "/me/casts", mac, nil).body; strings.Contains(left,
+				fmt.Sprintf(`"castId":%d`, theirs.castID)) {
+				t.Errorf("kept %s, the Mac still sends the TV's cast: %s; want it the phone's or ended", kept, left)
+			}
+			if isTheirsOn != (kept == "theirs") || isMineOn != (kept == "mine") {
+				t.Errorf("kept %s, the phone sends the TV's cast %v and the projector's %v; want only the %s",
+					kept, isTheirsOn, isMineOn, kept)
+			}
+		})
+	}
+}
+
+// ownCast is a device's own session and the cast it sends of its film.
+type ownCast struct {
+	sessionID, castID int64
+}
+
+// castOwnFilm has the device token signs in on play film 1 in its own session and cast it to a
+// Google Cast guest receiver named receiver, which plays it.
+func (harness testHarness) castOwnFilm(t *testing.T, token, receiver string) ownCast {
+	t.Helper()
+	own := harness.dialLive(t, token).awaitOwnSession()
+	player := harness.dialTogetherSignedIn(t, own.MembershipCredential, token)
+	player.awaitWelcome()
+	putOn(player, player, 1)
+	guest := harness.guestReceiverFor(t, token, receiver).Body
+	harness.dialLive(t, guest.Token).awaitConnected()
+	cast := startedCast(t, harness.do(t, http.MethodPost, "/me/casts", token,
+		map[string]any{"toDeviceId": guest.DeviceID, "fileId": 1, "positionMs": 0}))
+	harness.playFor(t, guest.Token, chrome(1))
+	saysItCasts(player, &together.Casting{Kind: together.CastingGoogleCast, ReceiverName: receiver})
+	return ownCast{sessionID: own.SessionID, castID: cast.CastID}
 }

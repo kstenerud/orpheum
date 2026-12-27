@@ -7166,6 +7166,11 @@ export interface components {
             titleName?: string;
         };
         TogetherHereInputBody: {
+            /**
+             * @description Where this device and the one taken from both cast, whose cast goes on: the one taken over (theirs), the other ending, or this device's (mine), theirs ending (D874 §7); none: each that can goes on
+             * @enum {string}
+             */
+            castKept?: "theirs" | "mine";
             /** @description The membership this device held as the part moved away */
             heldCredential?: string;
         };
