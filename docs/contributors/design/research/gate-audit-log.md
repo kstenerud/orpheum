@@ -652,3 +652,15 @@ leaves none and does not spend the day's mark.
   modules that import it at HEAD, as a deleted one does through its importers at the base; it
   widens to everything only when an importer is itself unplaced. That saves most of the step's
   ~160 s on a turn that adds a module, twice in this day. Not built; the gate is the owner's.
+
+### 2026-12-27: make check
+
+- **Runs:** 10 in the day, median 316 s, 4 failed. The slowest, 606 s against a budget of 90 s
+  (2026-12-26 17:24, main checkout, passed), at a load of 10.5 to 7.1: the browser steps 364 s
+  (`web-test-browser` 235 s, `test-e2e-reached` 129 s), the turn's 237 s (`web-test` 224 s, `go-test`
+  211 s, `web-format-check` 191 s, `go-vet` 179 s, `go-lint` 165 s).
+- **Needed, or tossed?** Needed. The run followed "perf(spot): keep each run's pass by the tree and
+  its own command", which changed the `Makefile`: a gate's change reaches every step, and the browser
+  map rightly could not place it (decisions at 17:20). Within that, `web-test` and the related browser
+  tests still ran only what the changes reached, and `test-e2e-reached` one reached test and two
+  changed specs. The rest is the load and the steps' parallel run. No proposal.
