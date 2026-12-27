@@ -49,6 +49,18 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A153 — Told the owner to move a plain cast by a notice and Host from here, which exist only in Watch Together (2026-12-27)
+
+- **What happened:** asked how to move the cast Chrome on a Mac made to the owner's Android phone,
+  the lead said the phone's home page shows "Now hosting on ‹Mac›" with Host from here, written from
+  the words in en-together.ts without reading where they are drawn. Host from here is offered only
+  behind Watch Together's own press, and only for a session opened to others (D867 §14); a cast
+  with no Watch Together session has no move at all. The owner, both devices on admin, saw only the
+  Playing on sheet.
+- **Caught by:** the owner: *"I don't see any move here option"*, with a screenshot.
+- **Gate:** none. Before telling the owner where a control is, find the view that draws it and the
+  condition it is drawn under, not only its words.
+
 ### A152 — Said the owner's devices held other accounts than they do, and that an invite link was served a stale app (2026-12-27)
 
 - **What happened:** the lead's device runbook for VQ581–VQ586 put the laptop on admin and the phone
