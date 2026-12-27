@@ -84,12 +84,26 @@ describe("a Chromecast taking a cast, which it leads (D337: the group has no fil
   });
 
   it("does not stop its film while the session is not yet on it, and follows it once it is", () => {
-    expect(filmToFollow(groupToFollow(groupOf({ fileId: 0 }), 7), 0, 7)).toBeUndefined();
-    expect(filmToFollow(groupToFollow(groupOf({ fileId: 9 }), 7), 0, 7)).toBeUndefined();
+    const notYet = { fileId: 7, wasGroupOnIt: false };
+    expect(filmToFollow(groupToFollow(groupOf({ fileId: 0 }), notYet), 0, 7)).toBeUndefined();
+    expect(filmToFollow(groupToFollow(groupOf({ fileId: 9 }), notYet), 0, 7)).toBeUndefined();
     const paused = groupOf({ state: "paused" });
-    expect(groupToFollow(paused, 7)).toBe(paused);
+    expect(groupToFollow(paused, notYet)).toBe(paused);
     // Handed nothing, ready for the next: the group's stop is followed.
-    expect(filmToFollow(groupToFollow(groupOf({ fileId: 0 }), 0), 0, 7)).toEqual({ step: "stop" });
+    const nothing = { fileId: 0, wasGroupOnIt: false };
+    expect(filmToFollow(groupToFollow(groupOf({ fileId: 0 }), nothing), 0, 7)).toEqual({
+      step: "stop",
+    });
+  });
+
+  it("follows the group on to another film once the group has had the handed one on", () => {
+    const wasOn = { fileId: 7, wasGroupOnIt: true };
+    expect(filmToFollow(groupToFollow(groupOf({ fileId: 9 }), wasOn), 0, 7)).toEqual({
+      step: "load",
+      fileId: 9,
+      itemId: undefined,
+      positionMs: 0,
+    });
   });
 
   // The core hands each time by a new credential (the Chromecast on production, v0.8.26).

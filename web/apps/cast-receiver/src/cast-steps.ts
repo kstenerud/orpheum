@@ -24,15 +24,19 @@ export type FilmStep =
   | { readonly step: "stop" };
 
 /**
- * The group the receiver follows: none while it is not yet on handedFileId, the film the cast
- * handed, which the receiver itself puts on the session it leads (putOnCommands); until then the
- * group plays nothing, which is no stop.
+ * The group the receiver follows: none while it has not yet been on handed's film since the hand,
+ * the film the receiver itself puts on the session (putOnCommands), until when the group's own film,
+ * or none, is no step. Once the group has had it on, every film the group puts on is followed: a
+ * guest's cast is handed the film it started on and the core leaves it so as the session moves on,
+ * its castee following the session itself (the together hub's castsMoveAlong); the Chromecast held on
+ * the handed film, playing it on as the host put on another (the owner's walk, 2026-12-27).
  */
 export function groupToFollow(
   group: GroupView | undefined,
-  handedFileId: number,
+  handed: { readonly fileId: number; readonly wasGroupOnIt: boolean },
 ): GroupView | undefined {
-  return handedFileId !== 0 && group?.fileId !== handedFileId ? undefined : group;
+  const isHeld = handed.fileId !== 0 && !handed.wasGroupOnIt && group?.fileId !== handed.fileId;
+  return isHeld ? undefined : group;
 }
 
 /**

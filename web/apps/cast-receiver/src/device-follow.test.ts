@@ -485,6 +485,19 @@ describe("a Chromecast plays its cast's film along with the session as every pla
     stop();
   });
 
+  // A guest's cast is handed the film it started on, and the core leaves it so as the session moves
+  // on: the Chromecast played the old film on as the host put on another (the owner's walk, 2026-12-27).
+  it("loads the film its session's group puts on after its own, though its cast was handed the first", async () => {
+    const { session, started, stop } = await leadingFilm7();
+    session.onMessage(
+      groupText(2, { state: "waiting", positionMs: 125, fileId: 8, event: "changedItem" }),
+    );
+    await vi.waitFor(() => {
+      expect(started).toHaveLength(2);
+    });
+    stop();
+  });
+
   it("joins another session its cast is handed in, told by the session the core names", async () => {
     const inSession = (fields: object): string => {
       const message = JSON.parse(receiveFilm7) as { receive: object };

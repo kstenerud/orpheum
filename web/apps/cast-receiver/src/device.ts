@@ -26,6 +26,7 @@ import {
   createTogetherConnection,
   type GroupCommand,
   type TogetherConnection,
+  type TogetherSnapshot,
 } from "@orpheum/sdk/together-connection";
 import type {
   CarriesPictureChoices,
@@ -183,6 +184,8 @@ export class CastDevice {
   private playingFileId = 0;
   /** The film the cast last handed, 0 for none: the one the receiver puts on its session. */
   private handedFileId = 0;
+  /** Whether the session's group has had the handed film on since it was handed (groupToFollow). */
+  private wasGroupOnHanded = false;
   /** The credential of the session the cast is played in, the newest handed; empty for none. */
   private credential = "";
   /** The core's session the cast is played in, undefined for none or a core naming none. */
@@ -414,6 +417,7 @@ export class CastDevice {
     left?.close();
     const together = this.connect(handed);
     this.handedFileId = handed.fileId;
+    this.wasGroupOnHanded = false;
     this.followTheGroup(followed.fileId, followed.decision, followed.panels);
     this.toPutOn = putOnCommands(
       { fileId: handed.fileId, itemId: handed.itemId },
@@ -469,6 +473,7 @@ export class CastDevice {
    */
   private hand(handed: CastToReceive): void {
     this.handedFileId = handed.fileId;
+    this.wasGroupOnHanded = false;
     this.toPutOn = [];
     if (handed.fileId === 0) {
       this.stopFilm("left");
@@ -524,8 +529,17 @@ export class CastDevice {
       return;
     }
     this.putOn();
+    this.loadTheGroupsFilm(snapshot);
+  }
+
+  /** Loads the film the session's group plays, or stops where it plays none (groupToFollow). */
+  private loadTheGroupsFilm(snapshot: TogetherSnapshot): void {
     const expectedMs = expectedGroupPositionMs(snapshot, performance.now());
-    const group = groupToFollow(snapshot.group, this.handedFileId);
+    const group = groupToFollow(snapshot.group, {
+      fileId: this.handedFileId,
+      wasGroupOnIt: this.wasGroupOnHanded,
+    });
+    this.wasGroupOnHanded ||= snapshot.group?.fileId === this.handedFileId;
     const step = filmToFollow(group, expectedMs, this.playingFileId);
     if (step?.step === "load") {
       void this.load(step.fileId, step.positionMs, step.itemId);
