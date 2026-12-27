@@ -337,6 +337,50 @@ func TestCast_AGuestsNextMovesTheHostsCastAlongWithTheSession(t *testing.T) {
 	}
 }
 
+// A film the host puts on moves a guest's cast, their part in the session, along with it: its castee
+// is handed the film put on, from where it was put on, and the cast is told once the hub is let go. A
+// browser's receiver plays only the film it is handed, and a guest's television played on with the
+// one before as the host put another on (the owner's walk on staging, 2026-12-27).
+func TestCast_AFilmTheHostPutsOnMovesAGuestsCastAlong(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	var moved []EndedCast
+	stage.hub.OnCastMovedAlong(func(each EndedCast) { moved = append(moved, each) })
+	host, _ := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
+	made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "my partner", testOrigin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	guest := Person{UserID: 42, Name: "Anna"}
+	if _, err = stage.hub.Join(t.Context(), made.Secret, "Anna", joiningFrom(guest), Leaving{}); err != nil {
+		t.Fatal(err)
+	}
+	stage.command(t, host, CommandChangeItem, 7)
+	stage.ready(t, host, false)
+	cast, err := stage.hub.OpenCast(t.Context(), guest, "", castingFrom(guest), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	film := CastFilm{FileID: 7, ItemName: "synthetic film", DurationMs: 3_600_000}
+	if err = stage.hub.CastPuts(t.Context(), cast.CastID, guest.UserID, film, nil, false); err != nil {
+		t.Fatal(err)
+	}
+	castee, _ := stage.attach(t, cast.ReceiverCredential, RoleVideo)
+	stage.report(t, castee, 0, false, true)
+	stage.command(t, host, CommandChangeItem, 8)
+	want := EndedCast{CastID: cast.CastID, UserID: guest.UserID}
+	if len(moved) != 1 || moved[0] != want {
+		t.Fatalf("the host's film put on moved casts %v; want the guest's %+v", moved, want)
+	}
+	handed, err := stage.hub.CastHandedOf(cast.CastID, guest.UserID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if handed.Film != (CastFilm{FileID: 8}) || handed.PositionMs == nil || *handed.PositionMs != 0 {
+		t.Errorf("the guest's cast is handed %+v from %v; want film 8 from 0", handed.Film, handed.PositionMs)
+	}
+}
+
 // A cast's place, where its sender takes the film back from as it ends, is never 0:00 for a place
 // unknown (D752 §13): just handed, where it was handed; played on, where its group stands; stopped,
 // where the stop left it, though the stop took the film off the group.

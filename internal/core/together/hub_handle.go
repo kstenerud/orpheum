@@ -12,8 +12,8 @@ import (
 // Handle takes one message from an attached device. A change of what plays is checked against
 // what the host may play, a next's or a previous's film found, what a film put on is called,
 // whether anything plays after the film its leader's player ended, and a seek's keyframe found,
-// before the hub is held, since they read the store. Each cast a next or a previous moved along
-// with its session is told once the hub is let go (OnCastMovedAlong).
+// before the hub is held, since they read the store. Each cast a film put on moved along with its
+// session is told once the hub is let go (OnCastMovedAlong).
 func (hub *Hub) Handle(ctx context.Context, attachment Attachment, message Inbound) {
 	if message.Type == MessageCommand && message.Command == CommandChangeItem &&
 		!hub.mayPlay(ctx, hub.hostOf(attachment.SessionID), message.FileID) {
@@ -30,7 +30,7 @@ func (hub *Hub) Handle(ctx context.Context, attachment Attachment, message Inbou
 }
 
 // handleHeld takes the message as Handle says, holding the hub: the casts it moved along with their
-// session, a next's or a previous's film put on (castsMoveAlong).
+// session's film put on (castsMoveAlong).
 func (hub *Hub) handleHeld(ctx context.Context, attachment Attachment, message Inbound) []EndedCast {
 	hub.mutex.Lock()
 	defer hub.unlockTelling(ctx)

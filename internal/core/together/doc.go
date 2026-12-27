@@ -255,13 +255,14 @@
 //     TestCast_AGuestsCastOfTheHostsFilmEndsWithTheSession, TestCast_JoiningASessionTakesTheCastIntoIt,
 //     TestCast_JoiningASessionWhileCastingAFilmPutsTheSessionsFilmOn and
 //     TestCast_AHostOpeningAnotherSessionKeepsTheCast in internal/core/api.
-//   - A film another member puts on for everyone by a next or a previous takes along each cast that
-//     is the host's playing device, handed the film it moved on from (castsMoveAlong): the cast
-//     hands the episode put on, from where it was put on, and whoever registered (OnCastMovedAlong)
-//     is told once the lock is let go, to name it and hand it again, so the castee and its remote
-//     follow the session (D471 §2, D555 §1); a guest's castee follows the session itself. A film put
-//     on starts where it is put on (changeItem stands the group still then). Enforced by
-//     TestCast_AGuestsNextMovesTheHostsCastAlongWithTheSession, TestHub_AFilmPutOnStartsWhereItIsPutOn
+//   - A film put on takes along each cast handed the film it moved on from that is a guest's part,
+//     and one that is the host's playing device where another member put it on for everyone by a
+//     next or a previous (castsMoveAlong): the cast hands the film put on, from where it was put on,
+//     and whoever registered (OnCastMovedAlong) is told once the lock is let go, to name it and hand
+//     it again, so the castee and its remote follow the session (D471 §2, D555 §1); a browser's
+//     receiver plays only the film it is handed. A film put on starts where it is put on (changeItem
+//     stands the group still then). Enforced by TestCast_AGuestsNextMovesTheHostsCastAlongWithTheSession,
+//     TestCast_AFilmTheHostPutsOnMovesAGuestsCastAlong, TestHub_AFilmPutOnStartsWhereItIsPutOn
 //     and, through the API, TestCast_AGuestsNextTakesTheHostsCastAlong in internal/core/api.
 //   - A device takes part in one session at a time (D771 §2, D842 §2): its own, or another's it
 //     joined from it (member.fromDevices). A join takes along only the casts at home sent from that

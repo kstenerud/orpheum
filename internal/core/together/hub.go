@@ -126,8 +126,8 @@ type Hub struct {
 	// onCastMoved is told each cast that moved home as its caster's part ended, after
 	// the hub's lock is let go (OnCastMoved); unset, tellNoCastMoved.
 	onCastMoved func(ctx context.Context, moved EndedCast)
-	// onCastMovedAlong is told each cast moved along with its session's film by another member's
-	// next or previous, after the hub's lock is let go (OnCastMovedAlong); unset, tellNoCastMovedAlong.
+	// onCastMovedAlong is told each cast moved along with its session's film (castsMoveAlong), after
+	// the hub's lock is let go (OnCastMovedAlong); unset, tellNoCastMovedAlong.
 	onCastMovedAlong func(moved EndedCast)
 	// onPartChanged is told each signed-in person whose part in a Watch Together session changed,
 	// after the hub's lock is let go (OnPartChanged); unset, tellNoPartChanged.
@@ -584,12 +584,13 @@ func (hub *Hub) TellsCastsEndedTo(castEnded *events.Topic[events.CastEnded]) {
 	hub.castEnded = castEnded
 }
 
-// OnCastMovedAlong has moved called with each cast that is its host's playing device in a Watch
-// Together session whose film another of its members moved along, a guest's next or previous, which
-// is for everyone (D471 §2): the cast hands its castee that film now, named by its ids alone, from
-// where the session put it on (castsMoveAlong). Its castee is to be handed it again and its remote
-// told, as for the cast's own next, the film named by its caster's rights. Called before the hub is
-// used; moved is called once the hub's lock is let go, so it may call the hub.
+// OnCastMovedAlong has moved called with each cast in a Watch Together session that moved along
+// with the film it put on: a guest's cast at any film put on, its host's playing device at another
+// member's next or previous, which is for everyone (D471 §2): the cast hands its castee that film
+// now, named by its ids alone, from where the session put it on (castsMoveAlong). Its castee is to
+// be handed it again and its remote told, as for the cast's own next, the film named by its caster's
+// rights. Called before the hub is used; moved is called once the hub's lock is let go, so it may
+// call the hub.
 func (hub *Hub) OnCastMovedAlong(moved func(EndedCast)) {
 	hub.onCastMovedAlong = moved
 }

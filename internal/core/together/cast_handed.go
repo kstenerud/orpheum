@@ -152,27 +152,30 @@ func (kept *handed) follow(into *session, now time.Time) {
 	kept.putSeq = into.group.seq
 }
 
-// castsMoveAlong has each cast that is its host's playing device in where, handed the film a next or
-// a previous moved where on from, hand the film it put on for everyone instead, from where it put it
-// on (D471 §2, D555 §1): a guest's next takes the host's television along, as it takes the host's
-// own page (the walk on staging, 2026-11-26: the television stayed on the episode before, and the
-// host's stop of the cast put that back on for the group). It returns the casts moved, for their
-// castees to be handed again (OnCastMovedAlong); none where message moved nothing along, wasOn the
-// film where played before it. The caller holds the mutex.
+// castsMoveAlong has each cast in where handed wasOn, the film where played before message put
+// another on, hand that film instead, from where it was put on (D555 §1): a guest's cast, its part
+// in where, at any film put on, as the guest's own page follows the group; its host's playing device
+// only at a next or a previous, a film put on for everyone (D471 §2), its host putting their own on
+// through the cast. A guest's next took the host's television along no more than its own page (the
+// walk on staging, 2026-11-26: the television stayed on the episode before, and the host's stop of
+// the cast put that back on for the group); and a guest's television, a browser's receiver playing
+// only the film it was handed, played on with the one before as the host put another on (the owner's
+// walk, 2026-12-27). It returns the casts moved, for their castees to be handed again
+// (OnCastMovedAlong); none where where's film is not changed. The caller holds the mutex.
 func (hub *Hub) castsMoveAlong(where *session, wasOn int64, message Inbound) []EndedCast {
-	isMove := message.Command == CommandNext || message.Command == CommandPrevious
-	if !isMove || message.movedFrom == 0 || wasOn != message.movedFrom || message.FileID == 0 ||
-		where.group.fileID != message.FileID {
+	if wasOn == 0 || where.group.fileID == 0 || where.group.fileID == wasOn {
 		return nil
 	}
+	isMove := (message.Command == CommandNext || message.Command == CommandPrevious) &&
+		message.movedFrom == wasOn && where.group.fileID == message.FileID
 	now := hub.clock.Now()
 	var moved []EndedCast
 	for _, each := range hub.casts {
-		if each.sessionID != where.id || each.handed.video.FileID != message.movedFrom {
+		if each.sessionID != where.id || each.handed.video.FileID != wasOn {
 			continue
 		}
-		if _, caster := hub.castersPart(each); caster == nil || !caster.isHost {
-			continue // a guest's castee follows the session itself (cast-ready.tsx)
+		if _, caster := hub.castersPart(each); caster == nil || (caster.isHost && !isMove) {
+			continue
 		}
 		each.handed.follow(where, now)
 		moved = append(moved, EndedCast{CastID: each.id, UserID: each.userID})

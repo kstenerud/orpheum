@@ -582,8 +582,8 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
   });
 
   it("names the film a guest's session moved on to, its cast handed the one before, as its castee follows the session (the rework plan's next batch, item 2)", async () => {
-    // A guest's cast: the server hands it, and lists it, at the film it started on; its castee
-    // follows the session itself (cast-ready.tsx), the session's film moved on by another's Next.
+    // A guest's cast: the server hands it, and lists it, at the film it started on until it hands it
+    // the session's next (castsMoveAlong), which the session says first, moved on by another's Next.
     const { sockets } = await casting(
       {
         "GET /files/4/up-next": [200, catNext],

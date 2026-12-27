@@ -48,11 +48,12 @@ function isAGuestsCast(snapshot: TogetherSnapshot | undefined): boolean {
  * The cast sent as its remote shows it: as sent, but for a guest's cast in a Watch Together session
  * (isAGuestsCast) whose session plays another film than the one sent, on the session's film, its
  * title the session's or the episode the remote read for it (episodeOf), its length unknown. A
- * guest's cast is handed the film it started on, and the server leaves it so as the session moves
- * on, its castee following the session itself (cast-ready.tsx; the rework plan's next batch, item 2:
- * the guest's remote named the film it was handed). Every other cast is handed again as its session
- * moves on, so its remote shows the film sent: its session can say the next film before the server
- * hands the cast it, a cast's second film among them (cast.spec.ts).
+ * guest's cast is handed the session's film again as the session puts one on (the together hub's
+ * castsMoveAlong), but its session says it first, and a cast handed it by ids alone is named by the
+ * guest's rights, which may name none (the rework plan's next batch, item 2: the guest's remote named
+ * the film it was handed). Every other cast is handed again as its session moves on, so its remote
+ * shows the film sent: its session can say the next film before the server hands the cast it, a
+ * cast's second film among them (cast.spec.ts).
  */
 export function filmOn(
   sent: CastSending,
