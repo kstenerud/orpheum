@@ -630,7 +630,9 @@ leaves none and does not spend the day's mark.
 - **Proposal, for the owner:** keep each run's pass by the tree and that run's command, not the
   whole set by the base too: a run that passed on this tree is not run again, and only the runs not
   yet passed on it run. That would have saved the 153 s here, and it covers the commit made just
-  after a passing spot. Not built; the gate is the owner's.
+  after a passing spot.
+- **Agreed** (the owner, 2026-12-27: "yes"). **Built:** "perf(spot): keep each run's pass by the
+  tree and its own command"; a failed run runs again, and the runs that passed beside it are kept.
 
 ### 2026-12-27: make check-browser
 
