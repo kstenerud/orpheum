@@ -33,6 +33,7 @@ type OpenTogetherOutput struct {
 		CastAgain            *CastAgainBody            `doc:"Where the session moved here from another of your devices, the cast that device said its browser made, which the move ended: this device is offered to make it again (D871 §8)" json:"castAgain,omitempty" required:"false"` //nolint:lll // one struct tag
 		PositionMs           *int64                    `doc:"Where the session moved here, where its film stood at the move, which this device resumes it from (D872 §3)" json:"positionMs,omitempty" required:"false"`                                                                   //nolint:lll // one struct tag
 		IsCastFollowing      bool                      `doc:"Where the session moved here, whether a cast of it followed, sent from this device now: else this device plays it (D871 §6, D873 §2)" json:"isCastFollowing,omitempty" required:"false"`                                     //nolint:lll // one struct tag
+		IsPaused             bool                      `doc:"Where the session moved here, whether its film stood paused at the move, which this device takes on: paused, it waits paused (D874 §6)" json:"isPaused,omitempty" required:"false"`                                          //nolint:lll // one struct tag
 	}
 }
 
@@ -660,6 +661,7 @@ func (server *Server) hostTogetherHere(ctx context.Context, input *TogetherHereI
 	positionMs := hosted.Position.Milliseconds()
 	output.Body.PositionMs = &positionMs
 	output.Body.IsCastFollowing = len(hosted.CastsFollowed) > 0
+	output.Body.IsPaused = hosted.IsPaused
 	return output, nil
 }
 

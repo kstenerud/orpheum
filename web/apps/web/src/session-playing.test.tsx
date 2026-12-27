@@ -156,6 +156,24 @@ it("opens another device's facts on its press, and Take over resumes its film he
     itemId: 50,
     start: { kind: "at", positionMs: 1_210_000 }, // the list's 1_200_000 played on since it was read
   });
+  expect(services.navigation.route()).not.toHaveProperty("isPaused"); // it played, so it plays here
+});
+
+it("takes on a film that stood paused at the move, waiting paused here where it stood (D874 §6)", async () => {
+  const { services } = await openSheet([here, tablet], {
+    "POST /together/13/host-here": [
+      200,
+      { sessionId: 13, membershipCredential: "taken", positionMs: 1_200_000, isPaused: true },
+    ],
+  });
+  await settleUntil(() => rowOf("Tablet") !== undefined);
+  await click(rowOf("Tablet"));
+  await click(buttonWithText(document.body, "Take over"));
+  await settleUntil(() => services.navigation.route().screen === "play");
+  expect(services.navigation.route()).toMatchObject({
+    start: { kind: "at", positionMs: 1_200_000 },
+    isPaused: true,
+  });
 });
 
 it("warns before taking over a film on a receiver this device cannot reach, and Play here instead resumes it here (D872 §4)", async () => {

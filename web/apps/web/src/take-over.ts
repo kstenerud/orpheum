@@ -103,7 +103,7 @@ export function useTakeOver(playing: DevicePlaying, onDone: () => void): TakingO
       resume(
         moved.isCastFollowing
           ? { ...playRouteOf(playing), start: resumes }
-          : playRouteOf(playing, moved.positionMs),
+          : { ...playRouteOf(playing, moved.positionMs), ...pausedIf(moved.isPaused) },
       );
     });
   };
@@ -166,14 +166,23 @@ function useTake(playing: DevicePlaying, reach: Reach): (idempotencyKey: string)
     if (!isCastFollowing && (reach === "googleCast" || reach === "airPlay")) {
       offerCastAgain(moved.sessionId, moved.castAgain);
     }
-    return { isCastFollowing, positionMs: moved.positionMs };
+    return { isCastFollowing, positionMs: moved.positionMs, isPaused: moved.isPaused === true };
   };
 }
 
-/** What a move here says: whether a cast of the film followed, and where the film stood, in ms. */
+/**
+ * What a move here says: whether a cast of the film followed, where the film stood, in ms, and
+ * whether it stood paused, which this device takes on (D874 §6).
+ */
 interface Moved {
   readonly isCastFollowing: boolean;
   readonly positionMs: number | undefined;
+  readonly isPaused: boolean;
+}
+
+/** A Play route's part that has it wait paused at its start, where the film taken over stood paused. */
+function pausedIf(isPaused: boolean): { readonly isPaused?: true } {
+  return isPaused ? { isPaused: true } : {};
 }
 
 /** Whether elsewhere notes sessionId as one the person hosts on another device, not a guest's part. */

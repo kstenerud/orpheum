@@ -21,6 +21,9 @@ type HostedHere struct {
 	// Position is where the session's film stood as it moved, which the asking device resumes it
 	// from (D872 §3).
 	Position time.Duration
+	// IsPaused is whether the film stood paused as it moved, which the asking device takes on: a
+	// taken-over film paused stays paused (D874 §6).
+	IsPaused bool
 }
 
 // HereAsk is a move of userID's part in the session sessionID to the device that asks, deviceID

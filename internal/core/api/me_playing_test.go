@@ -63,7 +63,8 @@ func TestMyPlaying_AnotherDevicesFilmIsListedAndTakenOver(t *testing.T) {
 
 // checkTakenOverAt42s checks the phone's take over of the Mac's film, paused at 42 s while cast to
 // the TV, answers a credential for it, the place the film stood at the move rather than the Playing
-// list's (staging, 2026-12-27), and the Mac's Google Cast offered again, none following (D872 §3, §5).
+// list's (staging, 2026-12-27), and the Mac's Google Cast offered again, none following (D872 §3, §5),
+// the film paused as it stood (D874 §6).
 func checkTakenOverAt42s(t *testing.T, moved response) {
 	t.Helper()
 	var here api.OpenTogetherOutput
@@ -80,6 +81,9 @@ func checkTakenOverAt42s(t *testing.T, moved response) {
 	}
 	if here.Body.IsCastFollowing {
 		t.Error("the take over says a cast followed; want none, the Mac's Google Cast no cast of the core's")
+	}
+	if !here.Body.IsPaused {
+		t.Error("the take over says the film played; want it paused, as it stood at the move (D874 §6)")
 	}
 }
 

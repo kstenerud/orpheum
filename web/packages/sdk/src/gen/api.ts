@@ -5330,6 +5330,8 @@ export interface components {
             details: components["schemas"]["TogetherDetailsOutputBody"];
             /** @description Where the session moved here, whether a cast of it followed, sent from this device now: else this device plays it (D871 §6, D873 §2) */
             isCastFollowing?: boolean;
+            /** @description Where the session moved here, whether its film stood paused at the move, which this device takes on: paused, it waits paused (D874 §6) */
+            isPaused?: boolean;
             membershipCredential: string;
             /**
              * Format: int64

@@ -291,16 +291,16 @@ func (hub *Hub) HostHere(ctx context.Context, ask HereAsk) (HostedHere, error) {
 	}
 	// no locator; one into an own session opened is taken back as it closes (own_close.go)
 	given := host.boundAgain(ask.HeldCredential, madeCredential{credential: made.credential, isFromOpening: true})
-	position := hosted.positionAt(hub.clock.Now())
+	position, isPaused := hosted.positionAt(hub.clock.Now()), !hosted.isPlayingOn()
 	if hosted.ownDevice != 0 {
 		done := hub.hostOwnHere(hosted, host, given, ask)
-		done.Position = position
+		done.Position, done.IsPaused = position, isPaused
 		return done, nil
 	}
 	moved := hub.partHere(hosted, host, given, ask.move())
 	return HostedHere{
 		Credential: given.credential, Ended: moved.ended, CastsFollowed: moved.followed, CastAgain: moved.castAgain,
-		Position: position,
+		Position: position, IsPaused: isPaused,
 	}, nil
 }
 
