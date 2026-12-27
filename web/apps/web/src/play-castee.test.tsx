@@ -115,6 +115,19 @@ describe("the Play page over the castee (D555 §5, §8)", () => {
     expect(isSessionPanelOpen()).toBe(false);
   });
 
+  it("comes back paused as its Watch Together session moves to another device, the cast following there, the film playing on there and not here too (D740 §4; VQ583)", async () => {
+    keepMembership(browserStorage(), "viewer", {
+      sessionId: 7,
+      credential: "guest",
+      link: "https://orpheum.test/w/7",
+      locator: undefined,
+    });
+    const { sockets, onPlayHere } = await casting();
+    await sockets.session.say({ type: "ended", reason: "movedAway", device: "Chrome on Android" });
+    await settleUntil(() => onPlayHere.mock.calls.length > 0);
+    expect(onPlayHere.mock.calls[0]?.[1]).toBe(true);
+  });
+
   it("takes the cast moved into a Watch Together session for no end, joining it by its new credential", async () => {
     const moved = { ...cast, membershipCredential: "remote in the party" };
     const { sockets, onPlayHere } = await casting({

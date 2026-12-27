@@ -316,7 +316,9 @@ export function useSwapsBackAtTheEnd(
       const isPausedAlone = isStoppedHere ? (from?.isPaused ?? true) : true;
       // This tab's Stop of a film the castee played takes it back: its person was watching it there
       // until now, and plays on as a restart in the middle of play (the owner, 2026-12-07, D633).
-      const isPaused = !waysRef.current.isInASession && isPausedAlone;
+      // Moved to another device, the film plays on there, not here too (D740 §4; VQ583).
+      const isPaused =
+        over.movedTo !== undefined || (!waysRef.current.isInASession && isPausedAlone);
       const isTakenBack = isStoppedHere && !isFilmless;
       waysRef.current.playHere(...playedHereAt(from, { isPaused, isTakenBack }));
     });
