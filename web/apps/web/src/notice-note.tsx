@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useState, type JSX } from "react";
+import { useEffect, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { arrivalMark } from "./focus-navigation.ts";
@@ -11,6 +11,7 @@ import type { ReportedPlayback } from "./reported-playback.ts";
 import { useRoute } from "./services.ts";
 import { SessionEndedDialog } from "./together-ended-code.tsx";
 import { useTakeBack } from "./together-joining.ts";
+import { useSeatElsewhere } from "./seat-elsewhere.ts";
 
 /**
  * The tab's notice (notice.ts), a pop-up over the screen (the owner, 2026-10-29: the notice that a
@@ -21,13 +22,17 @@ import { useTakeBack } from "./together-joining.ts";
  * holds. A notice that offers Report a problem (D761 §8) has it beside its OK, focus on the OK:
  * chosen, the report's dialog replaces the notice, the player's state read as it opens, and closing
  * it brings the notice back (D538 §5). A notice of a guest's place moved away from this device is
- * the session's ended pop-up too, with Take back beside its Close (MovedAwayDialog, D870).
+ * the session's ended pop-up too, with Take back beside its Close (MovedAwayDialog, D870), but where
+ * the seat's screen says it in its place, Take back and all (together-seat.tsx, D871 §10), it goes: a
+ * signed-in guest's phone showed both, two Take backs, and the pop-up's stayed after the session ended
+ * (the lead's staging walk, 2026-12-27).
  */
 export function NoticeNote(): JSX.Element | null {
   const { t } = useTranslation();
   const notice = useNoticeOnItsScreen(JSON.stringify(useRoute()));
   const [reporting, setReporting] = useState<Reporting | undefined>(undefined);
-  if (notice === undefined) {
+  const isSaidBySeat = useIsSaidBySeat(notice);
+  if (notice === undefined || isSaidBySeat) {
     return null;
   }
   const close = (): void => {
@@ -66,6 +71,20 @@ export function NoticeNote(): JSX.Element | null {
       ) : null}
     </ModalDialog>
   );
+}
+
+/**
+ * Whether notice tells of a place moved away from here that the seat's screen says in its place
+ * (together-seat.tsx), Take back and all; the notice withdrawn where it is, so it pops up no more.
+ */
+function useIsSaidBySeat(notice: Notice | undefined): boolean {
+  const isSaidBySeat = useSeatElsewhere()?.isTakenFrom === true && notice?.moved !== undefined;
+  useEffect(() => {
+    if (isSaidBySeat) {
+      dismissNotice(notice);
+    }
+  }, [isSaidBySeat, notice]);
+  return isSaidBySeat;
 }
 
 /**

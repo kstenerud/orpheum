@@ -15,6 +15,7 @@ import { App } from "./app.tsx";
 import { tabStorage } from "./browser-storage.ts";
 import { markReceiving } from "./cast-receiving-mark.ts";
 import { createNavigation } from "./navigation.ts";
+import { currentNotice, homeTold } from "./notice.ts";
 import { noteHostedElsewhere } from "./session-store.ts";
 import {
   buttonWithText,
@@ -138,6 +139,26 @@ it("says on the device the seat was taken from where it moved, and Take back tak
   await click(buttonWithText(container, "Take back"));
   expect(document.querySelector("dialog[open]")).toBeNull();
   expect(heard.map((each) => each.methodAndPath)).toContain("POST /together/3/part-here");
+});
+
+it("withdraws the moved-away pop-up where the seat's screen says it, so Take back is offered once (D871 §10)", async () => {
+  const services = servedBy({ ...shellAnswers, ...partOn("the phone") }, [], "token");
+  noteHostedElsewhere({ sessionId: 3, deviceName: "the phone", isGuest: true, isTakenFrom: true });
+  const asked = {
+    replace: (): void => undefined,
+    whenNoneHeld: (then: () => void): void => {
+      then();
+    },
+  };
+  homeTold(asked, "Your place moved.", { moved: { credential: "moved-away", link: undefined } });
+  mounted = await mount(withServices(<App />, services));
+  const { container } = mounted;
+  await settleUntil(() => container.textContent.includes("moved to the phone"));
+  await settleUntil(() => currentNotice() === undefined);
+  const takeBacks = [...document.querySelectorAll("button")].filter(
+    (button) => button.textContent === "Take back",
+  );
+  expect(takeBacks).toHaveLength(1);
 });
 
 it("shows the seat as the server says the person's part moved to another device, and lets the app be once it lists it no more, with no reload", async () => {
