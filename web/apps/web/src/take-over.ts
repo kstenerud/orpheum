@@ -62,7 +62,7 @@ export function reachOf(
 }
 
 /** Where Take over stands: asked, warned the receiver is beyond reach, or taken and to cast again. */
-export type TakeOverStep = "asking" | "warned" | "toCastAgain";
+type TakeOverStep = "asking" | "warned" | "toCastAgain";
 
 /** Take over of one device's film, as its dialog offers it. */
 export interface TakingOver {
