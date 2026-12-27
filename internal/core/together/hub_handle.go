@@ -68,7 +68,7 @@ func (hub *Hub) handleHeld(ctx context.Context, attachment Attachment, message I
 	case MessageRTC:
 		handled.relay(from, message)
 	case MessageNote, MessageStanding, MessageSound, MessagePicture, MessagePlayback, MessageLink,
-		MessageVoiceSending:
+		MessageVoiceSending, MessageCasting:
 		handled.takeAside(ctx, now, sender, from, message)
 	case MessageCastState:
 		handled.takeCastState(ctx, sender, from, message.CastState)

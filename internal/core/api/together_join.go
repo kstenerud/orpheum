@@ -62,11 +62,28 @@ type CheckTogetherLinkOutput struct {
 // with, and which their player plays by.
 type JoinTogetherOutput struct {
 	Body struct {
-		SessionID            int64  `json:"sessionId"`
-		MemberID             int64  `json:"memberId"`
-		MembershipCredential string `json:"membershipCredential"`
-		Locator              string `doc:"What this device finds the server by through a discovery; empty where the device keeps the one it has, its place taken back by the credential it held it by (D871 §3)" json:"locator"` //nolint:lll // one struct tag
+		SessionID            int64          `json:"sessionId"`
+		MemberID             int64          `json:"memberId"`
+		MembershipCredential string         `json:"membershipCredential"`
+		Locator              string         `doc:"What this device finds the server by through a discovery; empty where the device keeps the one it has, its place taken back by the credential it held it by (D871 §3)" json:"locator"`                     //nolint:lll // one struct tag
+		CastAgain            *CastAgainBody `doc:"Where the place moved here, the cast its device it moved from said its browser made, which the move ended: this device is offered to make it again (D871 §8)" json:"castAgain,omitempty" required:"false"` //nolint:lll // one struct tag
 	}
+}
+
+// CastAgainBody is a cast a move ended on the device it moved from, made by that device's browser,
+// which the device moved to is offered to make again, by its own browser's picker (D871 §8).
+type CastAgainBody struct {
+	Kind         string `enum:"googleCast,airPlay" json:"kind"`
+	ReceiverName string `doc:"The Google Cast device's name; none for AirPlay, whose receiver a page never learns" json:"receiverName,omitempty" required:"false"` //nolint:lll // one struct tag
+}
+
+// castAgainBody is said, the cast a move's devices cut off said they made, as a move's answer says it;
+// nil for none.
+func castAgainBody(said *together.Casting) *CastAgainBody {
+	if said == nil {
+		return nil
+	}
+	return &CastAgainBody{Kind: string(said.Kind), ReceiverName: said.ReceiverName}
 }
 
 // followingSignedIn is the casts of the account signedIn is that may follow a place its link moves to
@@ -138,6 +155,7 @@ func (server *Server) joinTogether(ctx context.Context, input *JoinTogetherInput
 	output := &JoinTogetherOutput{}
 	output.Body.SessionID, output.Body.MemberID = joined.SessionID, joined.MemberID
 	output.Body.MembershipCredential, output.Body.Locator = joined.MembershipCredential, joined.Locator
+	output.Body.CastAgain = castAgainBody(joined.CastAgain)
 	return output, nil
 }
 

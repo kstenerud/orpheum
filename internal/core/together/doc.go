@@ -151,6 +151,12 @@
 //     device (IsSendingVoice) and sends a roster only as it changes. The others' devices judge by it
 //     that they cannot hear it; the server hears nothing of a call itself (D867 §12). Enforced by
 //     TestHub_TheRosterSaysWhoseVoiceSends.
+//   - Each device may say the cast its browser makes itself (MessageCasting): its kind, and a Google
+//     Cast device's name. A move that cuts the device off offers the device moved to that cast again
+//     (CastAgain), which only its person's tap starts; a word no browser makes is refused (D871 §8).
+//     Enforced by TestGuestHere_OffersTheCastTheDeviceMovedFromSaidItMade,
+//     TestHostHere_OffersTheCastTheDeviceMovedFromSaidItMade and
+//     TestHub_RefusesACastingNoBrowserMakes.
 //   - A member's choice of their film's sound made on a device of theirs (MessageSound), a cast's
 //     remote, is relayed to their own other devices that play it, which carry it out as their own
 //     press, and to no one else's; one no remote may make is refused. The server keeps nothing of

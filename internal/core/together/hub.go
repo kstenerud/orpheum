@@ -333,6 +333,8 @@ type device struct {
 	isLinkPoor bool
 	// isSendingVoice is its own last word that its voice sends (takeVoiceSending); false until it says.
 	isSendingVoice bool
+	// casting is the cast its browser last said it makes (takeCasting); nil for none, and until it says.
+	casting *Casting
 	// cast is the cast whose credential it said hello with, its castee's or its remote's, found as it
 	// says anything (heardFrom); nil for any other device. saysCastState is whether it has said what
 	// state that cast is in, as only its castee does, which its roster entry then shows (D555 §4).
@@ -395,8 +397,8 @@ func (each *device) takeState(message Inbound) {
 			each.playback = message.Playback
 		}
 	case MessageHello, MessagePing, MessageCommand, MessageRTC, MessageNote, MessageStanding, MessageSound,
-		MessagePicture, MessageCastState, MessageLink, MessageVoiceSending, MessageRole, MessageWelcome, MessagePong,
-		MessageGroup, MessageRoster, MessageError, MessageEnded, MessageHostMoved:
+		MessagePicture, MessageCastState, MessageLink, MessageVoiceSending, MessageCasting, MessageRole, MessageWelcome,
+		MessagePong, MessageGroup, MessageRoster, MessageError, MessageEnded, MessageHostMoved:
 	}
 }
 
@@ -489,6 +491,9 @@ type Joined struct {
 	// CastsFollowed are the casts of a part moved here that followed it, each to an Orpheum receiver
 	// of the account it moved to (D867 §7), sent from the asking device now.
 	CastsFollowed []int64
+	// CastAgain is the cast a device a move of the place here cut off said its browser made, which
+	// this device is offered to make again (D871 §8); nil for none, and for a place not moved.
+	CastAgain *Casting
 }
 
 // Eject removes a member: each of their devices is told the session ended for them, and their

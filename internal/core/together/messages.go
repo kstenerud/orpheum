@@ -50,6 +50,9 @@ const (
 	// muted (IsSendingVoice). Shown to everyone in the roster, it lets the others' devices judge that
 	// they cannot hear it while its call carries nothing to them (D867 §12).
 	MessageVoiceSending MessageType = "voiceSending"
+	// MessageCasting is a device saying the cast its browser makes now, to a Google Cast device or by
+	// AirPlay, or none (Casting): kept with the device, its move away offers it again (D871 §8).
+	MessageCasting MessageType = "casting"
 	// MessageRole is a device saying the part it now fulfils (DeviceRole, D759) and, as its hello does,
 	// whether it can set its player's rate: a page's one connection takes the part of what the page
 	// does now, a player mounting or leaving it.
@@ -495,6 +498,8 @@ type Inbound struct {
 	Link Link `json:"link,omitempty"`
 	// IsSendingVoice, in a voiceSending, is whether the device's voice sends (D867 §12).
 	IsSendingVoice bool `json:"isSendingVoice,omitempty"`
+	// Casting, in a casting, is the cast the device's browser makes now; none, nil (D871 §8).
+	Casting *Casting `json:"casting,omitempty"`
 	// ReadyOnMs and LoadsFaster, in a state, are how much film loaded ahead the player is ready on
 	// now, 3 s after a seek on a link that keeps up well, else 10 s (D283 §1), and how many times
 	// faster than it plays its last chunk of picture loaded: whether the shorter rule applied.

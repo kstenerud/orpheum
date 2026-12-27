@@ -3478,6 +3478,12 @@ export interface components {
             candidates: components["schemas"]["CandidateBody"][] | null;
             provider?: string;
         };
+        CastAgainBody: {
+            /** @enum {string} */
+            kind: "googleCast" | "airPlay";
+            /** @description The Google Cast device's name; none for AirPlay, whose receiver a page never learns */
+            receiverName?: string;
+        };
         CastBody: {
             /** Format: int64 */
             castId: number;
@@ -4807,6 +4813,8 @@ export interface components {
             shouldMoveHere?: boolean;
         };
         JoinTogetherOutputBody: {
+            /** @description Where the place moved here, the cast its device it moved from said its browser made, which the move ended: this device is offered to make it again (D871 §8) */
+            castAgain?: components["schemas"]["CastAgainBody"];
             /** @description What this device finds the server by through a discovery; empty where the device keeps the one it has, its place taken back by the credential it held it by (D871 §3) */
             locator: string;
             /** Format: int64 */
@@ -5264,6 +5272,8 @@ export interface components {
             kbps: number;
         };
         OpenTogetherOutputBody: {
+            /** @description Where the session moved here from another of your devices, the cast that device said its browser made, which the move ended: this device is offered to make it again (D871 §8) */
+            castAgain?: components["schemas"]["CastAgainBody"];
             details: components["schemas"]["TogetherDetailsOutputBody"];
             membershipCredential: string;
             /** Format: int64 */

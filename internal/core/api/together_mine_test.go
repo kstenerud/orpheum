@@ -235,8 +235,9 @@ func TestTogether_TheHostsOtherDeviceIsToldWhereTheSessionIsAndHostsItHere(t *te
 }
 
 // A signed-in guest's other device asking is told their part is on, on that device by name, with no
-// credential, and takes it over here; the device it was on is told it moved away. Only a guest of
-// the session takes a part over (D555, the owner's point 3).
+// credential, and takes it over here, offered the cast the device it was on said its browser made
+// (D871 §8); the device it was on is told it moved away. Only a guest of the session takes a part
+// over (D555, the owner's point 3).
 func TestTogether_AGuestsOtherDeviceIsToldWhereTheirPartIsAndTakesItHere(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
@@ -258,6 +259,7 @@ func TestTogether_AGuestsOtherDeviceIsToldWhereTheirPartIsAndTakesItHere(t *test
 	if refused := harness.do(t, http.MethodPost, path, admin, nil); refused.status != http.StatusNotFound {
 		t.Errorf("the host taking a guest's part = %d %s; want 404", refused.status, refused.body)
 	}
+	saysItCasts(laptop, &together.Casting{Kind: together.CastingGoogleCast, ReceiverName: "the TV"})
 	moved := harness.do(t, http.MethodPost, path, partner, nil)
 	var here api.JoinTogetherOutput
 	if err := json.Unmarshal([]byte(moved.body), &here.Body); err != nil || moved.status != http.StatusOK ||
@@ -265,9 +267,20 @@ func TestTogether_AGuestsOtherDeviceIsToldWhereTheirPartIsAndTakesItHere(t *test
 		here.Body.MembershipCredential == "" || here.Body.Locator == "" {
 		t.Fatalf("POST %s = %d %s; want their part and a credential for this device", path, moved.status, moved.body)
 	}
+	want := api.CastAgainBody{Kind: "googleCast", ReceiverName: "the TV"}
+	if again := here.Body.CastAgain; again == nil || *again != want {
+		t.Errorf("the move offers %+v again; want the Google Cast to the TV the laptop said it made", again)
+	}
 	if reason := laptop.awaitEnded(); reason != "movedAway" {
 		t.Errorf("the device the part was on was told %q; want movedAway", reason)
 	}
+}
+
+// saysItCasts has device say the cast its browser makes, and waits until the hub has taken the word.
+func saysItCasts(device socket, said *together.Casting) {
+	device.send(together.Inbound{Type: together.MessageCasting, Casting: said})
+	device.send(together.Inbound{Type: together.MessagePing})
+	device.awaitPong()
 }
 
 // Someone who joins by a link signed in is named on the join's line and their device's by their

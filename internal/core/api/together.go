@@ -30,6 +30,7 @@ type OpenTogetherOutput struct {
 		SessionID            int64                     `json:"sessionId"`
 		MembershipCredential string                    `json:"membershipCredential"`
 		Details              TogetherDetailsOutputBody `json:"details"`
+		CastAgain            *CastAgainBody            `doc:"Where the session moved here from another of your devices, the cast that device said its browser made, which the move ended: this device is offered to make it again (D871 §8)" json:"castAgain,omitempty" required:"false"` //nolint:lll // one struct tag
 	}
 }
 
@@ -652,6 +653,7 @@ func (server *Server) hostTogetherHere(ctx context.Context, input *TogetherHereI
 		"sessionId", input.SessionID, "hostUserId", principal.UserID, "deviceId", principal.DeviceID)
 	output := &OpenTogetherOutput{}
 	output.Body.SessionID, output.Body.MembershipCredential = input.SessionID, hosted.Credential
+	output.Body.CastAgain = castAgainBody(hosted.CastAgain)
 	return output, nil
 }
 
@@ -685,6 +687,7 @@ func (server *Server) takeTogetherPartHere(
 	output := &JoinTogetherOutput{}
 	output.Body.SessionID, output.Body.MemberID = joined.SessionID, joined.MemberID
 	output.Body.MembershipCredential, output.Body.Locator = joined.MembershipCredential, joined.Locator
+	output.Body.CastAgain = castAgainBody(joined.CastAgain)
 	return output, nil
 }
 

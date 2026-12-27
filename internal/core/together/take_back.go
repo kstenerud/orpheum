@@ -34,13 +34,13 @@ func (hub *Hub) TakeBack(
 	}
 	again := taken.boundAgain(heldCredential, madeCredential{})
 	place.touch(hub.clock.Now())
-	ended, followed := hub.moveHere(place, taken, again, person, deviceID, following)
-	moved := hub.castsGoAlong(deviceID)
+	done := hub.moveHere(place, taken, again, person, deviceID, following)
+	goneAlong := hub.castsGoAlong(deviceID)
 	place.sendRoster()
 	hub.linksChanged()
 	return Joined{
 		SessionID: place.id, MemberID: taken.id, MembershipCredential: heldCredential,
-		CastsMoved: moved, CastsEnded: ended, CastsFollowed: followed,
+		CastsMoved: goneAlong, CastsEnded: done.ended, CastsFollowed: done.followed, CastAgain: done.castAgain,
 	}, nil
 }
 

@@ -54,5 +54,6 @@ func (server *Server) takeTogetherBack(ctx context.Context, input *TakeTogetherB
 	output := &JoinTogetherOutput{}
 	output.Body.SessionID, output.Body.MemberID = taken.SessionID, taken.MemberID
 	output.Body.MembershipCredential, output.Body.Locator = taken.MembershipCredential, taken.Locator
+	output.Body.CastAgain = castAgainBody(taken.CastAgain)
 	return output, nil
 }

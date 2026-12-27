@@ -778,6 +778,29 @@
         ],
         "type": "object"
       },
+      "CastAgainBody": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "googleCast",
+              "airPlay"
+            ],
+            "type": "string",
+            "x-extensible-enum": [
+              "googleCast",
+              "airPlay"
+            ]
+          },
+          "receiverName": {
+            "description": "The Google Cast device's name; none for AirPlay, whose receiver a page never learns",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
       "CastBody": {
         "properties": {
           "castId": {
@@ -4495,6 +4518,10 @@
       },
       "JoinTogetherOutputBody": {
         "properties": {
+          "castAgain": {
+            "$ref": "#/components/schemas/CastAgainBody",
+            "description": "Where the place moved here, the cast its device it moved from said its browser made, which the move ended: this device is offered to make it again (D871 §8)"
+          },
           "locator": {
             "description": "What this device finds the server by through a discovery; empty where the device keeps the one it has, its place taken back by the credential it held it by (D871 §3)",
             "type": "string"
@@ -5814,6 +5841,10 @@
       },
       "OpenTogetherOutputBody": {
         "properties": {
+          "castAgain": {
+            "$ref": "#/components/schemas/CastAgainBody",
+            "description": "Where the session moved here from another of your devices, the cast that device said its browser made, which the move ended: this device is offered to make it again (D871 §8)"
+          },
           "details": {
             "$ref": "#/components/schemas/TogetherDetailsOutputBody"
           },

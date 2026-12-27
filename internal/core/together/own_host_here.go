@@ -12,6 +12,9 @@ type HostedHere struct {
 	Ended         []EndedCast
 	CastsMoved    []int64
 	CastsFollowed []int64
+	// CastAgain is the cast a device the move cut off said its browser made, which the asking device
+	// is offered to make again (D871 §8); nil for none.
+	CastAgain *Casting
 }
 
 // HereAsk is a move of userID's part in the session sessionID to the device that asks, deviceID
@@ -67,8 +70,8 @@ func (hub *Hub) hostOwnHere(opened *session, host *member, made madeCredential, 
 	}
 	// the session is the asking device's own from now: its credential is not one an opening gave
 	made.isFromOpening = false
-	ended, followed := hub.partHere(opened, host, made, ask.move())
-	for _, each := range followed {
+	done := hub.partHere(opened, host, made, ask.move())
+	for _, each := range done.followed {
 		hub.casts[each].isInOwnSession = false // here already: not one of the asking device's at home
 	}
 	host.fromDevices = devicesOf(ask.DeviceID)
@@ -83,5 +86,8 @@ func (hub *Hub) hostOwnHere(opened *session, host *member, made madeCredential, 
 		}
 	}
 	opened.sendRoster()
-	return HostedHere{Credential: made.credential, Ended: ended, CastsMoved: moved, CastsFollowed: followed}
+	return HostedHere{
+		Credential: made.credential, Ended: done.ended, CastsMoved: moved, CastsFollowed: done.followed,
+		CastAgain: done.castAgain,
+	}
 }

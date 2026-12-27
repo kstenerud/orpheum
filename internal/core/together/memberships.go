@@ -294,8 +294,10 @@ func (hub *Hub) HostHere(ctx context.Context, ask HereAsk) (HostedHere, error) {
 	if hosted.ownDevice != 0 {
 		return hub.hostOwnHere(hosted, host, given, ask), nil
 	}
-	ended, followed := hub.partHere(hosted, host, given, ask.move())
-	return HostedHere{Credential: given.credential, Ended: ended, CastsFollowed: followed}, nil
+	moved := hub.partHere(hosted, host, given, ask.move())
+	return HostedHere{
+		Credential: given.credential, Ended: moved.ended, CastsFollowed: moved.followed, CastAgain: moved.castAgain,
+	}, nil
 }
 
 // GuestHere moves the part ask.UserID, signed in, has as a guest in the session to the device that
@@ -321,15 +323,15 @@ func (hub *Hub) GuestHere(ctx context.Context, ask HereAsk) (Joined, []EndedCast
 			continue
 		}
 		given := guest.boundAgain(ask.HeldCredential, made)
-		ended, followed := hub.partHere(joined, guest, given, partMove{
+		moved := hub.partHere(joined, guest, given, partMove{
 			toDeviceID: ask.DeviceID, toUserID: ask.UserID, following: ask.Following,
 		})
 		guest.fromDevices = devicesOf(ask.DeviceID)
 		hub.linksChanged()
 		return Joined{
 			SessionID: joined.id, MemberID: guest.id, MembershipCredential: given.credential, Locator: given.locator,
-			CastsFollowed: followed,
-		}, ended, nil
+			CastsFollowed: moved.followed, CastAgain: moved.castAgain,
+		}, moved.ended, nil
 	}
 	return Joined{}, nil, ErrNoMember
 }
@@ -341,12 +343,10 @@ func (hub *Hub) GuestHere(ctx context.Context, ask HereAsk) (Joined, []EndedCast
 // moved to dest.toDevice, which names the member's device from now (none: the next hello names it), and
 // tells the session: the part runs on the asking device alone. A host's move is told to the guests
 // before the roster that shows the host on no device, so a guest's page hears a move and not a
-// leaving (D740 §4). It returns the casts it ended and those that followed. The caller holds the
-// mutex.
-func (hub *Hub) partHere(movedIn *session, moved *member, made madeCredential, dest partMove) (
-	ended []EndedCast, followed []int64,
-) {
-	ended = []EndedCast{}
+// leaving (D740 §4). It returns the casts it ended and those that followed, and the cast a device it
+// cut off said its browser made, to offer again (D871 §8). The caller holds the mutex.
+func (hub *Hub) partHere(movedIn *session, moved *member, made madeCredential, dest partMove) movedPart {
+	ended, followed := []EndedCast{}, []int64(nil)
 	now := hub.clock.Now()
 	for _, each := range hub.casts {
 		if each.sessionID != movedIn.id || each.memberID != moved.id {
@@ -366,6 +366,7 @@ func (hub *Hub) partHere(movedIn *session, moved *member, made madeCredential, d
 	}
 	slices.Sort(followed)
 	moved.deviceName = deviceNameOf(dest.toDevice)
+	castAgain := castingOf(moved.devices)
 	moved.cutOff(moved.deviceName)
 	moved.addCredential(made)
 	if moved.isHost {
@@ -375,5 +376,13 @@ func (hub *Hub) partHere(movedIn *session, moved *member, made madeCredential, d
 	movedIn.touch(now)
 	movedIn.leaderStillHere(now, moved.isHost, goneRemoved)
 	movedIn.sendRoster()
-	return ended, followed
+	return movedPart{ended: ended, followed: followed, castAgain: castAgain}
+}
+
+// movedPart is what partHere did: the casts it ended and those that followed, and the cast a device
+// it cut off said its browser made, which the device moved to is offered again (D871 §8).
+type movedPart struct {
+	ended     []EndedCast
+	followed  []int64
+	castAgain *Casting
 }
