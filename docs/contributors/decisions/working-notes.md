@@ -44860,7 +44860,10 @@ cut off every other, so it ended or rebuilt each cast.
     off the seat, and the web's seat page stood in for every other route). The mask follows from
     the person's part in a session, worked out for each request, and is no role capability an admin
     sets (D130). The web draws what the rights allow, so a signed-in guest gets a guest by link's
-    screens by construction.
+    screens by construction. **Signing out is a right too**, which every signed-in person has always
+    and a guest by link never (the owner, 2026-12-27: *"Then the UI decides based on that alone"*):
+    the core gives a device its rights as one list, and the web decides from that list alone, never
+    from whether it is signed in, a guest or a host.
 11. **What a move leaves, in order of preference** (the owner, 2026-12-27):
     - **The cast stays and the new holder controls it, playback uninterrupted** (§5): the common
       case, which the build makes the ideal one.
