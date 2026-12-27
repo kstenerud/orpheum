@@ -241,6 +241,13 @@ it("says on the device taken from which device took over its film, with Take bac
   });
 });
 
+it("says, where the device that took over is on another network and so not listed, which took over, with OK alone (D874 §9)", async () => {
+  await openSheet([], {}, { takenOver: { sessionId: 12, deviceName: "Mac-Chrome" } });
+  await settleUntil(() => buttonWithText(document.body, "OK") !== undefined);
+  expect(document.body.textContent).toContain("Mac-Chrome took over your film");
+  expect(buttonWithText(document.body, "Take back")).toBeUndefined();
+});
+
 it("hosts here again the Watch Together session Take back takes back, noted no more as hosted elsewhere (staging, 2026-12-27)", async () => {
   keepHeldHere(browserStorage(), { sessionId: 12, credential: "held" });
   const { heard, services } = await openSheet(
