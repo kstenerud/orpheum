@@ -613,3 +613,22 @@ leaves none and does not spend the day's mark.
 - **Proposal, for the owner:** `go-test`, and the five steps above, keep a verdict keyed by what they
   read, as the web steps do, and a run on a tree they passed does not run them again. That saves
   about 160 s of each such run: 246 s in this day. Not built; the gate is the owner's.
+
+### 2026-12-27: make check-browser
+
+- **Runs:** 11 in the day to 07:05 UTC, all in the main checkout, median 201 s, 3 failed. The
+  slowest, 378 s (2026-12-26 13:31, passed), at a load of 33.4 falling to 8.2: `web-test-browser`
+  214 s, which ran only the tests the changes since its last pass reach, and `test-e2e-reached`
+  164 s, which ran every end-to-end test, both passes.
+- **Needed, or tossed?** A scope was widened for want of knowledge, twice. `test-e2e-reached` ran
+  everything at 13:31 and again at 13:57 (368 s) because a new file, `person-status.ts` and then
+  `person-letter.ts`, "is in no chunk the map can narrow to". 12-25's entry called that needed: the
+  map cannot place a file it has not built. But a new source runs only through what imports it, and
+  its importers are in the change and in chunks the map knows, so the specs that reach them are the
+  ones that can reach it. A deleted source already narrows the same way, through its importers at
+  the base. The other runs were scoped as they should be: three narrowed, two found nothing changed
+  since a pass, and 11:30's spec helper (`together-pages.ts`) is one the map does not place.
+- **Proposal, for the owner:** a new source file in no chunk narrows to the specs reaching the
+  modules that import it at HEAD, as a deleted one does through its importers at the base; it
+  widens to everything only when an importer is itself unplaced. That saves most of the step's
+  ~160 s on a turn that adds a module, twice in this day. Not built; the gate is the owner's.
