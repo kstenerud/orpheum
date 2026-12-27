@@ -44833,6 +44833,23 @@ cut off every other, so it ended or rebuilt each cast.
 9. **This amends D867 §13**, under which a cast to an Orpheum receiver of the same account followed a
    moved place "whatever the network", and a Google Cast cast always ended: a cast to another
    network now ends, and a Google Cast cast to Orpheum's receiver may stay (§6).
+10. **A seat's rights are its holder's, to use or to lend; a cast is the one way they are lent
+    today** (the owner, 2026-12-27: *"While a device occupies a seat, it becomes master of the
+    privileges that seat confers. It may use those privileges itself, or it may delegate them to
+    other devices … The mechanism by which those are delegated is currently limited to 'casting'."*).
+    So a cast is controlled by the seat's holder alone, or by a device the holder lent the cast to:
+    no other device of the same account fetches the cast's credential and acts as its remote, and
+    the device the seat leaves stops controlling the cast it lent. Until now any signed-in device of
+    the caster's account could, by GET /me/casts.
+11. **What a move leaves, in order of preference** (the owner, 2026-12-27):
+    - **The cast stays and the new holder controls it, playback uninterrupted** (§5): the common
+      case, which the build makes the ideal one.
+    - **Where it cannot stay but the new device can cast to that receiver**, resuming there from the
+      new device is made as easy as it can be: §8's offer, from where the cast stood.
+    - **Where the new device cannot cast to that receiver at all**, nothing is healed: the new device
+      is offered nothing for it, and the device the seat left is offered no cast of its own to
+      carry the playback on. That device may take the seat back (D870); if it does not, it goes
+      home.
 
 **Native apps, not decided** (the owner asked what they could do, 2026-12-27; D584): a native app
 may choose a Google Cast receiver itself and join the receiver's running session rather than start
