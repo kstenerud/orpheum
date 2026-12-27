@@ -1919,6 +1919,10 @@
             "description": "Whether it plays, or waits to, rather than standing paused",
             "type": "boolean"
           },
+          "isSeat": {
+            "description": "Whether the device holds a seat as a signed-in guest in another's session, which Take over moves here by POST /together/{id}/part-here (D872 §6)",
+            "type": "boolean"
+          },
           "isThisDevice": {
             "description": "The device asking",
             "type": "boolean"
@@ -1940,7 +1944,7 @@
             "description": "Where it plays: absent for the device's own screen"
           },
           "sessionId": {
-            "description": "The device's own play session, which Take over moves here (POST /together/{id}/host-here)",
+            "description": "The device's own play session, which Take over moves here (POST /together/{id}/host-here); or, a seat, the session it holds it in",
             "format": "int64",
             "type": "integer"
           },
@@ -1953,6 +1957,7 @@
           "deviceName",
           "isThisDevice",
           "sessionId",
+          "isSeat",
           "fileId",
           "itemId",
           "filmName",

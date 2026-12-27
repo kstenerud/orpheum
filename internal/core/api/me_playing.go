@@ -19,7 +19,8 @@ type DevicePlayingBody struct {
 	DeviceID     int64  `json:"deviceId"`
 	DeviceName   string `json:"deviceName"`
 	IsThisDevice bool   `doc:"The device asking" json:"isThisDevice"`
-	SessionID    int64  `doc:"The device's own play session, which Take over moves here (POST /together/{id}/host-here)" json:"sessionId"` //nolint:lll // one struct tag
+	SessionID    int64  `doc:"The device's own play session, which Take over moves here (POST /together/{id}/host-here); or, a seat, the session it holds it in" json:"sessionId"`             //nolint:lll // one struct tag
+	IsSeat       bool   `doc:"Whether the device holds a seat as a signed-in guest in another's session, which Take over moves here by POST /together/{id}/part-here (D872 §6)" json:"isSeat"` //nolint:lll // one struct tag
 	FileID       int64  `json:"fileId"`
 	ItemID       int64  `json:"itemId"`
 	FilmName     string `json:"filmName"`
@@ -77,7 +78,7 @@ func (server *Server) listMyPlaying(ctx context.Context, input *AuthorizationHea
 		}
 		body := DevicePlayingBody{
 			DeviceID: each.DeviceID, DeviceName: deviceNameIn(devices, each.DeviceID),
-			IsThisDevice: each.DeviceID == principal.DeviceID, SessionID: each.SessionID,
+			IsThisDevice: each.DeviceID == principal.DeviceID, SessionID: each.SessionID, IsSeat: each.IsSeat,
 			FileID: each.FileID, ItemID: each.ItemID, FilmName: each.Named.Name,
 			PosterSha256: each.Named.PosterSha256, StillSha256: each.Named.StillSha256,
 			DurationMs: each.Named.DurationMs, PositionMs: each.Position.Milliseconds(), IsPlaying: each.IsPlaying,
@@ -107,9 +108,9 @@ func (server *Server) onAskersNetwork(
 	}
 }
 
-// isOnAnotherNetwork is whether sessionID is the own session of a device of principal's that the
-// device asking is not on one network with, which Take over does not reach (D874 §1, §9): a session
-// no device of theirs plays is judged by none.
+// isOnAnotherNetwork is whether sessionID is the own session of a device of principal's, or one it
+// holds a seat in (D872 §6), that the device asking is not on one network with, which Take over does
+// not reach (D874 §1, §9): a session no device of theirs plays is judged by none.
 func (server *Server) isOnAnotherNetwork(
 	dependencies *Dependencies, principal auth.Principal, sessionID int64,
 ) bool {

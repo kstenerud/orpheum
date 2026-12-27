@@ -3921,6 +3921,8 @@ export interface components {
             filmName: string;
             /** @description Whether it plays, or waits to, rather than standing paused */
             isPlaying: boolean;
+            /** @description Whether the device holds a seat as a signed-in guest in another's session, which Take over moves here by POST /together/{id}/part-here (D872 §6) */
+            isSeat: boolean;
             /** @description The device asking */
             isThisDevice: boolean;
             /** Format: int64 */
@@ -3935,7 +3937,7 @@ export interface components {
             receiver?: components["schemas"]["PlayingReceiverBody"];
             /**
              * Format: int64
-             * @description The device's own play session, which Take over moves here (POST /together/{id}/host-here)
+             * @description The device's own play session, which Take over moves here (POST /together/{id}/host-here); or, a seat, the session it holds it in
              */
             sessionId: number;
             stillSha256?: string;

@@ -57,6 +57,7 @@ const film = {
   durationMs: 6_000_000,
   positionMs: 1_200_000,
   isPlaying: true,
+  isSeat: false,
 } as const;
 
 const here: DevicePlaying = {
@@ -367,4 +368,20 @@ it("takes over, where this device casts and cannot reach the other's receiver, o
   await settleUntil(() => services.navigation.route().screen === "play");
   const moved = heard.find((each) => each.methodAndPath === "POST /together/12/host-here");
   expect(moved === undefined ? undefined : bodyField(moved, "castKept")).toBe("mine");
+});
+
+it("takes over a seat another device holds as a signed-in guest by the seat's move (D872 §6)", async () => {
+  const seat: DevicePlaying = { ...tablet, deviceName: "Mac-Chrome", sessionId: 12, isSeat: true };
+  const { heard, services } = await openSheet([seat], {
+    "POST /together/12/part-here": [
+      200,
+      { sessionId: 12, memberId: 3, membershipCredential: "seat", locator: "" },
+    ],
+  });
+  await settleUntil(() => rowOf("Mac-Chrome") !== undefined);
+  await click(rowOf("Mac-Chrome"));
+  await click(buttonWithText(document.body, "Take over"));
+  await settleUntil(() => services.navigation.route().screen === "play");
+  expect(heard.map((each) => each.methodAndPath)).toContain("POST /together/12/part-here");
+  expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /together/12/host-here");
 });

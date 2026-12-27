@@ -688,6 +688,10 @@ func (server *Server) takeTogetherPartHere(
 	if err != nil {
 		return nil, err
 	}
+	if server.isOnAnotherNetwork(dependencies, principal, input.SessionID) {
+		return nil, newError(http.StatusConflict, CodeOtherNetwork,
+			"the device playing it is not on this device's network")
+	}
 	joined, ended, err := dependencies.Together.GuestHere(ctx, together.HereAsk{
 		SessionID: input.SessionID, UserID: principal.UserID, DeviceID: principal.DeviceID,
 		Following:      server.followingTo(dependencies, principal.UserID, principal.DeviceID),

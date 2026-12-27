@@ -26,7 +26,7 @@ import { useServices } from "./services.ts";
 import { readHostedElsewhere, type HostedElsewhere } from "./session-store.ts";
 import { useLive } from "./page-live.ts";
 import { offerCastAgain } from "./together-cast-back.ts";
-import { heldBody, hostsHereNow } from "./together-mine.ts";
+import { heldBody, hostsHereNow, moveGuestPartHere } from "./together-mine.ts";
 import { useRequest } from "./use-request.ts";
 
 type Receiver = components["schemas"]["PlayingReceiverBody"];
@@ -107,7 +107,9 @@ export function useTakeOver(playing: DevicePlaying, onDone: () => void): TakingO
     useGuestCast() !== undefined,
     useAirPlayHere() !== undefined,
   );
-  const ownReceiver = useLive().sending?.receiverName;
+  const sending = useLive().sending;
+  // a seat's move keeps the casts that follow it as ever, no choice offered (D872 §6)
+  const ownReceiver = playing.isSeat ? undefined : sending?.receiverName;
   const [step, setStep] = useState<TakeOverStep>("asking");
   const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
   const take = useTake(playing, reach);
@@ -116,7 +118,7 @@ export function useTakeOver(playing: DevicePlaying, onDone: () => void): TakingO
     runRequest(async (idempotencyKey) => {
       const moved = await take(idempotencyKey, castKept);
       resume(
-        moved.isCastFollowing
+        moved.isCastFollowing || playing.isSeat
           ? { ...playRouteOf(playing), start: resumes }
           : { ...playRouteOf(playing, moved.positionMs), ...pausedIf(moved.isPaused) },
       );
@@ -158,7 +160,8 @@ function useResume(onDone: () => void): (route: Route) => void {
 }
 
 /**
- * Takes the film playing plays over (POST /together/{id}/host-here): the device's own session moved
+ * Takes the film playing plays over (POST /together/{id}/host-here), or a signed-in guest's seat by
+ * its move (POST /together/{id}/part-here, D872 §6): the device's own session moved
  * here and led from now, a cast of it that did not follow offered again on the Play page where this
  * device can make it (D873 §2). One the person hosts
  * as a Watch Together session, noted as hosted elsewhere, is this tab's to host from now, as Host
@@ -172,6 +175,11 @@ function useTake(
 ): (idempotencyKey: string, castKept?: CastKept) => Promise<Moved> {
   const { api } = useServices();
   return async (idempotencyKey, castKept) => {
+    if (playing.isSeat) {
+      // a signed-in guest's seat moves as Move here moves it, the session's film playing on (D872 §6)
+      await moveGuestPartHere(api, playing.sessionId, idempotencyKey);
+      return { isCastFollowing: false, positionMs: undefined, isPaused: false };
+    }
     const isHostedElsewhere = isHostedOn(readHostedElsewhere(), playing.sessionId);
     const moved = dataOrThrow(
       await api.POST("/together/{id}/host-here", {

@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/kstenerud/orpheum/internal/core/api"
+	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/core/live"
 	"github.com/kstenerud/orpheum/internal/core/together"
 )
@@ -142,4 +143,41 @@ func (harness testHarness) castOwnFilm(t *testing.T, token, receiver string) own
 	harness.playFor(t, guest.Token, chrome(1))
 	saysItCasts(player, &together.Casting{Kind: together.CastingGoogleCast, ReceiverName: receiver})
 	return ownCast{sessionID: own.SessionID, castID: cast.CastID}
+}
+
+// A seat a signed-in guest holds on one device is listed to their other device on its network, as a
+// seat, and taken over there by the seat's move; on another network it is neither (D872 §6, D874 §1).
+func TestMyPlaying_ASignedInGuestsSeatIsListedAndTakenOverOnItsNetwork(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	if _, err := harness.authService.CreateUser(t.Context(),
+		auth.NewUser{Name: "partner", Password: "partner-password", Role: auth.RoleUser}); err != nil {
+		t.Fatal(err)
+	}
+	laptop := harness.signIn(t, "partner", "partner-password")
+	phone := harness.signIn(t, "partner", "partner-password")
+	harness.dialLive(t, laptop).awaitConnected()
+	opened := harness.openTogether(t, admin)
+	host := harness.dialTogetherSignedIn(t, opened.Body.MembershipCredential, admin)
+	host.awaitWelcome()
+	joined := harness.joinByLinkAs(t, admin, laptop, opened.Body.SessionID)
+	seat := harness.dialTogetherSignedIn(t, joined.Body.MembershipCredential, laptop)
+	seat.awaitWelcome()
+	putOn(host, seat, 1)
+	listed := harness.myPlaying(t, phone)
+	if len(listed) != 1 || !listed[0].IsSeat || listed[0].SessionID != opened.Body.SessionID {
+		t.Fatalf("the phone is shown %+v; want the laptop's seat in the host's session", listed)
+	}
+	path := fmt.Sprintf("/together/%d/part-here", opened.Body.SessionID)
+	harness.seenFrom(t, laptop, awayAddress)
+	if away := harness.myPlaying(t, phone); len(away) != 0 {
+		t.Errorf("the phone is shown %+v; want none, the laptop on another network", away)
+	}
+	wantError(t, harness.do(t, http.MethodPost, path, phone, nil), http.StatusConflict, api.CodeOtherNetwork)
+	harness.seenFrom(t, laptop, "127.0.0.1:40000")
+	if moved := harness.do(t, http.MethodPost, path, phone, nil); moved.status != http.StatusOK {
+		t.Errorf("the phone taking the seat over = %d %s; want it moved here", moved.status, moved.body)
+	}
 }

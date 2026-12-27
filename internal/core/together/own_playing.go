@@ -27,13 +27,16 @@ type DevicePlaying struct {
 	// Casting is the cast the device's browser says it makes, Google Cast or AirPlay (D871 §8); nil
 	// for none. A cast to an Orpheum receiver is the live registry's to say.
 	Casting *Casting
+	// IsSeat is whether the device holds a seat as a signed-in guest in another's session, which Take
+	// over moves as a guest's part (GuestHere, D872 §6), rather than playing in its own.
+	IsSeat bool
 }
 
 // devicePlays is what OnPlayingChanged compares of a device's DevicePlaying: all but where it
 // stands, which moves on by itself while it plays.
 type devicePlays struct {
 	deviceID, sessionID, fileID, itemID int64
-	isPlaying                           bool
+	isPlaying, isSeat                   bool
 	casting                             Casting
 	casts                               int
 }
@@ -45,21 +48,23 @@ func (hub *Hub) OnPlayingChanged(changed func(userID int64)) {
 }
 
 // Playing is what each of userID's devices with a film open plays, by device (D872 §1): a device whose
-// own session has a film put on, and which says hello in it or sends a cast from it.
+// own session has a film put on, and which says hello in it or sends a cast from it; and one that holds
+// a seat as a signed-in guest in another's session with a film on, said hello in or cast from (D872 §6).
 func (hub *Hub) Playing(userID int64) []DevicePlaying {
 	hub.mutex.Lock()
 	defer hub.unlockNothingToTell()
 	now := hub.clock.Now()
 	var playing []DevicePlaying
-	for _, each := range hub.ownPlaying() {
-		if each.hostUserID != userID {
+	for _, each := range hub.playingParts() {
+		if each.userID != userID {
 			continue
 		}
 		entry := DevicePlaying{
-			DeviceID: each.ownDevice, SessionID: each.id, FileID: each.group.fileID, ItemID: each.group.itemID,
-			Named: each.group.named, Position: each.positionAt(now), IsPlaying: each.isPlayingOn(),
+			DeviceID: each.deviceID, SessionID: each.session.id, IsSeat: each.isSeat,
+			FileID: each.session.group.fileID, ItemID: each.session.group.itemID, Named: each.session.group.named,
+			Position: each.session.positionAt(now), IsPlaying: each.session.isPlayingOn(),
 		}
-		if said := each.castingOfOwnDevice(); said != nil {
+		if said := each.casting(); said != nil {
 			copied := *said
 			entry.Casting = &copied
 		}
@@ -67,6 +72,86 @@ func (hub *Hub) Playing(userID int64) []DevicePlaying {
 	}
 	slices.SortFunc(playing, func(a, b DevicePlaying) int { return int(a.DeviceID - b.DeviceID) })
 	return playing
+}
+
+// playingPart is one of a person's devices with a film open (Playing): in its own session, or in a
+// seat it holds as a signed-in guest in another's (D872 §6).
+type playingPart struct {
+	userID, deviceID int64
+	session          *session
+	// member is the part's member: the host of its own session, or the guest whose seat it is.
+	member *member
+	isSeat bool
+	// casts is how many casts the device sends in the part.
+	casts int
+}
+
+// casting is the cast the part's device says its browser makes, nil for none.
+func (part playingPart) casting() *Casting {
+	if part.member == nil {
+		return nil
+	}
+	for _, id := range slices.Sorted(maps.Keys(part.member.devices)) {
+		if on := part.member.devices[id]; on.signedInDevice == part.deviceID {
+			return on.casting
+		}
+	}
+	return nil
+}
+
+// playingParts is every device's part with a film open (Playing): each own session's, and each seat's
+// of a signed-in guest, on every device of theirs that says hello in it or sends a cast in it, the
+// receivers of their casts aside. The caller holds the mutex.
+func (hub *Hub) playingParts() []playingPart {
+	var parts []playingPart
+	for _, each := range hub.ownPlaying() {
+		parts = append(parts, playingPart{
+			userID: each.hostUserID, deviceID: each.ownDevice, session: each, member: each.hostMember(),
+			casts: hub.castsFromOwnDevice(each),
+		})
+	}
+	for _, each := range hub.sessions {
+		if !each.isParty() || each.group.fileID == 0 {
+			continue
+		}
+		for _, id := range slices.Sorted(maps.Keys(each.members)) {
+			if guest := each.members[id]; !guest.isHost && guest.person != nil {
+				parts = append(parts, hub.seatParts(each, guest)...)
+			}
+		}
+	}
+	return parts
+}
+
+// seatParts are the parts of guest's seat in party (playingParts): one for each device of theirs that
+// says hello in it or sends one of its casts, the receivers of its casts aside. The caller holds the
+// mutex.
+func (hub *Hub) seatParts(party *session, guest *member) []playingPart {
+	sent, receivers := map[int64]int{}, map[int64]bool{}
+	for _, cast := range hub.casts {
+		if cast.sessionID == party.id && cast.memberID == guest.id {
+			sent[cast.senderDevice]++
+			receivers[cast.receiverDevice] = true
+		}
+	}
+	devices := guest.signedInDevices()
+	for device := range sent {
+		if device != 0 && !slices.Contains(devices, device) {
+			devices = append(devices, device)
+		}
+	}
+	slices.Sort(devices)
+	var parts []playingPart
+	for _, device := range devices {
+		if receivers[device] {
+			continue
+		}
+		parts = append(parts, playingPart{
+			userID: guest.person.UserID, deviceID: device, session: party, member: guest, isSeat: true,
+			casts: sent[device],
+		})
+	}
+	return parts
 }
 
 // ownPlaying is every device's own session with a film open on it (Playing). The caller holds the
@@ -108,14 +193,6 @@ func (current *session) isOwnDeviceAttached() bool {
 	return current.ownDeviceAttached() != nil
 }
 
-// castingOfOwnDevice is the cast the session's own device says its browser makes, nil for none.
-func (current *session) castingOfOwnDevice() *Casting {
-	if on := current.ownDeviceAttached(); on != nil {
-		return on.casting
-	}
-	return nil
-}
-
 // castsFromOwnDevice is how many casts are sent from the session's own device in it. The caller holds
 // the mutex.
 func (hub *Hub) castsFromOwnDevice(own *session) int {
@@ -132,15 +209,16 @@ func (hub *Hub) castsFromOwnDevice(own *session) int {
 // holds the mutex.
 func (hub *Hub) playingNow() map[int64][]devicePlays {
 	now := map[int64][]devicePlays{}
-	for _, each := range hub.ownPlaying() {
+	for _, each := range hub.playingParts() {
 		plays := devicePlays{
-			deviceID: each.ownDevice, sessionID: each.id, fileID: each.group.fileID, itemID: each.group.itemID,
-			isPlaying: each.isPlayingOn(), casts: hub.castsFromOwnDevice(each),
+			deviceID: each.deviceID, sessionID: each.session.id, fileID: each.session.group.fileID,
+			itemID: each.session.group.itemID, isPlaying: each.session.isPlayingOn(), isSeat: each.isSeat,
+			casts: each.casts,
 		}
-		if said := each.castingOfOwnDevice(); said != nil {
+		if said := each.casting(); said != nil {
 			plays.casting = *said
 		}
-		now[each.hostUserID] = append(now[each.hostUserID], plays)
+		now[each.userID] = append(now[each.userID], plays)
 	}
 	for _, plays := range now {
 		slices.SortFunc(plays, func(a, b devicePlays) int { return int(a.deviceID - b.deviceID) })
