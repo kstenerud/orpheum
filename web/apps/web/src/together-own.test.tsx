@@ -11,12 +11,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { PlaysAlong } from "./cast-receiver.tsx";
 import { LiveContext, useLive } from "./page-live.ts";
 import { mount, servedBy } from "./test-dom.tsx";
-import { withServices } from "./test-services.tsx";
+import { fakePlace, steppingLater, withServices } from "./test-services.tsx";
 import { tabStorage } from "./browser-storage.ts";
 import { fakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
 import { forgetMembership } from "./together-storage.ts";
 import type { Services } from "./services.ts";
-import { isSessionPanelOpen } from "./session-panel-open.ts";
+import { createNavigation } from "./navigation.ts";
+import { isSessionPanelOpen, useClosesThePanelAsThePageMoves } from "./session-panel-open.ts";
 
 beforeEach(() => {
   window.sessionStorage.clear();
@@ -32,6 +33,12 @@ function HandedItsOwn(props: { readonly children: JSX.Element }): JSX.Element {
   return <LiveContext value={handed}>{props.children}</LiveContext>;
 }
 
+/** What every page but one standing alone keeps of the panel: closed as the page moves. */
+function ClosesThePanelAsThePageMoves(): null {
+  useClosesThePanelAsThePageMoves();
+  return null;
+}
+
 /** A video playing, which pauses as told, saying so as a browser's does. */
 function playingVideo(): HTMLVideoElement {
   const video = document.createElement("video");
@@ -45,7 +52,10 @@ function playingVideo(): HTMLVideoElement {
 }
 
 /** File 5's Play page's companion, signed in, handed the device's own session; its session server. */
-async function playedAlone(video: HTMLVideoElement): Promise<{
+async function playedAlone(
+  video: HTMLVideoElement,
+  navigation?: Services["navigation"],
+): Promise<{
   readonly server: ReturnType<typeof fakeTogetherServer>;
   readonly unmount: () => void;
   readonly services: Services;
@@ -54,18 +64,22 @@ async function playedAlone(video: HTMLVideoElement): Promise<{
   const services = {
     ...servedBy({ ...iceOfSessionOne }, [], "token"),
     openTogetherSocket: server.openSocket,
+    ...(navigation === undefined ? {} : { navigation }),
   };
   const mounted = await mount(
     withServices(
       <HandedItsOwn>
-        <PlaysAlong
-          receiving={undefined}
-          fileId={5}
-          video={video}
-          startPositionMs={0}
-          cannotKeepUp={undefined}
-          hasNext={false}
-        />
+        <>
+          <ClosesThePanelAsThePageMoves />
+          <PlaysAlong
+            receiving={undefined}
+            fileId={5}
+            video={video}
+            startPositionMs={0}
+            cannotKeepUp={undefined}
+            hasNext={false}
+          />
+        </>
       </HandedItsOwn>,
       services,
     ),
@@ -166,6 +180,23 @@ describe("the Play page's film played alone through the device's own session (D8
     await act(() => Promise.resolve());
     expect(video.paused).toBe(true);
     expect(services.navigation.route().screen).toBe("home");
+    expect(isSessionPanelOpen()).toBe(true);
+    unmount();
+  });
+
+  it("keeps the dialog it opens once home, where an entry held over the player is stepped off first (D872 §5)", async () => {
+    const later = steppingLater(fakePlace("/"));
+    const navigation = createNavigation(later.place, false);
+    const { server, unmount } = await playedAlone(playingVideo(), navigation);
+    navigation.go({ screen: "play", fileId: 5, start: { kind: "resume" } });
+    navigation.holdBack(() => undefined); // as the player answers the browser's Back
+    await server.say(welcome(5));
+    await server.say({ type: "ended", reason: "movedAway", device: "Mac-Chrome" });
+    await act(() => {
+      later.settle();
+      return Promise.resolve();
+    });
+    expect(navigation.route().screen).toBe("home");
     expect(isSessionPanelOpen()).toBe(true);
     unmount();
   });

@@ -68,6 +68,10 @@ export function useGoesHomeOnceTakenOver(seen: {
     video?.pause();
     loseOwnSession(sessionId);
     navigation.go({ screen: "home" });
-    openTakenOver(sessionId, takenBy);
+    // Once home: an entry held over the player (useBrowserBackAnswered) is stepped off first, and
+    // the move home would close a dialog opened before it (useClosesThePanelAsThePageMoves).
+    navigation.whenNoneHeld(() => {
+      openTakenOver(sessionId, takenBy);
+    });
   }, [isTakenOver, takenBy, sessionId, video, navigation]);
 }
