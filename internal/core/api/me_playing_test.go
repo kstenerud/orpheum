@@ -63,7 +63,7 @@ func TestMyPlaying_AnotherDevicesFilmIsListedAndTakenOver(t *testing.T) {
 
 // checkTakenOverAt42s checks the phone's take over of the Mac's film, paused at 42 s while cast to
 // the TV, answers a credential for it, the place the film stood at the move rather than the Playing
-// list's (staging, 2026-12-27), and the Mac's Google Cast offered again (D872 §3, §5).
+// list's (staging, 2026-12-27), and the Mac's Google Cast offered again, none following (D872 §3, §5).
 func checkTakenOverAt42s(t *testing.T, moved response) {
 	t.Helper()
 	var here api.OpenTogetherOutput
@@ -77,6 +77,9 @@ func checkTakenOverAt42s(t *testing.T, moved response) {
 	again := api.CastAgainBody{Kind: "googleCast", ReceiverName: "the TV"}
 	if got := here.Body.CastAgain; got == nil || *got != again {
 		t.Errorf("the take over offers %+v again; want the Mac's Google Cast to the TV", got)
+	}
+	if here.Body.IsCastFollowing {
+		t.Error("the take over says a cast followed; want none, the Mac's Google Cast no cast of the core's")
 	}
 }
 
@@ -96,4 +99,48 @@ func TestMyPlaying_AnotherPersonsOwnSessionIsNotTakenOver(t *testing.T) {
 	}
 	wantError(t, harness.do(t, http.MethodPost, fmt.Sprintf("/together/%d/host-here", own.SessionID), partner, nil),
 		http.StatusNotFound, api.CodeNotFound)
+}
+
+// A film another device of the person's casts to a Google Cast device, its receiver on the network
+// of the device asking, is listed as reached there, and taken over, its cast follows, sent from the
+// device that took it over now, which goes on sending it rather than playing it (D871 §6, D873 §2).
+func TestMyPlaying_AGoogleCastCastOnTheAskersNetworkIsReachedAndFollowsTheTakeOver(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	mac := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	phone := harness.signIn(t, "owner", "owner-password")
+	phoneLive := harness.dialLive(t, phone)
+	own := harness.dialLive(t, mac).awaitOwnSession()
+	player := harness.dialTogetherSignedIn(t, own.MembershipCredential, mac)
+	player.awaitWelcome()
+	putOn(player, player, 1)
+	guest := harness.guestReceiverFor(t, mac, "the TV").Body
+	harness.dialLive(t, guest.Token).awaitConnected()
+	startedCast(t, harness.do(t, http.MethodPost, "/me/casts", mac,
+		map[string]any{"toDeviceId": guest.DeviceID, "fileId": 1, "positionMs": 0}))
+	harness.playFor(t, guest.Token, chrome(1)) // the receiver plays it, seen on its network
+	saysItCasts(player, &together.Casting{Kind: together.CastingGoogleCast, ReceiverName: "the TV"})
+	phoneLive.await(live.MessagePlaying, func(live.Outbound) bool { return true })
+	want := api.PlayingReceiverBody{Kind: "googleCast", Name: "the TV", IsReachable: true}
+	if listed := harness.myPlaying(t, phone); len(listed) != 1 || listed[0].Receiver == nil ||
+		*listed[0].Receiver != want {
+		t.Fatalf("the phone is shown %+v (receiver %+v); want the Mac's film on the TV, reached from the phone",
+			listed, receiverIn(listed))
+	}
+	moved := harness.do(t, http.MethodPost, fmt.Sprintf("/together/%d/host-here", own.SessionID), phone, nil)
+	var here api.OpenTogetherOutput
+	if err := json.Unmarshal([]byte(moved.body), &here.Body); err != nil || moved.status != http.StatusOK ||
+		!here.Body.IsCastFollowing || here.Body.CastAgain != nil {
+		t.Errorf("the phone taking over = %d %s; want the TV's cast to follow, offered not again",
+			moved.status, moved.body)
+	}
+}
+
+// receiverIn is the receiver of the first film listed, for a failure to show; nil where none is.
+func receiverIn(listed []api.DevicePlayingBody) *api.PlayingReceiverBody {
+	if len(listed) == 0 {
+		return nil
+	}
+	return listed[0].Receiver
 }

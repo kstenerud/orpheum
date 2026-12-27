@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { reachOf } from "./take-over.ts";
 
-describe("where a film taken over resumes (D872 §3, §4)", () => {
+describe("where a film taken over resumes (D872 §3, §4, D873 §2)", () => {
   it("resumes on this screen a film the other device played on its own", () => {
     expect(reachOf(undefined, false, false)).toBe("here");
   });
@@ -16,6 +16,11 @@ describe("where a film taken over resumes (D872 §3, §4)", () => {
     expect(reachOf({ kind: "orpheum", name: "Attic TV", isReachable: false }, true, true)).toBe(
       "unreachable",
     );
+  });
+
+  it("follows a Google Cast receiver whose cast follows, from any browser (D871 §6)", () => {
+    const chromecast = { kind: "googleCast", name: "Chromecast 2", isReachable: true } as const;
+    expect(reachOf(chromecast, false, false)).toBe("follows");
   });
 
   it("casts again to a Google Cast receiver only from a browser that casts to one, by its name", () => {

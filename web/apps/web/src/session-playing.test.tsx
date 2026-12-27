@@ -9,13 +9,14 @@
  */
 
 import "./i18n.ts";
-import { act } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import type { DevicePlaying } from "./my-playing.ts";
+import { resumes } from "./router.ts";
 import { noteHostedElsewhere, readHostedElsewhere } from "./session-store.ts";
 import { chromeHints, givenCastSdk, givenHints, grant } from "./test-google-cast.ts";
+import { forgetCastTakenFrom, takeBackCast } from "./together-cast-back.ts";
 import { heldHere, keepHeldHere, readMembership } from "./together-storage.ts";
 import { SessionSheet } from "./session-sheet.tsx";
 import { MeContext } from "./signed-in-me.ts";
@@ -42,6 +43,7 @@ afterEach(() => {
   window.localStorage.clear();
   vi.unstubAllGlobals();
   givenHints(undefined);
+  forgetCastTakenFrom();
 });
 
 const film = {
@@ -219,23 +221,24 @@ it("hosts here again the Watch Together session Take back takes back, noted no m
   expect(heldHere(browserStorage(), 12)).toBeUndefined();
 });
 
-// Staging, 2026-12-27: Take over by Google Cast cast the film from where the list said it stood,
-// as the list was read, not where it stood at the move.
-it("casts a film taken over by Google Cast from where it stood at the move, not as the list was read (D872 §3)", async () => {
+/** The sheet open on a film the Mac casts to a Google Cast device, from a page that casts to one. */
+async function openOnTheTv(
+  isReachable: boolean,
+  moved: Record<string, unknown>,
+): Promise<{ readonly heard: Heard[]; readonly services: Services }> {
   givenHints(chromeHints);
-  const device = givenCastSdk(vi.stubGlobal);
+  givenCastSdk(vi.stubGlobal);
   const onTheTv: DevicePlaying = {
     ...mac,
-    receiver: { kind: "googleCast", name: "Living room TV", isReachable: true },
+    receiver: { kind: "googleCast", name: "Living room TV", isReachable },
   };
-  const { heard } = await openSheet(
+  const opened = await openSheet(
     [onTheTv],
     {
       "POST /together/12/host-here": [
         200,
-        { sessionId: 12, membershipCredential: "taken", positionMs: 1_210_000 },
+        { sessionId: 12, membershipCredential: "taken", positionMs: 1_210_000, ...moved },
       ],
-      "POST /me/casts": [201, { castId: 9, isSender: true, membershipCredential: "sender" }],
     },
     {
       more: (services) => ({
@@ -253,15 +256,26 @@ it("casts a film taken over by Google Cast from where it stood at the move, not 
   await settleUntil(() => rowOf("Mac-Chrome on Living room TV") !== undefined);
   await click(rowOf("Mac-Chrome on Living room TV"));
   await click(buttonWithText(document.body, "Take over"));
-  await settleUntil(() =>
-    heard.some((each) => each.methodAndPath === "POST /together/12/host-here"),
-  );
-  await settleUntil(() => device.sent.length === 1);
-  await act(async () => {
-    device.say({ type: "ready", deviceId: 12 });
-    await Promise.resolve();
+  await settleUntil(() => opened.services.navigation.route().screen === "play");
+  return opened;
+}
+
+// The owner, 2026-12-27 (D873 §2): a cast that cannot follow ends, and the device that took over
+// plays the film; Take over had opened Chrome's picker instead, to cast it again.
+it("plays here, from where it stood at the move, a film taken over from a Google Cast cast that did not follow, its cast offered again (D873 §2)", async () => {
+  const { heard, services } = await openOnTheTv(false, {
+    castAgain: { kind: "googleCast", receiverName: "Living room TV" },
   });
-  await settleUntil(() => heard.some((each) => each.methodAndPath === "POST /me/casts"));
-  const made = heard.find((each) => each.methodAndPath === "POST /me/casts");
-  expect(made?.body).toMatchObject({ fileId: 5, positionMs: 1_210_000 });
+  expect(services.navigation.route()).toMatchObject({
+    start: { kind: "at", positionMs: 1_210_000 },
+  });
+  expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /me/casts");
+  expect(takeBackCast(12)).toBe("Living room TV"); // the Play page's offer to cast it again
+});
+
+it("goes on sending a Google Cast cast that followed the film taken over, resuming it there (D871 §6)", async () => {
+  const { heard, services } = await openOnTheTv(true, { isCastFollowing: true });
+  expect(services.navigation.route()).toMatchObject({ start: resumes });
+  expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /me/casts");
+  expect(takeBackCast(12)).toBeUndefined();
 });

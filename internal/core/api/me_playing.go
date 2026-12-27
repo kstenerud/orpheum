@@ -10,6 +10,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/kstenerud/orpheum/internal/core/auth"
+	"github.com/kstenerud/orpheum/internal/core/live"
 	"github.com/kstenerud/orpheum/internal/core/together"
 )
 
@@ -35,8 +36,8 @@ type DevicePlayingBody struct {
 type PlayingReceiverBody struct {
 	Kind string `enum:"orpheum,googleCast,airPlay" json:"kind"`
 	Name string `doc:"The receiver's name; none for AirPlay, whose receiver a page never learns" json:"name,omitempty" required:"false"` //nolint:lll // one struct tag
-	// IsReachable is whether, taken over by the asking device, an Orpheum receiver's cast follows to it.
-	IsReachable bool `doc:"For an Orpheum receiver, whether its cast follows to the asking device as it takes over, the two on one network (D871 §5); a Google Cast or AirPlay cast is the asking browser's to make again (D871 §8)" json:"isReachable"` //nolint:lll // one struct tag
+	// IsReachable is whether, taken over by the asking device, the cast follows to it (D871 §5, §6).
+	IsReachable bool `doc:"Whether its cast follows to the asking device as it takes over, the two on one network: an Orpheum receiver's or a Google Cast device's (D871 §5, §6); one that does not, or an AirPlay cast, is the asking browser's to make again (D871 §8, D873 §2)" json:"isReachable"` //nolint:lll // one struct tag
 }
 
 // MyPlayingOutput is what each of the person's devices with a film open plays.
@@ -83,20 +84,24 @@ func (server *Server) listMyPlaying(ctx context.Context, input *AuthorizationHea
 }
 
 // receiverOf is where playing's device plays its film: the cast its browser says it makes, else a
-// cast it sends to an Orpheum receiver, reachable where it follows to principal's device (following);
-// nil for its own screen.
+// cast it sends to an Orpheum receiver; reachable where the cast it sends follows to principal's
+// device (following), a Google Cast device's among them (D871 §6); nil for its own screen.
 func receiverOf(
 	dependencies *Dependencies, principal auth.Principal, playing together.DevicePlaying, following []int64,
 ) *PlayingReceiverBody {
-	if said := playing.Casting; said != nil {
-		return &PlayingReceiverBody{Kind: string(said.Kind), Name: said.ReceiverName}
-	}
+	var sent *live.Cast
 	for _, cast := range dependencies.Live.CastsOf(principal.UserID, playing.DeviceID) {
 		if cast.SenderDeviceID == playing.DeviceID {
-			return &PlayingReceiverBody{
-				Kind: "orpheum", Name: cast.ReceiverName, IsReachable: slices.Contains(following, cast.ID),
-			}
+			sent = &cast
+			break
 		}
+	}
+	isFollowing := sent != nil && slices.Contains(following, sent.ID)
+	if said := playing.Casting; said != nil {
+		return &PlayingReceiverBody{Kind: string(said.Kind), Name: said.ReceiverName, IsReachable: isFollowing}
+	}
+	if sent != nil {
+		return &PlayingReceiverBody{Kind: "orpheum", Name: sent.ReceiverName, IsReachable: isFollowing}
 	}
 	return nil
 }

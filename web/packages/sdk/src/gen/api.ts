@@ -5328,6 +5328,8 @@ export interface components {
             /** @description Where the session moved here from another of your devices, the cast that device said its browser made, which the move ended: this device is offered to make it again (D871 §8) */
             castAgain?: components["schemas"]["CastAgainBody"];
             details: components["schemas"]["TogetherDetailsOutputBody"];
+            /** @description Where the session moved here, whether a cast of it followed, sent from this device now: else this device plays it (D871 §6, D873 §2) */
+            isCastFollowing?: boolean;
             membershipCredential: string;
             /**
              * Format: int64
@@ -5599,7 +5601,7 @@ export interface components {
             stepDownPictureStream?: string;
         };
         PlayingReceiverBody: {
-            /** @description For an Orpheum receiver, whether its cast follows to the asking device as it takes over, the two on one network (D871 §5); a Google Cast or AirPlay cast is the asking browser's to make again (D871 §8) */
+            /** @description Whether its cast follows to the asking device as it takes over, the two on one network: an Orpheum receiver's or a Google Cast device's (D871 §5, §6); one that does not, or an AirPlay cast, is the asking browser's to make again (D871 §8, D873 §2) */
             isReachable: boolean;
             /** @enum {string} */
             kind: "orpheum" | "googleCast" | "airPlay";

@@ -4,6 +4,7 @@ package api_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -13,7 +14,8 @@ import (
 
 // A cast follows a seat moved only to a device on its receiver's network: the host's other device
 // asking on the television's network is told moving the session there ends no cast, and asking from
-// another network, that it ends the cast to the television, which stays at home (D871 §5).
+// another network, that it ends the cast to the television, which stays at home (D871 §5). Moved
+// there, the answer says the cast followed, for the phone to go on sending it rather than play.
 func TestTogether_ACastFollowsASeatMovedOnlyToADeviceOnItsReceiversNetwork(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
@@ -32,6 +34,14 @@ func TestTogether_ACastFollowsASeatMovedOnlyToADeviceOnItsReceiversNetwork(t *te
 	away := harness.mineFrom(t, phoneToken, "203.0.113.7:40000").Body.Sessions
 	if len(away) != 1 || len(away[0].CastsEnding) != 1 || away[0].CastsEnding[0] == "" {
 		t.Errorf("asked from another network, the phone's sessions are %+v; want one, ending the cast", away)
+	}
+	moved := harness.do(t, http.MethodPost, fmt.Sprintf("/together/%d/host-here", opened.Body.SessionID),
+		phoneToken, nil)
+	var here api.OpenTogetherOutput
+	if err := json.Unmarshal([]byte(moved.body), &here.Body); err != nil || moved.status != http.StatusOK ||
+		!here.Body.IsCastFollowing {
+		t.Errorf("the phone hosting here = %d %s; want the cast to the television said to follow (D871 §6)",
+			moved.status, moved.body)
 	}
 }
 

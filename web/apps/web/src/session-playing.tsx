@@ -113,7 +113,7 @@ export function TakeOverDialog(props: {
         return true;
       }}
       {...(taking.step === "warned" ? { mark: "warning" } : {})}
-      footer={<TakeOverButtons taking={taking} playing={playing} onBack={props.onBack} />}
+      footer={<TakeOverButtons taking={taking} onBack={props.onBack} />}
     >
       <Facts playing={playing} />
       <TakeOverNotes taking={taking} playing={playing} />
@@ -121,7 +121,7 @@ export function TakeOverDialog(props: {
   );
 }
 
-/** What Take over says beside its buttons: the warning, the cast to make again, and its failure. */
+/** What Take over says beside its buttons: the warning, and its failure. */
 function TakeOverNotes(props: {
   readonly taking: TakingOver;
   readonly playing: DevicePlaying;
@@ -132,7 +132,6 @@ function TakeOverNotes(props: {
   return (
     <>
       {taking.step === "warned" ? <p>{t("takeOver.unreachable", { receiver })}</p> : null}
-      {taking.step === "toCastAgain" ? <p>{t("takeOver.castOrPlay", { receiver })}</p> : null}
       {taking.problem === undefined ? null : (
         <StatusNote told={{ kind: "problem", text: taking.problem }} />
       )}
@@ -183,12 +182,11 @@ function Facts(props: { readonly playing: DevicePlaying }): JSX.Element {
 }
 
 /**
- * Take over's buttons at each step: Take over; the warning's Cancel and Play here instead; or, the
- * film taken, Play here and Cast again.
+ * Take over's buttons at each step: Back and Take over; or the warning's Cancel and Play here
+ * instead.
  */
 function TakeOverButtons(props: {
   readonly taking: TakingOver;
-  readonly playing: DevicePlaying;
   readonly onBack: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
@@ -201,18 +199,6 @@ function TakeOverButtons(props: {
         </button>
         <button type="button" disabled={taking.isBusy} onClick={taking.playHere} {...arrivalMark}>
           {t("takeOver.playHereInstead")}
-        </button>
-      </>
-    );
-  }
-  if (taking.step === "toCastAgain") {
-    return (
-      <>
-        <button type="button" disabled={taking.isBusy} onClick={taking.playHere}>
-          {t("takeOver.playHere")}
-        </button>
-        <button type="button" onClick={taking.castAgain} {...arrivalMark}>
-          {t("takeOver.castAgain", { receiver: receiverNameOf(t, props.playing) })}
         </button>
       </>
     );
@@ -296,7 +282,7 @@ function TakeBackDialog(props: {
             </button>
           </>
         ) : (
-          <TakeOverButtons taking={taking} playing={props.taken} onBack={props.onClose} />
+          <TakeOverButtons taking={taking} onBack={props.onClose} />
         )
       }
     >
