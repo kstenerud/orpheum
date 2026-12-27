@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 import type { CastFilm } from "./cast.ts";
 import { routeHref } from "./router.ts";
@@ -106,12 +106,18 @@ export function useClosesThePanelAsThePageMoves(): void {
   }, [navigation]);
 }
 
-/** Closes the session's panel once no session is on (isOn false): left or ended. */
+/**
+ * Closes the session's panel once the session on is no more (isOn turned false): left or ended. Not
+ * as the bar is drawn with none on, as on a page coming from the Play page, which draws no bar: the
+ * sheet opened there stays, as the dialog a take over opens on its way home (D872 §5).
+ */
 export function useClosesThePanelOnceNothingIsOn(isOn: boolean): void {
+  const wasOnRef = useRef(isOn);
   useEffect(() => {
-    if (!isOn) {
+    if (wasOnRef.current && !isOn) {
       closeSessionPanel();
     }
+    wasOnRef.current = isOn;
   }, [isOn]);
 }
 
