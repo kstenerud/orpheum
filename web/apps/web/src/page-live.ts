@@ -52,6 +52,7 @@ import {
 } from "./session-store.ts";
 import { hasPageBeenPressed } from "./start-refused.ts";
 import { useReadsMyDevicesAgainAsTheyChange } from "./my-devices.ts";
+import { MeContext } from "./signed-in-me.ts";
 import { useHasBackMySessionsAsTheyChange } from "./together-mine.ts";
 import { monotonicMs } from "./use-together.ts";
 import { leaveFullScreen, type CastAnswer } from "./cast-start-press.ts";
@@ -151,15 +152,28 @@ export function useLive(): Live {
 
 const noDevices: readonly number[] = [];
 
+/** Reads who is signed in again, the shell's read, each time changes counts up past 0. */
+function useReadsMyRightsAgainAsTheyChange(changes: number): void {
+  const readMeAgain = use(MeContext)?.readMeAgain;
+  useEffect(() => {
+    if (changes > 0) {
+      readMeAgain?.();
+    }
+  }, [changes, readMeAgain]);
+}
+
 /**
  * Reads again what the server says changed of the person's, on any of their devices: their Watch
  * Together part, and their devices (D752 §6). Their devices are read again at a change of their
  * part too, since the list says which are in their session, never a cast target (D384 §3): a
- * television whose session ended stayed off Cast's menu until a reload (the owner, 2026-12-23).
+ * television whose session ended stayed off Cast's menu until a reload (the owner, 2026-12-23). Who
+ * is signed in is read again at a change of their part as well, since its rights mask browsing while
+ * they are a guest (D871 §12): a phone that joined kept asking for the libraries the core refused.
  */
 function useReadsAgainWhatChanged(snapshot: LiveSnapshot | undefined): void {
   const togetherChanges = snapshot?.togetherChanges ?? 0;
   useHasBackMySessionsAsTheyChange(togetherChanges);
+  useReadsMyRightsAgainAsTheyChange(togetherChanges);
   useReadsMyDevicesAgainAsTheyChange((snapshot?.devicesChanges ?? 0) + togetherChanges);
 }
 

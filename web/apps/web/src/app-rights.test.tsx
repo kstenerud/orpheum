@@ -6,8 +6,10 @@ import "./i18n.ts";
 import { describe, expect, it } from "vitest";
 
 import { App } from "./app.tsx";
-import { mount, servedBy, type Answers, type Heard } from "./test-dom.tsx";
-import { withServices } from "./test-services.tsx";
+import { mount, servedBy, settleUntil, type Answers, type Heard } from "./test-dom.tsx";
+import { createNavigation } from "./navigation.ts";
+import { fakePlace, withServices } from "./test-services.tsx";
+import { liveAndSession } from "./test-together.ts";
 
 /** What the shell asks in the background once it mounts, whatever a test here cares about. */
 const backgroundAnswers: Answers = {
@@ -66,5 +68,57 @@ describe("the app signed in (rights.ts)", () => {
     const guest = await pageFor({ role: "user", isAdmin: false, rights: ["signOut"] });
     expect(guest.hasHome).toBe(false);
     expect(guest.asked).not.toContain("GET /libraries");
+  });
+
+  it("reads the rights again as the person's Watch Together part changes, masking browsing with no reload (D871 §12)", async () => {
+    const browsing = { id: 1, name: "partner", role: "user", isAdmin: false };
+    const services = servedBy(
+      {
+        ...backgroundAnswers,
+        "GET /me": [
+          [200, { ...browsing, rights: ["browse", "signOut"] }],
+          [200, { ...browsing, rights: ["signOut"] }],
+        ],
+        "GET /home": [200, { continueWatching: [] }],
+        "GET /items": [200, { items: [], nextCursor: "" }],
+      },
+      [],
+      "token",
+    );
+    const sockets = liveAndSession();
+    const mounted = await mount(
+      withServices(<App />, { ...services, openTogetherSocket: sockets.openSocket }),
+    );
+    const homeLink = (): Element | null | undefined =>
+      mounted.container.querySelector(".navigation__rail")?.querySelector('a[href="/"]');
+    await sockets.live.accept();
+    await settleUntil(() => homeLink() !== null && homeLink() !== undefined);
+    // The person joined a session as a guest, on this device or another of theirs.
+    await sockets.live.say({ type: "together" });
+    await settleUntil(() => homeLink() === null);
+    mounted.unmount();
+  });
+
+  it("lists no Library order on You's page where browsing is masked, its page reading the libraries (D871 §12)", async () => {
+    const orderLinks = async (rights: string[]): Promise<number> => {
+      const answers: Answers = {
+        ...backgroundAnswers,
+        "GET /me": [200, { id: 1, name: "partner", role: "user", isAdmin: false, rights }],
+      };
+      const services = {
+        ...servedBy(answers, [], "token"),
+        navigation: createNavigation(fakePlace("/account")),
+      };
+      const mounted = await mount(withServices(<App />, services));
+      const container = mounted.container;
+      await settleUntil(() => container.querySelector('a[href="/devices"]') !== null);
+      const count = container.querySelectorAll(
+        '.listed-pages__list a[href="/your-libraries"]',
+      ).length;
+      mounted.unmount();
+      return count;
+    };
+    expect(await orderLinks(["browse", "signOut"])).toBeGreaterThan(0);
+    expect(await orderLinks(["signOut"])).toBe(0);
   });
 });

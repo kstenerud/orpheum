@@ -370,32 +370,32 @@ function PersonSignedIn(props: {
     <IsAdminContext value={isAdmin}>
       <DebugSwitchContext value={debugSwitch}>
         <DebugToolsContext value={shownDebugPanel}>
-          <LiveProvider>
-            <SessionVoiceProvider hosting={hostMembership}>
-              <BackgroundChangesContext value={poller}>
-                <InterestSaidEveryContext value={clientSettings?.interestSaidEverySeconds ?? 15}>
-                  <AppShell
-                    isAdmin={isAdmin}
-                    signedInAs={signedInAsOf(me)}
-                    currentScreen={route.screen}
-                    isAlone={isTheJoinAsked || seat !== undefined}
-                    isBrowsingMasked={hasRightOf(me, "browse") === false}
-                    libraryOrder={libraryOrderOf(me)}
-                    onLibraryOrderChange={writeLibraryOrder}
-                    administersFromHomeAt={administersFromHomeAt(me)}
-                    realm={realm}
-                    isShowingDeveloperPages={clientSettings?.shouldShowDeveloperPages === true}
-                    onSignOut={signOut}
-                  >
-                    <MeContext value={signedInMe}>
+          <MeContext value={signedInMe}>
+            <LiveProvider>
+              <SessionVoiceProvider hosting={hostMembership}>
+                <BackgroundChangesContext value={poller}>
+                  <InterestSaidEveryContext value={clientSettings?.interestSaidEverySeconds ?? 15}>
+                    <AppShell
+                      isAdmin={isAdmin}
+                      signedInAs={signedInAsOf(me)}
+                      currentScreen={route.screen}
+                      isAlone={isTheJoinAsked || seat !== undefined}
+                      isBrowsingMasked={hasRightOf(me, "browse") === false}
+                      libraryOrder={libraryOrderOf(me)}
+                      onLibraryOrderChange={writeLibraryOrder}
+                      administersFromHomeAt={administersFromHomeAt(me)}
+                      realm={realm}
+                      isShowingDeveloperPages={clientSettings?.shouldShowDeveloperPages === true}
+                      onSignOut={signOut}
+                    >
                       <ScreenOrSeat route={route} seat={seat} onSignOut={signOut} />
-                    </MeContext>
-                    <OverEveryPage debugPanel={shownDebugPanel} />
-                  </AppShell>
-                </InterestSaidEveryContext>
-              </BackgroundChangesContext>
-            </SessionVoiceProvider>
-          </LiveProvider>
+                      <OverEveryPage debugPanel={shownDebugPanel} />
+                    </AppShell>
+                  </InterestSaidEveryContext>
+                </BackgroundChangesContext>
+              </SessionVoiceProvider>
+            </LiveProvider>
+          </MeContext>
         </DebugToolsContext>
       </DebugSwitchContext>
     </IsAdminContext>
