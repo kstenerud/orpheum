@@ -303,6 +303,11 @@ have the test wait for the seek as it waits for the command (`settleUntil`), not
   sending the field's `focusout` itself rather than asking the browser's `blur()`, changes what the
   test exercises and is put to the owner (AGENTS.md rule 5).
 
+**Fixed 2026-12-27** (`test(web): a field's inputmode given back is read by the focusout sent, not
+Firefox's blur`), with the owner's leave ("fix the test"): the test sends the field's `focusout` to
+another field, as the browser does, and asserts the same; it still fails, in both browsers, with the
+page's `focusout` release taken out.
+
 **Suspected cause:** the inputmode is given back on the field's blur event, which Firefox does not
 fire in a frame that lost the window's focus to another page opening mid-run (idiosyncrasies.md, "A
 page opening in Firefox takes the focus from the test frame opened before it"; F10 was the same).

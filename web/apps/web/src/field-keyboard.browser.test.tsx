@@ -89,12 +89,13 @@ describe("a text field's keyboard", () => {
     document.body.append(field);
     focusWithTheBrowsersRing(field);
     expect(field.getAttribute("inputmode")).toBe("none");
-    field.blur();
-    // F26: Firefox fires no blur in a frame that lost the window's focus; the message says which.
-    expect(
-      field.getAttribute("inputmode"),
-      `the frame has the window's focus: ${String(document.hasFocus())}`,
-    ).toBe("numeric");
+    // Focus leaving for another field, sent as the browser sends it: Firefox's blur() sends nothing in
+    // a frame that began without the window's focus, which the frame-focus keeper cannot give back
+    // (F26; idiosyncrasies.md, "A page opening in Firefox takes the focus…").
+    const next = document.createElement("input");
+    document.body.append(next);
+    field.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: next }));
+    expect(field.getAttribute("inputmode")).toBe("numeric");
   });
 
   it("is not held on a television, whose browser keeps OK on a field for itself (D847)", () => {
