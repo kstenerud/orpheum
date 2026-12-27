@@ -7303,3 +7303,11 @@ item, and the owner is given only the steps that table says the lead cannot do (
   session shown, Invite someone asked "You have a session on Chrome on Linux." with Not now, which
   did nothing, and Host from here, which moved it. Where the first device's page had closed it said
   "another of your devices". Steps 2 and 3 are the owner's: Chrome's picker and AirPlay.
+- [ ] **VQ587** — A microphone whose device goes mid-call is opened again and heard (production,
+  2026-12-27: a headset pulled out and put back left a guest's voice silent for minutes). Verify: on
+  staging, in Chrome on a laptop with a wired headset, join a Watch Together session with voice on
+  and another device listening: 1. Talk; report whether the other device hears you. 2. Pull the
+  headset out; talk into the laptop's own microphone. Report whether the other device hears you
+  within a few seconds, without touching the microphone button. 3. Plug the headset back in and
+  choose it in the browser's site settings if needed; report whether you are still heard, and
+  whether a mute pressed before step 2 stayed muted. (`web/packages/sdk/src/together-voice-microphone.ts`)
