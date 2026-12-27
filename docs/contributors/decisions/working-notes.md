@@ -44844,12 +44844,23 @@ cut off every other, so it ended or rebuilt each cast.
     2026-12-27): while a signed-in guest's seat is held, another device of their account is told
     they are in a Watch Together session and offered the seat, and is of no other use until the
     session ends for them. **That device gets a guest by link's screens** (the owner, 2026-12-27:
-    *"They effectively get the same UI as a not logged in guest has"*), not a page of its own: the
-    link's "You're in this session on another device. Move your place here?" with Move here in
-    place of the seat's "Use it here", and, its place moved away, the same "Your place in this
-    session moved to another device" with Take back. Proposed, for the owner to confirm: the device
-    keeps a way to sign out, which a guest by link has no need of, and is named where the core knows
-    it, as the seat's words name it now.
+    *"They effectively get the same UI as a not logged in guest has"*), by §12, not a page of its
+    own: the link's "You're in this session on another device. Move your place here?" with Move
+    here in place of the seat's "Use it here", and, its place moved away, the same "Your place in
+    this session moved to another device" with Take back. It keeps Sign out (the owner: *"a logged
+    in guest will still need to be able to log out"*), and names the other device where the core
+    knows it, as the seat's words do now.
+12. **Browsing is a right a guest's seat masks out, and a host's keeps** (the owner, 2026-12-27:
+    *"A host seat retains browse permission, but any guest does not"*). What a request may do is its
+    account's rights, less what a guest's part in a session masks, plus the seat's rights where its
+    device holds the seat. A guest by link has no account, so no browsing; a signed-in guest has
+    browsing masked on every device of theirs, the seat's included, from joining until the session
+    ends for them; a host browses as before. The core refuses a masked request, so the lock is the
+    core's and not only the page's (until now the core refused only starting or joining a session
+    off the seat, and the web's seat page stood in for every other route). The mask follows from
+    the person's part in a session, worked out for each request, and is no role capability an admin
+    sets (D130). The web draws what the rights allow, so a signed-in guest gets a guest by link's
+    screens by construction.
 11. **What a move leaves, in order of preference** (the owner, 2026-12-27):
     - **The cast stays and the new holder controls it, playback uninterrupted** (§5): the common
       case, which the build makes the ideal one.
