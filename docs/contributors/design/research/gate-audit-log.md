@@ -596,3 +596,20 @@ leaves none and does not spend the day's mark.
 - **Built:** both. Spot runs `TestReferenceScale` (14 s warm) when a path under
   `internal/store/migrations/` or `internal/store/statistics/` changed; `known_flakes.py` leaves out
   vitest's printed blocks and each runner's line for a pass.
+
+### 2026-12-27: make check-turn
+
+- **Runs:** 21 in the day to 07:03 UTC, all in the main checkout, median 128 s, 8 failed. The
+  slowest, 289 s (2026-12-26 15:11, exit 2), failed in `web-test` with a real failure; load 28.8 to
+  51.2, with 2633 CPU-seconds spent by other work in the sandbox (three agents' worktrees) against the
+  gate's own. Its steps were scoped as they should be: four skipped as unchanged since their last
+  pass, `web-test` narrowed to the tests the changes reach. Its length was the machine's contention,
+  not a step that need not have run.
+- **Needed, or tossed?** Two runs (13:55 and 15:32, 117 s and 129 s) checked a tree an earlier run
+  had passed minutes before. Every web step and five others trusted their verdicts, but `go-test`
+  ran again in full, 115 s and 119 s of each: it keeps no "nothing it reads changed" verdict, and Go's
+  own test cache did not answer for it. `check-claims`, `check-docs`, `check-media-names`, `go-vet`
+  and `go-lint` ran again too, about 45 s together.
+- **Proposal, for the owner:** `go-test`, and the five steps above, keep a verdict keyed by what they
+  read, as the web steps do, and a run on a tree they passed does not run them again. That saves
+  about 160 s of each such run: 246 s in this day. Not built; the gate is the owner's.
