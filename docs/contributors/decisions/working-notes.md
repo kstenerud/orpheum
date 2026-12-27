@@ -45028,4 +45028,16 @@ regardless of technical capability."*
 6. **Taking over a film takes on its state**: a paused film stays paused, a playing one plays
    (amends D872 §3, under which it resumed playing).
 
+Asked by the lead the same evening, the owner chose (2026-12-27):
+
+7. **Where both devices cast, the dialog offers two buttons in place of Take over**: "Continue on
+   ‹their receiver›" and "Continue on ‹my receiver›", one press each, no second step.
+8. **A device whose network the core cannot judge is not listed**: one not heard from since the
+   core started, or that named no address. Only a device known to share the asker's network is.
+9. **Take back keeps the same rule** (it is the same take over the other way, D872 §5): offered
+   only while the two devices share a network; otherwise the taken-over dialog says which device
+   took over, with OK alone.
+10. **What the night's torture test finds** that breaks or hurts use is fixed, with its test, and
+    deployed to staging; what needs a design choice is written up for the owner, not built.
+
 **Status:** decided (2026-12-27).
