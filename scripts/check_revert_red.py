@@ -662,9 +662,11 @@ def main() -> int:
         print(f"No behavioral source changes in {args.base}..{args.head} ({exempt} exempt by type).")
         return 0
 
-    jobs = args.jobs or max(1, (os.cpu_count() or 2) // 2)
+    # The CPUs this run may use, not the machine's: the background probe is pinned to fewer.
+    cpus = len(os.sched_getaffinity(0))
+    jobs = args.jobs or max(1, cpus // 2)
     # Each probe's runs within its share of the CPUs, so the probes at once fit the machine.
-    revert_red_commands.CPU_SHARE = max(1, (os.cpu_count() or 2) // min(jobs, max(1, len(owed))))
+    revert_red_commands.CPU_SHARE = max(1, cpus // min(jobs, max(1, len(owed))))
     # Stopped from outside (a SIGTERM: the background probe's stop, quiet_gate's fail-fast), every
     # test run going ends with it, and nothing it was running is recorded (revert_red_run).
     previous = signal.signal(signal.SIGTERM, lambda _signal, _frame: stop_every_run())

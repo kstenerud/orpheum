@@ -79,6 +79,9 @@ JOBS = 2
 NICENESS = 19
 # The disk only when nothing else wants it (ionice's idle class), as it runs beside a session's tests.
 IDLE_DISK = ["ionice", "-c", "3"]
+# CPUs the probe leaves free for the machine's other work: nice alone still let it fill every core
+# (the owner, 2026-12-27, on the machine hosting the sandbox).
+FREE_CPUS = 4
 # Set in the run's environment, so its own revert-red does not stop it.
 IN_BACKGROUND = "ORPHEUM_BACKGROUND_PROBE"
 
@@ -236,6 +239,19 @@ def base() -> str | None:
     return None
 
 
+def probe_cpus(allowed: set[int]) -> set[int]:
+    """The CPUs the probe runs on: those allowed, less FREE_CPUS of them, and at least one."""
+    ordered = sorted(allowed)
+    return set(ordered[: max(1, len(ordered) - FREE_CPUS)])
+
+
+def pinned() -> list[str]:
+    """The prefix pinning a command to probe_cpus: every process it starts inherits the pin, Go and
+    vitest size themselves to it, and check_revert_red shares it out among its probes."""
+    cpus = ",".join(str(cpu) for cpu in sorted(probe_cpus(os.sched_getaffinity(0))))
+    return ["taskset", "-c", cpus]
+
+
 def run() -> int:
     """Probes base..HEAD's code, again while commits come, then ends."""
     here = folder()
@@ -259,7 +275,8 @@ def run() -> int:
             print(f"background probe: {start[:12]}..{head[:12]}, started at {clock_text()} UTC", flush=True)
             began = time.monotonic()
             status = probe_until_stopped(here, [
-                *IDLE_DISK, "nice", "-n", str(NICENESS), sys.executable, str(SCRIPTS / "check_revert_red.py"),
+                *IDLE_DISK, "nice", "-n", str(NICENESS), *pinned(),
+                sys.executable, str(SCRIPTS / "check_revert_red.py"),
                 "--base", start, "--head", head, "--part", "code", "--unrecorded", "--jobs", str(JOBS)])
             print(f"background probe: ended at {clock_text()} UTC, after {time.monotonic() - began:.0f} s "
                   f"(exit {status})", flush=True)

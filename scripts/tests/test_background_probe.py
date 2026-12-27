@@ -233,6 +233,13 @@ class BackgroundProbe(unittest.TestCase):
             self.assertTrue(bp.stop_asked(self.here))
             self.assertTrue((self.here / bp.STOP).exists())
 
+    def test_its_revert_red_runs_pinned_to_all_but_four_cpus(self):
+        with self.repo.cwd(), mock.patch.object(bp, "base", return_value="abc"), \
+                mock.patch.object(bp, "probe_until_stopped", return_value=0) as probe:
+            bp.run()
+        command = probe.call_args.args[1]
+        self.assertEqual(command[6:9], bp.pinned())
+
     def test_its_log_says_when_each_run_started_and_ended(self):
         with self.repo.cwd() as out, mock.patch.object(bp, "base", return_value="abc"), \
                 mock.patch.object(bp, "probe_until_stopped", return_value=0):
@@ -309,6 +316,18 @@ class Wanted(unittest.TestCase):
         with repo.cwd(), mock.patch("check_pr_snapshot.running", return_value=None):
             self.assertTrue(bp.is_wanted(here))
 
+
+
+class ProbeCpusTest(unittest.TestCase):
+    def test_leaves_four_cpus_free(self) -> None:
+        self.assertEqual(bp.probe_cpus(set(range(12))), set(range(8)))
+
+    def test_keeps_one_cpu_where_too_few_to_leave_four(self) -> None:
+        self.assertEqual(bp.probe_cpus({0, 1, 2}), {0})
+
+    def test_the_pin_names_the_cpus_left_after_four(self) -> None:
+        with mock.patch.object(bp.os, "sched_getaffinity", return_value=set(range(12))):
+            self.assertEqual(bp.pinned(), ["taskset", "-c", "0,1,2,3,4,5,6,7"])
 
 if __name__ == "__main__":
     unittest.main()
