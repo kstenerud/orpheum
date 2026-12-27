@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useEffect, useState, type JSX } from "react";
+import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { arrivalMark } from "./focus-navigation.ts";
@@ -11,7 +11,7 @@ import type { ReportedPlayback } from "./reported-playback.ts";
 import { useRoute } from "./services.ts";
 import { SessionEndedDialog } from "./together-ended-code.tsx";
 import { useTakeBack } from "./together-joining.ts";
-import { useSeatElsewhere } from "./seat-elsewhere.ts";
+import { useIsSaidBySeat } from "./seat-elsewhere.ts";
 
 /**
  * The tab's notice (notice.ts), a pop-up over the screen (the owner, 2026-10-29: the notice that a
@@ -71,20 +71,6 @@ export function NoticeNote(): JSX.Element | null {
       ) : null}
     </ModalDialog>
   );
-}
-
-/**
- * Whether notice tells of a place moved away from here that the seat's screen says in its place
- * (together-seat.tsx), Take back and all; the notice withdrawn where it is, so it pops up no more.
- */
-function useIsSaidBySeat(notice: Notice | undefined): boolean {
-  const isSaidBySeat = useSeatElsewhere()?.isTakenFrom === true && notice?.moved !== undefined;
-  useEffect(() => {
-    if (isSaidBySeat) {
-      dismissNotice(notice);
-    }
-  }, [isSaidBySeat, notice]);
-  return isSaidBySeat;
 }
 
 /**

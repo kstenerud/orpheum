@@ -9,10 +9,11 @@
  * the seat (together.ErrSeatElsewhere).
  */
 
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { wasReceiving } from "./cast-receiving-mark.ts";
+import { dismissNotice, type Notice } from "./notice.ts";
 import { useServices } from "./services.ts";
 import { useCastReceived, useHostedElsewhere, type HostedElsewhere } from "./session-store.ts";
 import { useMembership } from "./together-membership.ts";
@@ -40,4 +41,18 @@ export function useTakeSeat(sessionId: number): (idempotencyKey: string) => Prom
     async (idempotencyKey) => await moveGuestPartHere(api, sessionId, idempotencyKey),
     [api, sessionId],
   );
+}
+
+/**
+ * Whether notice tells of a place moved away from here that the seat's screen says in its place
+ * (together-seat.tsx), Take back and all; the notice withdrawn where it is, so it pops up no more.
+ */
+export function useIsSaidBySeat(notice: Notice | undefined): boolean {
+  const isSaidBySeat = useSeatElsewhere()?.isTakenFrom === true && notice?.moved !== undefined;
+  useEffect(() => {
+    if (isSaidBySeat) {
+      dismissNotice(notice);
+    }
+  }, [isSaidBySeat, notice]);
+  return isSaidBySeat;
 }
