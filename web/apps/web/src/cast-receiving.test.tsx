@@ -384,7 +384,7 @@ describe("the page's live connection, receiving (D364 §2, §3, §5; D337 §4; D
   // The owner's staging, 2026-10-29: casting Forward to the Summit, the person started Watch Together;
   // the cast handed again with its host's part, of the same film, was kept as it was, and the
   // receiver stayed out of the session the person's Watch Together page showed.
-  it("takes the same cast handed again with its person's part in Watch Together, and keeps it as a credential is minted afresh for the same part (D364 §11, D372 §8)", async () => {
+  it("takes the same cast handed again with its person's part in Watch Together, and takes a credential that differs for the same part, the one it held let go (D364 §11, D372 §8, D871 §3)", async () => {
     const services = servedBy({ "POST /me/casts/5/accept": [200, { castId: 5 }] }, [], "token");
     const sockets = liveAndSession();
     function Part(): JSX.Element {
@@ -420,8 +420,8 @@ describe("the page's live connection, receiving (D364 §2, §3, §5; D337 §4; D
       type: "receive",
       receive: { ...handed, membershipCredential: "cast-3", togetherCredential: "hosted-again" },
     });
-    expect(mounted.container.textContent).toContain("part hosted");
-    expect(mounted.container.textContent).not.toContain("hosted-again");
+    expect(mounted.container.textContent).toContain("part hosted-again");
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 7, start: resumes });
     await click(buttonWithText(mounted.container, "take back"));
   });
 

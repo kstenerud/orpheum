@@ -424,6 +424,7 @@ function useReceiving(
       const isKept =
         current?.castId === handed.castId &&
         current.fileId === handed.fileId &&
+        current.membershipCredential === handed.membershipCredential &&
         isSamePart(current, handed);
       if (!isKept) {
         noteReceived(handed);
@@ -640,8 +641,10 @@ function useTake(receive: (handed: CastToReceive) => void): Take {
  * Whether a cast handed again takes the same part in Watch Together as the one received: in no
  * session, or in one as its host's player, or as a guest's. A host who starts Watch Together while
  * they cast has the cast handed again with their part in it, the same film playing on, and the
- * receiver takes it, leading that one session (D364 §11, D372 §8); a credential minted afresh for the
- * same part, as the connection comes back, changes nothing.
+ * receiver takes it, leading that one session (D364 §11, D372 §8). The core hands a receiver the
+ * credential it holds again while that still admits it, so one that differs is taken too (receive):
+ * the one held was let go, and a television that kept playing by it played a part no longer its own
+ * (the torture walk on staging, 2026-12-27, Finding C; D871 §3).
  */
 function isSamePart(received: CastToReceive, handed: CastToReceive): boolean {
   return (

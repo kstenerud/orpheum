@@ -54,8 +54,9 @@ export interface CastToReceive {
   readonly isTogetherFollower?: boolean | undefined;
   /**
    * The core's session the cast is in now: its own, or the Watch Together session its person's part
-   * is in (D555 §2, §7). The credential is a new one at each hand, so the cast moved to another
-   * session is told by this; undefined from a core before it, whose receiver tells it by the credential.
+   * is in (D555 §2, §7). The credential is the one the receiver holds, handed again while the cast
+   * stays in its session and still admits it, and a new one as the cast moves to another session or
+   * lets the one held go (D871 §3, §10).
    */
   readonly sessionId?: number | undefined;
 }
