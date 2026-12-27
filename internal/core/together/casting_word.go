@@ -62,7 +62,7 @@ func (current *session) takeCasting(ctx context.Context, who *member, from *devi
 	}
 	current.logger.InfoContext(ctx, "watch together: a device said the cast its browser makes",
 		append([]any{slogx.EventKey, "togetherDeviceCasting"},
-			append(current.deviceAttributes(who, from), "kind", string(kind))...)...)
+			append(current.deviceAttributes(who, from), "castingKind", string(kind))...)...)
 }
 
 // castingOf is the cast the first of devices by id says its browser makes, nil where none says one:

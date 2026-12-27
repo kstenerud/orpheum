@@ -60,7 +60,7 @@ func TestHostHere_OffersTheCastTheDeviceMovedFromSaidItMade(t *testing.T) {
 	if want := (&Casting{Kind: CastingAirPlay}); !sameCasting(moved.CastAgain, want) {
 		t.Errorf("the move offers %+v again; want %+v", moved.CastAgain, want)
 	}
-	if !strings.Contains(stage.logs.String(), "kind=airPlay") {
+	if !strings.Contains(stage.logs.String(), "castingKind=airPlay") {
 		t.Error("a device's word on the cast its browser makes was not logged")
 	}
 }
