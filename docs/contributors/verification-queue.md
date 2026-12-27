@@ -7258,6 +7258,14 @@ item, and the owner is given only the steps that table says the lead cannot do (
   no TV): step 1's pill passed, as no session; step 4 passed: "Now hosting on Chrome on Android."
   with Take back, which moved it back unasked; step 5 passed, landing on the film's Play page. Steps
   2 and 3 need a TV and another account's receiver: the owner's.
+  **Walked 2026-12-27** by the lead (staging, lead-tests on a desktop Chromium as the laptop and on
+  the Pixel's real Chrome as the phone, the lead's Fire TV stick in Silk as the TV): step 2 passed
+  after "fix(web): a cast that follows its session to another device comes back paused here": the
+  question named no cast that ends, the TV played on uninterrupted under the phone, and the laptop
+  said "Now hosting on Chrome on Android." and paused; before the fix it played the film on its
+  own screen as well. Step 3 could not be set up as written: Cast to lists only the account's own
+  receivers, so a TV signed in to another account never shows on the phone. Its cast that ends was
+  walked with a Chromecast instead, in VQ585 step 2.
 - [ ] **VQ584** — A signed-in guest watches together from one device at a time, the seat (D867 §14).
   Verify: on staging, the admin hosting on a laptop, and a second account signed in on a phone and a
   tablet, and an Orpheum TV: 1. Join the admin's session by its link on the phone. Report whether the
@@ -7304,6 +7312,14 @@ item, and the owner is given only the steps that table says the lead cannot do (
   session shown, Invite someone asked "You have a session on Chrome on Linux." with Not now, which
   did nothing, and Host from here, which moved it. Where the first device's page had closed it said
   "another of your devices". Steps 2 and 3 are the owner's: Chrome's picker and AirPlay.
+  **Walked 2026-12-27** by the lead (staging, lead-tests on the Pixel's real Chrome casting to the
+  Chromecast by Chrome's Cast, and on a desktop Chromium as the first device): step 2 in part. Host
+  from here moved the session, and the Pixel went home saying "Chrome on Linux took over your
+  film" with Take back, after "fix(together): a device whose cast is taken over goes home and says
+  which device took it". That dialog's Take back played the film on the Pixel's own screen. Chrome's
+  picker did not open and nothing was cast again. Whether the question named the Chromecast was not
+  read. After the Take back, the Pixel's Watching with read "Now hosting on Chrome on Android.",
+  naming the Pixel itself; that is under diagnosis. Step 2 stays open; step 3 is the owner's.
 - [ ] **VQ587** — A microphone whose device goes mid-call is opened again and heard (production,
   2026-12-27: a headset pulled out and put back left a guest's voice silent for minutes). Verify: on
   staging, in Chrome on a laptop with a wired headset, join a Watch Together session with voice on
@@ -7349,3 +7365,17 @@ item, and the owner is given only the steps that table says the lead cannot do (
   and Play here instead, and whether Play here instead plays it on the phone and the Chromecast
   stops. (`internal/core/api/me_playing.go`, `web/apps/web/src/session-playing.tsx`,
   `web/apps/web/src/take-over.ts`, `web/apps/web/src/together-own-let-go.ts`)
+  **Walked 2026-12-27** by the lead (staging, lead-tests on a desktop Chromium as the Mac and the
+  Pixel's real Chrome as the phone, the Chromecast, and the lead's Fire TV stick in Silk): steps 1–3
+  passed. Step 5 passed after "fix(together): a device whose cast is taken over goes home and says
+  which device took it", with the Pixel casting to the Chromecast and a desktop Chromium, which
+  cannot reach it, standing in for Firefox. It warned "This device can't reach Attic TV…" with
+  Cancel and Play here instead. Play here instead played the film there and the Chromecast stopped.
+  The Pixel went home saying which device took over, and its Take back worked. A take over of a
+  cast to the Fire TV also passed. The row read "Chrome on Android on Silk on Fire TV". After Take
+  over, the stick played on uninterrupted. The Mac became the cast's remote at the stick's place,
+  and the Pixel went home saying "Chrome on Mac took over your film". Fixed on the way: "fix(web): the
+  device taken over says so on the home page, its dialog kept as the bar is drawn", "fix(web): the
+  taken-over dialog opens once home, after the player's held entry is stepped off" and "fix(together): a
+  film taken over resumes where it stood at the move, not as its list was read". Step 4 needs a second
+  real Chrome with Cast: the owner's.
