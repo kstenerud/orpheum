@@ -123,10 +123,11 @@ function CasteePlayOf(props: {
   const stoodRef = useWhereItStood(worked);
   const playHere = usePlaysHere(sent, pageFileId, props.onPlayHere);
   useTellsWhyItsReceiverEndedIt(sent.castId, over, sent.receiverName);
-  useGoesHomeOnceCastTakenOver(over);
+  const isInASession = useIsInASession();
+  useGoesHomeOnceCastTakenOver(over, isInASession);
   useSwapsBackAtTheEnd(sent.castId, over, {
     stoodRef,
-    isInASession: useIsInASession(),
+    isInASession,
     playHere,
     fileId: sent.fileId,
     isFilmless: holdsNoFilmIn(worked),

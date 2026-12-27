@@ -68,11 +68,11 @@ func (each *member) admitsForCast(hash [sha256.Size]byte, castID, deviceID int64
 }
 
 // letGoOfCast takes back the credentials of the cast castID handed to fromDevice, as the seat that
-// lent it moves to toDevice, and tells each device that said hello by one that its place moved away:
-// the device a seat leaves stops controlling the cast it lent, which the new holder controls from now
-// (D871 §10). Nothing where the seat stays on fromDevice, or fromDevice is unknown. The caller holds
-// the mutex.
-func (each *member) letGoOfCast(castID, fromDevice, toDevice int64) {
+// lent it moves to toDevice, and tells each device that said hello by one that its place moved away
+// to the device named toName: the device a seat leaves stops controlling the cast it lent, which the
+// new holder controls from now (D871 §10), and says which device took it (D872 §5). Nothing where the
+// seat stays on fromDevice, or fromDevice is unknown. The caller holds the mutex.
+func (each *member) letGoOfCast(castID, fromDevice, toDevice int64, toName string) {
 	if fromDevice == 0 || fromDevice == toDevice {
 		return
 	}
@@ -80,7 +80,7 @@ func (each *member) letGoOfCast(castID, fromDevice, toDevice int64) {
 	for id, attached := range each.devices {
 		for _, kept := range each.credentials {
 			if isLetGo(kept) && attached.credentialHash == kept.hash {
-				attached.send(Outbound{Type: MessageEnded, Reason: CastMovedAway})
+				attached.send(Outbound{Type: MessageEnded, Reason: CastMovedAway, Device: toName})
 				delete(each.devices, id)
 			}
 		}

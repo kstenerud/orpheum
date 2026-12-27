@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { browserStorage } from "./browser-storage.ts";
 import { CasteePlay } from "./play-castee.tsx";
+import { isSessionPanelOpen } from "./session-panel-open.ts";
 import {
   cast,
   castingRemote,
@@ -94,6 +95,24 @@ describe("the Play page over the castee (D555 §5, §8)", () => {
     await settleUntil(() => onPlayHere.mock.calls.length > 0);
     expect(onPlayHere).toHaveBeenCalledExactlyOnceWith(61_000, false);
     expect(page().textContent).not.toContain("Casting ended");
+  });
+
+  it("swaps back to the video here, not home, as its place in a Watch Together session moves to another device, the session's own end saying so (D872 §5)", async () => {
+    keepMembership(browserStorage(), "viewer", {
+      sessionId: 7,
+      credential: "guest",
+      link: "https://orpheum.test/w/7",
+      locator: undefined,
+    });
+    const { services, sockets, onPlayHere } = await casting();
+    await sockets.live.say({
+      type: "ownSession",
+      ownSession: { sessionId: 31, membershipCredential: "own-credential" },
+    });
+    await sockets.session.say({ type: "ended", reason: "movedAway", device: "Chrome on Mac" });
+    await settleUntil(() => onPlayHere.mock.calls.length > 0);
+    expect(services.navigation.route().screen).not.toBe("home");
+    expect(isSessionPanelOpen()).toBe(false);
   });
 
   it("takes the cast moved into a Watch Together session for no end, joining it by its new credential", async () => {

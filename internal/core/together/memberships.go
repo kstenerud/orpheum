@@ -362,7 +362,7 @@ func (hub *Hub) partHere(movedIn *session, moved *member, made madeCredential, d
 			hub.endCastMovedTo(each, toDevice)
 			continue
 		}
-		moved.letGoOfCast(each.id, each.senderDevice, dest.toDeviceID)
+		moved.letGoOfCast(each.id, each.senderDevice, dest.toDeviceID, toDevice)
 		each.senderDevice = dest.toDeviceID
 		if each.held != "" { // a guest's page holds the membership the move makes now
 			each.held = made.credential

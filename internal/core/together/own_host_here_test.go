@@ -118,12 +118,14 @@ func TestOwnHostHere_LeavesTheFollowingCastsReceiverAsItWas(t *testing.T) {
 }
 
 // The device a seat leaves stops controlling the cast that follows it (D871 §10): its remote on the
-// cast is told the cast moved away and let go, and the sender's credential it held admits nothing more.
+// cast is told the cast moved away to the device that took it, and let go, and the sender's credential
+// it held admits nothing more.
 func TestOwnHostHere_LetsGoOfTheLeftDevicesHoldOnTheFollowingCast(t *testing.T) {
 	t.Parallel()
 	stage := hostHereOnThePhone(t, func(stage movedHere) []int64 { return []int64{stage.opening.CastID} })
-	if told := stage.remoteBox.last(MessageEnded); told.Reason != "movedAway" {
-		t.Errorf("the opening device's remote on the following cast was told %q; want movedAway", told.Reason)
+	if told := stage.remoteBox.last(MessageEnded); told.Reason != "movedAway" || told.Device != "Phone" {
+		t.Errorf("the opening device's remote on the following cast was told %q to %q; want movedAway to the phone",
+			told.Reason, told.Device)
 	}
 	_, err := stage.hub.Attach(t.Context(), Inbound{Credential: stage.opening.SenderCredential, Role: RolePanel},
 		nil, testTuning, (&inbox{}).send)

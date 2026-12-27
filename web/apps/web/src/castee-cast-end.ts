@@ -178,21 +178,34 @@ function endOf(cast: {
 }
 
 /**
- * Goes home once another device of the person's took over the film this device cast, ending the cast
- * (D872 §5): the server names the device, and the home page says it took the film over, with Take
- * back, as the player does (useGoesHomeOnceTakenOver), the film not swapped back here
- * (useSwapsBackAtTheEnd). Take back moves this device's own session, the one the film was cast from,
- * kept as the live connection last handed it (VQ590, walked on staging: a phone casting to a
- * Chromecast stayed, paused, and said nothing).
+ * Whether the cast's end sends the page home (useGoesHomeOnceCastTakenOver), not swapped back here:
+ * another device of the person's took over the film cast from this device's own session, the tab in
+ * no Watch Together session, whose own end says where its place moved.
  */
-export function useGoesHomeOnceCastTakenOver(over: CastEnd | undefined): void {
+function isGoneHomeAt(over: CastEnd, isInASession: boolean): boolean {
+  return over.movedTo !== undefined && !isInASession;
+}
+
+/**
+ * Goes home once another device of the person's took over the film this device cast, ending the cast
+ * or moving it to that device (D872 §5): the server names the device, and the home page says it took
+ * the film over, with Take back, as the player does (useGoesHomeOnceTakenOver), the film not swapped
+ * back here (useSwapsBackAtTheEnd). Take back moves this device's own session, the one the film was
+ * cast from, kept as the live connection last handed it (VQ590, walked on staging: a phone casting to
+ * a Chromecast stayed, paused, and said nothing). The tab in a Watch Together session, the session's
+ * own end says where its place moved.
+ */
+export function useGoesHomeOnceCastTakenOver(
+  over: CastEnd | undefined,
+  isInASession: boolean,
+): void {
   const { navigation } = useServices();
   const ownSessionId = useLive().ownSession?.sessionId;
   const ownSessionIdRef = useRef(ownSessionId);
   useEffect(() => {
     ownSessionIdRef.current = ownSessionId ?? ownSessionIdRef.current;
   }, [ownSessionId]);
-  const movedTo = over?.movedTo;
+  const movedTo = over !== undefined && isGoneHomeAt(over, isInASession) ? over.movedTo : undefined;
   useEffect(() => {
     if (movedTo === undefined) {
       return;
@@ -285,7 +298,11 @@ export function useSwapsBackAtTheEnd(
     void takeEndAnswerOf(castId); // an answer to a Stop asked before this page was shown is not its own
   }, [castId]);
   useEffect(() => {
-    if (over === undefined || over.movedTo !== undefined || hasSwappedRef.current) {
+    if (
+      over === undefined ||
+      isGoneHomeAt(over, waysRef.current.isInASession) ||
+      hasSwappedRef.current
+    ) {
       return;
     }
     hasSwappedRef.current = true;
