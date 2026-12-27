@@ -44942,3 +44942,42 @@ goes out until this is built (the owner, 2026-12-27).
 awaiting the owner's walk (VQ590); §6, a Watch Together session or seat carried by a take over and
 Host from here and Move here folded into it, not built: a device in Watch Together is not listed
 yet.
+
+## D873 — You take only casts that are yours, a cast that cannot follow ends and the device that took over plays, and a Chromecast plays on with no sender; amends D867 §14, D871 §6 and D872 §3
+
+**Decided by the owner** (2026-12-27), answering what the lead's walks of VQ583 and VQ585 raised: the
+taken-over dialog's Take back played the film on the device and cast nothing again, where D867 §14
+said Take back brings back the Google Cast or AirPlay cast; and VQ583 step 3 could not be set up, as
+Cast to lists only the account's own receivers. The owner: *"If the cast can't be resumed
+automatically, then it should just play back on the device"*, and *"You can only take casts that
+belong to you. A cast belongs to you if it is from your account or from a device with the same watch
+together invite. If a cast can't follow, the cast ends and the device that took over plays
+locally."* Asked whether a Chromecast keeps the receiver playing with no sender: *"test to see if it
+works first."*
+
+1. **A cast is yours to take** where it is from your account, or from a device holding a place by
+   the same Watch Together invite as yours. No other cast is taken: the Playing list shows only your
+   account's devices (D872 §1), and a link's place moves only to a device opening that link.
+2. **A cast that cannot follow a move ends, and the device that took over plays the film on its own
+   screen**, from where it stood. D871 §8's offer to cast to that receiver again stays, as an offer
+   beside the playing film, never in its place (amends D872 §3, whose take over of a Google Cast
+   film opened Chrome's picker first).
+3. **Take back plays on the device where the cast cannot resume by itself** (amends D867 §14, under
+   which Take back brought back a Google Cast or AirPlay cast by its press). D872 §5's Take back does
+   so already.
+4. **A Chromecast keeps Orpheum's receiver playing with no sender left**, which D871 §6 waited on
+   (the lead, 2026-12-27, on the lead's third-generation Chromecast, on staging): with a film cast
+   from the Pixel's Chrome, Chrome was force-stopped, which left the Cast session without ending it.
+   The receiver played on for two minutes, its time advancing from 1699 s to 1805 s, the core
+   serving its chunks and the receiver's own Watch Together seat leading the session throughout. So
+   D871 §6 is built: the sender lets go of its Cast connection without stopping the receiver
+   (`endSession(false)`), and the cast follows as an Orpheum receiver's does.
+
+**Status:** decided (2026-12-27); not built: §2 for a Google Cast film and §4's D871 §6 are to
+build, §1 and §3 to read back against the code.
+
+**Proven by:**
+- 1: `me_playing_test.go`'s "TestMyPlaying_AnotherPersonsOwnSessionIsNotTakenOver"
+- 2: VQ583
+- 3: VQ585
+- 4: VQ588

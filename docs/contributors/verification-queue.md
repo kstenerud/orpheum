@@ -7246,9 +7246,9 @@ item, and the owner is given only the steps that table says the lead cannot do (
   admin signed in on a laptop and a phone, and an Orpheum TV: 1. Start a session on the laptop and
   cast it to the TV. Report whether the phone's pill reads as with no session (D867 §14). 2. On the
   phone, press Invite someone in Watching with, then Host from here in the question it asks. Report
-  whether it names no cast that ends, and whether the TV's cast follows the phone. 3. Cast from the phone to a receiver signed in to another account,
-  then press Host from here on the laptop. Report whether the question names that receiver and its
-  cast ends. 4. On the laptop, report whether it says
+  whether it names no cast that ends, and whether the TV's cast follows the phone. 3. Cast from the phone to a Chromecast by Chrome's Cast, on a
+  network the laptop is not on, then press Host from here on the laptop. Report whether the question
+  names that receiver, its cast ends, and the laptop plays the film on its own screen (D873 §2). 4. On the laptop, report whether it says
   "Now hosting on ‹phone›." with Take back, and whether Take back moves it back without a question.
   5. Open your own session's link and press Host from here. Report whether you land on the film's
   Play page. 6. A signed-in guest's other device is walked in VQ584: their seat (D867 §14) replaced
@@ -7305,7 +7305,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
   report whether it asks "You have a session on ‹first›." with Host from here and Not now, and that
   Not now does nothing. 2. In Chrome on the second, cast to a Google Cast device, then press Host from
   here on the first: report whether the question names that device. On the second, press Take back:
-  report whether Chrome's picker opens within that press and the film plays on the device picked.
+  report whether the film plays on the second's own screen (D873 §3), or, once D871 §6 is built and
+  both are on the Chromecast's network, whether the Chromecast plays on under the first.
   3. In Safari on an iPhone or Mac, play the session's film on AirPlay, then take the session to the
   other device. Report whether AirPlay stopped or played on (the page only pauses it). Press Take
   back: where AirPlay stopped, report whether "Cast to AirPlay again" shows and one press of it opens
