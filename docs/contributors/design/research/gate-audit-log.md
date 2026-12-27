@@ -653,6 +653,26 @@ leaves none and does not spend the day's mark.
   widens to everything only when an importer is itself unplaced. That saves most of the step's
   ~160 s on a turn that adds a module, twice in this day. Not built; the gate is the owner's.
 
+### 2026-12-27: make check-pr
+
+- **Runs:** 10 in the day, median 596 s, 6 failed. The slowest, 2059 s against a budget of 4710 s
+  (2026-12-26 16:29, main checkout, failed) at a load of 18.1 to 8.8: code revert-red 1694 s (123
+  files: 54 stale, 45 never or not yet probed, 24 kept), the browser tier 288 s (failed),
+  web-lint-full 84 s, the home acceptance tests 80 s, integration 67 s.
+- **Needed, or tossed?** Mostly needed: a batch of the D867 work, most of whose files had no verdict
+  for their own change, and a `Makefile` change that rightly widened integration and the browser map.
+  Two verdicts were tossed. `talking-face-shown.css` (391 s) and `together-voice.css` (302 s) each
+  had a red verdict made stale by changes to the Go server (`internal/core/api/…`, `internal/core/live/…`)
+  and 42 more files. A stylesheet's verdict is kept by every top-level entry of the tree
+  (`stylesheet_runs_read`), since the browser tier runs the server too. But both reds were found by
+  vitest in browser mode, which reads only the web client, and a red stands while the failed tests'
+  modules and the sheet are unchanged: a web red found by vitest is already kept that way
+  (`web_modules_read`).
+- **Proposal, for the owner:** keep a stylesheet's red found by vitest in browser mode by its
+  failed tests' modules, as a web red found by vitest is, and by the whole tree only when the
+  end-to-end tier found it. That would have saved the two probes' 693 s here. Not built; the gate is
+  the owner's.
+
 ### 2026-12-27: make check
 
 - **Runs:** 10 in the day, median 316 s, 4 failed. The slowest, 606 s against a budget of 90 s
