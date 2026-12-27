@@ -25,6 +25,24 @@ holds one, names the entry under the failure (`known_flakes.py`;
 
 ## Entries
 
+### F29 — `web/apps/web/src/guest-receiving.test.tsx`, "asks for no route the core refuses a guest, through its cast's film played and its remote's sound and subtitle choices"
+
+**Seen as:** `settleAnswers: still waiting after about 12 s: a screen's code was still coming`
+
+A lazily loaded screen's code had not arrived when `settleAnswers` gave up after 12 s. The test
+took 12.4 s against its sibling's 2.3 s, which points to the load starving the import of a screen,
+not to a request the page never stops making.
+
+**Occurrences:**
+- 2026-12-27 08:04 UTC, `make check-turn` after "fix(together): a film put on moves a guest's cast
+  along with the session". The change is in the core's hub and in comments in the web, and none of
+  it is on this test's path. Load average 21; 1 of 460 tests in the run failed. Passed alone at
+  once after: the test took 0.9 s.
+
+**Next step:** run it under a parallel load (`npm test` of the
+whole web beside it); if it fails there, find which screen's import is still pending
+(`stillWaitingOn` names it) and whether the test can import it before the page asks for it.
+
 ### F2 — `play-castee-overlay.test.tsx`: a `settleUntil` timed out under load
 
 **Seen as:** `settleUntil: this never held within about 12 s: () => sockets.session.heard.at(-1)?.["command"] === "seek"`,
