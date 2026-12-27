@@ -41,6 +41,7 @@ A period's length differs, so the rate is what compares.
 | 12-24 07:50 to 12-25 00:10 | 16.5 | 63.3M | 3.8M | 38% | 2,062 | 125 | not counted | 34 | not counted over the period |
 | 12-25 00:10 to 12-26 00:05 | 24 | 72.9M | 3.0M | 56% | 3,408 | 142 | not counted | 58 | not counted over the period |
 | 12-26 00:05 to 12-26 05:45 | 5.7 | 3.1M | 0.5M | 100% | 244 | 43 | not counted | 5 | not counted over the period |
+| 12-26 05:45 to 12-27 07:10 | 25.5 | 41.5M | 1.6M | 40% | 1,426 | 56 | not counted | 24 | not counted over the period |
 
 The first period's work was uneven, 71% of it on 12-13, so its rate understates a working day's.
 
@@ -332,7 +333,25 @@ D863's web-restore plan and the file picker's placeholder, and a staging deploy.
 **Changed:** nothing for tokens. A morning of the lead's small, well-located changes costs a sixth
 of a build day's rate; the compactions, one in every 49 calls, are still the cost to watch.
 
-**Seen after (2026-12-27):** to be written.
+**Seen after (2026-12-27):** agents returned for the Watch Together batch, and the rate rose to
+1.6M an hour; the lead's own pace stayed small work's, 56 calls an hour, with a compaction in every
+59.
+
+## 2026-12-26 to 12-27
+
+**Found:** 41.5M weighted tokens in 25.5 hours, 1.6M an hour. Agents took 60%: fourteen, building
+D867 Watch Together's parts and the batch's smaller items; five ran past their budgets (329 tool
+calls on 250, 251 on 150, 194 on 150, 165 on 150, 153 on 150), each a brief of 150 for a part that
+needed more. The lead took 40%: 1,426 calls (56 an hour) and 24 compactions, on merging the parts,
+D869 and D870 from the owner's staging walks, the fix for a notice lost while Play held history
+entries, the staging walks themselves, and the batch's `make check-pr`, which found one revert-red
+gap (the lead's own refactor) and one recurrence of F16.
+
+**Changed:** nothing for tokens. The overruns were briefs that gave a part the default 150 calls;
+a brief's budget sized to the part, as the 200 to 300 ones were, held. The batch's `make check-pr`
+found nothing an agent had left, unlike 12-25's.
+
+**Seen after (2026-12-28):** to be written.
 
 ## Held back, to weigh against what is seen
 
