@@ -44814,9 +44814,32 @@ cut off every other, so it ended or rebuilt each cast.
      phone dropping to mobile data) does not end the cast.
    - A cast that passes stays untouched, its receiver told nothing, and the new holder controls it. A
      cast that fails ends, and the confirmation before the move says so (D867 §5 and §7, unchanged).
-     A Google Cast or AirPlay cast lives in the old device's browser or player and always ends
-     (D867 §13, unchanged).
-6. **This amends D867 §13**, under which a cast to an Orpheum receiver of the same account followed a
-   moved place "whatever the network": a cast to another network now ends.
+6. **A Google Cast cast to Orpheum's receiver stays as an Orpheum receiver's does**, by §5's checks,
+   where a device shows that it can (the owner, 2026-12-27, asked whether a Google Cast or AirPlay
+   cast can move between devices at all). The receiver is Orpheum's own app, playing from the core
+   on its own connection under the cast's grant (D465 §2, D555 §3); the sender's Cast connection
+   only started it and handed the grant. It stays where the old device lets go of its Cast
+   connection without stopping the receiver and the Cast platform keeps the receiver running with
+   no sender left; a Chromecast confirms both before this is relied on. Where it cannot, the cast
+   ends as AirPlay's does. The old device's own Cast controls (its notification, its volume keys)
+   go with it; the new device controls the cast from the page.
+7. **An AirPlay cast always ends at a move**: the television plays the old device's own player.
+8. **A cast a move ended leaves the new device an offer to cast to that receiver again**, from where
+   the cast stood (the owner: *"it would be nice if the new device could automatically try casting
+   to the same device"*). A browser opens Google Cast's or AirPlay's picker only at a person's tap
+   and never chooses the receiver itself, so the offer is one button that opens the picker; a
+   device that cannot make that kind of cast (Firefox on Android has no Google Cast, only Safari
+   AirPlays) is offered none.
+9. **This amends D867 §13**, under which a cast to an Orpheum receiver of the same account followed a
+   moved place "whatever the network", and a Google Cast cast always ended: a cast to another
+   network now ends, and a Google Cast cast to Orpheum's receiver may stay (§6).
+
+**Native apps, not decided** (the owner asked what they could do, 2026-12-27; D584): a native app
+may choose a Google Cast receiver itself and join the receiver's running session rather than start
+it again, so §8's offer could cast again, or take the cast's Cast session over, with no picker; it
+may see the receiver on its own network, which reads §5's locality exactly rather than by network
+names; and an Orpheum app on the television (Android TV, Fire TV, Apple TV's other route) makes the
+television an Orpheum receiver, which stays at a move by §5 alone. AirPlay stays a tap on Apple's
+picker even natively.
 
 **Status:** decided (2026-12-27), not built.
