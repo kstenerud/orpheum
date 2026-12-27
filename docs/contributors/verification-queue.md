@@ -7201,7 +7201,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   walk found the guest who left told "This session is over."; fixed by "fix(web): a guest who leaves
   from the Play page is told they left, not that the session is over" and walked again. Steps 2, 3
   and 6 are the owner's: real devices, a throttled link, real sound.
-- [ ] **VQ581** — A guest's link moves their place to the device that opens it, asked first
+- [x] **VQ581** — A guest's link moves their place to the device that opens it, asked first
   (D867 §4, §5, §9). Verify: on two real devices, staging: 1. Join a session as a guest by link on
   the first. 2. Open the same link on the second and choose Move here. Report whether the first says
   the place moved and stops, and the second keeps the guest's name and any control the host gave.
@@ -7220,6 +7220,9 @@ item, and the owner is given only the steps that table says the lead cannot do (
   account: the second device, already showing Use it here, opened the link and was asked only Move
   here; pressed, it played the group's film, and the first said the place moved to it, with Use it
   here.
+  **Walked 2026-12-27** by the owner (staging, hosting on a laptop, the guest signed in on an Android
+  phone, the link opened in a private window signed in to nothing): passed; the private window kept
+  the guest's name and the control the host gave. Done.
 - [ ] **VQ582** — A moved place can be taken back, a host's own link is refused, and a place is
   whoever opened its link last (D867 §12, §13). Verify: on two real devices, staging: 1. As the
   host, signed in, open your own session's invite link on another device. Report whether it says
@@ -7269,7 +7272,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   **Walked 2026-12-26** by the lead (staging, the admin's stand-in lead-tests hosting on a desktop
   Chromium, lead-guest on a phone-sized and a tablet-sized context): steps 1, 2, 3 and 6 passed. Steps
   4 and 5 need an Orpheum TV: the owner's.
-- [ ] **VQ586** — Every device a guest's place moved away from is offered Take back, signed in or not
+- [x] **VQ586** — Every device a guest's place moved away from is offered Take back, signed in or not
   (D870). Verify: on staging, the admin hosting, a second account signed in on a phone, and a browser
   signed in to nothing: 1. Join the admin's session by its link on the phone, then open the link in
   the browser and choose Move here. Report whether the phone pops up that the place moved, with Take
@@ -7279,6 +7282,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
   **Walked 2026-12-26** by the lead (staging, lead-guest on a phone-sized Chromium, a desktop Chromium
   signed in to nothing): steps 1–3 passed, after "fix(web): a notice told as a page holding entries
   goes home stays on home". Whether a real phone's page shows it the same is the owner's to see.
+  **Walked 2026-12-27** by the owner (the same devices as VQ581's): steps 1–3 passed on the real
+  phone. Seen besides: the laptop's window played almost at once on taking the place back, the phone
+  only after a few seconds. The logs show why: the laptop reached the server on the home network
+  (first data in 0.55 s), the phone over the internet (3.4 to 3.9 s, its chunks 1.5 s each). Done.
 - [ ] **VQ585** — Host from here on the host's other device is asked only at a Watch Together press,
   and Take back brings back the Google Cast or AirPlay cast the move ended (D867 §14). Verify: on
   staging, the same admin signed in on two devices: 1. Start a session on the first. On the second,
