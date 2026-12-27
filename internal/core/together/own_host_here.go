@@ -2,7 +2,10 @@
 
 package together
 
-import "slices"
+import (
+	"slices"
+	"time"
+)
 
 // HostedHere is what Host here made: the asking device's credential, the casts it ended as the
 // session moved to that device, the casts of the asking device's that came along into it, and the
@@ -15,6 +18,9 @@ type HostedHere struct {
 	// CastAgain is the cast a device the move cut off said its browser made, which the asking device
 	// is offered to make again (D871 §8); nil for none.
 	CastAgain *Casting
+	// Position is where the session's film stood as it moved, which the asking device resumes it
+	// from (D872 §3).
+	Position time.Duration
 }
 
 // HereAsk is a move of userID's part in the session sessionID to the device that asks, deviceID

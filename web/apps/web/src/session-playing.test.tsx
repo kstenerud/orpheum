@@ -123,9 +123,12 @@ it("lists this device first, then each other one with a film open, named with wh
   expect(document.body.querySelectorAll("button.session-playing__row")).toHaveLength(2);
 });
 
-it("opens another device's facts on its press, and Take over resumes its film here, where it stood (D872 §2, §3)", async () => {
+it("opens another device's facts on its press, and Take over resumes its film here, where it stood at the move (D872 §2, §3)", async () => {
   const { heard, services } = await openSheet([here, tablet], {
-    "POST /together/13/host-here": [200, { sessionId: 13, membershipCredential: "taken" }],
+    "POST /together/13/host-here": [
+      200,
+      { sessionId: 13, membershipCredential: "taken", positionMs: 1_210_000 },
+    ],
   });
   await settleUntil(() => rowOf("Tablet") !== undefined);
   await click(rowOf("Tablet"));
@@ -134,7 +137,12 @@ it("opens another device's facts on its press, and Take over resumes its film he
   await click(buttonWithText(document.body, "Take over"));
   await settleUntil(() => services.navigation.route().screen === "play");
   expect(heard.map((each) => each.methodAndPath)).toContain("POST /together/13/host-here");
-  expect(services.navigation.route()).toMatchObject({ screen: "play", fileId: 5, itemId: 50 });
+  expect(services.navigation.route()).toMatchObject({
+    screen: "play",
+    fileId: 5,
+    itemId: 50,
+    start: { kind: "at", positionMs: 1_210_000 }, // the list's 1_200_000 played on since it was read
+  });
 });
 
 it("warns before taking over a film on a receiver this device cannot reach, and Play here instead resumes it here (D872 §4)", async () => {
@@ -155,16 +163,23 @@ it("warns before taking over a film on a receiver this device cannot reach, and 
   expect(heard.map((each) => each.methodAndPath)).toContain("POST /together/12/host-here");
 });
 
-it("says on the device taken from which device took over its film, with Take back (D872 §5)", async () => {
-  const { heard } = await openSheet(
+it("says on the device taken from which device took over its film, with Take back, which resumes it where it stood at the move (D872 §5)", async () => {
+  const { heard, services } = await openSheet(
     [{ ...tablet, deviceId: 2, deviceName: "Mac-Chrome", sessionId: 12 }],
-    { "POST /together/12/host-here": [200, { sessionId: 12, membershipCredential: "back" }] },
+    {
+      "POST /together/12/host-here": [
+        200,
+        { sessionId: 12, membershipCredential: "back", positionMs: 1_210_000 },
+      ],
+    },
     { sessionId: 12, deviceName: "Mac-Chrome" },
   );
   await settleUntil(() => buttonWithText(document.body, "Take back") !== undefined);
   expect(document.body.textContent).toContain("Mac-Chrome took over your film");
   await click(buttonWithText(document.body, "Take back"));
-  await settleUntil(() =>
-    heard.some((each) => each.methodAndPath === "POST /together/12/host-here"),
-  );
+  await settleUntil(() => services.navigation.route().screen === "play");
+  expect(heard.map((each) => each.methodAndPath)).toContain("POST /together/12/host-here");
+  expect(services.navigation.route()).toMatchObject({
+    start: { kind: "at", positionMs: 1_210_000 },
+  });
 });

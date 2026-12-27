@@ -45,3 +45,26 @@ func TestOnPlayingChanged_TellsThePersonWhatTheirDevicesPlayAsItChanges(t *testi
 		t.Errorf("the owner's devices play %+v with the device gone; want none", listed)
 	}
 }
+
+// Taking over another device's film answers where it stands at the move, which the device taking it
+// resumes from: not where it stood as the list was read, the film having played on since (D872 §3;
+// VQ590, walked on staging: Take back resumed ten seconds behind).
+func TestHostHere_SaysWhereTheFilmStandsAtTheMove(t *testing.T) {
+	t.Parallel()
+	stage := ownPlaying(t, 7)
+	listed := stage.hub.Playing(stage.owner.UserID)
+	if len(listed) != 1 {
+		t.Fatalf("the owner's devices play %+v; want device 7's film", listed)
+	}
+	stage.clock.Advance(10 * time.Second)
+	hosted, err := stage.hub.HostHere(t.Context(), HereAsk{
+		SessionID: stage.own.SessionID, UserID: stage.owner.UserID, DeviceID: 8, ToDevice: "Phone",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := listed[0].Position + 10*time.Second; hosted.Position != want {
+		t.Errorf("Host here says the film stands at %v; want %v, ten seconds past where it was listed",
+			hosted.Position, want)
+	}
+}

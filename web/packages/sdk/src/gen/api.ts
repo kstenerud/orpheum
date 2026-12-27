@@ -5329,6 +5329,11 @@ export interface components {
             castAgain?: components["schemas"]["CastAgainBody"];
             details: components["schemas"]["TogetherDetailsOutputBody"];
             membershipCredential: string;
+            /**
+             * Format: int64
+             * @description Where the session moved here, where its film stood at the move, which this device resumes it from (D872 §3)
+             */
+            positionMs?: number;
             /** Format: int64 */
             sessionId: number;
         };

@@ -5933,6 +5933,11 @@
           "membershipCredential": {
             "type": "string"
           },
+          "positionMs": {
+            "description": "Where the session moved here, where its film stood at the move, which this device resumes it from (D872 §3)",
+            "format": "int64",
+            "type": "integer"
+          },
           "sessionId": {
             "format": "int64",
             "type": "integer"

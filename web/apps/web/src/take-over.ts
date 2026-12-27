@@ -99,10 +99,8 @@ export function useTakeOver(playing: DevicePlaying, onDone: () => void): TakingO
   const resume = useResume(onDone);
   const playHere = (): void => {
     runRequest(async (idempotencyKey) => {
-      if (step !== "toCastAgain") {
-        await take(idempotencyKey);
-      }
-      resume(playRouteOf(playing));
+      const at = step === "toCastAgain" ? undefined : await take(idempotencyKey);
+      resume(playRouteOf(playing, at));
     });
   };
   const takeOver = (): void => {
@@ -119,9 +117,11 @@ export function useTakeOver(playing: DevicePlaying, onDone: () => void): TakingO
       return;
     }
     runRequest(async (idempotencyKey) => {
-      await take(idempotencyKey);
+      const at = await take(idempotencyKey);
       resume(
-        reach === "follows" ? { ...playRouteOf(playing), start: resumes } : playRouteOf(playing),
+        reach === "follows"
+          ? { ...playRouteOf(playing), start: resumes }
+          : playRouteOf(playing, at),
       );
     });
   };
@@ -154,9 +154,13 @@ function useResume(onDone: () => void): (route: Route) => void {
 
 /**
  * Takes the film playing plays over (POST /together/{id}/host-here): the device's own session moved
- * here and led from now, an AirPlay cast it made offered again on the Play page.
+ * here and led from now, an AirPlay cast it made offered again on the Play page. Gives where the film
+ * stood at the move, in ms, which it resumes from: the list's position is as it was read.
  */
-function useTake(playing: DevicePlaying, reach: Reach): (idempotencyKey: string) => Promise<void> {
+function useTake(
+  playing: DevicePlaying,
+  reach: Reach,
+): (idempotencyKey: string) => Promise<number | undefined> {
   const { api } = useServices();
   return async (idempotencyKey) => {
     const moved = dataOrThrow(
@@ -172,6 +176,7 @@ function useTake(playing: DevicePlaying, reach: Reach): (idempotencyKey: string)
     if (reach === "airPlay") {
       offerCastAgain(moved.sessionId, moved.castAgain);
     }
+    return moved.positionMs;
   };
 }
 
@@ -185,12 +190,18 @@ function filmOf(playing: DevicePlaying): CastFilm {
   };
 }
 
-/** The Play page of the film playing plays, from where it stands. */
-function playRouteOf(playing: DevicePlaying): Extract<Route, { screen: "play" }> {
+/**
+ * The Play page of the film playing plays, from where it stands: at positionMs, where the move said
+ * it stood, else where the list said.
+ */
+function playRouteOf(
+  playing: DevicePlaying,
+  positionMs?: number,
+): Extract<Route, { screen: "play" }> {
   return {
     screen: "play",
     fileId: playing.fileId,
     itemId: playing.itemId,
-    start: startAt(playing.positionMs),
+    start: startAt(positionMs ?? playing.positionMs),
   };
 }
