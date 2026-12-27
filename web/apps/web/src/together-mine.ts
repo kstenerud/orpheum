@@ -90,11 +90,7 @@ export async function moveHostingHere(
         ...idempotent(idempotencyKey),
       }),
     );
-    keepMembership(tabStorage(), "host", {
-      sessionId: moved.sessionId,
-      credential: moved.membershipCredential,
-    });
-    movedHere(sessionId);
+    hostsHereNow(moved);
     offerCastAgain(sessionId, moved.castAgain);
     return true;
   } catch (cause) {
@@ -107,10 +103,28 @@ export async function moveHostingHere(
 }
 
 /**
+ * Keeps the session moved here, by the credential the move's answer gave, as this tab's to host from
+ * now: neither noted elsewhere nor held for a move back (movedHere). Host from here makes it so
+ * (moveHostingHere), and so does a take over of the film another device of the person's hosts it for
+ * (take-over.ts): left noted as hosted elsewhere, the server's list then named this very device as
+ * where it is hosted, with Take back (staging, 2026-12-27).
+ */
+export function hostsHereNow(moved: {
+  readonly sessionId: number;
+  readonly membershipCredential: string;
+}): void {
+  keepMembership(tabStorage(), "host", {
+    sessionId: moved.sessionId,
+    credential: moved.membershipCredential,
+  });
+  movedHere(moved.sessionId);
+}
+
+/**
  * What a move here sends: the credential this browser held the session's place by before it moved
  * away, for the server to bind again, one key per device (D871 §2); nothing where it held none.
  */
-function heldBody(sessionId: number): { readonly heldCredential: string } | undefined {
+export function heldBody(sessionId: number): { readonly heldCredential: string } | undefined {
   const held = heldHere(browserStorage(), sessionId);
   return held === undefined ? undefined : { heldCredential: held.credential };
 }

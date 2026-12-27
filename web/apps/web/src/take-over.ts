@@ -25,7 +25,9 @@ import { adoptOwnSession, type DevicePlaying } from "./my-playing.ts";
 import { dataOrThrow, problemText } from "./problem.ts";
 import { resumes, startAt, type Route } from "./router.ts";
 import { useServices } from "./services.ts";
+import { readHostedElsewhere, type HostedElsewhere } from "./session-store.ts";
 import { offerCastAgain } from "./together-cast-back.ts";
+import { heldBody, hostsHereNow } from "./together-mine.ts";
 import { useRequest } from "./use-request.ts";
 
 type Receiver = components["schemas"]["PlayingReceiverBody"];
@@ -154,8 +156,10 @@ function useResume(onDone: () => void): (route: Route) => void {
 
 /**
  * Takes the film playing plays over (POST /together/{id}/host-here): the device's own session moved
- * here and led from now, an AirPlay cast it made offered again on the Play page. Gives where the film
- * stood at the move, in ms, which it resumes from: the list's position is as it was read.
+ * here and led from now, an AirPlay cast it made offered again on the Play page. One the person hosts
+ * as a Watch Together session, noted as hosted elsewhere, is this tab's to host from now, as Host
+ * from here makes it (hostsHereNow), bound again by the credential held here (D871 §2). Gives where
+ * the film stood at the move, in ms, which it resumes from: the list's position is as it was read.
  */
 function useTake(
   playing: DevicePlaying,
@@ -163,9 +167,11 @@ function useTake(
 ): (idempotencyKey: string) => Promise<number | undefined> {
   const { api } = useServices();
   return async (idempotencyKey) => {
+    const isHostedElsewhere = isHostedOn(readHostedElsewhere(), playing.sessionId);
     const moved = dataOrThrow(
       await api.POST("/together/{id}/host-here", {
         params: { path: { id: playing.sessionId } },
+        body: heldBody(playing.sessionId),
         ...idempotent(idempotencyKey),
       }),
     );
@@ -173,11 +179,19 @@ function useTake(
       sessionId: moved.sessionId,
       membershipCredential: moved.membershipCredential,
     });
+    if (isHostedElsewhere) {
+      hostsHereNow(moved);
+    }
     if (reach === "airPlay") {
       offerCastAgain(moved.sessionId, moved.castAgain);
     }
     return moved.positionMs;
   };
+}
+
+/** Whether elsewhere notes sessionId as one the person hosts on another device, not a guest's part. */
+function isHostedOn(elsewhere: HostedElsewhere | undefined, sessionId: number): boolean {
+  return elsewhere?.sessionId === sessionId && elsewhere.isGuest !== true;
 }
 
 /** The film playing plays, from where it stands and paused or not, as a cast is sent it. */

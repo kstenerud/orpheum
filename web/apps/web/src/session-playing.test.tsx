@@ -11,7 +11,10 @@
 import "./i18n.ts";
 import { afterEach, expect, it } from "vitest";
 
+import { browserStorage, tabStorage } from "./browser-storage.ts";
 import type { DevicePlaying } from "./my-playing.ts";
+import { noteHostedElsewhere, readHostedElsewhere } from "./session-store.ts";
+import { heldHere, keepHeldHere, readMembership } from "./together-storage.ts";
 import { SessionSheet } from "./session-sheet.tsx";
 import { MeContext } from "./signed-in-me.ts";
 import {
@@ -182,4 +185,28 @@ it("says on the device taken from which device took over its film, with Take bac
   expect(services.navigation.route()).toMatchObject({
     start: { kind: "at", positionMs: 1_210_000 },
   });
+});
+
+it("hosts here again the Watch Together session Take back takes back, noted no more as hosted elsewhere (staging, 2026-12-27)", async () => {
+  keepHeldHere(browserStorage(), { sessionId: 12, credential: "held" });
+  const { heard, services } = await openSheet(
+    [{ ...tablet, deviceId: 2, deviceName: "Mac-Chrome", sessionId: 12 }],
+    {
+      "POST /together/12/host-here": [
+        200,
+        { sessionId: 12, membershipCredential: "held", positionMs: 1_210_000 },
+      ],
+    },
+    { sessionId: 12, deviceName: "Mac-Chrome" },
+  );
+  // As the move away noted it (staysAsTheSessionMoves), once the mount has forgotten every session.
+  noteHostedElsewhere({ sessionId: 12, deviceName: "Mac-Chrome", isTakenFrom: true });
+  await settleUntil(() => buttonWithText(document.body, "Take back") !== undefined);
+  await click(buttonWithText(document.body, "Take back"));
+  await settleUntil(() => services.navigation.route().screen === "play");
+  const asked = heard.find((each) => each.methodAndPath === "POST /together/12/host-here");
+  expect(asked?.body).toEqual({ heldCredential: "held" });
+  expect(readMembership(tabStorage(), "host")).toMatchObject({ sessionId: 12, credential: "held" });
+  expect(readHostedElsewhere()).toBeUndefined();
+  expect(heldHere(browserStorage(), 12)).toBeUndefined();
 });
