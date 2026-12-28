@@ -9627,3 +9627,30 @@ and a front message on one connection. Not reproduced since: the screensaver wou
 command (Android refuses the permission) nor while a script polled the page. A test that drops a
 device's connection while its tab goes behind and back, and one that moves a device's peer to
 WebRTC, would tell which judgement it is.
+
+Later the same evening it happened a second time. The stick went into its screensaver by itself
+while the Pixel's page was being reloaded and its sheet reopened. Once the stick woke, its page was
+visible again and its own sheet listed the Pixel, but the Pixel's open sheet still left the stick
+out. A visibility event fired by hand on the stick did not change that. Reloading the Pixel's page
+and reopening its sheet then listed the stick, so the core had it in front and on the Pixel's
+network: the open sheet was the stale part, not the core. That rules out the network judgement, and
+the WebRTC theory with it. The Pixel's reads over WebRTC and over HTTP both left the stick out
+while it dreamt, and none of the Pixel's reported failures was a Local devices read.
+
+Five later cycles, with the Pixel's page and the stick's recording every live "devices" message,
+every Local devices answer, and every visibility change and front message, all worked. Each time the
+stick dreamt or woke, the Pixel heard a devices message with the stick out of or back in front, read
+Local devices again, and changed its list within a second. Three cycles had the Pixel left alone;
+two had it reloaded and its sheet reopened three times while the stick dreamt.
+
+The one thing that differed in the failing case is the Pixel's live connection. About once a minute
+its WebRTC connection went disconnected "as the browser's network changed", and its live socket was
+remade each time, often a new one connecting a tenth of a second before the old one dropped.
+Candidates:
+
+- a devices message sent on the socket being replaced, and never heard;
+- a socket that opens again and is told devices identical to the stale list it had, so no read
+  follows.
+
+A test that replaces a page's live socket while another device goes in front would tell. So would a
+read of Local devices whenever the live socket opens again.
