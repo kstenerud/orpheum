@@ -102,7 +102,7 @@ func (server *Server) followingSignedIn(dependencies *Dependencies, signedIn *to
 // has not seen since it started, or that named no network, is on none, so its cast stays where it is.
 func (server *Server) followingTo(dependencies *Dependencies, userID, toDevice int64) []int64 {
 	return dependencies.Live.FollowingCastsOf(userID, toDevice,
-		server.deviceNetworks.sharingWith(userID, toDevice, dependencies.Clock.Now()))
+		server.sharingWith(dependencies, userID, toDevice))
 }
 
 // followingKept is the casts of principal's that may follow a session they take over to their device

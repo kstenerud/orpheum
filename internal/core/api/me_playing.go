@@ -96,7 +96,7 @@ func (server *Server) listMyPlaying(ctx context.Context, input *AuthorizationHea
 func (server *Server) onAskersNetwork(
 	dependencies *Dependencies, principal auth.Principal,
 ) func(together.DevicePlaying) bool {
-	shares := server.deviceNetworks.sharingWith(principal.UserID, principal.DeviceID, dependencies.Clock.Now())
+	shares := server.sharingWith(dependencies, principal.UserID, principal.DeviceID)
 	return func(playing together.DevicePlaying) bool {
 		if playing.DeviceID == principal.DeviceID || shares(playing.DeviceID) {
 			return true

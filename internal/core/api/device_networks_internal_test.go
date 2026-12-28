@@ -18,6 +18,9 @@ var (
 	mobileIPv6 = seenNetworks{names: []string{"2001:db8:9::/64"}}
 )
 
+// notLive is a judge of live connections that finds none.
+func notLive(int64) bool { return false }
+
 // devicesOf is a principal of person 1's on device.
 func devicesOf(device int64) auth.Principal {
 	return auth.Principal{UserID: 1, DeviceID: device}
@@ -35,7 +38,7 @@ func TestDeviceNetworks_TwoDevicesShareANetworkThroughAThirdOnBothFamilies(t *te
 	networks.note(devicesOf(receiver), "", hotelIPv6, sharedAt.Add(time.Second)) // the other family's kept
 	networks.note(devicesOf(newDevice), "", hotelIPv4, sharedAt)
 	networks.note(devicesOf(phoneOnMobile), "", mobileIPv6, sharedAt)
-	shares := networks.sharingWith(1, newDevice, sharedAt.Add(time.Minute))
+	shares := networks.sharingWith(1, newDevice, sharedAt.Add(time.Minute), notLive)
 	if !shares(oldDevice) || !shares(receiver) {
 		t.Errorf("the new device shares a network with the old one %v and the receiver %v; want both",
 			shares(oldDevice), shares(receiver))
@@ -57,11 +60,11 @@ func TestDeviceNetworks_ADeviceLongGoneBridgesNoNetworks(t *testing.T) {
 	later := sharedAt.Add(otherFamilyKept + time.Minute)
 	networks.note(devicesOf(oldDevice), "", hotelIPv6, later)
 	networks.note(devicesOf(newDevice), "", hotelIPv4, later)
-	if networks.sharingWith(1, newDevice, later)(oldDevice) {
+	if networks.sharingWith(1, newDevice, later, notLive)(oldDevice) {
 		t.Error("the new device shares a network with the old one through a receiver gone a while; want not")
 	}
 	networks.note(devicesOf(receiver), "", hotelIPv6, later)
-	if networks.sharingWith(1, newDevice, later)(receiver) {
+	if networks.sharingWith(1, newDevice, later, notLive)(receiver) {
 		t.Error("the receiver back on IPv6 alone is still on the IPv4 network it left long since; want not")
 	}
 }
@@ -76,12 +79,53 @@ func TestDeviceNetworks_ADeviceLeavingHomeIsNoLongerHome(t *testing.T) {
 	networks.note(devicesOf(television), "", home, sharedAt)
 	networks.note(devicesOf(phone), "", home, sharedAt)
 	networks.note(devicesOf(phone), "", mobileIPv6, sharedAt.Add(time.Second))
-	if networks.sharingWith(1, phone, sharedAt.Add(time.Second))(television) {
+	if networks.sharingWith(1, phone, sharedAt.Add(time.Second), notLive)(television) {
 		t.Error("the phone on mobile data shares the television's home network; want not")
 	}
 	networks.note(devicesOf(phone), "", home, sharedAt.Add(2*time.Second))
-	if !networks.sharingWith(1, phone, sharedAt.Add(2*time.Second))(television) {
+	if !networks.sharingWith(1, phone, sharedAt.Add(2*time.Second), notLive)(television) {
 		t.Error("the phone back home shares no network with the television; want home")
+	}
+}
+
+// A device that goes quiet, with no live connection, is on no network once quietKept has passed since
+// it was seen, so one that left the house and said nothing drops out of the lists; one connected live
+// stays where its connection was made, however long it is quiet (D875 §7).
+func TestDeviceNetworks_AQuietDeviceDropsOutUnlessConnectedLive(t *testing.T) {
+	t.Parallel()
+	const laptop, phone = 1, 2
+	var networks deviceNetworks
+	networks.note(devicesOf(laptop), "", hotelIPv4, sharedAt)
+	networks.note(devicesOf(phone), "", hotelIPv4, sharedAt)
+	later := sharedAt.Add(quietKept + time.Minute)
+	networks.note(devicesOf(phone), "", hotelIPv4, later)
+	if networks.sharingWith(1, phone, later, notLive)(laptop) {
+		t.Error("the phone shares a network with a laptop quiet since long before; want not")
+	}
+	isLaptopLive := func(device int64) bool { return device == laptop }
+	if !networks.sharingWith(1, phone, later, isLaptopLive)(laptop) {
+		t.Error("the phone shares no network with a laptop quiet but connected live; want its network")
+	}
+}
+
+// A device seen at home that names its other networks beside home keeps them, so another device that
+// reaches the core by the house's public address shares a network with it; only the networks it was
+// seen on before are replaced (D875 §7).
+func TestDeviceNetworks_HomeKeepsTheNetworksSeenBesideIt(t *testing.T) {
+	t.Parallel()
+	const phone, laptop = 1, 2
+	var networks deviceNetworks
+	networks.note(devicesOf(phone), "", mobileIPv6, sharedAt)
+	networks.note(devicesOf(phone), "", seenNetworks{names: []string{homeNetwork, "198.51.100.4"}, isWhole: true},
+		sharedAt.Add(time.Second))
+	networks.note(devicesOf(laptop), "", hotelIPv4, sharedAt.Add(time.Second))
+	shares := networks.sharingWith(1, laptop, sharedAt.Add(2*time.Second), notLive)
+	if !shares(phone) {
+		t.Error("the laptop at the house's public IPv4 shares no network with the phone at home; want one")
+	}
+	networks.note(devicesOf(3), "", mobileIPv6, sharedAt.Add(time.Second))
+	if networks.sharingWith(1, 3, sharedAt.Add(2*time.Second), notLive)(phone) {
+		t.Error("the phone come home is still on the mobile network seen before; want it replaced")
 	}
 }
 
@@ -91,7 +135,7 @@ func TestDeviceNetworks_AnotherPersonsDeviceSharesNone(t *testing.T) {
 	var networks deviceNetworks
 	networks.note(devicesOf(1), "", hotelIPv4, sharedAt)
 	networks.note(auth.Principal{UserID: 2, DeviceID: 2}, "", hotelIPv4, sharedAt)
-	if networks.sharingWith(1, 1, sharedAt)(2) {
+	if networks.sharingWith(1, 1, sharedAt, notLive)(2) {
 		t.Error("another person's device on the same network is judged on the asker's; want not")
 	}
 }
