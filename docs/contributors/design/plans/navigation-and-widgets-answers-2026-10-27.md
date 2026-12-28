@@ -9654,3 +9654,32 @@ Candidates:
 
 A test that replaces a page's live socket while another device goes in front would tell. So would a
 read of Local devices whenever the live socket opens again.
+
+### Next batch: a paused phone plays by itself when its person's shared session ends elsewhere (the torture walk, 2026-12-28)
+
+Seen twice on staging, the second time on purpose:
+
+1. A guest's phone (the Pixel) is paused on an episode, its Play page open.
+2. The same person, on a desktop, joins another person's Watch Together session through a link. The
+   session plays the same episode, further on.
+3. The phone shows "Move here", as it should: its person is watching on another device.
+4. The host ends the session for everyone. The desktop goes home and offers "Keep watching on your
+   own".
+5. Within four seconds the phone plays by itself, at the desktop's place (984 s, where it had stood
+   paused at 1066 s), its sound on. Nobody pressed anything.
+
+The core's log shows the phone's part. When the person joined, the phone's run in the person's own
+session closed (`leaderGone`, `goneBecause=closed`), and the group stood paused with
+`heldPlaying=false`. When the host ended the session, the phone's player attached again and became
+the leader, then sent `played` at its old place. The group then played from the person's newer
+place (`leaderPlays`).
+
+A device that stood paused should not start playing; it might be in a pocket or a bag. What it
+should do instead is the owner's call:
+
+- keep offering "Move here";
+- stand paused at the new place;
+- stand paused at its own place.
+
+A test: a Play page given up to another device while paused, whose person's session elsewhere then
+ends, stays paused.
