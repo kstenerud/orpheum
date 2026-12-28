@@ -125,4 +125,30 @@ describe("the player's stage, laid out by a real browser", () => {
       mounted.unmount();
     }
   });
+
+  // The owner, 2026-12-28: the mouse pointer stood over a playing film after its controls hid.
+  it("hides the mouse pointer over the film while its overlay is hidden, and shows it with the overlay", async () => {
+    const mounted = await mount(
+      <div className="film-player__stage">
+        <video className="film-player__video">
+          <track kind="captions" />
+        </video>
+        <div className="player-overlay" data-shown="hidden" />
+      </div>,
+    );
+    try {
+      const stage = mounted.container.querySelector<HTMLElement>(".film-player__stage");
+      const overlay = mounted.container.querySelector<HTMLElement>(".player-overlay");
+      if (stage === null || overlay === null) {
+        throw new Error("no stage drawn");
+      }
+      expect(getComputedStyle(stage).cursor).toBe("none");
+      for (const shown of ["full", "scrub", "convenience"]) {
+        overlay.setAttribute("data-shown", shown);
+        expect(getComputedStyle(stage).cursor).not.toBe("none");
+      }
+    } finally {
+      mounted.unmount();
+    }
+  });
 });
