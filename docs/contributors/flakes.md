@@ -266,10 +266,15 @@ places (76 against 84), at line 371.
   (Esc kept from the browser in a window filling the screen, `input-commands.ts`: no layout), with
   `./staging quick` running beside it; 1 of 72 files failed. The file passed alone three times of
   three at once after (22 tests).
+- 2026-12-28 10:40 UTC, an agent's `make check` in a worktree, after the D875 §7 item 1 commit
+  (one read for the Local devices list: `my-playing.ts`, `page-live.ts`, no layout or navigation),
+  the same 76 against 84 at line 371; 1 of 980 browser tests failed. The failure screenshot shows
+  the waiting rail hidden, as it should be, and the page's one button at 100 px from the left, so
+  `main` kept its place: what was narrower cannot be seen in it, as the rail is not drawn.
 
-**Next step:** if it recurs, read its failure screenshot (`.dev/browser-mode-results/failure-screenshots/`)
-for what the waiting rail lacks; suspect a width measured before the rail's font or icons loaded
-in the first mount, which the test reads at once after the five places appear.
+**Next step:** have the test say the rail's box and its children's widths when the widths differ,
+since the screenshot cannot show a hidden rail; then suspect a width measured before the rail's
+font or icons loaded in the first mount, which the test reads at once after the five places appear.
 
 ### F27 — `web/apps/web/src/together-guest-skip.test.tsx`, "offers Skip intro to a guest the host lets seek, which seeks the group; none to one who may not (D471 §1)"
 
