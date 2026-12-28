@@ -147,6 +147,28 @@ describe("a cast's receiver between videos (D364 §5, §9, §10)", () => {
     expect(sockets.session.heard[0]).toMatchObject({ credential: "cast", role: "panel" });
   });
 
+  // The torture walk, 2026-12-28: a phone's press took a cast with nothing on, and its sender's row
+  // said Waiting for OK on it as long as it stood ready, its page's one connection saying again, as
+  // the ready page held it and at each connection after, the waitingForOK its press had said.
+  it("tells the cast's session it runs, never that it waits for its OK, once its press took it (D555 §4)", async () => {
+    const { sockets } = await readyPage([]);
+    await sockets.session.say({
+      type: "welcome",
+      rights: noRight,
+      tuning: startingTuning,
+      seq: 1,
+      memberId: 4,
+      deviceId: 9,
+      isHost: false,
+      group: { state: "paused", positionMs: 0, rate: 1, fileId: 0 },
+      roster: [],
+    });
+    const heard = sockets.session.heard;
+    const lastHello = heard.findLastIndex((each) => each["type"] === "hello");
+    const told = heard.slice(lastHello).filter((each) => each["type"] === "castState");
+    expect(told.map((each) => each["castState"])).toEqual(["running"]);
+  });
+
   // The owner, 2026-11-07 (the 11-20 batch, finding and answer 4): with nothing playing only Escape
   // left full screen, and it ended the cast; neither leaving full screen nor any press here ends it.
   it("leaves full screen by its ⤢ and goes back into it, ending nothing, nor at Escape or full screen left", async () => {

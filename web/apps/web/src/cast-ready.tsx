@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { ControlledMode } from "./cast-receiver.tsx";
 import { toggleReadyFullScreen } from "./cast-receiver-screen.ts";
 import { useEndsAsTheCastDoes } from "./cast-receiver-session.ts";
+import { useCastStateTold } from "./cast-state-told.ts";
 import { arrivalMark } from "./focus-navigation.ts";
 import { IconButton } from "./icon-button.tsx";
 import { Link } from "./link.tsx";
@@ -56,11 +57,14 @@ function ReadyFor(props: { readonly cast: CastToReceive }): JSX.Element {
   const { leaveReceiving } = useLive();
   const { cast } = props;
   useWarmsPlay(); // the next video plays here: its Play page's code is ready for it
-  const { snapshot } = useTogether({
+  const { connection, snapshot } = useTogether({
     credential: cast.membershipCredential,
     sessionToken: token,
     role: "panel", // it plays nothing; it hears the cast's end
   });
+  // Taken, it runs with nothing on, which its remote shows as Ready on it (D555 §4): the page's one
+  // connection would else say again, at each connection, the waitingForOK its press said.
+  useCastStateTold(connection, "running");
   // The cast's end goes home, however it ends (D384 §1).
   useEndsAsTheCastDoes(
     snapshot?.status === "ended" ? snapshot.endReason : undefined,
