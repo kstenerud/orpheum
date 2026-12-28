@@ -265,16 +265,16 @@ async function lengthOf(page: Page): Promise<number> {
   }
 }
 
-/**
- * Two members play the series' first episode to its end and on into the second together, the
- * host's Up next pressed or left for autoplay's countdown to run out.
- */
 /** What a guest never in step shows: the bound, every offset read and every correction sent (F4). */
 function neverInStep(withinMs: number, offsets: number[], notes: readonly string[]): string {
   const sent = notes.length === 0 ? "none" : notes.join("; ");
   return `the guest never in step within ${String(withinMs)} ms; its offsets, ms: ${offsets.join(", ")}; its corrections: ${sent}`;
 }
 
+/**
+ * Two members play the series' first episode to its end and on into the second together, the
+ * host's Up next pressed or left for autoplay's countdown to run out.
+ */
 async function playsOnIntoTheNext(
   browser: Browser,
   how: "pressed" | "counted down",
