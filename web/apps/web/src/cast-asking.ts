@@ -23,13 +23,13 @@ import { useTogether } from "./use-together.ts";
 
 /**
  * Hands the film over to the asking's screen (startHandOver) and settles the asking once, as the
- * store's output says it went: taken, the output on that screen; ended before, lost, or given up on
- * at the hand-over's 30 s, said in a line (onNotTaken). Returns the settling, for Cancel casting
- * request's end, which cancels the hand-over.
+ * store's output says it went (onSettled): taken, the output on that screen, said as undefined; ended
+ * before, lost, or given up on at the hand-over's 30 s, said in a line. Returns the settling, for
+ * Cancel casting request's end, which cancels the hand-over.
  */
 export function useSettlesTheAsking(
   asking: Asking,
-  onNotTaken: (said: string) => void,
+  onSettled: (said: string | undefined) => void,
 ): (said: string | undefined) => boolean {
   const { t } = useTranslation();
   const { endRetrying } = useCastRequests();
@@ -44,7 +44,7 @@ export function useSettlesTheAsking(
   const told = snapshot?.status === "ended" ? snapshot.endReason : undefined;
   // the cast's own session let go for the Watch Together part it moved to, the cast going on (D555 §2)
   const endReason = told === "castMoved" ? undefined : told;
-  const settle = useSettlesOnce(onNotTaken);
+  const settle = useSettlesOnce(onSettled);
   const output = useSessionOutput();
   useEffect(() => {
     startHandOver(castId, { name, sentFromPositionMs }, () => {
@@ -77,11 +77,13 @@ export function useSettlesTheAsking(
 }
 
 /**
- * Settles a cast's asking once: what it is given then says why it was not taken (onNotTaken), or
- * undefined for taken, which says nothing; true the first time, false after.
+ * Settles a cast's asking once, told onSettled: what it is given says why it was not taken, or
+ * undefined for taken; true the first time, false after.
  */
-function useSettlesOnce(onNotTaken: (said: string) => void): (said: string | undefined) => boolean {
-  const toldRef = useLatest(onNotTaken);
+function useSettlesOnce(
+  onSettled: (said: string | undefined) => void,
+): (said: string | undefined) => boolean {
+  const toldRef = useLatest(onSettled);
   const isSettledRef = useRef(false);
   return useCallback(
     (said: string | undefined) => {
@@ -89,9 +91,7 @@ function useSettlesOnce(onNotTaken: (said: string) => void): (said: string | und
         return false;
       }
       isSettledRef.current = true;
-      if (said !== undefined) {
-        toldRef.current(said);
-      }
+      toldRef.current(said);
       return true;
     },
     [toldRef],
@@ -122,7 +122,8 @@ function notTakenText(t: TFunction, reason: HandOverEnd, name: string): string {
 
 /**
  * The cast Cast's menu asks its receiver to take (asking), what was said of the last one not taken
- * (answered) and its castId (settledCastId); settled says one not taken, its Cast session ended.
+ * (answered) and its castId (settledCastId); settled says how one went: taken (said undefined), the
+ * asking over and nothing said, or not taken, its Cast session ended.
  */
 export interface SettledAsking {
   readonly asking: Asking | undefined;
@@ -130,7 +131,7 @@ export interface SettledAsking {
   readonly answered: string | undefined;
   readonly setAnswered: (said: string | undefined) => void;
   readonly settledCastId: number | undefined;
-  readonly settled: (castId: number, said: string) => void;
+  readonly settled: (castId: number, said: string | undefined) => void;
 }
 
 /** The asking of each cast the Local devices sheet starts, and how each settles (SettledAsking). */
@@ -138,10 +139,13 @@ export function useSettledAsking(): SettledAsking {
   const [asking, setAsking] = useState<Asking | undefined>(undefined);
   const [answered, setAnswered] = useState<string | undefined>(undefined);
   const [settledCastId, setSettledCastId] = useState<number | undefined>(undefined);
-  const settled = (castId: number, said: string): void => {
+  const settled = (castId: number, said: string | undefined): void => {
+    setAsking(undefined); // taken, the sheet stays open: its rows say where it plays (D875)
+    if (said === undefined) {
+      return;
+    }
     endCastSessionOf(castId); // a Google Cast device's, which did not take it
     setSettledCastId(castId);
-    setAsking(undefined);
     setAnswered(said);
   };
   return { asking, setAsking, answered, setAnswered, settledCastId, settled };

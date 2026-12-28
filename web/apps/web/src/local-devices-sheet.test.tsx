@@ -155,7 +155,11 @@ async function openSheet(
     /** Told as the sheet closes. */
     readonly onClose?: () => void;
   } = {},
-): Promise<{ readonly heard: Heard[]; readonly services: Services }> {
+): Promise<{
+  readonly heard: Heard[];
+  readonly services: Services;
+  readonly live: ReturnType<typeof fakeTogetherServer>;
+}> {
   const heard: Heard[] = [];
   const services = servedBy(
     {
@@ -189,7 +193,7 @@ async function openSheet(
   if (given.sending !== undefined) {
     await live.say({ type: "sending", sending: given.sending });
   }
-  return { heard, services };
+  return { heard, services, live };
 }
 
 /** The cast this device sends, to its own Chromecast, which said Use. */
@@ -495,6 +499,22 @@ it("casts to a device the core says can take a cast now, its asking said in the 
   });
   await settleUntil(() => document.body.textContent.includes("Asking Kitchen TV…"));
   expect(rowOf("Kitchen TV")).toBeDefined(); // the list, back in details' place
+});
+
+// The owner's Chromecast, 2026-12-28: it took the cast at once, and the sheet still said Asking.
+it("says no asking once the receiver took the cast, the sheet still open (§3)", async () => {
+  const { live } = await openSheet(
+    [],
+    { "POST /me/casts": [201, { castId: 9, isSender: true, membershipCredential: "sender" }] },
+    { idle: [idle(4, "Kitchen TV", true)] },
+  );
+  await openDetails("Kitchen TV");
+  await click(detailsButton("Cast to Kitchen TV"));
+  await settleUntil(() => document.body.textContent.includes("Asking Kitchen TV…"));
+  const taken: CastSending = { ...sendingHere, receiverDeviceId: 4, receiverName: "Kitchen TV" };
+  await live.say({ type: "sending", sending: taken });
+  await settleUntil(() => !document.body.textContent.includes("Asking Kitchen TV…"));
+  expect(buttonWithText(document.body, "Cancel casting request")).toBeUndefined();
 });
 
 it("asks before Stop casting where the receiver plays this device's film, and ends the cast at its answer (§3, §5)", async () => {

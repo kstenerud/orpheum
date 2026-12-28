@@ -39,13 +39,13 @@ export function chromecastOf(
 /**
  * The cast this device is asking a receiver about: the one this page started (asking), or else one the
  * live connection says it sends unanswered and this page has not settled (settledCastId); onSettled
- * says which ended, and how it is said.
+ * says which settled, and how it is said: undefined for taken.
  */
 export function AskingNow(props: {
   readonly asking: Asking | undefined;
   readonly sending: CastSending | undefined;
   readonly settledCastId: number | undefined;
-  readonly onSettled: (castId: number, said: string) => void;
+  readonly onSettled: (castId: number, said: string | undefined) => void;
 }): JSX.Element | null {
   const { asking, onSettled } = props;
   if (asking !== undefined) {
@@ -53,7 +53,7 @@ export function AskingNow(props: {
       <AwaitingAnswer
         key={asking.cast.castId}
         asking={asking}
-        onNotTaken={(said) => {
+        onSettled={(said) => {
           onSettled(asking.cast.castId, said);
         }}
       />
@@ -76,8 +76,8 @@ export function AskingNow(props: {
  * The sender waiting for its receiver to take the cast, which it does at once, asking nothing (D468
  * §1, §3): its taking is said by the live connection (sending, accepted), after which the casting
  * page shows the session's remote, the sender's playback handed off. A cast ended before, by a
- * receiver built before D468 whose person said Not now or nothing (D358 §3, §4), is said in a line
- * (onNotTaken). A receiver that never takes it, its page gone, is given up on by the session store's
+ * receiver built before D468 whose person said Not now or nothing (D358 §3, §4), is said in a line;
+ * taken or not, onSettled is told. A receiver that never takes it, its page gone, is given up on by the session store's
  * hand-over (startHandOver). Cancel casting request ends
  * it while it is asked, and a cast the live connection said this device sends, then no longer, is
  * over at once: the server lost it (a restart), and no answer will come (the owner, 2026-11-03: the
@@ -85,10 +85,10 @@ export function AskingNow(props: {
  */
 function AwaitingAnswer(props: {
   readonly asking: Asking;
-  readonly onNotTaken: (said: string) => void;
+  readonly onSettled: (said: string | undefined) => void;
 }): JSX.Element {
   const { cast, name } = props.asking;
-  const settle = useSettlesTheAsking(props.asking, props.onNotTaken);
+  const settle = useSettlesTheAsking(props.asking, props.onSettled);
   return (
     <AskingWithCancel
       castId={cast.castId}
