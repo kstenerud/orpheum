@@ -685,3 +685,17 @@ leaves none and does not spend the day's mark.
   map rightly could not place it (decisions at 17:20). Within that, `web-test` and the related browser
   tests still ran only what the changes reached, and `test-e2e-reached` one reached test and two
   changed specs. The rest is the load and the steps' parallel run. No proposal.
+
+### 2026-12-28: make spot
+
+- **Runs:** 111 in the day, median 49 s, 43 failed. The slowest, 130 s (2026-12-27 21:27, main
+  checkout, failed) at a load of 2.3 to 13.0: vitest 94 s over 452 test files, go test 64 s over four
+  packages, the web type check 51 s.
+- **Needed, or tossed?** Needed: vitest's 452 files are "the tests the changes reach", a change to a
+  module most of the client imports (the take-over strings and hooks of that evening), and the Go
+  packages were the ones changed. Fifteen runs on a tree an earlier run had passed took 84 s in all,
+  the kept pass doing its job. Eight runs on a tree an earlier run had failed took 302 s; each was a
+  commit retried on the same tree after a lock wait or to read the failure again.
+- **Proposal, for the owner:** a spot run on a tree whose last spot failed, with nothing changed,
+  prints that failure and exits at once, unless asked to run again (for a flake, recorded first in
+  flakes.md). That would have saved most of the 302 s.
