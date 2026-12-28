@@ -634,6 +634,25 @@ leaves none and does not spend the day's mark.
 - **Agreed** (the owner, 2026-12-27: "yes"). **Built:** "perf(spot): keep each run's pass by the
   tree and its own command"; a failed run runs again, and the runs that passed beside it are kept.
 
+### 2026-12-28: make check-browser
+
+- **Runs:** 10 in the day, median 258 s, 1 failed. The slowest, 403 s (2026-12-27 14:23, main
+  checkout, passed) at a load of 32.1 to 10.2: `web-test-browser` 225 s, which ran only the tests the
+  changes since its last pass reach, and `test-e2e-reached` 178 s, which ran every end-to-end test,
+  both passes.
+- **Needed, or tossed?** `test-e2e-reached` threw its map away for `web/apps/web/src/test-app.tsx`,
+  "in no chunk the map can narrow to". It is not new (its last change is "feat(web): the web draws
+  what a device's rights allow, admin and browsing among them"): it is the unit tests' helper, which
+  no build takes in and no end-to-end spec imports, so changing it cannot change what a spec sees.
+  The map lumps it with a new file, which it is not. 12-27's `together-pages.ts` was the other side of
+  the same gap: a spec helper, which does reach the specs that import it.
+- **Proposal, for the owner:** a changed file in no chunk that is neither a build's input nor imported
+  by any end-to-end spec or its helpers (a `*.test.*` file's helper, read through the unit tests'
+  import graph) reaches no spec, and a spec helper reaches only the specs importing it. Together with
+  12-27's proposal for a new source, the step would widen only where a file's reach is truly unknown.
+  That saves the step's ~175 s on a turn that changes a unit-test helper alone. Not built; the gate is
+  the owner's.
+
 ### 2026-12-27: make check-browser
 
 - **Runs:** 11 in the day to 07:05 UTC, all in the main checkout, median 201 s, 3 failed. The
