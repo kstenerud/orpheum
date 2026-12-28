@@ -95,13 +95,6 @@ export function deviceRow(name: string): HTMLElement | undefined {
   );
 }
 
-/** The names of the rows listed, this device's first. */
-export function deviceRows(): (string | null | undefined)[] {
-  return [...document.body.querySelectorAll(".local-devices__row")].map(
-    (each) => each.querySelector(".local-devices__name")?.lastChild?.textContent,
-  );
-}
-
 /** Presses the device named name's row, then Cast to in its details. */
 export async function castToDevice(name: string): Promise<void> {
   await pressInDetails(name, `Cast to ${name}`);

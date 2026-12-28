@@ -44,7 +44,7 @@ function listedFilmOf(device: LocalDevice | undefined): ShownFilm | undefined {
  * The film this device casts, where its receiver has one: named as the cast names it, standing where
  * the receiver's listed entry says (receiver), else at its start.
  */
-export function sentFilmOf(
+function sentFilmOf(
   sending: CastSending | undefined,
   receiver: LocalDevice | undefined,
 ): ShownFilm | undefined {

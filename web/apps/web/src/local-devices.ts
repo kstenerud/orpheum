@@ -27,13 +27,13 @@ export interface ShownFilm {
 }
 
 /** Where a device's film goes beyond it: on the receiver it casts to, or from the sender casting to it. */
-export interface CastLink {
+interface CastLink {
   readonly way: "on" | "from";
   readonly name: string;
 }
 
 /** The cast this device takes, as its live connection says. */
-export interface Receiving {
+interface Receiving {
   readonly castId: number;
   readonly fromDeviceId: number;
   readonly fromDeviceName: string;

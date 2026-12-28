@@ -47,7 +47,7 @@ export function useReadsMyDevicesAgainAsTheyChange(changes: number): void {
  * How to read the person's devices again for every list of them open, each keeping what it shows
  * until the answer, and through a failure (use-resource.ts's readAgain).
  */
-export function useReadMyDevicesAgain(): () => void {
+function useReadMyDevicesAgain(): () => void {
   const { api } = useServices();
   return useCallback(() => {
     readAgain(myDevicesKey, () => listMyDevices(api));

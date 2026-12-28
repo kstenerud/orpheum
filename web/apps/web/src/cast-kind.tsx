@@ -16,16 +16,8 @@ import { laurelMark } from "./laurel.ts";
  * no package is added.
  */
 
-/** The platform a Chromecast is paired under (D288). */
-const chromecastPlatform = "chromecast";
-
 /** The kind of cast a device of the person's takes: as a Chromecast, or as Orpheum's own client. */
 export type CastKind = "chromecast" | "orpheum";
-
-/** The kind of cast a device paired under platform takes. */
-export function castKindOf(platform: string): CastKind {
-  return platform === chromecastPlatform ? "chromecast" : "orpheum";
-}
 
 /** The text of an image that is decoration alone: none, so a screen reader passes it by. */
 const decorativeText = "";

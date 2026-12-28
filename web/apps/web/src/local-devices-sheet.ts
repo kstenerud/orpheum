@@ -27,7 +27,7 @@ import { useLive } from "./page-live.ts";
 export const reconnectingSaidForMs = 30_000;
 
 /** What the Local devices sheet casts with: to a listed device, or through Chrome's picker. */
-export interface Casting extends SettledAsking {
+interface Casting extends SettledAsking {
   readonly isBusy: boolean;
   readonly problem: string | undefined;
   readonly castTo: (row: DeviceRow) => void;
