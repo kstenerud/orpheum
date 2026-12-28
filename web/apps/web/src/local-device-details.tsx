@@ -14,6 +14,7 @@ import type { Action, DeviceRow } from "./local-devices.ts";
 import type { LocalDevicesShown } from "./local-devices-sheet.ts";
 import { buttonWordsOf, rowNameOf, timedStateLineOf } from "./local-devices-words.ts";
 import { isOnTelevision } from "./input-mode.ts";
+import { Stack } from "./layout.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
 import { StatusNote } from "./status-note.tsx";
 
@@ -59,7 +60,7 @@ export function LocalDeviceDetails(props: {
         </button>
       }
     >
-      <div className="local-details__cards">
+      <Stack space="4">
         <DeviceCard row={row} isOpened>
           <Buttons
             actions={details.actions.filter((each) => each !== "castTo")}
@@ -74,7 +75,7 @@ export function LocalDeviceDetails(props: {
             />
           </DeviceCard>
         )}
-      </div>
+      </Stack>
       {details.problem === undefined ? null : (
         <StatusNote told={{ kind: "problem", text: details.problem }} />
       )}

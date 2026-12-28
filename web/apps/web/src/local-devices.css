@@ -124,12 +124,6 @@
 }
 
 /* Details' cards (§10): the device opened's on the rows' ground, this device's darker, as its row. */
-.local-details__cards {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
 .local-details__card {
   display: flex;
   flex-direction: column;
