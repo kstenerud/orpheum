@@ -142,11 +142,12 @@ func receiverOf(
 	return nil
 }
 
-// deviceNameIn is the name of the device id among devices, "" for none.
+// deviceNameIn is the name of the device id among devices as a person sees it, numbered among the
+// devices of its name (D875 §11), "" for none.
 func deviceNameIn(devices []auth.Device, id int64) string {
 	for _, device := range devices {
 		if device.ID == id {
-			return device.Name
+			return device.ShownName()
 		}
 	}
 	return ""

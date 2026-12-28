@@ -22,6 +22,11 @@
 //     (D211 §2). Enforced by TestNames_APersonsNameIsCleanedWhereItEntersAndSignsInAsTyped and
 //     TestNames_ADevicesNameAndPlatformAreCleanedWhereTheyEnter.
 //
+//   - Two signed-in devices of a person's with one name are told apart by a number, given by
+//     Devices alone and shown by Device.ShownName: the second signed in is "(2)", by first sign-in,
+//     a signed-out device counting for none and a renamed one under its new name (D875 §11).
+//     Enforced by TestDevices_TwoSignedInDevicesOfOneNameAreToldApartByANumber.
+//
 //   - A password is stored only as an argon2id PHC string, with RFC 9106's second parameters.
 //     Enforced by TestHashPassword_IsAPHCStringThatVerifies and TestCreateUser_StoresOnlyTheHash.
 //

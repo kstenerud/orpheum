@@ -4,6 +4,7 @@ package auth
 
 import (
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -237,5 +238,58 @@ func TestNames_ADevicesNameAndPlatformAreCleanedWhereTheyEnter(t *testing.T) {
 	}
 	if devices, err = fixture.service.Devices(ctx, id); err != nil || devices[0].Name != "Phone 2" {
 		t.Errorf("the renamed device = %+v, %v; want %q", devices, err, "Phone 2")
+	}
+}
+
+// TestDevices_TwoSignedInDevicesOfOneNameAreToldApartByANumber is D875 §11: the second of a name
+// signed in is "(2)" and the third "(3)", by first sign-in and not by last use; a signed-out device
+// counts for none, and a rename takes a device out of its old name's count.
+func TestDevices_TwoSignedInDevicesOfOneNameAreToldApartByANumber(t *testing.T) {
+	t.Parallel()
+	fixture := newFixture(t)
+	ctx := t.Context()
+	id := fixture.createUser(t, "partner", "pw", RoleUser)
+	pixel := NewDevice{Name: "Pixel", Platform: "web"}
+	tokens := make([]string, 3)
+	for index := range tokens {
+		token, err := tokenOf(fixture.service.SignIn(ctx, "partner", "pw", "192.0.2.1", pixel))
+		if err != nil {
+			t.Fatal(err)
+		}
+		tokens[index] = token
+		fixture.clock.Advance(time.Minute)
+	}
+	if _, err := fixture.service.Authenticate(ctx, tokens[0]); err != nil { // the first is now the last used
+		t.Fatal(err)
+	}
+	shownNames(t, fixture.service, id, "Pixel", "Pixel (2)", "Pixel (3)")
+	if err := fixture.service.SignOut(ctx, tokens[0]); err != nil {
+		t.Fatal(err)
+	}
+	shownNames(t, fixture.service, id, "Pixel", "Pixel", "Pixel (2)")
+	third, err := fixture.service.Authenticate(ctx, tokens[2])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = fixture.service.RenameDevice(ctx, id, third.DeviceID, "Pixel 8"); err != nil {
+		t.Fatal(err)
+	}
+	shownNames(t, fixture.service, id, "Pixel", "Pixel", "Pixel 8")
+}
+
+// shownNames fails t unless the person's devices, in the order they were first signed in, show want.
+func shownNames(t *testing.T, service *Service, userID int64, want ...string) {
+	t.Helper()
+	devices, err := service.Devices(t.Context(), userID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	slices.SortFunc(devices, func(a, b Device) int { return a.AddedAt.Compare(b.AddedAt) })
+	got := make([]string, 0, len(devices))
+	for _, device := range devices {
+		got = append(got, device.ShownName())
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("the devices show %q, want %q (D875 §11)", got, want)
 	}
 }

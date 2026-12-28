@@ -117,7 +117,8 @@ func partDevices(dependencies *Dependencies, userID int64, devices []int64) []in
 	})
 }
 
-// deviceNamed is the name of the first of userID's devices in ids, or "" when none is theirs.
+// deviceNamed is the name of the first of userID's devices in ids as a person sees it, numbered among
+// their devices of its name (D875 §11), or "" when none is theirs.
 func (server *Server) deviceNamed(ctx context.Context, dependencies *Dependencies, userID int64, ids []int64) (
 	string, error,
 ) {
@@ -127,7 +128,7 @@ func (server *Server) deviceNamed(ctx context.Context, dependencies *Dependencie
 	}
 	for _, device := range devices {
 		if slices.Contains(ids, device.ID) {
-			return device.Name, nil
+			return device.ShownName(), nil
 		}
 	}
 	return "", nil

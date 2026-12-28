@@ -503,7 +503,8 @@ func (server *Server) acceptCast(ctx context.Context, input *AcceptCastInput) (*
 }
 
 // castNames are the names of the asking device and of the one it casts to, which must be another of
-// the person's; one that is not is answered as a device not connected.
+// the person's, as a person sees them, each numbered among the person's devices of its name (D875
+// §11); a device not the person's is answered as a device not connected.
 func (server *Server) castNames(
 	ctx context.Context, dependencies *Dependencies, principal auth.Principal, toDeviceID int64,
 ) (senderName, receiverName string, err error) {
@@ -518,9 +519,9 @@ func (server *Server) castNames(
 	for _, device := range devices {
 		switch device.ID {
 		case principal.DeviceID:
-			senderName = device.Name
+			senderName = device.ShownName()
 		case toDeviceID:
-			receiverName, isOwn = device.Name, true
+			receiverName, isOwn = device.ShownName(), true
 		}
 	}
 	if !isOwn {

@@ -17,8 +17,11 @@ import (
 
 // DeviceBody is one of a person's devices (D218 §4).
 type DeviceBody struct {
-	ID           int64  `json:"id"`
-	Name         string `json:"name"`
+	ID int64 `json:"id"`
+	// Name is the device's name as its person gave it, which a rename starts from; NameNumber tells it
+	// from their other signed-in devices of that name, shown after it from 2 on (D875 §11).
+	Name         string `doc:"The device's name as given, which a rename starts from; shown with nameNumber after it when there is one" json:"name"`                                                                                                                                                    //nolint:lll // one struct tag
+	NameNumber   int    `doc:"Its place among the person's signed-in devices of its name, by when each was first signed in, shown after the name: \"Pixel (2)\" (D875 §11). Absent for the first of a name, one no other shares, and a device signed out" json:"nameNumber,omitempty" required:"false"` //nolint:lll // one struct tag
 	Platform     string `json:"platform"`
 	AddedAtMs    int64  `doc:"Unix milliseconds" json:"addedAtMs"`
 	LastUsedAtMs int64  `doc:"Unix milliseconds" json:"lastUsedAtMs"`
@@ -141,7 +144,7 @@ func (server *Server) devicesOf(ctx context.Context, dependencies *Dependencies,
 	output.Body.Devices = make([]DeviceBody, 0, len(devices))
 	for _, device := range devices {
 		output.Body.Devices = append(output.Body.Devices, DeviceBody{
-			ID: device.ID, Name: device.Name, Platform: device.Platform,
+			ID: device.ID, Name: device.Name, NameNumber: device.NameNumber, Platform: device.Platform,
 			AddedAtMs:    device.AddedAt.UnixMilli(),
 			LastUsedAtMs: device.LastUsedAt.UnixMilli(), IsSignedIn: device.IsSignedIn, IsByCode: device.IsByCode,
 			IsThisDevice: device.ID == thisDeviceID, SoundOffsetMs: device.SoundOffsetMs,

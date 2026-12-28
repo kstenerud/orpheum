@@ -3886,7 +3886,13 @@ export interface components {
              * @description Unix milliseconds
              */
             lastUsedAtMs: number;
+            /** @description The device's name as given, which a rename starts from; shown with nameNumber after it when there is one */
             name: string;
+            /**
+             * Format: int64
+             * @description Its place among the person's signed-in devices of its name, by when each was first signed in, shown after the name: "Pixel (2)" (D875 §11). Absent for the first of a name, one no other shares, and a device signed out
+             */
+            nameNumber?: number;
             platform: string;
             /**
              * Format: int64

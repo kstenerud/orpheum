@@ -30,9 +30,46 @@ type Device struct {
 	IsSignedIn, IsByCode bool
 	// SoundOffsetMs is how far it moves its sound from its picture, later when positive.
 	SoundOffsetMs int64
+	// NameNumber tells it from the person's other signed-in devices of its name (D875 §11): the
+	// second of them signed in is 2, the third 3, by when each was first signed in; the first, one
+	// whose name no other signed-in device shares and one signed out have none, 0. Only Devices
+	// gives it.
+	NameNumber int
 }
 
-// Devices lists a person's devices, most recently used first.
+// ShownName is the device's name as a person sees it anywhere: its name, with its NameNumber after
+// it where it has one, "Pixel (2)" (D875 §11).
+func (device Device) ShownName() string {
+	if device.NameNumber == 0 {
+		return device.Name
+	}
+	return fmt.Sprintf("%s (%d)", device.Name, device.NameNumber)
+}
+
+// numberNames gives each signed-in device of devices after the first of its name its NameNumber: its
+// place among the signed-in devices of that name, in the order they were first signed in, its id
+// deciding a tie (D875 §11). A device signed out has none and counts for none, and a renamed one
+// counts under its new name.
+func numberNames(devices []Device) {
+	signedIn := make([]*Device, 0, len(devices))
+	for index := range devices {
+		if devices[index].IsSignedIn {
+			signedIn = append(signedIn, &devices[index])
+		}
+	}
+	slices.SortStableFunc(signedIn, func(a, b *Device) int {
+		return cmp.Or(a.AddedAt.Compare(b.AddedAt), cmp.Compare(a.ID, b.ID))
+	})
+	seen := make(map[string]int, len(signedIn))
+	for _, device := range signedIn {
+		seen[device.Name]++
+		if seen[device.Name] > 1 {
+			device.NameNumber = seen[device.Name]
+		}
+	}
+}
+
+// Devices lists a person's devices, most recently used first, each signed-in one with its NameNumber.
 func (service *Service) Devices(ctx context.Context, userID int64) ([]Device, error) {
 	rows, err := service.database.Read().ListLiveDevicesOfUser(ctx, sqlcgen.ListLiveDevicesOfUserParams{
 		UserID: &userID, Now: new(service.clock.Now().UnixMilli()),
@@ -53,6 +90,7 @@ func (service *Service) Devices(ctx context.Context, userID int64) ([]Device, er
 			SoundOffsetMs: row.SoundOffsetMs,
 		})
 	}
+	numberNames(devices)
 	slices.SortStableFunc(devices, func(a, b Device) int {
 		return cmp.Or(b.LastUsedAt.Compare(a.LastUsedAt), cmp.Compare(b.ID, a.ID))
 	})
