@@ -3676,6 +3676,31 @@
         ],
         "type": "object"
       },
+      "HereShownBody": {
+        "additionalProperties": false,
+        "properties": {
+          "castId": {
+            "description": "The cast the part sends it by; absent for none",
+            "format": "int64",
+            "type": "integer"
+          },
+          "fileId": {
+            "description": "The film the part plays",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "myCastId": {
+            "description": "The cast this device sends; absent for none",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fileId"
+        ],
+        "type": "object"
+      },
       "HomeOutputBody": {
         "properties": {
           "continueWatching": {
@@ -5386,8 +5411,12 @@
       },
       "MyTogetherBody": {
         "properties": {
+          "canTakeOverCast": {
+            "description": "For a part on another of your devices, whether it sends a cast this device may take over, the move to ask for being takeOverCast, and moveHere otherwise (D875 §20); asked as if this device's own cast had ended, as a move ends it",
+            "type": "boolean"
+          },
           "castsEnding": {
-            "description": "For a part on another of your devices, the receivers of its casts that end if it moves to this device: each but a cast to an Orpheum receiver of yours, which follows (D867 §7); none follow while this device sends one",
+            "description": "For a part on another of your devices, the receivers of its casts that end if it moves to this device: each but a cast to an Orpheum receiver of yours on this device's network, which follows it, taken over (D867 §7, D875 §7 item 2)",
             "items": {
               "type": "string"
             },
@@ -11199,20 +11228,28 @@
       "TogetherHereInputBody": {
         "additionalProperties": false,
         "properties": {
-          "castKept": {
-            "description": "Where this device and the one taken from both cast, whose cast goes on: the one taken over (theirs), the other ending, or this device's (mine), theirs ending (D874 §7); none: each that can goes on",
-            "enum": [
-              "theirs",
-              "mine"
-            ],
-            "type": "string"
-          },
           "heldCredential": {
             "description": "The membership this device held as the part moved away",
             "maxLength": 100,
             "type": "string"
+          },
+          "move": {
+            "description": "The button pressed (D875 §4): takeOverCast, the part's cast going on from here, this device's own ending first; moveHere, the film on this screen, every cast of the part's and this device's ending; moveTo, the film where this device casts, the part's casts ending",
+            "enum": [
+              "takeOverCast",
+              "moveHere",
+              "moveTo"
+            ],
+            "type": "string"
+          },
+          "shown": {
+            "$ref": "#/components/schemas/HereShownBody",
+            "description": "What this device was shown as the button was pressed; the move is refused, stale, where that has changed, nothing changed (D875 §5)"
           }
         },
+        "required": [
+          "move"
+        ],
         "type": "object"
       },
       "TogetherLinkBody": {
@@ -23045,7 +23082,8 @@
                 "$ref": "#/components/schemas/TogetherHereInputBody"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -23377,7 +23415,8 @@
                 "$ref": "#/components/schemas/TogetherHereInputBody"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {

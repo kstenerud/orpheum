@@ -266,7 +266,7 @@ it("hosts here again the Watch Together session Take back takes back, noted no m
   await click(buttonWithText(document.body, "Take back"));
   await settleUntil(() => services.navigation.route().screen === "play");
   const asked = heard.find((each) => each.methodAndPath === "POST /together/12/host-here");
-  expect(asked?.body).toEqual({ heldCredential: "held" });
+  expect(asked?.body).toEqual({ heldCredential: "held", move: "moveHere" });
   expect(readMembership(tabStorage(), "host")).toMatchObject({ sessionId: 12, credential: "held" });
   expect(readHostedElsewhere()).toBeUndefined();
   expect(heldHere(browserStorage(), 12)).toBeUndefined();
@@ -332,11 +332,11 @@ it("goes on sending a Google Cast cast that followed the film taken over, resumi
 });
 
 it.each([
-  ["Attic TV", "theirs"],
-  ["Chromecast 2", "mine"],
+  ["Attic TV", "theirs", "takeOverCast"],
+  ["Chromecast 2", "mine", "moveTo"],
 ] as const)(
   "offers, where this device casts too, to continue on either receiver: on %s keeps %s (D874 §7)",
-  async (receiver, kept) => {
+  async (receiver, _kept, move) => {
     const { heard, services } = await openSheet(
       [mac],
       {
@@ -355,7 +355,7 @@ it.each([
     await click(buttonWithText(document.body, `Continue on ${receiver}`));
     await settleUntil(() => services.navigation.route().screen === "play");
     const moved = heard.find((each) => each.methodAndPath === "POST /together/12/host-here");
-    expect(moved === undefined ? undefined : bodyField(moved, "castKept")).toBe(kept);
+    expect(moved === undefined ? undefined : bodyField(moved, "move")).toBe(move); // D875 §4, §20
   },
 );
 
@@ -374,7 +374,7 @@ it("takes over, where this device casts and cannot reach the other's receiver, o
   await click(buttonWithText(document.body, "Take over"));
   await settleUntil(() => services.navigation.route().screen === "play");
   const moved = heard.find((each) => each.methodAndPath === "POST /together/12/host-here");
-  expect(moved === undefined ? undefined : bodyField(moved, "castKept")).toBe("mine");
+  expect(moved === undefined ? undefined : bodyField(moved, "move")).toBe("moveTo"); // D875 §4
 });
 
 it("takes over a seat another device holds as a signed-in guest by the seat's move (D872 §6)", async () => {

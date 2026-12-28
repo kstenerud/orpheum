@@ -40,6 +40,12 @@ type HereAsk struct {
 	// which holds it again, nothing new made (D871 §2); none, or one the part was not taken from: a
 	// new one.
 	HeldCredential string
+	// Move is the button pressed, which says what becomes of each cast (MoveTakeOverCast, MoveHere,
+	// MoveTo; D875 §4, §20).
+	Move string
+	// Shown is what the asking device was shown the part plays, refused with ErrChanged where it plays
+	// something else now (D875 §5); nil checks nothing.
+	Shown *Shown
 }
 
 // move is the ask as partHere moves a part.
@@ -61,22 +67,6 @@ type partMove struct {
 func (to partMove) follows(cast *casting) bool {
 	return to.toUserID != 0 && to.toDeviceID != 0 && cast.userID == to.toUserID && !cast.isGuests() &&
 		slices.Contains(to.following, cast.id)
-}
-
-// CanHostHere is the error HostHere would refuse userID's move of the session sessionID with, nil
-// where it would move it: the caller checks before it ends anything of the asking device's, so a
-// refused take over changes nothing (D875 §5).
-func (hub *Hub) CanHostHere(sessionID, userID int64) error {
-	hub.mutex.Lock()
-	defer hub.unlockNothingToTell()
-	hosted, err := hub.takenOverSession(sessionID, userID)
-	if err != nil {
-		return err
-	}
-	if hosted.hostMember() == nil {
-		return ErrNoSession
-	}
-	return nil
 }
 
 // takenOverSession is the session userID's device that asks may move to itself (HostHere): one they
@@ -110,9 +100,7 @@ func (hub *Hub) hostOwnHere(opened *session, host *member, made madeCredential, 
 	for _, each := range done.followed {
 		hub.casts[each].isInOwnSession = false // here already: not one of the asking device's at home
 	}
-	host.fromDevices = devicesOf(ask.DeviceID)
-	moved := hub.castsGoAlong(ask.DeviceID)
-	host.fromDevices = nil
+	moved := hub.castsGoAlongHosting(host, ask.DeviceID)
 	hub.forgetOwn(opened)
 	opened.ownDevice = ask.DeviceID
 	hub.own[ask.DeviceID] = opened.id
@@ -126,4 +114,13 @@ func (hub *Hub) hostOwnHere(opened *session, host *member, made madeCredential, 
 		Credential: made.credential, Ended: done.ended, CastsMoved: moved, CastsFollowed: done.followed,
 		CastAgain: done.castAgain,
 	}
+}
+
+// castsGoAlongHosting moves each cast at home sent from deviceID into the part host has, hosting from
+// that device now, as castsGoAlong does at a join: by Move to, the cast the asking device sends plays
+// the film it took over (D875 §7 item 7). It returns the casts moved. The caller holds the mutex.
+func (hub *Hub) castsGoAlongHosting(host *member, deviceID int64) []int64 {
+	host.fromDevices = devicesOf(deviceID)
+	defer func() { host.fromDevices = nil }()
+	return hub.castsGoAlong(deviceID)
 }

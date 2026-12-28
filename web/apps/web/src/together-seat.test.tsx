@@ -102,6 +102,34 @@ it("shows only the seat on a signed-in guest's other device, naming where it is,
   expect(window.localStorage.getItem("orpheum.together.viewer")).toContain("moved-here");
 });
 
+it.each([
+  [true, "takeOverCast"],
+  [false, "moveHere"],
+] as const)(
+  "asks, where the server says this device may take the seat's cast over (%s), for the move %s (D875 §20)",
+  async (canTakeOverCast, move) => {
+    const heard: Heard[] = [];
+    const listed = {
+      sessionId: 3,
+      memberId: 4,
+      isHost: false,
+      deviceName: "the Mac",
+      canTakeOverCast,
+    };
+    const services = servedBy(
+      { ...shellAnswers, "GET /me/together": [200, { sessions: [listed] }], ...takenHere },
+      heard,
+      "token",
+    );
+    mounted = await mount(withServices(<App />, services));
+    const { container } = mounted;
+    await settleUntil(() => buttonWithText(container, "Move here") !== undefined);
+    await click(buttonWithText(container, "Move here"));
+    const moved = heard.find((each) => each.methodAndPath === "POST /together/3/part-here");
+    expect(moved?.body).toEqual({ move });
+  },
+);
+
 it("asks first where taking the seat ends casts, naming each, and takes it once confirmed (D867 §7)", async () => {
   const heard: Heard[] = [];
   const services = servedBy(

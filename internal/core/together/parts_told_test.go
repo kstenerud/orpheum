@@ -78,6 +78,7 @@ func TestOnPartChanged_TellsEachPersonWhosePartChangedByAnyPath(t *testing.T) {
 	}
 	heard.expect(t, "the partner's phone attached", partner.UserID)
 	moved, _, err := hub.GuestHere(t.Context(), HereAsk{
+		Move:      MoveHere,
 		SessionID: opened.SessionID, UserID: partner.UserID, DeviceID: castingFrom(partner),
 	})
 	if err != nil {
@@ -89,6 +90,7 @@ func TestOnPartChanged_TellsEachPersonWhosePartChangedByAnyPath(t *testing.T) {
 	}
 	heard.expect(t, "the partner's leave", partner.UserID)
 	phone, err := hub.HostHere(t.Context(), HereAsk{
+		Move:      MoveHere,
 		SessionID: opened.SessionID, UserID: owner.UserID, DeviceID: 0, ToDevice: "",
 	})
 	if err != nil {

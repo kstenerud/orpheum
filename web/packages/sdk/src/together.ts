@@ -295,6 +295,8 @@ export type TogetherEndReason =
    * to its sender paused, and the sender has no part in the onward cast (D809).
    */
   | "receiverCastOnward"
+  /** A cast's end as its receiver, a device of the person's, took another film over (D875 §7). */
+  | "receiverPlaysOther"
   /** No end: a cast's own session let go as it moved into a Watch Together part (D555 §2). */
   | "castMoved"
   /**
@@ -359,6 +361,7 @@ const endReasons: readonly TogetherEndReason[] = [
   "receiverRefusedForVersion",
   "receiverTakenByAnother",
   "receiverCastOnward",
+  "receiverPlaysOther",
   "castMoved",
 ];
 

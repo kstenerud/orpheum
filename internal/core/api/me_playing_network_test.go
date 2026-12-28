@@ -50,7 +50,8 @@ func TestMyPlaying_AFilmOnAnotherNetworkIsNeitherListedNorTakenOver(t *testing.T
 	if listed := harness.myPlaying(t, phone); len(listed) != 0 {
 		t.Errorf("the phone is shown %+v; want none, the Mac on another network", listed)
 	}
-	wantError(t, harness.do(t, http.MethodPost, fmt.Sprintf("/together/%d/host-here", own.SessionID), phone, nil),
+	wantError(t, harness.do(t, http.MethodPost, fmt.Sprintf("/together/%d/host-here", own.SessionID), phone,
+		map[string]any{"move": "moveHere"}),
 		http.StatusConflict, api.CodeOtherNetwork)
 	harness.seenFrom(t, mac, "127.0.0.1:40000") // the Mac back on the phone's network
 	if listed := harness.myPlaying(t, phone); len(listed) != 1 {
@@ -83,15 +84,16 @@ func TestMyPlaying_ACastWhoseReceiverIsOnTheAskersNetworkIsListedWhereverItsSend
 	if listed := harness.myPlaying(t, phone); len(listed) != 1 || listed[0].SessionID != own.SessionID {
 		t.Fatalf("the phone is shown %+v; want the Mac's film, its receiver on the phone's network", listed)
 	}
-	moved := harness.do(t, http.MethodPost, fmt.Sprintf("/together/%d/host-here", own.SessionID), phone, nil)
+	moved := harness.do(t, http.MethodPost, fmt.Sprintf("/together/%d/host-here", own.SessionID), phone,
+		map[string]any{"move": "takeOverCast"})
 	if moved.status != http.StatusOK {
 		t.Errorf("the phone taking over = %d %s; want it taken over", moved.status, moved.body)
 	}
 }
 
 // Where the device taking over and the one taken from both cast, the asking device keeps the one it
-// chooses (D874 §7): "theirs", the film's cast following it here and its own ending; "mine", its own
-// coming along into the film's session and the film's cast ending.
+// names (D875 §4, §20): Take over cast keeps "theirs", the film's cast following it here and its own
+// ending; Move to keeps "mine", its own coming along into the film's session and the film's cast ending.
 func TestMyPlaying_TakingOverWhereBothCastKeepsTheCastChosen(t *testing.T) {
 	t.Parallel()
 	for _, kept := range []string{"theirs", "mine"} {
@@ -104,7 +106,7 @@ func TestMyPlaying_TakingOverWhereBothCastKeepsTheCastChosen(t *testing.T) {
 			theirs := harness.castOwnFilm(t, mac, "the TV")
 			mine := harness.castOwnFilm(t, phone, "the projector")
 			moved := harness.do(t, http.MethodPost, fmt.Sprintf("/together/%d/host-here", theirs.sessionID), phone,
-				map[string]any{"castKept": kept})
+				map[string]any{"move": map[string]string{"theirs": "takeOverCast", "mine": "moveTo"}[kept]})
 			if moved.status != http.StatusOK {
 				t.Fatalf("the phone taking over = %d %s", moved.status, moved.body)
 			}
@@ -123,7 +125,30 @@ func TestMyPlaying_TakingOverWhereBothCastKeepsTheCastChosen(t *testing.T) {
 	}
 }
 
-// A take over the core refuses changes nothing (D875 §5): the asking device, keeping "theirs", has
+// A device that casts is still offered Take over cast of another's cast (D875 §7 item 2): whether a
+// cast can follow is asked as if the asking device's own cast had ended, as a take over ends it.
+func TestMyPlaying_ADeviceThatCastsIsOfferedAnothersCastToTakeOver(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	mac := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	phone := harness.signIn(t, "owner", "owner-password")
+	theirs := harness.castOwnFilm(t, mac, "the TV")
+	harness.castOwnFilm(t, phone, "the projector")
+	for _, listed := range harness.myPlaying(t, phone) {
+		if listed.SessionID != theirs.sessionID {
+			continue
+		}
+		if listed.Receiver == nil || !listed.Receiver.IsReachable {
+			t.Errorf("the casting phone is shown the Mac's cast as %+v; want it reachable, to take over",
+				listed.Receiver)
+		}
+		return
+	}
+	t.Error("the casting phone is not shown the Mac's film")
+}
+
+// A take over the core refuses changes nothing (D875 §5): the asking device, taking the cast over, has
 // its own cast still on, not ended before the refusal.
 func TestMyPlaying_ARefusedTakeOverLeavesTheAskersCastOn(t *testing.T) {
 	t.Parallel()
@@ -133,13 +158,33 @@ func TestMyPlaying_ARefusedTakeOverLeavesTheAskersCastOn(t *testing.T) {
 	phone := harness.signIn(t, "owner", "owner-password")
 	mine := harness.castOwnFilm(t, phone, "the projector")
 	refused := harness.do(t, http.MethodPost, fmt.Sprintf("/together/%d/host-here", mine.sessionID+1000), phone,
-		map[string]any{"castKept": "theirs"})
+		map[string]any{"move": "takeOverCast"})
 	if refused.status == http.StatusOK {
 		t.Fatalf("taking over a session there is not = %d %s; want it refused", refused.status, refused.body)
 	}
 	if listed := harness.do(t, http.MethodGet, "/me/casts", phone, nil).body; !strings.Contains(listed,
 		fmt.Sprintf(`"castId":%d`, mine.castID)) {
 		t.Errorf("after a refused take over the phone sends %s; want its projector's cast still on", listed)
+	}
+}
+
+// A move asked for what has changed since the asking device was shown it is refused as stale, and
+// changes nothing (D875 §5): the asking device's cast plays on.
+func TestMyPlaying_AMoveShownWhatHasChangedIsRefusedAsStale(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	mac := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	phone := harness.signIn(t, "owner", "owner-password")
+	theirs := harness.castOwnFilm(t, mac, "the TV")
+	mine := harness.castOwnFilm(t, phone, "the projector")
+	wantError(t, harness.do(t, http.MethodPost, fmt.Sprintf("/together/%d/host-here", theirs.sessionID), phone,
+		map[string]any{"move": "moveHere", "shown": map[string]any{
+			"fileId": 2, "castId": theirs.castID, "myCastId": mine.castID,
+		}}), http.StatusConflict, api.CodeStale)
+	if listed := harness.do(t, http.MethodGet, "/me/casts", phone, nil).body; !strings.Contains(listed,
+		fmt.Sprintf(`"castId":%d`, mine.castID)) {
+		t.Errorf("after a stale move the phone sends %s; want its projector's cast still on", listed)
 	}
 }
 
@@ -195,9 +240,10 @@ func TestMyPlaying_ASignedInGuestsSeatIsListedAndTakenOverOnItsNetwork(t *testin
 	if away := harness.myPlaying(t, phone); len(away) != 0 {
 		t.Errorf("the phone is shown %+v; want none, the laptop on another network", away)
 	}
-	wantError(t, harness.do(t, http.MethodPost, path, phone, nil), http.StatusConflict, api.CodeOtherNetwork)
+	moveHere := map[string]any{"move": "moveHere"}
+	wantError(t, harness.do(t, http.MethodPost, path, phone, moveHere), http.StatusConflict, api.CodeOtherNetwork)
 	harness.seenFrom(t, laptop, "127.0.0.1:40000")
-	if moved := harness.do(t, http.MethodPost, path, phone, nil); moved.status != http.StatusOK {
+	if moved := harness.do(t, http.MethodPost, path, phone, moveHere); moved.status != http.StatusOK {
 		t.Errorf("the phone taking the seat over = %d %s; want it moved here", moved.status, moved.body)
 	}
 }

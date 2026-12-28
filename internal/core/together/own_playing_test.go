@@ -58,6 +58,7 @@ func TestHostHere_SaysWhereTheFilmStandsAtTheMove(t *testing.T) {
 	}
 	stage.clock.Advance(10 * time.Second)
 	hosted, err := stage.hub.HostHere(t.Context(), HereAsk{
+		Move:      MoveHere,
 		SessionID: stage.own.SessionID, UserID: stage.owner.UserID, DeviceID: 8, ToDevice: "Phone",
 	})
 	if err != nil {

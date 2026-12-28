@@ -129,7 +129,7 @@ describe("a signed-in guest and the bar's film (D787 §6)", () => {
       [],
       "token",
     );
-    expect(await moveGuestPartHere(api, 7, "key")).toBe(true);
+    expect(await moveGuestPartHere(api, { sessionId: 7, move: "moveHere" }, "key")).toBe(true);
     expect(readDeviceFilm()).toBeUndefined();
   });
 

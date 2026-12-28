@@ -218,11 +218,12 @@ func TestTogether_TheHostsOtherDeviceIsToldWhereTheSessionIsAndHostsItHere(t *te
 		t.Errorf("the host's sessions are %+v; want theirs, on %q, with no credential", hosted, testDevice.Name)
 	}
 	path := fmt.Sprintf("/together/%d/host-here", opened.Body.SessionID)
-	if refused := harness.do(t, http.MethodPost, path, partner, nil); refused.status != http.StatusForbidden {
+	refused := harness.do(t, http.MethodPost, path, partner, map[string]any{"move": "moveHere"})
+	if refused.status != http.StatusForbidden {
 		t.Errorf("someone else moving the session = %d %s; want 403", refused.status, refused.body)
 	}
 	phone := harness.signIn(t, "owner", "owner-password") // the host's other device
-	moved := harness.do(t, http.MethodPost, path, phone, nil)
+	moved := harness.do(t, http.MethodPost, path, phone, map[string]any{"move": "moveHere"})
 	var here api.OpenTogetherOutput
 	if err := json.Unmarshal([]byte(moved.body), &here.Body); err != nil || moved.status != http.StatusOK ||
 		here.Body.SessionID != opened.Body.SessionID || here.Body.MembershipCredential == "" {
@@ -256,11 +257,12 @@ func TestTogether_AGuestsOtherDeviceIsToldWhereTheirPartIsAndTakesItHere(t *test
 		t.Errorf("the guest's sessions are %+v; want theirs, on %q, with no credential", theirs, testDevice.Name)
 	}
 	path := fmt.Sprintf("/together/%d/part-here", opened.Body.SessionID)
-	if refused := harness.do(t, http.MethodPost, path, admin, nil); refused.status != http.StatusNotFound {
+	refused := harness.do(t, http.MethodPost, path, admin, map[string]any{"move": "moveHere"})
+	if refused.status != http.StatusNotFound {
 		t.Errorf("the host taking a guest's part = %d %s; want 404", refused.status, refused.body)
 	}
 	saysItCasts(laptop, &together.Casting{Kind: together.CastingGoogleCast, ReceiverName: "the TV"})
-	moved := harness.do(t, http.MethodPost, path, partner, nil)
+	moved := harness.do(t, http.MethodPost, path, partner, map[string]any{"move": "moveHere"})
 	var here api.JoinTogetherOutput
 	if err := json.Unmarshal([]byte(moved.body), &here.Body); err != nil || moved.status != http.StatusOK ||
 		here.Body.SessionID != opened.Body.SessionID || here.Body.MemberID != joined.Body.MemberID ||
@@ -383,4 +385,30 @@ func (harness testHarness) signInOn(t *testing.T, deviceName string) string {
 	})
 	token, _ := readSignIn(t, signedIn)
 	return token
+}
+
+// The host's other device is told it may take over the cast the session sends, a move then asking for
+// takeOverCast, and the cast is not named as one the move ends; with no cast, there is none to take
+// over (D875 §20, §7 item 2).
+func TestTogether_TheHostsOtherDeviceIsToldItMayTakeOverTheSessionsCast(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	opened := harness.openTogether(t, admin)
+	harness.dialTogetherSignedIn(t, opened.Body.MembershipCredential, admin).awaitWelcome()
+	phone := harness.signIn(t, "owner", "owner-password")
+	if before := harness.mine(t, phone).Body.Sessions; len(before) != 1 || before[0].CanTakeOverCast {
+		t.Errorf("with no cast, the phone's sessions are %+v; want one, with no cast to take over", before)
+	}
+	guest := harness.guestReceiverFor(t, admin, "the TV").Body
+	harness.dialLive(t, guest.Token).awaitConnected()
+	startedCast(t, harness.do(t, http.MethodPost, "/me/casts", admin, map[string]any{
+		"toDeviceId": guest.DeviceID, "togetherCredential": opened.Body.MembershipCredential,
+	}))
+	after := harness.mine(t, phone).Body.Sessions
+	if len(after) != 1 || !after[0].CanTakeOverCast || len(after[0].CastsEnding) != 0 {
+		t.Errorf("with the host's cast to the TV, the phone's sessions are %+v; want one whose cast it may "+
+			"take over, ending none", after)
+	}
 }

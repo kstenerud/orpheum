@@ -19,7 +19,9 @@ type MyTogetherBody struct {
 	Locator              string `doc:"What this device finds the server by through a discovery, with a credential alone" json:"locator,omitempty"`                                                                                                                                              //nolint:lll // one struct tag
 	DeviceName           string `doc:"The name of your device your part in the session is on now, the host's or a guest's, where it is on one" json:"deviceName,omitempty" required:"false"`                                                                                                    //nolint:lll // one struct tag
 	// CastsEnding is said for a part on another device: the casts that would end were it moved here.
-	CastsEnding []string `doc:"For a part on another of your devices, the receivers of its casts that end if it moves to this device: each but a cast to an Orpheum receiver of yours, which follows (D867 §7); none follow while this device sends one" json:"castsEnding,omitempty" required:"false"` //nolint:lll // one struct tag
+	CastsEnding []string `doc:"For a part on another of your devices, the receivers of its casts that end if it moves to this device: each but a cast to an Orpheum receiver of yours on this device's network, which follows it, taken over (D867 §7, D875 §7 item 2)" json:"castsEnding,omitempty" required:"false"` //nolint:lll // one struct tag
+	// CanTakeOverCast is said for a part on another device: whether its cast may follow it here.
+	CanTakeOverCast bool `doc:"For a part on another of your devices, whether it sends a cast this device may take over, the move to ask for being takeOverCast, and moveHere otherwise (D875 §20); asked as if this device's own cast had ended, as a move ends it" json:"canTakeOverCast,omitempty" required:"false"` //nolint:lll // one struct tag
 }
 
 // MyTogetherOutput is every session the signed-in person is in.
@@ -67,7 +69,7 @@ func (server *Server) myTogetherBody(
 			if err != nil {
 				return MyTogetherOutputBody{}, err
 			}
-			body.CastsEnding = server.castsEnding(dependencies, principal, each.Devices)
+			body.CastsEnding, body.CanTakeOverCast = server.castsEnding(dependencies, principal, each.Devices)
 		}
 		output.Sessions = append(output.Sessions, body)
 	}
@@ -75,24 +77,29 @@ func (server *Server) myTogetherBody(
 }
 
 // castsEnding is the receivers' names of the casts sent from devices, the devices a part of
-// principal's is on, that would end were it moved to principal's device: each but those that may
-// follow it there (D867 §7). None where the part is on that device, or the device is unknown.
+// principal's is on, that would end were it moved to principal's device, and whether one may follow
+// it there, taken over by Take over cast (D867 §7, D875 §4): asked as if principal's device's own
+// cast had ended, as a move ends it (D875 §7 item 2). None where the part is on that device, or the
+// device is unknown.
 func (server *Server) castsEnding(
 	dependencies *Dependencies, principal auth.Principal, devices []int64,
-) []string {
+) (names []string, canTakeOver bool) {
 	if principal.DeviceID == 0 || slices.Contains(devices, principal.DeviceID) {
-		return nil
+		return nil, false
 	}
-	following := server.followingTo(dependencies, principal.UserID, principal.DeviceID)
-	var names []string
+	followable := server.followableTo(dependencies, principal.UserID, principal.DeviceID)
 	for _, device := range devices {
 		for _, cast := range dependencies.Live.CastsOf(principal.UserID, device) {
-			if cast.SenderDeviceID == device && !slices.Contains(following, cast.ID) {
+			switch {
+			case cast.SenderDeviceID != device:
+			case slices.Contains(followable, cast.ID):
+				canTakeOver = true
+			default:
 				names = append(names, cast.ReceiverName)
 			}
 		}
 	}
-	return names
+	return names, canTakeOver
 }
 
 // partDevices is devices, the devices a part of userID's is on, less each receiving a cast another of

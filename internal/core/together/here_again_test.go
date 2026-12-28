@@ -15,7 +15,7 @@ func TestHostHere_BindsTheCredentialTheDeviceHeldAgain(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
 	held := stage.opened.MembershipCredential
-	ask := HereAsk{SessionID: stage.opened.SessionID, UserID: stage.owner.UserID}
+	ask := HereAsk{Move: MoveHere, SessionID: stage.opened.SessionID, UserID: stage.owner.UserID}
 	if _, err := stage.hub.HostHere(t.Context(), ask); err != nil {
 		t.Fatal(err)
 	}
@@ -45,7 +45,7 @@ func TestGuestHere_BindsTheCredentialTheDeviceHeldAgain(t *testing.T) {
 	stage := newStage(t)
 	partner := Person{UserID: 2, Name: "partner"}
 	phone := stage.joinSignedIn(t, &partner)
-	ask := HereAsk{SessionID: stage.opened.SessionID, UserID: partner.UserID, DeviceID: 7}
+	ask := HereAsk{Move: MoveHere, SessionID: stage.opened.SessionID, UserID: partner.UserID, DeviceID: 7}
 	if _, _, err := stage.hub.GuestHere(t.Context(), ask); err != nil {
 		t.Fatal(err)
 	}

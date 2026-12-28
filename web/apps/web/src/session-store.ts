@@ -46,6 +46,8 @@ export interface HostedElsewhere {
   readonly isGuest?: boolean;
   /** The receivers of the casts that end were it moved here, as GET /me/together says (D867 §7). */
   readonly castsEnding?: readonly string[];
+  /** Whether its part's cast is this device's to take over, as GET /me/together says (D875 §20). */
+  readonly canTakeOverCast?: boolean;
   /** Whether it moved away from this device, which then takes it back asking nothing (D867 §5, §13). */
   readonly isTakenFrom?: boolean;
 }
@@ -293,8 +295,10 @@ function saidOf(note: HostedElsewhere | undefined): string {
   if (note === undefined) {
     return "";
   }
-  const { sessionId, deviceName, isGuest = false, castsEnding = [], isTakenFrom = false } = note;
-  return JSON.stringify([sessionId, deviceName ?? null, isGuest, castsEnding, isTakenFrom]);
+  const { sessionId, deviceName, isGuest = false, castsEnding = [] } = note;
+  const { canTakeOverCast = false, isTakenFrom = false } = note;
+  const said = [sessionId, deviceName ?? null, isGuest, castsEnding, canTakeOverCast, isTakenFrom];
+  return JSON.stringify(said);
 }
 
 /** The session the person hosts on another device, as last learned. */

@@ -23,7 +23,8 @@ type movedHere struct {
 }
 
 // hostHereOnThePhone opens device 7's own session, casts from device 7 and from device 8, admits a
-// guest, and asks Host here on device 8, the casts in following allowed to follow (D867 §7).
+// guest, and asks Host here on device 8, the casts in following allowed to follow (D867 §7): Take over
+// cast where any may, and Move here where none may (D875 §4).
 func hostHereOnThePhone(t *testing.T, following func(movedHere) []int64) movedHere {
 	t.Helper()
 	stage := movedHere{
@@ -58,9 +59,13 @@ func hostHereOnThePhone(t *testing.T, following func(movedHere) []int64) movedHe
 		nil, testTuning, stage.guestBox.send); err != nil {
 		t.Fatal(err)
 	}
+	follows, move := following(stage), MoveHere
+	if len(follows) != 0 {
+		move = MoveTakeOverCast
+	}
 	if stage.hosted, err = stage.hub.HostHere(t.Context(), HereAsk{
-		SessionID: stage.started.SessionID, UserID: stage.owner.UserID, DeviceID: 8, ToDevice: "Phone",
-		Following: following(stage),
+		Move: move, SessionID: stage.started.SessionID, UserID: stage.owner.UserID, DeviceID: 8, ToDevice: "Phone",
+		Following: follows,
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -71,16 +76,16 @@ func hostHereOnThePhone(t *testing.T, following func(movedHere) []int64) movedHe
 // session to it (D867 §7, reversing D842 §1's admission): the opening device is told it moved to the
 // phone and let go, Start's credential admitting nothing more; the guest hears the host moved; the
 // session is the phone's own from now, the opening device holding none until one is opened anew; the
-// opening device's cast to an Orpheum receiver follows, and the phone's cast at home comes along.
+// opening device's cast to an Orpheum receiver follows, taken over, and the phone's own cast ends, as
+// at every Take over cast (D875 §4, amending D867 §7's cast that came along).
 func TestOwnHostHere_MovesTheSessionToTheAskingDeviceItsOrpheumCastFollowing(t *testing.T) {
 	t.Parallel()
 	stage := hostHereOnThePhone(t, func(stage movedHere) []int64 { return []int64{stage.opening.CastID} })
 	opened := stage.started.SessionID
 	if len(stage.hosted.Ended) != 0 || !slices.Equal(stage.hosted.CastsFollowed, []int64{stage.opening.CastID}) ||
-		!slices.Equal(stage.hosted.CastsMoved, []int64{stage.phoneCast.CastID}) {
-		t.Errorf("Host here ended %+v, followed %v and moved %v; want none ended, cast %d followed, %d moved",
-			stage.hosted.Ended, stage.hosted.CastsFollowed, stage.hosted.CastsMoved,
-			stage.opening.CastID, stage.phoneCast.CastID)
+		len(stage.hosted.CastsMoved) != 0 {
+		t.Errorf("Host here ended %+v, followed %v and moved %v; want none ended, cast %d followed, none moved",
+			stage.hosted.Ended, stage.hosted.CastsFollowed, stage.hosted.CastsMoved, stage.opening.CastID)
 	}
 	if told := stage.box.last(MessageEnded); told.Reason != "movedAway" || told.Device != "Phone" {
 		t.Errorf("the opening device's player was told %q to %q; want movedAway to the phone", told.Reason, told.Device)
@@ -89,11 +94,13 @@ func TestOwnHostHere_MovesTheSessionToTheAskingDeviceItsOrpheumCastFollowing(t *
 	if stage.guestBox.count(MessageHostMoved) != 1 {
 		t.Error("the guest was not told the host moved")
 	}
-	for _, cast := range []int64{stage.opening.CastID, stage.phoneCast.CastID} {
-		if sessionID, isHost := stage.hub.CastPart(cast, stage.owner.UserID); sessionID != opened || !isHost {
-			t.Errorf("cast %d is in session %d (host %v); want the moved one, %d, as the host's", cast, sessionID,
-				isHost, opened)
-		}
+	sessionID, isHost := stage.hub.CastPart(stage.opening.CastID, stage.owner.UserID)
+	if sessionID != opened || !isHost {
+		t.Errorf("the followed cast is in session %d (host %v); want the moved one, %d, as the host's", sessionID,
+			isHost, opened)
+	}
+	if sessionID, _ := stage.hub.CastPart(stage.phoneCast.CastID, stage.owner.UserID); sessionID != 0 {
+		t.Errorf("the phone's own cast is in session %d; want it ended by the take over", sessionID)
 	}
 }
 

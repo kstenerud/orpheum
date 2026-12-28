@@ -127,16 +127,6 @@ func (kept *handed) standsIn(where *session, now time.Time) (*int64, bool) {
 	return nil, false
 }
 
-// anchor has the film handed start where it stood in from, as the cast moves into its caster's part
-// in into (D555 §7): the castee plays on from there, into's group not yet its.
-func (kept *handed) anchor(from, into *session, now time.Time) {
-	if kept.playsOn(from) {
-		positionMs := from.positionAt(now).Milliseconds()
-		kept.startMs, kept.isPaused = &positionMs, from.group.state == GroupPaused
-	}
-	kept.putSeq = into.group.seq
-}
-
 // follow has the cast hand the film into plays from where into stands, as any guest's player
 // follows it (D555 §1, §7): moved into a guest's part in into, or its host's player as another member
 // moved into's film along (castsMoveAlong). Its film is left behind, so the castee is not handed a

@@ -109,7 +109,10 @@ describe("the API client", () => {
       // @ts-expect-error -- hostDeviceName was renamed: a guest's part is said to be on a device too
       const renamed: unknown = listed?.hostDeviceName;
       const moved = dataOrThrow(
-        await api.POST("/together/{id}/part-here", { params: { path: { id: 1 } } }),
+        await api.POST("/together/{id}/part-here", {
+          params: { path: { id: 1 } },
+          body: { move: "moveHere" },
+        }),
       );
       return [
         String(renamed),

@@ -34,7 +34,7 @@ func TestGuestHere_OffersTheCastTheDeviceMovedFromSaidItMade(t *testing.T) {
 				stage.hub.Handle(t.Context(), phoneDevice, Inbound{Type: MessageCasting, Casting: said})
 			}
 			moved, _, err := stage.hub.GuestHere(t.Context(),
-				HereAsk{SessionID: stage.opened.SessionID, UserID: partner.UserID, DeviceID: 7})
+				HereAsk{Move: MoveHere, SessionID: stage.opened.SessionID, UserID: partner.UserID, DeviceID: 7})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -53,7 +53,7 @@ func TestHostHere_OffersTheCastTheDeviceMovedFromSaidItMade(t *testing.T) {
 	laptop, _ := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
 	stage.hub.Handle(t.Context(), laptop, Inbound{Type: MessageCasting, Casting: &Casting{Kind: CastingAirPlay}})
 	moved, err := stage.hub.HostHere(t.Context(),
-		HereAsk{SessionID: stage.opened.SessionID, UserID: stage.owner.UserID})
+		HereAsk{Move: MoveHere, SessionID: stage.opened.SessionID, UserID: stage.owner.UserID})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,7 +82,7 @@ func TestHub_RefusesACastingNoBrowserMakes(t *testing.T) {
 			t.Errorf("%+v: refused %d times; want once", said, box.count(MessageError))
 		}
 		moved, err := stage.hub.HostHere(t.Context(),
-			HereAsk{SessionID: stage.opened.SessionID, UserID: stage.owner.UserID})
+			HereAsk{Move: MoveHere, SessionID: stage.opened.SessionID, UserID: stage.owner.UserID})
 		if err != nil {
 			t.Fatal(err)
 		}

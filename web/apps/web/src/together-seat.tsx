@@ -27,7 +27,7 @@ export function SeatElsewhere(props: {
   readonly onSignOut: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const take = useTakeSeat(props.seat.sessionId);
+  const take = useTakeSeat(props.seat);
   const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
   const [isAsking, setIsAsking] = useState(false);
   const { deviceName, castsEnding = [], isTakenFrom = false } = props.seat;

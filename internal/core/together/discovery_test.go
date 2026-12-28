@@ -128,6 +128,7 @@ func TestLiveLocators_EndWithTheSessionAndEachDeviceHasItsOwn(t *testing.T) {
 		t.Fatal(err)
 	}
 	other, _, err := stage.hub.GuestHere(t.Context(), HereAsk{
+		Move:      MoveHere,
 		SessionID: stage.opened.SessionID, UserID: partner.UserID, DeviceID: castingFrom(partner),
 	})
 	if err != nil || other.Locator == "" || other.Locator == joined.Locator {

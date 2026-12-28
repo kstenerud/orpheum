@@ -39,6 +39,34 @@ func TestRegistry_ACastToAnOrpheumReceiverFollowsAPartMovedAndIsSentFromWhereItM
 	}
 }
 
+// What a device may take over is asked as if its own cast had ended (D875 §7 item 2): while the
+// laptop casts, a part moved to it takes no cast along, but the phone's cast to the television is
+// still one it may take over, its own cast never, nor one whose receiver is off its network.
+func TestRegistry_ACastIsFollowableToADeviceThatItselfCasts(t *testing.T) {
+	t.Parallel()
+	const projector, laptopCast = int64(13), int64(2)
+	registry := NewRegistry(handedNothing, minted(), newClock(), quietLogger())
+	for _, device := range []int64{phone, laptop, television, projector} {
+		registry.Connect(owner, device, anySession, inFront, (&inbox{}).send)
+	}
+	castToTheTV(t, registry)
+	if _, _, err := registry.Cast(
+		Cast{ID: laptopCast, UserID: owner, SenderDeviceID: laptop, ReceiverDeviceID: projector},
+		opened(laptopCast, "laptop credential")); err != nil {
+		t.Fatal(err)
+	}
+	if following := registry.FollowingCastsOf(owner, laptop, anywhere); len(following) != 0 {
+		t.Errorf("following to the laptop casting = %v; want none", following)
+	}
+	if followable := registry.FollowableCastsOf(owner, laptop, anywhere); !slices.Equal(followable, []int64{1}) {
+		t.Errorf("followable to the laptop casting = %v; want the phone's cast, 1, alone", followable)
+	}
+	elsewhere := func(int64) bool { return false }
+	if followable := registry.FollowableCastsOf(owner, laptop, elsewhere); len(followable) != 0 {
+		t.Errorf("followable to the laptop, the television elsewhere = %v; want none", followable)
+	}
+}
+
 // anywhere is a receiver's locality where every receiver is on the network a part moved to.
 func anywhere(int64) bool { return true }
 

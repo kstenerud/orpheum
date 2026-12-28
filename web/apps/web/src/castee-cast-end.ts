@@ -241,7 +241,9 @@ function standsNow(snapshot: TogetherSnapshot | undefined): ReopenAt | undefined
  * session let go of by then, and the receiver's own word on the Cast channel, sent after it, the
  * second (the device walk of 2026-12-11: no words, no log line); taken by another sender's cast, that
  * another device took receiverName over (D804), at once rather than after the receiver's silence;
- * cast onward by its receiver, that receiverName sent the film on, and it is back here paused (D809).
+ * cast onward by its receiver, that receiverName sent the film on, and it is back here paused (D809);
+ * ended as its receiver, a device of the person's, took another film over, that receiverName plays
+ * something else now (D875 §7 item 8).
  */
 export function useTellsWhyItsReceiverEndedIt(
   castId: number,
@@ -258,6 +260,9 @@ export function useTellsWhyItsReceiverEndedIt(
     } else if (reason === "receiverCastOnward") {
       noteForTheLog("the core said the cast's receiver cast the film onward");
       showNotice(i18n.t("cast.over.castOnward", { name: receiverName }));
+    } else if (reason === "receiverPlaysOther") {
+      noteForTheLog("the core said the cast's receiver took another film over");
+      showNotice(i18n.t("cast.over.playsOther", { name: receiverName }));
     }
   }, [castId, reason, receiverName]);
 }

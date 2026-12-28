@@ -51,7 +51,8 @@ export function useMoveHere(
 ): (idempotencyKey: string) => Promise<boolean> {
   const { api } = useServices();
   const { sessionId } = elsewhere;
-  return async (idempotencyKey) => await moveHostingHere(api, sessionId, idempotencyKey);
+  return async (idempotencyKey) =>
+    await moveHostingHere(api, { sessionId, move: moveOf(elsewhere) }, idempotencyKey);
 }
 
 /**
@@ -79,14 +80,15 @@ export function noteGuestPlaceTakenFrom(): void {
  */
 export async function moveHostingHere(
   api: Api,
-  sessionId: number,
+  asked: MoveAsked,
   idempotencyKey: string,
 ): Promise<boolean> {
+  const { sessionId, move } = asked;
   try {
     const moved = dataOrThrow(
       await api.POST("/together/{id}/host-here", {
         params: { path: { id: sessionId } },
-        body: heldBody(sessionId),
+        body: { ...heldBody(sessionId), move },
         ...idempotent(idempotencyKey),
       }),
     );
@@ -120,6 +122,24 @@ export function hostsHereNow(moved: {
   movedHere(moved.sessionId);
 }
 
+/** The button a move here names (D875 §4, §20): what the server does with the part's casts and this device's. */
+export type Move = components["schemas"]["TogetherHereInputBody"]["move"];
+
+/** A move here asked for: the session whose part moves, and the button pressed. */
+export interface MoveAsked {
+  readonly sessionId: number;
+  readonly move: Move;
+}
+
+/**
+ * The move a press moving a part here asks for, where no choice is offered: its cast taken over where
+ * the server says this device may (canTakeOverCast), as the move used to keep it by itself, the film on
+ * this screen otherwise (D875 §4, §20).
+ */
+export function moveOf(part: { readonly canTakeOverCast?: boolean | undefined }): Move {
+  return part.canTakeOverCast === true ? "takeOverCast" : "moveHere";
+}
+
 /**
  * What a move here sends: the credential this browser held the session's place by before it moved
  * away, for the server to bind again, one key per device (D871 §2); nothing where it held none.
@@ -146,7 +166,11 @@ export async function hostOwnSessionHere(api: Api, idempotencyKey: string): Prom
   const { sessions } = dataOrThrow(await api.GET("/me/together"));
   const hosted = (sessions ?? []).find((each) => each.isHost);
   if (hosted !== undefined) {
-    await moveHostingHere(api, hosted.sessionId, idempotencyKey);
+    await moveHostingHere(
+      api,
+      { sessionId: hosted.sessionId, move: moveOf(hosted) },
+      idempotencyKey,
+    );
   }
 }
 
@@ -158,15 +182,16 @@ export async function hostOwnSessionHere(api: Api, idempotencyKey: string): Prom
  */
 export async function moveGuestPartHere(
   api: Api,
-  sessionId: number,
+  asked: MoveAsked,
   idempotencyKey: string,
 ): Promise<boolean> {
+  const { sessionId, move } = asked;
   try {
     const held = heldHere(browserStorage(), sessionId);
     const moved = dataOrThrow(
       await api.POST("/together/{id}/part-here", {
         params: { path: { id: sessionId } },
-        body: heldBody(sessionId),
+        body: { ...heldBody(sessionId), move },
         ...idempotent(idempotencyKey),
       }),
     );
@@ -247,6 +272,7 @@ function haveBackListed(listed: readonly MyTogether[], askedHosting: number | un
             sessionId: hosted.sessionId,
             deviceName: hosted.deviceName,
             ...(hosted.castsEnding ? { castsEnding: hosted.castsEnding } : {}),
+            ...(hosted.canTakeOverCast === true ? { canTakeOverCast: true } : {}),
           },
     ),
   );
@@ -271,6 +297,7 @@ function joinedElsewhere(
     readonly membershipCredential?: string | undefined;
     readonly deviceName?: string | undefined;
     readonly castsEnding?: string[] | null | undefined;
+    readonly canTakeOverCast?: boolean | undefined;
   }[],
   hostedId: number | undefined,
 ): HostedElsewhere | undefined {
@@ -285,8 +312,14 @@ function joinedElsewhere(
   if (joined === undefined) {
     return undefined;
   }
-  const { sessionId, deviceName, castsEnding } = joined;
-  return { sessionId, deviceName, isGuest: true, ...(castsEnding ? { castsEnding } : {}) };
+  const { sessionId, deviceName, castsEnding, canTakeOverCast } = joined;
+  return {
+    sessionId,
+    deviceName,
+    isGuest: true,
+    ...(castsEnding ? { castsEnding } : {}),
+    ...(canTakeOverCast === true ? { canTakeOverCast } : {}),
+  };
 }
 
 /**

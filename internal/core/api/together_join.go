@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 
-	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/core/textindex"
 	"github.com/kstenerud/orpheum/internal/core/together"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
@@ -105,33 +104,12 @@ func (server *Server) followingTo(dependencies *Dependencies, userID, toDevice i
 		server.sharingWith(dependencies, userID, toDevice))
 }
 
-// followingKept is the casts of principal's that may follow a session they take over to their device
-// (followingTo), as castKept chooses where both devices cast (D874 §7): "mine", none, so the one taken
-// over ends and the asking device's comes along into the session; "theirs", each that may, the
-// asking device's own casts ended first, as stopped, so its receiver stops; none, each that may.
-func (server *Server) followingKept(
-	ctx context.Context, dependencies *Dependencies, principal auth.Principal, castKept string,
-) []int64 {
-	if castKept == "mine" {
-		return nil
-	}
-	if castKept == "theirs" {
-		for _, each := range dependencies.Live.CastsOf(principal.UserID, principal.DeviceID) {
-			if each.SenderDeviceID != principal.DeviceID {
-				continue
-			}
-			if _, err := dependencies.Live.End(principal.UserID, principal.DeviceID, each.ID,
-				together.CastStopped); err != nil {
-				continue // ended meanwhile
-			}
-			//nolint:errcheck // one ended meanwhile is gone from the hub
-			_ = dependencies.Together.EndCast(ctx, each.ID, principal.UserID, together.CastStopped)
-			server.logger.InfoContext(ctx, "cast: a cast ended",
-				slogx.EventKey, "castEnded", "castId", each.ID, logKeyUserID, principal.UserID,
-				"by", principal.DeviceID, "reason", together.CastStopped)
-		}
-	}
-	return server.followingTo(dependencies, principal.UserID, principal.DeviceID)
+// followableTo is the casts of userID's that could follow a seat of theirs moved to toDevice were
+// toDevice's own casts ended first (D875 §7 items 2 and 7), on one network with it as followingTo
+// judges: those a take over takes, and those the list reads as able to follow.
+func (server *Server) followableTo(dependencies *Dependencies, userID, toDevice int64) []int64 {
+	return dependencies.Live.FollowableCastsOf(userID, toDevice,
+		server.sharingWith(dependencies, userID, toDevice))
 }
 
 func (server *Server) joinTogether(ctx context.Context, input *JoinTogetherInput) (*JoinTogetherOutput, error) {

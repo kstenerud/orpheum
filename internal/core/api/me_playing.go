@@ -68,7 +68,7 @@ func (server *Server) listMyPlaying(ctx context.Context, input *AuthorizationHea
 	if err != nil {
 		return nil, server.authError(ctx, "list devices", err)
 	}
-	following := server.followingTo(dependencies, principal.UserID, principal.DeviceID)
+	following := server.followableTo(dependencies, principal.UserID, principal.DeviceID)
 	isNear := server.onAskersNetwork(dependencies, principal)
 	output := &MyPlayingOutput{}
 	output.Body.Devices = []DevicePlayingBody{}

@@ -144,7 +144,7 @@ describe("having back the sessions a signed-in person is in (D267 §2)", () => {
       [],
       "token",
     );
-    expect(await moveGuestPartHere(api, 7, "key")).toBe(true);
+    expect(await moveGuestPartHere(api, { sessionId: 7, move: "moveHere" }, "key")).toBe(true);
     expect(window.localStorage.getItem("orpheum.together.viewer")).toContain("moved-here");
     expect(readHostedElsewhere()).toBeUndefined();
   });
@@ -156,7 +156,7 @@ describe("having back the sessions a signed-in person is in (D267 §2)", () => {
       [],
       "token",
     );
-    await moveHostingHere(api, 3, "key");
+    await moveHostingHere(api, { sessionId: 3, move: "moveHere" }, "key");
     expect(window.sessionStorage.getItem("orpheum.together.host")).toContain("moved-here");
     expect(readHostedElsewhere()).toBeUndefined();
   });
@@ -179,11 +179,9 @@ describe("having back the sessions a signed-in person is in (D267 §2)", () => {
       heard,
       "token",
     );
-    expect(await moveGuestPartHere(api, 7, "key")).toBe(true);
+    expect(await moveGuestPartHere(api, { sessionId: 7, move: "moveHere" }, "key")).toBe(true);
     expect(heard.find((each) => each.methodAndPath === "POST /together/7/part-here")?.body).toEqual(
-      {
-        heldCredential: "was-here",
-      },
+      { heldCredential: "was-here", move: "moveHere" },
     );
     expect(window.localStorage.getItem("orpheum.together.viewer")).toContain("held-locator");
     expect(window.localStorage.getItem("orpheum.together.heldHere")).toBeNull();
@@ -203,9 +201,12 @@ describe("having back the sessions a signed-in person is in (D267 §2)", () => {
       heard,
       "token",
     );
-    await moveHostingHere(api, 4, "key");
-    await moveHostingHere(api, 3, "key");
-    expect(heard.map((each) => each.body)).toEqual([undefined, { heldCredential: "hosted-here" }]);
+    await moveHostingHere(api, { sessionId: 4, move: "moveHere" }, "key");
+    await moveHostingHere(api, { sessionId: 3, move: "moveHere" }, "key");
+    expect(heard.map((each) => each.body)).toEqual([
+      { move: "moveHere" },
+      { heldCredential: "hosted-here", move: "moveHere" },
+    ]);
   });
 
   it("forgets a session hosted on another device that the server no longer has, as it is moved here, so a new one may start", async () => {
@@ -215,7 +216,7 @@ describe("having back the sessions a signed-in person is in (D267 §2)", () => {
       [],
       "token",
     );
-    await moveHostingHere(api, 3, "key");
+    await moveHostingHere(api, { sessionId: 3, move: "moveHere" }, "key");
     expect(window.sessionStorage.getItem("orpheum.together.host")).toBeNull();
     expect(readHostedElsewhere()).toBeUndefined();
   });

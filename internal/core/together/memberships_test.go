@@ -118,16 +118,19 @@ func TestGuestHere_MakesTheAskingDeviceTheGuestsOneAndEndsTheirCast(t *testing.T
 	}
 	_, castee := stage.attach(t, cast.ReceiverCredential, RoleVideo)
 	if _, _, err = stage.hub.GuestHere(t.Context(), HereAsk{
+		Move:      MoveHere,
 		SessionID: stage.opened.SessionID, UserID: 99, DeviceID: 999,
 	}); !errors.Is(err, ErrNoMember) {
 		t.Errorf("someone not in the session taking the part = %v; want ErrNoMember", err)
 	}
 	if _, _, err = stage.hub.GuestHere(t.Context(), HereAsk{
+		Move:      MoveHere,
 		SessionID: stage.opened.SessionID, UserID: stage.owner.UserID, DeviceID: castingFrom(stage.owner),
 	}); !errors.Is(err, ErrNoMember) {
 		t.Errorf("the host taking a guest's part = %v; want ErrNoMember", err)
 	}
 	phone, ended, err := stage.hub.GuestHere(t.Context(), HereAsk{
+		Move:      MoveHere,
 		SessionID: stage.opened.SessionID, UserID: partner.UserID, DeviceID: castingFrom(partner),
 	})
 	if err != nil {
@@ -203,11 +206,13 @@ func TestHostHere_MakesTheAskingDeviceTheHostsOne(t *testing.T) {
 	guest := stage.join(t)
 	_, guestsBox := stage.attach(t, guest.MembershipCredential, RoleVideo)
 	if _, err := stage.hub.HostHere(t.Context(), HereAsk{
+		Move:      MoveHere,
 		SessionID: stage.opened.SessionID, UserID: 99, DeviceID: 0, ToDevice: "",
 	}); !errors.Is(err, ErrNotHost) {
 		t.Errorf("someone else moving the session = %v; want ErrNotHost", err)
 	}
 	phone, err := stage.hub.HostHere(t.Context(), HereAsk{
+		Move:      MoveHere,
 		SessionID: stage.opened.SessionID, UserID: stage.owner.UserID, DeviceID: 0, ToDevice: "",
 	})
 	if err != nil {
@@ -238,6 +243,7 @@ func TestHostHere_TellsTheGuestsAndTheOldDeviceWhereTheHostMoved(t *testing.T) {
 	guest := stage.join(t)
 	_, guestsBox := stage.attach(t, guest.MembershipCredential, RoleVideo)
 	television, err := stage.hub.HostHere(t.Context(), HereAsk{
+		Move:      MoveHere,
 		SessionID: stage.opened.SessionID, UserID: stage.owner.UserID, DeviceID: 0, ToDevice: "  Living\nroom TV ",
 	})
 	if err != nil {
@@ -288,6 +294,7 @@ func TestHostHere_EndsTheHostsCast(t *testing.T) {
 	_, castee := stage.attach(t, cast.ReceiverCredential, RoleVideo)
 	_, laptop := stage.attach(t, stage.opened.MembershipCredential, RoleBoth)
 	hosted, err := stage.hub.HostHere(t.Context(), HereAsk{
+		Move:      MoveHere,
 		SessionID: stage.opened.SessionID, UserID: stage.owner.UserID, DeviceID: 0, ToDevice: "",
 	})
 	if err != nil {

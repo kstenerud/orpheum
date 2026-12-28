@@ -103,6 +103,8 @@ export const enCast = {
       takenByAnother: "Another device took over {{name}}.",
       /** Its receiver cast the film onward to another device (D809). */
       castOnward: "{{name}} cast the film on to another device, so it is back here, paused.",
+      /** Its receiver, a device of the person's, took another film over (D875 §7 item 8). */
+      playsOther: "{{name}} is playing something else now.",
     },
     /** The castee not yet reached, on its Play page (D569 §1, amending D548 §9's "Reaching"). */
     connecting: "Connecting to {{name}}…",

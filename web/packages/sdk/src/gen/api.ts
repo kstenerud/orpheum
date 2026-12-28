@@ -4568,6 +4568,23 @@ export interface components {
             /** @description The newest release, newer than this server's, which waits until the discovery is updated */
             version: string;
         };
+        HereShownBody: {
+            /**
+             * Format: int64
+             * @description The cast the part sends it by; absent for none
+             */
+            castId?: number;
+            /**
+             * Format: int64
+             * @description The film the part plays
+             */
+            fileId: number;
+            /**
+             * Format: int64
+             * @description The cast this device sends; absent for none
+             */
+            myCastId?: number;
+        };
         HomeOutputBody: {
             continueWatching: components["schemas"]["InProgressBody"][] | null;
             newestFilms: (components["schemas"]["TitleEntryBody"] | components["schemas"]["SeriesEntryBody"])[] | null;
@@ -5132,7 +5149,9 @@ export interface components {
             subtitleStyle?: "automatic" | "simple" | "full";
         };
         MyTogetherBody: {
-            /** @description For a part on another of your devices, the receivers of its casts that end if it moves to this device: each but a cast to an Orpheum receiver of yours, which follows (D867 §7); none follow while this device sends one */
+            /** @description For a part on another of your devices, whether it sends a cast this device may take over, the move to ask for being takeOverCast, and moveHere otherwise (D875 §20); asked as if this device's own cast had ended, as a move ends it */
+            canTakeOverCast?: boolean;
+            /** @description For a part on another of your devices, the receivers of its casts that end if it moves to this device: each but a cast to an Orpheum receiver of yours on this device's network, which follows it, taken over (D867 §7, D875 §7 item 2) */
             castsEnding?: string[] | null;
             /** @description The name of your device your part in the session is on now, the host's or a guest's, where it is on one */
             deviceName?: string;
@@ -7168,13 +7187,15 @@ export interface components {
             titleName?: string;
         };
         TogetherHereInputBody: {
-            /**
-             * @description Where this device and the one taken from both cast, whose cast goes on: the one taken over (theirs), the other ending, or this device's (mine), theirs ending (D874 §7); none: each that can goes on
-             * @enum {string}
-             */
-            castKept?: "theirs" | "mine";
             /** @description The membership this device held as the part moved away */
             heldCredential?: string;
+            /**
+             * @description The button pressed (D875 §4): takeOverCast, the part's cast going on from here, this device's own ending first; moveHere, the film on this screen, every cast of the part's and this device's ending; moveTo, the film where this device casts, the part's casts ending
+             * @enum {string}
+             */
+            move: "takeOverCast" | "moveHere" | "moveTo";
+            /** @description What this device was shown as the button was pressed; the move is refused, stale, where that has changed, nothing changed (D875 §5) */
+            shown?: components["schemas"]["HereShownBody"];
         };
         TogetherLinkBody: {
             /**
@@ -14177,7 +14198,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["TogetherHereInputBody"];
             };
@@ -14372,7 +14393,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["TogetherHereInputBody"];
             };

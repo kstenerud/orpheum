@@ -36,7 +36,7 @@ func TestTogether_ACastFollowsASeatMovedOnlyToADeviceOnItsReceiversNetwork(t *te
 		t.Errorf("asked from another network, the phone's sessions are %+v; want one, ending the cast", away)
 	}
 	moved := harness.do(t, http.MethodPost, fmt.Sprintf("/together/%d/host-here", opened.Body.SessionID),
-		phoneToken, nil)
+		phoneToken, map[string]any{"move": "takeOverCast"})
 	var here api.OpenTogetherOutput
 	if err := json.Unmarshal([]byte(moved.body), &here.Body); err != nil || moved.status != http.StatusOK ||
 		!here.Body.IsCastFollowing {

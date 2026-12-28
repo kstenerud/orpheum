@@ -55,7 +55,7 @@ func TestMyPlaying_AnotherDevicesFilmIsListedAndTakenOver(t *testing.T) {
 	player.send(together.Inbound{Type: together.MessageCommand, Command: together.CommandPause})
 	player.awaitGroup(together.GroupPaused)
 	checkTakenOverAt42s(t, harness.do(t, http.MethodPost, fmt.Sprintf("/together/%d/host-here", own.SessionID),
-		phone, nil))
+		phone, map[string]any{"move": "moveHere"}))
 	if reason := player.awaitEnded(); reason != "movedAway" {
 		t.Errorf("the Mac was told %q; want movedAway", reason)
 	}
@@ -101,7 +101,8 @@ func TestMyPlaying_AnotherPersonsOwnSessionIsNotTakenOver(t *testing.T) {
 	if listed := harness.myPlaying(t, partner); len(listed) != 0 {
 		t.Errorf("the partner is shown %+v; want none of the owner's devices", listed)
 	}
-	wantError(t, harness.do(t, http.MethodPost, fmt.Sprintf("/together/%d/host-here", own.SessionID), partner, nil),
+	wantError(t, harness.do(t, http.MethodPost, fmt.Sprintf("/together/%d/host-here", own.SessionID), partner,
+		map[string]any{"move": "moveHere"}),
 		http.StatusNotFound, api.CodeNotFound)
 }
 
@@ -132,7 +133,8 @@ func TestMyPlaying_AGoogleCastCastOnTheAskersNetworkIsReachedAndFollowsTheTakeOv
 		t.Fatalf("the phone is shown %+v (receiver %+v); want the Mac's film on the TV, reached from the phone",
 			listed, receiverIn(listed))
 	}
-	moved := harness.do(t, http.MethodPost, fmt.Sprintf("/together/%d/host-here", own.SessionID), phone, nil)
+	moved := harness.do(t, http.MethodPost, fmt.Sprintf("/together/%d/host-here", own.SessionID), phone,
+		map[string]any{"move": "takeOverCast"})
 	var here api.OpenTogetherOutput
 	if err := json.Unmarshal([]byte(moved.body), &here.Body); err != nil || moved.status != http.StatusOK ||
 		!here.Body.IsCastFollowing || here.Body.CastAgain != nil {

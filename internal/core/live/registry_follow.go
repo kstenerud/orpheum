@@ -10,19 +10,39 @@ import "slices"
 // §6, D873 §4). The registry says which may follow, and moves the ones that did.
 
 // FollowingCastsOf is the casts of userID's that may follow a part of theirs moved to toDevice, by
-// id, in order (D867 §7, D871 §6): each not to toDevice itself, and only where isLocal says its
-// receiver is on toDevice's network: a seat moved to a device elsewhere leaves a cast at home behind
-// (D871 §5). None where toDevice sends a cast already: a device sends one cast at most (D337 §6).
+// id, in order, as FollowableCastsOf says, but none where toDevice sends a cast already: a device
+// sends one cast at most (D337 §6), so a join from a device that casts keeps its own cast alone.
 func (registry *Registry) FollowingCastsOf(userID, toDevice int64, isLocal func(receiver int64) bool) []int64 {
 	registry.mutex.Lock()
 	defer registry.mutex.Unlock()
-	following := []int64{}
 	owner := registry.people[userID]
 	if owner == nil || owner.sentBy(toDevice) != nil {
-		return following
+		return []int64{}
 	}
+	return owner.followable(toDevice, isLocal)
+}
+
+// FollowableCastsOf is the casts of userID's that could follow a part of theirs moved to toDevice
+// were toDevice's own casts ended first, by id, in order (D867 §7, D871 §6, D875 §7 items 2 and 7):
+// each neither sent from toDevice nor to it, and only where isLocal says its receiver is on
+// toDevice's network: a seat moved to a device elsewhere leaves a cast at home behind (D871 §5). A
+// take over ends the asking device's casts before the move, so one it sends does not stop another
+// from following, nor from reading as one that can.
+func (registry *Registry) FollowableCastsOf(userID, toDevice int64, isLocal func(receiver int64) bool) []int64 {
+	registry.mutex.Lock()
+	defer registry.mutex.Unlock()
+	owner := registry.people[userID]
+	if owner == nil {
+		return []int64{}
+	}
+	return owner.followable(toDevice, isLocal)
+}
+
+// followable is FollowableCastsOf's answer for owner. The caller holds the mutex.
+func (owner *person) followable(toDevice int64, isLocal func(receiver int64) bool) []int64 {
+	following := []int64{}
 	for receiver, held := range owner.casts {
-		if receiver != toDevice && isLocal(receiver) {
+		if receiver != toDevice && held.SenderDeviceID != toDevice && isLocal(receiver) {
 			following = append(following, held.ID)
 		}
 	}

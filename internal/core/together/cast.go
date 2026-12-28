@@ -301,9 +301,10 @@ func (hub *Hub) CastIn(castID, userID int64) CastSession {
 
 // moveIntoPart moves the cast, at home, into its person's part in the Watch Together session they are
 // in, its devices at home let go, told so to say hello again by the credential handed them
-// (letMovedGo, D555 §2): whether they are in one other than its home. As the host's player it leads that
-// session with the film it plays, from where it stood; as a guest's it follows the session, handed
-// the session's film from where the session stands, its own film left behind (§1, §7). The caller
+// (letMovedGo, D555 §2): whether they are in one other than its home. It follows the session, handed
+// the session's film from where the session stands, its own film left behind (§1, §7): a guest's
+// player as any guest's does, and a host's moved to the film it took over, which it then leads as
+// their player (D875 §7 item 7, amending D555 §7, under which it led with its own film). The caller
 // holds the mutex.
 func (hub *Hub) moveIntoPart(cast *casting) bool {
 	home, homeCaster := hub.castersPart(cast)
@@ -317,11 +318,7 @@ func (hub *Hub) moveIntoPart(cast *casting) bool {
 	now := hub.clock.Now()
 	hub.letMovedGo(home, homeCaster, cast.id, now)
 	into, caster := hub.castersPart(cast)
-	if caster.isHost {
-		cast.handed.anchor(home, into, now) // it plays on from where it stood
-	} else {
-		cast.handed.follow(into, now)
-	}
+	cast.handed.follow(into, now)
 	hub.logger.Info("watch together: a cast took its caster's part in the session they are in",
 		slogx.EventKey, "togetherCastJoined",
 		"castId", cast.id, sessionIDAttribute, into.id, "isHost", caster.isHost)

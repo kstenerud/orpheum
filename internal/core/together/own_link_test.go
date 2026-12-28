@@ -89,7 +89,9 @@ func TestHub_NoGuestPlaceHoldsTheHostsAccount(t *testing.T) {
 	if _, err = stage.hub.Join(t.Context(), made.Secret, "", host, moving); !errors.Is(err, ErrOwnSession) {
 		t.Errorf("the host moving the cousin's place to themselves = %v; want ErrOwnSession", err)
 	}
-	ask := HereAsk{SessionID: stage.opened.SessionID, UserID: stage.owner.UserID, DeviceID: host.DeviceID}
+	ask := HereAsk{
+		Move: MoveHere, SessionID: stage.opened.SessionID, UserID: stage.owner.UserID, DeviceID: host.DeviceID,
+	}
 	if _, _, err = stage.hub.GuestHere(t.Context(), ask); !errors.Is(err, ErrNoMember) {
 		t.Errorf("the host taking a guest's part here = %v; want ErrNoMember", err)
 	}

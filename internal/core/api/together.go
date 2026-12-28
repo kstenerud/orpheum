@@ -43,31 +43,37 @@ type TogetherInput struct {
 	SessionID int64 `minimum:"1" path:"id"`
 }
 
-// TogetherHereInput moves a part to the device that asks, which may name the credential it held the
-// part by before it moved away: that one holds it again, nothing new made (D871 §2). No body, or a
-// credential the part was not taken from, makes one.
+// TogetherHereInput moves a part to the device that asks by the button pressed, which says what
+// becomes of each cast (D875 §4, §20), checked against what the device was shown (D875 §5). It may
+// name the credential it held the part by before it moved away: that one holds it again, nothing new
+// made (D871 §2); none, or a credential the part was not taken from, makes one.
 type TogetherHereInput struct {
 	TogetherInput
-	Body *struct {
-		HeldCredential string `doc:"The membership this device held as the part moved away" json:"heldCredential,omitempty" maxLength:"100" required:"false"`                                                                                                                                            //nolint:lll // one struct tag
-		CastKept       string `doc:"Where this device and the one taken from both cast, whose cast goes on: the one taken over (theirs), the other ending, or this device's (mine), theirs ending (D874 §7); none: each that can goes on" enum:"theirs,mine" json:"castKept,omitempty" required:"false"` //nolint:lll // one struct tag
+	Body struct {
+		HeldCredential string         `doc:"The membership this device held as the part moved away" json:"heldCredential,omitempty" maxLength:"100" required:"false"`                                                                                                                                                                                                 //nolint:lll // one struct tag
+		Move           string         `doc:"The button pressed (D875 §4): takeOverCast, the part's cast going on from here, this device's own ending first; moveHere, the film on this screen, every cast of the part's and this device's ending; moveTo, the film where this device casts, the part's casts ending" enum:"takeOverCast,moveHere,moveTo" json:"move"` //nolint:lll // one struct tag
+		Shown          *HereShownBody `doc:"What this device was shown as the button was pressed; the move is refused, stale, where that has changed, nothing changed (D875 §5)" json:"shown,omitempty" required:"false"`                                                                                                                                             //nolint:lll // one struct tag
 	}
 }
 
-// castKept is whose cast the asking device keeps where both cast (D874 §7), "" where it names none.
-func (input *TogetherHereInput) castKept() string {
-	if input.Body == nil {
-		return ""
-	}
-	return input.Body.CastKept
+// HereShownBody is what a device was shown as its person pressed a move (D875 §5).
+type HereShownBody struct {
+	FileID   int64 `doc:"The film the part plays" json:"fileId" minimum:"1"`
+	CastID   int64 `doc:"The cast the part sends it by; absent for none" json:"castId,omitempty" required:"false"` //nolint:lll // one struct tag
+	MyCastID int64 `doc:"The cast this device sends; absent for none" json:"myCastId,omitempty" required:"false"`  //nolint:lll // one struct tag
 }
 
-// heldCredential is the credential the asking device names, none where it names none.
-func (input *TogetherHereInput) heldCredential() string {
-	if input.Body == nil {
-		return ""
+// hereAsk is the move input asks of userID's part in its session, to its device named toDevice,
+// with the casts in following that may follow it.
+func (input *TogetherHereInput) hereAsk(principal auth.Principal, toDevice string, following []int64) together.HereAsk {
+	ask := together.HereAsk{
+		SessionID: input.SessionID, UserID: principal.UserID, DeviceID: principal.DeviceID, ToDevice: toDevice,
+		Following: following, HeldCredential: input.Body.HeldCredential, Move: input.Body.Move,
 	}
-	return input.Body.HeldCredential
+	if shown := input.Body.Shown; shown != nil {
+		ask.Shown = &together.Shown{FileID: shown.FileID, CastID: shown.CastID, MyCastID: shown.MyCastID}
+	}
+	return ask
 }
 
 // TogetherLinkBody is one person's link, as the host sees it.
@@ -651,15 +657,8 @@ func (server *Server) hostTogetherHere(ctx context.Context, input *TogetherHereI
 		return nil, newError(http.StatusConflict, CodeOtherNetwork,
 			"the device playing it is not on this device's network")
 	}
-	// checked before followingKept ends this device's own casts, so a refusal leaves them (D875 §5)
-	if err = dependencies.Together.CanHostHere(input.SessionID, principal.UserID); err != nil {
-		return nil, server.togetherError(ctx, "move a session here", err)
-	}
-	hosted, err := dependencies.Together.HostHere(ctx, together.HereAsk{
-		SessionID: input.SessionID, UserID: principal.UserID, DeviceID: principal.DeviceID, ToDevice: toDevice,
-		Following:      server.followingKept(ctx, dependencies, principal, input.castKept()),
-		HeldCredential: input.heldCredential(),
-	})
+	hosted, err := dependencies.Together.HostHere(ctx,
+		input.hereAsk(principal, toDevice, server.followableTo(dependencies, principal.UserID, principal.DeviceID)))
 	if err != nil {
 		return nil, server.togetherError(ctx, "move a session here", err)
 	}
@@ -696,18 +695,15 @@ func (server *Server) takeTogetherPartHere(
 		return nil, newError(http.StatusConflict, CodeOtherNetwork,
 			"the device playing it is not on this device's network")
 	}
-	joined, ended, err := dependencies.Together.GuestHere(ctx, together.HereAsk{
-		SessionID: input.SessionID, UserID: principal.UserID, DeviceID: principal.DeviceID,
-		Following:      server.followingTo(dependencies, principal.UserID, principal.DeviceID),
-		HeldCredential: input.heldCredential(),
-	})
+	joined, ended, err := dependencies.Together.GuestHere(ctx,
+		input.hereAsk(principal, "", server.followableTo(dependencies, principal.UserID, principal.DeviceID)))
 	if err != nil {
 		return nil, server.togetherError(ctx, "move a part here", err)
 	}
 	server.logCastsOfSeatMoved(ctx, ended)
 	server.castsFollow(ctx, dependencies, sentFrom{userID: principal.UserID, deviceID: principal.DeviceID},
 		input.SessionID, joined.CastsFollowed)
-	if len(joined.CastsFollowed) > 0 {
+	if len(joined.CastsMoved) > 0 || len(joined.CastsFollowed) > 0 {
 		server.castsTakePart(ctx, dependencies, principal.UserID, input.SessionID)
 	}
 	server.logger.InfoContext(ctx, "watch together: a guest moved their part to another device",
@@ -748,6 +744,9 @@ func (server *Server) togetherError(ctx context.Context, action string, err erro
 		return newError(http.StatusConflict, CodeOwnSession, err.Error())
 	case errors.Is(err, together.ErrSeatElsewhere):
 		return newError(http.StatusConflict, CodeConflict, err.Error())
+	case errors.Is(err, together.ErrChanged), errors.Is(err, together.ErrNothingFollows),
+		errors.Is(err, together.ErrNotCasting):
+		return newError(http.StatusConflict, CodeStale, err.Error())
 	}
 	if other, isInAnother := errors.AsType[*together.InAnotherSessionError](err); isInAnother {
 		return newDetailedError(http.StatusConflict, err.Error(), InAnotherSessionDetailBody{

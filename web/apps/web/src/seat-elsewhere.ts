@@ -17,7 +17,7 @@ import { dismissNotice, type Notice } from "./notice.ts";
 import { useServices } from "./services.ts";
 import { useCastReceived, useHostedElsewhere, type HostedElsewhere } from "./session-store.ts";
 import { useMembership } from "./together-membership.ts";
-import { moveGuestPartHere } from "./together-mine.ts";
+import { moveGuestPartHere, moveOf } from "./together-mine.ts";
 
 /**
  * The signed-in guest's place this device is not their seat for: on another of their devices, or
@@ -32,14 +32,17 @@ export function useSeatElsewhere(): HostedElsewhere | undefined {
 }
 
 /**
- * Takes the seat of the place in sessionId to this device, Use it here (moveGuestPartHere), asked
- * under a press's idempotencyKey; says whether it moved.
+ * Takes the seat of the place seat is to this device, Use it here (moveGuestPartHere), its cast taken
+ * over where the server says this device may (moveOf), asked under a press's idempotencyKey; says
+ * whether it moved.
  */
-export function useTakeSeat(sessionId: number): (idempotencyKey: string) => Promise<boolean> {
+export function useTakeSeat(seat: HostedElsewhere): (idempotencyKey: string) => Promise<boolean> {
   const { api } = useServices();
+  const { sessionId } = seat;
+  const move = moveOf(seat);
   return useCallback(
-    async (idempotencyKey) => await moveGuestPartHere(api, sessionId, idempotencyKey),
-    [api, sessionId],
+    async (idempotencyKey) => await moveGuestPartHere(api, { sessionId, move }, idempotencyKey),
+    [api, sessionId, move],
   );
 }
 

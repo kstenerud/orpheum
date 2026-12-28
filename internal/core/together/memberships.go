@@ -289,6 +289,9 @@ func (hub *Hub) HostHere(ctx context.Context, ask HereAsk) (HostedHere, error) {
 	if host == nil {
 		return HostedHere{}, ErrNoSession
 	}
+	if ask, err = hub.prepareMove(hosted, host, ask); err != nil {
+		return HostedHere{}, err
+	}
 	// no locator; one into an own session opened is taken back as it closes (own_close.go)
 	given := host.boundAgain(ask.HeldCredential, madeCredential{credential: made.credential, isFromOpening: true})
 	position, isPaused := hosted.positionAt(hub.clock.Now()), !hosted.isPlayingOn()
@@ -299,8 +302,8 @@ func (hub *Hub) HostHere(ctx context.Context, ask HereAsk) (HostedHere, error) {
 	}
 	moved := hub.partHere(hosted, host, given, ask.move())
 	return HostedHere{
-		Credential: given.credential, Ended: moved.ended, CastsFollowed: moved.followed, CastAgain: moved.castAgain,
-		Position: position, IsPaused: isPaused,
+		Credential: given.credential, Ended: moved.ended, CastsMoved: hub.castsGoAlongHosting(host, ask.DeviceID),
+		CastsFollowed: moved.followed, CastAgain: moved.castAgain, Position: position, IsPaused: isPaused,
 	}, nil
 }
 
@@ -326,6 +329,9 @@ func (hub *Hub) GuestHere(ctx context.Context, ask HereAsk) (Joined, []EndedCast
 		if guest.isHost || guest.person == nil || guest.person.UserID != ask.UserID {
 			continue
 		}
+		if ask, err = hub.prepareMove(joined, guest, ask); err != nil {
+			return Joined{}, nil, err
+		}
 		given := guest.boundAgain(ask.HeldCredential, made)
 		moved := hub.partHere(joined, guest, given, partMove{
 			toDeviceID: ask.DeviceID, toUserID: ask.UserID, following: ask.Following,
@@ -334,7 +340,7 @@ func (hub *Hub) GuestHere(ctx context.Context, ask HereAsk) (Joined, []EndedCast
 		hub.linksChanged()
 		return Joined{
 			SessionID: joined.id, MemberID: guest.id, MembershipCredential: given.credential, Locator: given.locator,
-			CastsFollowed: moved.followed, CastAgain: moved.castAgain,
+			CastsMoved: hub.castsGoAlong(ask.DeviceID), CastsFollowed: moved.followed, CastAgain: moved.castAgain,
 		}, moved.ended, nil
 	}
 	return Joined{}, nil, ErrNoMember

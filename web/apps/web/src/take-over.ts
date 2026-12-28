@@ -26,7 +26,7 @@ import { useServices } from "./services.ts";
 import { readHostedElsewhere, type HostedElsewhere } from "./session-store.ts";
 import { useLive } from "./page-live.ts";
 import { offerCastAgain } from "./together-cast-back.ts";
-import { heldBody, hostsHereNow, moveGuestPartHere } from "./together-mine.ts";
+import { heldBody, hostsHereNow, moveGuestPartHere, type Move } from "./together-mine.ts";
 import { useRequest } from "./use-request.ts";
 
 type Receiver = components["schemas"]["PlayingReceiverBody"];
@@ -71,9 +71,20 @@ type TakeOverStep = "asking" | "warned";
 
 /**
  * Whose cast goes on where this device and the one taken from both cast (D874 §7): the one taken
- * over (theirs) or this device's (mine).
+ * over (theirs, Take over cast) or this device's (mine, Move to, D875 §4).
  */
 type CastKept = "theirs" | "mine";
+
+/**
+ * The move a press asks the server for (D875 §4, §20): the cast chosen kept, where one is; else the
+ * receiver's cast taken over where it follows here, the film on this screen otherwise.
+ */
+function moveOfReach(reach: Reach, castKept: CastKept | undefined): Move {
+  if (castKept !== undefined) {
+    return castKept === "theirs" ? "takeOverCast" : "moveTo";
+  }
+  return reach === "follows" ? "takeOverCast" : "moveHere";
+}
 
 /** Take over of one device's film, as its dialog offers it. */
 export interface TakingOver {
@@ -175,16 +186,17 @@ function useTake(
 ): (idempotencyKey: string, castKept?: CastKept) => Promise<Moved> {
   const { api } = useServices();
   return async (idempotencyKey, castKept) => {
+    const move = moveOfReach(reach, castKept);
     if (playing.isSeat) {
       // a signed-in guest's seat moves as Move here moves it, the session's film playing on (D872 §6)
-      await moveGuestPartHere(api, playing.sessionId, idempotencyKey);
+      await moveGuestPartHere(api, { sessionId: playing.sessionId, move }, idempotencyKey);
       return { isCastFollowing: false, positionMs: undefined, isPaused: false };
     }
     const isHostedElsewhere = isHostedOn(readHostedElsewhere(), playing.sessionId);
     const moved = dataOrThrow(
       await api.POST("/together/{id}/host-here", {
         params: { path: { id: playing.sessionId } },
-        body: { ...heldBody(playing.sessionId), ...(castKept === undefined ? {} : { castKept }) },
+        body: { ...heldBody(playing.sessionId), move },
         ...idempotent(idempotencyKey),
       }),
     );
@@ -196,11 +208,7 @@ function useTake(
       hostsHereNow(moved);
     }
     const isCastFollowing = moved.isCastFollowing === true;
-    if (
-      !isCastFollowing &&
-      castKept !== "mine" &&
-      (reach === "googleCast" || reach === "airPlay")
-    ) {
+    if (!isCastFollowing && move !== "moveTo" && (reach === "googleCast" || reach === "airPlay")) {
       offerCastAgain(moved.sessionId, moved.castAgain);
     }
     return { isCastFollowing, positionMs: moved.positionMs, isPaused: moved.isPaused === true };
