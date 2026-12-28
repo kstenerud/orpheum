@@ -4485,8 +4485,8 @@ All except 5.9-5.13 are from reading hls.js 1.7.3's source (`research/abr-contro
 - **Symptom:** the browser check's trial (same-network.md §3.7, 2026-12-28, staging, the owner's
   devices on one Wi-Fi): with no ICE servers, Chrome on a Mac and on Linux and Safari on a Mac gave
   only `.local` host candidates; Firefox on the same Mac gave its private IPv4 and public IPv6
-  addresses. Chrome on Android gave its addresses. Once the microphone was allowed, Chrome gave its
-  addresses too. Every pair on the Wi-Fi opened its data channel all the same, in 0.1 to 1.2 s, the
+  addresses. Chrome on Android gave its addresses. Once the microphone was allowed, Chrome and
+  Safari gave their private IPv4 and public IPv6 addresses too. Every pair on the Wi-Fi opened its data channel all the same, in 0.1 to 1.2 s, the
   `.local` names resolving on the network; no pair between Wi-Fi and mobile data opened in 30 s.
 - **Cause:** [web] the mDNS host candidate obfuscation of the WebRTC IP handling rules (RFC 8828
   mode 2 and the mDNS draft), lifted where the page holds a capture permission.
@@ -4504,9 +4504,11 @@ All except 5.9-5.13 are from reading hls.js 1.7.3's source (`research/abr-contro
 - **Cause:** the page sets `navigator.audioSession.type = "playback"`
   (`web/packages/sdk/src/page-audio.ts`), a category that cannot capture.
 - **What we do:** the trial, since removed, set the page's audio to `"auto"` (`setPageAudio`,
-  `web/packages/sdk/src/page-audio.ts`) before it asked, and back to `"playback"` as it left
-  (unconfirmed on Safari: the trial ended first); anything that asks for the microphone on such a page must do the same.
-- **Evidence:** the staging core's log, 2026-12-28.
+  `web/packages/sdk/src/page-audio.ts`) before it asked, and back to `"playback"` as it left;
+  with that, Safari allowed the microphone. Anything that asks for the microphone on such a page
+  must do the same.
+- **Evidence:** the staging core's log, 2026-12-28: the refusal, then, after the fix, Safari's
+  results with `hasMicrophone: true` (VQ620).
 
 ---
 
