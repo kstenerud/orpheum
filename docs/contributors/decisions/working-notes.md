@@ -45066,7 +45066,7 @@ choice of cast: `part-here` takes no `castKept`, put to the owner with the night
 - 8: `device_networks_internal_test.go`'s "TestDeviceNetworks_TwoDevicesShareANetworkThroughAThirdOnBothFamilies"
 - 9: `session-playing.test.tsx`'s "says, where the device that took over is on another network and so not listed, which took over, with OK alone (D874 §9)", VQ592
 
-## D875 — The session sheet lists every local device in one list, each with what can be done with it, and casting follows Take over's network rule; amends D465, D523, D752, D766, D822, D867, D871, D872, D873 and D874
+## D875 — The session sheet lists every local device in one list, each with what can be done with it, and casting follows Take over's network rule; amends D465, D523, D752, D766, D822, D824, D867, D871, D872, D873 and D874
 
 **Decided by the owner** (2026-12-28), from a design worked through with a design agent and checked by
 the lead the same day. The owner's words: *"My idea is to update what's showing in the screenshot to
@@ -45163,7 +45163,33 @@ offered), D874 §2, §6 and §9.
 theirs ends the asker's cast, as the cast is ended while the ask is built, before `HostHere` can
 refuse. Then §7 in the core. Then the browser check's trial, before the check is built. Then the rest.
 
+Asked by the lead the same day, the owner agreed to each of the lead's recommendations ("Agreed on all
+of those", 2026-12-28), with one change of words in §16:
+
+13. **The old screens beside Take over** (D872 §6's open item): Host from here goes, Move here in the
+    list doing its job. Invite, while the session plays on another device, invites to the session
+    where it plays, with no move. A signed-in guest's "watching on another device" screen stays, as
+    the one way to move a seat, its buttons named as the list's are. Take back in Watching with stays.
+14. **A Chromecast picked but not reached says so**: "Couldn't reach ‹device›" (amends D824, under
+    which such a failure looked like a cancel).
+15. **A host whose session ends at a server restart is told so**, with a Play link resuming the film
+    from its saved position.
+16. **A cast that ends with no reason given says so**: "The cast to ‹TV› ended unexpectedly", on the
+    sender, which has the film back paused. This covers a receiver closing after a long pause, a
+    receiver that crashes, and a server that restarts or cannot be reached.
+17. **A device taken over while its cast is starting loses that cast**: the take over wins, and the
+    core refuses the late cast by §5's check.
+18. **The browser check is trialled first** and kept only if it finds devices that would otherwise be
+    missing; else neither it nor its button is built (§8).
+19. **The handoff's proposals stand**: rows keep their place while the sheet is open; a question
+    closes when what it names changes; the check's numbers (no answer said at 3 seconds, tried for
+    30, four pairs at once), tuned by the trial; a match forgotten two minutes after either
+    device's connection goes, and kept in memory alone; a device taking a cast acts as the plan
+    says; while this device is on AirPlay, others offer AirPlay controls alone (D523).
+20. **One read gives the list, and a move names its button.** The web's three sources become one
+    answer from the core with the list as shown, and `castKept` gives way to the button pressed:
+    take over cast, move here or move to. Both ends change together, with no shim (§12).
+
 **Status:** decided (2026-12-28); not built. The design package's spec is kept with the owner and is
 added as a plan when the build starts; its mockups use film titles not all allowed here, so they stay
-out of the repository. Open with the owner: the old screens beside Take over (D872 §6), and the
-handoff's proposals not put to the owner.
+out of the repository.
