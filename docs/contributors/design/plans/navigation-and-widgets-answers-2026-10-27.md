@@ -9612,3 +9612,18 @@ edge to the control-edge token, or let the › and the ground count as the bound
 A person who creates an account from an invite link is not told which household they are joining.
 Nor are they told that they need its name to sign in. The sign-up should say both, for example on
 the page that confirms the account.
+
+### Next batch: a Fire TV stick missing from the phone's Local devices after its screensaver (the torture walk, 2026-12-28)
+
+On staging, the Pixel cast to a Chromecast while a Fire TV stick sat in Silk on Home, both signed in
+as one person. The stick's screensaver came on and went off. Afterwards the stick's own sheet listed
+the Pixel, but the Pixel's sheet left the stick out, even when reopened. Reloading the stick's page
+brought it back. In the core's log, the stick's live connection was remade 2 s apart as it woke, and
+a minute earlier the Pixel had moved its path to the core from HTTP to WebRTC. The Pixel lists
+another device only where `sharingWith` judges the two on one network and the device has a tab in
+front (`local_devices.go`), so one of those two judgements went stale. Ruled out: sending Silk
+behind the home screen and back, which the Pixel follows at once, and the core's ordering of a hello
+and a front message on one connection. Not reproduced since: the screensaver would not start on
+command (Android refuses the permission) nor while a script polled the page. A test that drops a
+device's connection while its tab goes behind and back, and one that moves a device's peer to
+WebRTC, would tell which judgement it is.
