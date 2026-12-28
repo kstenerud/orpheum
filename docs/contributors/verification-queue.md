@@ -7437,3 +7437,9 @@ item, and the owner is given only the steps that table says the lead cannot do (
   and Take over: report whether the phone joins the session where it plays, the laptop leaves it, and
   you, the host, see one seat for your partner throughout. (`internal/core/together/own_playing.go`,
   `web/apps/web/src/take-over.ts`)
+- [ ] **VQ595** — A Chromecast picked but not reached is named (D875 §14). Verify: on staging, in
+  Chrome on a desktop, unplug the Chromecast's power after it shows in Chrome's cast list, then pick
+  it there at once. Report the words shown: they should read "Couldn't reach" and the Chromecast's
+  name; "Couldn't reach the Chromecast." means Chrome did not name the device as it began, and the
+  name should be taken from elsewhere. (`web/apps/web/src/cast-sdk.ts`,
+  `web/apps/web/src/cast-version-stop.ts`)

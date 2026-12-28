@@ -692,6 +692,10 @@ const enOwn = {
     touch: "Tap to start",
     pointer: "Click to start",
     stoppedBeforeTaken: "{{device}} stopped casting.",
+    // A Chromecast picked in the browser's picker whose session could not start (D875 §14), told on
+    // whatever page cast, so here and not in en-cast.ts.
+    unreached: "Couldn't reach {{name}}.",
+    unreachedChromecast: "Couldn't reach the Chromecast.",
   },
   notice: {
     ok: "OK",

@@ -8,15 +8,20 @@ import {
   castSenderScriptAddress,
   channelOf,
   isCancelledByThePerson,
+  unreachedDeviceOf,
   onCastSessionJoined,
   openCastSession,
 } from "./cast-sdk.ts";
+import { castFailedWords } from "./cast-version-stop.ts";
+import "./i18n.ts";
 
 /**
  * Puts a Cast context on the page's globals whose requestSession tells its listeners each of states,
  * as Chrome does while the person picks, then fails with code, as the SDK does: a bare string.
  */
-function givenARequestFailing(code: string, states: readonly string[]): void {
+function givenARequestFailing(code: string, states: readonly string[], deviceName?: string): void {
+  const session =
+    deviceName === undefined ? null : { getCastDevice: () => ({ friendlyName: deviceName }) };
   const listeners: ((event: unknown) => void)[] = [];
   const castContext = {
     setOptions: () => undefined,
@@ -28,7 +33,7 @@ function givenARequestFailing(code: string, states: readonly string[]): void {
     requestSession: async () => {
       for (const sessionState of states) {
         for (const listener of listeners) {
-          listener({ sessionState });
+          listener({ sessionState, session });
         }
       }
       await Promise.resolve();
@@ -103,6 +108,28 @@ describe("a Cast session asked for", () => {
     givenARequestFailing("session_error", ["SESSION_STARTING", "SESSION_START_FAILED"]);
     const failure: unknown = await openCastSession("ABCD1234").catch((cause: unknown) => cause);
     expect(isCancelledByThePerson(failure)).toBe(false);
+  });
+
+  it("says it could not reach the device picked, by the name the SDK gave it starting, where its session could not start (D875 §14)", async () => {
+    givenARequestFailing(
+      "receiver_unavailable",
+      ["SESSION_STARTING", "SESSION_START_FAILED"],
+      "Den TV",
+    );
+    const failure: unknown = await openCastSession("ABCD1234").catch((cause: unknown) => cause);
+    expect(castFailedWords(failure, () => "otherwise")).toBe("Couldn't reach Den TV.");
+  });
+
+  it("says it could not reach the Chromecast where the SDK named no device picked (D875 §14)", async () => {
+    givenARequestFailing("session_error", ["SESSION_STARTING", "SESSION_START_FAILED"]);
+    const failure: unknown = await openCastSession("ABCD1234").catch((cause: unknown) => cause);
+    expect(castFailedWords(failure, () => "otherwise")).toBe("Couldn't reach the Chromecast.");
+  });
+
+  it("says nothing of reaching a device where none was picked, the picker closed (D824)", async () => {
+    givenARequestFailing("session_error", [], "Den TV");
+    const failure: unknown = await openCastSession("ABCD1234").catch((cause: unknown) => cause);
+    expect(unreachedDeviceOf(failure)).toBeUndefined();
   });
 });
 

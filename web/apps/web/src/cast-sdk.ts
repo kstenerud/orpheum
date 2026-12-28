@@ -50,11 +50,14 @@ function call(holder: unknown, name: string, ...methodArguments: readonly unknow
 class CastSdkFailure extends Error {
   readonly code: string;
   readonly isPicked: boolean;
+  /** The device picked, as the SDK named it starting its session; "" where it named none. */
+  readonly pickedName: string;
 
-  constructor(code: string, isPicked = true) {
+  constructor(code: string, isPicked = true, pickedName = "") {
     super(`the Cast SDK answered ${code}`);
     this.code = code;
     this.isPicked = isPicked;
+    this.pickedName = pickedName;
   }
 }
 
@@ -75,6 +78,17 @@ export function isNotListenedOn(cause: unknown): boolean {
 /** Whether cause is the person closing Chrome's Cast picker without choosing a device. */
 export function isCancelledByThePerson(cause: unknown): boolean {
   return cause instanceof CastSdkFailure && (cause.code === cancelledCode || !cause.isPicked);
+}
+
+/**
+ * The device picked in Chrome's Cast picker whose session could not start, where cause is that
+ * failure: its name, "" where the SDK named none; undefined for any other cause, the person's own
+ * closing of the picker among them (D875 §14, amending D824).
+ */
+export function unreachedDeviceOf(cause: unknown): string | undefined {
+  return cause instanceof CastSdkFailure && !isCancelledByThePerson(cause)
+    ? cause.pickedName
+    : undefined;
 }
 
 /**
@@ -262,8 +276,13 @@ export async function openCastSession(appId: string): Promise<unknown> {
   const changed = stateChangedType();
   const starting = at(globalThis, "cast", "framework", "SessionState", "SESSION_STARTING");
   let isPicked = false;
+  let pickedName = "";
   const heard = (event: unknown): void => {
-    isPicked ||= at(event, "sessionState") === starting;
+    if (at(event, "sessionState") === starting) {
+      isPicked = true;
+      const named = deviceNameOf(at(event, "session"));
+      pickedName = named === "" ? pickedName : named;
+    }
   };
   call(context, "addEventListener", changed, heard);
   let failure: unknown;
@@ -280,12 +299,12 @@ export async function openCastSession(appId: string): Promise<unknown> {
     call(context, "removeEventListener", changed, heard);
   }
   if (failure !== undefined) {
-    throw requestFailed(context, failure, isPicked);
+    throw requestFailed(context, failure, { isPicked, pickedName });
   }
   const session = call(context, "getCurrentSession");
   noteCastEvent(`current ${castSessionMark(session)}`);
   if (session === null || session === undefined) {
-    throw requestFailed(context, new Error("no session"), isPicked);
+    throw requestFailed(context, new Error("no session"), { isPicked, pickedName });
   }
   return session;
 }
@@ -299,9 +318,16 @@ export async function openCastSession(appId: string): Promise<unknown> {
  * Chrome's code is not its cancel is noted for the core's log with the attempt's Cast events, as a
  * failure said to the person is (D824).
  */
-function requestFailed(context: unknown, cause: unknown, isPicked: boolean): unknown {
+function requestFailed(
+  context: unknown,
+  cause: unknown,
+  picked: { readonly isPicked: boolean; readonly pickedName: string },
+): unknown {
+  const { isPicked } = picked;
   const failure =
-    cause instanceof CastSdkFailure ? new CastSdkFailure(cause.code, isPicked) : cause;
+    cause instanceof CastSdkFailure
+      ? new CastSdkFailure(cause.code, isPicked, picked.pickedName)
+      : cause;
   const held: unknown = call(context, "getCurrentSession");
   if (typeof context === "object" && context !== null && (held === null || held === undefined)) {
     appIdsSet.delete(context);
@@ -385,12 +411,20 @@ function endOnTheCoresWord(session: unknown, said: string, isStopping: boolean):
   keepEnding(session, endSessionHeard(session, isStopping));
 }
 
+/** The name of session's Cast device, as its owner named it; "" where the SDK says none. */
+function deviceNameOf(session: unknown): string {
+  const name =
+    typeof at(session, "getCastDevice") === "function"
+      ? at(call(session, "getCastDevice"), "friendlyName")
+      : undefined;
+  return typeof name === "string" ? name : "";
+}
+
 /** session, the SDK's, spoken to on namespace. */
 export function channelOf(session: unknown, namespace: string): CastChannel {
-  const name = at(call(session, "getCastDevice"), "friendlyName");
   const mark = castSessionMark(session);
   return {
-    receiverName: typeof name === "string" ? name : "",
+    receiverName: deviceNameOf(session),
     send: async (message) => {
       await answerOf(call(session, "sendMessage", namespace, message));
       noteCastEvent(`sent ${String(typeNamed(message))} ${mark}`);

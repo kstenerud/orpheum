@@ -13,7 +13,7 @@
 
 import { noteForTheLog } from "@orpheum/sdk/problem";
 
-import type { CastChannel } from "./cast-sdk.ts";
+import { unreachedDeviceOf, type CastChannel } from "./cast-sdk.ts";
 import { i18n } from "./i18n.ts";
 import { showNotice } from "./notice.ts";
 
@@ -67,9 +67,22 @@ function castVersionStopWords(stops: CastVersionStops = pageVersionStops): strin
   return stops.words();
 }
 
-/** What a cast's start says of why it failed: the version stop's words, or otherwise's. */
+/**
+ * What a cast's start says of why it failed: the version stop's words; a Chromecast picked whose
+ * session could not start, that it could not be reached, by name where the SDK gave one (D875 §14);
+ * or otherwise's.
+ */
 export function castFailedWords(cause: unknown, otherwise: (cause: unknown) => string): string {
-  return cause instanceof CastRefusedForVersion ? castVersionStopWords() : otherwise(cause);
+  if (cause instanceof CastRefusedForVersion) {
+    return castVersionStopWords();
+  }
+  const unreached = unreachedDeviceOf(cause);
+  if (unreached === undefined) {
+    return otherwise(cause);
+  }
+  return unreached === ""
+    ? i18n.t("castStart.unreachedChromecast")
+    : i18n.t("castStart.unreached", { name: unreached });
 }
 
 /** How a page tells of a cast stopped for a version: its count, and its way of saying the words. */
