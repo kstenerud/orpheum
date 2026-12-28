@@ -744,3 +744,23 @@ leaves none and does not spend the day's mark.
   it is imported by `together.ts`, which ships, so no narrowing was due. The failures were the
   day's work failing its own tests, not the gate. The browser half's time is the cost D681 moved
   past the turn's end. No proposal.
+
+### 2026-12-28: make check-pr
+
+- **Runs:** 13 in the day, median 379 s, 6 failed. The slowest, 1143 s against a budget of 630 s
+  (2026-12-27 13:36, main checkout, failed), at a load of 13.6 to 10.1: `check-revert-red-code`
+  608 s, `check-revert-red-browser` 188 s, `test-browser` 180 s, `web-lint-full` 89 s.
+- **Needed, or tossed?** Partly tossed. Revert-red probed 60 files: 45 verdicts were stale, and
+  `browse.go` and `library_browsing.go` (356 s and 354 s, both GREEN again) went stale only because
+  `internal/core/api/doc.go` and `internal/core/together/doc.go` changed, files of comments whose
+  change no test can see. The browser tier ran whole because `api/openapi.json` changed and the
+  browser map cannot place it, though what the browser loads of it is the generated
+  `web/packages/sdk/src/gen/api.ts`, which the map can. `web-lint-full` linting 1122 files for a
+  changed export type in the generated client was needed. The failures were the work's own
+  (RED_TEST and RED_BUILD probes, an unused class), not the gate's.
+- **Proposals, the owner's:** (1) a revert-red verdict stays fresh across a change to a file whose
+  Go syntax tree, comments aside, is unchanged; (2) the browser map places `api/openapi.json` by
+  the generated client it is made into. **Both agreed by the owner (2026-12-28) and built:** a tree
+  changed only in Go comments keeps its verdicts (`revert_red_known.same_code`), save where the runs
+  compiled `internal/archtest`, which reads the source as text; the spec is skipped by the browser map
+  (`impact.PLACED_BY_ITS_CLIENT`).

@@ -189,6 +189,17 @@ D587, so it goes to the owner, not into the code.
 a failure shows the direction. **Next step:** below 0 (the guest ahead) supports the second suspect;
 above 0 refutes it.
 
+**Occurrence (2026-12-28 13:35 UTC):** the lead's `make check-pr-failed` on main, at `refactor(devices):
+the cast to list's style goes with the list` (nothing in the batch touches sync), its own tree, the
+main tree idle. Failed at **200 ms**, signed offsets, ms: 288, 293, 296, 291, 295, 297, 288, 289, 289,
+288, 291, 293, 295, 289, 291, 294, 295, 296, 293, 291, 294, 294. All above 0: the guest held some
+290 ms *behind* the host, which refutes the second suspect (the group ahead by the leader's early
+report). With the first run's same 290 ms, the guest behind and never corrected is the pattern.
+**Next step:** read the follower's correction after the episode change: the rate correction's dead
+band against a steady 290 ms, and whether the second episode's follower sends or applies any
+correction at all; record which, and propose the fix to the owner if it amends D587 or the sync
+decisions.
+
 ### F7 — `app.test.tsx`: 25 tests time out at once under load
 
 **Seen as:** `settleUntil: this never held within about 12 s: () => container.querySelector(".app-shell") !== null`
