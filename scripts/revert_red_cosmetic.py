@@ -221,6 +221,37 @@ def _without_doc_text(text: str) -> list[str]:
     return lines
 
 
+# A Go lexeme, as same_go_code reads one: a comment, a string or rune, a run of white space, a word, or any
+# other character. A string is read whole, so a `//` inside one is no comment.
+GO_LEXEME = re.compile(r"//[^\n]*|/\*.*?\*/|`[^`]*`|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'|\s+|\w+|.", re.S)
+# A comment the toolchain reads, kept as code: a build constraint, an embed, a line directive, cgo's.
+GO_DIRECTIVE = re.compile(r"^//(go:|line |export |extern |\s*\+build)")
+
+
+def go_code(source: str) -> list[str] | None:
+    """A Go file's code as its lexemes, comments aside, where a line ends kept (Go ends a statement at
+    one) but not how many; None for a cgo file, whose comment before `import "C"` is C code."""
+    if 'import "C"' in source:
+        return None
+    code: list[str] = []
+    for lexeme in GO_LEXEME.findall(source):
+        if lexeme.startswith("//") and not GO_DIRECTIVE.match(lexeme):
+            continue
+        if lexeme.startswith("/*") or lexeme.isspace():
+            lexeme = "\n" if "\n" in lexeme else ""
+        if lexeme and not (lexeme == "\n" and (not code or code[-1] == "\n")):
+            code.append(lexeme)
+    return code
+
+
+def same_go_code(before: str, after: str) -> bool:
+    """Whether two versions of a Go file hold the same code, comments and the lines between them aside:
+    what a test of it compiles is the same. Only a test reading the source as text could tell them
+    apart (internal/archtest's, which revert_red_known.known holds to its trees exactly)."""
+    code = go_code(before)
+    return code is not None and code == go_code(after)
+
+
 # A Go comment, line or block.
 GO_COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 

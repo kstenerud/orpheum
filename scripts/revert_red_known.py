@@ -9,7 +9,9 @@ that goes red records, at `<git-common-dir>/revert-red/known-red`, the file's pa
 its revert went between, those of the files undone with it, and the git tree of every directory
 the red run read. A later probe of the same revert, the same blobs, where every one of those
 trees is still the same at its head, takes the red without running: the code that turned red
-and the tests that saw it are unchanged.
+and the tests that saw it are unchanged. A tree changed only in Go files' comments counts as the
+same (same_code): no test compiles a comment, and only internal/archtest's read the source as text,
+so a verdict whose runs compiled it still asks for the same trees.
 
 **A green is kept too** (the caching audit's finding 1, 2026-10-28), keyed by every run the probe
 made and what each read, and for the part it was probed in (code, browser, all): a check-pr-failed
@@ -57,6 +59,7 @@ import background_probe
 import last_run
 import revert_red_commands as commands
 import revert_red_web
+from revert_red_cosmetic import same_go_code
 from revert_red_attempts import Attempt
 
 GATE = "revert-red"
@@ -203,14 +206,51 @@ def verdict_key(key: str, verdict: str, part: str) -> str:
     return key if verdict != "GREEN" else f"{key}#green:{part}"
 
 
+# What reads the Go source as text, so a comment there is something a test sees: a verdict whose runs
+# compiled it is held to its trees exactly.
+READS_GO_SOURCE = "internal/archtest"
+
+
+@functools.cache
+def _same_blob_code(root: str, was: str, now: str) -> bool:
+    shown = [subprocess.run(["git", "cat-file", "blob", blob_id], cwd=root, capture_output=True, text=True,
+                            check=False) for blob_id in (was, now)]
+    return all(done.returncode == 0 for done in shown) and same_go_code(shown[0].stdout, shown[1].stdout)
+
+
+def same_code(root: str, was: str, now: str) -> bool:
+    """Whether a tree kept for a verdict and the tree at head hold the same code: the same tree, or one
+    whose only changes are Go files' comments (same_go_code). Two doc.go files reworded made two
+    verdicts of about 355 s each stale (the gate audit of 2026-12-28; the owner agreed, 2026-12-28)."""
+    if was == now:
+        return True
+    if not was or not now:
+        return False
+    listed = subprocess.run(["git", "diff-tree", "-r", "--raw", "--no-renames", was, now], cwd=root,
+                            capture_output=True, text=True, check=False)
+    rows = [line.split(maxsplit=5) for line in listed.stdout.splitlines()]
+    if listed.returncode != 0 or not rows or any(len(row) != 6 or row[4] != "M" or not row[5].endswith(".go")
+                                                 for row in rows):
+        return False
+    return all(_same_blob_code(root, row[2], row[3]) for row in rows)
+
+
+def _kept_trees_hold(root: str, head: str, trees: dict[str, str]) -> bool:
+    """Whether each tree a verdict's runs read holds the same code at head; exactly the same where one
+    of them read the Go source as text."""
+    exact = any(directory.startswith(READS_GO_SOURCE) for directory in trees)
+    return all(tree(root, head, directory) == was if exact else same_code(root, was, tree(root, head, directory))
+               for directory, was in trees.items())
+
+
 def known(root: str, head: str, key: str, part: str = "", path: str = "") -> dict[str, Any] | None:
     """The red recorded for this revert, else the green recorded for it in this part, if everything
-    its runs read is the same at head. Given the file's path, notes in LOOKED_UP what was found."""
+    its runs read holds the same code at head (_kept_trees_hold). Given the file's path, notes in LOOKED_UP what was found."""
     reverts = (last_run.read(GATE, NAME) or {}).get("reverts", {})
     stale: dict[str, Any] | None = None
     for stored in (key, verdict_key(key, "GREEN", part)):
         entry = reverts.get(stored)
-        if entry and all(tree(root, head, directory) == was for directory, was in entry["trees"].items()) and (
+        if entry and _kept_trees_hold(root, head, entry["trees"]) and (
                 "files" not in entry or files_digest(root, head, entry["files"]["paths"]) == entry["files"]["digest"]):
             if path:
                 LOOKED_UP[path] = {"found": "kept", "at": entry["head"], "byBackground": entry.get("byBackground")}

@@ -46,8 +46,18 @@ class Known(unittest.TestCase):
     def test_a_red_is_not_known_once_a_test_it_ran_changed(self):
         with self.repo.cwd():
             self.remember()
-            later = self.repo.commit("weaken", {"internal/a/a_test.go": "package a\n\n// nothing\n"})
+            later = self.repo.commit("weaken", {"internal/a/a_test.go": "package a\n\nvar nothing = 0\n"})
             self.assertIsNone(known.known(self.root, later, self.key))
+
+    def test_a_verdict_outlives_a_change_of_go_comments_alone_unless_its_runs_read_the_source_as_text(self):
+        # The gate audit of 2026-12-28: two reworded doc.go files made two 355 s verdicts stale.
+        with self.repo.cwd():
+            self.remember()
+            reworded = self.repo.commit("docs", {"internal/a/a_test.go": "// A doc.\n\n// More.\npackage a\n"})
+            self.assertEqual(known.known(self.root, reworded, self.key)["verdict"], "RED_TEST")
+            known.remember(self.root, self.head, self.key, ["go", "test", "./internal/a/..."], "RED_TEST", "x",
+                           reads=["internal/a", "internal/archtest"])
+            self.assertIsNone(known.known(self.root, reworded, self.key), "archtest reads the source as text")
 
     def test_a_red_is_not_known_for_another_revert_of_the_file(self):
         with self.repo.cwd():
@@ -112,7 +122,7 @@ class Known(unittest.TestCase):
             spent.note_probe("internal/b/b.go", 12.0)
             spent.runs["internal/b/b.go"] = [timings.Run("go test", 11.0, 0.0, False)]
             timings.keep(spent, self.base, self.head, 20.0, 6, {"internal/b/b.go": "RED_TEST"})  # a run's end
-            later = self.repo.commit("weaken", {"internal/a/a_test.go": "package a\n\n// nothing\n"})
+            later = self.repo.commit("weaken", {"internal/a/a_test.go": "package a\n\nvar nothing = 0\n"})
             known.known(self.root, later, self.key, path="internal/a/a.go")
             with mock.patch.dict("os.environ", {rr.background_probe.IN_BACKGROUND: "1"}):
                 timings.log_lookups(timings.Timings(), self.base, later, 1.0, 2)

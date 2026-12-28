@@ -278,6 +278,13 @@ class Browser(unittest.TestCase):
             self.repo.commit("feat: loaded", {loader: f'new URL("{named}", import.meta.url);\n'})
             self.assertIsNone(self.scope({deeper: "export const fixture = 2;\n"}), why)
 
+    def test_the_api_s_spec_is_placed_by_the_client_made_of_it(self):
+        # The gate audit of 2026-12-28: the spec changed with its client and ran every test, 180 s.
+        self.assertEqual(self.scope({"api/openapi.json": "{}\n"}), ["firefox unvouched"], "the spec alone")
+        self.setUp()
+        self.assertEqual(self.scope({"api/openapi.json": "{}\n", CLIENT: "2\n"}), ["chromium a", "firefox unvouched"],
+                         "with the client made of it")
+
     def test_a_stylesheet_runs_the_tests_whose_pages_drew_what_its_changed_rules_select(self):
         self.assertEqual(self.scope({SHEET: ".poster { color: blue; }\n"}), ["chromium b", "firefox unvouched"])
 

@@ -75,6 +75,11 @@ CLIENT_STYLESHEET = re.compile(r"^web/(apps|packages)/[^/]+/src/.+\.css$")
 BROWSER_SPEC = re.compile(r"^web/e2e/[\w-]+\.spec\.ts$")
 # M4's acceptance, which the browser tier ignores (playwright.config.ts) and test-acceptance-home runs.
 BROWSER_ACCEPTANCE = "web/e2e/acceptance.spec.ts"
+# The API's spec, which no page loads: what a page loads of it is the client `make generate` makes of it,
+# web/packages/sdk/src/gen/api.ts, which changes with it (check-generated) and the map places as any client
+# source; the server it is made from is placed (as every Go change is) by its own change. The gate audit
+# of 2026-12-28 ran the whole tier for it; the owner agreed it is placed by its client (2026-12-28).
+PLACED_BY_ITS_CLIENT = "api/openapi.json"
 # A unit test's helper by its name (test-dom.tsx, test-services.tsx): what loads only it and tests is
 # no page's.
 TEST_HELPER = re.compile(r"(^|/)test-[^/]+\.tsx?$")
@@ -286,7 +291,7 @@ def browser_scope(map_dir: Path = browser_map.BROWSER_MAP, paths: list[str] | No
     before_at = since or commit
     loaders: dict[str, set[str]] = {}
     for path in changed(commit) if paths is None else paths:
-        if _matches(path, NOT_IN_THE_TIER) or path == BROWSER_ACCEPTANCE:
+        if _matches(path, NOT_IN_THE_TIER) or path in (BROWSER_ACCEPTANCE, PLACED_BY_ITS_CLIENT):
             continue
         if BROWSER_SPEC.match(path):
             specs += [PurePosixPath(path).name] if Path(path).exists() else []

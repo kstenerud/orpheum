@@ -140,3 +140,22 @@ class RevertRedWebComments(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GoCode(unittest.TestCase):
+    """A Go file's code, comments aside: what keeps a revert-red verdict across a reworded doc.go."""
+
+    def test_comments_and_the_lines_between_them_are_not_code(self):
+        before = 'package a\n\n// A.\nvar s = "// kept" + `/* kept */`\n'
+        self.assertTrue(cosmetic.same_go_code(before, '// Package a.\n//\n/* B,\n more. */\npackage a\n\n'
+                                                      'var s = "// kept" /* c */ + `/* kept */` // d\n'))
+
+    def test_code_a_string_a_directive_or_a_line_ending_is(self):
+        before = 'package a\n\nvar s = "x"\nvar t = 1\n'
+        for after, why in (('package a\n\nvar s = "y"\nvar t = 1\n', "a string"),
+                           ('package a\n\nvar s = "x"\nvar t = 2\n', "a number"),
+                           ('package a\n\nvar s = "x"; var t = 1\n', "a line ending"),
+                           ('//go:build linux\n\npackage a\n\nvar s = "x"\nvar t = 1\n', "a build constraint")):
+            self.assertFalse(cosmetic.same_go_code(before, after), why)
+        cgo = 'package a\n\n// int x;\nimport "C"\n'
+        self.assertFalse(cosmetic.same_go_code(cgo, cgo.replace("int x;", "int y;")), "cgo's preamble is C")
