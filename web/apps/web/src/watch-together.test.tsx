@@ -661,8 +661,10 @@ describe("the host's session in the session sheet, live (D364 §11; D752 §4)", 
       },
     });
     // In the sheet's Local devices, above the session's Watching with (D752 §4, D875 §3).
-    await settleUntil(() => deviceRow("Fire TV") !== undefined);
-    await click(deviceRow("Fire TV"));
+    // This device's row holds it; the receiver has none of its own (D875 §1).
+    await settleUntil(() => deviceRow("This device") !== undefined);
+    expect(deviceRow("Fire TV")).toBeUndefined();
+    await click(deviceRow("This device"));
     await click(detailsButton("Stop casting"));
     // Asked first, the film playing there (D822, D875 §5): its confirm's Stop casting ends it.
     const question = document.querySelector<HTMLElement>('[role="alertdialog"]');

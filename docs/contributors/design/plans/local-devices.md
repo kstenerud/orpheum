@@ -36,7 +36,11 @@ The session sheet has two sections: **Local devices**, then **Watching with**, w
 | Film | Its title; no line where idle |
 | State | `Playing`, `Paused` or `Idle`, then in the status blue ` on ‹receiver›` where it casts, or ` from ‹device›` where it takes a cast |
 
-- A device casting and the device it casts to are **two rows with the same film**.
+- A device casting and the device it casts to are **two rows with the same film**, but for this
+  device's own cast: the device it casts to has **no row**, since This device's row already says
+  ` on ‹receiver›` and its details offer Stop casting. Two rows of one cast, one of them this device's,
+  read as two films (the owner, 2026-12-28: "it looks confusing to have both this device and the
+  device I'm casting to"). The row comes back, at the end, when the cast ends.
 - `Ready on ‹receiver›` and `Ready for ‹device›` are a cast with no film yet.
 - Use the words the app already has for a cast being connected, loading, waiting for OK or not heard
   from, in the State line. The mockups do not draw these.
@@ -133,7 +137,6 @@ away, the list comes back.
 | Casts, and the cast can follow | Yes | Yes | While I cast | Yes | – |
 | Casts, and the cast cannot follow (AirPlay) | – | Yes | While I cast | Yes | – |
 | Takes another device's cast | As its sender | As its sender | As its sender | Yes | – |
-| Takes this device's cast | – | – | – | – | Yes |
 | Casts to this device | – | Yes | – | – | – |
 | Has a film open, but no Orpheum tab in front | If it casts | Yes | While I cast | – | – |
 | Hosts my Watch Together session | As above | As above | As above | – | – |

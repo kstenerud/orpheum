@@ -154,12 +154,14 @@ function airPlayRow(here: Here, hereName: string | undefined): DeviceRow {
 
 /**
  * Local devices' rows in their first order (§1): This device, then AirPlay while this device plays
- * on it, then the other devices with a film open, then the idle ones, each in the core's order.
+ * on it, then the other devices with a film open, then the idle ones, each in the core's order. The
+ * device this one casts to has no row: This device's says where its film plays, and offers its Stop
+ * casting (the owner, 2026-12-28).
  */
 export function rowsOf(listed: readonly LocalDevice[], here: Here): DeviceRow[] {
   const own = listed.find((each) => each.isThisDevice);
   const others = listed
-    .filter((each) => !each.isThisDevice)
+    .filter((each) => !each.isThisDevice && each.deviceId !== here.sending?.receiverDeviceId)
     .map((device): DeviceRow => ({
       key: `device-${String(device.deviceId)}`,
       kind: device.kind,
@@ -248,8 +250,7 @@ function moveActions(moved: DevicePlaying, here: Here): Action[] {
 
 /**
  * Which buttons row's details offer (§3, §3.1, §3.2), in the order drawn: AirPlay controls alone
- * while this device plays on AirPlay; Stop casting for the device that takes this one's cast; Move
- * here alone for the one casting to this device; else the moves of its film, then Cast to where the
+ * while this device plays on AirPlay; Move here alone for the device casting to this one; else the moves of its film, then Cast to where the
  * core says it can take a cast now.
  */
 export function actionsOf(row: DeviceRow, here: Here, listed: readonly LocalDevice[]): Action[] {
@@ -269,9 +270,6 @@ function otherActions(
   device: LocalDevice,
   { here, listed }: { readonly here: Here; readonly listed: readonly LocalDevice[] },
 ): Action[] {
-  if (here.sending?.receiverDeviceId === device.deviceId) {
-    return ["stopCasting"];
-  }
   const moved = movedOf(row, listed);
   const moves = moved === undefined ? [] : moveActions(moved, here);
   if (here.receiving?.fromDeviceId === device.deviceId) {

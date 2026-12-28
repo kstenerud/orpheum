@@ -495,7 +495,7 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
 
   // The revamp's final measurement (2026-12-20): Watching with's heading was followed by the film's
   // name, and Stop casting showed twice, Playing on's and Watching with's.
-  it("draws who watches under Watching with, not the film, and Stop casting once, the receiver's in Local devices, while this tab casts the session it hosts (R20, R21, R23, D875 §3)", async () => {
+  it("draws who watches under Watching with, not the film, and Stop casting once, This device's in Local devices, while this tab casts the session it hosts (R20, R21, R23, D875 §3)", async () => {
     keepMembership(tabStorage(), "host", { sessionId: 7, credential: "host-credential" });
     const { sockets } = await place();
     await sockets.live.say({ type: "sending", sending });
@@ -507,7 +507,7 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
       "Local devices",
       "Watching with",
     ]);
-    await localDevices.openDetails("Fire TV");
+    await localDevices.openDetails("This device");
     await settleUntil(() => localDevices.detailsButton("Stop casting") !== undefined);
     expect(localDevices.detailsButtons().filter((each) => each === "Stop casting")).toHaveLength(1);
   });
@@ -529,8 +529,9 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
     const dialog = await opened(pill());
     expect(dialog.querySelector("h2")?.textContent).toBe("Local devices");
     expect(services.navigation.route()).toEqual({ screen: "home" });
-    // Where it plays: the receiver's row, its details holding Stop casting (D875 §3).
-    await localDevices.pressInDetails("Fire TV", "Stop casting");
+    // Where it plays: This device's row, its details holding Stop casting; the receiver has no row
+    // of its own (D875 §1, §3).
+    await localDevices.pressInDetails("This device", "Stop casting");
     // Asked first (D822), the confirm in the sheet's place.
     await settleUntil(() => document.querySelector('[role="alertdialog"]') !== null);
     const question = document.querySelector<HTMLElement>('[role="alertdialog"]') ?? document.body;

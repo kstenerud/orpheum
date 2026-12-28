@@ -201,10 +201,12 @@ describe("actionsOf", () => {
     expect(movedOf(row, listed)?.deviceId).toBe(1);
   });
 
-  it("offers Stop casting alone for the device taking this one's cast", () => {
-    const listed = [device(50, { film: filmOf(9) })];
+  it("lists no row for the device taking this one's cast: This device's offers Stop casting", () => {
+    const listed = [device(50, { film: filmOf(9) }), device(1)];
     const here = { ...nobody, film: ownFilm, sending: sending() };
-    expect(actionsOf(rowFor(listed, here, 50), here, listed)).toEqual(["stopCasting"]);
+    const rows = rowsOf(listed, here);
+    expect(rows.map((row) => row.key)).toEqual([hereKey, "device-1"]);
+    expect(actionsOf(rows[0]!, here, listed)).toEqual(["stopCasting"]);
   });
 
   it("offers Move here alone for the device casting to this one", () => {
@@ -365,7 +367,7 @@ describe("the words", () => {
     const listed = [device(50, { film: filmOf(9) })];
     const here = { ...nobody, film: { ...ownFilm, isPlaying: false }, sending: sending() };
     expect(
-      questionOf(t, "stopCasting", pressed(rowFor(listed, here, 50), here, listed)),
+      questionOf(t, "stopCasting", pressed(rowsOf(listed, here)[0]!, here, listed)),
     ).toMatchObject({
       question: "Stop casting?",
       consequence: "Film 0 stops on Den TV, and comes back to this device, paused.",

@@ -550,15 +550,16 @@ it("says no asking once the receiver took the cast, the sheet still open (§3)",
   expect(buttonWithText(document.body, "Cancel casting request")).toBeUndefined();
 });
 
-it("asks before Stop casting where the receiver plays this device's film, and ends the cast at its answer (§3, §5)", async () => {
+it("lists no row for the device this one casts to, and asks before This device's Stop casting where the receiver plays its film, ending the cast at its answer (§1, §3, §5)", async () => {
   const tv: Row = { ...tablet, deviceId: 7, deviceName: "Chromecast 2", sessionId: 14 };
   const { heard } = await openSheet(
     [tv],
     { "POST /me/casts/9/end": [200, { positionMs: 0, isPlaying: false }] },
     { sending: sendingHere },
   );
-  await openDetails("Chromecast 2");
-  expect(detailsButton("Move here")).toBeUndefined(); // the cast's own receiver: Stop casting alone
+  await settleUntil(() => rows().length > 0);
+  expect(rows()).toEqual(["This device"]); // the cast's own receiver has no row of its own
+  await openDetails("This device");
   await click(detailsButton("Stop casting"));
   expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /me/casts/9/end");
   await click(buttonWithText(document.body, "Stop casting"));
@@ -657,7 +658,7 @@ it("offers no AirPlay while a device plays this one's cast, one cast at a time (
   }
 });
 
-/** Stop casting confirmed in the details of the Chromecast this device casts to, its end answered as given. */
+/** Stop casting confirmed in This device's details while it casts to a Chromecast, its end answered as given. */
 async function stopConfirmed(end: Answers[string]): Promise<Heard[]> {
   const tv: Row = { ...tablet, deviceId: 7, deviceName: "Chromecast 2", sessionId: 14 };
   const { heard } = await openSheet(
@@ -665,7 +666,7 @@ async function stopConfirmed(end: Answers[string]): Promise<Heard[]> {
     { "POST /me/casts/9/end": end },
     { sending: sendingHere },
   );
-  await openDetails("Chromecast 2");
+  await openDetails("This device");
   await click(detailsButton("Stop casting"));
   await click(buttonWithText(document.body, "Stop casting"));
   await settleUntil(() => heard.some((each) => each.methodAndPath === "POST /me/casts/9/end"));
