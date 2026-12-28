@@ -201,6 +201,25 @@ func TestHub_AMessageOfAnUnknownTypeIsRefusedAndLogged(t *testing.T) {
 	}
 }
 
+// A message only the server sends, sent by a page, is refused as one, not logged as a type the server
+// does not know: the server knows it, and a page of this build has no reason to send it.
+func TestHub_AServerOnlyMessageFromAPageIsRefusedAsOne(t *testing.T) {
+	t.Parallel()
+	for _, kind := range []MessageType{MessageHostMoved, MessageFilmTaken, MessageEnded} {
+		stage := newStage(t)
+		device, box := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
+		stage.hub.Handle(t.Context(), device, Inbound{Type: kind})
+		rejected := box.last(MessageError)
+		if rejected.Error == nil || rejected.Error.Message != "a message only the server sends" {
+			t.Errorf("a page's %s was answered %+v, want a refusal as a message only the server sends",
+				kind, rejected.Error)
+		}
+		if logged := stage.logs.String(); strings.Contains(logged, "togetherMessageUnknown") {
+			t.Errorf("a page's %s was logged as of an unknown type:\n%s", kind, logged)
+		}
+	}
+}
+
 func TestHub_APongSaysWhereTheGroupIsAsItAnswers(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
