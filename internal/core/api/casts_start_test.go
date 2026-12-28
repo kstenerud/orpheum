@@ -175,3 +175,41 @@ func TestCast_FromAnOwnSessionTakenOverMeanwhileIsRefusedAsStale(t *testing.T) {
 		t.Errorf("after the late cast was refused the Mac sends %+v; want none", casts)
 	}
 }
+
+// A cast from a page with no film open hands its castee nothing, and the caster's own row says no
+// film, though an earlier cast from the same device left its film in the device's own session as it
+// ended: the castee shows the caster's current film, or none (the owner, 2026-12-28).
+func TestCast_NamingNoFilmAfterAnEndedCastLeavesNoFilmOfThatOne(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	phoneToken := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	tvToken := harness.signIn(t, "owner", "owner-password")
+	television := harness.thisDevice(t, tvToken)
+	tvSocket := harness.dialLive(t, tvToken)
+	tvSocket.awaitDevices(television)
+	first := startedCast(t, harness.startCast(t, phoneToken, television, 0))
+	handed := tvSocket.await(live.MessageReceive, func(each live.Outbound) bool {
+		return each.Receive.CastID == first.CastID && each.Receive.FileID == 1
+	}).Receive
+	receiver := harness.dialCast(t, handed.MembershipCredential, together.RoleVideo)
+	receiver.awaitWelcome()
+	remote := harness.dialCast(t, first.MembershipCredential, together.RolePanel)
+	remote.awaitWelcome()
+	putOn(receiver, remote, 1)
+	stopped := harness.do(t, http.MethodPost, fmt.Sprintf("/me/casts/%d/end", first.CastID), phoneToken,
+		map[string]string{"reason": "stopped"})
+	if stopped.status != http.StatusOK {
+		t.Fatalf("the phone's Stop casting = %d %s", stopped.status, stopped.body)
+	}
+	second := startedCast(t, harness.do(t, http.MethodPost, "/me/casts", phoneToken,
+		map[string]any{"toDeviceId": television}))
+	if second.FileID != 0 {
+		t.Errorf("the second cast started with file %d; want none", second.FileID)
+	}
+	for _, each := range harness.localDevices(t, phoneToken) {
+		if each.IsThisDevice && each.Film != nil {
+			t.Errorf("the phone lists itself with file %d; want no film, none is open on it", each.Film.FileID)
+		}
+	}
+}

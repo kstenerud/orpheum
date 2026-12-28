@@ -57,6 +57,12 @@ func (server *Server) startCast(ctx context.Context, input *StartCastInput) (*St
 			return nil, err
 		}
 	}
+	if put.film.FileID == 0 {
+		// A film an earlier cast left in the device's own session is not the caster's now: nothing
+		// is on (the owner, 2026-12-28), as for a cast asked to play nothing (playInCast).
+		//nolint:errcheck // just opened: one ended meanwhile is gone from the hub
+		_ = dependencies.Together.CastReady(opened.CastID, principal.UserID)
+	}
 	//nolint:errcheck // just opened: one ended meanwhile is gone from the hub, its body empty
 	_ = dependencies.Together.CastPuts(ctx, opened.CastID, principal.UserID, put.film, put.startMs, put.isPaused)
 	cast := live.Cast{
