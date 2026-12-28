@@ -51,10 +51,14 @@ on the real clock.
 - 2026-12-28, `make check` at the end of a turn (13:10 UTC), the test lock passed between it and two
   commits' `make spot` runs while a merge of 58 files stood in the tree; the one failure of 371 browser
   tests, at the click on line 269 (`check-verbose.failed.log`).
+- 2026-12-28, `make check-browser` after a turn (14:44 UTC), beside a `make spot` run and a staging
+  deploy's build, the load average near 16; the one failure of 371, the same click on the back bar
+  (`clickShown`, line 72), Firefox. The file alone then passed three runs of three, the load still
+  near 16, so load beside it is the condition both times, not load alone.
 
-**Next step:** at its next failure, note the load; if it recurs under a lone run, take the overlay's
-hide timer off the real clock for this test (a test clock the player's overlay reads), not more
-tries.
+**Next step:** at its next failure, take the overlay's hide timer off the real clock for this test
+(a test clock the player's overlay reads), not more tries: two failures, both with other work
+competing for the browser, point at the three-second hide on the real clock.
 
 ### F29 — `web/apps/web/src/guest-receiving.test.tsx`, "asks for no route the core refuses a guest, through its cast's film played and its remote's sound and subtitle choices"
 
