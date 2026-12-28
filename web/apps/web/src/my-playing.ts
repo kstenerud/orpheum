@@ -53,7 +53,7 @@ export function useLocalDevices(): [Resource<LocalDevice[]>, () => void] {
 }
 
 /** A device's name as a person sees it: "Pixel (2)" for the second of its name (D875 §11). */
-function shownNameOf(device: Pick<LocalDevice, "name" | "nameNumber">): string {
+export function shownNameOf(device: Pick<LocalDevice, "name" | "nameNumber">): string {
   return device.nameNumber === undefined
     ? device.name
     : `${device.name} (${String(device.nameNumber)})`;

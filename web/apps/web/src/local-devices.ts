@@ -1,0 +1,298 @@
+// SPDX-License-Identifier: MPL-2.0
+
+/**
+ * The session sheet's Local devices as data (D875; plans/local-devices.md §1–§5): its rows, in an
+ * order kept while the sheet is open; which buttons each device's details offer (§3); and which of
+ * them ask first (§5). Pure: the views (local-devices-list.tsx, local-device-details.tsx) draw it,
+ * and local-devices-here.ts says what this device knows.
+ */
+
+import type { CastSending } from "@orpheum/sdk/live-messages";
+
+import { playingOf, shownNameOf, type DevicePlaying, type LocalDevice } from "./my-playing.ts";
+
+/** The kind of device a row is, its icon's (§1.1). */
+export type DeviceKind = "orpheum" | "googleCast" | "airPlay";
+
+/** A film as a row and details draw it. */
+export interface ShownFilm {
+  readonly fileId: number;
+  readonly title: string;
+  readonly posterSha256?: string | undefined;
+  readonly stillSha256?: string | undefined;
+  readonly positionMs: number;
+  /** 0 where not known. */
+  readonly durationMs: number;
+  readonly isPlaying: boolean;
+}
+
+/** Where a device's film goes beyond it: on the receiver it casts to, or from the sender casting to it. */
+export interface CastLink {
+  readonly way: "on" | "from";
+  readonly name: string;
+}
+
+/** The cast this device takes, as its live connection says. */
+export interface Receiving {
+  readonly castId: number;
+  readonly fromDeviceId: number;
+  readonly fromDeviceName: string;
+}
+
+/** What this device knows of itself, as the tab has it, not the core's list (§1). */
+export interface Here {
+  /** The film open here: one it plays, casts or takes a cast of. */
+  readonly film: ShownFilm | undefined;
+  readonly sending: CastSending | undefined;
+  readonly receiving: Receiving | undefined;
+  readonly isOnAirPlay: boolean;
+  /** A guest in a Watch Together session on this device: takes over nothing (§1.6). */
+  readonly isGuest: boolean;
+  /** While this device hosts Watch Together, its guests' names, joined; undefined with none (§6). */
+  readonly guests: string | undefined;
+}
+
+/** One row of Local devices. */
+export interface DeviceRow {
+  /** Steady while the sheet is open, by which its place is kept. */
+  readonly key: string;
+  readonly kind: DeviceKind;
+  /** The device's name with its number (§1.2); "" for this device, whose words say it. */
+  readonly name: string;
+  readonly isThisDevice: boolean;
+  readonly film: ShownFilm | undefined;
+  readonly link: CastLink | undefined;
+  /** A cast this device sends that its receiver has not taken yet. */
+  readonly isConnecting: boolean;
+  /** The core's entry for it; none for This device drawn by the tab, nor for AirPlay. */
+  readonly device: LocalDevice | undefined;
+}
+
+/** What a device's details offer (§3). */
+export type Action =
+  | "takeOverCast"
+  | "moveHere"
+  | "moveTo"
+  | "castTo"
+  | "stopCasting"
+  | "stopCastingHere"
+  | "airPlayControls";
+
+/** The key of This device's row, and of AirPlay's. */
+export const hereKey = "here";
+const airPlayKey = "airPlay";
+
+/** The name AirPlay's row and a receiver on AirPlay go by: a page never learns which it is (§1.1). */
+export const airPlayName = "AirPlay";
+
+/** A device's film as a row draws it. */
+function shownFilmOf(device: LocalDevice): ShownFilm | undefined {
+  const { film } = device;
+  return film === undefined
+    ? undefined
+    : {
+        fileId: film.fileId,
+        title: film.filmName,
+        posterSha256: film.posterSha256,
+        stillSha256: film.stillSha256,
+        positionMs: film.positionMs,
+        durationMs: film.durationMs,
+        isPlaying: film.isPlaying,
+      };
+}
+
+/** Where a device's film goes beyond it, by the core's word. */
+function linkOf(device: LocalDevice): CastLink | undefined {
+  const { receiver, sender } = device;
+  if (receiver !== undefined) {
+    const name = receiver.kind === "airPlay" ? airPlayName : (receiver.name ?? "");
+    return name === "" ? undefined : { way: "on", name };
+  }
+  return sender === undefined ? undefined : { way: "from", name: sender.name };
+}
+
+/** Where this device's film goes: on AirPlay, on its receiver, or from its sender. */
+function hereLink(here: Here): CastLink | undefined {
+  const { sending, receiving } = here;
+  if (here.isOnAirPlay) {
+    return { way: "on", name: airPlayName };
+  }
+  if (sending !== undefined) {
+    return { way: "on", name: sending.receiverName };
+  }
+  return receiving === undefined ? undefined : { way: "from", name: receiving.fromDeviceName };
+}
+
+/** This device's row, from what the tab knows (§1). */
+function hereRow(here: Here): DeviceRow {
+  const { sending } = here;
+  return {
+    key: hereKey,
+    kind: "orpheum",
+    name: "",
+    isThisDevice: true,
+    film: here.film,
+    link: hereLink(here),
+    isConnecting: sending !== undefined && !sending.isAccepted,
+    device: undefined,
+  };
+}
+
+/** AirPlay's row while this device plays on it (§3.1): the film here, from this device. */
+function airPlayRow(here: Here, hereName: string | undefined): DeviceRow {
+  return {
+    key: airPlayKey,
+    kind: "airPlay",
+    name: airPlayName,
+    isThisDevice: false,
+    film: here.film,
+    link: hereName === undefined ? undefined : { way: "from", name: hereName },
+    isConnecting: false,
+    device: undefined,
+  };
+}
+
+/**
+ * Local devices' rows in their first order (§1): This device, then AirPlay while this device plays
+ * on it, then the other devices with a film open, then the idle ones, each in the core's order.
+ */
+export function rowsOf(listed: readonly LocalDevice[], here: Here): DeviceRow[] {
+  const own = listed.find((each) => each.isThisDevice);
+  const others = listed
+    .filter((each) => !each.isThisDevice)
+    .map((device): DeviceRow => ({
+      key: `device-${String(device.deviceId)}`,
+      kind: device.kind,
+      name: shownNameOf(device),
+      isThisDevice: false,
+      film: shownFilmOf(device),
+      link: linkOf(device),
+      isConnecting: false,
+      device,
+    }));
+  return [
+    hereRow(here),
+    ...(here.isOnAirPlay
+      ? [airPlayRow(here, own === undefined ? undefined : shownNameOf(own))]
+      : []),
+    ...others.filter((row) => row.film !== undefined),
+    ...others.filter((row) => row.film === undefined),
+  ];
+}
+
+/**
+ * Rows in the order shown before (shownKeys), so none changes place while the sheet is open (§1): a
+ * device that goes away leaves its place, the others close up, and one new comes at the end.
+ */
+export function keptOrder(shownKeys: readonly string[], rows: readonly DeviceRow[]): DeviceRow[] {
+  const byKey = new Map(rows.map((row) => [row.key, row]));
+  const kept = shownKeys.flatMap((key) => {
+    const row = byKey.get(key);
+    return row === undefined ? [] : [row];
+  });
+  const isShown = new Set(shownKeys);
+  return [...kept, ...rows.filter((row) => !isShown.has(row.key))];
+}
+
+/**
+ * The device whose film a press on row moves: the sender of the cast it takes where that is listed
+ * ("as its sender", §3), else the device itself.
+ */
+function senderOrSelf(row: DeviceRow, listed: readonly LocalDevice[]): LocalDevice | undefined {
+  const sender = row.device?.sender;
+  const listedSender =
+    sender === undefined ? undefined : listed.find((each) => each.deviceId === sender.deviceId);
+  return listedSender ?? row.device;
+}
+
+/** The film a press on row moves, as a move names it (take-over.ts); none where it has none. */
+export function movedOf(row: DeviceRow, listed: readonly LocalDevice[]): DevicePlaying | undefined {
+  const from = senderOrSelf(row, listed);
+  return from === undefined
+    ? undefined
+    : playingOf(listed).find((each) => each.deviceId === from.deviceId);
+}
+
+/** This device's own buttons (§3's last three rows). */
+function hereActions(here: Here): Action[] {
+  if (here.sending !== undefined) {
+    return ["stopCasting"];
+  }
+  return here.receiving === undefined ? [] : ["stopCastingHere"];
+}
+
+/**
+ * The buttons that move another device's film (§3): Take over cast where its cast can follow, never
+ * an AirPlay one; Move here; Move to while this device casts and takes no cast (D809); none for a
+ * seat (§1.6), nor for a guest here.
+ */
+function moveActions(moved: DevicePlaying, here: Here): Action[] {
+  if (moved.isSeat || here.isGuest) {
+    return [];
+  }
+  const { receiver } = moved;
+  const canTakeOverCast = receiver?.canFollow === true && receiver.kind !== "airPlay";
+  const isCasting = here.sending !== undefined && here.receiving === undefined;
+  return [
+    ...(canTakeOverCast ? (["takeOverCast"] as const) : []),
+    "moveHere",
+    ...(isCasting ? (["moveTo"] as const) : []),
+  ];
+}
+
+/**
+ * Which buttons row's details offer (§3, §3.1, §3.2), in the order drawn: AirPlay controls alone
+ * while this device plays on AirPlay; Stop casting for the device that takes this one's cast; Move
+ * here alone for the one casting to this device; else the moves of its film, then Cast to where the
+ * core says it can take a cast now.
+ */
+export function actionsOf(row: DeviceRow, here: Here, listed: readonly LocalDevice[]): Action[] {
+  if (here.isOnAirPlay || row.kind === "airPlay") {
+    return ["airPlayControls"];
+  }
+  if (row.isThisDevice) {
+    return hereActions(here);
+  }
+  const { device } = row;
+  return device === undefined ? [] : otherActions(row, device, { here, listed });
+}
+
+/** The buttons another device's details offer (§3), but while this device plays on AirPlay. */
+function otherActions(
+  row: DeviceRow,
+  device: LocalDevice,
+  { here, listed }: { readonly here: Here; readonly listed: readonly LocalDevice[] },
+): Action[] {
+  if (here.sending?.receiverDeviceId === device.deviceId) {
+    return ["stopCasting"];
+  }
+  const moved = movedOf(row, listed);
+  const moves = moved === undefined ? [] : moveActions(moved, here);
+  if (here.receiving?.fromDeviceId === device.deviceId) {
+    return moves.filter((each) => each === "moveHere");
+  }
+  return [...moves, ...(device.canCastTo ? (["castTo"] as const) : [])];
+}
+
+/** Whether a row is a button: whether its details offer anything (§1). */
+export function isPressable(row: DeviceRow, here: Here, listed: readonly LocalDevice[]): boolean {
+  return actionsOf(row, here, listed).length > 0;
+}
+
+/**
+ * Whether a press of action asks first (§5): only where another film would stop. Cast to, where the
+ * device has a film open; Take over cast and Move here, where this one has; Move to and Stop casting,
+ * where the receiver has; Stop casting here, as ever; AirPlay controls, never.
+ */
+export function asks(action: Action, row: DeviceRow, here: Here): boolean {
+  const asking: Record<Action, boolean> = {
+    castTo: row.film !== undefined,
+    takeOverCast: here.film !== undefined,
+    moveHere: here.film !== undefined,
+    moveTo: (here.sending?.fileId ?? 0) !== 0,
+    stopCasting: (here.sending?.fileId ?? 0) !== 0,
+    stopCastingHere: true,
+    airPlayControls: false,
+  };
+  return asking[action];
+}
