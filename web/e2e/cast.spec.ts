@@ -89,9 +89,19 @@ function castRemoteFilm(sender: Page, film: string): ReturnType<Page["getByRole"
  * Another device's row in page's Local devices, past this device's, which is first (D875 §1): the
  * first of them, or where isBusy the one not Idle, the receiver among idle others.
  */
-function otherDeviceRow(page: Page, isBusy = false): ReturnType<Page["locator"]> {
-  const others = sessionSheet(page).locator(".local-devices li:not(:first-child)");
-  return (isBusy ? others.filter({ hasNotText: "Idle" }) : others.first()).getByRole("button");
+function otherDeviceRow(page: Page): ReturnType<Page["locator"]> {
+  return sessionSheet(page)
+    .locator(".local-devices li:not(:first-child)")
+    .first()
+    .getByRole("button");
+}
+
+/**
+ * This device's row in page's Local devices, the first (D875 §1): while it casts, the device it casts
+ * to has no row, and this one's details hold Stop casting (D875 §1, §3).
+ */
+function thisDeviceRow(page: Page): ReturnType<Page["locator"]> {
+  return sessionSheet(page).locator(".local-devices li:first-child").getByRole("button");
 }
 
 /** A button of the details a Local devices row opens, by its label (D875 §3). */
@@ -151,9 +161,10 @@ async function castFromOneToTheOther(
   // The receiver, signed in fresh, keeps the name its browser gave itself: nothing asks for a better
   // one as a cast starts, the screen being renamed from its cast's ⚙ instead (D817 §2).
   await expect(sender.getByRole("dialog", { name: "Name this screen" })).toHaveCount(0);
-  // The sheet stays open, back at its list (D752 §4), the receiver's details now holding Stop
-  // casting (D875 §3); Back returns to the list, and Done closes it.
-  await otherDeviceRow(sender).click();
+  // The sheet stays open, back at its list (D752 §4), the receiver's row gone and This device's
+  // details now holding Stop casting (D875 §1, §3); Back returns to the list, and Done closes it.
+  await expect(sessionSheet(sender).locator(".local-devices li")).toHaveCount(1);
+  await thisDeviceRow(sender).click();
   await expect(detailsButton(sender, /^Stop casting/u)).toBeVisible({ timeout: 10_000 });
   await sender.getByRole("dialog").getByRole("button", { name: "Back", exact: true }).click();
   await sessionSheet(sender).getByRole("button", { name: "Done", exact: true }).click();
@@ -258,13 +269,13 @@ test(
           }
 
           // The remote brings the film back by Stop casting alone (D388), in the receiver's details
-          // in the session sheet its Cast sign opens (D444, D752 §4, D875 §3).
+          // in This device's details in the session sheet its Cast sign opens (D444, D752 §4, D875 §3).
           await expect(
             sender.getByRole("button", { name: "Play on this device instead" }),
           ).toHaveCount(0);
           const playAddress = sender.url();
           await barPill(sender).click();
-          await otherDeviceRow(sender, true).click();
+          await thisDeviceRow(sender).click();
           const stop = detailsButton(sender, /^Stop casting/u);
           await expect(stop).toBeVisible();
           // Far enough in that a film back at its start would show.
