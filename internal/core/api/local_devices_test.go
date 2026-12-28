@@ -71,6 +71,33 @@ func TestLocalDevices_AReceiverIsListedWithItsSenderAndTheCast(t *testing.T) {
 	}
 }
 
+// A receiver plays no session of its own, so it is listed with the film its sender plays, which sorts
+// it among the devices playing (the owner, 2026-12-28; D875 §1).
+func TestLocalDevices_AReceiverIsListedWithItsSendersFilm(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	mac := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	phoneToken := harness.signIn(t, "owner", "owner-password")
+	tvToken := harness.signIn(t, "owner", "owner-password")
+	television := harness.thisDevice(t, tvToken)
+	phoneLive := harness.dialLive(t, phoneToken)
+	phoneLive.awaitOwnSession()
+	harness.dialLive(t, tvToken).awaitConnected()
+	own := harness.dialLive(t, mac).awaitOwnSession()
+	player := harness.dialTogetherSignedIn(t, own.MembershipCredential, mac)
+	player.awaitWelcome()
+	putOn(player, player, 1)
+	phoneLive.await(live.MessagePlaying, func(live.Outbound) bool { return true })
+	startedCast(t, harness.startCast(t, mac, television, 0))
+	tv, isListed := listedIn(harness.localDevices(t, phoneToken), television)
+	if !isListed || tv.Film == nil || tv.Film.FileID != 1 || tv.Film.SessionID != own.SessionID ||
+		tv.Receiver != nil {
+		t.Errorf("the phone lists the TV as %+v (listed %t); want film 1 of the Mac's session, on its own screen",
+			tv, isListed)
+	}
+}
+
 // A device of the person's moving to another network tells their pages, whose lists of the devices on
 // their own network change by it, as a film's change does (D875 §7 item 1).
 func TestLocalDevices_PagesAreToldWhenADeviceMovesNetwork(t *testing.T) {

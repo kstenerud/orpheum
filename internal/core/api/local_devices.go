@@ -153,8 +153,21 @@ func (judge localJudge) bodyOf(device auth.Device) (LocalDeviceBody, bool) {
 	if isPlaying {
 		body.Film = filmOf(playing)
 		body.Receiver = receiverOf(casts, playing, judge.following)
+	} else if sent, isSent := judge.sentFilm(body.Sender); isSent {
+		body.Film = filmOf(sent)
 	}
 	return body, true
+}
+
+// sentFilm is the film the device casting to a receiver plays (sender), which the receiver shows as
+// its own (the owner, 2026-12-28): a receiver plays no session of its own; false where no film of the
+// sender's is known.
+func (judge localJudge) sentFilm(sender *CastSenderBody) (together.DevicePlaying, bool) {
+	if sender == nil {
+		return together.DevicePlaying{}, false
+	}
+	playing, isPlaying := judge.playing[sender.DeviceID]
+	return playing, isPlaying
 }
 
 // deviceKindOf is what device is to a person listing it: a Google Cast device running Orpheum's
