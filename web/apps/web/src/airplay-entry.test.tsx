@@ -120,14 +120,17 @@ describe("AirPlay in Cast's menu (D473, D523)", () => {
     expect(closed).toEqual(["closed"]);
   });
 
-  it("lists AirPlay while the film plays on it, asking no grant, its details AirPlay controls alone, which shows AirPlay's picker and no Stop (D523 §6; plans/local-devices.md §3.1)", async () => {
+  it("lists no AirPlay row while the film plays on it, asking no grant, This device's details AirPlay controls alone, which shows AirPlay's picker and no Stop (D523 §6; plans/local-devices.md §1, §3.1)", async () => {
     const here = fakeHere(true);
     unoffer = offerAirPlayHere(here);
     const { heard } = await openMenu();
     expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /airplay/grants");
     expect(buttonWithText(document.body, "Find AirPlay…")).toBeUndefined();
-    await settleUntil(() => deviceRow("AirPlay") !== undefined);
-    await click(deviceRow("AirPlay"));
+    await settleUntil(() => deviceRow("This device") !== undefined);
+    // This device's row says where its film plays: one row for the one film (the owner, 2026-12-28).
+    expect(deviceRow("AirPlay")).toBeUndefined();
+    expect(deviceRow("This device")?.textContent).toContain("on AirPlay");
+    await click(deviceRow("This device"));
     expect(detailsButtons()).toEqual(["AirPlay controls"]);
     expect(document.body.textContent).not.toContain("Stop");
     await click(detailsButton("AirPlay controls"));

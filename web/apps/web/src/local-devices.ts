@@ -78,9 +78,8 @@ export type Action =
   | "stopCastingHere"
   | "airPlayControls";
 
-/** The key of This device's row, and of AirPlay's. */
+/** The key of This device's row. */
 export const hereKey = "here";
-const airPlayKey = "airPlay";
 
 /** The name AirPlay's row and a receiver on AirPlay go by: a page never learns which it is (§1.1). */
 export const airPlayName = "AirPlay";
@@ -138,28 +137,13 @@ function hereRow(here: Here): DeviceRow {
   };
 }
 
-/** AirPlay's row while this device plays on it (§3.1): the film here, from this device. */
-function airPlayRow(here: Here, hereName: string | undefined): DeviceRow {
-  return {
-    key: airPlayKey,
-    kind: "airPlay",
-    name: airPlayName,
-    isThisDevice: false,
-    film: here.film,
-    link: hereName === undefined ? undefined : { way: "from", name: hereName },
-    isConnecting: false,
-    device: undefined,
-  };
-}
-
 /**
- * Local devices' rows in their first order (§1): This device, then AirPlay while this device plays
- * on it, then the other devices with a film open, then the idle ones, each in the core's order. The
- * device this one casts to has no row: This device's says where its film plays, and offers its Stop
- * casting (the owner, 2026-12-28).
+ * Local devices' rows in their first order (§1): This device, then the other devices with a film
+ * open, then the idle ones, each in the core's order. The device this one casts to has no row, nor
+ * AirPlay while this device plays on it: This device's says where its film plays, and offers its Stop
+ * casting or AirPlay controls (the owner, 2026-12-28).
  */
 export function rowsOf(listed: readonly LocalDevice[], here: Here): DeviceRow[] {
-  const own = listed.find((each) => each.isThisDevice);
   const others = listed
     .filter((each) => !each.isThisDevice && each.deviceId !== here.sending?.receiverDeviceId)
     .map((device): DeviceRow => ({
@@ -174,9 +158,6 @@ export function rowsOf(listed: readonly LocalDevice[], here: Here): DeviceRow[] 
     }));
   return [
     hereRow(here),
-    ...(here.isOnAirPlay
-      ? [airPlayRow(here, own === undefined ? undefined : shownNameOf(own))]
-      : []),
     ...others.filter((row) => row.film !== undefined),
     ...others.filter((row) => row.film === undefined),
   ];

@@ -40,7 +40,8 @@ The session sheet has two sections: **Local devices**, then **Watching with**, w
   device's own cast: the device it casts to has **no row**, since This device's row already says
   ` on ‹receiver›` and its details offer Stop casting. Two rows of one cast, one of them this device's,
   read as two films (the owner, 2026-12-28: "it looks confusing to have both this device and the
-  device I'm casting to"). The row comes back, at the end, when the cast ends.
+  device I'm casting to"). The row comes back, at the end, when the cast ends. So too AirPlay while
+  this device plays on it: no AirPlay row, This device's saying ` on AirPlay` (the owner, 2026-12-28).
 - `Ready on ‹receiver›` and `Ready for ‹device›` are a cast with no film yet.
 - Use the words the app already has for a cast being connected, loading, waiting for OK or not heard
   from, in the State line. The mockups do not draw these.
@@ -162,7 +163,7 @@ away, the list comes back.
 A page cannot end AirPlay (D523 §6), and the owner wants one cast at a time (D523 §7). So while this
 device plays on AirPlay:
 
-- This device and the AirPlay row offer **AirPlay controls** alone, which opens AirPlay's own picker.
+- This device offers **AirPlay controls** alone, which opens AirPlay's own picker.
 - Every other device's details show what it plays, and AirPlay controls with `Bring the film back here
   first. Then this device can cast, or take over what plays there.`
 - No search buttons.

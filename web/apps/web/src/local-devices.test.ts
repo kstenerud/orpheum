@@ -111,12 +111,11 @@ describe("rowsOf", () => {
     });
   });
 
-  it("adds AirPlay's row while this device plays on it", () => {
+  it("lists no AirPlay row while this device plays on it: This device's says so", () => {
     const listed = [device(3, { isThisDevice: true, name: "Phone" })];
     const rows = rowsOf(listed, { ...nobody, film: ownFilm, isOnAirPlay: true });
     expect(rows.map((row) => [row.kind, row.name, row.link])).toEqual([
       ["orpheum", "", { way: "on", name: "AirPlay" }],
-      ["airPlay", "AirPlay", { way: "from", name: "Phone" }],
     ]);
   });
 
