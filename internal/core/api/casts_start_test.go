@@ -146,3 +146,32 @@ func TestCast_ACastMovingWhileCastingCarriesItsFilmPlaying(t *testing.T) {
 		t.Errorf("the phone's casts = %s; want the laptop's alone", listed)
 	}
 }
+
+// A device taken over while its cast is starting loses that cast: the cast names the own session the
+// page cast from, and is refused as stale once another device took that session over, the take over
+// winning (D875 §17).
+func TestCast_FromAnOwnSessionTakenOverMeanwhileIsRefusedAsStale(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	mac := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	phone := harness.signIn(t, "owner", "owner-password")
+	television := harness.signIn(t, "owner", "owner-password")
+	televisionDevice := harness.thisDevice(t, television)
+	harness.dialLive(t, television).awaitConnected()
+	own := harness.dialLive(t, mac).awaitOwnSession()
+	player := harness.dialTogetherSignedIn(t, own.MembershipCredential, mac)
+	player.awaitWelcome()
+	putOn(player, player, 1)
+	took := harness.do(t, http.MethodPost, fmt.Sprintf("/together/%d/host-here", own.SessionID), phone,
+		map[string]any{"move": "moveHere"})
+	if took.status != http.StatusOK {
+		t.Fatalf("the phone's take over = %d %s", took.status, took.body)
+	}
+	wantError(t, harness.do(t, http.MethodPost, "/me/casts", mac, map[string]any{
+		"toDeviceId": televisionDevice, "fileId": 1, "fromSessionId": own.SessionID,
+	}), http.StatusConflict, api.CodeStale)
+	if casts := harness.casts(t, mac); len(casts) != 0 {
+		t.Errorf("after the late cast was refused the Mac sends %+v; want none", casts)
+	}
+}

@@ -21,7 +21,7 @@ func stageAMove(t *testing.T) moveStage {
 	stage := moveStage{ownStage: ownPlaying(t, 7)}
 	stage.started = startOn(t, stage.hub, stage.owner, 7)
 	var err error
-	if stage.opening, err = stage.hub.OpenCast(t.Context(), stage.owner, "", 7, 9); err != nil {
+	if stage.opening, err = stage.hub.OpenCast(t.Context(), stage.owner, "", 7, 9, 0); err != nil {
 		t.Fatal(err)
 	}
 	return stage
@@ -30,7 +30,7 @@ func stageAMove(t *testing.T) moveStage {
 // castFrom casts from deviceID to receiverDevice, film 3 put on it.
 func (stage moveStage) castFrom(t *testing.T, deviceID, receiverDevice int64) CastOpened {
 	t.Helper()
-	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", deviceID, receiverDevice)
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", deviceID, receiverDevice, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

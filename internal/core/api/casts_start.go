@@ -23,7 +23,8 @@ import (
 // itself sends ends as stopped, its film replaced (D875 §10). One that casts to the asker, directly or
 // through others, is not its target, casting_here; the cast the sender controlled before ends, as
 // stopped (D337 §6), and with no film named moves, its film, position and pause carried to the new
-// one (D875 §10).
+// one (D875 §10). One from an own session its device no longer has, taken over as the cast was
+// starting, is refused as stale (D875 §17).
 func (server *Server) startCast(ctx context.Context, input *StartCastInput) (*StartCastOutput, error) {
 	dependencies, principal, err := server.requireSignedIn(ctx, input.Authorization)
 	if err != nil {
@@ -45,9 +46,9 @@ func (server *Server) startCast(ctx context.Context, input *StartCastInput) (*St
 	}
 	opened, err := dependencies.Together.OpenCast(ctx,
 		together.Person{UserID: principal.UserID, Name: principal.Name}, input.Body.TogetherCredential,
-		principal.DeviceID, input.Body.ToDeviceID)
+		principal.DeviceID, input.Body.ToDeviceID, input.Body.FromSessionID)
 	if err != nil {
-		return nil, server.logInternalError(ctx, "open a cast", err)
+		return nil, server.togetherError(ctx, "open a cast", err)
 	}
 	if put.film.FileID == 0 && opened.TogetherSessionID != 0 {
 		put.film = server.sessionsFilm(ctx, dependencies, principal, opened.CastID)

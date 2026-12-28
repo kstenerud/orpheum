@@ -10167,6 +10167,12 @@
             "minimum": 1,
             "type": "integer"
           },
+          "fromSessionId": {
+            "description": "The asking device's own session the cast is from, as its page was shown it; refused as stale where the device's own session is no longer it, taken over while the cast was starting (D875 §17)",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
           "isPaused": {
             "description": "Whether the receiver opens the film paused at positionMs, as the sender had it",
             "type": "boolean"

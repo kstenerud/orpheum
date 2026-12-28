@@ -6814,6 +6814,11 @@ export interface components {
              * @description What to play; absent, nothing, the receiver ready for the next
              */
             fileId?: number;
+            /**
+             * Format: int64
+             * @description The asking device's own session the cast is from, as its page was shown it; refused as stale where the device's own session is no longer it, taken over while the cast was starting (D875 §17)
+             */
+            fromSessionId?: number;
             /** @description Whether the receiver opens the film paused at positionMs, as the sender had it */
             isPaused?: boolean;
             /**

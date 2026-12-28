@@ -532,7 +532,7 @@ func TestHub_ADeviceWhoseFilmPlaysOnItsCastIsNotLoading(t *testing.T) {
 func TestHub_TheRosterSaysHowEachPlayerPlaysTheFilm(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", castingFrom(stage.owner), 0)
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", castingFrom(stage.owner), 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

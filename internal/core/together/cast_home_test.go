@@ -22,7 +22,7 @@ func TestCast_PlaysAtHomeAndItsEndLeavesTheSessionOn(t *testing.T) {
 	}
 	stage.command(t, tab, CommandChangeItem, 7)
 	stage.ready(t, tab, false)
-	cast, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0)
+	cast, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +59,7 @@ func TestCast_PlaysAtHomeAndItsEndLeavesTheSessionOn(t *testing.T) {
 func TestCast_FromNoDeviceAndNoPartIsRefused(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	if _, err := stage.hub.OpenCast(t.Context(), alone, "", 0, 0); !errors.Is(err, ErrNoOwnDevice) {
+	if _, err := stage.hub.OpenCast(t.Context(), alone, "", 0, 0, 0); !errors.Is(err, ErrNoOwnDevice) {
 		t.Errorf("a cast from no device = %v; want ErrNoOwnDevice", err)
 	}
 }
@@ -78,7 +78,7 @@ func TestCast_AtHomePlaysOnAsTheDevicesOwnPlayerGoes(t *testing.T) {
 	}
 	stage.command(t, tab, CommandChangeItem, 7)
 	stage.ready(t, tab, false)
-	cast, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0)
+	cast, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,5 +94,26 @@ func TestCast_AtHomePlaysOnAsTheDevicesOwnPlayerGoes(t *testing.T) {
 	stage.hub.Detach(t.Context(), receiver, GoneClosed)
 	if state := stage.groupStateOf(own.SessionID); state != GroupPaused {
 		t.Errorf("every player gone, the home is %q; want it held paused", state)
+	}
+}
+
+// A device taken over while its cast is starting loses that cast: the cast names the own session it
+// was asked from, and one its device no longer has, moved to the device that took it over, is
+// refused as changed, the take over winning (D875 §17). One its device still has opens.
+func TestCast_FromAnOwnSessionTakenOverWhileItStartedIsRefused(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	own := ownOf(t, stage.hub, alone, castingFrom(alone))
+	if _, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0, own.SessionID); err != nil {
+		t.Fatalf("a cast from the device's own session was refused: %v", err)
+	}
+	if _, err := stage.hub.HostHere(t.Context(), HereAsk{
+		Move: MoveHere, SessionID: own.SessionID, UserID: alone.UserID, DeviceID: 8, ToDevice: "Phone",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	_, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0, own.SessionID)
+	if !errors.Is(err, ErrChanged) {
+		t.Errorf("a cast from an own session taken over meanwhile was answered %v; want %v", err, ErrChanged)
 	}
 }

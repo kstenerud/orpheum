@@ -14,12 +14,20 @@ import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Device } from "./accounts.ts";
-import { endCastRetrying, startCast, type Cast, type CastFilm } from "./cast.ts";
+import {
+  castFromSession,
+  endCastRetrying,
+  isTakenOverMeanwhile,
+  startCast,
+  type Cast,
+  type CastFilm,
+} from "./cast.ts";
 import { castFailedWords } from "./cast-version-stop.ts";
 import { castToAGoogleCastDevice, endCastSessionOf, type GuestCastWays } from "./google-cast.ts";
 import { startChromecastConnecting, type ConnectingTold } from "./google-cast-connecting.ts";
 import { GuestCastFailure } from "./google-cast-ready.ts";
 import { showNotice } from "./notice.ts";
+import { useLive } from "./page-live.ts";
 import { problemText } from "./problem.ts";
 import { startPositionMsOf } from "./router.ts";
 import { useServices } from "./services.ts";
@@ -44,7 +52,9 @@ function sentFromPositionMsOf(film: CastFilm | undefined): number | undefined {
  * Starting a cast from Cast's menu: to one of the person's devices (castTo), or to the Google Cast
  * device the person picks in Chrome's picker (castToChromecast, D465 §3,
  * startsCastsToChromecast), its failure said in a line; onStarting is told as one starts, and
- * onAsking once its receiver is asked.
+ * onAsking once its receiver is asked. The film names this device's own session as the cast is asked
+ * for, before Chrome's picker: one another device took over meanwhile refuses the cast, said nowhere
+ * here, as the take over is said on its own (D875 §17).
  */
 export function useStartsCasts(
   film: () => CastFilm | undefined,
@@ -63,6 +73,7 @@ export function useStartsCasts(
   const services = useServices();
   const { api } = services;
   const chosenNameRef = useRef("");
+  const ownSessionId = useLive().ownSession?.sessionId;
   const failedText = (failure: unknown): string =>
     castFailedWords(failure, (cause) =>
       cause instanceof GuestCastFailure
@@ -77,8 +88,11 @@ export function useStartsCasts(
     chosenNameRef.current = device.name;
     told.onStarting();
     runRequest(async () => {
-      const sent = film();
-      const cast = await startCast(api, device.id, sent);
+      const sent = castFromSession(film(), ownSessionId);
+      const cast = await startCastUnlessTakenOver(api, device.id, sent);
+      if (cast === undefined) {
+        return;
+      }
       told.onAsking({ cast, name: device.name, sentFromPositionMs: sentFromPositionMsOf(sent) });
     });
   };
@@ -86,10 +100,36 @@ export function useStartsCasts(
     const onPicked = (name: string): void => {
       chosenNameRef.current = name;
     };
-    const starts = { api, locator: () => services.session.locator(), film, runRequest, failedText };
+    const asked = ownSessionId;
+    const starts = {
+      api,
+      locator: () => services.session.locator(),
+      film: () => castFromSession(film(), asked),
+      runRequest,
+      failedText,
+    };
     startsCastsToChromecast({ ...starts, told: { ...told, onPicked } })(ways, showsLog);
   };
   return { isBusy, problem, castTo, castToChromecast };
+}
+
+/**
+ * The cast of film to device toDeviceId started (startCast); undefined where the own session film
+ * stands in was taken over by another device as it started, which is said on its own (D875 §17).
+ */
+async function startCastUnlessTakenOver(
+  api: Api,
+  toDeviceId: number,
+  film: CastFilm | undefined,
+): Promise<Cast | undefined> {
+  try {
+    return await startCast(api, toDeviceId, film);
+  } catch (cause) {
+    if (isTakenOverMeanwhile(cause)) {
+      return undefined;
+    }
+    throw cause;
+  }
 }
 
 /** What startsCastsToChromecast starts its casts with, and tells as they go. */
@@ -152,6 +192,9 @@ function startsCastsToChromecast(
         told.onAsking({ ...made, sentFromPositionMs: sentFromPositionMsOf(starts.film()) });
       } catch (cause) {
         connecting?.end();
+        if (isTakenOverMeanwhile(cause)) {
+          return;
+        }
         if (connecting !== undefined && told.onChromecastPicked !== undefined) {
           showNotice(starts.failedText(cause));
         }

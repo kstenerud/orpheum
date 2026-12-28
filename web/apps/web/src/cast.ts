@@ -80,6 +80,28 @@ export interface CastFilm {
   readonly start: PlayStart;
   /** Whether it stands paused here, so a cast started from it opens it paused (the owner, 2026-11-08). */
   readonly isPaused?: boolean | undefined;
+  /**
+   * This device's own session it stands in, as the person asked for the cast: one taken over by
+   * another device as the cast was starting refuses the cast as stale, the take over winning (D875
+   * §17, isTakenOverMeanwhile). Undefined for none known.
+   */
+  readonly fromSessionId?: number | undefined;
+}
+
+/** film as asked for from this device's own session fromSessionId, undefined for none known (D875 §17). */
+export function castFromSession(
+  film: CastFilm | undefined,
+  fromSessionId: number | undefined,
+): CastFilm | undefined {
+  return film === undefined || fromSessionId === undefined ? film : { ...film, fromSessionId };
+}
+
+/**
+ * Whether cause is the refusal of a cast asked for from this device's own session, taken over by
+ * another device as it was starting (D875 §17): said nowhere, as the take over is said on its own.
+ */
+export function isTakenOverMeanwhile(cause: unknown): boolean {
+  return cause instanceof ApiProblem && cause.code === "stale";
 }
 
 /** A film's fields in a cast request: none for nothing, the receiver ready (D364 §5). */
@@ -105,7 +127,8 @@ function filmFields(film: CastFilm | undefined): {
  * A page that is a Watch Together guest's, hosting nothing, says its membership, whose part the
  * receiver takes, following the group (D371 §4): the person's own device joined as a guest of the
  * session they host casts as its guest, not as their host's player (VQ193). The cast's answer, with
- * its credential, is handed to its remote (myCastsKey), which so asks nothing to join it (D478).
+ * its credential, is handed to its remote (myCastsKey), which so asks nothing to join it (D478). A
+ * film asked for from this device's own session names it, refused if taken over meanwhile (D875 §17).
  */
 export async function startCast(
   api: Api,
@@ -123,6 +146,9 @@ export async function startCast(
         ...filmFields(film),
         ...(film?.isPaused === true ? { isPaused: true } : {}),
         ...(guests === undefined ? {} : { togetherCredential: guests.credential }),
+        ...(guests === undefined && film?.fromSessionId !== undefined
+          ? { fromSessionId: film.fromSessionId }
+          : {}),
       },
       ...idempotent(newIdempotencyKey()),
     }),

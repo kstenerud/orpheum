@@ -51,11 +51,11 @@ func TestCast_AJoinTakesAlongTheCastsOfItsDeviceAlone(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
 	joining, other := castingFrom(alone), castingFrom(alone)+50
-	fromJoining, err := stage.hub.OpenCast(t.Context(), alone, "", joining, 0)
+	fromJoining, err := stage.hub.OpenCast(t.Context(), alone, "", joining, 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	fromOther, err := stage.hub.OpenCast(t.Context(), alone, "", other, 0)
+	fromOther, err := stage.hub.OpenCast(t.Context(), alone, "", other, 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,14 +74,14 @@ func TestCast_AJoinTakesAlongTheCastsOfItsDeviceAlone(t *testing.T) {
 	if sessionID, _ := stage.hub.CastPart(fromOther.CastID, alone.UserID); sessionID != 0 {
 		t.Errorf("the other device's cast is a part in session %d; want none, at home", sessionID)
 	}
-	later, err := stage.hub.OpenCast(t.Context(), alone, "", other, 0)
+	later, err := stage.hub.OpenCast(t.Context(), alone, "", other, 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if sessionID, _, _ := stage.hub.MemberOf(later.ReceiverCredential); sessionID != otherHome {
 		t.Errorf("a new cast from the other device is in session %d; want its own, %d", sessionID, otherHome)
 	}
-	joinedCast, err := stage.hub.OpenCast(t.Context(), alone, "", joining, 0)
+	joinedCast, err := stage.hub.OpenCast(t.Context(), alone, "", joining, 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -15,7 +15,7 @@ import (
 func TestCast_ACastHandsItsCasteeTheFilmFromWhereItsGroupStands(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", castingFrom(stage.owner), 0)
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", castingFrom(stage.owner), 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +63,7 @@ func (stage sessionStage) wantHanded(t *testing.T, castID int64, what string, wa
 func TestCast_ACastMovingIntoItsCastersPartPlaysOnFromWhereItStood(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0)
+	cast, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +108,7 @@ func TestCast_ACastJoiningASessionByLinkFollowsTheSessionAndLeavesWithItsFilm(t 
 	stage.command(t, host, CommandChangeItem, 9)
 	stage.ready(t, host, false)
 	stage.clock.Advance(40 * time.Second)
-	cast, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0)
+	cast, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +160,7 @@ func TestCast_ACastJoiningASessionByLinkFollowsTheSessionAndLeavesWithItsFilm(t 
 func TestCast_ACastThatWasItsSessionsOnlyPlayerPlaysOnAsTheSessionEnds(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0)
+	cast, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -202,7 +202,7 @@ func TestCast_ACastThatWasItsSessionsOnlyPlayerPlaysOnAsTheSessionEnds(t *testin
 func TestCast_ADeviceGoneSinceItsCastLeftTheSessionIsSentNothingAtTheCastsEnd(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0)
+	cast, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -250,11 +250,11 @@ func (stage sessionStage) wantPlaying(t *testing.T, castID int64, what string, f
 func TestCast_ACastNeverAnsweredEndsAndOneAcceptedGoesOn(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	unanswered, err := stage.hub.OpenCast(t.Context(), stage.owner, "", castingFrom(stage.owner), 0)
+	unanswered, err := stage.hub.OpenCast(t.Context(), stage.owner, "", castingFrom(stage.owner), 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	accepted, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0)
+	accepted, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -300,7 +300,7 @@ func TestCast_AGuestsNextMovesTheHostsCastAlongWithTheSession(t *testing.T) {
 		}
 		moved = append(moved, each)
 	})
-	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", castingFrom(stage.owner), 0)
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", castingFrom(stage.owner), 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -357,7 +357,7 @@ func TestCast_AFilmTheHostPutsOnMovesAGuestsCastAlong(t *testing.T) {
 	}
 	stage.command(t, host, CommandChangeItem, 7)
 	stage.ready(t, host, false)
-	cast, err := stage.hub.OpenCast(t.Context(), guest, "", castingFrom(guest), 0)
+	cast, err := stage.hub.OpenCast(t.Context(), guest, "", castingFrom(guest), 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -387,7 +387,7 @@ func TestCast_AFilmTheHostPutsOnMovesAGuestsCastAlong(t *testing.T) {
 func TestCast_ACastStandsWhereItWasHandedOrWhereItsStopLeftIt(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", castingFrom(stage.owner), 0)
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", castingFrom(stage.owner), 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -431,7 +431,7 @@ func TestCast_TheHostCastingTheSessionsFilmJoinsTheGroupNeitherMovingItNorHoldin
 	stage := withGuests(t, 1)
 	_, watchBox := stage.attach(t, stage.opened.MembershipCredential, RolePanel)
 	stage.clock.Advance(30 * time.Second)
-	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", castingFrom(stage.owner), 0)
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", castingFrom(stage.owner), 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

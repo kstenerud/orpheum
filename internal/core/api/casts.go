@@ -32,6 +32,9 @@ type StartCastInput struct {
 		// part in the session the receiver takes, following the group (D371 §4); absent, the person's
 		// own part, the session they host first.
 		TogetherCredential string `doc:"The membership this page holds as a Watch Together guest, whose part the receiver takes" json:"togetherCredential,omitempty" maxLength:"100" required:"false"` //nolint:lll // one struct tag
+		// FromSessionID is the device's own session its page cast from, as the page was shown it: one
+		// taken over while the cast was starting is refused as stale, the take over winning (D875 §17).
+		FromSessionID int64 `doc:"The asking device's own session the cast is from, as its page was shown it; refused as stale where the device's own session is no longer it, taken over while the cast was starting (D875 §17)" json:"fromSessionId,omitempty" minimum:"1" required:"false"` //nolint:lll // one struct tag
 	}
 }
 

@@ -108,7 +108,7 @@ func TestHostFilm_ATakeOverWhileHostingKeepsTheGuestsAndLeavesNoSession(t *testi
 func TestHostFilm_TakeOverCastWhileHostingBringsTheCastAlong(t *testing.T) {
 	t.Parallel()
 	stage := stageHosting(t)
-	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", 7, 9)
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", 7, 9, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

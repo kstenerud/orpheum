@@ -12,7 +12,7 @@ import (
 func TestCast_ACastAloneIsAtHome(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	opened, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0)
+	opened, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,7 +30,7 @@ func TestCast_ACastAloneIsAtHome(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cast, err := stage.hub.OpenCast(t.Context(), friend, joined.MembershipCredential, castingFrom(friend), 0)
+	cast, err := stage.hub.OpenCast(t.Context(), friend, joined.MembershipCredential, castingFrom(friend), 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +55,7 @@ func TestCast_ACastAloneIsAtHome(t *testing.T) {
 func TestCast_CastInNamesTheSessionTheCastIsIn(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	opened, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0)
+	opened, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +66,7 @@ func TestCast_CastInNamesTheSessionTheCastIsIn(t *testing.T) {
 	if in := stage.hub.CastIn(opened.CastID, stage.owner.UserID); in != (CastSession{}) {
 		t.Errorf("another person's cast is in %+v for them; want nothing", in)
 	}
-	hosts, err := stage.hub.OpenCast(t.Context(), stage.owner, "", castingFrom(stage.owner), 0)
+	hosts, err := stage.hub.OpenCast(t.Context(), stage.owner, "", castingFrom(stage.owner), 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +84,7 @@ func TestCast_CastInNamesTheSessionTheCastIsIn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cast, err := stage.hub.OpenCast(t.Context(), friend, joined.MembershipCredential, castingFrom(friend), 0)
+	cast, err := stage.hub.OpenCast(t.Context(), friend, joined.MembershipCredential, castingFrom(friend), 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

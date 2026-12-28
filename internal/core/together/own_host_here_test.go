@@ -33,7 +33,7 @@ func hostHereOnThePhone(t *testing.T, following func(movedHere) []int64) movedHe
 	}
 	stage.started = startOn(t, stage.hub, stage.owner, 7)
 	var err error
-	if stage.opening, err = stage.hub.OpenCast(t.Context(), stage.owner, "", 7, 9); err != nil {
+	if stage.opening, err = stage.hub.OpenCast(t.Context(), stage.owner, "", 7, 9, 0); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = stage.hub.Attach(t.Context(), Inbound{Credential: stage.opening.ReceiverCredential, Role: RoleVideo},
@@ -44,7 +44,7 @@ func hostHereOnThePhone(t *testing.T, following func(movedHere) []int64) movedHe
 		nil, testTuning, stage.remoteBox.send); err != nil {
 		t.Fatal(err)
 	}
-	if stage.phoneCast, err = stage.hub.OpenCast(t.Context(), stage.owner, "", 8, 0); err != nil {
+	if stage.phoneCast, err = stage.hub.OpenCast(t.Context(), stage.owner, "", 8, 0, 0); err != nil {
 		t.Fatal(err)
 	}
 	link, err := stage.hub.AddLink(t.Context(), stage.started.SessionID, stage.owner.UserID, "a friend", testOrigin)

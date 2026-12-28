@@ -25,11 +25,11 @@ func TestCastEnded_AListenerEndingAnotherCastHasItsEndToldAfterTheOneUnderWay(t 
 	bus := events.New(quiet, events.InSubscriptionOrder)
 	owner := Person{UserID: 1, Name: "owner"}
 	hub.TellsCastsEndedTo(bus.CastEnded)
-	first, err := hub.OpenCast(t.Context(), owner, "", castingFrom(owner), 0)
+	first, err := hub.OpenCast(t.Context(), owner, "", castingFrom(owner), 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := hub.OpenCast(t.Context(), owner, "", castingFrom(owner), 0)
+	second, err := hub.OpenCast(t.Context(), owner, "", castingFrom(owner), 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

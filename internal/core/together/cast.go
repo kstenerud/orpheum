@@ -180,9 +180,11 @@ type CastOpened struct {
 // part (D555 §2): in the Watch Together session they are in, the caster's part in it, the castee to
 // attach as their playing device and the remote as their panel, no session opened beside it; else at
 // home, in senderDevice's own session, opened if it has none (D841 §1). One with neither is
-// ErrNoOwnDevice.
+// ErrNoOwnDevice. The own session the sender's page cast from, as it was shown it, is fromSession, 0
+// for none: one no longer senderDevice's own, taken over while the cast was starting, is ErrChanged, as
+// the take over wins (D875 §17).
 func (hub *Hub) OpenCast(
-	ctx context.Context, host Person, held string, senderDevice, receiverDevice int64,
+	ctx context.Context, host Person, held string, senderDevice, receiverDevice, fromSession int64,
 ) (CastOpened, error) {
 	sender, err := randbytes.Base64URLSecret(hub.random, secretBytes)
 	if err != nil {
@@ -197,6 +199,9 @@ func (hub *Hub) OpenCast(
 	opened := &casting{
 		userID: host.UserID, held: held, senderDevice: senderDevice, receiverDevice: receiverDevice,
 		openedAt: hub.clock.Now(),
+	}
+	if fromSession != 0 && !hub.isOwnSessionOf(senderDevice, fromSession) {
+		return CastOpened{}, ErrChanged
 	}
 	if !hub.castIntoPart(opened) {
 		if senderDevice == 0 {
@@ -215,6 +220,12 @@ func (hub *Hub) OpenCast(
 		CastID: opened.id, SenderCredential: sender, ReceiverCredential: receiver,
 		TogetherSessionID: in.partID(), Receiver: CastHand{Credential: receiver, CastSession: in},
 	}, nil
+}
+
+// isOwnSessionOf is whether sessionID is deviceID's own session now. The caller holds the mutex.
+func (hub *Hub) isOwnSessionOf(deviceID, sessionID int64) bool {
+	held, found := hub.sessions[hub.own[deviceID]]
+	return found && held.id == sessionID && held.ownDevice == deviceID
 }
 
 // castIntoPart puts the cast in its person's part in the Watch Together session it is to play in

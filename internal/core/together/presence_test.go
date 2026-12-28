@@ -41,7 +41,7 @@ func TestHub_APersonIsLostWhenTheLastDeviceOfTheirOwnGoesAndACasteeNeverCounts(t
 		t.Fatal(err)
 	}
 	phone, _ := stage.attach(t, joined.MembershipCredential, RoleBoth)
-	cast, err := stage.hub.OpenCast(t.Context(), friend, joined.MembershipCredential, castingFrom(friend), 0)
+	cast, err := stage.hub.OpenCast(t.Context(), friend, joined.MembershipCredential, castingFrom(friend), 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
