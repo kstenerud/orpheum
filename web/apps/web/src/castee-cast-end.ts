@@ -172,7 +172,9 @@ function endOf(cast: {
     return undefined;
   }
   if (endReason === undefined) {
-    return { reason: "gone", stood: stood() };
+    // Not "gone", the session's own end as the server no longer knows it: a page opened anew on a
+    // cast long over says nothing of it (D555 §5), where a live one's loss is unexpected (D875 §16).
+    return { reason: "unlisted", stood: stood() };
   }
   return { reason: endReason, stood: stood(), told, movedTo };
 }
@@ -243,7 +245,9 @@ function standsNow(snapshot: TogetherSnapshot | undefined): ReopenAt | undefined
  * another device took receiverName over (D804), at once rather than after the receiver's silence;
  * cast onward by its receiver, that receiverName sent the film on, and it is back here paused (D809);
  * ended as its receiver, a device of the person's, took another film over, that receiverName plays
- * something else now (D875 §7 item 8).
+ * something else now (D875 §7 item 8); its receiver gone silent, or the cast no longer the server's,
+ * that the cast to receiverName ended unexpectedly (D875 §16): not one the server lists no more as
+ * the page opens ("unlisted"), which may be long over.
  */
 export function useTellsWhyItsReceiverEndedIt(
   castId: number,
@@ -263,6 +267,9 @@ export function useTellsWhyItsReceiverEndedIt(
     } else if (reason === "receiverPlaysOther") {
       noteForTheLog("the core said the cast's receiver took another film over");
       showNotice(i18n.t("cast.over.playsOther", { name: receiverName }));
+    } else if (reason === "receiverGone" || reason === "gone") {
+      noteForTheLog(`the cast ended with no reason given: ${reason}`);
+      showNotice(i18n.t("cast.over.unexpected", { name: receiverName }));
     }
   }, [castId, reason, receiverName]);
 }

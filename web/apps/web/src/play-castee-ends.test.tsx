@@ -45,6 +45,10 @@ describe("a Play page's video area as the cast's remote as its cast is taken bac
     mounted?.unmount();
     mounted = undefined;
     window.sessionStorage.clear();
+    const notice = currentNotice(); // an end with no reason given says so (D875 §16), and outlives its test
+    if (notice !== undefined) {
+      dismissNotice(notice);
+    }
   });
 
   /** The remote on film 4's Play page (castingRemote), the one this describe unmounts. */
@@ -112,7 +116,8 @@ describe("a Play page's video area as the cast's remote as its cast is taken bac
       await sockets.live.say({ type: "sending" });
       await sockets.session.say({ type: "ended", reason: "receiverGone" });
       await settleUntil(() => onPlayHere.mock.calls.length > 0);
-      expect(currentNotice()).toBeUndefined(); // no notice explains the end (D555 §5)
+      // The end has no reason given, so it says so (D875 §16, amending D555 §5's silence).
+      expect(currentNotice()?.text).toBe("The cast to Fire TV ended unexpectedly.");
       expect(mounted!.container.textContent).not.toContain("Fire TV unreachable");
       expect(buttonWithText(mounted!.container, "Try again")).toBeUndefined();
       expect(buttonWithText(mounted!.container, "Play here")).toBeUndefined();
@@ -123,6 +128,10 @@ describe("a Play page's video area as the cast's remote as its cast is taken bac
       expect(mounted!.container.textContent).not.toContain("was gone");
     } finally {
       vi.useRealTimers();
+      const notice = currentNotice();
+      if (notice !== undefined) {
+        dismissNotice(notice);
+      }
     }
   });
 
@@ -222,6 +231,21 @@ describe("a Play page's video area as the cast's remote as its cast is taken bac
       });
       await settleUntil(() => onPlayHere.mock.calls.length > 0);
       expect(currentNotice()?.text).toBe("Fire TV is playing something else now.");
+    } finally {
+      const notice = currentNotice();
+      if (notice !== undefined) {
+        dismissNotice(notice);
+      }
+    }
+  });
+
+  it("says the cast ended unexpectedly, naming its receiver, as the server no longer knows the cast's session, as after a restart (D875 §16)", async () => {
+    try {
+      const { sockets, onPlayHere } = await casting({});
+      await sockets.session.say({ type: "roster", roster: receiverLeads });
+      await sockets.session.say({ type: "ended", reason: "gone" });
+      await settleUntil(() => onPlayHere.mock.calls.length > 0);
+      expect(currentNotice()?.text).toBe("The cast to Fire TV ended unexpectedly.");
     } finally {
       const notice = currentNotice();
       if (notice !== undefined) {

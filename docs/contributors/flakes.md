@@ -58,6 +58,9 @@ in "on a computer or a device on its side, draws the remote's pad under the cast
 - 2026-12-24 about 09:30 UTC, `make spot` in the agent worktree of the two confirms moved onto
   ConfirmDialog (none in this test's path), other worktrees' runs beside it; passed alone and in
   every later spot. Four times now: the next step is owed.
+- 2026-12-28 10:01 UTC, a vitest run of `apps/web/src/play-castee*` while the D875 item 1 agent's
+  worktree ran its tests beside it, in "held upright, draws the remote's pad…"; passed alone at once
+  after, 2 tests. Five times.
 
 **Next step:** find why the pad's seek reaches the session socket more than 12 s late on a loaded
 machine: a timer the test does not drive, or a wait the code under test guesses at.

@@ -105,6 +105,11 @@ export const enCast = {
       castOnward: "{{name}} cast the film on to another device, so it is back here, paused.",
       /** Its receiver, a device of the person's, took another film over (D875 §7 item 8). */
       playsOther: "{{name}} is playing something else now.",
+      /**
+       * Its receiver gone silent, or the cast no longer the server's, with no reason given: closed after
+       * a long pause, crashed, or the server restarted (D875 §16, amending D555 §5).
+       */
+      unexpected: "The cast to {{name}} ended unexpectedly.",
     },
     /** The castee not yet reached, on its Play page (D569 §1, amending D548 §9's "Reaching"). */
     connecting: "Connecting to {{name}}…",

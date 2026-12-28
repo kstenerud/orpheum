@@ -45176,7 +45176,8 @@ of those", 2026-12-28), with one change of words in §16:
     from its saved position.
 16. **A cast that ends with no reason given says so**: "The cast to ‹TV› ended unexpectedly", on the
     sender, which has the film back paused. This covers a receiver closing after a long pause, a
-    receiver that crashes, and a server that restarts or cannot be reached.
+    receiver that crashes, and a server that restarts or cannot be reached (amends D555 §5, under which no
+    word explained such an end).
 17. **A device taken over while its cast is starting loses that cast**: the take over wins, and the
     core refuses the late cast by §5's check.
 18. **The browser check is trialled first** and kept only if it finds devices that would otherwise be
