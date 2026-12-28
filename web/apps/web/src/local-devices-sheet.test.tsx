@@ -610,6 +610,19 @@ it("closes the sheet as the film goes to AirPlay from it (D473)", async () => {
   }
 });
 
+it("draws the search buttons in the list's own place, on the rows' ground (§10)", async () => {
+  const unoffer = airPlayOffered();
+  try {
+    await openSheet([], airPlayGrant, { route: { screen: "play", fileId: 4, start: resumes } });
+    await settleUntil(() => buttonWithText(document.body, "Find AirPlay…") !== undefined);
+    expect(
+      buttonWithText(document.body, "Find AirPlay…")?.closest(".local-devices__search"),
+    ).not.toBeNull();
+  } finally {
+    unoffer();
+  }
+});
+
 it("offers no AirPlay while a device plays this one's cast, one cast at a time (D523 §7)", async () => {
   const unoffer = airPlayOffered();
   try {

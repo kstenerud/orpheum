@@ -38,10 +38,11 @@
   font-weight: var(--font-weight-strong);
 }
 
-/* A television's focused row keeps base.css's focus fill over the row's own ground, which as one class
+/* A television's focused row, and search button, keeps base.css's focus fill over its own ground, which
    outweighs base.css's rule where this file loads later; on that fill the muted State and › would be
    3.5:1, so they take the text's colour (ui.md rule 10). */
-:where([data-form="television"]) .local-devices__row:focus-visible {
+:where([data-form="television"]) .local-devices__row:focus-visible,
+:where([data-form="television"]) .local-devices__search button:focus-visible {
   background: var(--color-focus-fill);
 }
 
@@ -49,6 +50,15 @@
   .local-devices__row:focus-visible
   :is(.local-devices__state, .local-devices__more) {
   color: var(--color-text);
+}
+
+/* Find Chromecast… and Find AirPlay…, on the rows' ground (§10); no box of their own. */
+.local-devices__search {
+  display: contents;
+}
+
+.local-devices__search button {
+  background: var(--color-surface);
 }
 
 /* A row's poster, 40 by 60 px; details', 54 by 81. */

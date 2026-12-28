@@ -78,13 +78,16 @@ function SearchButtons(props: {
 }): JSX.Element {
   const { casting, here, isReconnecting } = props.shown;
   return (
-    <BrowserCastEntry
-      chromecast={chromecastOf(casting.guestCast, isReconnecting, casting.castToChromecast)}
-      // One cast at a time (D523 §7): no AirPlay while a device plays this one's cast.
-      airPlay={
-        here.sending?.isAccepted === true ? undefined : { onPressed: props.onAirPlayPressed }
-      }
-    />
+    // On the rows' ground, as the rows are (§10).
+    <div className="local-devices__search">
+      <BrowserCastEntry
+        chromecast={chromecastOf(casting.guestCast, isReconnecting, casting.castToChromecast)}
+        // One cast at a time (D523 §7): no AirPlay while a device plays this one's cast.
+        airPlay={
+          here.sending?.isAccepted === true ? undefined : { onPressed: props.onAirPlayPressed }
+        }
+      />
+    </div>
   );
 }
 

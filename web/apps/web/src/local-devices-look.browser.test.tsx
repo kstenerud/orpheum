@@ -43,6 +43,22 @@ function pressableRow(isThisDevice: boolean): HTMLButtonElement {
   return row;
 }
 
+/** Find Chromecast… as local-devices-list.tsx draws it, in its place on the sheet. */
+function searchButton(): HTMLButtonElement {
+  const search = document.createElement("div");
+  search.className = "local-devices__search";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = "Find Chromecast…";
+  search.append(button);
+  const sheet = document.createElement("div");
+  sheet.style.background = "var(--color-surface-raised)";
+  sheet.append(search);
+  document.body.append(sheet);
+  drawn.push(sheet);
+  return button;
+}
+
 const colourOf = (token: string): string => computedAs("color", `var(${token})`);
 const fillOf = (element: Element): string => getComputedStyle(element).backgroundColor;
 const partOf = (row: Element, part: string): Element =>
@@ -95,4 +111,20 @@ it("fills a television's focused row, this device's too, its State and › in th
       getComputedStyle(partOf(row, "more")).color,
     ]).toEqual([colourOf("--color-text"), colourOf("--color-text")]);
   }
+});
+
+it("draws the search buttons on the rows' ground, hovered and a television's focus filled as any", async () => {
+  await page.viewport(1024, 768);
+  keepDeviceOnRoot();
+  const search = searchButton();
+  expect(fillOf(search)).toBe(colourOf("--color-surface"));
+  await userEvent.hover(search);
+  await expect.poll(async () => await settledFill(search)).toBe(colourOf("--color-border"));
+  await userEvent.unhover(search);
+
+  document.documentElement.setAttribute(formAttribute, "television");
+  search.style.pointerEvents = "none";
+  search.focus({ focusVisible: true });
+  await expect.poll(() => search.matches(":focus-visible")).toBe(true);
+  expect(await settledFill(search)).toBe(colourOf("--color-focus-fill"));
 });
