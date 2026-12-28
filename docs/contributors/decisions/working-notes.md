@@ -45065,3 +45065,105 @@ choice of cast: `part-here` takes no `castKept`, put to the owner with the night
 - 7: `me_playing_network_test.go`'s "TestMyPlaying_TakingOverWhereBothCastKeepsTheCastChosen", `session-playing.test.tsx`, VQ593
 - 8: `device_networks_internal_test.go`'s "TestDeviceNetworks_TwoDevicesShareANetworkThroughAThirdOnBothFamilies"
 - 9: `session-playing.test.tsx`'s "says, where the device that took over is on another network and so not listed, which took over, with OK alone (D874 §9)", VQ592
+
+## D875 — The session sheet lists every local device in one list, each with what can be done with it, and casting follows Take over's network rule; amends D465, D523, D752, D766, D822, D867, D871, D872, D873 and D874
+
+**Decided by the owner** (2026-12-28), from a design worked through with a design agent and checked by
+the lead the same day. The owner's words: *"My idea is to update what's showing in the screenshot to
+list all devices the same way, in one list called "Local devices". Underneath that, the "Watching with"
+part would stay the same. Each device shows what its current film is (and the device it's casting to,
+if any) in what state (playing, paused, etc), or "Idle". The first device in the list is always "This
+device"."* Who is in it: *"Only devices you can access and have rights to on the local network should be
+shown. This means local airplay and chromecast devices, and also any local active orpheum apps that are
+logged in as you."* The buttons: *"Cast to" attempts to cast to that device; "Take over cast" takes
+over control of the device it's casting to, without interrupting the cast; "Move here" stops playing
+on that device, and plays on this device; "Move to ‹device we are currently casting to›" stops playing
+on that device, and plays on the device this one is currently casting to.* The network: *"Casting
+always requires the device to be on the same network." "Taking over should also require the device to
+be on the same network for simplicity's sake."* Hosting: *"Taking over another film while hosting
+should behave similar changing a film while hosting. Everyone comes along for the ride."* Asking:
+*"Only confirm if it will disrupt something."* On devices behind a VPN: *"The idea with casting and
+taking playbacks is that all of the devices are physically proximate."* *"Guessing wrong and taking
+from a device in another building isn't the end of the world."* *"We can have the orpheum agent check
+this and pick a good solution."* And on the whole: *"Remember that we are still in beta, so if a
+breaking change would make the design better, go right ahead. This also applies to the APIs."*
+
+1. **The sheet's Playing, Playing on and Cast to become one list, Local devices, This device first.**
+   Each row says what the device plays and how (playing, paused, or Idle), and the receiver it casts
+   to. A cast is two rows, "on" and "from", with one film. Watching with stays beneath it.
+2. **Only devices on this device's network are listed**: the person's own Orpheum devices with a live
+   connection, and the Chromecast and AirPlay devices the client can find. A client that cannot list
+   Chromecast or AirPlay devices itself shows a search button for each at the list's foot.
+3. **A device's details group its buttons by the film they act on**, each saying what it does: Cast
+   to, Take over cast, Move here, Move to ‹my receiver›, and Stop casting. Take over becomes these
+   three: Take over cast (`castKept` theirs), Move to (`castKept` mine), and Move here, which ends
+   both casts and needs a new `castKept` value saying so.
+4. **A button asks first only where a film other than the one it moves would stop**, and the question
+   names each film that stops, and where. Stop casting still asks, with its red (D822 §2).
+5. **A question answers for what it showed.** It closes when the film, cast or receiver it names
+   changes, and the request carries what it was shown for; the core refuses it if any has changed. The
+   core checks everything before it changes anything, as one step, so a refusal changes nothing.
+6. **A cast, as a take over, goes only to a device on this device's network, and the core refuses any
+   other** with `otherNetwork`. A Chromecast just picked in the client's own picker is not refused:
+   the picker has shown it is near. The list and the core use one judgement.
+7. **The network judgement is corrected before anything is built on it.** An old network lapses by
+   time, for every device, not only a bridging one (today it lasts until the device's next request,
+   so a quiet device matches indefinitely). A device seen at home keeps its other networks beside
+   `home`, which replaces only the networks seen before it (today `home` replaces all, so a device
+   at home over IPv6 cannot match one reaching the core over IPv4).
+8. **Two devices the core cannot match may be matched by a browser check, behind a button**, Look for
+   more devices, and only as it is pressed: the owner chose "Behind a button". The check proposed is
+   a WebRTC data channel with local candidates alone, relayed by the core between one person's
+   devices. It is a proposal: the lead trials it on the owner's devices first, chooses, and records
+   what the trial showed here. Leaving a device on a VPN out of the list is acceptable if nothing
+   simple does better. Whatever is chosen: nothing prompts for a permission unless the person pressed
+   something, and no other person's device is ever paired.
+9. **A film taken over by a host is a change of film for the session: the guests come along.** Taken
+   back, the film goes to the other device and the guests stay with the host, whose session stays
+   open with nothing playing. Take back is offered only while the host's session still has that film.
+10. **A cast to another device while casting moves the cast there**, with its film, position and
+    state, from any page. A device that receives a cast and is sent one ends its own outgoing cast
+    first; one taking a cast that takes over a third device's film ends the cast coming in, and its
+    sender is told a new end reason, that the device plays something else now.
+11. **Two devices of one name are told apart by a number**, the same on every device.
+12. **The wire and the API may break where it makes the design better** (the owner, 2026-12-28).
+    Protocol 14 is unreleased, so the changes fold into it with no new version; server and web change
+    together, with no shim.
+
+**Amends**
+
+| Decision | How |
+| --- | --- |
+| D752 §4 | The picker's This device row becomes the list's first row |
+| D752 §5, D465 §3 | One row for each device, in the list's order; the Chromecast and AirPlay search buttons at its foot |
+| D752 §6 | A rename reaches the list, with §11's number |
+| D766 §3 | The pill opens the sheet at Local devices, its film's row picked |
+| D523 §6–§7 | The list shows while casting, and a cast moves while casting (§10). While on AirPlay, which a page cannot end, other devices offer AirPlay controls alone |
+| D822 §1 | A press that ends a cast asks only by §4 |
+| D867 §7 | The asking device's own session is not left behind where it has guests (§9) |
+| D867 §11 | The words where no other device is found |
+| D867 §14 | A move asks by §4, not only where a cast ends |
+| D871 §3, §5 | A cast that follows a film into a host's session is told it moved, and given a new credential, with no break in picture or sound; the invariants in `together/doc.go` and `live/doc.go` change with it |
+| D871 §4, §10 | What the guest's and host's casts do at a move follows §3's buttons |
+| D872 §1–§4 | Playing's rows, the facts dialog, Take over, and the warning, which goes |
+| D872 §5 | Take back, after a host took the film over (§9); the rest stands |
+| D872 §6 | A signed-in guest's seat is not listed: its own screen moves it. The old screens beside Take over are an open question to the owner |
+| D873 §1 | Chromecast and AirPlay devices on the network are listed, not only the account's casts |
+| D873 §2–§3 | A cast that cannot follow, and Take back, play on the device only where Move here was pressed; Take over cast and Move to keep a cast |
+| D874 §1, §3 | Casting follows the same network rule as taking over, and the judgement is corrected (§7) |
+| D874 §4, §7 and its table | Where both cast, the two "Continue on" buttons go: Take over cast, Move here and Move to are offered |
+| D874 §5 | The warning goes: Move here is the answer where a cast cannot be taken over |
+| D874 §8 | A device the core cannot judge may still be matched by §8's check |
+
+**Unchanged:** D822 §2 (Stop casting's red and Keep casting), D564 §1 (a stopped cast comes back as it
+was), D809 (a cast sent onward), D465 §4, D871 §7 (AirPlay ends at a move), D871 §8 (cast again
+offered), D874 §2, §6 and §9.
+
+**Order of the work.** First, on its own, the live bug §5 names: a refused take over with `castKept`
+theirs ends the asker's cast, as the cast is ended while the ask is built, before `HostHere` can
+refuse. Then §7 in the core. Then the browser check's trial, before the check is built. Then the rest.
+
+**Status:** decided (2026-12-28); not built. The design package's spec is kept with the owner and is
+added as a plan when the build starts; its mockups use film titles not all allowed here, so they stay
+out of the repository. Open with the owner: the old screens beside Take over (D872 §6), and the
+handoff's proposals not put to the owner.
