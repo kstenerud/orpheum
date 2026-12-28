@@ -4493,8 +4493,8 @@ All except 5.9-5.13 are from reading hls.js 1.7.3's source (`research/abr-contro
 - **Also:** Chrome on Android on mobile data offered a private IPv4 host candidate (the carrier's
   own network), so a private address in a candidate does not show two devices share a network; only
   a connection opening does.
-- **What we do:** the trial (`web/apps/web/src/local-check-trial-run.ts`) records the candidates
-  and whether the channel opened; nothing is built on the addresses.
+- **What we do:** nothing: the browser check this trial was for was not built (D875 §18,
+  same-network.md §3.7).
 - **Evidence:** the staging core's log, events `localCheckTrial`, 2026-12-28 (VQ620).
 
 ### Safari on a Mac refuses the microphone once the page's audio session is "playback"
@@ -4503,9 +4503,9 @@ All except 5.9-5.13 are from reading hls.js 1.7.3's source (`research/abr-contro
   AudioSession category is not compatible with audio capture." (the staging core's log, 2026-12-28).
 - **Cause:** the page sets `navigator.audioSession.type = "playback"`
   (`web/packages/sdk/src/page-audio.ts`), a category that cannot capture.
-- **What we do:** the trial sets the page's audio to `"auto"` before it asks, and back to
-  `"playback"` as it leaves (`web/apps/web/src/local-check-trial-run.ts`); anything else that asks
-  for the microphone on such a page must do the same.
+- **What we do:** the trial, since removed, set the page's audio to `"auto"` (`setPageAudio`,
+  `web/packages/sdk/src/page-audio.ts`) before it asked, and back to `"playback"` as it left
+  (unconfirmed on Safari: the trial ended first); anything that asks for the microphone on such a page must do the same.
 - **Evidence:** the staging core's log, 2026-12-28.
 
 ---

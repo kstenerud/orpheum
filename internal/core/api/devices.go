@@ -96,7 +96,6 @@ func (server *Server) registerDevices() {
 	server.registerGuestReceivers()
 	server.registerDeviceDataSavers()
 	server.registerLocalDevices()
-	server.registerLocalCheckTrial()
 	tags := []string{tagUsers}
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "listMyDevices", Method: http.MethodGet, Path: "/me/devices",

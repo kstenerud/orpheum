@@ -8,20 +8,6 @@
 export const enDevices = {
   thisDevice: {
     heading: "This device",
-    // The browser check's trial (same-network.md §3.7), to go once the trial has chosen.
-    localCheckTrial: {
-      heading: "Local network check (trial)",
-      explain:
-        "Open this page on two or more of your devices. Press Check on one: each other device with this page open tries to connect to it over the local network alone. Nothing is sent but the check.",
-      thisIs: "This device: {{label}}",
-      check: "Check",
-      microphone: "Allow the microphone, then list again",
-      checks: "Checks",
-      trying: "{{label}}: trying…",
-      opened: "{{label}}: connected in {{ms}} ms",
-      noAnswer: "{{label}}: no connection in 30 seconds",
-      own: "This device's candidates",
-    },
     explain: "This device's own settings, kept for it alone.",
     name: "Its name",
     notListed: "This browser is not one of your devices: sign in again to name it.",

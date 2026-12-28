@@ -208,6 +208,20 @@ leaves the Wi-Fi's addresses in place, as this one did, likely left the Mac's pu
 same too, so §2 lists it anyway. The case that decides is a VPN that takes all traffic (an exit
 node, or a commercial VPN) with the microphone off.
 
+**The second round, and the choice** (2026-12-28). Firefox on the Mac with Mozilla VPN on connected
+to every other device on the Wi-Fi, in 0.8 to 1.5 s, microphone off. But its own connection to the
+core went direct over the home network (an IPv6 path, a peer-reflexive candidate), so the core
+already saw it at home and §2 lists it: the VPN carried its web requests, not its WebRTC. The same
+holds for any page that reaches the core over WebRTC: that connection is itself a check by local
+addresses, and the core is on the network. A device the core would miss is then one whose
+connection to the core leaves through the VPN while its local addresses still reach the room; no
+such device appeared. Away from home (two devices in one room, the core elsewhere) the check could
+find a device on a VPN or Private Relay, which the owner accepts leaving out (§3.7 above).
+
+**Chosen: not built**, under D875 §18: neither the check nor its button. The trial page, its two
+endpoints and its mailbox are removed. Revisit if a guest reports a near device missing from the
+list while on Private Relay or a VPN.
+
 The wire messages are new. *(Corrected 2026-12-28.)* Protocol 14 has not been released (production
 speaks 12), so they fold into 14 with no new version, and the record is re-made (`make record-protocol`).
 Beta allows breaking changes, APIs included, where they make the design better (the owner,

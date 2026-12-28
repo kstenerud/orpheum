@@ -40,7 +40,6 @@ import type { Register as RegisterComponent } from "./register.tsx";
 import type { SignIn as SignInComponent } from "./sign-in.tsx";
 import type { SoundTiming as SoundTimingComponent } from "./sound-timing.tsx";
 import type { CalibrateDisplay as CalibrateDisplayComponent } from "./calibrate-display.tsx";
-import type { LocalCheckTrial as LocalCheckTrialComponent } from "./local-check-trial.tsx";
 import type { ThisDevice as ThisDeviceComponent } from "./this-device.tsx";
 import type { YourLibraries as YourLibrariesComponent } from "./your-libraries.tsx";
 
@@ -161,9 +160,6 @@ const loadYourLibraries = async (): Promise<{ default: typeof YourLibrariesCompo
 });
 const loadSoundTiming = async (): Promise<{ default: typeof SoundTimingComponent }> => ({
   default: (await import("./sound-timing.tsx")).SoundTiming,
-});
-const loadLocalCheckTrial = async (): Promise<{ default: typeof LocalCheckTrialComponent }> => ({
-  default: (await import("./local-check-trial.tsx")).LocalCheckTrial,
 });
 const loadCalibrateDisplay = async (): Promise<{ default: typeof CalibrateDisplayComponent }> => ({
   default: (await import("./calibrate-display.tsx")).CalibrateDisplay,
@@ -287,10 +283,6 @@ export let SoundTiming: LazyScreenOf<typeof SoundTimingComponent> = lazyScreen(
 export let CalibrateDisplay: LazyScreenOf<typeof CalibrateDisplayComponent> = lazyScreen(
   "calibrate-display",
   loadCalibrateDisplay,
-);
-export let LocalCheckTrial: LazyScreenOf<typeof LocalCheckTrialComponent> = lazyScreen(
-  "local-check-trial",
-  loadLocalCheckTrial,
 );
 
 /**
@@ -417,7 +409,6 @@ export function resetLazyScreensForTests(): void {
   ThisDevice = lazyScreen("this-device", loadThisDevice);
   SoundTiming = lazyScreen("sound-timing", loadSoundTiming);
   CalibrateDisplay = lazyScreen("calibrate-display", loadCalibrateDisplay);
-  LocalCheckTrial = lazyScreen("local-check-trial", loadLocalCheckTrial);
   YourLibraries = lazyScreen("your-libraries", loadYourLibraries);
 }
 resetOnEachTestMount(resetLazyScreensForTests);

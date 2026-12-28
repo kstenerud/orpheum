@@ -7467,7 +7467,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   (losing the cast sends a receiver home, which could race the Play page Move here opens), and
   whether the laptop has the film back paused. Repeat three times. (`web/apps/web/src/local-device-presses.ts`,
   `web/apps/web/src/cast-receiving-mark.ts`)
-- [ ] **VQ620** — The browser check's bare trial (same-network.md §3.7, D875 §18). Verify: on staging,
+- [x] **VQ620** — *Done 2026-12-28: run on the owner's devices; the check was not built and the trial removed (same-network.md §3.7).* The browser check's bare trial (same-network.md §3.7, D875 §18). Verify: on staging,
   open `/this-device/local-check-trial` on two or more devices signed in as one person, press Check
   on one, then again with the microphone allowed, through the cases §3.7 lists. Each device shows
   "connected in … ms" or "no answer"; the core logs each side's result as event `localCheckTrial`,

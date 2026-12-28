@@ -1644,24 +1644,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/me/local-check-trial": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The browser check's trial: the messages one's other devices sent this one after one (same-network.md §3.7); to be removed once the trial has chosen */
-        get: operations["readLocalCheckTrial"];
-        put?: never;
-        /** The browser check's trial: pass a message to one's other devices on its trial page (same-network.md §3.7); to be removed once the trial has chosen */
-        post: operations["sendLocalCheckTrial"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/me/local-devices": {
         parameters: {
             query?: never;
@@ -5082,45 +5064,6 @@ export interface components {
              * @description How many items the whole list holds, so a client can size it before its other pages come and see where its end now is; on every page but one asked with from, and absent for an empty list and a list by identification
              */
             total?: number;
-        };
-        LocalCheckTrialMessage: {
-            /** @description The page's own text: a label, a session description or a result */
-            data: string;
-            /**
-             * Format: int64
-             * @description The device that sent it
-             */
-            fromDeviceId: number;
-            /** @enum {string} */
-            kind: "call" | "here" | "offer" | "answer" | "result";
-            /** @description The check it belongs to, named by the page that began it */
-            pair: string;
-            /**
-             * Format: int64
-             * @description Its place among the person's trial messages, from 1
-             */
-            seq: number;
-            /**
-             * Format: int64
-             * @description The device it is for; 0 for every one
-             */
-            toDeviceId: number;
-        };
-        LocalCheckTrialReadOutputBody: {
-            messages: components["schemas"]["LocalCheckTrialMessage"][];
-            /** Format: int64 */
-            thisDeviceId: number;
-        };
-        LocalCheckTrialSendInputBody: {
-            data: string;
-            /** @enum {string} */
-            kind: "call" | "here" | "offer" | "answer" | "result";
-            pair: string;
-            /**
-             * Format: int64
-             * @description The device it is for; 0 for every one
-             */
-            toDeviceId: number;
         };
         LocalDeviceBody: {
             /** @description Whether the asking device may cast to it now: another device of the person's on its network with an Orpheum tab in front, neither casting to it nor in its Watch Together session (D338 §2, D384 §3, D875 §7 item 3) */
@@ -11601,69 +11544,6 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    readLocalCheckTrial: {
-        parameters: {
-            query?: {
-                /** @description The last message's seq read; 0 for all kept */
-                after?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LocalCheckTrialReadOutputBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    sendLocalCheckTrial: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LocalCheckTrialSendInputBody"];
-            };
-        };
         responses: {
             /** @description No Content */
             204: {

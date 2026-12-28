@@ -45181,7 +45181,12 @@ of those", 2026-12-28), with one change of words in §16:
 17. **A device taken over while its cast is starting loses that cast**: the take over wins, and the
     core refuses the late cast by §5's check.
 18. **The browser check is trialled first** and kept only if it finds devices that would otherwise be
-    missing; else neither it nor its button is built (§8).
+    missing; else neither it nor its button is built (§8). *Trialled 2026-12-28 (VQ620): not built.*
+    On the owner's devices every pair on one Wi-Fi connected and none across Wi-Fi and mobile data,
+    but in each case, a VPN on the Mac included, the page's own connection to the core reached it
+    directly, so the core already judged the device at home (D875 §7): the check found no device
+    the list would miss. The trial page and its endpoints are removed; what it showed is in
+    same-network.md §3.7.
 19. **The handoff's proposals stand**: rows keep their place while the sheet is open; a question
     closes when what it names changes; the check's numbers (no answer said at 3 seconds, tried for
     30, four pairs at once), tuned by the trial; a match forgotten two minutes after either

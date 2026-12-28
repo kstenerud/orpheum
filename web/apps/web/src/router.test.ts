@@ -250,10 +250,6 @@ describe("parseRoute and routeHref", () => {
     expect(parseRoute("/this-device/sound-timing/", "")).toEqual({ screen: "sound-timing" });
     expect(parseRoute("/lab", "")).toEqual({ screen: "not-found" });
     expect(routeHref({ screen: "calibrate-display" })).toBe("/this-device/calibrate-display");
-    expect(routeHref({ screen: "local-check-trial" })).toBe("/this-device/local-check-trial");
-    expect(parseRoute("/this-device/local-check-trial", "")).toEqual({
-      screen: "local-check-trial",
-    });
     expect(parseRoute("/this-device/calibrate-display/", "")).toEqual({
       screen: "calibrate-display",
     });

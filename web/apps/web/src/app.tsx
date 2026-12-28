@@ -44,7 +44,6 @@ import {
   SignIn,
   SoundTiming,
   CalibrateDisplay,
-  LocalCheckTrial,
   System,
   Network,
   ThisDevice,
@@ -510,17 +509,6 @@ function ownScreen(route: Route): JSX.Element | undefined {
   return route.screen === "your-libraries" ? <YourLibraries /> : undefined;
 }
 
-/** A page beneath This device: the sound timing test, Calibrate display or the browser check's trial. */
-function thisDevicePage(route: Route): JSX.Element | undefined {
-  if (route.screen === "sound-timing") {
-    return <SoundTiming />;
-  }
-  if (route.screen === "calibrate-display") {
-    return <CalibrateDisplay />;
-  }
-  return route.screen === "local-check-trial" ? <LocalCheckTrial /> : undefined;
-}
-
 /**
  * The screens anyone signed in may see beyond the library: their account, Watch Together (the
  * server refuses a session to a role that may not host), the sound timing test, About and Privacy.
@@ -530,9 +518,11 @@ function nonLibraryScreen(route: Route): JSX.Element | undefined {
   if (own !== undefined) {
     return own;
   }
-  const underThisDevice = thisDevicePage(route);
-  if (underThisDevice !== undefined) {
-    return underThisDevice;
+  if (route.screen === "sound-timing") {
+    return <SoundTiming />;
+  }
+  if (route.screen === "calibrate-display") {
+    return <CalibrateDisplay />;
   }
   if (route.screen === "watch-together") {
     // Watch Together has no page (D384 §2, D722 §7): its old address goes to the group's film, or home.
