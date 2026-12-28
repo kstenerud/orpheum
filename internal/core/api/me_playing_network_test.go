@@ -123,6 +123,26 @@ func TestMyPlaying_TakingOverWhereBothCastKeepsTheCastChosen(t *testing.T) {
 	}
 }
 
+// A take over the core refuses changes nothing (D875 §5): the asking device, keeping "theirs", has
+// its own cast still on, not ended before the refusal.
+func TestMyPlaying_ARefusedTakeOverLeavesTheAskersCastOn(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	phone := harness.signIn(t, "owner", "owner-password")
+	mine := harness.castOwnFilm(t, phone, "the projector")
+	refused := harness.do(t, http.MethodPost, fmt.Sprintf("/together/%d/host-here", mine.sessionID+1000), phone,
+		map[string]any{"castKept": "theirs"})
+	if refused.status == http.StatusOK {
+		t.Fatalf("taking over a session there is not = %d %s; want it refused", refused.status, refused.body)
+	}
+	if listed := harness.do(t, http.MethodGet, "/me/casts", phone, nil).body; !strings.Contains(listed,
+		fmt.Sprintf(`"castId":%d`, mine.castID)) {
+		t.Errorf("after a refused take over the phone sends %s; want its projector's cast still on", listed)
+	}
+}
+
 // ownCast is a device's own session and the cast it sends of its film.
 type ownCast struct {
 	sessionID, castID int64

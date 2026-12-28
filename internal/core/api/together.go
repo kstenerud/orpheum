@@ -651,6 +651,10 @@ func (server *Server) hostTogetherHere(ctx context.Context, input *TogetherHereI
 		return nil, newError(http.StatusConflict, CodeOtherNetwork,
 			"the device playing it is not on this device's network")
 	}
+	// checked before followingKept ends this device's own casts, so a refusal leaves them (D875 §5)
+	if err = dependencies.Together.CanHostHere(input.SessionID, principal.UserID); err != nil {
+		return nil, server.togetherError(ctx, "move a session here", err)
+	}
 	hosted, err := dependencies.Together.HostHere(ctx, together.HereAsk{
 		SessionID: input.SessionID, UserID: principal.UserID, DeviceID: principal.DeviceID, ToDevice: toDevice,
 		Following:      server.followingKept(ctx, dependencies, principal, input.castKept()),

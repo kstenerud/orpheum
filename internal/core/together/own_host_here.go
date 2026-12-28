@@ -63,6 +63,22 @@ func (to partMove) follows(cast *casting) bool {
 		slices.Contains(to.following, cast.id)
 }
 
+// CanHostHere is the error HostHere would refuse userID's move of the session sessionID with, nil
+// where it would move it: the caller checks before it ends anything of the asking device's, so a
+// refused take over changes nothing (D875 §5).
+func (hub *Hub) CanHostHere(sessionID, userID int64) error {
+	hub.mutex.Lock()
+	defer hub.unlockNothingToTell()
+	hosted, err := hub.takenOverSession(sessionID, userID)
+	if err != nil {
+		return err
+	}
+	if hosted.hostMember() == nil {
+		return ErrNoSession
+	}
+	return nil
+}
+
 // takenOverSession is the session userID's device that asks may move to itself (HostHere): one they
 // host, or any device of theirs' own, opened to others or not, which another device of theirs takes
 // over (D872 §3). Another person's own session not opened is no session, as it is to every lookup by
