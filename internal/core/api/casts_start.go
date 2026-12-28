@@ -10,6 +10,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/library"
 	"github.com/kstenerud/orpheum/internal/core/live"
 	"github.com/kstenerud/orpheum/internal/core/together"
+	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
@@ -133,7 +134,14 @@ func (server *Server) castPutOf(
 ) (castPut, error) {
 	if input.Body.FileID == 0 {
 		if moving, isMoving := server.castMoving(dependencies, principal); isMoving {
-			return moving, nil
+			if !moving.isPlayedOut() {
+				return moving, nil
+			}
+			// Where a Resume starts it: a player put at its film's very end may stand past its
+			// picture's last frame, loading nothing more and never seeking there (staging, 2026-12-28).
+			startMs, err := server.castStartOf(ctx, dependencies, principal, moving.film, nil)
+			moving.startMs = startMs
+			return moving, err
 		}
 	}
 	film, err := server.castFilmOf(ctx, dependencies, principal, input.Body.opened())
@@ -145,6 +153,14 @@ func (server *Server) castPutOf(
 		return castPut{}, err
 	}
 	return castPut{film: film, startMs: startMs, isPaused: input.Body.IsPaused}, nil
+}
+
+// isPlayedOut is whether put stands at its film's end, within the length a track may end before its
+// film does (nodeproto.TrackEndToleranceMs): a film its receiver played to the end. A film of no
+// known length is never.
+func (put castPut) isPlayedOut() bool {
+	return put.film.DurationMs > 0 && put.startMs != nil &&
+		*put.startMs >= put.film.DurationMs-nodeproto.TrackEndToleranceMs
 }
 
 // castMoving is the film the cast principal's device sends now plays, where it stands and whether

@@ -265,7 +265,9 @@ it if that has changed.
    offer Cast to for a device on AirPlay.
 5. **`startCast` carries the film when a cast moves.** It plays only the film the request names, and the
    web names one only from a Play page. With none named and the sender already casting, carry the old
-   cast's film, position and state.
+   cast's film, position and state. A film played to its end moves to where a Resume starts it: put
+   at its very end, the new receiver stood past its picture's last frame and showed nothing (staging,
+   2026-12-28).
 6. **A move that keeps neither cast.** `castKept` is `theirs`, `mine` or absent, and absent lets each
    cast that can follow do so. Move here needs a value that ends both, or it would leave the film on
    the television. Take over cast is `theirs`; Move to is `mine`.

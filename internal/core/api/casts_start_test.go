@@ -121,6 +121,33 @@ func TestCast_ACastMovingWhileCastingCarriesItsFilmPausedWhereItStood(t *testing
 	}
 }
 
+// A cast moving while its film stands at its end, played out, carries the film where a Resume starts
+// it, not its end: put there, TP Chrome stood past its picture's last frame and never showed a thing
+// (staging, 2026-12-28).
+func TestCast_ACastMovingFromItsFilmsEndCarriesItWhereAResumeStartsIt(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	phoneToken := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	tvToken := harness.signIn(t, "owner", "owner-password")
+	laptopToken := harness.signIn(t, "owner", "owner-password")
+	television, laptop := harness.thisDevice(t, tvToken), harness.thisDevice(t, laptopToken)
+	harness.dialLive(t, tvToken).awaitDevices(television)
+	laptopSocket := harness.dialLive(t, laptopToken)
+	laptopSocket.awaitDevices(television, laptop)
+	// Film 2 lasts 1,200 s.
+	startedCast(t, harness.do(t, http.MethodPost, "/me/casts", phoneToken,
+		map[string]any{"toDeviceId": television, "fileId": 2, "positionMs": 1_199_900, "isPaused": true}))
+	moved := startedCast(t, harness.do(t, http.MethodPost, "/me/casts", phoneToken,
+		map[string]any{"toDeviceId": laptop}))
+	received := laptopSocket.await(live.MessageReceive, func(each live.Outbound) bool {
+		return each.Receive.CastID == moved.CastID
+	}).Receive
+	if received.FileID != 2 || received.PositionMs == nil || *received.PositionMs != 0 {
+		t.Errorf("the laptop was handed %+v; want file 2 at 0 s, where a Resume of it starts", received)
+	}
+}
+
 // A cast moving while casting carries a film that plays on as playing, from where its receiver stood
 // (D875 §10).
 func TestCast_ACastMovingWhileCastingCarriesItsFilmPlaying(t *testing.T) {
