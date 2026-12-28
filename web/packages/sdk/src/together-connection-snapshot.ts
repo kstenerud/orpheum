@@ -45,6 +45,16 @@ interface HostMoved {
   readonly heardAtMs: number;
 }
 
+/** The film taken back from the session the host hosts, as the host's devices are told it (D875 §6). */
+interface FilmTaken {
+  /** The device's name, by its sign-in; "" where the server did not know it. */
+  readonly device: string;
+  /** The session the film is in now, the device's own. */
+  readonly sessionId: number;
+  /** When it was heard, on the monotonic clock: a new one each time. */
+  readonly heardAtMs: number;
+}
+
 /** What the connection knows of the session now. */
 export interface TogetherSnapshot {
   readonly status: ConnectionStatus;
@@ -90,10 +100,17 @@ export interface TogetherSnapshot {
    */
   readonly endMovedTo?: string | undefined;
   /**
+   * For an end movedAway, the session the film went into where it is not the one ended, which Take
+   * back finds it by (D875 §6); undefined otherwise.
+   */
+  readonly endMovedInto?: number | undefined;
+  /**
    * The last time the host moved the session to another device of theirs, as a guest is told (D740
    * §4): undefined until they do, a new one each time.
    */
   readonly hostMoved?: HostMoved | undefined;
+  /** The last time a device took the film back from the session the host hosts (D875 §6). */
+  readonly filmTaken?: FilmTaken | undefined;
   /** The shortest round trip a ping has measured on this connection, in ms. */
   readonly minimumRttMs: number | undefined;
   /** The last command the server refused, by its code (cut-a §5.2). */
@@ -392,6 +409,7 @@ export function afterMessage(
         endReason: message.reason,
         endPlace: message.place,
         endMovedTo: message.reason === "movedAway" ? message.device : undefined,
+        endMovedInto: message.reason === "movedAway" ? message.sessionId : undefined,
       };
   }
 }
@@ -403,11 +421,12 @@ export function afterMessage(
  */
 type NewsMessage = Extract<
   TogetherServerMessage,
-  { type: "hostMoved" | "rtc" | "sound" | "picture" }
+  { type: "hostMoved" | "filmTaken" | "rtc" | "sound" | "picture" }
 >;
 
 const newsTypes: ReadonlySet<TogetherServerMessage["type"]> = new Set<NewsMessage["type"]>([
   "hostMoved",
+  "filmTaken",
   "rtc",
   "sound",
   "picture",
@@ -417,19 +436,31 @@ function isNews(message: TogetherServerMessage): message is NewsMessage {
   return newsTypes.has(message.type);
 }
 
-/** The snapshot after news: the host's move kept, a new one each time; anything else, unchanged. */
+/**
+ * The snapshot after news: the host's move and a film taken back kept, a new one each time; anything
+ * else, unchanged.
+ */
 function afterNews(
   current: TogetherSnapshot,
   message: NewsMessage,
   nowMs: number,
 ): TogetherSnapshot {
-  if (message.type !== "hostMoved") {
-    return current;
+  switch (message.type) {
+    case "hostMoved":
+      return {
+        ...current,
+        hostMoved: { memberId: message.memberId, device: message.device, heardAtMs: nowMs },
+      };
+    case "filmTaken":
+      return {
+        ...current,
+        filmTaken: { device: message.device, sessionId: message.sessionId, heardAtMs: nowMs },
+      };
+    case "rtc":
+    case "sound":
+    case "picture":
+      return current;
   }
-  return {
-    ...current,
-    hostMoved: { memberId: message.memberId, device: message.device, heardAtMs: nowMs },
-  };
 }
 
 /**

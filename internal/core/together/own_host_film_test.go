@@ -97,6 +97,10 @@ func TestHostFilm_ATakeOverWhileHostingKeepsTheGuestsAndLeavesNoSession(t *testi
 	if stage.isSession(stage.own.SessionID) {
 		t.Error("device 7's own session is held after its film was taken; want it ended")
 	}
+	if told := stage.box.last(MessageEnded); told.Reason != "movedAway" || told.SessionID != stage.hosting.SessionID {
+		t.Errorf("device 7 was told %q into session %d; want movedAway into the hosted one, %d, for Take back",
+			told.Reason, told.SessionID, stage.hosting.SessionID)
+	}
 }
 
 // Take over cast while hosting brings the cast along into the hosted session as the host's (D875 §7
@@ -146,8 +150,9 @@ func TestHostFilm_TakeBackReturnsTheFilmAndTheGuestStays(t *testing.T) {
 		sessionID != stage.hosting.SessionID {
 		t.Errorf("the guest is in session %d (member %v); want still the hosted one", sessionID, isMember)
 	}
-	if told := stage.phoneBox.last(MessageFilmTaken); told.Device != "Television" {
-		t.Errorf("the phone was told the film was taken by %q; want Television", told.Device)
+	if told := stage.phoneBox.last(MessageFilmTaken); told.Device != "Television" || told.SessionID != back.SessionID {
+		t.Errorf("the phone was told the film was taken by %q into session %d; want Television's, %d",
+			told.Device, told.SessionID, back.SessionID)
 	}
 }
 

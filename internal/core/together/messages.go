@@ -577,7 +577,9 @@ type Outbound struct {
 	Release          string    `json:"release,omitempty"`
 	// Welcome's: the session, the device's own member (hostMoved's: the host's), whether it is the host's, who alone
 	// controls playback (D246 §8), and the roster; every group message's group; and each pong's,
-	// where the group is as the server answers (D264).
+	// where the group is as the server answers (D264). SessionID is also an end movedAway's, the
+	// session the film went into where not the one ended, and a filmTaken's, the session of the
+	// device that took it (D875 §6), which Take back on either finds it by.
 	SessionID int64 `json:"sessionId,omitempty"`
 	MemberID  int64 `json:"memberId,omitempty"`
 	DeviceID  int64 `json:"deviceId,omitempty"`

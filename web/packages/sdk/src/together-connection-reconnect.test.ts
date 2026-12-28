@@ -284,6 +284,31 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
     });
   });
 
+  it("tells the host's device each film taken back, and keeps the session a film taken over went into with its end (D875 §6)", () => {
+    const sockets = fakeSockets();
+    const connection = createTogetherConnection({
+      credential: "c",
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.open();
+    sockets.opened[0]!.onOpen();
+    sockets.opened[0]!.onMessage(JSON.stringify(welcome));
+    sockets.opened[0]!.onMessage(
+      JSON.stringify({ type: "filmTaken", device: "Living room TV", sessionId: 12 }),
+    );
+    const first = connection.snapshot().filmTaken;
+    expect(first).toMatchObject({ device: "Living room TV", sessionId: 12 });
+    sockets.opened[0]!.onMessage(JSON.stringify({ type: "filmTaken", sessionId: 12 }));
+    expect(connection.snapshot().filmTaken).toMatchObject({ device: "", sessionId: 12 });
+    expect(connection.snapshot().filmTaken).not.toBe(first);
+    expect(connection.snapshot().status).toBe("connected");
+    sockets.opened[0]!.onMessage(
+      JSON.stringify({ type: "ended", reason: "movedAway", device: "Phone", sessionId: 14 }),
+    );
+    expect(connection.snapshot()).toMatchObject({ status: "ended", endMovedInto: 14 });
+  });
+
   it("ends, without connecting again, when the server ends it or refuses the hello", () => {
     const ended = fakeSockets();
     const endedConnection = createTogetherConnection({

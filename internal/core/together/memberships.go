@@ -388,7 +388,7 @@ func (hub *Hub) partHere(movedIn *session, moved *member, made madeCredential, d
 	if len(followed) > 0 {
 		castAgain = nil // a seat lends one cast at a time (D871 §4): the one its browser made followed (§6)
 	}
-	moved.cutOff(moved.deviceName)
+	moved.cutOff(moved.deviceName, dest.intoSessionID)
 	moved.addCredential(made)
 	if moved.isHost {
 		// The host's devices are all cut off: every device left is a guest's.

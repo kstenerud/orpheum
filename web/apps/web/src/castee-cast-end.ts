@@ -215,7 +215,7 @@ export function useGoesHomeOnceCastTakenOver(
       navigation.go({ screen: "home" });
       return;
     }
-    goesHomeTakenOver(navigation, sessionId, movedTo);
+    goesHomeTakenOver(navigation, sessionId, { device: movedTo });
   }, [movedTo, navigation]);
 }
 

@@ -17,7 +17,11 @@ import { fakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
 import { forgetMembership } from "./together-storage.ts";
 import type { Services } from "./services.ts";
 import { createNavigation } from "./navigation.ts";
-import { isSessionPanelOpen, useClosesThePanelAsThePageMoves } from "./session-panel-open.ts";
+import {
+  isSessionPanelOpen,
+  openedNow,
+  useClosesThePanelAsThePageMoves,
+} from "./session-panel-open.ts";
 
 beforeEach(() => {
   window.sessionStorage.clear();
@@ -181,6 +185,31 @@ describe("the Play page's film played alone through the device's own session (D8
     expect(video.paused).toBe(true);
     expect(services.navigation.route().screen).toBe("home");
     expect(isSessionPanelOpen()).toBe(true);
+    unmount();
+  });
+
+  it("offers Take back of the session its film went into, where the device that took it over hosts one (D875 §6)", async () => {
+    const video = playingVideo();
+    const { server, unmount, services } = await playedAlone(video);
+    services.navigation.go({ screen: "play", fileId: 5, start: { kind: "resume" } });
+    await server.say(welcome(5));
+    await server.say({ type: "ended", reason: "movedAway", device: "Phone", sessionId: 12 });
+    await act(() => Promise.resolve());
+    expect(services.navigation.route().screen).toBe("home");
+    expect(openedNow()?.takenOver).toEqual({ sessionId: 12, deviceName: "Phone" });
+    unmount();
+  });
+
+  it("pauses and goes home once another device takes back the film its hosted session took over, offering Take back of that device's (D875 §6)", async () => {
+    const video = playingVideo();
+    const { server, unmount, services } = await playedAlone(video);
+    services.navigation.go({ screen: "play", fileId: 5, start: { kind: "resume" } });
+    await server.say(welcome(5));
+    await server.say({ type: "filmTaken", device: "Living room TV", sessionId: 14 });
+    await act(() => Promise.resolve());
+    expect(video.paused).toBe(true);
+    expect(services.navigation.route().screen).toBe("home");
+    expect(openedNow()?.takenOver).toEqual({ sessionId: 14, deviceName: "Living room TV" });
     unmount();
   });
 

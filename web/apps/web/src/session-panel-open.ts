@@ -68,7 +68,8 @@ export function isSessionPanelOpen(): boolean {
   return opened !== undefined;
 }
 
-function openedNow(): SessionSheetOpen | undefined {
+/** The session sheet as opened now; undefined where it is closed. */
+export function openedNow(): SessionSheetOpen | undefined {
   return opened;
 }
 

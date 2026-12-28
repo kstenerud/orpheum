@@ -44,7 +44,9 @@ func (hub *Hub) filmIntoHosting(
 	into.filmPutOn(now, isPaused, host.id)
 	into.taken = filmTaken{fromDevice: from.ownDevice, fileID: film.FileID, putOnSeq: into.group.putOnSeq}
 	// from ends in this step, so the credential its part is bound by admits nothing
-	moved := hub.partHere(from, fromHost, madeCredential{}, ask.move())
+	dest := ask.move()
+	dest.intoSessionID = into.id // the device taken from finds the film there, for Take back
+	moved := hub.partHere(from, fromHost, madeCredential{}, dest)
 	for _, id := range moved.followed {
 		hub.castIntoSession(hub.casts[id], from, fromHost, into, host)
 	}
@@ -117,7 +119,7 @@ func (hub *Hub) filmBack(from *session, made madeCredential, ask HereAsk) Hosted
 	from.taken = filmTaken{}
 	from.stop(now, host.id)
 	for _, attached := range host.devices {
-		attached.send(Outbound{Type: MessageFilmTaken, Device: toDevice})
+		attached.send(Outbound{Type: MessageFilmTaken, Device: toDevice, SessionID: back.id})
 	}
 	from.touch(now)
 	back.touch(now)

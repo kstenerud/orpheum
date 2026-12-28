@@ -36,6 +36,10 @@ import {
   type SocketRead,
 } from "./socket-message.ts";
 
+import type { SyncTuning } from "./together-tuning.ts";
+
+export { startingTuning, type SyncTuning } from "./together-tuning.ts";
+
 /**
  * The one version of everything the client speaks to the core: the API, Watch Together and the live
  * connection (D675 §1), said as v in each socket's hello and in no later message (§4). The core
@@ -365,50 +369,6 @@ const endReasons: readonly TogetherEndReason[] = [
   "castMoved",
 ];
 
-/** How a device follows its group, as the server's settings said when it was welcomed (D250 §1). */
-export interface SyncTuning {
-  /** How far off the group's position a player is left alone. */
-  readonly leaveDriftUpToMs: number;
-  /** The most a nudge plays faster or slower, as a percent of the group's rate. */
-  readonly nudgeMostPercent: number;
-  /** How far off a player seeks rather than nudges. */
-  readonly seekDriftBeyondMs: number;
-  /**
-   * How far off the group's position a player that corrects by seeks alone is left alone: one
-   * whose rate's changes cost it more than leaveDriftUpToMs (D268 §2).
-   */
-  readonly seekOnlyLeaveDriftUpToMs: number;
-  /** How full a player catching up aims to have its buffer when the group reaches it, in percent. */
-  readonly catchUpBufferPercent: number;
-  /**
-   * How long after it starts playing, finishes a seek or changes its rate a player's position is
-   * not read for drift: Safari's stands still for up to 250 ms then (D250 §7).
-   */
-  readonly settleAfterChangeMs: number;
-  /** Whether a nudged player's sound keeps its pitch (D250 §7). */
-  readonly shouldNudgeKeepPitch: boolean;
-  /**
-   * Whether the browser cancels echo on the microphone for voice: headphones need none (D63), and
-   * on Android it makes a call of it.
-   */
-  readonly shouldCancelMicrophoneEcho: boolean;
-  /** Whether the browser's gain control and noise suppression work on the microphone for voice. */
-  readonly shouldBrowserLevelMicrophone: boolean;
-}
-
-/** The tuning a device follows by before its welcome says, or where it says none: the settings' starting values. */
-export const startingTuning: SyncTuning = {
-  leaveDriftUpToMs: 150,
-  nudgeMostPercent: 10,
-  seekDriftBeyondMs: 3000,
-  seekOnlyLeaveDriftUpToMs: 400,
-  catchUpBufferPercent: 80,
-  settleAfterChangeMs: 300,
-  shouldNudgeKeepPitch: true,
-  shouldCancelMicrophoneEcho: false,
-  shouldBrowserLevelMicrophone: true,
-};
-
 /**
  * What a member may do to playback (D271 §4, D471 §2): the host everything, a guest what their link
  * gives, play and pause, changing the position, and the episode after or before, each its own.
@@ -479,12 +439,23 @@ export type TogetherServerMessage =
        * is not known (D740 §4).
        */
       readonly device?: string | undefined;
+      /**
+       * For movedAway, the session the film went into where it is not the one ended: the one the
+       * device that took it over hosts, where Take back finds it (D875 §6).
+       */
+      readonly sessionId?: number | undefined;
     }
   /**
    * The host, memberId, moved the session to another device of theirs, named device ("" where it is
    * not known): told to the guests, who stay (D740 §4).
    */
   | { readonly type: "hostMoved"; readonly memberId: number; readonly device: string }
+  /**
+   * The device named device ("" where it is not known) took the film back from the session the host
+   * hosts, which plays nothing now, its guests staying: told to the host's devices, with the session
+   * the film is in now, sessionId, where their Take back finds it (D875 §6).
+   */
+  | { readonly type: "filmTaken"; readonly device: string; readonly sessionId: number }
   | { readonly type: "rtc"; readonly fromDeviceId: number; readonly signal: VoiceSignal }
   | { readonly type: "sound"; readonly fromDeviceId: number; readonly choice: SoundChoice }
   | { readonly type: "picture"; readonly fromDeviceId: number; readonly choice: PictureChoice };
@@ -693,11 +664,16 @@ const togetherSchemas: MessageSchemas<TogetherServerMessage> = new Map<
       ),
       place: optional(object({ positionMs: number(), isPaused: optional(boolean(), false) })),
       device: optional(string()),
+      sessionId: optional(number()),
     }),
   ],
   [
     "hostMoved",
     object({ type: literal("hostMoved"), memberId: number(), device: optional(string(), "") }),
+  ],
+  [
+    "filmTaken",
+    object({ type: literal("filmTaken"), device: optional(string(), ""), sessionId: number() }),
   ],
   ["rtc", rtcSchema],
   [

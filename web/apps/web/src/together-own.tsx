@@ -8,6 +8,7 @@ import { useLive } from "./page-live.ts";
 import { useToken } from "./services.ts";
 import { useLeadingPlayer } from "./together-leading.ts";
 import {
+  useGoesHomeOnceFilmTaken,
   useGoesHomeOnceTakenOver,
   useLetsGoAsAnotherTabReplacesIt,
   usePausesOnceLetGo,
@@ -83,5 +84,6 @@ function OwnLeading(
   });
   useLetsGoAsAnotherTabReplacesIt({ snapshot, fileId, onLetGo: props.onLetGo });
   useGoesHomeOnceTakenOver({ snapshot, sessionId: props.own.sessionId, video });
+  useGoesHomeOnceFilmTaken({ snapshot, video });
   return null;
 }

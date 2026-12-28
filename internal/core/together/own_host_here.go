@@ -63,6 +63,9 @@ type partMove struct {
 	toDeviceID int64
 	toUserID   int64
 	following  []int64
+	// intoSessionID is the session the part's film went into, where not the one it moved in: the
+	// session the asking device hosts (filmIntoHosting); 0 for the same.
+	intoSessionID int64
 }
 
 // follows is whether the cast goes along with the part to to.toDeviceID rather than end: a cast of

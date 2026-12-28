@@ -215,7 +215,7 @@ func (hub *Hub) moveHere(
 // which may take it back (TakeBack, D870). A cast still in the hub (castID) followed the move, as the
 // caller ended every other: its credentials and the devices that said hello by them stay, told
 // nothing, as the cast is lent from the seat and not from the device it left (D871 §3).
-func (each *member) cutOff(toDevice string) {
+func (each *member) cutOff(toDevice string, intoSessionID int64) {
 	casts := map[[sha256.Size]byte]bool{}
 	for _, held := range each.credentials {
 		switch {
@@ -227,7 +227,7 @@ func (each *member) cutOff(toDevice string) {
 	}
 	for id, attached := range each.devices {
 		if !casts[attached.credentialHash] {
-			attached.send(Outbound{Type: MessageEnded, Reason: "movedAway", Device: toDevice})
+			attached.send(Outbound{Type: MessageEnded, Reason: "movedAway", Device: toDevice, SessionID: intoSessionID})
 			delete(each.devices, id)
 		}
 	}
