@@ -190,6 +190,24 @@ Record what the trial showed and what you chose in the decision, and tell the ow
 
 If a browser never connects by local addresses, leave it out and tell the owner which.
 
+**What the first round showed** (2026-12-28, staging, VQ620; addresses are not recorded). The owner
+ran it on Chrome, Firefox and Safari on a Mac, Chrome on Android and Chrome on Linux. Not run: an
+iPhone or iPad, a television, Private Relay (the owner has none).
+
+- One Wi-Fi, microphone off and then on: every pair opened, 16 of 16, in 0.1 to 1.2 s. Chrome and
+  Safari gave only `.local` candidates without the microphone, and those connected
+  (`idiosyncrasies.md`). Safari's microphone was refused by the page's audio session.
+- One Wi-Fi, the Mac on a VPN (Tailscale: its candidates included a 100.64/10 and a Tailscale
+  address beside the Wi-Fi's): every pair opened, by the Wi-Fi's addresses.
+- Android on mobile data against the rest on Wi-Fi: none opened, 8 of 8, each tried for 30 s. Android
+  offered a private IPv4 on mobile data, so the addresses alone would have matched it wrongly.
+
+So the check is reliable where it was tried: it never missed a near device and never matched a
+distant one. Not yet shown: that it finds a device the core's own judgment (§2) misses. A VPN that
+leaves the Wi-Fi's addresses in place, as this one did, likely left the Mac's public address the
+same too, so §2 lists it anyway. The case that decides is a VPN that takes all traffic (an exit
+node, or a commercial VPN) with the microphone off.
+
 The wire messages are new. *(Corrected 2026-12-28.)* Protocol 14 has not been released (production
 speaks 12), so they fold into 14 with no new version, and the record is re-made (`make record-protocol`).
 Beta allows breaking changes, APIs included, where they make the design better (the owner,

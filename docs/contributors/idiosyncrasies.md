@@ -4480,6 +4480,34 @@ All except 5.9-5.13 are from reading hls.js 1.7.3's source (`research/abr-contro
   `cwnd_mtus_min = 4`), one after a timeout ([source](https://webrtc.googlesource.com/src/+/main/net/dcsctp/public/dcsctp_options.h);
   checked 2026-11-13).
 
+### A page without the microphone gives only `.local` host candidates in Chrome and Safari, addresses in Firefox
+
+- **Symptom:** the browser check's trial (same-network.md §3.7, 2026-12-28, staging, the owner's
+  devices on one Wi-Fi): with no ICE servers, Chrome on a Mac and on Linux and Safari on a Mac gave
+  only `.local` host candidates; Firefox on the same Mac gave its private IPv4 and public IPv6
+  addresses. Chrome on Android gave its addresses. Once the microphone was allowed, Chrome gave its
+  addresses too. Every pair on the Wi-Fi opened its data channel all the same, in 0.1 to 1.2 s, the
+  `.local` names resolving on the network; no pair between Wi-Fi and mobile data opened in 30 s.
+- **Cause:** [web] the mDNS host candidate obfuscation of the WebRTC IP handling rules (RFC 8828
+  mode 2 and the mDNS draft), lifted where the page holds a capture permission.
+- **Also:** Chrome on Android on mobile data offered a private IPv4 host candidate (the carrier's
+  own network), so a private address in a candidate does not show two devices share a network; only
+  a connection opening does.
+- **What we do:** the trial (`web/apps/web/src/local-check-trial-run.ts`) records the candidates
+  and whether the channel opened; nothing is built on the addresses.
+- **Evidence:** the staging core's log, events `localCheckTrial`, 2026-12-28 (VQ620).
+
+### Safari on a Mac refuses the microphone once the page's audio session is "playback"
+
+- **Symptom:** the trial's Allow microphone on Safari 26 on a Mac failed with "InvalidStateError:
+  AudioSession category is not compatible with audio capture." (the staging core's log, 2026-12-28).
+- **Cause:** the page sets `navigator.audioSession.type = "playback"`
+  (`web/packages/sdk/src/page-audio.ts`), a category that cannot capture.
+- **What we do:** nothing yet: the trial connected without it. Anything that asks for the
+  microphone on such a page sets the type to `"play-and-record"` first, as Watch Together's talk
+  must.
+- **Evidence:** the staging core's log, 2026-12-28.
+
 ---
 
 ---
