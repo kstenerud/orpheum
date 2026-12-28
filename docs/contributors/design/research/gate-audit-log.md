@@ -694,8 +694,8 @@ leaves none and does not spend the day's mark.
 - **Needed, or tossed?** Needed: vitest's 452 files are "the tests the changes reach", a change to a
   module most of the client imports (the take-over strings and hooks of that evening), and the Go
   packages were the ones changed. Fifteen runs on a tree an earlier run had passed took 84 s in all,
-  the kept pass doing its job. Eight runs on a tree an earlier run had failed took 302 s; each was a
-  commit retried on the same tree after a lock wait or to read the failure again.
+  the kept pass doing its job. Eight runs on a tree an earlier run had failed took 302 s; the record
+  does not say why each ran again, which the proposal below would make it say.
 - **Proposal, for the owner:** a spot run on a tree whose last spot failed, with nothing changed,
   prints that failure and exits at once, unless asked to run again (for a flake, recorded first in
   flakes.md). That would have saved most of the 302 s.
