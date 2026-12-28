@@ -114,12 +114,20 @@ export class GroupLeader {
   /**
    * Takes the group's place as it joins a group already under way, should it be beyond the seek
    * threshold from it, as a film starts from where it is resumed: a host's player opened again on a
-   * film the group played on without it, from where it was left (D364 §15). A group standing for its
-   * leader is this player's own film put on, or one it is to start, and is joined where it is.
+   * film the group played on without it, from where it was left (D364 §15). A group held for want of
+   * a player and resumed as this one came back is under way too: it stands where the core held it,
+   * or where this player presented a place of its own (D375 §2, D377 §4), never where the page
+   * began. A cast's receiver that waited for its OK began where its sender stood as it cast, and
+   * moved the session back to there as it played, by the 23 s it waited (staging, 2026-12-28). Any
+   * other group standing for its leader is this player's own film put on, or one it is to start,
+   * and is joined where it is.
    */
   #joinAt(where: GroupNow): void {
-    const { state } = where.group;
-    const isUnderWay = state === "playing" || state === "paused";
+    const { state, event } = where.group;
+    const isUnderWay =
+      state === "playing" ||
+      state === "paused" ||
+      (state === "waiting" && event === "resumedOnReturn");
     if (
       isUnderWay &&
       Math.abs(where.expectedMs - positionMsOf(this.#parts.media)) > where.tuning.seekDriftBeyondMs

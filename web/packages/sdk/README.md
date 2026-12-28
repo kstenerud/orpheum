@@ -123,8 +123,9 @@ events, streams and `WebSocket`.
   device plays a film alone, loading as it would, never held, sought to the group's place, run up or
   nudged, and the server places the group by its state. Each change of its group another device made,
   a remote's or a guest's pause, play or seek, it carries out once, as its own press, sending no
-  command; it takes the place of a group under way far from it once, as it begins to lead, and joins
-  a film it put on where it is; it says it buffers only while it cannot play on, and tells its state
+  command; it takes the place of a group under way far from it once, as it begins to lead, a group
+  held for want of a player and resumed on its return among them (D375 §2, D377 §4), and joins a
+  film it put on where it is; it says it buffers only while it cannot play on, and tells its state
   each second while it does, so the server hands its lead on once its stall outlasts the grace, the
   group playing on, for no one's stall holds a Watch Together group (D373 §1, §2); a stall its
   group played on through that ends while it still leads, it catches up after as a follower does,

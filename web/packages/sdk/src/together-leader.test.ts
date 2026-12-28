@@ -276,6 +276,24 @@ describe("a player that leads its session (D371 §1)", () => {
     expect(putOn.media.currentTime).toBe(60);
   });
 
+  it("takes the place of a group resumed on its return, not where its page began (D375 §2, D377 §4)", () => {
+    // A cast's receiver that waited 23 s for its OK began where its sender stood as it cast, and the
+    // session, resumed on its return at the sender's place as the OK was pressed, went back to its
+    // start as it played (staging, 2026-12-28).
+    const resumed = leading(
+      { ...paused, state: "waiting", event: "resumedOnReturn", positionMs: 223_931 },
+      { mediaPositionSeconds: 198.761, isPlaying: false },
+    );
+    expect(resumed.media.currentTime).toBe(223.931);
+    expect(resumed.notes.filter((note) => note.kind === "sought")).toEqual([
+      { kind: "sought", positionMs: 198_761, toMs: 223_931, why: "join" },
+    ]);
+    resumed.media.fire("seeking");
+    resumed.media.fire("seeked");
+    vi.advanceTimersByTime(3000);
+    expect(resumed.commands, "its join is its own, no seek of the session's").toEqual([]);
+  });
+
   it("says it buffers only while it cannot play on, never for want of being where the group is", () => {
     const { media, reports, connection } = leading(
       { ...paused, state: "playing", positionMs: 900_000 },
