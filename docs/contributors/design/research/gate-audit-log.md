@@ -731,3 +731,16 @@ leaves none and does not spend the day's mark.
 - **Needed, or tossed?** Needed: the generated code, the type check and the views check were kept
   as passed, and `web-test` ran only what the changes reached. The rest is the load, which was the
   overnight walks' and the other runs', and the steps' parallel run. No proposal.
+
+### 2026-12-28: make check
+
+- **Runs:** 14 in the day, median 202 s, 10 failed. The slowest, 600 s against a budget of 90 s
+  (2026-12-28 10:35, main checkout, passed), at a load of 3.6 to 5.7: `check-browser-steps` 390 s
+  (`web-test-browser` 219 s, `test-e2e-reached` 170 s) and `check-turn-steps` 205 s (`web-test`
+  200 s, `go-test` 196 s, `go-vet` 184 s, `web-format-check` 167 s, `go-lint` 165 s, side by side).
+- **Needed, or tossed?** Needed. The generated SQL was kept as passed, and `web-test` and the
+  related browser tests ran only what the changes reached. `test-e2e-reached` ran every end-to-end
+  test because `web/packages/sdk/src/together-tuning.ts` was new and in no chunk of the build map;
+  it is imported by `together.ts`, which ships, so no narrowing was due. The failures were the
+  day's work failing its own tests, not the gate. The browser half's time is the cost D681 moved
+  past the turn's end. No proposal.
