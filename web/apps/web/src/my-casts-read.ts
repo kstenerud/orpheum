@@ -12,13 +12,18 @@ import { useResource, type Resource } from "./use-resource.ts";
 
 /**
  * This device's casts as the remote of the cast castId reads them, under its key: kept on a reload,
- * so the answer the cast's start handed stands for the first read; and how to read them again.
+ * so the answer the cast's start handed stands for the first read; and how to read them again. None
+ * read, and an empty list, for no cast (undefined).
  */
-export function useMyCastsRead(castId: number): [Resource<readonly Cast[]>, () => void] {
+export function useMyCastsRead(
+  castId: number | undefined,
+): [Resource<readonly Cast[]>, () => void] {
   const { api } = useServices();
-  return useResource(myCastsKey(castId), async () => await listMyCasts(api), {
-    isKeptOnReload: true,
-  });
+  return useResource(
+    castId === undefined ? "my-casts/none" : myCastsKey(castId),
+    async () => (castId === undefined ? [] : await listMyCasts(api)),
+    { isKeptOnReload: true },
+  );
 }
 
 /**

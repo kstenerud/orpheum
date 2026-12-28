@@ -13,15 +13,18 @@ import { useTranslation } from "react-i18next";
 
 import { useIsOnAirPlay } from "./airplay-here.ts";
 import type { CastFilm } from "./cast.ts";
+import { isCasteeWaitingForOKIn } from "./castee-target.ts";
 import type { Here, ShownFilm } from "./local-devices.ts";
 import type { LocalDevice } from "./my-playing.ts";
 import { usePageWayBack, useVideoTimes, type ShownPageWayBack } from "./now-playing-device-film.ts";
 import { useLive } from "./page-live.ts";
 import { isPausedHere, isTheGroupsFilmShown, positionPlayedHere } from "./playing-here.ts";
 import { startAtOrResume } from "./router.ts";
-import { useRoute } from "./services.ts";
+import { useMyCastsRead } from "./my-casts-read.ts";
+import { useRoute, useToken } from "./services.ts";
 import { othersShown } from "./session-store.ts";
 import { useSessionHere } from "./together-membership.ts";
+import { useTogether } from "./use-together.ts";
 
 /** The film a listed device has open, as a row draws it; none for none. */
 function listedFilmOf(device: LocalDevice | undefined): ShownFilm | undefined {
@@ -126,6 +129,27 @@ function useGuestsHosted(): { readonly isGuest: boolean; readonly guests: string
 }
 
 /**
+ * Whether the receiver of the cast this device sends, not yet taken, waits for a press on its own
+ * remote, never pressed since it loaded (D468 §2), as it says in the cast's session (D555 §4), which
+ * this device joins as its remote meanwhile, as the cast's Play page does (useCastSession): its row
+ * says so, not that it connects (plans/local-devices.md §1; the torture walk on staging, 2026-12-28).
+ */
+function useIsReceiverWaitingForOK(sending: CastSending | undefined): boolean {
+  const castId = sending?.isAccepted === false ? sending.castId : undefined;
+  const [casts] = useMyCastsRead(castId);
+  const sent =
+    casts.state === "loaded"
+      ? casts.value.find((each) => each.castId === castId && each.isSender)
+      : undefined;
+  const { snapshot } = useTogether({
+    credential: sent?.membershipCredential,
+    sessionToken: useToken(),
+    role: "panel",
+  });
+  return sent !== undefined && snapshot?.status === "connected" && isCasteeWaitingForOKIn(snapshot);
+}
+
+/**
  * What this device knows of itself (Here), from the core's list as last read (listed) and the tab;
  * and the film a Cast to sends: film(), as the pill gives it, else the Play page's at its position, but
  * a guest's group's film (D364 §1, D371 §4).
@@ -138,6 +162,7 @@ export function useHere(
   const { sending, receiving } = useLive();
   const isOnAirPlay = useIsOnAirPlay();
   const hosted = useGuestsHosted();
+  const isReceiverWaitingForOK = useIsReceiverWaitingForOK(sending);
   const fileId = route.screen === "play" ? route.fileId : undefined;
   const itemId = route.screen === "play" ? route.itemId : undefined;
   const pageFilm = usePageFilm(fileId !== undefined);
@@ -150,6 +175,7 @@ export function useHere(
       receivedFilmOf(receiving) ??
       listedFilmOf(own),
     sending,
+    isReceiverWaitingForOK,
     receiving,
     isOnAirPlay,
     isGuest: hosted.isGuest || own?.film?.isSeat === true,

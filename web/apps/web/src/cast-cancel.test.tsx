@@ -65,6 +65,7 @@ describe("a casting request still unanswered, Cast's dialog opened again", () =>
           idleDevice(2, "Fire TV"),
         ]),
         "POST /me/casts/9/end": end,
+        "GET /me/casts": [200, { casts: [] }],
       },
       heard,
       "token",

@@ -44,6 +44,8 @@ export interface Here {
   /** The film open here: one it plays, casts or takes a cast of. */
   readonly film: ShownFilm | undefined;
   readonly sending: CastSending | undefined;
+  /** The receiver of sending, not yet taken, waits for a press on its own remote (D468 §2). */
+  readonly isReceiverWaitingForOK: boolean;
   readonly receiving: Receiving | undefined;
   readonly isOnAirPlay: boolean;
   /** A guest in a Watch Together session on this device: takes over nothing (§1.6). */
@@ -62,8 +64,11 @@ export interface DeviceRow {
   readonly isThisDevice: boolean;
   readonly film: ShownFilm | undefined;
   readonly link: CastLink | undefined;
-  /** A cast this device sends that its receiver has not taken yet. */
-  readonly isConnecting: boolean;
+  /**
+   * How a cast this device sends that its receiver has not taken yet starts: connecting, or waiting
+   * for a press on the receiver's own remote (D468 §2); undefined for none.
+   */
+  readonly starting: "connecting" | "waitingForOK" | undefined;
   /** The core's entry for it; none for This device drawn by the tab, nor for AirPlay. */
   readonly device: LocalDevice | undefined;
 }
@@ -122,9 +127,16 @@ function hereLink(here: Here): CastLink | undefined {
   return receiving === undefined ? undefined : { way: "from", name: receiving.fromDeviceName };
 }
 
+/** How the cast this device sends starts, not yet taken (DeviceRow's starting). */
+function startingOf(here: Here): DeviceRow["starting"] {
+  if (here.sending === undefined || here.sending.isAccepted) {
+    return undefined;
+  }
+  return here.isReceiverWaitingForOK ? "waitingForOK" : "connecting";
+}
+
 /** This device's row, from what the tab knows (§1). */
 function hereRow(here: Here): DeviceRow {
-  const { sending } = here;
   return {
     key: hereKey,
     kind: "orpheum",
@@ -132,7 +144,7 @@ function hereRow(here: Here): DeviceRow {
     isThisDevice: true,
     film: here.film,
     link: hereLink(here),
-    isConnecting: sending !== undefined && !sending.isAccepted,
+    starting: startingOf(here),
     device: undefined,
   };
 }
@@ -153,7 +165,7 @@ export function rowsOf(listed: readonly LocalDevice[], here: Here): DeviceRow[] 
       isThisDevice: false,
       film: shownFilmOf(device),
       link: linkOf(device),
-      isConnecting: false,
+      starting: undefined,
       device,
     }));
   return [

@@ -23,8 +23,9 @@ import {
   unreachable,
   type Mounted,
 } from "./test-dom.tsx";
+import { cast, sending, welcome } from "./test-castee.tsx";
 import { withServices } from "./test-services.tsx";
-import { fakeTogetherServer } from "./test-together.ts";
+import { fakeTogetherServer, liveAndSession } from "./test-together.ts";
 
 /** This device, named name, as GET /me/local-devices lists it. */
 function thisDevice(name: string): LocalDevice {
@@ -108,6 +109,55 @@ describe("Local devices as the live connection says what is open", () => {
     await server.say({ type: "devices", deviceIds: [1, 2], inFrontDeviceIds: [2] });
     await settleUntil(() => deviceRow("Phone") !== undefined);
     expect(isPressable("Phone")).toBe(true);
+  });
+});
+
+describe("Local devices while the cast this device sends is not taken yet", () => {
+  let mounted: Mounted | undefined;
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+  });
+
+  /** This device's State line, its row's. */
+  const ownState = (): string | null | undefined =>
+    document.body.querySelector(".local-devices > li:first-child .local-devices__state")
+      ?.textContent;
+
+  it("says This device's cast waits for OK on its receiver, never pressed since it loaded, not that it connects (D468 §2; the torture walk on staging, 2026-12-28)", async () => {
+    const sockets = liveAndSession();
+    mounted = await mount(
+      withServices(
+        <LiveProvider>
+          <LocalDevicesShown film={() => undefined} />
+        </LiveProvider>,
+        {
+          ...servedBy(
+            {
+              ...localDevicesAnswer([thisDevice("Pixel"), idleDevice(2, "Fire TV")]),
+              "GET /me/casts": [200, { casts: [{ ...cast, isAccepted: false }] }],
+            },
+            [],
+            "token",
+          ),
+          openTogetherSocket: sockets.openSocket,
+        },
+      ),
+    );
+    await sockets.live.accept();
+    await sockets.live.say({ type: "sending", sending: { ...sending, isAccepted: false } });
+    await settleUntil(() => ownState() === "Connecting to Fire TV…");
+    await sockets.session.accept();
+    await sockets.session.say(welcome);
+    const receiver = { id: 6, role: "video", status: "loading", castState: "waitingForOK" };
+    await sockets.session.say({
+      type: "roster",
+      roster: [
+        { id: 2, name: "owner", isHost: true, devices: [{ id: 5, role: "panel" }, receiver] },
+      ],
+    });
+    await settleUntil(() => ownState() === "Waiting for OK on Fire TV");
+    expect(ownState()).toBe("Waiting for OK on Fire TV");
   });
 });
 

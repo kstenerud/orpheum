@@ -45,13 +45,14 @@ export interface StateLine {
 }
 
 /**
- * A row's State (§1): connecting while its cast is asked; Playing or Paused with on ‹receiver› or
+ * A row's State (§1): connecting while its cast is asked, or waiting for OK on its receiver; Playing or Paused with on ‹receiver› or
  * from ‹device›; Ready on or Ready for where a cast has no film yet; else Idle.
  */
 export function stateLineOf(t: TFunction, row: DeviceRow): StateLine {
   const { film, link } = row;
-  if (row.isConnecting && link !== undefined) {
-    return { state: t("cast.connecting", { name: link.name }), link: undefined };
+  if (row.starting !== undefined && link !== undefined) {
+    const words = row.starting === "waitingForOK" ? "cast.waitingForOK" : "cast.connecting";
+    return { state: t(words, { name: link.name }), link: undefined };
   }
   if (film === undefined) {
     if (link === undefined) {
@@ -75,8 +76,8 @@ export function stateLineOf(t: TFunction, row: DeviceRow): StateLine {
 export function timedStateLineOf(t: TFunction, row: DeviceRow, locale: string): StateLine {
   const line = stateLineOf(t, row);
   const { film } = row;
-  const isConnecting = row.isConnecting && row.link !== undefined;
-  if (film === undefined || isConnecting || film.durationMs <= 0) {
+  const isStarting = row.starting !== undefined && row.link !== undefined;
+  if (film === undefined || isStarting || film.durationMs <= 0) {
     return line;
   }
   const at = clockText(film.positionMs, locale);
