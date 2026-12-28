@@ -4503,9 +4503,9 @@ All except 5.9-5.13 are from reading hls.js 1.7.3's source (`research/abr-contro
   AudioSession category is not compatible with audio capture." (the staging core's log, 2026-12-28).
 - **Cause:** the page sets `navigator.audioSession.type = "playback"`
   (`web/packages/sdk/src/page-audio.ts`), a category that cannot capture.
-- **What we do:** nothing yet: the trial connected without it. Anything that asks for the
-  microphone on such a page sets the type to `"play-and-record"` first, as Watch Together's talk
-  must.
+- **What we do:** the trial sets the page's audio to `"auto"` before it asks, and back to
+  `"playback"` as it leaves (`web/apps/web/src/local-check-trial-run.ts`); anything else that asks
+  for the microphone on such a page must do the same.
 - **Evidence:** the staging core's log, 2026-12-28.
 
 ---

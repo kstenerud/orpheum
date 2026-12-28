@@ -10,6 +10,7 @@
  */
 
 import type { Api } from "@orpheum/sdk/client";
+import { setPageAudio } from "@orpheum/sdk/page-audio";
 import { useEffect, useState } from "react";
 
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
@@ -145,10 +146,13 @@ class Trial {
     this.microphone?.getTracks().forEach((track) => {
       track.stop();
     });
+    setPageAudio("playback");
   }
 
   /** Asks for the microphone, kept open while the page is, and lists the candidates again. */
   async allowMicrophone(): Promise<void> {
+    // Safari refuses capture while the page's audio session is "playback" (idiosyncrasies.md).
+    setPageAudio("auto");
     this.microphone = await navigator.mediaDevices.getUserMedia({ audio: true });
     this.change({ hasMicrophone: true });
     await this.listOwn();
