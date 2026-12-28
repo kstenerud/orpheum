@@ -262,7 +262,11 @@ export function isListedByAdmin(route: Route): boolean {
 }
 
 /** The pages beneath This device: the timing of sound and Calibrate display. */
-export const underThisDevice: readonly Route["screen"][] = ["sound-timing", "calibrate-display"];
+export const underThisDevice: readonly Route["screen"][] = [
+  "sound-timing",
+  "calibrate-display",
+  "local-check-trial",
+];
 
 /** Whether route is a page Manage's list names: not one beneath This device. */
 export function isListedByManage(route: Route): boolean {

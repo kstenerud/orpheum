@@ -7443,3 +7443,9 @@ item, and the owner is given only the steps that table says the lead cannot do (
   name; "Couldn't reach the Chromecast." means Chrome did not name the device as it began, and the
   name should be taken from elsewhere. (`web/apps/web/src/cast-sdk.ts`,
   `web/apps/web/src/cast-version-stop.ts`)
+- [ ] **VQ620** — The browser check's bare trial (same-network.md §3.7, D875 §18). Verify: on staging,
+  open `/this-device/local-check-trial` on two or more devices signed in as one person, press Check
+  on one, then again with the microphone allowed, through the cases §3.7 lists. Each device shows
+  "connected in … ms" or "no answer"; the core logs each side's result as event `localCheckTrial`,
+  from which the lead records what each browser does and chooses. (`web/apps/web/src/local-check-trial.tsx`,
+  `web/apps/web/src/local-check-trial-run.ts`, `internal/core/api/local_check_trial.go`)

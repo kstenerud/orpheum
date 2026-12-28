@@ -5152,6 +5152,115 @@
         ],
         "type": "object"
       },
+      "LocalCheckTrialMessage": {
+        "properties": {
+          "data": {
+            "description": "The page's own text: a label, a session description or a result",
+            "maxLength": 16384,
+            "type": "string"
+          },
+          "fromDeviceId": {
+            "description": "The device that sent it",
+            "format": "int64",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "call",
+              "here",
+              "offer",
+              "answer",
+              "result"
+            ],
+            "type": "string",
+            "x-extensible-enum": [
+              "call",
+              "here",
+              "offer",
+              "answer",
+              "result"
+            ]
+          },
+          "pair": {
+            "description": "The check it belongs to, named by the page that began it",
+            "maxLength": 64,
+            "type": "string"
+          },
+          "seq": {
+            "description": "Its place among the person's trial messages, from 1",
+            "format": "int64",
+            "type": "integer"
+          },
+          "toDeviceId": {
+            "description": "The device it is for; 0 for every one",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seq",
+          "fromDeviceId",
+          "toDeviceId",
+          "kind",
+          "pair",
+          "data"
+        ],
+        "type": "object"
+      },
+      "LocalCheckTrialReadOutputBody": {
+        "properties": {
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/LocalCheckTrialMessage"
+            },
+            "type": "array"
+          },
+          "thisDeviceId": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "thisDeviceId",
+          "messages"
+        ],
+        "type": "object"
+      },
+      "LocalCheckTrialSendInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "maxLength": 16384,
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "call",
+              "here",
+              "offer",
+              "answer",
+              "result"
+            ],
+            "type": "string"
+          },
+          "pair": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "toDeviceId": {
+            "description": "The device it is for; 0 for every one",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "toDeviceId",
+          "kind",
+          "pair",
+          "data"
+        ],
+        "type": "object"
+      },
       "LocalDeviceBody": {
         "properties": {
           "canCastTo": {
@@ -19009,6 +19118,94 @@
           }
         ],
         "summary": "One of one's devices' data saver, a cast's receiver's among them: its quality for limited networks and whether the network it is on is limited (D850)",
+        "tags": [
+          "Users"
+        ],
+        "x-orpheum-capability": "signedIn"
+      }
+    },
+    "/me/local-check-trial": {
+      "get": {
+        "operationId": "readLocalCheckTrial",
+        "parameters": [
+          {
+            "description": "The last message's seq read; 0 for all kept",
+            "explode": false,
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "description": "The last message's seq read; 0 for all kept",
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalCheckTrialReadOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "The browser check's trial: the messages one's other devices sent this one after one (same-network.md §3.7); to be removed once the trial has chosen",
+        "tags": [
+          "Users"
+        ],
+        "x-orpheum-capability": "signedIn"
+      },
+      "post": {
+        "operationId": "sendLocalCheckTrial",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocalCheckTrialSendInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "The browser check's trial: pass a message to one's other devices on its trial page (same-network.md §3.7); to be removed once the trial has chosen",
         "tags": [
           "Users"
         ],

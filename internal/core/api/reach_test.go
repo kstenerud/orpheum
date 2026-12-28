@@ -260,6 +260,9 @@ func TestReach_EveryOperationChecksReachIsAnAdminsOrHoldsNoLibraryContent(t *tes
 		// A person's own devices on their network, and what each plays, its own session's film, which they
 		// put on (D872 §1, D875 §7 item 1).
 		"listLocalDevices",
+		// The browser check's trial: a person's pages pass connection offers between their own devices
+		// (same-network.md §3.7).
+		"sendLocalCheckTrial", "readLocalCheckTrial",
 		// A person's own casts between their devices: the receiver plays by its own playback, which
 		// checks its reach (D337 §1).
 		"listMyCasts", "endCast", "acceptCast",

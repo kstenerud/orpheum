@@ -215,6 +215,8 @@ export type Route =
   | { readonly screen: "sound-timing" }
   /** This television's Calibrate display, which sets its four margins (D814). */
   | { readonly screen: "calibrate-display" }
+  /** The browser check's trial (same-network.md §3.7), by its address alone, to go once it has chosen. */
+  | { readonly screen: "local-check-trial" }
   | { readonly screen: "register" }
   | { readonly screen: "together" }
   | { readonly screen: "watch-together" }
@@ -341,6 +343,10 @@ const shapes: readonly Shape[] = [
   {
     pattern: /^\/this-device\/calibrate-display\/?$/u,
     toRoute: () => ({ screen: "calibrate-display" }),
+  },
+  {
+    pattern: /^\/this-device\/local-check-trial\/?$/u,
+    toRoute: () => ({ screen: "local-check-trial" }),
   },
   // A link's path is one letter, in either case, as a QR in upper case holds it (D776 §1, §3): a
   // registration link's and a person's own link's register; a Watch Together invite's joins, at
@@ -684,10 +690,13 @@ function pageRouteHref(route: Route): string | undefined {
   );
 }
 
-/** The address of a page under This device: its sound timing test or Calibrate display. */
+/** The address of a page under This device: its sound timing test, Calibrate display or the check's trial. */
 function thisDevicePageHref(route: Route): string | undefined {
   if (route.screen === "sound-timing") {
     return "/this-device/sound-timing";
+  }
+  if (route.screen === "local-check-trial") {
+    return "/this-device/local-check-trial";
   }
   return route.screen === "calibrate-display" ? "/this-device/calibrate-display" : undefined;
 }

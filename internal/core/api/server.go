@@ -262,6 +262,8 @@ type Server struct {
 	togetherRefusals slogx.Failing
 	// deviceNetworks are the networks each device was last seen at (D850 §3).
 	deviceNetworks deviceNetworks
+	// localCheckTrial passes the browser check's trial messages (same-network.md §3.7).
+	localCheckTrial trialMailbox
 }
 
 // documentConfig is the API's configuration as its document says it: its description and who may
