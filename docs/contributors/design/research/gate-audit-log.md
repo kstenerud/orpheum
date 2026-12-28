@@ -650,8 +650,9 @@ leaves none and does not spend the day's mark.
   by any end-to-end spec or its helpers (a `*.test.*` file's helper, read through the unit tests'
   import graph) reaches no spec, and a spec helper reaches only the specs importing it. Together with
   12-27's proposal for a new source, the step would widen only where a file's reach is truly unknown.
-  That saves the step's ~175 s on a turn that changes a unit-test helper alone. Not built; the gate is
-  the owner's.
+  That saves the step's ~175 s on a turn that changes a unit-test helper alone. **The owner agreed to
+  its first half (2026-12-28): built**, a file only unit tests and their helpers load running no
+  end-to-end test (`impact.py`); a spec helper's narrowing is not built.
 
 ### 2026-12-27: make check-browser
 

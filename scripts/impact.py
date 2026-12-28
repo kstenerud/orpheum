@@ -37,6 +37,7 @@ from __future__ import annotations
 import argparse
 import fnmatch
 import json
+import os
 import re
 import subprocess
 import sys
@@ -74,6 +75,12 @@ CLIENT_STYLESHEET = re.compile(r"^web/(apps|packages)/[^/]+/src/.+\.css$")
 BROWSER_SPEC = re.compile(r"^web/e2e/[\w-]+\.spec\.ts$")
 # M4's acceptance, which the browser tier ignores (playwright.config.ts) and test-acceptance-home runs.
 BROWSER_ACCEPTANCE = "web/e2e/acceptance.spec.ts"
+# A unit test's helper by its name (test-dom.tsx, test-services.tsx): what loads only it and tests is
+# no page's.
+TEST_HELPER = re.compile(r"(^|/)test-[^/]+\.tsx?$")
+# A quoted path naming another file: an import, an import(), a worker's URL, a mock, a page's entry.
+QUOTED_PATH = re.compile(r"""["'](\.{1,2}/[^"'\s]+|/src/[^"'\s]+)["']""")
+LOADING_SUFFIXES = (".ts", ".tsx", ".js", ".mjs", ".cjs", ".html")
 
 
 def changed(base: str) -> list[str]:
@@ -202,6 +209,38 @@ def web_lint_scope(paths: list[str], base: str, reach_of=reach) -> tuple[list[st
 # --- the browser tier ---------------------------------------------------------------------------
 
 
+def _loaders(web: Path = Path("web")) -> dict[str, set[str]]:
+    """Each file under web/, by repository path, and the files there naming it by a quoted path; a
+    page's "/src/..." is its app's."""
+    named: dict[str, set[str]] = {}
+    for top in ("apps", "packages", "e2e"):
+        for loader in (web / top).rglob("*"):
+            if loader.suffix not in LOADING_SUFFIXES or {"node_modules", "dist"} & set(loader.parts):
+                continue
+            for quoted in QUOTED_PATH.findall(loader.read_text(encoding="utf-8", errors="replace")):
+                at = (loader.parent / quoted.lstrip("/")) if quoted.startswith("/") else loader.parent / quoted
+                for candidate in (at, at.with_suffix(".ts"), at.with_suffix(".tsx"), at / "index.ts",
+                                  Path(str(at) + ".ts"), Path(str(at) + ".tsx")):
+                    named.setdefault(os.path.normpath(candidate).replace(os.sep, "/"), set()).add(
+                        loader.as_posix())
+    return named
+
+
+def _loaded_by_unit_tests_alone(path: str, loaders: dict[str, set[str]]) -> bool:
+    """Whether every file that loads path, directly or through others, is a unit test or a test's
+    helper: none a build's entry or source, nor an end-to-end spec or its helper, so no page a spec
+    opens runs it (the owner, 2026-12-28, agreeing to the gate audit's proposal). A file nothing loads
+    is not: it may be an entry. Any quoted path naming it counts as loading it, so it errs toward a run."""
+    seen, waiting = {path}, [path]
+    while waiting:
+        for loader in loaders.get(waiting.pop(), set()) - seen:
+            if not (CLIENT_TEST.search(loader) or TEST_HELPER.search(loader)):
+                return False
+            seen.add(loader)
+            waiting.append(loader)
+    return len(seen) > 1
+
+
 def _emits_as_at(commit: str, path: str) -> bool:
     """Whether the working tree's `path` compiles to the JavaScript it did at `commit` (or tree)."""
     before = subprocess.run(["git", "show", f"{commit}:{path}"], capture_output=True, text=True, check=False)
@@ -245,6 +284,7 @@ def browser_scope(map_dir: Path = browser_map.BROWSER_MAP, paths: list[str] | No
     sheets: list[tuple[str, str]] = []
     specs: list[str] = []
     before_at = since or commit
+    loaders: dict[str, set[str]] = {}
     for path in changed(commit) if paths is None else paths:
         if _matches(path, NOT_IN_THE_TIER) or path == BROWSER_ACCEPTANCE:
             continue
@@ -262,6 +302,8 @@ def browser_scope(map_dir: Path = browser_map.BROWSER_MAP, paths: list[str] | No
         if _emits_as_at(before_at, path):
             continue  # types or comments alone: every test's pages ran the same JavaScript (emitted_js.py)
         holding = browser_map.chunks_holding(map_dir, path)
+        if holding is None and _loaded_by_unit_tests_alone(path, loaders := loaders or _loaders()):
+            continue  # no build takes it in and no spec loads it
         if holding is None:
             return None, f"{path} is in no chunk the map can narrow to (new, the service worker's, or none)"
         chunks |= holding

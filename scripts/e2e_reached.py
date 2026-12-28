@@ -16,7 +16,8 @@ The reach is check-pr's (impact.browser_scope): the tests that loaded a chunk ho
 source or drew what a changed stylesheet's rules select, by the last complete browser map, and each
 changed spec whole. It is measured from the nearest tree this step passed on (its record, kept as
 web_tests.py keeps its own), or, before any pass, from the map's commit; what the map cannot place
-runs the whole tier, as check-pr's does. The run is the browser tier's (`make browser-tier`), both
+runs the whole tier, as check-pr's does, but a file only unit tests and their helpers load, which no
+build takes in and no spec loads, runs none (the owner, 2026-12-28). The run is the browser tier's (`make browser-tier`), both
 passes, side by side and timed, and records no map.
 """
 

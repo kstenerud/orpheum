@@ -257,6 +257,27 @@ class Browser(unittest.TestCase):
             self.setUp()
             self.assertIsNone(self.scope({path: "changed\n"}), why)
 
+    def test_a_file_only_unit_tests_load_runs_no_test_and_one_a_page_may_load_runs_every_one(self):
+        # The gate audit of 2026-12-28: a unit test's helper, in no build and loaded by no spec, ran every
+        # end-to-end test, 178 s; the owner agreed it runs none (2026-12-28).
+        helper, deeper = "web/apps/web/src/test-app.tsx", "web/apps/web/src/test-app-fixtures.ts"
+        unit = {"web/apps/web/src/a.test.tsx": 'import { app } from "./test-app.tsx";\n',
+                helper: 'import { fixture } from "./test-app-fixtures";\n', deeper: "export const fixture = 1;\n"}
+        self.repo.commit("test: a helper", unit)
+        self.assertEqual(self.scope({helper: 'import { fixture } from "./test-app-fixtures";\n// 2\n'}),
+                         ["firefox unvouched"], "a helper only a unit test loads: no test the map vouches for")
+        self.assertEqual(self.scope({deeper: "export const fixture = 2;\n"}), ["firefox unvouched"], "through a helper")
+        for loader, why in (("web/apps/web/src/main.tsx", "a build's source loads it"),
+                            ("web/e2e/pages.ts", "a spec's helper loads it"),
+                            ("web/apps/web/src/test-worker.ts", "a page's worker names it"),
+                            ("web/apps/web/index.html", "a page's entry")):
+            self.setUp()
+            self.repo.commit("test: a helper", unit)
+            named = "/src/test-app-fixtures.ts" if loader.endswith(".html") else "./test-app-fixtures.ts"
+            named = "../apps/web/src/test-app-fixtures.ts" if loader.startswith("web/e2e") else named
+            self.repo.commit("feat: loaded", {loader: f'new URL("{named}", import.meta.url);\n'})
+            self.assertIsNone(self.scope({deeper: "export const fixture = 2;\n"}), why)
+
     def test_a_stylesheet_runs_the_tests_whose_pages_drew_what_its_changed_rules_select(self):
         self.assertEqual(self.scope({SHEET: ".poster { color: blue; }\n"}), ["chromium b", "firefox unvouched"])
 
