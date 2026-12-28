@@ -71,6 +71,27 @@ func TestLocalDevices_AReceiverIsListedWithItsSenderAndTheCast(t *testing.T) {
 	}
 }
 
+// A device casting with no film is listed with its receiver, which its row names as Ready on it, as
+// its own row does, not as idle (the torture walk on staging, 2026-12-28: a Chromecast's film ended).
+func TestLocalDevices_ASenderWithNoFilmIsListedWithItsReceiver(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	phoneToken := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	tvToken := harness.signIn(t, "owner", "owner-password")
+	laptopToken := harness.signIn(t, "owner", "owner-password")
+	phone, television := harness.thisDevice(t, phoneToken), harness.thisDevice(t, tvToken)
+	harness.dialLive(t, phoneToken).awaitConnected()
+	harness.dialLive(t, tvToken).awaitConnected()
+	harness.dialLive(t, laptopToken).awaitConnected()
+	started := startedCast(t, harness.startCast(t, phoneToken, television, 0))
+	sender, isListed := listedIn(harness.localDevices(t, laptopToken), phone)
+	if !isListed || sender.Film != nil || sender.Receiver == nil || sender.Receiver.CastID != started.CastID {
+		t.Errorf("the laptop lists the phone casting with no film as %+v (listed %t); want it with its receiver",
+			sender, isListed)
+	}
+}
+
 // A receiver plays no session of its own, so it is listed with the film its sender plays, which sorts
 // it among the devices playing (the owner, 2026-12-28; D875 §1).
 func TestLocalDevices_AReceiverIsListedWithItsSendersFilm(t *testing.T) {

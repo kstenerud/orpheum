@@ -150,9 +150,13 @@ func (judge localJudge) bodyOf(device auth.Device) (LocalDeviceBody, bool) {
 		!slices.ContainsFunc(casts, func(cast live.Cast) bool {
 			return cast.SenderDeviceID == device.ID && cast.ReceiverDeviceID == judge.principal.DeviceID
 		})
+	if !isPlaying {
+		// A device casting with no film still names its receiver: its row says Ready on it.
+		playing = together.DevicePlaying{DeviceID: device.ID}
+	}
+	body.Receiver = receiverOf(casts, playing, judge.following)
 	if isPlaying {
 		body.Film = filmOf(playing)
-		body.Receiver = receiverOf(casts, playing, judge.following)
 	} else if sent, isSent := judge.sentFilm(body.Sender); isSent {
 		body.Film = filmOf(sent)
 	}
