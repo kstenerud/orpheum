@@ -882,6 +882,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D874](working-notes.md#d874--take-over-lists-only-devices-on-the-askers-network-offers-a-choice-where-both-devices-cast-and-takes-on-the-films-state-amends-d871-5-and-8-d872-1-and-3) Take over lists only devices on the asker's network, offers a choice where both devices cast, and takes on the film's state; amends D871 §5 and §8, D872 §1 and §3 — *revisited by D875*
 - [D875](working-notes.md#d875--the-session-sheet-lists-every-local-device-in-one-list-each-with-what-can-be-done-with-it-and-casting-follows-take-overs-network-rule-amends-d465-d523-d752-d766-d822-d824-d867-d871-d872-d873-and-d874) The session sheet lists every local device in one list, each with what can be done with it, and casting follows Take over's network rule; amends D465, D523, D752, D766, D822, D824, D867, D871, D872, D873 and D874
 - [D876](working-notes.md#d876--one-rule-decides-what-a-title-shows-in-a-posters-place-wherever-it-is-drawn-a-casts-row-with-it-amends-d362-2-d496-and-d498-1) One rule decides what a title shows in a poster's place, wherever it is drawn, a cast's row with it; amends D362 §2, D496 and D498 §1
+- [D877](working-notes.md#d877--a-watch-together-session-ends-when-the-device-that-hosts-it-signs-out-or-is-removed) A Watch Together session ends when the device that hosts it signs out or is removed
 
 ## Archived
 

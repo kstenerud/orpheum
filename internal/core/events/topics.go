@@ -5,10 +5,14 @@ package events
 // SessionsEnded is sessions of one person's that ended: removed with their device, ended by a sign-out
 // here or elsewhere, by a changed password, by a registration link's new password, by a reset of the
 // admin, or with the person removed. Each is named by its key, the hex of its token's SHA-256 that its
-// grant row keeps (auth's Principal.SessionKey), never by its token.
+// grant row keeps (auth's Principal.SessionKey), never by its token. DevicesRemoved are the person's
+// devices that went with them, by id: one removed from their list or signed out on itself (auth's
+// RemoveDevice, D320 §1), told even where it had no session live; none where the devices stay listed.
+// A Watch Together session hosted on one of them ends (D877).
 type SessionsEnded struct {
-	UserID      int64
-	SessionKeys []string
+	UserID         int64
+	SessionKeys    []string
+	DevicesRemoved []int64
 }
 
 // CastEnded is a cast that ended in Watch Together's hub, by whichever route ended it: its remote's

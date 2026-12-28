@@ -707,6 +707,14 @@ func (services *Services) wireJobsInto(ctx context.Context, parts Parts) error {
 	}); err != nil {
 		return err
 	}
+	// A Watch Together session ends with the device hosting it, however that device went: signed out
+	// on itself or removed from its person's list (D877).
+	hub := dependencies.Together
+	if err := services.events.SessionsEnded.Subscribe(func(ctx context.Context, ended events.SessionsEnded) {
+		hub.DevicesRemoved(ctx, ended.UserID, ended.DevicesRemoved)
+	}); err != nil {
+		return err
+	}
 	// Each cast's sender's pages are told it ended, however it ended: its Stop, its castee silent or
 	// never answering, its caster's seat moved, its session ended (D621 step 2, D555 §2).
 	dependencies.Together.TellsCastsEndedTo(services.events.CastEnded)

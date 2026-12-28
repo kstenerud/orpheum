@@ -129,8 +129,9 @@ func (service *Service) ForgetWithEachDevice(forgets ...ForgetDevice) {
 }
 
 // RemoveDevice revokes one of a person's devices (D218 §4): it leaves their list, and its
-// sessions end at their next request, their live sockets told at once (TellsSessionsEndedTo); what
-// each of ForgetWithEachDevice's forgets keeps of it goes with it. It says how many sessions it ended.
+// sessions end at their next request, their live sockets told at once (TellsSessionsEndedTo), and the
+// device is told removed with them, ending a Watch Together session it hosts (D877); what each of
+// ForgetWithEachDevice's forgets keeps of it goes with it. It says how many sessions it ended.
 func (service *Service) RemoveDevice(ctx context.Context, userID, deviceID int64) (int64, error) {
 	now := service.clock.Now().UnixMilli()
 	var sessionsEnded [][]byte
@@ -156,7 +157,7 @@ func (service *Service) RemoveDevice(ctx context.Context, userID, deviceID int64
 	if err != nil {
 		return 0, err
 	}
-	service.tellSessionsEnded(ctx, userID, sessionsEnded)
+	service.tellSessionsEnded(ctx, userID, sessionsEnded, deviceID)
 	return int64(len(sessionsEnded)), nil
 }
 

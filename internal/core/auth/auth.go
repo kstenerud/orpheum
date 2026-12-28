@@ -211,16 +211,17 @@ func (service *Service) TellsSessionsEndedTo(topic *events.Topic[events.Sessions
 }
 
 // tellSessionsEnded tells the sessions-ended topic of userID's sessions whose grants' hashes are
-// ended, named by their keys; none ended tells nothing. The caller has committed, and holds no lock.
-func (service *Service) tellSessionsEnded(ctx context.Context, userID int64, ended [][]byte) {
-	if len(ended) == 0 {
+// ended, named by their keys, with the devices removed with them (events.SessionsEnded.DevicesRemoved);
+// none ended and none removed tells nothing. The caller has committed, and holds no lock.
+func (service *Service) tellSessionsEnded(ctx context.Context, userID int64, ended [][]byte, removed ...int64) {
+	if len(ended) == 0 && len(removed) == 0 {
 		return
 	}
 	keys := make([]string, 0, len(ended))
 	for _, hash := range ended {
 		keys = append(keys, hex.EncodeToString(hash))
 	}
-	service.sessionsEnded.Publish(ctx, events.SessionsEnded{UserID: userID, SessionKeys: keys})
+	service.sessionsEnded.Publish(ctx, events.SessionsEnded{UserID: userID, SessionKeys: keys, DevicesRemoved: removed})
 }
 
 // OnSignInLimitFull has onFull told when the failed-sign-in limit holds all the keys it may and

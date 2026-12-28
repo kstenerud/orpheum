@@ -77,6 +77,37 @@ func TestRemoveDevice_PublishesTheSessionsEndedAfterTheirCommit(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantTold(t, "removing the television", *told, id, televisionKey)
+	if got := (*told)[0].DevicesRemoved; !slices.Equal(got, []int64{televisionID.DeviceID}) {
+		t.Errorf("removing the television told devices %v removed; want it, %d (D877)", got, televisionID.DeviceID)
+	}
+}
+
+// A device removed with no session of it live is told removed all the same: a Watch Together session
+// it hosts ends with it (D877). Ended any other way, sessions name no device removed, their devices
+// staying listed.
+func TestSessionsEnded_ADeviceRemovedIsToldWithNoSessionLeftAndNoOtherWayNamesOne(t *testing.T) {
+	t.Parallel()
+	fixture := newFixture(t)
+	id := fixture.createUser(t, "partner", "pw", RoleUser)
+	phone, television := phoneAndTelevision(t, fixture.service, id)
+	televisionID, err := fixture.service.Authenticate(t.Context(), television)
+	if err != nil {
+		t.Fatal(err)
+	}
+	told := toldEnded(t, fixture.service, nil)
+	if _, err = fixture.service.SignOutElsewhere(t.Context(), id, phone); err != nil {
+		t.Fatal(err)
+	}
+	if len(*told) != 1 || len((*told)[0].DevicesRemoved) != 0 {
+		t.Fatalf("signing out elsewhere told %+v; want one value, no device removed", *told)
+	}
+	if _, err = fixture.service.RemoveDevice(t.Context(), id, televisionID.DeviceID); err != nil {
+		t.Fatal(err)
+	}
+	if len(*told) != 2 || len((*told)[1].SessionKeys) != 0 ||
+		!slices.Equal((*told)[1].DevicesRemoved, []int64{televisionID.DeviceID}) {
+		t.Errorf("removing the signed-out television told %+v; want it removed, no session", *told)
+	}
 }
 
 // However a person's sessions end, the ones that ended are told, by their keys and never their

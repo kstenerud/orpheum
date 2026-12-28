@@ -211,10 +211,17 @@
 //     TestHub_JoiningAnotherSessionIsRefusedUntilThePersonSaysToLeaveTheirs and, through the API,
 //     TestTogether_JoiningAnotherSessionAsksToLeaveTheOneYouAreIn.
 //   - Every way a Watch Together session ends, its host's end, its host starting or joining another,
-//     or its idle end, goes through one (endSession): each device told why, and each person whose part
-//     ended with it told (OnPartChanged) once the hub's lock is let go; CastPart says which session a
-//     cast is a part in. A cast's own end is no Watch Together session's. Enforced by
+//     its hosting device removed, or its idle end, goes through one (endSession): each device told
+//     why, and each person whose part ended with it told (OnPartChanged) once the hub's lock is let
+//     go; CastPart says which session a cast is a part in. A cast's own end is no Watch Together
+//     session's. Enforced by
 //     TestHub_EveryWayASessionEndsLeavesNoSessionAndEndsThePartsCastsEndWith.
+//   - The device hosting a Watch Together session removed, signed out on itself or from its person's
+//     list, ends the session as its host's end does, every device told hostEnded; removing another of
+//     the person's devices leaves it on (DevicesRemoved, D877). Enforced by
+//     TestDevicesRemoved_EndsTheSessionTheRemovedDeviceHosts,
+//     TestDevicesRemoved_LeavesASessionHostedOnAnotherDevice and, through the API,
+//     TestTogether_TheHostingDeviceSigningOutEndsTheSession.
 //   - Every way a cast ends, its remote's Stop, its castee silent or never answering, its caster's
 //     seat moved, the session it was a part in ending, its caster's place moved by their link
 //     (forgetGone), goes through one (forget), which the hub
@@ -500,6 +507,7 @@
 // # Read before changing
 //
 //   - D841, D842: casts in the device's own session, and Watch Together as opening it.
+//   - D877: a session ends with the device that hosts it, signed out or removed.
 //   - D829: each registered device's own hidden session, which a film played alone plays through
 //     (D771 §1): who has one, its tabs, and its only end.
 //   - D62: Watch Together is first-class; the client surface is six methods.

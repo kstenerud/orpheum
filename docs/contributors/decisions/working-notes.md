@@ -45223,3 +45223,24 @@ when no poster could be made."*
    `seriesPosterSha256` is gone (a break, which beta allows). The cast's `sending` message carries the
    film's `posterSha256` and `noPosterStillSha256`, so a sender draws the film it casts to a receiver
    no list names, as a Chromecast guest receiver is not.
+
+## D877 — A Watch Together session ends when the device that hosts it signs out or is removed
+
+**Decided by the owner** (2026-12-28), after a session moved to a phone stayed hosted there once the
+phone signed out. The person hosted on a browser, opened the session's link on their phone, took
+hosting over there (D867 §7), and signed out on the phone, which removes the device (D320 §1). The
+session stayed the phone's, a device that no longer was, and the browser said the session was on
+another of their devices, offering only Take back.
+
+1. **The rule.** When the device hosting a Watch Together session signs out on itself, or is removed
+   from its person's list, the session ends, and every device in it is told it ended, as when the
+   host ends it: the guests hear the host ended it, the host's other pages that it was ended on
+   another of their devices. It ends rather than closing to the device's own (D841 §1): that device
+   is gone.
+2. **By whichever route.** Auth's sessions-ended value names the devices removed with the sessions
+   (`events.SessionsEnded.DevicesRemoved`), told even where the device had no session live; the hub
+   ends each session hosted on one of them (`Hub.DevicesRemoved`), by its one way a session ends.
+   Sessions ended with their devices still listed (signing out elsewhere, a changed password) name no
+   device, and a session hosted on another of the person's devices goes on.
+3. **Not in it.** A device's own session not opened to others is left to its idle end, as before. A
+   removed person's devices are not named: what becomes of a session they host is not decided here.
