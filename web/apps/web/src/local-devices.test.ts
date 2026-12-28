@@ -302,7 +302,7 @@ describe("the words", () => {
     expect(stateLineOf(t, rowFor(listed, nobody, 2))).toEqual({ state: "Idle", link: undefined });
   });
 
-  it("says a cast not yet taken connects, or waits for OK on its receiver, never pressed since it loaded (D468 §2)", () => {
+  it("says a cast not yet taken connects, and a cast taken or not waits for OK while its receiver, never pressed since it loaded, holds it (D468 §2)", () => {
     const asked = { ...nobody, film: ownFilm, sending: sending({ isAccepted: false }) };
     const [connecting] = rowsOf([], asked);
     expect(stateLineOf(t, connecting!)).toEqual({
@@ -315,7 +315,9 @@ describe("the words", () => {
       link: undefined,
     });
     const [taken] = rowsOf([], { ...asked, sending: sending(), isReceiverWaitingForOK: true });
-    expect(stateLineOf(t, taken!).state).toBe("Playing");
+    expect(stateLineOf(t, taken!).state).toBe("Waiting for OK on Den TV");
+    const [playing] = rowsOf([], { ...asked, sending: sending() });
+    expect(stateLineOf(t, playing!).state).toBe("Playing");
   });
 
   it("says a cast with no film yet is ready", () => {

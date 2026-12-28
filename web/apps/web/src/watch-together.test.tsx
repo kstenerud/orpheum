@@ -564,6 +564,8 @@ describe("the host's session in the session sheet, live (D364 §11; D752 §4)", 
       {
         ...theSheetsDevices,
         ...localDevicesAnswer([fireTvPlaying(sessionId)]),
+        // Read for the session of a cast this device sends, where its receiver may wait for OK.
+        "GET /me/casts": [200, { casts: [] }],
         [`GET /together/${String(sessionId)}`]: [
           200,
           {

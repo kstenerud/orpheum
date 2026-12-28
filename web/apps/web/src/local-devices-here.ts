@@ -129,13 +129,14 @@ function useGuestsHosted(): { readonly isGuest: boolean; readonly guests: string
 }
 
 /**
- * Whether the receiver of the cast this device sends, not yet taken, waits for a press on its own
- * remote, never pressed since it loaded (D468 §2), as it says in the cast's session (D555 §4), which
+ * Whether the receiver of the cast this device sends waits for a press on its own remote, never
+ * pressed since it loaded (D468 §2), whether it has not taken the cast yet or took it and loaded
+ * again (the owner, 2026-12-28), as it says in the cast's session (D555 §4), which
  * this device joins as its remote meanwhile, as the cast's Play page does (useCastSession): its row
  * says so, not that it connects (plans/local-devices.md §1; the torture walk on staging, 2026-12-28).
  */
 function useIsReceiverWaitingForOK(sending: CastSending | undefined): boolean {
-  const castId = sending?.isAccepted === false ? sending.castId : undefined;
+  const castId = sending?.castId;
   const [casts] = useMyCastsRead(castId);
   const sent =
     casts.state === "loaded"

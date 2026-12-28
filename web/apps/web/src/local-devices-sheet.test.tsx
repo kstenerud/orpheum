@@ -165,6 +165,8 @@ async function openSheet(
     {
       ...theSheetsDevices,
       "GET /me/local-devices": [200, { devices: [...listedOf(playing), ...(given.idle ?? [])] }],
+      // Read for the session of a cast this device sends, where its receiver may wait for OK.
+      "GET /me/casts": [200, { casts: [] }],
       ...answers,
     },
     heard,

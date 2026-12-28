@@ -112,7 +112,7 @@ describe("Local devices as the live connection says what is open", () => {
   });
 });
 
-describe("Local devices while the cast this device sends is not taken yet", () => {
+describe("Local devices while the receiver of the cast this device sends waits for OK", () => {
   let mounted: Mounted | undefined;
   afterEach(() => {
     mounted?.unmount();
@@ -147,6 +147,43 @@ describe("Local devices while the cast this device sends is not taken yet", () =
     await sockets.live.accept();
     await sockets.live.say({ type: "sending", sending: { ...sending, isAccepted: false } });
     await settleUntil(() => ownState() === "Connecting to Fire TV…");
+    await sockets.session.accept();
+    await sockets.session.say(welcome);
+    const receiver = { id: 6, role: "video", status: "loading", castState: "waitingForOK" };
+    await sockets.session.say({
+      type: "roster",
+      roster: [
+        { id: 2, name: "owner", isHost: true, devices: [{ id: 5, role: "panel" }, receiver] },
+      ],
+    });
+    await settleUntil(() => ownState() === "Waiting for OK on Fire TV");
+    expect(ownState()).toBe("Waiting for OK on Fire TV");
+  });
+
+  // The torture walk, 2026-12-28: a receiver loaded again mid-cast waited for its press, and its
+  // sender's row said the film was paused on it (the owner: "yes go ahead").
+  it("says This device's cast waits for OK on its receiver loaded again since it took the cast, not that the film is paused there", async () => {
+    const sockets = liveAndSession();
+    mounted = await mount(
+      withServices(
+        <LiveProvider>
+          <LocalDevicesShown film={() => undefined} />
+        </LiveProvider>,
+        {
+          ...servedBy(
+            {
+              ...localDevicesAnswer([thisDevice("Pixel"), idleDevice(2, "Fire TV")]),
+              "GET /me/casts": [200, { casts: [cast] }],
+            },
+            [],
+            "token",
+          ),
+          openTogetherSocket: sockets.openSocket,
+        },
+      ),
+    );
+    await sockets.live.accept();
+    await sockets.live.say({ type: "sending", sending });
     await sockets.session.accept();
     await sockets.session.say(welcome);
     const receiver = { id: 6, role: "video", status: "loading", castState: "waitingForOK" };

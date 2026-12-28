@@ -44,7 +44,7 @@ export interface Here {
   /** The film open here: one it plays, casts or takes a cast of. */
   readonly film: ShownFilm | undefined;
   readonly sending: CastSending | undefined;
-  /** The receiver of sending, not yet taken, waits for a press on its own remote (D468 §2). */
+  /** The receiver of sending waits for a press on its own remote, taken or not (D468 §2). */
   readonly isReceiverWaitingForOK: boolean;
   readonly receiving: Receiving | undefined;
   readonly isOnAirPlay: boolean;
@@ -65,8 +65,8 @@ export interface DeviceRow {
   readonly film: ShownFilm | undefined;
   readonly link: CastLink | undefined;
   /**
-   * How a cast this device sends that its receiver has not taken yet starts: connecting, or waiting
-   * for a press on the receiver's own remote (D468 §2); undefined for none.
+   * How a cast this device sends starts: waiting for a press on the receiver's own remote, taken or
+   * not (D468 §2), or connecting while not yet taken; undefined for neither.
    */
   readonly starting: "connecting" | "waitingForOK" | undefined;
   /** The core's entry for it; none for This device drawn by the tab, nor for AirPlay. */
@@ -127,12 +127,19 @@ function hereLink(here: Here): CastLink | undefined {
   return receiving === undefined ? undefined : { way: "from", name: receiving.fromDeviceName };
 }
 
-/** How the cast this device sends starts, not yet taken (DeviceRow's starting). */
+/**
+ * How the cast this device sends starts (DeviceRow's starting): waiting for OK while its receiver
+ * waits for its press, taken or not, as one reloaded mid-cast does (D468 §2; the owner, 2026-12-28,
+ * where its row said Paused on it); connecting while not yet taken.
+ */
 function startingOf(here: Here): DeviceRow["starting"] {
-  if (here.sending === undefined || here.sending.isAccepted) {
+  if (here.sending === undefined) {
     return undefined;
   }
-  return here.isReceiverWaitingForOK ? "waitingForOK" : "connecting";
+  if (here.isReceiverWaitingForOK) {
+    return "waitingForOK";
+  }
+  return here.sending.isAccepted ? undefined : "connecting";
 }
 
 /** This device's row, from what the tab knows (§1). */
