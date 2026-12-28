@@ -180,7 +180,7 @@ export function barPill(page: Page): ReturnType<Page["locator"]> {
   return page.locator(".now-playing").getByRole("button", { name: /^Playing and watching: /u });
 }
 
-/** The session sheet the pill opens, Playing on above Watching with (D752 §4, D766 §3). */
+/** The session sheet the pill opens, Local devices above Watching with (D752 §4, D766 §3, D875). */
 export function sessionSheet(page: Page): ReturnType<Page["getByRole"]> {
   return page.getByRole("dialog", { name: "Playing on and watching with" });
 }
