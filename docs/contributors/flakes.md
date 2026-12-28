@@ -25,6 +25,23 @@ holds one, names the entry under the failure (`known_flakes.py`;
 
 ## Entries
 
+### F33 — `scripts/tests/test_gate_lock.py`, `test_a_wrapper_asked_to_end_ends_its_whole_run_and_lets_the_lock_go`
+
+**Seen as:** `not less than 5.0 : its command ended when asked`
+
+The wrapper, sent SIGTERM once its command had started, ended only after 10.1 s, the whole
+`GRACE_SECONDS`, so the asking did not end its command and the kill after the grace did.
+
+- 2026-12-28, `make check-turn` at the end of a turn (16:14 UTC), the turn's change a browser test and
+  flakes.md, nothing under `scripts/`; beside it the revert-red background probe's worktree (`tsc -b`,
+  vitest), the load average 23. The one failure of 86 modules. The module alone then passed three
+  runs of three.
+
+**Next step:** at its next failure, find whether the SIGTERM reached the wrapper before it had made
+its command's group (the `started` file is touched by the command, so the handler should be in place)
+or whether the group's end waited on a grandchild the load had not yet scheduled; trace `end_group`
+under `stress` before any longer bound.
+
 ### F32 — `internal/core/api/me_playing_network_test.go`, `TestMyPlaying_AFilmOnAnotherNetworkIsNeitherListedNorTakenOver`
 
 **Seen as:** `me_playing_network_test.go:48: no playing message as wanted`
