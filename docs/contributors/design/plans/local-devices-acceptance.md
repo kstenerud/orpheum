@@ -10,11 +10,11 @@
 
 **The list**
 
-- [ ] This device is first and shows its film, though the core's list leaves it out.
-- [ ] A cast shows two rows, "on" and "from", with one film.
-- [ ] Rows keep their place as devices start, stop, come and go while the sheet is open.
+- [x] This device is first and shows its film, though the core's list leaves it out.
+- [x] A cast shows two rows, "on" and "from", with one film.
+- [x] Rows keep their place as devices start, stop, come and go while the sheet is open.
 - [ ] A paused film says Paused, with no end time.
-- [ ] Two devices of one name are told apart, by the same number on every device.
+- [x] Two devices of one name are told apart, by the same number on every device.
 - [ ] Each client shows the search buttons it should: Chrome one, Safari one with a film on, Firefox
       none.
 - [ ] Look for more devices shows only while an open device of mine is unmatched.
@@ -22,7 +22,7 @@
 
 **The buttons**
 
-- [ ] Every row of [`local-devices.md`](local-devices.md) §3 offers those buttons and no others.
+- [x] Every row of [`local-devices.md`](local-devices.md) §3 offers those buttons and no others.
 - [ ] Move here from a device that casts ends that cast and plays on this screen, though the cast
       could have followed.
 - [ ] Move here while casting ends my cast.
@@ -33,7 +33,7 @@
 - [ ] A refused take over changes nothing: my cast plays on.
 - [ ] Cast to a device that itself casts ends its cast and stays there, for an Orpheum and a Chromecast
       receiver.
-- [ ] While this device is on AirPlay, every device offers AirPlay controls alone.
+- [x] While this device is on AirPlay, every device offers AirPlay controls alone.
 - [ ] Stop casting brings a playing film back playing, a paused one paused.
 - [ ] A device taking a cast: each line of [`local-devices.md`](local-devices.md) §3.2.
 - [ ] A device taking a cast that moves a third device's film here: the cast coming in ends, and its
@@ -47,7 +47,7 @@
 
 **Asking**
 
-- [ ] Each row of [`local-devices.md`](local-devices.md) §5 asks, and goes ahead, where it says.
+- [x] Each row of [`local-devices.md`](local-devices.md) §5 asks, and goes ahead, where it says.
 - [ ] A question names every film that stops, and where.
 - [ ] A question closes when what it names changes.
 - [ ] The core refuses a request whose film or receiver has changed.

@@ -40770,8 +40770,8 @@ brings the film back here at the receiver's place) stand and agree with the ruli
 - 5: `google-cast.test.tsx`'s "is the one row of the browser's own list, Chromecast…, though AirPlay
   is offered too (D740 §1)"; `airplay-entry.test.tsx`'s "says the film plays on AirPlay, asking no
   grant, with AirPlay controls, which shows AirPlay's picker and no Stop (D523 §6)"
-- 6: `cast-devices-open.test.tsx`'s "shows a device's new name the moment the server says the devices
-  changed, the menu open"; TestLive_APersonsOpenPagesAreToldTheirDevicesChanged;
+- 6: `cast-to-live.test.tsx`'s "lists a device signed in while the sheet is open, as it connects (the
+  owner, staging, 2026-11-07; D875 §7 item 1)" (D875); TestLive_APersonsOpenPagesAreToldTheirDevicesChanged;
   `live-connection.test.ts`
 - 7: TestHub_AGuestStartsWithNoControlAndKeepsItWhenTheirPlaceMoves, TestHub_TheHostGivesAndTakesAGuestsControlAtOnce,
   TestHub_OnlyTheHostGivesRightsAndOnlyToAGuestWhoIsIn; `play-group-no-controls.test.tsx`'s "tells
@@ -44950,9 +44950,9 @@ on a device whose session plays elsewhere, is put to the owner (the night of 202
 - 1: `me_playing_test.go`'s "TestMyPlaying_AnotherDevicesFilmIsListedAndTakenOver", VQ590
 - 2: VQ590
 - 3: `me_playing_test.go`'s "TestMyPlaying_AnotherDevicesFilmIsListedAndTakenOver"
-- 4: `session-playing.test.tsx`'s "warns before taking over a film on a receiver this device cannot reach, and Play here instead resumes it here (D872 §4)"
-- 5: `session-playing.test.tsx`'s "says on the device taken from which device took over its film, with Take back, which resumes it where it stood at the move (D872 §5)"
-- 6: `me_playing_network_test.go`'s "TestMyPlaying_ASignedInGuestsSeatIsListedAndTakenOverOnItsNetwork", `session-playing.test.tsx`'s "takes over a seat another device holds as a signed-in guest by the seat's move (D872 §6)", VQ594
+- 4: since D875, `local-devices-sheet.test.tsx`'s "offers Take over cast only where the other device's cast can follow, and Move here always (§3)"
+- 5: `local-devices-sheet.test.tsx`'s "says on the device taken from which device took over its film, with Take back, which resumes it where it stood at the move (D872 §5)"
+- 6: `me_playing_network_test.go`'s "TestMyPlaying_ASignedInGuestsSeatIsListedAndTakenOverOnItsNetwork", since D875, `local-devices-sheet.test.tsx`'s "offers a seat another device holds no move (§1.6)", VQ594
 
 ## D873 — You take only casts that are yours, a cast that cannot follow ends and the device that took over plays, and a Chromecast plays on with no sender; amends D867 §14, D871 §6 and D872 §3
 
@@ -44992,8 +44992,8 @@ back against the code (2026-12-27): Host here takes only the asker's own session
 
 **Proven by:**
 - 1: `me_playing_test.go`'s "TestMyPlaying_AnotherPersonsOwnSessionIsNotTakenOver"
-- 2: `session-playing.test.tsx`'s "plays here, from where it stood at the move, a film taken over from a Google Cast cast that did not follow, its cast offered again (D873 §2)", VQ583, VQ591
-- 3: `session-playing.test.tsx`'s "says on the device taken from which device took over its film, with Take back, which resumes it where it stood at the move (D872 §5)", VQ585
+- 2: `local-devices-sheet.test.tsx`'s "plays here, from where it stood at the move, a film moved from a Google Cast cast that cannot follow, its cast offered again (D873 §2)", VQ583, VQ591
+- 3: `local-devices-sheet.test.tsx`'s "says on the device taken from which device took over its film, with Take back, which resumes it where it stood at the move (D872 §5)", VQ585
 - 4: VQ588
 
 ## D874 — Take over lists only devices on the asker's network, offers a choice where both devices cast, and takes on the film's state; amends D871 §5 and §8, D872 §1 and §3
@@ -45059,12 +45059,12 @@ choice of cast: `part-here` takes no `castKept`, put to the owner with the night
 - 1: `me_playing_network_test.go`'s "TestMyPlaying_AFilmOnAnotherNetworkIsNeitherListedNorTakenOver" and "TestMyPlaying_ACastWhoseReceiverIsOnTheAskersNetworkIsListedWhereverItsSender", VQ592
 - 2: `device_networks_internal_test.go`'s "TestDeviceNetworks_TwoDevicesShareANetworkThroughAThirdOnBothFamilies" and "TestSeenNetworksOf_AConnectionNamesEveryNetworkOfItsAddresses"
 - 3: `device_networks_internal_test.go`'s "TestDeviceNetworks_TwoDevicesShareANetworkThroughAThirdOnBothFamilies" and "TestDeviceNetworks_AnotherPersonsDeviceSharesNone"
-- 4: `session-playing.test.tsx`'s "takes over, where this device casts and cannot reach the other's receiver, onto its own cast, unwarned (D874 §4)"
-- 5: `session-playing.test.tsx`'s "warns before taking over a film on a receiver this device cannot reach, and Play here instead resumes it here (D872 §4)", VQ591
-- 6: `me_playing_test.go`'s "TestMyPlaying_AnotherDevicesFilmIsListedAndTakenOver", `session-playing.test.tsx`'s "takes on a film that stood paused at the move, waiting paused here where it stood (D874 §6)"
-- 7: `me_playing_network_test.go`'s "TestMyPlaying_TakingOverWhereBothCastKeepsTheCastChosen", `session-playing.test.tsx`, VQ593
+- 4: since D875, `local-devices-sheet.test.tsx`'s "goes on sending a Google Cast cast that follows at Take over cast, resuming it there (D871 §6)"
+- 5: since D875, `local-devices-sheet.test.tsx`'s "offers Take over cast only where the other device's cast can follow, and Move here always (§3)", VQ591
+- 6: `me_playing_test.go`'s "TestMyPlaying_AnotherDevicesFilmIsListedAndTakenOver", `local-devices-sheet.test.tsx`'s "moves another device's film here without asking where nothing plays here, from where it stood at the move (§4, §5)"
+- 7: `me_playing_network_test.go`'s "TestMyPlaying_TakingOverWhereBothCastKeepsTheCastChosen", `local-devices-sheet.test.tsx`, VQ593
 - 8: `device_networks_internal_test.go`'s "TestDeviceNetworks_TwoDevicesShareANetworkThroughAThirdOnBothFamilies"
-- 9: `session-playing.test.tsx`'s "says, where the device that took over is on another network and so not listed, which took over, with OK alone (D874 §9)", VQ592
+- 9: `local-devices-sheet.test.tsx`'s "says, where the device that took over is on another network and so not listed, which took over, with OK alone (D874 §9)", VQ592
 
 ## D875 — The session sheet lists every local device in one list, each with what can be done with it, and casting follows Take over's network rule; amends D465, D523, D752, D766, D822, D824, D867, D871, D872, D873 and D874
 
@@ -45192,7 +45192,8 @@ of those", 2026-12-28), with one change of words in §16:
     take over cast, move here or move to. Both ends change together, with no shim (§12).
 
 **Status:** decided (2026-12-28); §7, and §20's moves, each checked and made as one step (§5), with
-the design package's §7 items 1, 2, 6, 7, 8 and 9, and §14, §15, §16 and §17, built (2026-12-28); the rest not
-built. The design package's spec is the plan [`local-devices.md`](../design/plans/local-devices.md),
+the design package's §7 items 1, 2, 6, 7, 8 and 9, and §14, §15, §16 and §17, built (2026-12-28); the web's
+sheet, the plan's §1 to §6, §8, §9 and §10 but Look for more devices and the browser check it needs,
+built (2026-12-28); the rest not built. The design package's spec is the plan [`local-devices.md`](../design/plans/local-devices.md),
 with its network rule and its acceptance beside it; its mockups use film titles not all allowed here,
 so they stay out of the repository.
