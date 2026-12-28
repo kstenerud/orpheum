@@ -15,7 +15,7 @@ import { AirPlayIcon, ThisDeviceIcon } from "./icons.tsx";
 import { isOnTelevision } from "./input-mode.ts";
 import { isPressable, type DeviceKind, type DeviceRow } from "./local-devices.ts";
 import type { LocalDevicesShown } from "./local-devices-sheet.ts";
-import { rowNameOf, stateLineOf } from "./local-devices-words.ts";
+import { rowNameOf, stateLineOf, type StateLine } from "./local-devices-words.ts";
 import { Poster } from "./poster.tsx";
 import { StatusNote } from "./status-note.tsx";
 
@@ -138,17 +138,25 @@ function RowParts(props: { readonly row: DeviceRow }): JSX.Element {
         {row.film === undefined ? null : (
           <span className="local-devices__title">{row.film.title}</span>
         )}
-        <span className="local-devices__state">
-          {line.state}
-          {line.link === undefined ? null : (
-            <>
-              {" "}
-              <span className="local-devices__link">{line.link}</span>
-            </>
-          )}
-        </span>
+        <StateShown line={line} />
       </span>
     </>
+  );
+}
+
+/** A State line, its on or from in the status blue (§1). */
+export function StateShown(props: { readonly line: StateLine }): JSX.Element {
+  const { line } = props;
+  return (
+    <span className="local-devices__state">
+      {line.state}
+      {line.link === undefined ? null : (
+        <>
+          {" "}
+          <span className="local-devices__link">{line.link}</span>
+        </>
+      )}
+    </span>
   );
 }
 

@@ -59,6 +59,27 @@ function searchButton(): HTMLButtonElement {
   return button;
 }
 
+/** A details card as local-device-details.tsx draws one, a button in it; this device's where isThisDevice. */
+function detailsCard(isThisDevice: boolean): HTMLElement {
+  const card = document.createElement("section");
+  card.className = isThisDevice
+    ? "local-details__card local-details__card--this-device"
+    : "local-details__card";
+  card.innerHTML =
+    '<div class="local-details__head"><span class="local-devices__picture"></span>' +
+    '<div class="local-devices__words"><h2><span class="local-devices__name">Name</span></h2>' +
+    '<span class="local-devices__state">Idle</span></div></div>' +
+    '<ul class="local-details__buttons"><li><button type="button" class="local-details__button">' +
+    '<span class="local-details__label">Move here</span>' +
+    '<span class="local-details__line">Stops there.</span></button></li></ul>';
+  const sheet = document.createElement("div");
+  sheet.style.background = "var(--color-surface-raised)";
+  sheet.append(card);
+  document.body.append(sheet);
+  drawn.push(sheet);
+  return card;
+}
+
 const colourOf = (token: string): string => computedAs("color", `var(${token})`);
 const fillOf = (element: Element): string => getComputedStyle(element).backgroundColor;
 const partOf = (row: Element, part: string): Element =>
@@ -127,4 +148,43 @@ it("draws the search buttons on the rows' ground, hovered and a television's foc
   search.focus({ focusVisible: true });
   await expect.poll(() => search.matches(":focus-visible")).toBe(true);
   expect(await settledFill(search)).toBe(colourOf("--color-focus-fill"));
+});
+
+it("draws details' cards on the rows' grounds, their buttons edged and raised, a line lighter than its label", async () => {
+  await page.viewport(1024, 768);
+  keepDeviceOnRoot();
+  const other = detailsCard(false);
+  const mine = detailsCard(true);
+  expect([fillOf(other), fillOf(mine)]).toEqual([
+    colourOf("--color-surface"),
+    colourOf("--color-background"),
+  ]);
+  expect(getComputedStyle(other).borderTopColor).toBe(colourOf("--color-border"));
+  const button = other.querySelector<HTMLElement>(".local-details__button")!;
+  expect(fillOf(button)).toBe(colourOf("--color-surface-raised"));
+  expect(getComputedStyle(button).borderTopColor).toBe(colourOf("--color-control-edge"));
+  const weight = (part: string): number =>
+    Number(getComputedStyle(button.querySelector(`.local-details__${part}`)!).fontWeight);
+  expect([weight("label"), weight("line")]).toEqual([
+    Number(computedAs("font-weight", "var(--font-weight-strong)")),
+    400,
+  ]);
+  await userEvent.hover(button);
+  await expect.poll(async () => await settledFill(button)).toBe(colourOf("--color-border"));
+  await userEvent.unhover(button);
+});
+
+it("fills a television's focused details button in either card, its line in the text's colour", async () => {
+  await page.viewport(1024, 768);
+  document.documentElement.setAttribute(formAttribute, "television");
+  for (const card of [detailsCard(false), detailsCard(true)]) {
+    const button = card.querySelector<HTMLElement>(".local-details__button")!;
+    button.style.pointerEvents = "none";
+    button.focus({ focusVisible: true });
+    await expect.poll(() => button.matches(":focus-visible")).toBe(true);
+    expect(await settledFill(button)).toBe(colourOf("--color-focus-fill"));
+    expect(getComputedStyle(button).outlineStyle).not.toBe("none");
+    const line = button.querySelector(".local-details__line")!;
+    expect(getComputedStyle(line).color).toBe(colourOf("--color-text"));
+  }
 });

@@ -61,7 +61,7 @@
   background: var(--color-surface);
 }
 
-/* A row's poster, 40 by 60 px; details', 54 by 81. */
+/* A row's poster, and a details card's, 40 by 60 px. */
 .local-devices__picture {
   display: flex;
   flex: none;
@@ -72,16 +72,13 @@
   overflow: hidden;
 }
 
-.local-details__film .local-devices__picture {
-  width: 3.375rem;
-  height: 5.0625rem;
-}
-
+/* A long name or title wraps inside its row or card. */
 .local-devices__words {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .local-devices__name {
@@ -90,7 +87,7 @@
   gap: var(--space-2);
 }
 
-/* The kind's icon, 20 px in a row and 26 in details. */
+/* The kind's icon, 20 px in a row and in details. */
 .local-devices__kind {
   display: inline-flex;
   flex: none;
@@ -111,11 +108,6 @@
   height: 1.25rem;
 }
 
-.local-details__heading .local-devices__kind .cast-kind {
-  width: 1.625rem;
-  height: 1.625rem;
-}
-
 /* State: small and muted, with " on" and " from" in the status colour. */
 .local-devices__state {
   color: var(--color-muted);
@@ -131,14 +123,45 @@
   color: var(--color-muted);
 }
 
-.local-details__group {
-  margin-block-start: var(--space-4);
+/* Details' cards (§10): the device opened's on the rows' ground, this device's darker, as its row. */
+.local-details__cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
-.local-details__film {
+.local-details__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+}
+
+.local-details__card--this-device {
+  background: var(--color-background);
+}
+
+/* A card's head, laid out as its row: the device opened's name the dialog's h2, this device's an h3. */
+.local-details__head {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+}
+
+.local-details__head :is(h2, h3) {
+  margin: 0;
+  font-weight: var(--font-weight-strong);
+}
+
+.local-details__head h2 {
+  font-size: var(--font-size-h2);
+}
+
+.local-details__head h3 {
+  font-size: var(--font-size-body);
 }
 
 /* Details' buttons: in the body at full width, each with its lines under it (ui.md rule 6's departure,
@@ -151,12 +174,20 @@
   width: 100%;
   min-height: var(--size-control);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-control-edge);
   border-radius: var(--radius-control);
   text-align: start;
 }
 
+/* A button's lines at normal weight under its strong label; on a television's focus fill, where the
+   muted would be 3.5:1, in the text's colour (ui.md rule 10). The button keeps base.css's ground, so
+   its hover and the focus fill show over it. */
 .local-details__line {
   color: var(--color-muted);
   font-size: var(--font-size-small);
+  font-weight: normal;
+}
+
+:where([data-form="television"]) .local-details__button:focus-visible .local-details__line {
+  color: var(--color-text);
 }

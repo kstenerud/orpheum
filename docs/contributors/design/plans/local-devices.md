@@ -103,16 +103,21 @@ and after 30 seconds it says the server could not be reached.
 
 ## 2. Details
 
-Pressing a row replaces the sheet with that device's details: its icon and name, then up to two
-groups, then **Back** alone at the foot.
+Pressing a row replaces the sheet with that device's details: a card for each device, then **Back**
+alone at the foot (the owner, 2026-12-28).
 
-1. **What that device plays**, with the buttons that act on that film.
-2. **On this device**, with what this device plays and **Cast to ‹device›**.
+1. **The device opened**, with the buttons that act on its film.
+2. **This device**, always second, with **Cast to ‹device›**. In this device's own details, its card is
+   the only one.
+
+A card's head is laid out as the device's row and says what the row says: its picture, its icon and
+name, its film's title, and its State line, with the time before it where the film's length is known
+(`4:20 / 9:56 · Paused on Attic TV`). A device with no film says what its row says. The device opened's
+name is the dialog's heading, and this device's, below it, a heading a level down. A screen reader finds each
+card by its device's name.
 
 Each button has its name, and under it one line saying what it does and which other film stops. The
-buttons are in the body at full width, on a computer too.
-
-An idle device says `Idle` and `Ready to be cast to.` "Last seen" and "Plays on" go.
+buttons are in the body at full width, on a computer too. "Last seen" and "Plays on" go.
 
 Details stay live. If the device closes its film, details show what is true now. If the device goes
 away, the list comes back.
@@ -313,8 +318,7 @@ receiver, or the device itself.
 
 | Where | Words |
 | --- | --- |
-| Headings | Local devices · Watching with · On this device |
-| Nothing here | Nothing playing |
+| Headings | Local devices · Watching with |
 | Take over cast | Keeps playing on {{there}}, controlled from here. |
 | Move here | Stops there, and plays on this device. / Stops there, and waits here, paused. |
 | Move to {{mine}} | Stops there, and plays on {{mine}}. / Stops there, and waits on {{mine}}, paused. |
@@ -339,8 +343,7 @@ The three that take a film over then say `{{own}} stops here. Its place is kept.
 ## 10. Look
 
 The mockups use `tokens.css`'s values. A row and a button have a 1px `--color-border` edge and
-`--radius-control`. A row's poster is 40 by 60 px, details' 54 by 81. Icons are 20 px in a row and 26
-in details. State is `--font-size-small` in `--color-muted`, with ` on` and ` from` in
+`--radius-control`. A poster is 40 by 60 px and an icon 20 px, in a row and in details. State is `--font-size-small` in `--color-muted`, with ` on` and ` from` in
 `--color-status`. Everything in ui.md holds, the remote and the 44 px targets included.
 
 The rows stand out from the sheet, and this device's row from the others (the owner, 2026-12-28). On
@@ -350,6 +353,15 @@ one list, with no heading, divider or gap around this device. Find Chromecast…
 pressable row. On a television, a focused row shows the focus fill under its ring, and its State and ›
 take `--color-text`, since `--color-muted` is 3.5:1 on the fill. The muted State is 6.8:1 on a row and
 7.7:1 on this device's.
+
+Details' cards follow the rows (the owner, 2026-12-28). A card has a 1px `--color-border` edge,
+`--radius-control` corners and `--space-3` padding, with `--space-3` from its head to its buttons and
+`--space-4` between cards. The device opened's card is on `--color-surface` and this device's on
+`--color-background`, as their rows are. The device opened's name is `--font-size-h2`, this device's
+below it `--font-size-body`, both `--font-weight-strong`. A button in a card keeps its own
+`--color-surface-raised` ground, with a 1px `--color-control-edge` edge (3.3:1 on it). Its label is
+strong and its lines are at normal weight, in `--color-muted` (6.0:1). A pointer's hover shows on each
+button. On a television, a focused button shows the focus fill and its lines take `--color-text`.
 
 One departure from ui.md rule 6: details' main actions are in the body, and only Back is in the foot,
 since there can be four of them, each with a line of its own. Record it beside the part.

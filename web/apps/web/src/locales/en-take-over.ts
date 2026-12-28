@@ -28,10 +28,6 @@ export const enTakeOver = {
     readyFor: "Ready for {{name}}",
     times: "{{at}} / {{length}} · {{state}}",
     none: "Any device on this network that has Orpheum open and is signed in as you will show up here.",
-    whatItPlays: "What that device plays",
-    onThisDevice: "On this device",
-    nothingPlaying: "Nothing playing",
-    readyToBeCastTo: "Ready to be cast to.",
     back: "Back",
     button: {
       takeOverCast: "Take over cast",

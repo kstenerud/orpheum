@@ -8,6 +8,7 @@
 import type { TFunction } from "i18next";
 
 import { stopCastingQuestion } from "./cast-ending.ts";
+import { clockText } from "./date-time-text.ts";
 import type { Action, DeviceRow, Here, ShownFilm } from "./local-devices.ts";
 import { airPlayName, movedFromOf, movedOf } from "./local-devices.ts";
 import type { DevicePlaying, LocalDevice } from "./my-playing.ts";
@@ -65,6 +66,22 @@ export function stateLineOf(t: TFunction, row: DeviceRow): StateLine {
   }
   const way = link.way === "on" ? "localDevices.on" : "localDevices.from";
   return { state, link: t(way, { name: link.name }) };
+}
+
+/**
+ * A device's State line in its details (§2): its row's, with the time before it where its film plays
+ * or waits and its length is known: `4:20 / 9:56 · Paused` and the row's on or from.
+ */
+export function timedStateLineOf(t: TFunction, row: DeviceRow, locale: string): StateLine {
+  const line = stateLineOf(t, row);
+  const { film } = row;
+  const isConnecting = row.isConnecting && row.link !== undefined;
+  if (film === undefined || isConnecting || film.durationMs <= 0) {
+    return line;
+  }
+  const at = clockText(film.positionMs, locale);
+  const length = clockText(film.durationMs, locale);
+  return { ...line, state: t("localDevices.times", { at, length, state: line.state }) };
 }
 
 /** Where the film a press moves plays now (§9's {{there}}): its receiver, or the device itself. */

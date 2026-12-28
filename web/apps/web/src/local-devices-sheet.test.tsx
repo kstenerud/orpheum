@@ -232,6 +232,20 @@ function detailsButton(label: string): HTMLElement | undefined {
   );
 }
 
+/** The card of details named, as a screen reader finds it, by its device's name. */
+function cardOf(name: string): HTMLElement | undefined {
+  return [...document.body.querySelectorAll<HTMLElement>("section.local-details__card")].find(
+    (each) => each.getAttribute("aria-label") === name,
+  );
+}
+
+/** The labels of the buttons in the card named. */
+function buttonsIn(name: string): (string | null | undefined)[] {
+  return [...(cardOf(name)?.querySelectorAll(".local-details__label") ?? [])].map(
+    (each) => each.textContent,
+  );
+}
+
 /** The device named name's details, opened by its row's press. */
 async function openDetails(name: string): Promise<void> {
   await settleUntil(() => rowOf(name) !== undefined);
@@ -280,9 +294,13 @@ it("says how another device shows up where none is listed (§1.4)", async () => 
 it("opens another device's details in the sheet's place on its press, Back going back to the list (§2)", async () => {
   await openSheet([here, tablet]);
   await openDetails("Tablet");
-  expect(document.body.textContent).toContain("What that device plays");
-  expect(document.body.textContent).toContain("20:00 / 1:40:00 · Paused");
-  expect(document.body.textContent).toContain("On this device");
+  expect(
+    [...document.body.querySelectorAll("section.local-details__card")].map((each) =>
+      each.getAttribute("aria-label"),
+    ),
+  ).toEqual(["Tablet", "This device"]);
+  expect(cardOf("Tablet")?.querySelector("h2")?.textContent).toContain("Tablet");
+  expect(cardOf("Tablet")?.textContent).toContain("20:00 / 1:40:00 · Paused");
   expect(document.body.textContent).not.toContain("Watching with");
   await click(buttonWithText(document.body, "Back"));
   await settleUntil(() => rowOf("Tablet") !== undefined);
@@ -506,8 +524,7 @@ it("casts to a device the core says can take a cast now, its asking said in the 
     { idle: [idle(4, "Kitchen TV", true)] },
   );
   await openDetails("Kitchen TV");
-  expect(document.body.textContent).toContain("Idle");
-  expect(document.body.textContent).toContain("Ready to be cast to.");
+  expect(cardOf("Kitchen TV")?.querySelector(".local-devices__state")?.textContent).toBe("Idle");
   await click(detailsButton("Cast to Kitchen TV"));
   await settleUntil(() => heard.some((each) => each.methodAndPath === "POST /me/casts"));
   expect(heard.find((each) => each.methodAndPath === "POST /me/casts")?.body).toEqual({
@@ -690,4 +707,26 @@ it("says this device's cast film is paused where the core lists it so, its Chrom
     document.querySelector(".local-devices__row--this-device .local-devices__state")?.textContent;
   await settleUntil(() => state()?.includes("Paused") === true);
   expect(state()).toBe("Paused on Chromecast 2");
+});
+
+it("puts Cast to in this device's card and the rest in the device's, this device's saying its film and State as its row does, with the time (§2, §10)", async () => {
+  const listedHere: Row = { ...here, isPlaying: false };
+  await openSheet([listedHere, { ...mac, canCastTo: true }], {}, { sending: sendingHere });
+  await settleUntil(() => rowOf("Mac-Chrome") !== undefined);
+  const thisRow = document.body.querySelector(".local-devices__row--this-device");
+  const said = (part: string): string | null | undefined =>
+    thisRow?.querySelector(`.local-devices__${part}`)?.textContent;
+  const title = said("title");
+  const state = said("state") ?? "";
+  expect(state).toBe("Paused on Chromecast 2");
+  await openDetails("Mac-Chrome");
+  expect(buttonsIn("Mac-Chrome")).toEqual(["Take over cast", "Move here", "Move to Chromecast 2"]);
+  expect(buttonsIn("This device")).toEqual(["Cast to Mac-Chrome"]);
+  const card = cardOf("This device");
+  expect(card?.querySelector("h3")?.textContent).toContain("This device");
+  expect(card?.querySelector(".local-devices__title")?.textContent).toBe(title);
+  expect(card?.querySelector(".local-devices__state")?.textContent).toBe(
+    `20:00 / 1:40:00 · ${state}`,
+  );
+  expect(card?.querySelector(".local-devices__link")?.textContent).toBe("on Chromecast 2");
 });
