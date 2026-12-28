@@ -200,6 +200,19 @@ band against a steady 290 ms, and whether the second episode's follower sends or
 correction at all; record which, and propose the fix to the owner if it amends D587 or the sync
 decisions.
 
+**Read (2026-12-28):** the follower (`together-follow-correction.ts`, `#correct`) nudges a drift
+past `leaveDriftUpToMs`, 150 ms, unless its refill says it is short (`Refill.isShort`), and seeks only
+past `seekDriftBeyondMs`, 3000 ms; so a steady 290 ms it never corrects has two candidates. (a) The
+guest's nudge is held back: its refill counts it short through the second episode, and as no nudge is
+sent, no note is either. (b) The guest is in step with the group, within 150 ms, and the group itself
+trails the host by about 290 ms: the host, the leader, plays its own player uncorrected, so a group
+placed from late reports of it trails it. **Taken:** the test's watcher (`watchCorrections`,
+together-pages.ts) keeps every correction note the guest sends (nudged, sought, correctsBySeeks,
+buffering, with the drift and rate each names), and a failure prints them. **Next step:** nudges
+named with a drift near 290 that never closes point to a nudge that does not take; no note at all
+leaves (a) and (b), told apart by whether the guest's drift from the group was under 150 ms (a
+`groupFollowed` reading, to be added).
+
 ### F7 — `app.test.tsx`: 25 tests time out at once under load
 
 **Seen as:** `settleUntil: this never held within about 12 s: () => container.querySelector(".app-shell") !== null`
@@ -560,6 +573,13 @@ never comes: read the sheet's scroll-into-view of the link.
   time against the load reading. The batch (D872: what a person's devices play, told live, and take
   over) adds a live message and a read of GET /me/playing to every page, not playback or sync. Run
   again alone (`make test-acceptance-home`), it passed in 45 s, a median of 45 ms apart.
+- 2026-12-28 13:46 UTC, the lead's `make check-pr` on main at `build(gates): a Go comment keeps
+  revert-red's verdicts; the API spec is placed by its client`, seen as `Error: the host's one-way
+  delay` at `together-pages.ts:397`: 304.6 ms against a bound under 300, a round trip of 42.6 ms and
+  a jitter buffer of 283 ms (its target 183), with no packet lost or late and 0.014 concealed. The
+  picture was in step (median 43 ms, at most 68). A jitter buffer grown past its target with nothing
+  lost is the receiving browser late to its audio, as the first occurrence read. The batch touches
+  neither the voice nor playback.
 
 **Next step:** if it recurs, read whether it recurs only when revert-red's probes run beside the
 browser tier; if so, propose to the owner that the tier wait for them, never a wider bound without

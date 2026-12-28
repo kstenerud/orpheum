@@ -30,7 +30,7 @@ import {
   startSessionWithLink,
   talkAlone,
   talkBothWays,
-  watchSeekOnly,
+  watchCorrections,
 } from "./together-pages.ts";
 
 /** How long two people talk before their voice is measured against D243 §9's bounds. */
@@ -269,6 +269,12 @@ async function lengthOf(page: Page): Promise<number> {
  * Two members play the series' first episode to its end and on into the second together, the
  * host's Up next pressed or left for autoplay's countdown to run out.
  */
+/** What a guest never in step shows: the bound, every offset read and every correction sent (F4). */
+function neverInStep(withinMs: number, offsets: number[], notes: readonly string[]): string {
+  const sent = notes.length === 0 ? "none" : notes.join("; ");
+  return `the guest never in step within ${String(withinMs)} ms; its offsets, ms: ${offsets.join(", ")}; its corrections: ${sent}`;
+}
+
 async function playsOnIntoTheNext(
   browser: Browser,
   how: "pressed" | "counted down",
@@ -278,7 +284,7 @@ async function playsOnIntoTheNext(
   try {
     const host = await hostContext.newPage();
     const guest = await guestContext.newPage();
-    const seekOnly = watchSeekOnly(guest);
+    const corrections = watchCorrections(guest);
     await signIn(host);
     const link = await startSessionWithLink(host);
     await guest.goto(link);
@@ -303,7 +309,7 @@ async function playsOnIntoTheNext(
     if (how === "pressed") {
       await host.getByRole("button", { name: /Up next: /u }).click();
     }
-    seekOnly.forget(); // the first episode's follower is gone
+    corrections.forget(); // the first episode's follower is gone
     await expect.poll(() => lengthOf(host), { timeout: 30_000 }).toBe(20);
     // The guest follows into it, sent no stop as the host's player moved on (D246 §5), and plays
     // it in step with the host.
@@ -314,7 +320,8 @@ async function playsOnIntoTheNext(
     // Every reading is kept, so a failure shows whether the offset was closing or held (F4). A
     // guest gone seek-only is in step within the drift it leaves alone (the owner, 2026-12-26).
     const offsets: number[] = [];
-    const withinMs = (): number => (seekOnly.said() ? seekOnlyInStepWithinMs : inStepWithinMs);
+    const withinMs = (): number =>
+      corrections.wentSeekOnly() ? seekOnlyInStepWithinMs : inStepWithinMs;
     try {
       await expect
         .poll(
@@ -328,10 +335,7 @@ async function playsOnIntoTheNext(
         )
         .toBe(true);
     } catch (cause) {
-      throw new Error(
-        `the guest never in step within ${String(withinMs())} ms; its offsets, ms: ${offsets.join(", ")}`,
-        { cause },
-      );
+      throw new Error(neverInStep(withinMs(), offsets, corrections.notes()), { cause });
     }
     await endSession(host);
   } finally {

@@ -32,28 +32,40 @@ export const inStepWithinMs = 200;
  */
 export const seekOnlyInStepWithinMs = 400;
 
+// A correction a follower notes (together-notes.ts): its kind, and the drift or rate it names.
+const correctionNote =
+  /"kind":"(nudged|sought|correctsBySeeks|buffering)"|"(driftMs|rate|returnCostMs)":(-?[\d.]+)/gu;
+
 /**
- * Whether a page's Watch Together follower has said it corrects by seeks alone since `forget` was
- * last called: its correctsBySeeks note (together-notes.ts), read off the frames its socket sends.
- * Watched from before the page opens the session.
+ * What a page's Watch Together follower has said of its corrections since `forget` was last called,
+ * read off the frames its socket sends (together-notes.ts): whether it went seek-only (its
+ * correctsBySeeks note), and each correction note's kind with the drift and rate it named, for a
+ * failure to show whether the follower corrected at all (F4). Watched from before the page opens the
+ * session.
  */
-export function watchSeekOnly(page: Page): {
+export function watchCorrections(page: Page): {
   readonly forget: () => void;
-  readonly said: () => boolean;
+  readonly wentSeekOnly: () => boolean;
+  readonly notes: () => readonly string[];
 } {
-  let wasSaid = false;
+  let notes: string[] = [];
   page.on("websocket", (socket) => {
     socket.on("framesent", ({ payload }) => {
-      if (typeof payload === "string" && payload.includes('"kind":"correctsBySeeks"')) {
-        wasSaid = true;
+      if (typeof payload !== "string" || !payload.includes('"kind":')) {
+        return;
+      }
+      const found = [...payload.matchAll(correctionNote)];
+      if (found.some((match) => match[1] !== undefined)) {
+        notes.push(found.map(([text]) => text.replaceAll('"', "")).join(" "));
       }
     });
   });
   return {
     forget: () => {
-      wasSaid = false;
+      notes = [];
     },
-    said: () => wasSaid,
+    wentSeekOnly: () => notes.some((note) => note.includes("kind:correctsBySeeks")),
+    notes: () => notes,
   };
 }
 
