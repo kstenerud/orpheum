@@ -45190,6 +45190,7 @@ of those", 2026-12-28), with one change of words in §16:
     answer from the core with the list as shown, and `castKept` gives way to the button pressed:
     take over cast, move here or move to. Both ends change together, with no shim (§12).
 
-**Status:** decided (2026-12-28); not built. The design package's spec is kept with the owner and is
+**Status:** decided (2026-12-28); §7, and the refused take over that ended the asker's cast (§5's
+check, before the move, not yet one step with it), built (2026-12-28); the rest not built. The design package's spec is kept with the owner and is
 added as a plan when the build starts; its mockups use film titles not all allowed here, so they stay
 out of the repository.
