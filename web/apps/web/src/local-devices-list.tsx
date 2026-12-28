@@ -94,9 +94,13 @@ function RowShown(props: {
   readonly shown: LocalDevicesShown;
 }): JSX.Element {
   const { row, shown } = props;
+  // This device's row stands apart from the others, in either form (§10).
+  const className = row.isThisDevice
+    ? "local-devices__row local-devices__row--this-device"
+    : "local-devices__row";
   if (!isPressable(row, shown.here, shown.listed)) {
     return (
-      <div className="local-devices__row">
+      <div className={className}>
         <RowParts row={row} />
       </div>
     );
@@ -104,7 +108,7 @@ function RowShown(props: {
   return (
     <button
       type="button"
-      className="local-devices__row"
+      className={className}
       disabled={shown.isReconnecting}
       onClick={() => {
         shown.pick(row.key);

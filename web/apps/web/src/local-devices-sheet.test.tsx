@@ -253,6 +253,22 @@ it("lists this device first, then each other one with a film, then the idle ones
   expect(document.body.querySelector(".local-devices__kind-name")?.textContent).toBe("Orpheum app");
 });
 
+it("sets this device's row apart from the others, a button while it casts and plain while it plays here (§10)", async () => {
+  const marked = (): { readonly name: string | null | undefined; readonly tag: string }[] =>
+    [...document.body.querySelectorAll(".local-devices__row--this-device")].map((row) => ({
+      name: nameOf(row),
+      tag: row.tagName,
+    }));
+  await openSheet([here, mac], {}, { sending: sendingHere });
+  await settleUntil(() => rows().length > 1 && rowOf("This device") !== undefined);
+  expect(marked()).toEqual([{ name: "This device", tag: "BUTTON" }]);
+  mounted?.unmount();
+
+  await openSheet([{ ...here, receiver: undefined }, mac]);
+  await settleUntil(() => rows().length > 1);
+  expect(marked()).toEqual([{ name: "This device", tag: "DIV" }]);
+});
+
 it("says how another device shows up where none is listed (§1.4)", async () => {
   await openSheet([here]);
   await settleUntil(() => rows().length > 0);

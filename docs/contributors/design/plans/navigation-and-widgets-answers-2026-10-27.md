@@ -9598,3 +9598,11 @@ the same person, opened Home and fetched `/libraries`. The core refused it, beca
 library, and the page logged that as a failure. The person saw nothing wrong; only the log was
 noisy. Home should not ask for the library on a device whose person reads none, or it should treat
 that refusal as an empty library.
+
+### Next batch: a Local devices row's edge is below 3:1 (found 2026-12-28, the rows' look)
+
+A pressable row in Local devices (local-devices.css) is bounded only by its 1px `--color-border` edge,
+which is 1.3–1.7:1 against the sheet. ui.md rule 10 asks for 3:1 where an edge is a control's only
+boundary, which `--color-control-edge` gives. The rows' new grounds (plans/local-devices.md §10) help,
+at 1.1:1 and 1.3:1 against the sheet, but do not meet it. This is the owner's to decide: change the
+edge to the control-edge token, or let the › and the ground count as the boundary.

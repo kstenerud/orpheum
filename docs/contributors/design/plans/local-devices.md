@@ -343,5 +343,13 @@ The mockups use `tokens.css`'s values. A row and a button have a 1px `--color-bo
 in details. State is `--font-size-small` in `--color-muted`, with ` on` and ` from` in
 `--color-status`. Everything in ui.md holds, the remote and the 44 px targets included.
 
+The rows stand out from the sheet, and this device's row from the others (the owner, 2026-12-28). On
+the sheet's `--color-surface-raised`, every row's ground is `--color-surface`, and this device's is
+`--color-background` with its name in `--font-weight-strong`, whether it is a button or plain. It stays
+one list, with no heading, divider or gap around this device. A pointer's hover shows on every
+pressable row. On a television, a focused row shows the focus fill under its ring, and its State and ›
+take `--color-text`, since `--color-muted` is 3.5:1 on the fill. The muted State is 6.8:1 on a row and
+7.7:1 on this device's.
+
 One departure from ui.md rule 6: details' main actions are in the body, and only Back is in the foot,
 since there can be four of them, each with a line of its own. Record it beside the part.

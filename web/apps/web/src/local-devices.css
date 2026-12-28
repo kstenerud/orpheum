@@ -11,7 +11,8 @@
   list-style: none;
 }
 
-/* A row, a button where its details offer something: a 1px edge, the control's corners, 44 px tall. */
+/* A row, a button where its details offer something: a 1px edge, the control's corners, 44 px tall,
+   on a ground darker than the sheet's so that it stands out from it (§10). */
 .local-devices__row {
   display: flex;
   align-items: center;
@@ -22,10 +23,32 @@
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
-  background: none;
+  background: var(--color-surface);
   color: inherit;
   font: inherit;
   text-align: start;
+}
+
+/* This device's row: darker still, its name strong (§10). */
+.local-devices__row--this-device {
+  background: var(--color-background);
+}
+
+.local-devices__row--this-device .local-devices__name {
+  font-weight: var(--font-weight-strong);
+}
+
+/* A television's focused row keeps base.css's focus fill over the row's own ground, which as one class
+   outweighs base.css's rule where this file loads later; on that fill the muted State and › would be
+   3.5:1, so they take the text's colour (ui.md rule 10). */
+:where([data-form="television"]) .local-devices__row:focus-visible {
+  background: var(--color-focus-fill);
+}
+
+:where([data-form="television"])
+  .local-devices__row:focus-visible
+  :is(.local-devices__state, .local-devices__more) {
+  color: var(--color-text);
 }
 
 /* A row's poster, 40 by 60 px; details', 54 by 81. */
