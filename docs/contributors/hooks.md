@@ -38,6 +38,11 @@
   check-pr fails on it at its start (D717 §1, `scripts/revert_red_untested.py`); any other test run
   wanting the repository's test lock stops it. `touch .git/revert-red/background-off`
   while the owner tests on staging, and remove it after.
+- **Before a merge commit, inside a yoloAI sandbox**, `.githooks/pre-merge-commit` refuses it, and
+  `.githooks/commit-msg` refuses a merge concluded by `git commit` after a conflict
+  (`scripts/sandbox_merge.py`): `yoloai apply` replays the commits one by one and leaves a merge out,
+  with every edit its resolution made (agent-failures A154). Join a branch by cherry-picking its
+  commits, or rebase it and fast-forward. A sandbox is known by `YOLOAI_DIR` or the `/yoloai` folder.
 - **While `make check-pr` runs**, it runs on HEAD in its own worktree (`scripts/check_pr_snapshot.py`)
   and holds a lock: edit freely, but `.claude/hooks/pre_bash.py` refuses tests, lints and commits
   until it ends, and the Stop hook leaves its `make check` to a waiter that runs it as the lock frees

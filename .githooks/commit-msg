@@ -2,6 +2,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Checks the commit message being written against the same rules CI applies to a branch.
 set -euo pipefail
+# A merge concluded after a conflict skips pre-merge-commit; in a yoloAI sandbox it is refused here
+# (agent-failures A154).
+python3 scripts/sandbox_merge.py commit
 python3 scripts/lint_commits.py --message-file "$1"
 # A test made weaker or a gate changed is explained by a trailer on the commit that does it, not a
 # later one (D270 §4): the commit being written is checked as it will be recorded.

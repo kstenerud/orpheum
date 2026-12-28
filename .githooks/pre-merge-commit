@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Refuses a merge commit inside a yoloAI sandbox, which `yoloai apply` cannot carry (agent-failures A154).
+# A conflicted merge concluded by `git commit` skips this hook; commit-msg refuses that one.
+set -euo pipefail
+exec python3 scripts/sandbox_merge.py merge

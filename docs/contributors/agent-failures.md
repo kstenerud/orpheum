@@ -60,9 +60,9 @@ rests on, so the claim can be checked against them; a total goes stale with the 
   lead said the owner's copy must hold lines of its own, without checking; it held none.
 - **Caught by:** the owner: *"I never modified anything, so this must have been a history rewrite
   inside the sandbox"*. A replay of the batch in a scratch worktree found the merge.
-- **Gate:** none yet; proposed to the owner: the commit hooks refuse a merge commit in a yoloAI
-  sandbox (rule 14 says to commit on the checked-out branch there), so an agent's branch is joined
-  by cherry-picking its commits. Before blaming the owner's tree for a conflict, replay the batch
+- **Gate:** `.githooks/pre-merge-commit` and `.githooks/commit-msg` refuse a merge commit in a yoloAI
+  sandbox (`scripts/sandbox_merge.py`; the owner, 2026-12-28), so an agent's branch is joined by
+  cherry-picking its commits. Before blaming the owner's tree for a conflict, replay the batch
   from its base.
 
 ### A153 — Told the owner to move a plain cast by a notice and Host from here, which exist only in Watch Together (2026-12-27)
