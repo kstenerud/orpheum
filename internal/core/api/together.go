@@ -664,15 +664,16 @@ func (server *Server) hostTogetherHere(ctx context.Context, input *TogetherHereI
 	}
 	server.logCastsOfSeatMoved(ctx, hosted.Ended)
 	server.castsFollow(ctx, dependencies, sentFrom{userID: principal.UserID, deviceID: principal.DeviceID},
-		input.SessionID, hosted.CastsFollowed)
+		hosted.SessionID, hosted.CastsFollowed)
 	if len(hosted.CastsMoved) > 0 || len(hosted.CastsFollowed) > 0 {
-		server.castsTakePart(ctx, dependencies, principal.UserID, input.SessionID)
+		server.castsTakePart(ctx, dependencies, principal.UserID, hosted.SessionID)
 	}
 	server.logger.InfoContext(ctx, "watch together: the host moved the session to another device",
 		slogx.EventKey, "togetherSessionMoved",
-		"sessionId", input.SessionID, "hostUserId", principal.UserID, "deviceId", principal.DeviceID)
+		"sessionId", input.SessionID, "nowIn", hosted.SessionID, "hostUserId", principal.UserID,
+		"deviceId", principal.DeviceID)
 	output := &OpenTogetherOutput{}
-	output.Body.SessionID, output.Body.MembershipCredential = input.SessionID, hosted.Credential
+	output.Body.SessionID, output.Body.MembershipCredential = hosted.SessionID, hosted.Credential
 	output.Body.CastAgain = castAgainBody(hosted.CastAgain)
 	positionMs := hosted.Position.Milliseconds()
 	output.Body.PositionMs = &positionMs

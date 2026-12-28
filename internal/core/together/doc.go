@@ -415,6 +415,16 @@
 //     TestOwnHostHere_EndsACastThatCannotFollow,
 //     TestHostHere_OffersNoCastAgainWhereTheCastFollowed and, through the API,
 //     TestTogether_TheHostsOtherDeviceIsToldWhereTheSessionIsAndHostsItHere.
+//   - A host's device that takes over another device's own session, with no guests of its own, puts
+//     its film on in the session it hosts as a change of film: the guests stay, told of no move,
+//     a cast that follows plays on in it handed the film, and the session taken ends (hostingOn,
+//     filmIntoHosting; D875 §6, §7 item 9, amending D867 §7). The device taken from takes the film
+//     alone back while it is on as it was put on (filmTakenBackBy): the guests stay with the host,
+//     whose session plays nothing and whose devices are told who took it (MessageFilmTaken).
+//     Enforced by TestHostFilm_ATakeOverWhileHostingKeepsTheGuestsAndLeavesNoSession,
+//     TestHostFilm_TakeOverCastWhileHostingBringsTheCastAlong,
+//     TestHostFilm_TakeBackReturnsTheFilmAndTheGuestStays and
+//     TestHostFilm_TakeBackAfterAnotherFilmIsRefused.
 //   - No one both hosts and guests in a session: no guest's place ever holds its host's account, as
 //     Join and a move by link refuse the host (ErrOwnSession) and GuestHere finds none of theirs
 //     (D867 §12, §13). Enforced by TestHub_NoGuestPlaceHoldsTheHostsAccount.

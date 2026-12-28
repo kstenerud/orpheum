@@ -11,6 +11,9 @@ import (
 // session moved to that device, the casts of the asking device's that came along into it, and the
 // casts that followed the move (D867 §7).
 type HostedHere struct {
+	// SessionID is the session the asking device has the part in now: the one asked for, or, where the
+	// film alone moved, the session it moved into (D875 §6).
+	SessionID     int64
 	Credential    string
 	Ended         []EndedCast
 	CastsMoved    []int64
@@ -92,7 +95,7 @@ func (hub *Hub) hostOwnHere(opened *session, host *member, made madeCredential, 
 	if ask.DeviceID == 0 || ask.DeviceID == opened.ownDevice {
 		host.addCredential(made)
 		opened.touch(hub.clock.Now())
-		return HostedHere{Credential: made.credential}
+		return HostedHere{SessionID: opened.id, Credential: made.credential}
 	}
 	// the session is the asking device's own from now: its credential is not one an opening gave
 	made.isFromOpening = false
@@ -111,8 +114,9 @@ func (hub *Hub) hostOwnHere(opened *session, host *member, made madeCredential, 
 	}
 	opened.sendRoster()
 	return HostedHere{
-		Credential: made.credential, Ended: done.ended, CastsMoved: moved, CastsFollowed: done.followed,
-		CastAgain: done.castAgain,
+		SessionID: opened.id, Credential: made.credential, Ended: done.ended, CastsMoved: moved,
+		CastsFollowed: done.followed,
+		CastAgain:     done.castAgain,
 	}
 }
 

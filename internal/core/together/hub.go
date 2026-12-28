@@ -190,7 +190,9 @@ type session struct {
 	// isOpen is whether a device's own session is opened to others, Watch Together's (own_open.go,
 	// D841 §1): a party while it is.
 	isOpen bool
-	group  group
+	// taken is the film its host's device last took over into it from another device (D875 §6).
+	taken filmTaken
+	group group
 	// leaderID is the device that leads the session, the screen that is the film (D371 §1): the
 	// host's device that plays, the newest attached or the one that put the film on, else the player
 	// present longest (D372 §1; leader.go); 0 while none.
@@ -404,7 +406,8 @@ func (each *device) takeState(message Inbound) {
 		}
 	case MessageHello, MessagePing, MessageCommand, MessageRTC, MessageNote, MessageStanding, MessageSound,
 		MessagePicture, MessageCastState, MessageLink, MessageVoiceSending, MessageCasting, MessageRole, MessageWelcome,
-		MessagePong, MessageGroup, MessageRoster, MessageError, MessageEnded, MessageHostMoved:
+		MessagePong, MessageGroup, MessageRoster, MessageError, MessageEnded, MessageHostMoved,
+		MessageFilmTaken:
 	}
 }
 

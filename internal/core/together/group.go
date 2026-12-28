@@ -188,8 +188,7 @@ func (current *session) castJoins(now time.Time, sender *member, from *device, o
 // plays, and no one else is waited for (D371 §2). A leader that does not play the new film hands
 // the lead on (filmChanged).
 func (current *session) changeItem(now time.Time, sender *member, from *device, on Played, position time.Duration) {
-	current.group.fileID, current.group.itemID, current.group.named = on.FileID, on.ItemID, on.named
-	current.group.position, current.group.at, current.group.rate = position, now, 1
+	current.setFilm(now, on, position)
 	if sender.isHost && from.role.plays() {
 		from.playerFileID = on.FileID
 		if current.contends(from) {
@@ -197,8 +196,25 @@ func (current *session) changeItem(now time.Time, sender *member, from *device, 
 			current.lead(now, sender, from, leadPutOn)
 		}
 	}
+	current.filmPutOn(now, false, sender.id)
+}
+
+// setFilm has on at position, telling no one: filmPutOn tells it.
+func (current *session) setFilm(now time.Time, on Played, position time.Duration) {
+	current.group.fileID, current.group.itemID, current.group.named = on.FileID, on.ItemID, on.named
+	current.group.position, current.group.at, current.group.rate = position, now, 1
+}
+
+// filmPutOn tells everyone of the film setFilm had on, put on by the member byMember, standing paused
+// where isPaused, else playing as a film put on plays (playingState), its leader handing the lead on
+// where it does not play it (filmChanged).
+func (current *session) filmPutOn(now time.Time, isPaused bool, byMember int64) {
 	current.filmChanged(now)
-	current.change(now, current.playingState(), EventChangedItem, sender.id)
+	state := current.playingState()
+	if isPaused {
+		state = GroupPaused
+	}
+	current.change(now, state, EventChangedItem, byMember)
 	current.group.putOnSeq = current.group.seq
 }
 

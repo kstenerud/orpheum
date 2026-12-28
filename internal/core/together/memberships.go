@@ -292,6 +292,12 @@ func (hub *Hub) HostHere(ctx context.Context, ask HereAsk) (HostedHere, error) {
 	if ask, err = hub.prepareMove(hosted, host, ask); err != nil {
 		return HostedHere{}, err
 	}
+	if hub.filmTakenBackBy(ask) == hosted {
+		return hub.filmBack(hosted, madeCredential{credential: made.credential}, ask), nil
+	}
+	if into := hub.hostingOn(hosted, ask); into != nil {
+		return hub.filmIntoHosting(hosted, host, into, madeCredential{credential: made.credential}, ask), nil
+	}
 	// no locator; one into an own session opened is taken back as it closes (own_close.go)
 	given := host.boundAgain(ask.HeldCredential, madeCredential{credential: made.credential, isFromOpening: true})
 	position, isPaused := hosted.positionAt(hub.clock.Now()), !hosted.isPlayingOn()
@@ -302,7 +308,8 @@ func (hub *Hub) HostHere(ctx context.Context, ask HereAsk) (HostedHere, error) {
 	}
 	moved := hub.partHere(hosted, host, given, ask.move())
 	return HostedHere{
-		Credential: given.credential, Ended: moved.ended, CastsMoved: hub.castsGoAlongHosting(host, ask.DeviceID),
+		SessionID: hosted.id, Credential: given.credential, Ended: moved.ended,
+		CastsMoved:    hub.castsGoAlongHosting(host, ask.DeviceID),
 		CastsFollowed: moved.followed, CastAgain: moved.castAgain, Position: position, IsPaused: isPaused,
 	}, nil
 }

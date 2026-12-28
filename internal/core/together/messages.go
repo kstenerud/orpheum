@@ -72,6 +72,9 @@ const (
 	// MessageHostMoved tells the guests the host, member MemberID, moved the session to another device
 	// of theirs, named Device where it is known: the guests stay, and are told (D740 §4).
 	MessageHostMoved MessageType = "hostMoved"
+	// MessageFilmTaken tells the host's devices that the device named Device took the film back from
+	// their Watch Together session, which plays nothing now, its guests staying (D875 §6).
+	MessageFilmTaken MessageType = "filmTaken"
 )
 
 // Versions is the range of versions of the protocol a side speaks, its lowest and its highest, both

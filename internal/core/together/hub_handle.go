@@ -75,7 +75,7 @@ func (hub *Hub) handleHeld(ctx context.Context, attachment Attachment, message I
 	case MessageRole:
 		handled.takeRole(ctx, now, sender, from, message)
 	case MessageHello, MessageWelcome, MessagePong, MessageGroup, MessageRoster, MessageError, MessageEnded,
-		MessageHostMoved:
+		MessageHostMoved, MessageFilmTaken:
 		from.send(Refusal(codeInvalid, "a message only the server sends", 0))
 	default:
 		// A type this server does not know, from a page of another build: refused, so the sender is
