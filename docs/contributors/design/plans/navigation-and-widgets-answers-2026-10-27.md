@@ -9606,3 +9606,9 @@ which is 1.3–1.7:1 against the sheet. ui.md rule 10 asks for 3:1 where an edge
 boundary, which `--color-control-edge` gives. The rows' new grounds (plans/local-devices.md §10) help,
 at 1.1:1 and 1.3:1 against the sheet, but do not meet it. This is the owner's to decide: change the
 edge to the control-edge token, or let the › and the ground count as the boundary.
+
+### Next batch: signing up from an invite says nothing of the household (the owner, 2026-12-28)
+
+A person who creates an account from an invite link is not told which household they are joining.
+Nor are they told that they need its name to sign in. The sign-up should say both, for example on
+the page that confirms the account.

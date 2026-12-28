@@ -128,6 +128,28 @@ describe("the page's live connection, receiving (D364 §2, §3, §5; D337 §4; D
     }
   });
 
+  // The torture walk, 2026-12-28: an iPad cast to a Mac receiving the laptop's cast; the Mac played
+  // the iPad's film untold, the iPad asked on, and the server ended the cast unanswered.
+  it("takes a cast another device sends while it receives one, telling the server, as the last cast wins (D337 §6)", async () => {
+    Object.defineProperty(navigator, "userActivation", {
+      configurable: true,
+      value: { isActive: false, hasBeenActive: true },
+    });
+    try {
+      const { server, accepts, container } = await receiver({
+        "POST /me/casts/4/accept": [200, { castId: 4 }],
+        "POST /me/casts/5/accept": [200, { castId: 5 }],
+      });
+      await server.say({ type: "receive", receive: { ...handed, castId: 4 } });
+      await settleUntil(() => container.textContent.includes("receiving cast 4"));
+      await server.say({ type: "receive", receive: { ...handed, fromDeviceId: 3 } });
+      await settleUntil(() => container.textContent.includes("receiving cast 5"));
+      expect(accepts()).toBe(1);
+    } finally {
+      Reflect.deleteProperty(navigator, "userActivation");
+    }
+  });
+
   // One file's bytes filed as a film and as an episode play as the title they were opened from
   // (B0 question 20): the Play page a cast opens plays its file as the title the cast was handed.
   it("opens the Play page of a cast's film as the title it was handed as", async () => {

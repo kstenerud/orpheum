@@ -477,7 +477,7 @@ function useReceiving(
     },
     [navigation],
   );
-  const refs = useMemo((): TakingRefs => ({ isReceivingRef, castLeftRef }), []);
+  const refs = useMemo((): TakingRefs => ({ isReceivingRef, receivedRef, castLeftRef }), []);
   const taken = useTaking(connection, refs, receive);
   // A cast that ended, not cast onward, leaves castLeftRef as it was: the core hands it no more, and
   // a cast handed later by its id is another, the core started again since (the owner's walk,
@@ -533,11 +533,12 @@ function sendHome(navigation: Navigation): void {
 }
 
 /**
- * What useTaking reads of useReceiving's: whether the tab receives a cast, and the cast it last let
- * go, which it never takes again.
+ * What useTaking reads of useReceiving's: whether the tab receives a cast, the cast it receives, and
+ * the cast it last let go, which it never takes again.
  */
 interface TakingRefs {
   readonly isReceivingRef: RefObject<boolean>;
+  readonly receivedRef: RefObject<CastToReceive | undefined>;
   readonly castLeftRef: RefObject<number | undefined>;
 }
 
@@ -548,8 +549,10 @@ interface Taking {
 }
 
 /**
- * Takes each cast the connection hands: received at once (receive) while the tab receives one
- * already; else, where the page has been pressed since it loaded (hasPageBeenPressed), taken, the
+ * Takes each cast the connection hands: the cast the tab receives, handed again, received at once
+ * (receive); another, from another sender while the tab receives one, taken as any is, the last cast
+ * winning (D337 §6), where it was received untold and its sender kept asking until the server ended
+ * it unanswered (the torture walk, 2026-12-28); else, where the page has been pressed since it loaded (hasPageBeenPressed), taken, the
  * server told at once with nothing asked (D468 §1, §3), and received then; where not, held for the
  * press that starts it (D468 §2), the server told only at that press and the cast received then,
  * with it. Its sender plays the film on until the server is told, and gives the asking up
@@ -577,7 +580,7 @@ function useTaking(
       if (handed.castId === refs.castLeftRef.current) {
         return; // the cast this device let go as it cast the film onward, not yet ended
       }
-      if (refs.isReceivingRef.current) {
+      if (refs.isReceivingRef.current && refs.receivedRef.current?.castId === handed.castId) {
         receive(handed);
         return;
       }
