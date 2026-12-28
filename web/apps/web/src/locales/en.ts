@@ -699,6 +699,8 @@ const enOwn = {
   },
   notice: {
     ok: "OK",
+    // Beside OK, where the notice offers a film again: a host's lost with a restart (D875 §15).
+    play: "Play",
   },
   moreActions: {
     label: "More actions",

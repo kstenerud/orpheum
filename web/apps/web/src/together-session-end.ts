@@ -239,6 +239,17 @@ export function noteEndingHere(sessionId: number, isEnding: boolean): void {
 }
 
 /**
+ * What else is known of how a session the tab hosts ended for it: the device it moved to, by its name,
+ * where the server told it; the film the host's page played, where its connection, welcomed once,
+ * found the session gone as it connected again, which is a restart of the server all but always: the
+ * host is told so, and offered the film again (D875 §15).
+ */
+export interface HostsEnd {
+  readonly movedTo?: string | undefined;
+  readonly lostFilm?: number | undefined;
+}
+
+/**
  * How the session this tab hosts ends for it, whatever ended it and whichever of the tab's
  * connections heard it first (D389 §1, the owner: "when a watch together session ends, ALL
  * associated devices go back home (including the host)"): its membership forgotten, and the page
@@ -250,12 +261,12 @@ export function noteEndingHere(sessionId: number, isEnding: boolean): void {
 export function useHostsSessionOver(): (
   sessionId: number,
   reason: TogetherEndReason,
-  movedTo?: string,
+  about?: HostsEnd,
 ) => void {
   const { t } = useTranslation();
   const { navigation } = useServices();
   return useCallback(
-    (sessionId: number, reason: TogetherEndReason, movedTo?: string) => {
+    (sessionId: number, reason: TogetherEndReason, about: HostsEnd = {}) => {
       const hosted = readMembership(tabStorage(), "host");
       if (hosted?.sessionId !== sessionId) {
         return;
@@ -279,13 +290,13 @@ export function useHostsSessionOver(): (
       forgetMembership(tabStorage(), "host");
       if (reason === "movedAway") {
         keepHeldHere(browserStorage(), hosted); // moved back here, bound again (D871 §2)
-        staysAsTheSessionMoves(t, sessionId, movedTo);
+        staysAsTheSessionMoves(t, sessionId, about.movedTo);
         return;
       }
       if (endingHere.delete(sessionId)) {
         return; // ended here: the page stays, the film playing on here alone (R25)
       }
-      homeTold(navigation, t(hostsOverNotice(reason)));
+      homeToldOfEnd(navigation, t, { reason, lostFilm: about.lostFilm });
     },
     [navigation, t],
   );
@@ -310,6 +321,22 @@ function staysAsTheSessionMoves(
       ? t("together.overNotice.movedElsewhere")
       : t("together.overNotice.nowHostingOn", { device: deviceName }),
   );
+}
+
+/**
+ * Takes the host home, told of their session's end, which they did not make on this tab: a session
+ * gone with the film lostFilm on, lost at a restart, offers the film again (D875 §15).
+ */
+function homeToldOfEnd(
+  navigation: Pick<Navigation, "replace" | "whenNoneHeld">,
+  t: TFunction,
+  end: { readonly reason: TogetherEndReason; readonly lostFilm: number | undefined },
+): void {
+  if (end.reason === "gone" && end.lostFilm !== undefined) {
+    homeTold(navigation, t("together.overNotice.restarted"), { play: end.lostFilm });
+    return;
+  }
+  homeTold(navigation, t(hostsOverNotice(end.reason)));
 }
 
 /** What the host is told at home of their session's end, which they did not make on this tab. */
@@ -403,7 +430,7 @@ export function useHostLeavesAsTheSessionEnds(
   const over = useHostsSessionOver();
   useEffect(() => {
     if (endReason !== undefined) {
-      over(sessionId, endReason, endMovedTo);
+      over(sessionId, endReason, { movedTo: endMovedTo });
     }
   }, [endReason, endMovedTo, over, sessionId]);
 }

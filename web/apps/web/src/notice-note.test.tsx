@@ -288,3 +288,23 @@ describe("NoticeNote", () => {
     expect(shown.container.textContent).not.toContain("try again");
   });
 });
+
+// D875 §15: a host whose session a restart lost is offered their film again, from where it was left.
+describe("a notice offering a film again", () => {
+  it("has Play beside its OK, which opens the film's Play page where it was left", async () => {
+    const services = testServices("token", "/play/5");
+    mounted = await mount(withServices(<NoticeNote />, services));
+    await act(async () => {
+      homeTold(services.navigation, "The server restarted, so your Watch Together session ended.", {
+        play: 5,
+      });
+      await Promise.resolve();
+    });
+    const notice = mounted.container.querySelector('dialog[role="alertdialog"]');
+    const buttons = [...(notice?.querySelectorAll("button") ?? [])].map((each) => each.textContent);
+    expect(buttons).toEqual(["Play", "OK"]);
+    await click(buttonWithText(mounted.container, "Play"));
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 5, start: resumes });
+    expect(currentNotice()).toBeUndefined();
+  });
+});

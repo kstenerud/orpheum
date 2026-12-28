@@ -8,7 +8,8 @@ import { ModalDialog } from "./modal-dialog.tsx";
 import { dismissNotice, useNoticeOnItsScreen, type Notice } from "./notice.ts";
 import { ProblemReportDialog } from "./problem-report.tsx";
 import type { ReportedPlayback } from "./reported-playback.ts";
-import { useRoute } from "./services.ts";
+import { resumes } from "./router.ts";
+import { useRoute, useServices } from "./services.ts";
 import { SessionEndedDialog } from "./together-ended-code.tsx";
 import { useTakeBack } from "./together-joining.ts";
 import { useIsSaidBySeat } from "./seat-elsewhere.ts";
@@ -21,7 +22,8 @@ import { useIsSaidBySeat } from "./seat-elsewhere.ts";
  * ended is that session's own pop-up (SessionEndedDialog), told to a guest signed in, whom the shell
  * holds. A notice that offers Report a problem (D761 §8) has it beside its OK, focus on the OK:
  * chosen, the report's dialog replaces the notice, the player's state read as it opens, and closing
- * it brings the notice back (D538 §5). A notice of a guest's place moved away from this device is
+ * it brings the notice back (D538 §5). A notice of a film to play again has Play beside its OK, which
+ * opens the film's Play page where it was left (D875 §15). A notice of a guest's place moved away from this device is
  * the session's ended pop-up too, with Take back beside its Close (MovedAwayDialog, D870), but where
  * the seat's screen says it in its place, Take back and all (together-seat.tsx, D871 §10), it goes: a
  * signed-in guest's phone showed both, two Take backs, and the pop-up's stayed after the session ended
@@ -29,6 +31,7 @@ import { useIsSaidBySeat } from "./seat-elsewhere.ts";
  */
 export function NoticeNote(): JSX.Element | null {
   const { t } = useTranslation();
+  const { navigation } = useServices();
   const notice = useNoticeOnItsScreen(JSON.stringify(useRoute()));
   const [reporting, setReporting] = useState<Reporting | undefined>(undefined);
   const isSaidBySeat = useIsSaidBySeat(notice);
@@ -44,10 +47,21 @@ export function NoticeNote(): JSX.Element | null {
   if (notice.moved !== undefined) {
     return <MovedAwayDialog notice={notice} onClose={close} />;
   }
-  const { report } = notice;
+  const { report, play } = notice;
   return (
     <ModalDialog role="alertdialog" label={notice.text} onClose={close}>
       <p>{notice.text}</p>
+      {play === undefined ? null : (
+        <button
+          type="button"
+          onClick={() => {
+            close();
+            navigation.go({ screen: "play", fileId: play, start: resumes });
+          }}
+        >
+          {t("notice.play")}
+        </button>
+      )}
       {report === undefined ? null : (
         <button
           type="button"

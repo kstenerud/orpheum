@@ -32,6 +32,11 @@ export interface Notice {
    * tells, which the notice offers to take back beside its OK (D870).
    */
   readonly moved?: MovedAway | undefined;
+  /**
+   * The film the notice offers to play again, from where it was left, beside its OK: the one a host's
+   * Watch Together session played as a restart of the server ended it (D875 §15).
+   */
+  readonly play?: number | undefined;
 }
 
 let shown: Notice | undefined;
@@ -69,22 +74,27 @@ export function showNoticeOfferingReport(
  * a notice shown before then would go as the screen changed. What ended under the page has nowhere
  * better to go: a signed-in guest's Watch Together session, a cast the server no longer knows (D386
  * §2). Of a session, the notice is the one of its end, about.ended, or of the place that moved away
- * from here, about.moved, offering it back (D870).
+ * from here, about.moved, offering it back (D870); or of a session lost with the film about.play,
+ * offering to play it again (D875 §15).
  */
 export function homeTold(
   navigation: Pick<Navigation, "replace" | "whenNoneHeld">,
   text: string,
-  about: { readonly ended?: EndedSession | undefined; readonly moved?: MovedAway | undefined } = {},
+  about: {
+    readonly ended?: EndedSession | undefined;
+    readonly moved?: MovedAway | undefined;
+    readonly play?: number | undefined;
+  } = {},
 ): void {
   navigation.replace({ screen: "home" });
   // After the replace, which waits as this does, in the order asked.
   navigation.whenNoneHeld(() => {
-    const { ended, moved } = about;
-    if (moved === undefined) {
+    const { ended, moved, play } = about;
+    if (moved === undefined && play === undefined) {
       showNotice(text, ended);
       return;
     }
-    shown = { text, moved };
+    shown = { text, moved, play };
     tellChanged();
   });
 }

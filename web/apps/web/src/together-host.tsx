@@ -12,7 +12,11 @@ import { SoundOnPill } from "./sound-on-pill.tsx";
 import { useMutedByTheBrowser } from "./played-muted.ts";
 import { useOverWhenEnded } from "./together-group-plays.ts";
 import { useGoesToAFilmPutOnForTheGroup, useLeadingPlayer } from "./together-leading.ts";
-import { useHostsSessionOver, usePausesAsTheSessionMovesAway } from "./together-session-end.ts";
+import {
+  useHostsSessionOver,
+  usePausesAsTheSessionMovesAway,
+  type HostsEnd,
+} from "./together-session-end.ts";
 import type { Membership } from "./together-storage.ts";
 import { NewsOfOthers, OnTheFilmsStage } from "./together-over-the-film.tsx";
 import { useTogether, useToldCannotKeepUp } from "./use-together.ts";
@@ -58,8 +62,8 @@ export function HostPlaysTogether(props: HostPlayer): JSX.Element | null {
       key={membership.credential}
       {...props}
       membership={membership}
-      onOver={(reason, movedTo) => {
-        over(membership.sessionId, reason, movedTo);
+      onOver={(reason, about) => {
+        over(membership.sessionId, reason, about);
       }}
     />
   );
@@ -69,7 +73,7 @@ export function HostPlaysTogether(props: HostPlayer): JSX.Element | null {
 function HostLeading(
   props: HostPlayer & {
     readonly membership: Membership;
-    readonly onOver: (reason: TogetherEndReason, movedTo: string | undefined) => void;
+    readonly onOver: (reason: TogetherEndReason, about: HostsEnd) => void;
   },
 ): JSX.Element {
   const token = useToken();
@@ -95,11 +99,13 @@ function HostLeading(
   useToldCannotKeepUp(connection, props.cannotKeepUp);
   useGoesToAFilmPutOnForTheGroup(snapshot, fileId);
   const endMovedTo = snapshot?.endMovedTo;
+  // Welcomed once: a session gone as it connects again was lost while away, at a restart (D875 §15).
+  const wasWelcomed = snapshot?.memberId !== undefined;
   const overHere = useCallback(
     (reason: TogetherEndReason) => {
-      onOver(reason, endMovedTo);
+      onOver(reason, { movedTo: endMovedTo, lostFilm: wasWelcomed ? fileId : undefined });
     },
-    [onOver, endMovedTo],
+    [onOver, endMovedTo, wasWelcomed, fileId],
   );
   useOverWhenEnded(snapshot, overHere, "unsaid");
   return (

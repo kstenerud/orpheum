@@ -194,6 +194,9 @@ export const enTogether = {
         "Your place in the Watch Together session moved to another device, so it ended here.",
       left: "You left the Watch Together session.",
       gone: "The Watch Together session is over.",
+      // Said to the host whose page lost its session while it was away, the server knowing it no more:
+      // a restart of the server, all but always (D875 §15). Beside it, Play the film again.
+      restarted: "The server restarted, so your Watch Together session ended.",
       versionMismatch:
         "This page and the server are different versions, and one of them needs updating.",
       unknownKey: "Watch Together could not connect. This is a bug, and has been logged.",
