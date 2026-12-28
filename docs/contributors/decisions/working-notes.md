@@ -45198,7 +45198,7 @@ of those", 2026-12-28), with one change of words in §16:
 
 **Status:** decided (2026-12-28); §7, and §20's moves, each checked and made as one step (§5), with
 the design package's §7 items 1, 2, 6, 7, 8 and 9, and §14, §15, §16 and §17, built (2026-12-28); the web's
-sheet, the plan's §1 to §6, §8, §9 and §10 but Look for more devices and the browser check it needs,
-built (2026-12-28); the rest not built. The design package's spec is the plan [`local-devices.md`](../design/plans/local-devices.md),
+sheet, the plan's §1 to §6, §8, §9 and §10, built (2026-12-28); Look for more devices and the browser
+check it needs not built, by §18's trial (VQ620); the rest not built. The design package's spec is the plan [`local-devices.md`](../design/plans/local-devices.md),
 with its network rule and its acceptance beside it; its mockups use film titles not all allowed here,
 so they stay out of the repository.

@@ -60,7 +60,6 @@ export function LocalDevicesList(props: {
         ))}
       </ul>
       {shown.rows.length === 1 ? <p>{t("localDevices.none")}</p> : null}
-      {/* Look for more devices goes here, above the search buttons (§1.3), once the browser check is built. */}
       {here.isOnAirPlay ? null : (
         <SearchButtons shown={shown} onAirPlayPressed={props.onAirPlayPressed} />
       )}

@@ -4,8 +4,9 @@
 
 # Local devices: the sheet (D875)
 
-- **Status:** IN-PROGRESS — 2026-12-28. The core's outcomes (§7) are built but for the one list read;
-  the sheet, the browser check's trial and the device walks are not.
+- **Status:** IN-PROGRESS — 2026-12-28. The core's outcomes (§7), the one list read and the sheet are
+  built; the browser check and Look for more devices are not, by the trial's outcome (D875 §18,
+  [`local-devices-same-network.md`](local-devices-same-network.md) §3.7); the device walks are not done.
 - **Depends on:** —
 
 The owner approved this design on 2026-12-28 (D875). Which devices are listed, and the browser check:
@@ -76,7 +77,7 @@ Under the rows, one for each kind this client can only reach through a picker of
 
 A client that can list these devices itself lists them as rows and shows no button for that kind.
 
-**Look for more devices** stands above them, only while one of my devices has Orpheum open and the core
+*Not built: the trial found nothing the core's list misses (D875 §18).* **Look for more devices** stands above them, only while one of my devices has Orpheum open and the core
 cannot match it with this one. Pressed, it runs the browser check ([`local-devices-same-network.md`](local-devices-same-network.md) §3): the button
 is busy for up to 3 seconds. A device found joins the list. The button goes once no device is left
 unmatched. With none found it stays, and a line says `No other device answered.` A device that answers
@@ -322,7 +323,7 @@ receiver, or the device itself.
 | …with a film there | adds: {{film}} stops. |
 | Stop casting | {{own}} comes back to this device, and plays on. / …, paused. / with no film: {{mine}} disconnects. |
 | AirPlay controls | Choose another AirPlay device, or bring the film back here. / on another device: Bring the film back here first. Then this device can cast, or take over what plays there. |
-| Look for more devices | after none: No other device answered. |
+| Look for more devices (not built, D875 §18) | after none: No other device answered. |
 
 | Question | Lines | Button |
 | --- | --- | --- |

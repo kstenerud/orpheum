@@ -17,7 +17,7 @@
 - [x] Two devices of one name are told apart, by the same number on every device.
 - [ ] Each client shows the search buttons it should: Chrome one, Safari one with a film on, Firefox
       none.
-- [ ] Look for more devices shows only while an open device of mine is unmatched.
+- [x] ~~Look for more devices shows only while an open device of mine is unmatched.~~ Not built (D875 §18).
 - [ ] A change of network on any device brings every open list up to date.
 
 **The buttons**
@@ -89,8 +89,9 @@ Back from each.
 
 Each is a VQ item.
 
-- [ ] The trial in [`local-devices-same-network.md`](local-devices-same-network.md) §3.7, first, and the choice it led to recorded. The checks here on
-      Look for more devices and on matching hold if the browser check is what you chose.
+- [x] The trial in [`local-devices-same-network.md`](local-devices-same-network.md) §3.7, first, and the choice it led to recorded. The checks here on
+      Look for more devices and on matching hold if the browser check is what you chose. *Done
+      2026-12-28 (VQ620): not built, so they do not apply.*
 - [ ] A phone takes over a computer's Chromecast cast: no break in the picture or the sound.
 - [ ] A phone moves that film to its own screen: the television stops.
 - [ ] While casting from the phone, a film on the computer is moved to the phone's television.
