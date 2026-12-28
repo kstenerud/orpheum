@@ -9683,3 +9683,15 @@ should do instead is the owner's call:
 
 A test: a Play page given up to another device while paused, whose person's session elsewhere then
 ends, stays paused.
+
+### Next batch: `make check-pr` loses its checked mark after `yoloai apply` (found 2026-12-28)
+
+A passing `make check-pr` records the commit it checked as `refs/orpheum/checked`, and the next run
+starts from it (`scripts/branch_base.py`). `yoloai apply` gives every commit a new hash, so after an
+apply the mark is no longer an ancestor of `HEAD`. Then `implicit()` falls through to `origin/main`,
+644 commits behind on 2026-12-28, and refuses to run. The base had to be found by hand, as the
+commit on `main` with the marked commit's subject, and named with `BASE=`.
+
+A proposal: where the mark is not an ancestor, `branch_base.py` takes the commit on `HEAD`'s
+history with the same patch id (`git patch-id`). That is the same commit, applied, so no subject
+match is needed.
