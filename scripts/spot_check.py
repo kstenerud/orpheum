@@ -52,6 +52,11 @@ check says so and ends: 27 runs a day, a commit's spot after the one run while w
 tests again (the gate audit of make spot, 2026-12-22; the owner's "agreed" the same day). Each run's
 pass is keyed by the tree and its own command, so the same tree against a new HEAD runs only what it
 now chooses that no pass on it ran (the gate audit of make spot, 2026-12-27; the owner: "yes").
+
+A run that failed on this tree, nothing changed since, is not run again either: its failure is printed
+and the spot check fails at once, for 8 runs of 302 s on 2026-12-28 ran an unchanged failed tree again
+for the same red (the gate audit of make spot, 2026-12-28; the owner: "agreed on the gate change").
+A flake is run again with `make spot AGAIN=1`, once it is recorded in docs/contributors/flakes.md.
 """
 
 from __future__ import annotations
@@ -448,6 +453,39 @@ def keep_passes(keys: list[str]) -> None:
     path.write_text("\n".join([*kept, *keys][-PASSES_KEPT:]) + "\n")
 
 
+# How many failures are kept, newest last, each with the end of its output.
+FAILURES_KEPT = 20
+
+
+def failures_path() -> Path:
+    """Where the failures are kept, beside the passes."""
+    return passes_path().with_name("orpheum-spot-failures")
+
+
+def kept_failures() -> dict[str, str]:
+    path = failures_path()
+    return json.loads(path.read_text()) if path.is_file() else {}
+
+
+def keep_failures(results: list[tuple[Run, int, float, str]], tree: str | None) -> None:
+    """Keeps each failed run's output by its key, and forgets the failure of each run that passed."""
+    failures = kept_failures()
+    for run, status, _, output in results:
+        if (key := pass_key(tree, run)) is None:
+            continue
+        failures.pop(key, None)
+        if status != 0:
+            failures[key] = output[-OUTPUT_SHOWN:]
+    if failures or failures_path().is_file():
+        failures_path().write_text(json.dumps(dict(list(failures.items())[-FAILURES_KEPT:])))
+
+
+def failed_already(tree: str | None, planned: list[Run]) -> list[tuple[Run, str]]:
+    """The planned runs that failed on this tree, nothing changed since, each with its output."""
+    failures = kept_failures()
+    return [(run, failures[key]) for run in planned if (key := pass_key(tree, run)) in failures]
+
+
 def not_yet_passed(tree: str | None, planned: list[Run]) -> tuple[list[Run], list[Run]]:
     """The planned runs split into those to run and those that passed on this tree already."""
     passed = passed_keys()
@@ -478,11 +516,25 @@ def what_failed(results: list[tuple[Run, int, float, str]]) -> dict[str, list[st
             "failedTests": gate_runs.failing_tests("\n".join(output for _, output in red))}
 
 
+# How much of a failed run's output is printed, and kept.
+OUTPUT_SHOWN = 4000
+
+
+def say_failed_already(failed: list[tuple[Run, str]]) -> None:
+    for run, output in failed:
+        print(f"spot: {run.label}: FAILED on this tree already, not run again")
+        print(output)
+    print("spot: nothing changed since these failed. Fix them; for a flake, record it in "
+          "docs/contributors/flakes.md and run `make spot AGAIN=1`.")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--base", default="HEAD", help="compare against this commit (default: HEAD, so the "
                     "uncommitted changes)")
     ap.add_argument("--jobs", type=int, default=DEFAULT_JOBS, help=f"runs at once (default {DEFAULT_JOBS})")
+    ap.add_argument("--again", action="store_true", help="run again what failed on this tree (a flake, "
+                    "recorded in docs/contributors/flakes.md first)")
     args = ap.parse_args()
     started, began, load_before, cpu_before = time.monotonic(), time.time(), gate_runs.load(), gate_runs.cpu_now()
     paths = changed_paths(args.base)
@@ -502,6 +554,15 @@ def main() -> int:
                           "loadBefore": load_before, "loadAfter": gate_runs.load(), "cpu": gate_runs.cpu_used(cpu_before),
                           "paths": len(paths), "tree": tree, "steps": []})
         return 0
+    if not args.again and (failed_before := failed_already(tree, planned)):
+        say_failed_already(failed_before)
+        gate_audit.decided("spot", "the tree failed already, nothing changed; its failure printed, not run again")
+        gate_runs.record({"start": gate_runs.started_at(began), "target": "spot",
+                          "seconds": round(time.monotonic() - started), "exit": 1, "worktree": gate_runs.worktree(),
+                          "loadBefore": load_before, "loadAfter": gate_runs.load(), "cpu": gate_runs.cpu_used(cpu_before),
+                          "paths": len(paths), "tree": tree, "steps": [], "keptFailure": True,
+                          "failedSteps": [run.label for run, _ in failed_before]})
+        return 1
     tested_from = slow_tests.now()
     with ThreadPoolExecutor(max_workers=max(1, min(args.jobs, len(planned)))) as pool:
         results = list(pool.map(execute, planned))
@@ -511,7 +572,7 @@ def main() -> int:
         print(f"spot: {run.label}: {'passed' if status == 0 else 'FAILED'} in {seconds:.0f} s")
         if status != 0:
             failed = True
-            print(output[-4000:])
+            print(output[-OUTPUT_SHOWN:])
     say_choices(planned, spot.not_run)
     took = time.monotonic() - started
     gate_runs.record({"start": gate_runs.started_at(began), "target": "spot", "seconds": round(took),
@@ -521,6 +582,7 @@ def main() -> int:
                                 sorted(results, key=lambda done: -done[2])][:gate_runs.STEPS_KEPT],
                       **what_failed(results)})
     keep_passes([key for run, status, _, _ in results if status == 0 and (key := pass_key(tree, run)) is not None])
+    keep_failures(results, tree)
     over = f", over its {BUDGET_S} s budget (D279)" if took > BUDGET_S else ""
     print(f"spot: {len(paths)} changed path(s), {'FAILED' if failed else 'passed'} in {took:.0f} s{over}. "
           "Not make check: run it before the commit.")

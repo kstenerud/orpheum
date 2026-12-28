@@ -699,6 +699,9 @@ leaves none and does not spend the day's mark.
 - **Proposal, for the owner:** a spot run on a tree whose last spot failed, with nothing changed,
   prints that failure and exits at once, unless asked to run again (for a flake, recorded first in
   flakes.md). That would have saved most of the 302 s.
+- **Agreed** (the owner, 2026-12-28: "agreed on the gate change"). **Built:** "perf(spot): a tree
+  whose spot failed, unchanged, prints that failure and fails at once"; `make spot AGAIN=1` runs it
+  again.
 
 ### 2026-12-28: make check-turn
 
