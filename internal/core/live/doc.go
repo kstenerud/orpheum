@@ -19,11 +19,13 @@
 //   - A cast goes only to another of the asker's own devices that is connected now (D337 §1, §2);
 //     each sender controls one receiver, a cast elsewhere leaving the one it controlled (D337 §6).
 //     The last cast to a receiver wins, the one it showed left as taken over (D867 §8), and the
-//     person's connections are told which devices receive. A device
+//     person's connections are told which devices receive. A receiver that itself casts leaves the
+//     cast it sends as it is cast to, once nothing refuses the new one (D875 §10). A device
 //     that casts to the sender, directly or through the devices it casts to, is not its target: the
 //     cast back would close a loop (ErrCastingHere). Enforced by
 //     TestRegistry_ACastGoesOnlyToAnotherConnectedDeviceOfTheSamePerson,
 //     TestRegistry_ASenderCastingElsewhereLeavesTheReceiverItControlled,
+//     TestRegistry_AReceiverThatCastsLeavesItsOwnCastAsItIsCastTo,
 //     TestRegistry_TheLastCastToAReceiverWinsTheOneItReplacedLeftAsTakenOver and
 //     TestRegistry_ACastBackToADeviceCastingHereIsRefused.
 //   - The hand-off reaches one connection of the receiver, its tab in front, the one that came to the

@@ -374,6 +374,36 @@ func TestRegistry_ASenderCastingElsewhereLeavesTheReceiverItControlled(t *testin
 	}
 }
 
+// A receiver that itself casts leaves the cast it sends as it is cast to, told it sends none, so its
+// page does not let the new cast go as one it casts onward (D875 §10, D809); a cast refused leaves it.
+func TestRegistry_AReceiverThatCastsLeavesItsOwnCastAsItIsCastTo(t *testing.T) {
+	t.Parallel()
+	registry := NewRegistry(handedNothing, minted(), newClock(), quietLogger())
+	phoneBox := &inbox{}
+	registry.Connect(owner, phone, anySession, behind, phoneBox.send)
+	registry.Connect(owner, television, anySession, inFront, (&inbox{}).send)
+	registry.Connect(owner, laptop, anySession, inFront, (&inbox{}).send)
+	castToTheTV(t, registry)
+	toThePhone := Cast{ID: 2, UserID: owner, SenderDeviceID: laptop, ReceiverDeviceID: phone}
+	if _, _, err := registry.Cast(toThePhone, opened(2, "b")); !errors.Is(err, ErrNotInFront) {
+		t.Fatalf("a cast to a phone with no tab in front = %v; want ErrNotInFront", err)
+	}
+	if casts := registry.CastsOf(owner, television); len(casts) != 1 {
+		t.Fatalf("after a refused cast the TV has %+v; want the phone's cast still on", casts)
+	}
+	registry.Connect(owner, phone, anySession, inFront, (&inbox{}).send)
+	_, left, err := registry.Cast(toThePhone, opened(2, "b"))
+	if err != nil || len(left) != 1 || left[0].ID != 1 {
+		t.Fatalf("the laptop casting to the phone left %+v, %v; want the phone's own cast to the TV, 1", left, err)
+	}
+	if casts := registry.CastsOf(owner, television); len(casts) != 0 {
+		t.Errorf("the TV still has %+v", casts)
+	}
+	if told, _ := phoneBox.last(MessageSending); told.Sending != nil {
+		t.Errorf("the phone was told it sends %+v; want none", told.Sending)
+	}
+}
+
 // castToTheTV starts cast 1 from the owner's phone to their television, nothing playing, and is the
 // cast as it started.
 func castToTheTV(t *testing.T, registry *Registry) Cast {

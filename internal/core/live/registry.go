@@ -296,9 +296,10 @@ func (registry *Registry) Connected(userID int64) []int64 {
 // connected now, with a tab in front; nor may it cast, directly or through the devices it casts to,
 // to the sender, which would close a loop (ErrCastingHere). The cast its sender controlled before, if
 // any, ends (D337 §6: each sender controls one receiver), and so does the cast the receiver showed,
-// the last cast to a receiver winning (D867 §8): each returned in left for its session to be ended,
-// the one from another sender as taken over by this one (IsTakenOver), that sender told it sends no
-// more.
+// the last cast to a receiver winning (D867 §8), and the one the receiver sends, which would else go on
+// as the film cast onward and bounce straight back (D875 §10): each returned in left for its session
+// to be ended, the one from another sender as taken over by this one (IsTakenOver), and each sender
+// but this one told it sends no more. All are ended only once nothing refuses the cast.
 func (registry *Registry) Cast(cast Cast, opened Hand) (started Cast, left []Cast, err error) {
 	if cast.ReceiverDeviceID == cast.SenderDeviceID {
 		return Cast{}, nil, ErrToItself
@@ -320,13 +321,14 @@ func (registry *Registry) Cast(cast Cast, opened Hand) (started Cast, left []Cas
 		return Cast{}, nil, ErrNotInFront
 	}
 	for receiverID, held := range owner.casts {
-		if held.SenderDeviceID == cast.SenderDeviceID || receiverID == cast.ReceiverDeviceID {
+		if held.SenderDeviceID == cast.SenderDeviceID || receiverID == cast.ReceiverDeviceID ||
+			held.SenderDeviceID == cast.ReceiverDeviceID {
 			left = append(left, held.Cast)
 			owner.endCastTo(receiverID, registry.clock.Now())
 		}
 	}
 	for _, each := range left {
-		if each.IsTakenOver(cast) {
+		if each.SenderDeviceID != cast.SenderDeviceID {
 			registry.tellSending(owner, each.SenderDeviceID)
 		}
 	}

@@ -70,8 +70,9 @@ const (
 	// CodeCastingHere is a cast to a device that casts to the asking one, directly or through the
 	// devices it casts to: the cast back would close a loop (live.ErrCastingHere).
 	CodeCastingHere Code = "castingHere"
-	// CodeOtherNetwork is a take over of a film a device of the person's plays on another network than
-	// the asking device's, which only a device on its network takes over (D874 §1).
+	// CodeOtherNetwork is a take over of a film a device of the person's plays, or a cast to a device,
+	// on another network than the asking device's: only a device on its network takes over or is cast
+	// to (D874 §1, D875 §6).
 	CodeOtherNetwork Code = "otherNetwork"
 	// CodeLinkUsed is a read of the invitation link that made an account (auth.ErrLinkUsed): its
 	// person signs in. It says nothing else; any other link that no longer works is
