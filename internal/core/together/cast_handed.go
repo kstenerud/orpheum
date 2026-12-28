@@ -17,6 +17,10 @@ type CastFilm struct {
 	ItemID     int64
 	ItemName   string
 	DurationMs int64
+	// PosterSha256 and NoPosterStillSha256 are what the film shows in a poster's place, as its page
+	// does (library.PosterArtOf, D876), which its sender's Local devices row shows while it casts.
+	PosterSha256        string
+	NoPosterStillSha256 string
 }
 
 // CastHanded is a cast as its castee is handed it and its remote shows it (D555 §2): its film, where

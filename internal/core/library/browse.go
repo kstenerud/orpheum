@@ -113,10 +113,8 @@ type Entry struct {
 	// LandscapeSha256 is an other video's 16:9 picture, its still or else its backdrop, a frame still
 	// of its video only when it has neither; "" when it has none (D349 §3, D362 §2).
 	LandscapeSha256 string
-	// NoPosterStillSha256 is, for a film or series with no poster, the 16:9 picture shown in the top of
-	// its poster's place: its backdrop, else a film's frame still or a series' first episode's still;
-	// "" when it has a poster or none of them (D362 §2). Continue Watching's row of an episode with no
-	// poster holds its still here, and of an other video with none its LandscapeSha256 (D498 §1).
+	// NoPosterStillSha256 is, for an entry with no poster, the 16:9 picture shown in the top of its
+	// poster's place (posterArts, D876); "" when it has a poster or no such picture.
 	NoPosterStillSha256 string
 	// Other is an other video's date and file name; nil for a film or a series.
 	Other *OtherFacts
@@ -164,6 +162,9 @@ type Page struct {
 	// (From), so a client sizes the list before its other pages come and sees, page by page, where its
 	// end now is (the owner, 2026-11-11); 0 on a page from a name.
 	Total int64
+	// seriesByEpisode is, for a page holding episodes (Continue Watching's), each one's series, whose
+	// poster it shows (posterArts).
+	seriesByEpisode map[int64]int64
 }
 
 // WholeList is the Limit of a list read whole, in one answer (D475): no page ends before the list

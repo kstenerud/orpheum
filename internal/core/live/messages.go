@@ -235,7 +235,11 @@ type Sending struct {
 	FileID           int64  `json:"fileId"`
 	ItemName         string `json:"itemName"`
 	DurationMs       int64  `json:"durationMs"`
-	IsAccepted       bool   `json:"isAccepted"`
+	// PosterSha256 and NoPosterStillSha256 are what the film shows in a poster's place (D876), which
+	// the sender's own row shows; omitted where none.
+	PosterSha256        string `json:"posterSha256,omitempty"`
+	NoPosterStillSha256 string `json:"noPosterStillSha256,omitempty"`
+	IsAccepted          bool   `json:"isAccepted"`
 	// IsGuestReceiver says the receiver is a guest receiver (D465 §1), in no devices message: its
 	// sender hears it by its session alone (D550 §2, amended 2026-11-25).
 	IsGuestReceiver bool `json:"isGuestReceiver,omitempty"`

@@ -18,6 +18,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/live"
 	"github.com/kstenerud/orpheum/internal/core/together"
+	"github.com/kstenerud/orpheum/internal/store/storetest"
 	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
@@ -461,6 +462,9 @@ func TestCast_IsASessionInWhichEachFilmPlayedGoesToTheReceiver(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	session, tokens, sockets := harness.sessionWithNothingOn(t)
+	poster := strings.Repeat("aa", 32)
+	storetest.ExecRaw(t, harness.databasePath, "INSERT INTO artwork (item_id, kind, source, source_sha256) "+
+		"VALUES (10, 'poster', 'tmdb', X'"+poster+"')")
 	playPath := fmt.Sprintf("/me/casts/%d/play", session.CastID)
 	if played := harness.do(t, http.MethodPost, playPath, tokens[0],
 		map[string]any{"fileId": 1, "positionMs": 7_000}); played.status != http.StatusOK {
@@ -473,9 +477,13 @@ func TestCast_IsASessionInWhichEachFilmPlayedGoesToTheReceiver(t *testing.T) {
 		*handed.PositionMs != 7_000 {
 		t.Errorf("the TV was handed %+v; want the same cast, of Metropolis from 7 s", handed)
 	}
-	sockets[0].await(live.MessageSending, func(message live.Outbound) bool {
+	sending := sockets[0].await(live.MessageSending, func(message live.Outbound) bool {
 		return message.Sending != nil && message.Sending.FileID == 1 && message.Sending.ItemName == "Metropolis"
-	})
+	}).Sending
+	// Its poster with it, which the sender's own row shows while it casts (D876).
+	if sending.PosterSha256 != poster {
+		t.Errorf("the sender was told it sends %+v; want Metropolis's poster %s", sending, poster)
+	}
 	receiver := harness.dialCast(t, handed.MembershipCredential, together.RoleVideo)
 	receiver.awaitWelcome()
 	remote := harness.dialCast(t, session.MembershipCredential, together.RolePanel)

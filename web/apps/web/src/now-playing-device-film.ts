@@ -166,5 +166,3 @@ export function useTitleName(): (title: TitleDetail) => string {
           episode: title.episode.episodeNumber,
         });
 }
-
-export { posterOf, stillOf } from "./title-read.ts";

@@ -215,9 +215,7 @@ func (server *Server) moveCast(ctx context.Context, input *MoveCastOnInput, way 
 	if err != nil {
 		return nil, server.libraryError(ctx, "read what a cast plays", err)
 	}
-	film := together.CastFilm{
-		FileID: member.FileID, ItemID: work.TitleID, ItemName: work.Name, DurationMs: work.DurationMs,
-	}
+	film := CastFilmOfWork(ctx, dependencies.Browser, member.FileID, work)
 	startMs := int64(0) // at 0:00, wherever the person left it (the owner, 2026-12-04)
 	if err = dependencies.Together.CastPuts(ctx, cast.ID, principal.UserID, film, &startMs, false); err != nil {
 		// ended as it moved
@@ -277,9 +275,23 @@ func (server *Server) castFilmOf(
 	if err != nil {
 		return together.CastFilm{}, server.libraryError(ctx, "read what a cast plays", err)
 	}
-	return together.CastFilm{
-		FileID: fileID, ItemID: work.TitleID, ItemName: work.Name, DurationMs: work.DurationMs,
-	}, nil
+	return CastFilmOfWork(ctx, dependencies.Browser, fileID, work), nil
+}
+
+// CastFilmOfWork is the file fileID, which is work, as a cast plays it: named, timed and shown in a
+// poster's place as its page shows it (library.PosterArtOf). A poster not read now leaves the film
+// its name alone, as the bar's does.
+func CastFilmOfWork(
+	ctx context.Context, browser *library.Browser, fileID int64, work library.FileWork,
+) together.CastFilm {
+	film := together.CastFilm{FileID: fileID, ItemID: work.TitleID, ItemName: work.Name, DurationMs: work.DurationMs}
+	if work.TitleID == 0 {
+		return film
+	}
+	if poster, err := browser.PosterArtOf(ctx, work.TitleID, work.TitleKind); err == nil {
+		film.PosterSha256, film.NoPosterStillSha256 = poster.PosterSha256, poster.NoPosterStillSha256
+	}
+	return film
 }
 
 // PlayInCastInput plays a film on a cast's receiver, the asking device its sender or its receiver.

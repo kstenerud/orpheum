@@ -21,8 +21,6 @@ import { Link } from "./link.tsx";
 import type { NavigationForm } from "./navigation-places.ts";
 import { NowPlayingPill } from "./now-playing-chips.tsx";
 import {
-  posterOf,
-  stillOf,
   resumeOf,
   usePageWayBack,
   useShownDeviceFilm,
@@ -200,8 +198,8 @@ function DeviceFilmOpener(props: { readonly shown: ShownDeviceFilm }): JSX.Eleme
   return (
     <Link to={playRouteOf(film)} className="now-playing__open">
       <FilmLine
-        posterSha256={posterOf(title)}
-        stillSha256={stillOf(title)}
+        posterSha256={title.art.posterSha256}
+        stillSha256={title.art.noPosterStillSha256}
         title={nameOf(title)}
         positionMs={resumeOf(title, film.fileId)}
         durationMs={durationMs}
@@ -254,8 +252,8 @@ function PageWayBack(props: { readonly onItsPage: ShownPageWayBack }): JSX.Eleme
       parent={wayBack.parent}
       info={wayBack.info}
       film={{
-        posterSha256: posterOf(title),
-        stillSha256: stillOf(title),
+        posterSha256: title.art.posterSha256,
+        stillSha256: title.art.noPosterStillSha256,
         title: nameOf(title),
         line: times.durationMs > 0 ? <TimesLine {...times} /> : undefined,
       }}

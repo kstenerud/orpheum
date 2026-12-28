@@ -200,13 +200,12 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
     await place(
       titleServed({
         kind: "episode",
-        art: {},
+        art: { posterSha256: "cc20" },
         episode: {
           seriesId: 20,
           seriesName: "Its series",
           seasonNumber: 6,
           episodeNumber: 16,
-          seriesPosterSha256: "cc20",
         },
       }),
       "rail",
@@ -399,7 +398,7 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
           kind: "episode",
           name: "Metropolis",
           identificationState: "identified",
-          art: {},
+          art: { posterSha256: "cc20" },
           versions: [],
           extras: [],
           episode: {
@@ -407,7 +406,6 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
             seriesName: "Its series",
             seasonNumber: 1,
             episodeNumber: 2,
-            seriesPosterSha256: "cc20",
           },
         },
       ],

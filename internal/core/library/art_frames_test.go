@@ -193,7 +193,7 @@ func TestDetail_APosterlessOtherVideosPageShowsItsCardsPicture(t *testing.T) {
 // An episode, which never has a poster of its own, is shown by its series' poster wherever a poster
 // stands for what plays, as Home's rows show it: a Watch Together session's bar playing an episode
 // showed the mark of a missing poster (staging, 2026-12-20). A film keeps its own.
-func TestPosterOf_AnEpisodeIsShownByItsSeriesPoster(t *testing.T) {
+func TestPosterArtOf_AnEpisodeIsShownByItsSeriesPoster(t *testing.T) {
 	t.Parallel()
 	world := newShelf(t)
 	series, _ := seriesWithEpisodes(t, world)
@@ -210,13 +210,45 @@ func TestPosterOf_AnEpisodeIsShownByItsSeriesPoster(t *testing.T) {
 	}
 	film := librarytest.Item(t, world.database, librarytest.ItemSpec{LibraryID: 1})
 	filmPoster := storeArt(t, world, film, ArtPoster, "tmdb", 0x62)
-	for id, want := range map[int64]string{episode: seriesPoster, film: filmPoster} {
-		got, err := world.browser.PosterOf(t.Context(), id)
+	for _, each := range []struct {
+		id         int64
+		kind, want string
+	}{{episode, TitleKindEpisode, seriesPoster}, {film, TitleKindMovie, filmPoster}} {
+		got, err := world.browser.PosterArtOf(t.Context(), each.id, each.kind)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got != want {
-			t.Errorf("title %d's poster: %q; want %q", id, got, want)
+		if got.PosterSha256 != each.want {
+			t.Errorf("title %d's poster: %+v; want %q", each.id, got, each.want)
 		}
+	}
+}
+
+// One title drawn alone, in the bar or a cast's row, shows in its poster's place what its card in a
+// list does (D876): a film with no poster its backdrop before a frame of its video, as the list shows
+// it, where the bar had shown the frame; an extra its 16:9 picture.
+func TestPosterArtOf_ATitleAloneShowsWhatItsCardShows(t *testing.T) {
+	t.Parallel()
+	world := newShelf(t)
+	film := librarytest.Item(t, world.database, librarytest.ItemSpec{LibraryID: 1})
+	storeArt(t, world, film, ArtStill, ArtSourceFrame, 0x71)
+	backdrop := storeArt(t, world, film, ArtBackdrop, "tmdb", 0x72)
+	extra := librarytest.Item(t, world.database, librarytest.ItemSpec{LibraryID: 1})
+	still := storeArt(t, world, extra, ArtStill, "local", 0x73)
+	listed := readPosters(t, world, Entry{ID: film, Kind: ListFilms})[film].NoPosterStillSha256
+	for _, each := range []struct {
+		id         int64
+		kind, want string
+	}{{film, TitleKindMovie, backdrop}, {extra, TitleKindExtra, still}} {
+		got, err := world.browser.PosterArtOf(t.Context(), each.id, each.kind)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got != (PosterArt{NoPosterStillSha256: each.want}) {
+			t.Errorf("%s %d alone: %+v; want no poster, the still %q", each.kind, each.id, got, each.want)
+		}
+	}
+	if listed != backdrop {
+		t.Errorf("the film's card: still %q; want its backdrop %q, as it shows alone", listed, backdrop)
 	}
 }

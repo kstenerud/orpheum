@@ -99,7 +99,7 @@ func (browser *Browser) Title(ctx context.Context, reach auth.Reach, userID, tit
 	if detail.Art, err = browser.itemArt(ctx, titleID); err != nil {
 		return TitleDetail{}, err
 	}
-	if detail.Art, err = browser.withTitleNoPosterStill(ctx, titleID, detail.Kind, detail.Art); err != nil {
+	if detail.Art, err = browser.withPosterArt(ctx, titleID, detail.Kind, detail.Art); err != nil {
 		return TitleDetail{}, err
 	}
 	if detail.Episode, err = browser.EpisodePlaceOf(ctx, userID, titleID); err != nil {
@@ -339,7 +339,7 @@ func (browser *Browser) withArtAndPeople(ctx context.Context, detail *SeriesDeta
 	if detail.Art, err = browser.itemArt(ctx, detail.ID); err != nil {
 		return err
 	}
-	if detail.Art, err = browser.withNoPosterStill(ctx, detail.ID, true, detail.Art); err != nil {
+	if detail.Art, err = browser.withPosterArt(ctx, detail.ID, string(ListSeries), detail.Art); err != nil {
 		return err
 	}
 	detail.People, err = browser.peopleOf(ctx, detail.ID)

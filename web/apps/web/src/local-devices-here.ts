@@ -21,7 +21,6 @@ import { isPausedHere, isTheGroupsFilmShown, positionPlayedHere } from "./playin
 import { startAtOrResume } from "./router.ts";
 import { useRoute } from "./services.ts";
 import { othersShown } from "./session-store.ts";
-import { posterOf, stillOf } from "./title-read.ts";
 import { useSessionHere } from "./together-membership.ts";
 
 /** The film a listed device has open, as a row draws it; none for none. */
@@ -41,8 +40,8 @@ function listedFilmOf(device: LocalDevice | undefined): ShownFilm | undefined {
 }
 
 /**
- * The film this device casts, where its receiver has one: named as the cast names it, standing where
- * the receiver's listed entry says (receiver), else at its start.
+ * The film this device casts, where its receiver has one: named and shown in a poster's place as the
+ * cast names it (D876), standing where the receiver's listed entry says (receiver), else at its start.
  */
 function sentFilmOf(
   sending: CastSending | undefined,
@@ -62,6 +61,8 @@ function sentFilmOf(
     ...there,
     fileId: sending.fileId,
     title: sending.itemName,
+    posterSha256: sending.posterSha256 ?? there.posterSha256,
+    stillSha256: sending.noPosterStillSha256 ?? there.stillSha256,
     durationMs: sending.durationMs === 0 ? there.durationMs : sending.durationMs,
   };
 }
@@ -92,8 +93,8 @@ function usePageFilm(isOnPlay: boolean): ShownFilm | undefined {
   return {
     fileId,
     title: title?.name ?? "",
-    posterSha256: title === undefined ? undefined : posterOf(title),
-    stillSha256: title === undefined ? undefined : stillOf(title),
+    posterSha256: title === undefined ? undefined : title.art.posterSha256,
+    stillSha256: title === undefined ? undefined : title.art.noPosterStillSha256,
     positionMs: times.positionMs,
     durationMs: times.durationMs,
     isPlaying: !isPausedHere(fileId),

@@ -14,7 +14,7 @@ import {
 } from "./play-upward.ts";
 import type { WayBackFilm } from "./play-upward.ts";
 import { BackArrow, wayBackLine } from "./player-back.tsx";
-import { posterOf, stillOf, useTitleReadIfAny } from "./title-read.ts";
+import { useTitleReadIfAny } from "./title-read.ts";
 import { titlePageOf } from "./play-way-back.ts";
 import { routeHref, routeOfHref, type Route } from "./router.ts";
 import { isOnTelevision } from "./input-mode.ts";
@@ -304,5 +304,10 @@ function useWayBackFilm(itemId: number | undefined): WayBackFilm | undefined {
     year: title.year,
     genres: (title.genres ?? []).map((genre) => genre.name),
   });
-  return { posterSha256: posterOf(title), stillSha256: stillOf(title), title: title.name, line };
+  return {
+    posterSha256: title.art.posterSha256,
+    stillSha256: title.art.noPosterStillSha256,
+    title: title.name,
+    line,
+  };
 }

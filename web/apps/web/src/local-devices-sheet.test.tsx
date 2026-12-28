@@ -643,3 +643,12 @@ it("says why Stop casting failed where both tries do, to try again", async () =>
   await settleUntil(() => document.querySelector("[role=alert]") !== null);
   expect(detailsButton("Stop casting")).toBeDefined();
 });
+
+// The owner, 2026-12-28: cast to a Chromecast, which no list names, This device's row showed "No
+// poster" for the film it casts. The cast's own word names its poster (D876).
+it("draws the film this device casts by the poster the cast names, its receiver listed nowhere", async () => {
+  await openSheet([], {}, { sending: { ...sendingHere, posterSha256: "ab5" } });
+  const poster = (): Element | null => document.querySelector(".local-devices__row img");
+  await settleUntil(() => poster() !== null);
+  expect(poster()?.getAttribute("src")).toContain("/bytes/art/ab5/");
+});

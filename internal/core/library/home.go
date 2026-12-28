@@ -110,20 +110,23 @@ func (browser *Browser) ContinueWatching(ctx context.Context, userID int64, reac
 	return browser.withPostersAndFileNames(ctx, reach, userID, inProgress, partwayFileCountByTitle)
 }
 
-// withPostersAndFileNames gives each row its poster, or the picture shown in its place when it has
-// none (a film's as a list's card, withPosters; an episode's, withEpisodeStills; an other video's,
-// withOtherVideoStills), and whether userID watched it before, and drops the file's name where the
-// work has only one file partway through.
+// withPostersAndFileNames gives each row what it shows in a poster's place (posterArts) and whether
+// userID watched it before, and drops the file's name where the work has only one file partway
+// through.
 func (browser *Browser) withPostersAndFileNames(
 	ctx context.Context, reach auth.Reach, userID int64, rows []InProgress, partwayFileCountByTitle map[int64]int,
 ) ([]InProgress, error) {
 	entries := make([]Entry, 0, len(rows))
 	ids := make([]int64, 0, len(rows))
+	seriesByEpisode := map[int64]int64{}
 	for index := range rows {
 		if partwayFileCountByTitle[rows[index].ID] < 2 {
 			rows[index].FileName = ""
 		}
 		ids = append(ids, rows[index].ID)
+		if rows[index].Episode != nil {
+			seriesByEpisode[rows[index].ID] = rows[index].Episode.SequenceID
+		}
 	}
 	watched, err := browser.WatchedTitles(ctx, userID, ids)
 	if err != nil {
@@ -133,85 +136,17 @@ func (browser *Browser) withPostersAndFileNames(
 		rows[index].IsWatched = watched[rows[index].ID]
 		entries = append(entries, rows[index].Entry)
 	}
-	posterPage, err := browser.finishPage(ctx, reach, Page{Entries: entries})
+	posterPage, err := browser.finishPage(ctx, reach, Page{Entries: entries, seriesByEpisode: seriesByEpisode})
 	if err != nil {
 		return nil, err
 	}
 	for index := range rows {
 		rows[index].Entry = posterPage.Entries[index]
 	}
-	if err := browser.withSeriesPosters(ctx, rows); err != nil {
-		return nil, err
-	}
-	if err := browser.withEpisodeStills(ctx, rows); err != nil {
-		return nil, err
-	}
-	withOtherVideoStills(rows)
 	if rows == nil {
 		rows = []InProgress{}
 	}
 	return rows, nil
-}
-
-// withEpisodeStills gives each episode's row that has no poster, its own nor its series'
-// (withSeriesPosters), its still as its NoPosterStillSha256, which its card shows in the top half of
-// the "No poster" card, as a film's (D498 §1).
-func (browser *Browser) withEpisodeStills(ctx context.Context, rows []InProgress) error {
-	var episodeIDs []int64
-	for _, row := range rows {
-		if row.PosterSha256 == "" && row.Episode != nil {
-			episodeIDs = append(episodeIDs, row.ID)
-		}
-	}
-	if len(episodeIDs) == 0 {
-		return nil
-	}
-	stills, err := browser.shownArtSourceSha256s(ctx, ArtStill, episodeIDs)
-	if err != nil {
-		return err
-	}
-	for index := range rows {
-		if rows[index].PosterSha256 == "" && rows[index].Episode != nil {
-			rows[index].NoPosterStillSha256 = stills[rows[index].ID]
-		}
-	}
-	return nil
-}
-
-// withOtherVideoStills gives each other video's row that has no poster, as its NoPosterStillSha256,
-// the 16:9 picture its card in a list shows (landscapes), which its row shows in the top half of the
-// "No poster" card, as a film's: Continue Watching mixes kinds, and keeps one shape (D498 §1).
-func withOtherVideoStills(rows []InProgress) {
-	for index := range rows {
-		if rows[index].Kind == ListOther && rows[index].PosterSha256 == "" {
-			rows[index].NoPosterStillSha256 = rows[index].LandscapeSha256
-		}
-	}
-}
-
-// withSeriesPosters gives each episode's row that has no poster of its own, which an episode never
-// has (its picture is a still), its series' poster: a row of Continue Watching is a poster card, and
-// an episode's showed the mark of a missing poster (the owner, 2026-11-01).
-func (browser *Browser) withSeriesPosters(ctx context.Context, rows []InProgress) error {
-	var seriesIDs []int64
-	for _, row := range rows {
-		if row.PosterSha256 == "" && row.Episode != nil {
-			seriesIDs = append(seriesIDs, row.Episode.SequenceID)
-		}
-	}
-	if len(seriesIDs) == 0 {
-		return nil
-	}
-	posters, err := browser.shownArtSourceSha256s(ctx, ArtPoster, seriesIDs)
-	if err != nil {
-		return err
-	}
-	for index := range rows {
-		if rows[index].PosterSha256 == "" && rows[index].Episode != nil {
-			rows[index].PosterSha256 = posters[rows[index].Episode.SequenceID]
-		}
-	}
-	return nil
 }
 
 // ResumeThresholds are inProgressAfterPercent and finishedAfterPercent: where in a file a position

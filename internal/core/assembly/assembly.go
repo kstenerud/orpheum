@@ -437,9 +437,7 @@ func castFilmNamed(
 	if err != nil {
 		return together.CastFilm{}, err
 	}
-	return together.CastFilm{
-		FileID: opened.FileID, ItemID: work.TitleID, ItemName: work.Name, DurationMs: work.DurationMs,
-	}, nil
+	return api.CastFilmOfWork(ctx, dependencies.Browser, opened.FileID, work), nil
 }
 
 // handedBy is what each cast hands its receiver, as the live registry reads it: the hub's, nothing
@@ -452,8 +450,9 @@ func handedBy(hub *together.Hub) live.HandedOf {
 		}
 		return live.Handed{
 			FileID: handed.Film.FileID, ItemID: handed.Film.ItemID, ItemName: handed.Film.ItemName,
-			DurationMs: handed.Film.DurationMs, PositionMs: handed.PositionMs, IsPaused: handed.IsPaused,
-			IsAccepted: handed.IsAccepted,
+			DurationMs: handed.Film.DurationMs, PosterSha256: handed.Film.PosterSha256,
+			NoPosterStillSha256: handed.Film.NoPosterStillSha256, PositionMs: handed.PositionMs,
+			IsPaused: handed.IsPaused, IsAccepted: handed.IsAccepted,
 		}
 	}
 }
@@ -558,14 +557,8 @@ func filmNameFor(dependencies *api.Dependencies) together.NamesFilm {
 			copy(named.Genres[:], line.Genres)
 		}
 		// A poster not read now leaves the bar its name alone.
-		if poster, err := dependencies.Browser.PosterOf(ctx, work.TitleID); err == nil {
-			named.PosterSha256 = poster
-		}
-		// A film with no poster shows its still in the poster's place, as its card does.
-		if named.PosterSha256 == "" {
-			if still, err := dependencies.Browser.NoPosterStillOf(ctx, work.TitleID, work.TitleKind); err == nil {
-				named.StillSha256 = still
-			}
+		if poster, err := dependencies.Browser.PosterArtOf(ctx, work.TitleID, work.TitleKind); err == nil {
+			named.PosterSha256, named.StillSha256 = poster.PosterSha256, poster.NoPosterStillSha256
 		}
 		return named
 	}

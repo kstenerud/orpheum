@@ -7,23 +7,21 @@ import (
 	"context"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"slices"
 
-	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 )
 
 // Art is the images an item shows, by the source SHA-256 /art/ names them with; "" when it has none.
 type Art struct {
+	// PosterSha256 is its poster; a title's page sets it, and NoPosterStillSha256, to what the title
+	// shows in a poster's place (PosterArtOf): an episode's, its series' poster.
 	PosterSha256   string
 	BackdropSha256 string
 	StillSha256    string
-	// NoPosterStillSha256 is, for a film or series with no poster, the 16:9 picture its poster's place
-	// shows above the mark of a missing poster, as its card in a list does (noPosterStills); for an
-	// other video with no poster, its 16:9 picture, shown alone (landscapes, D496); "" for anything
-	// else.
+	// NoPosterStillSha256 is, with no poster, the 16:9 picture shown above the mark of a missing
+	// poster, or alone in an other video's place (D496); "" for none (posterArts, D876).
 	NoPosterStillSha256 string
 }
 
@@ -85,31 +83,6 @@ func shownImages(ctx context.Context, queries *sqlcgen.Queries, kind string, ite
 	return shownByItemID, nil
 }
 
-// PosterOf is the poster title shows, by its source SHA-256 in hex; an episode's, which never has its
-// own, its series' poster, as Home's rows show it (withSeriesPosters); "" for none. The bar of a
-// session playing an episode showed the mark of a missing poster (staging, 2026-12-20).
-func (browser *Browser) PosterOf(ctx context.Context, titleID int64) (string, error) {
-	sourceSha256ByItemID, err := browser.shownArtSourceSha256s(ctx, ArtPoster, []int64{titleID})
-	if err != nil {
-		return "", err
-	}
-	if poster := sourceSha256ByItemID[titleID]; poster != "" {
-		return poster, nil
-	}
-	place, err := store.OrNotFound(browser.database.Read().GetEpisodePlace(ctx, titleID))
-	switch {
-	case errors.Is(err, store.ErrNotFound):
-		return "", nil
-	case err != nil:
-		return "", fmt.Errorf("read title %d's series: %w", titleID, err)
-	}
-	seriesPosters, err := browser.shownArtSourceSha256s(ctx, ArtPoster, []int64{place.SequenceID})
-	if err != nil {
-		return "", err
-	}
-	return seriesPosters[place.SequenceID], nil
-}
-
 // itemArt is one item's images.
 func (browser *Browser) itemArt(ctx context.Context, itemID int64) (Art, error) {
 	var art Art
@@ -126,70 +99,25 @@ func (browser *Browser) itemArt(ctx context.Context, itemID int64) (Art, error) 
 	return art, nil
 }
 
-// withPosters sets each entry's poster, and the still a film or series without one shows in its
-// place.
+// withPosters sets what each entry shows in a poster's place (posterArts), and an other video's
+// 16:9 picture.
 func (browser *Browser) withPosters(ctx context.Context, page Page) (Page, error) {
-	ids := make([]int64, 0, len(page.Entries))
+	titles := make([]PosterTitle, 0, len(page.Entries))
 	for _, entry := range page.Entries {
-		ids = append(ids, entry.ID)
+		titles = append(titles, PosterTitle{
+			ID: entry.ID, Kind: string(entry.Kind), SeriesID: page.seriesByEpisode[entry.ID],
+		})
 	}
-	posters, err := browser.shownArtSourceSha256s(ctx, ArtPoster, ids)
+	artByID, err := posterArts(ctx, browser.database.Read(), titles)
 	if err != nil {
 		return Page{}, err
 	}
 	for index := range page.Entries {
-		page.Entries[index].PosterSha256 = posters[page.Entries[index].ID]
-	}
-	if page, err = browser.withNoPosterStills(ctx, page); err != nil {
-		return Page{}, err
+		art := artByID[page.Entries[index].ID]
+		page.Entries[index].PosterSha256 = art.PosterSha256
+		page.Entries[index].NoPosterStillSha256 = art.NoPosterStillSha256
 	}
 	return browser.withLandscapes(ctx, page)
-}
-
-// withNoPosterStills gives each film and series that has no poster the 16:9 picture its poster's
-// place shows above the mark of a missing poster (noPosterStills).
-func (browser *Browser) withNoPosterStills(ctx context.Context, page Page) (Page, error) {
-	var films, series []int64
-	for _, entry := range page.Entries {
-		if entry.PosterSha256 != "" {
-			continue
-		}
-		switch entry.Kind {
-		case ListFilms:
-			films = append(films, entry.ID)
-		case ListSeries:
-			series = append(series, entry.ID)
-		case ListOther: // an other video takes no still in a poster's place: films and series alone do
-		}
-	}
-	stills, err := noPosterStills(ctx, browser.database.Read(), films, series)
-	if err != nil {
-		return Page{}, err
-	}
-	for index, entry := range page.Entries {
-		if entry.PosterSha256 == "" {
-			page.Entries[index].NoPosterStillSha256 = stills[entry.ID]
-		}
-	}
-	return page, nil
-}
-
-// withNoPosterStill is a film's or series' page art with the picture its poster's place shows when
-// it has no poster (noPosterStills), as its card in a list shows; isSeries says which it is.
-func (browser *Browser) withNoPosterStill(ctx context.Context, itemID int64, isSeries bool, art Art) (Art, error) {
-	if art.PosterSha256 != "" {
-		return art, nil
-	}
-	films, series := []int64{itemID}, []int64(nil)
-	if isSeries {
-		films, series = nil, []int64{itemID}
-	}
-	stills, err := noPosterStills(ctx, browser.database.Read(), films, series)
-	if err != nil {
-		return Art{}, err
-	}
-	art.NoPosterStillSha256 = stills[itemID]
-	return art, nil
 }
 
 // noPosterStills is, by item id, the 16:9 picture each of films and series, none with a poster,
@@ -272,48 +200,6 @@ func (browser *Browser) withLandscapes(ctx context.Context, page Page) (Page, er
 		page.Entries[index].LandscapeSha256 = landscapeByID[page.Entries[index].ID]
 	}
 	return page, nil
-}
-
-// NoPosterStillOf is the 16:9 picture a title of kind shows in its poster's place where PosterOf finds
-// no poster, as its page shows it: its own still (an episode's), else its kind's card's picture
-// (withTitleNoPosterStill); "" for none.
-func (browser *Browser) NoPosterStillOf(ctx context.Context, titleID int64, kind string) (string, error) {
-	art, err := browser.itemArt(ctx, titleID)
-	if err != nil || art.StillSha256 != "" {
-		return art.StillSha256, err
-	}
-	art.PosterSha256 = ""
-	if art, err = browser.withTitleNoPosterStill(ctx, titleID, kind, art); err != nil {
-		return "", err
-	}
-	return art.NoPosterStillSha256, nil
-}
-
-// withTitleNoPosterStill is a title's page art with the picture its poster's place shows when it has
-// no poster, by its kind: a film's (withNoPosterStill), an other video's (withOtherNoPosterStill);
-// none for an episode or an extra.
-func (browser *Browser) withTitleNoPosterStill(ctx context.Context, titleID int64, kind string, art Art) (Art, error) {
-	switch kind {
-	case TitleKindMovie:
-		return browser.withNoPosterStill(ctx, titleID, false, art)
-	case TitleKindOther:
-		return browser.withOtherNoPosterStill(ctx, titleID, art)
-	}
-	return art, nil
-}
-
-// withOtherNoPosterStill is an other video's page art with the 16:9 picture its card in a list
-// shows (landscapes) when it has no poster, which its page shows alone in the poster's place (D496).
-func (browser *Browser) withOtherNoPosterStill(ctx context.Context, itemID int64, art Art) (Art, error) {
-	if art.PosterSha256 != "" {
-		return art, nil
-	}
-	landscapeByID, err := landscapes(ctx, browser.database.Read(), []int64{itemID})
-	if err != nil {
-		return Art{}, err
-	}
-	art.NoPosterStillSha256 = landscapeByID[itemID]
-	return art, nil
 }
 
 // landscapes is, by item id, each of the other videos' 16:9 picture: its still, else its backdrop

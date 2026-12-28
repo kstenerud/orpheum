@@ -18,7 +18,7 @@ import type { WorkedSession } from "./castee-target.ts";
 import { useMyCastsReadAgain } from "./my-casts-read.ts";
 import { playsOf, usePlayUpward } from "./play-up.tsx";
 import { useToken } from "./services.ts";
-import { posterOf, stillOf, useTitleReadIfAny } from "./title-read.ts";
+import { useTitleReadIfAny } from "./title-read.ts";
 import { useMembership } from "./together-membership.ts";
 import type { Resource } from "./use-resource.ts";
 import { useTogether } from "./use-together.ts";
@@ -91,7 +91,7 @@ export function useRemoteTitle(
   readonly art: ArtBody | undefined;
   /** The title's item, where read: the film the bar names as this device's (D787 §1). */
   readonly itemId: number | undefined;
-  /** Its poster as Home's rows draw it, an episode's its series' (posterOf), where read. */
+  /** Its poster as Home's rows draw it, an episode's its series' (D876), where read. */
   readonly posterSha256: string | undefined;
   /** The still its "No poster" card shows where it has no poster (stillOf), where read. */
   readonly stillSha256: string | undefined;
@@ -102,8 +102,8 @@ export function useRemoteTitle(
     upward: title === undefined ? undefined : upward,
     art: title?.art,
     itemId: title?.id,
-    posterSha256: title === undefined ? undefined : posterOf(title),
-    stillSha256: title === undefined ? undefined : stillOf(title),
+    posterSha256: title === undefined ? undefined : title.art.posterSha256,
+    stillSha256: title === undefined ? undefined : title.art.noPosterStillSha256,
   };
 }
 

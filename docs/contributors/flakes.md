@@ -25,6 +25,21 @@ holds one, names the entry under the failure (`known_flakes.py`;
 
 ## Entries
 
+### F32 — `internal/core/api/me_playing_network_test.go`, `TestMyPlaying_AFilmOnAnotherNetworkIsNeitherListedNorTakenOver`
+
+**Seen as:** `me_playing_network_test.go:48: no playing message as wanted`
+
+The phone's live connection waited past its deadline for the `playing` message the Mac's film sends
+it, at 5.7 s.
+
+- 2026-12-28, `make spot` (8 Go packages, the api package's parallel tests beside the library's and
+  lint), the tree holding the D876 poster change, which does not touch the `playing` message; the
+  same test passed in a lone `go test ./internal/core/...` minutes before.
+
+**Next step:** at its next failure, note the load and whether another parallel test in the package
+failed beside it; if it recurs under a lone run, find what the `playing` message waits on in the
+harness before any longer deadline.
+
 ### F31 — `web/apps/web/src/up-next-place.browser.test.tsx`, "is put away by the player's own Back, the film playing on, whose next press leaves the film", in Firefox
 
 **Seen as:** `clickShown apps/web/src/up-next-place.browser.test.tsx`

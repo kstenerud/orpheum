@@ -74,6 +74,9 @@ export interface CastSending {
   readonly itemName: string;
   /** How long it plays, in ms; 0 when unknown. */
   readonly durationMs: number;
+  /** What it shows in a poster's place (D876): its poster, else the still above the "No poster" mark. */
+  readonly posterSha256?: string | undefined;
+  readonly noPosterStillSha256?: string | undefined;
   /** Whether the receiver said Use, asked once (D364 §2). */
   readonly isAccepted: boolean;
   /**
@@ -125,8 +128,8 @@ const receiveSchema: GenericSchema<unknown, CastToReceive> = object({
 });
 
 /**
- * A sending message's cast, as the core's live.Sending sends it: every field but isGuestReceiver,
- * which is omitted where false (omitempty).
+ * A sending message's cast, as the core's live.Sending sends it: every field but isGuestReceiver and
+ * the poster's two, which are omitted where false or none (omitempty).
  */
 export const sendingSchema: GenericSchema<unknown, CastSending> = object({
   castId: number(),
@@ -135,6 +138,8 @@ export const sendingSchema: GenericSchema<unknown, CastSending> = object({
   fileId: number(),
   itemName: string(),
   durationMs: number(),
+  posterSha256: optional(string()),
+  noPosterStillSha256: optional(string()),
   isAccepted: boolean(),
   isGuestReceiver: optional(boolean(), false),
 });

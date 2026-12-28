@@ -88,6 +88,9 @@ type Handed struct {
 	ItemName string
 	// DurationMs is how long the film plays, for the remote's timeline; 0 when unknown.
 	DurationMs int64
+	// PosterSha256 and NoPosterStillSha256 are what the item shows in a poster's place (D876).
+	PosterSha256        string
+	NoPosterStillSha256 string
 	// PositionMs is where the receiver starts it, or nil for where the person left the film.
 	PositionMs *int64
 	// IsPaused is whether the receiver opens the film paused at PositionMs (the owner, 2026-11-08).
@@ -630,6 +633,7 @@ func (registry *Registry) sendingMessage(owner *person, deviceID int64) Outbound
 	return Outbound{Type: MessageSending, Sending: &Sending{
 		CastID: held.ID, ReceiverDeviceID: held.ReceiverDeviceID, ReceiverName: held.ReceiverName,
 		FileID: handed.FileID, ItemName: handed.ItemName, DurationMs: handed.DurationMs,
+		PosterSha256: handed.PosterSha256, NoPosterStillSha256: handed.NoPosterStillSha256,
 		IsAccepted: handed.IsAccepted, IsGuestReceiver: owner.guests[held.ReceiverDeviceID] != nil,
 	}}
 }

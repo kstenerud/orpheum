@@ -45202,3 +45202,24 @@ sheet, the plan's §1 to §6, §8, §9 and §10, built (2026-12-28); Look for mo
 check it needs not built, by §18's trial (VQ620); the rest not built. The design package's spec is the plan [`local-devices.md`](../design/plans/local-devices.md),
 with its network rule and its acceptance beside it; its mockups use film titles not all allowed here,
 so they stay out of the repository.
+
+## D876 — One rule decides what a title shows in a poster's place, wherever it is drawn, a cast's row with it; amends D362 §2, D496 and D498 §1
+
+**Decided by the owner** (2026-12-28), after the Local devices sheet showed the mark of a missing
+poster for a film this device cast to a Chromecast. The owner's words: *"Ideally there should be one
+place that decides how a poster is fetched and built, covering films, episodes, and the screenshot
+when no poster could be made."*
+
+1. **The rule.** A title shows its own poster; an episode, which has none of its own, its series'.
+   With no poster, the 16:9 picture above the mark of a missing poster is, by kind: a film's or a
+   series' backdrop, else a film's frame still or a series' first episode's still (D362 §2); an
+   episode's own still (D498 §1); an other video's or an extra's 16:9 picture (D496).
+2. **The one place.** `library.posterArts` decides it for any set of titles; `Browser.PosterArtOf`
+   for one title alone. Lists, Home's rows, a title's page, the bar and a cast's film all read it, and
+   the deciders scattered across Home, the art passes, the item API, the assembly and the web client
+   are gone. Before, the bar gave a film its frame still before its backdrop, against D362 §2, and an
+   extra's page showed no picture at all; both now follow the rule.
+3. **The API.** An episode's `art.posterSha256` is its series' poster, and the episode place's
+   `seriesPosterSha256` is gone (a break, which beta allows). The cast's `sending` message carries the
+   film's `posterSha256` and `noPosterStillSha256`, so a sender draws the film it casts to a receiver
+   no list names, as a Chromecast guest receiver is not.
