@@ -41,22 +41,26 @@ function listedFilmOf(device: LocalDevice | undefined): ShownFilm | undefined {
 
 /**
  * The film this device casts, where its receiver has one: named and shown in a poster's place as the
- * cast names it (D876), standing where the receiver's listed entry says (receiver), else at its start.
+ * cast names it (D876), standing and playing or paused where the receiver's listed entry says
+ * (listed.receiver), else where the core lists this device with it (listed.own: a Chromecast is
+ * listed nowhere, and its sender reports for it), else at its start.
  */
 function sentFilmOf(
   sending: CastSending | undefined,
-  receiver: LocalDevice | undefined,
+  listed: { readonly receiver: LocalDevice | undefined; readonly own: LocalDevice | undefined },
 ): ShownFilm | undefined {
   if (sending === undefined || sending.fileId === 0) {
     return undefined;
   }
-  const there: ShownFilm = listedFilmOf(receiver) ?? {
-    fileId: sending.fileId,
-    title: sending.itemName,
-    positionMs: 0,
-    durationMs: 0,
-    isPlaying: true,
-  };
+  const own = listedFilmOf(listed.own);
+  const there: ShownFilm = listedFilmOf(listed.receiver) ??
+    (own?.fileId === sending.fileId ? own : undefined) ?? {
+      fileId: sending.fileId,
+      title: sending.itemName,
+      positionMs: 0,
+      durationMs: 0,
+      isPlaying: true,
+    };
   return {
     ...there,
     fileId: sending.fileId,
@@ -141,7 +145,10 @@ export function useHere(
   const receiver = listed.find((each) => each.deviceId === sending?.receiverDeviceId);
   const here: Here = {
     film:
-      sentFilmOf(sending, receiver) ?? pageFilm ?? receivedFilmOf(receiving) ?? listedFilmOf(own),
+      sentFilmOf(sending, { receiver, own }) ??
+      pageFilm ??
+      receivedFilmOf(receiving) ??
+      listedFilmOf(own),
     sending,
     receiving,
     isOnAirPlay,

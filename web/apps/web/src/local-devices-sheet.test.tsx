@@ -681,3 +681,13 @@ it("draws the film this device casts by the poster the cast names, its receiver 
   await settleUntil(() => poster() !== null);
   expect(poster()?.getAttribute("src")).toContain("/bytes/art/ab5/");
 });
+
+// The owner, 2026-12-28: a paused film cast to a Chromecast, which no list names, showed Playing on the
+// device casting it, and Paused on another device, which reads the core's entry for it.
+it("says this device's cast film is paused where the core lists it so, its Chromecast listed nowhere", async () => {
+  await openSheet([{ ...here, isPlaying: false }], {}, { sending: sendingHere });
+  const state = (): string | null | undefined =>
+    document.querySelector(".local-devices__row--this-device .local-devices__state")?.textContent;
+  await settleUntil(() => state()?.includes("Paused") === true);
+  expect(state()).toBe("Paused on Chromecast 2");
+});
