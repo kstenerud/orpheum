@@ -40,26 +40,6 @@ it, at 5.7 s.
 failed beside it; if it recurs under a lone run, find what the `playing` message waits on in the
 harness before any longer deadline.
 
-### F31 — `web/apps/web/src/up-next-place.browser.test.tsx`, "is put away by the player's own Back, the film playing on, whose next press leaves the film", in Firefox
-
-**Seen as:** `clickShown apps/web/src/up-next-place.browser.test.tsx`
-
-F30 come back past its fix: `clickShown`'s three tries, each showing the overlay again by a press,
-all missed the click. The overlay hides three seconds after a playing film's last press (D407 §6),
-on the real clock.
-
-- 2026-12-28, `make check` at the end of a turn (13:10 UTC), the test lock passed between it and two
-  commits' `make spot` runs while a merge of 58 files stood in the tree; the one failure of 371 browser
-  tests, at the click on line 269 (`check-verbose.failed.log`).
-- 2026-12-28, `make check-browser` after a turn (14:44 UTC), beside a `make spot` run and a staging
-  deploy's build, the load average near 16; the one failure of 371, the same click on the back bar
-  (`clickShown`, line 72), Firefox. The file alone then passed three runs of three, the load still
-  near 16, so load beside it is the condition both times, not load alone.
-
-**Next step:** at its next failure, take the overlay's hide timer off the real clock for this test
-(a test clock the player's overlay reads), not more tries: two failures, both with other work
-competing for the browser, point at the three-second hide on the real clock.
-
 ### F29 — `web/apps/web/src/guest-receiving.test.tsx`, "asks for no route the core refuses a guest, through its cast's film played and its remote's sound and subtitle choices"
 
 **Seen as:** `settleAnswers: still waiting after about 12 s: a screen's code was still coming`

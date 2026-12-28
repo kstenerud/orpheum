@@ -11,9 +11,11 @@ import "./tokens.css";
 import "./base.css";
 import "./i18n.ts";
 
+import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
+import { overlayHeldForMs } from "./overlay-shield-hold.ts";
 import { fromTheStart, routeHref } from "./router.ts";
 import { directDecision } from "./test-fixtures.ts";
 import {
@@ -61,24 +63,21 @@ async function press(keys: string): Promise<void> {
 }
 
 /**
- * Clicks control of the overlay, which a press has shown, showing it again by a press, as a person
- * does, where its time ran out before the click landed: the overlay hides three seconds after the
- * last press of a playing film (D407 §6), on the real clock, which a loaded run can outlast between
- * seeing it shown and the click (F30).
+ * The time a test holds once the overlay is shown: its hiding, which counts the page's clock at an
+ * interval three seconds after a playing film's last press (D407 §6), and the shield's hold after it
+ * shows. On the real clock a loaded run's click outlasted the one, so it had a short timeout to stay
+ * within it, and then outlasted that (F30, F31); held, a click has the whole of its time.
  */
-async function clickShown(control: HTMLElement): Promise<void> {
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      await userEvent.click(control, { timeout: 2000 });
-      return;
-    } catch (error) {
-      if (shown() === "full" || attempt === 3) {
-        throw error;
-      }
-    }
-    await press("{ArrowUp}");
-    await expect.poll(shown).toBe("full");
-  }
+const heldTime = {
+  toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "performance"],
+} satisfies Parameters<typeof vi.useFakeTimers>[0];
+
+/** Holds the page's clock (heldTime), past the shield's hold of the overlay just shown. */
+function holdTimePastTheShield(): void {
+  vi.useFakeTimers(heldTime);
+  act(() => {
+    vi.advanceTimersByTime(overlayHeldForMs + 1000);
+  });
 }
 
 /** The overlay's state, as it draws it. */
@@ -116,6 +115,7 @@ describe("Up next over a television's film", () => {
   afterEach(() => {
     walking?.unmount();
     walking = undefined;
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
@@ -265,16 +265,18 @@ describe("Up next over a television's film", () => {
     pause.mockClear();
     await press("{ArrowUp}");
     await expect.poll(shown).toBe("full");
+    holdTimePastTheShield();
     const up = document.querySelector<HTMLElement>(".player-overlay .player-overlay__up");
-    await clickShown(up!);
+    await userEvent.click(up!);
     await expect.poll(upNextPlay).toBeNull();
     expect(services.navigation.route().screen).toBe("play");
     expect(pause).not.toHaveBeenCalled();
-    // The film plays on, so the overlay hides three seconds after the last press (D407 §6), its Back
-    // with it: a press shows it again first, as a person does, however long the run took to here.
+    // Back again, the overlay still shown, its time held, and a press showing it as a person's does:
+    // it leaves the film.
+    expect(shown()).toBe("full");
     await press("{ArrowUp}");
     await expect.poll(shown).toBe("full");
-    await clickShown(up!);
+    await userEvent.click(up!);
     await expect.poll(() => services.navigation.route().screen).not.toBe("play");
   });
 });
