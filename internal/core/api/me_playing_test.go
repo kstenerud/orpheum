@@ -14,15 +14,27 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/together"
 )
 
-// myPlaying is GET /me/playing's answer to token, which must be 200.
-func (harness testHarness) myPlaying(t *testing.T, token string) []api.DevicePlayingBody {
+// localDevices is GET /me/local-devices's answer to token, which must be 200.
+func (harness testHarness) localDevices(t *testing.T, token string) []api.LocalDeviceBody {
 	t.Helper()
-	answered := harness.do(t, http.MethodGet, "/me/playing", token, nil)
-	var playing api.MyPlayingOutput
-	if err := json.Unmarshal([]byte(answered.body), &playing.Body); err != nil || answered.status != http.StatusOK {
-		t.Fatalf("GET /me/playing = %d %s", answered.status, answered.body)
+	answered := harness.do(t, http.MethodGet, "/me/local-devices", token, nil)
+	var local api.LocalDevicesOutput
+	if err := json.Unmarshal([]byte(answered.body), &local.Body); err != nil || answered.status != http.StatusOK {
+		t.Fatalf("GET /me/local-devices = %d %s", answered.status, answered.body)
 	}
-	return playing.Body.Devices
+	return local.Body.Devices
+}
+
+// myPlaying is the devices GET /me/local-devices lists to token with a film open, which must be 200.
+func (harness testHarness) myPlaying(t *testing.T, token string) []api.LocalDeviceBody {
+	t.Helper()
+	var playing []api.LocalDeviceBody
+	for _, each := range harness.localDevices(t, token) {
+		if each.Film != nil {
+			playing = append(playing, each)
+		}
+	}
+	return playing
 }
 
 // What a device of the person's plays in its own session, Watch Together or not, is listed to another
@@ -47,8 +59,8 @@ func TestMyPlaying_AnotherDevicesFilmIsListedAndTakenOver(t *testing.T) {
 		t.Fatalf("the phone is shown %d devices playing; want the Mac's alone", len(listed))
 	}
 	want := api.PlayingReceiverBody{Kind: "googleCast", Name: "the TV"}
-	if got := listed[0]; got.SessionID != own.SessionID || got.FileID != 1 || !got.IsPlaying || got.IsThisDevice ||
-		got.Receiver == nil || *got.Receiver != want {
+	if got := listed[0]; got.Film.SessionID != own.SessionID || got.Film.FileID != 1 || !got.Film.IsPlaying ||
+		got.IsThisDevice || got.Receiver == nil || *got.Receiver != want {
 		t.Fatalf("the phone is shown %+v; want the Mac's own session playing film 1 on the TV", got)
 	}
 	player.send(together.Inbound{Type: together.MessageState, IsPlaying: true, PositionMs: 42_000, FileID: 1})
@@ -122,12 +134,12 @@ func TestMyPlaying_AGoogleCastCastOnTheAskersNetworkIsReachedAndFollowsTheTakeOv
 	putOn(player, player, 1)
 	guest := harness.guestReceiverFor(t, mac, "the TV").Body
 	harness.dialLive(t, guest.Token).awaitConnected()
-	startedCast(t, harness.do(t, http.MethodPost, "/me/casts", mac,
+	cast := startedCast(t, harness.do(t, http.MethodPost, "/me/casts", mac,
 		map[string]any{"toDeviceId": guest.DeviceID, "fileId": 1, "positionMs": 0}))
 	harness.playFor(t, guest.Token, chrome(1)) // the receiver plays it, seen on its network
 	saysItCasts(player, &together.Casting{Kind: together.CastingGoogleCast, ReceiverName: "the TV"})
 	phoneLive.await(live.MessagePlaying, func(live.Outbound) bool { return true })
-	want := api.PlayingReceiverBody{Kind: "googleCast", Name: "the TV", IsReachable: true}
+	want := api.PlayingReceiverBody{Kind: "googleCast", Name: "the TV", CastID: cast.CastID, CanFollow: true}
 	if listed := harness.myPlaying(t, phone); len(listed) != 1 || listed[0].Receiver == nil ||
 		*listed[0].Receiver != want {
 		t.Fatalf("the phone is shown %+v (receiver %+v); want the Mac's film on the TV, reached from the phone",
@@ -144,7 +156,7 @@ func TestMyPlaying_AGoogleCastCastOnTheAskersNetworkIsReachedAndFollowsTheTakeOv
 }
 
 // receiverIn is the receiver of the first film listed, for a failure to show; nil where none is.
-func receiverIn(listed []api.DevicePlayingBody) *api.PlayingReceiverBody {
+func receiverIn(listed []api.LocalDeviceBody) *api.PlayingReceiverBody {
 	if len(listed) == 0 {
 		return nil
 	}

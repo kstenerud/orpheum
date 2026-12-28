@@ -66,7 +66,7 @@ export function signedInGuest(
           "GET /client-settings": [200, {}],
           "GET /me/together": [200, { sessions: [] }],
           // The sheet's Playing, which lists the person's devices with a film open (D872 §1).
-          "GET /me/playing": [200, { devices: [] }],
+          "GET /me/local-devices": [200, { devices: [] }],
           "GET /libraries": [200, { libraries: [] }],
           "GET /home": [200, { continueWatching: [] }],
           "GET /items": [200, { items: [], nextCursor: "" }],

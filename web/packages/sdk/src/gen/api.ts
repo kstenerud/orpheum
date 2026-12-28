@@ -1644,6 +1644,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/local-devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One's devices the asking device lists, on its network: each with whether it takes a cast now, what it plays and where; read again at each live "playing" message (D875 §7 item 1) */
+        get: operations["listLocalDevices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/locator": {
         parameters: {
             query?: never;
@@ -1688,23 +1705,6 @@ export interface paths {
         get?: never;
         /** Change one's own password; other sessions stay signed in */
         put: operations["changePassword"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/me/playing": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** What each of one's devices with a film open plays, playing or paused, and where, Watch Together or not; read again at each live "playing" message (D872 §1) */
-        get: operations["listMyPlaying"];
-        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -3565,6 +3565,14 @@ export interface components {
              */
             positionMs?: number;
         };
+        CastSenderBody: {
+            /** Format: int64 */
+            castId: number;
+            /** Format: int64 */
+            deviceId: number;
+            /** @description The sender's name as a person sees it, numbered among the devices of its name (D875 §11) */
+            name: string;
+        };
         CastToPairingInputBody: {
             code: string;
         };
@@ -3913,10 +3921,7 @@ export interface components {
             /** @description The qualities the device's playback in progress is offered, lowest first, the film's own picture among them; none where it plays nothing, plays the film's own file, or has not begun its chunks */
             rungs: components["schemas"]["OfferedRung"][];
         };
-        DevicePlayingBody: {
-            /** Format: int64 */
-            deviceId: number;
-            deviceName: string;
+        DeviceFilmBody: {
             /**
              * Format: int64
              * @description 0 where not known
@@ -3929,8 +3934,6 @@ export interface components {
             isPlaying: boolean;
             /** @description Whether the device holds a seat as a signed-in guest in another's session, which Take over moves here by POST /together/{id}/part-here (D872 §6) */
             isSeat: boolean;
-            /** @description The device asking */
-            isThisDevice: boolean;
             /** Format: int64 */
             itemId: number;
             /**
@@ -3939,8 +3942,6 @@ export interface components {
              */
             positionMs: number;
             posterSha256?: string;
-            /** @description Where it plays: absent for the device's own screen */
-            receiver?: components["schemas"]["PlayingReceiverBody"];
             /**
              * Format: int64
              * @description The device's own play session, which Take over moves here (POST /together/{id}/host-here); or, a seat, the session it holds it in
@@ -5064,6 +5065,40 @@ export interface components {
              */
             total?: number;
         };
+        LocalDeviceBody: {
+            /** @description Whether the asking device may cast to it now: another device of the person's on its network with an Orpheum tab in front, neither casting to it nor in its Watch Together session (D338 §2, D384 §3, D875 §7 item 3) */
+            canCastTo: boolean;
+            /** Format: int64 */
+            deviceId: number;
+            /** @description The film open on it, playing or paused; absent for none */
+            film?: components["schemas"]["DeviceFilmBody"];
+            /** @description The device asking */
+            isThisDevice: boolean;
+            /**
+             * @description What the device is: one running Orpheum's page, or a Google Cast device running its receiver
+             * @enum {string}
+             */
+            kind: "orpheum" | "googleCast";
+            /**
+             * Format: int64
+             * @description Unix milliseconds when it was last used
+             */
+            lastSeenAtMs: number;
+            /** @description The device's name as given; shown with nameNumber after it when there is one */
+            name: string;
+            /**
+             * Format: int64
+             * @description Its place among the person's signed-in devices of its name, shown after the name: "Pixel (2)" (D875 §11); absent for none
+             */
+            nameNumber?: number;
+            /** @description Where it plays its film: absent for its own screen */
+            receiver?: components["schemas"]["PlayingReceiverBody"];
+            /** @description The device of the person's casting to it; absent for none */
+            sender?: components["schemas"]["CastSenderBody"];
+        };
+        LocalDevicesOutputBody: {
+            devices: components["schemas"]["LocalDeviceBody"][];
+        };
         LocatorOutputBody: {
             locator: string;
         };
@@ -5124,9 +5159,6 @@ export interface components {
         };
         MyCastsOutputBody: {
             casts: components["schemas"]["CastBody"][] | null;
-        };
-        MyPlayingOutputBody: {
-            devices: components["schemas"]["DevicePlayingBody"][];
         };
         MyPreferencesBody: {
             /** @description Whether the next episode plays by itself after a countdown */
@@ -5631,7 +5663,12 @@ export interface components {
         };
         PlayingReceiverBody: {
             /** @description Whether its cast follows to the asking device as it takes over, the two on one network: an Orpheum receiver's or a Google Cast device's (D871 §5, §6); one that does not, or an AirPlay cast, is the asking browser's to make again (D871 §8, D873 §2) */
-            isReachable: boolean;
+            canFollow: boolean;
+            /**
+             * Format: int64
+             * @description The cast to it, which a move names as shown (D875 §5); absent where the core holds none, as for AirPlay
+             */
+            castId?: number;
             /** @enum {string} */
             kind: "orpheum" | "googleCast" | "airPlay";
             /** @description The receiver's name; none for AirPlay, whose receiver a page never learns */
@@ -11521,6 +11558,35 @@ export interface operations {
             };
         };
     };
+    listLocalDevices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalDevicesOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     freshLocator: {
         parameters: {
             query?: never;
@@ -11598,35 +11664,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    listMyPlaying: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MyPlayingOutputBody"];
-                };
             };
             /** @description Error */
             default: {

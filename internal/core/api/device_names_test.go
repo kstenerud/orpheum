@@ -69,7 +69,7 @@ func TestMyPlaying_ADevicesNameCarriesItsNumberAmongItsNamesakes(t *testing.T) {
 	putOn(player, player, 1)
 	phoneLive.await(live.MessagePlaying, func(live.Outbound) bool { return true })
 	listed := harness.myPlaying(t, phone)
-	if len(listed) != 1 || listed[0].DeviceName != secondDeviceName {
+	if len(listed) != 1 || listed[0].Name != testDevice.Name || listed[0].NameNumber != 2 {
 		t.Errorf("the phone is shown %+v playing; want the TV's, named %q", listed, secondDeviceName)
 	}
 }

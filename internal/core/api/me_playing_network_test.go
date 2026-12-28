@@ -81,7 +81,7 @@ func TestMyPlaying_ACastWhoseReceiverIsOnTheAskersNetworkIsListedWhereverItsSend
 	saysItCasts(player, &together.Casting{Kind: together.CastingGoogleCast, ReceiverName: "the TV"})
 	phoneLive.await(live.MessagePlaying, func(live.Outbound) bool { return true })
 	harness.seenFrom(t, mac, awayAddress)
-	if listed := harness.myPlaying(t, phone); len(listed) != 1 || listed[0].SessionID != own.SessionID {
+	if listed := harness.myPlaying(t, phone); len(listed) != 1 || listed[0].Film.SessionID != own.SessionID {
 		t.Fatalf("the phone is shown %+v; want the Mac's film, its receiver on the phone's network", listed)
 	}
 	moved := harness.do(t, http.MethodPost, fmt.Sprintf("/together/%d/host-here", own.SessionID), phone,
@@ -136,10 +136,10 @@ func TestMyPlaying_ADeviceThatCastsIsOfferedAnothersCastToTakeOver(t *testing.T)
 	theirs := harness.castOwnFilm(t, mac, "the TV")
 	harness.castOwnFilm(t, phone, "the projector")
 	for _, listed := range harness.myPlaying(t, phone) {
-		if listed.SessionID != theirs.sessionID {
+		if listed.Film.SessionID != theirs.sessionID {
 			continue
 		}
-		if listed.Receiver == nil || !listed.Receiver.IsReachable {
+		if listed.Receiver == nil || !listed.Receiver.CanFollow {
 			t.Errorf("the casting phone is shown the Mac's cast as %+v; want it reachable, to take over",
 				listed.Receiver)
 		}
@@ -232,7 +232,7 @@ func TestMyPlaying_ASignedInGuestsSeatIsListedAndTakenOverOnItsNetwork(t *testin
 	seat.awaitWelcome()
 	putOn(host, seat, 1)
 	listed := harness.myPlaying(t, phone)
-	if len(listed) != 1 || !listed[0].IsSeat || listed[0].SessionID != opened.Body.SessionID {
+	if len(listed) != 1 || !listed[0].Film.IsSeat || listed[0].Film.SessionID != opened.Body.SessionID {
 		t.Fatalf("the phone is shown %+v; want the laptop's seat in the host's session", listed)
 	}
 	path := fmt.Sprintf("/together/%d/part-here", opened.Body.SessionID)

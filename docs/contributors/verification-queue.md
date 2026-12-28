@@ -7380,7 +7380,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   picker, and picking that Chromecast plays the film there from where it stood. 5. As 4, the phone in
   Firefox. Report whether Take over warns that this device can't reach the Chromecast, with Cancel
   and Play here instead, and whether Play here instead plays it on the phone and the Chromecast
-  stops. (`internal/core/api/me_playing.go`, `web/apps/web/src/session-playing.tsx`,
+  stops. (`internal/core/api/local_devices.go`, `web/apps/web/src/session-playing.tsx`,
   `web/apps/web/src/take-over.ts`, `web/apps/web/src/together-own-let-go.ts`)
   **Walked 2026-12-27** by the lead (staging, lead-tests on a desktop Chromium as the Mac and the
   Pixel's real Chrome as the phone, the Chromecast, and the lead's Fire TV stick in Silk): steps 1–3
@@ -7409,7 +7409,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   but with the phone off the Chromecast's network (on mobile data). Report whether Take over plays the
   film on the phone from where it stood, whether the Chromecast stops, and whether the Play page
   offers "Cast to ‹the Chromecast› again". (`internal/core/live/registry_follow.go`,
-  `internal/core/api/me_playing.go`, `web/apps/web/src/google-cast.ts`,
+  `internal/core/api/local_devices.go`, `web/apps/web/src/google-cast.ts`,
   `web/apps/web/src/take-over.ts`)
 - [ ] **VQ592** — Take over lists only the devices on the asking device's network, and Take back
   is offered only while the two share one (D874 §1, §8, §9). Verify: on staging, signed in as one
@@ -7419,7 +7419,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   desktop's row is gone. 3. Back on Wi-Fi, take the film over on the phone; then turn the phone's
   Wi-Fi off. On the desktop, report whether the taken-over dialog says the phone took over, with OK
   alone and no Take back. (`internal/core/api/device_networks.go`,
-  `internal/core/api/me_playing.go`, `web/apps/web/src/session-sheet.tsx`)
+  `internal/core/api/local_devices.go`, `web/apps/web/src/session-sheet.tsx`)
 - [ ] **VQ593** — Where the device taking over and the one taken from both cast, the dialog offers
   "Continue on" each receiver (D874 §7). Verify: on staging, signed in as one account on a desktop
   Chrome and a second desktop or laptop Chrome, both on the home Wi-Fi with two Chromecasts. 1. Cast

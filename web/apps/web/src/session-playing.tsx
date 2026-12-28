@@ -6,7 +6,6 @@ import { useTranslation } from "react-i18next";
 import { dateTimeText } from "./date-time-text.ts";
 import { arrivalMark } from "./focus-navigation.ts";
 import { ModalDialog } from "./modal-dialog.tsx";
-import { useMyDevices } from "./my-devices.ts";
 import type { DevicePlaying } from "./my-playing.ts";
 import { FilmLine } from "./now-playing-idle.tsx";
 import { StatusNote } from "./status-note.tsx";
@@ -154,11 +153,6 @@ function receiverNameOf(t: ReturnType<typeof useTranslation>["t"], playing: Devi
 function Facts(props: { readonly playing: DevicePlaying }): JSX.Element {
   const { t, i18n } = useTranslation();
   const { playing } = props;
-  const [devices] = useMyDevices({ isKeptThroughFailure: true });
-  const device =
-    devices.state === "loaded"
-      ? devices.value.find((each) => each.id === playing.deviceId)
-      : undefined;
   return (
     <>
       <p className="session-playing__film">
@@ -177,12 +171,8 @@ function Facts(props: { readonly playing: DevicePlaying }): JSX.Element {
         <dd>
           {playing.receiver === undefined ? t("takeOver.ownScreen") : receiverNameOf(t, playing)}
         </dd>
-        {device === undefined ? null : (
-          <>
-            <dt>{t("takeOver.lastSeen")}</dt>
-            <dd>{dateTimeText(device.lastUsedAtMs, i18n.language)}</dd>
-          </>
-        )}
+        <dt>{t("takeOver.lastSeen")}</dt>
+        <dd>{dateTimeText(playing.lastSeenAtMs, i18n.language)}</dd>
       </dl>
     </>
   );

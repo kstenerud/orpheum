@@ -913,6 +913,28 @@
         },
         "type": "object"
       },
+      "CastSenderBody": {
+        "properties": {
+          "castId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "deviceId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "description": "The sender's name as a person sees it, numbered among the devices of its name (D875 §11)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deviceId",
+          "name",
+          "castId"
+        ],
+        "type": "object"
+      },
       "CastToPairingInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -1900,15 +1922,8 @@
         ],
         "type": "object"
       },
-      "DevicePlayingBody": {
+      "DeviceFilmBody": {
         "properties": {
-          "deviceId": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "deviceName": {
-            "type": "string"
-          },
           "durationMs": {
             "description": "0 where not known",
             "format": "int64",
@@ -1929,10 +1944,6 @@
             "description": "Whether the device holds a seat as a signed-in guest in another's session, which Take over moves here by POST /together/{id}/part-here (D872 §6)",
             "type": "boolean"
           },
-          "isThisDevice": {
-            "description": "The device asking",
-            "type": "boolean"
-          },
           "itemId": {
             "format": "int64",
             "type": "integer"
@@ -1945,10 +1956,6 @@
           "posterSha256": {
             "type": "string"
           },
-          "receiver": {
-            "$ref": "#/components/schemas/PlayingReceiverBody",
-            "description": "Where it plays: absent for the device's own screen"
-          },
           "sessionId": {
             "description": "The device's own play session, which Take over moves here (POST /together/{id}/host-here); or, a seat, the session it holds it in",
             "format": "int64",
@@ -1959,9 +1966,6 @@
           }
         },
         "required": [
-          "deviceId",
-          "deviceName",
-          "isThisDevice",
           "sessionId",
           "isSeat",
           "fileId",
@@ -5148,6 +5152,83 @@
         ],
         "type": "object"
       },
+      "LocalDeviceBody": {
+        "properties": {
+          "canCastTo": {
+            "description": "Whether the asking device may cast to it now: another device of the person's on its network with an Orpheum tab in front, neither casting to it nor in its Watch Together session (D338 §2, D384 §3, D875 §7 item 3)",
+            "type": "boolean"
+          },
+          "deviceId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "film": {
+            "$ref": "#/components/schemas/DeviceFilmBody",
+            "description": "The film open on it, playing or paused; absent for none"
+          },
+          "isThisDevice": {
+            "description": "The device asking",
+            "type": "boolean"
+          },
+          "kind": {
+            "description": "What the device is: one running Orpheum's page, or a Google Cast device running its receiver",
+            "enum": [
+              "orpheum",
+              "googleCast"
+            ],
+            "type": "string",
+            "x-extensible-enum": [
+              "orpheum",
+              "googleCast"
+            ]
+          },
+          "lastSeenAtMs": {
+            "description": "Unix milliseconds when it was last used",
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "description": "The device's name as given; shown with nameNumber after it when there is one",
+            "type": "string"
+          },
+          "nameNumber": {
+            "description": "Its place among the person's signed-in devices of its name, shown after the name: \"Pixel (2)\" (D875 §11); absent for none",
+            "format": "int64",
+            "type": "integer"
+          },
+          "receiver": {
+            "$ref": "#/components/schemas/PlayingReceiverBody",
+            "description": "Where it plays its film: absent for its own screen"
+          },
+          "sender": {
+            "$ref": "#/components/schemas/CastSenderBody",
+            "description": "The device of the person's casting to it; absent for none"
+          }
+        },
+        "required": [
+          "deviceId",
+          "name",
+          "kind",
+          "isThisDevice",
+          "lastSeenAtMs",
+          "canCastTo"
+        ],
+        "type": "object"
+      },
+      "LocalDevicesOutputBody": {
+        "properties": {
+          "devices": {
+            "items": {
+              "$ref": "#/components/schemas/LocalDeviceBody"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "devices"
+        ],
+        "type": "object"
+      },
       "LocatorOutputBody": {
         "properties": {
           "locator": {
@@ -5335,20 +5416,6 @@
         },
         "required": [
           "casts"
-        ],
-        "type": "object"
-      },
-      "MyPlayingOutputBody": {
-        "properties": {
-          "devices": {
-            "items": {
-              "$ref": "#/components/schemas/DevicePlayingBody"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "devices"
         ],
         "type": "object"
       },
@@ -6670,9 +6737,14 @@
       },
       "PlayingReceiverBody": {
         "properties": {
-          "isReachable": {
+          "canFollow": {
             "description": "Whether its cast follows to the asking device as it takes over, the two on one network: an Orpheum receiver's or a Google Cast device's (D871 §5, §6); one that does not, or an AirPlay cast, is the asking browser's to make again (D871 §8, D873 §2)",
             "type": "boolean"
+          },
+          "castId": {
+            "description": "The cast to it, which a move names as shown (D875 §5); absent where the core holds none, as for AirPlay",
+            "format": "int64",
+            "type": "integer"
           },
           "kind": {
             "enum": [
@@ -6694,7 +6766,7 @@
         },
         "required": [
           "kind",
-          "isReachable"
+          "canFollow"
         ],
         "type": "object"
       },
@@ -18937,6 +19009,43 @@
         "x-orpheum-capability": "signedIn"
       }
     },
+    "/me/local-devices": {
+      "get": {
+        "operationId": "listLocalDevices",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalDevicesOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "One's devices the asking device lists, on its network: each with whether it takes a cast now, what it plays and where; read again at each live \"playing\" message (D875 §7 item 1)",
+        "tags": [
+          "Users"
+        ],
+        "x-orpheum-capability": "signedIn"
+      }
+    },
     "/me/locator": {
       "post": {
         "operationId": "freshLocator",
@@ -19049,43 +19158,6 @@
           "Users"
         ],
         "x-orpheum-capability": "accountSecurity"
-      }
-    },
-    "/me/playing": {
-      "get": {
-        "operationId": "listMyPlaying",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MyPlayingOutputBody"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "summary": "What each of one's devices with a film open plays, playing or paused, and where, Watch Together or not; read again at each live \"playing\" message (D872 §1)",
-        "tags": [
-          "Users"
-        ],
-        "x-orpheum-capability": "signedIn"
       }
     },
     "/me/preferences": {

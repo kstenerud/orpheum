@@ -289,6 +289,18 @@ func (registry *Registry) Connected(userID int64) []int64 {
 	return owner.connectedDevices()
 }
 
+// InFront is userID's devices with a tab in front now, by id, in order, guest receivers left out: those
+// a cast may go to (D338 §2), as the live "devices" message tells them.
+func (registry *Registry) InFront(userID int64) []int64 {
+	registry.mutex.Lock()
+	defer registry.mutex.Unlock()
+	owner := registry.people[userID]
+	if owner == nil {
+		return []int64{}
+	}
+	return owner.devicesInFront()
+}
+
 // Cast starts cast, handing it by opened, the credential the cast was opened with for its receiver and
 // the session it was made for, kept while the hub says so (Hands), to the receiver's tab in front, the one that
 // came to the front last (D338 §2), and telling the sender's pages it sends it, and the person's

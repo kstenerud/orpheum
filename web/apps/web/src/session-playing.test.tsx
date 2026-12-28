@@ -15,7 +15,7 @@ import type { CastSending } from "@orpheum/sdk/live-messages";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { LiveProvider } from "./live.tsx";
-import type { DevicePlaying } from "./my-playing.ts";
+import type { LocalDevice } from "./my-playing.ts";
 import { resumes } from "./router.ts";
 import { noteHostedElsewhere, readHostedElsewhere } from "./session-store.ts";
 import { chromeHints, givenCastSdk, givenHints, grant } from "./test-google-cast.ts";
@@ -60,23 +60,53 @@ const film = {
   isSeat: false,
 } as const;
 
-const here: DevicePlaying = {
+/** A device with a film open as these tests list it, which listedOf makes the server's answer of. */
+interface Row {
+  readonly deviceId: number;
+  readonly deviceName: string;
+  readonly isThisDevice: boolean;
+  readonly sessionId: number;
+  readonly fileId: number;
+  readonly itemId: number;
+  readonly filmName: string;
+  readonly durationMs: number;
+  readonly positionMs: number;
+  readonly isPlaying: boolean;
+  readonly isSeat: boolean;
+  readonly receiver?: LocalDevice["receiver"];
+}
+
+/** The devices rows are, as GET /me/local-devices lists them. */
+function listedOf(rows: readonly Row[]): LocalDevice[] {
+  return rows.map(({ deviceId, deviceName, isThisDevice, receiver, ...film }) => ({
+    deviceId,
+    name: deviceName,
+    kind: "orpheum",
+    isThisDevice,
+    lastSeenAtMs: 1_790_000_000_000,
+    canCastTo: false,
+    film,
+    ...(receiver === undefined ? {} : { receiver }),
+  }));
+}
+
+const here: Row = {
   ...film,
   deviceId: 1,
   deviceName: "Phone-Firefox",
   isThisDevice: true,
   sessionId: 11,
-  receiver: { kind: "googleCast", name: "Chromecast 2", isReachable: false },
+  receiver: { kind: "googleCast", name: "Chromecast 2", castId: 9, canFollow: false },
 };
-const mac: DevicePlaying = {
+const mac: Row = {
   ...film,
   deviceId: 2,
   deviceName: "Mac-Chrome",
   isThisDevice: false,
   sessionId: 12,
-  receiver: { kind: "orpheum", name: "Attic TV", isReachable: true },
+  receiver: { kind: "orpheum", name: "Attic TV", castId: 21, canFollow: true },
 };
-const tablet: DevicePlaying = {
+const tablet: Row = {
   ...film,
   deviceId: 3,
   deviceName: "Tablet",
@@ -93,7 +123,7 @@ const signedIn = {
 
 /** The sheet open, signed in, its server listing playing; its services and what it heard. */
 async function openSheet(
-  playing: readonly DevicePlaying[],
+  playing: readonly Row[],
   answers: Answers = {},
   given: {
     readonly takenOver?: { readonly sessionId: number; readonly deviceName?: string };
@@ -105,7 +135,11 @@ async function openSheet(
 ): Promise<{ readonly heard: Heard[]; readonly services: Services }> {
   const heard: Heard[] = [];
   const services = servedBy(
-    { ...theSheetsDevices, "GET /me/playing": [200, { devices: playing }], ...answers },
+    {
+      ...theSheetsDevices,
+      "GET /me/local-devices": [200, { devices: listedOf(playing) }],
+      ...answers,
+    },
     heard,
     "token",
   );
@@ -175,7 +209,12 @@ it("opens another device's facts on its press, and Take over resumes its film he
   expect(document.body.textContent).toContain("Its own screen");
   await click(buttonWithText(document.body, "Take over"));
   await settleUntil(() => services.navigation.route().screen === "play");
-  expect(heard.map((each) => each.methodAndPath)).toContain("POST /together/13/host-here");
+  const moved = heard.find((each) => each.methodAndPath === "POST /together/13/host-here");
+  // what the press was shown: the tablet's film on its own screen, and this device's cast (D875 §5)
+  expect(moved === undefined ? undefined : bodyField(moved, "shown")).toEqual({
+    fileId: 5,
+    myCastId: 9,
+  });
   expect(services.navigation.route()).toMatchObject({
     screen: "play",
     fileId: 5,
@@ -203,9 +242,9 @@ it("takes on a film that stood paused at the move, waiting paused here where it 
 });
 
 it("warns before taking over a film on a receiver this device cannot reach, and Play here instead resumes it here (D872 §4)", async () => {
-  const beyond: DevicePlaying = {
+  const beyond: Row = {
     ...mac,
-    receiver: { kind: "orpheum", name: "Attic TV", isReachable: false },
+    receiver: { kind: "orpheum", name: "Attic TV", castId: 21, canFollow: false },
   };
   const { heard, services } = await openSheet([beyond], {
     "POST /together/12/host-here": [200, { sessionId: 12, membershipCredential: "taken" }],
@@ -266,7 +305,7 @@ it("hosts here again the Watch Together session Take back takes back, noted no m
   await click(buttonWithText(document.body, "Take back"));
   await settleUntil(() => services.navigation.route().screen === "play");
   const asked = heard.find((each) => each.methodAndPath === "POST /together/12/host-here");
-  expect(asked?.body).toEqual({ heldCredential: "held", move: "moveHere" });
+  expect(asked?.body).toEqual({ heldCredential: "held", move: "moveHere", shown: { fileId: 5 } });
   expect(readMembership(tabStorage(), "host")).toMatchObject({ sessionId: 12, credential: "held" });
   expect(readHostedElsewhere()).toBeUndefined();
   expect(heldHere(browserStorage(), 12)).toBeUndefined();
@@ -274,14 +313,14 @@ it("hosts here again the Watch Together session Take back takes back, noted no m
 
 /** The sheet open on a film the Mac casts to a Google Cast device, from a page that casts to one. */
 async function openOnTheTv(
-  isReachable: boolean,
+  canFollow: boolean,
   moved: Record<string, unknown>,
 ): Promise<{ readonly heard: Heard[]; readonly services: Services }> {
   givenHints(chromeHints);
   givenCastSdk(vi.stubGlobal);
-  const onTheTv: DevicePlaying = {
+  const onTheTv: Row = {
     ...mac,
-    receiver: { kind: "googleCast", name: "Living room TV", isReachable },
+    receiver: { kind: "googleCast", name: "Living room TV", castId: 21, canFollow },
   };
   const opened = await openSheet(
     [onTheTv],
@@ -338,7 +377,7 @@ it.each([
   "offers, where this device casts too, to continue on either receiver: on %s keeps %s (D874 §7)",
   async (receiver, _kept, move) => {
     const { heard, services } = await openSheet(
-      [mac],
+      [here, mac],
       {
         "POST /together/12/host-here": [
           200,
@@ -356,13 +395,19 @@ it.each([
     await settleUntil(() => services.navigation.route().screen === "play");
     const moved = heard.find((each) => each.methodAndPath === "POST /together/12/host-here");
     expect(moved === undefined ? undefined : bodyField(moved, "move")).toBe(move); // D875 §4, §20
+    // what either press was shown: the Mac's film and cast, and this device's (D875 §5)
+    expect(moved === undefined ? undefined : bodyField(moved, "shown")).toEqual({
+      fileId: 5,
+      castId: 21,
+      myCastId: 9,
+    });
   },
 );
 
 it("takes over, where this device casts and cannot reach the other's receiver, onto its own cast, unwarned (D874 §4)", async () => {
-  const beyond: DevicePlaying = {
+  const beyond: Row = {
     ...mac,
-    receiver: { kind: "orpheum", name: "Attic TV", isReachable: false },
+    receiver: { kind: "orpheum", name: "Attic TV", castId: 21, canFollow: false },
   };
   const { heard, services } = await openSheet(
     [beyond],
@@ -378,7 +423,7 @@ it("takes over, where this device casts and cannot reach the other's receiver, o
 });
 
 it("takes over a seat another device holds as a signed-in guest by the seat's move (D872 §6)", async () => {
-  const seat: DevicePlaying = { ...tablet, deviceName: "Mac-Chrome", sessionId: 12, isSeat: true };
+  const seat: Row = { ...tablet, deviceName: "Mac-Chrome", sessionId: 12, isSeat: true };
   const { heard, services } = await openSheet([seat], {
     "POST /together/12/part-here": [
       200,

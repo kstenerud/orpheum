@@ -63,9 +63,10 @@ const (
 	// it, found again by the device's id on every connection (D771 §8). A Google Cast guest receiver
 	// has none (D829 §2).
 	MessageOwnSession MessageType = "ownSession"
-	// MessagePlaying tells the device that what a device of its person's plays changed (D872 §1): a
-	// film put on or closed, played or paused, cast or taken over. Its page, where it lists them, reads
-	// them again (GET /me/playing), as MessageTogether's reads a part.
+	// MessagePlaying tells the device that its person's devices it lists may have changed (D872 §1,
+	// D875 §7 item 1): a film put on or closed, played or paused, cast or taken over, or a device moved
+	// from one network to another. Its page, where it lists them, reads them again (GET
+	// /me/local-devices), as MessageTogether's reads a part.
 	MessagePlaying MessageType = "playing"
 )
 

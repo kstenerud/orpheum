@@ -24,9 +24,9 @@ import (
 // and is refused wherever a person signs in (IsGuestReceiver); only its cast's routes take it.
 const grantScopeGuestReceiver = "guestReceiver"
 
-// guestReceiverPlatform is a guest receiver's device's platform: every guest receiver is a Google
-// Cast device running the receiver, as a paired one is (D288).
-const guestReceiverPlatform = "chromecast"
+// GoogleCastPlatform is the platform of a Google Cast device running the receiver, paired (D288) or
+// a guest receiver: every guest receiver is one.
+const GoogleCastPlatform = "chromecast"
 
 // guestGrantLife is how long a guest receiver's grant waits to be traded (google-cast.md §2, step
 // 1): the sender hands it over the Cast channel at once, and the receiver trades it at once.
@@ -277,7 +277,7 @@ func (service *Service) TradeGuestGrant(ctx context.Context, grant string) (Gues
 		return GuestReceiver{}, err
 	}
 	issued, err := service.issueSession(ctx, waiting.userID, NewDevice{
-		Name: waiting.receiverName, Platform: guestReceiverPlatform,
+		Name: waiting.receiverName, Platform: GoogleCastPlatform,
 	}, grantScopeGuestReceiver)
 	if err != nil {
 		return GuestReceiver{}, err

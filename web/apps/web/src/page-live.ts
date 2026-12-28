@@ -184,7 +184,25 @@ function useReadsAgainWhatChanged(snapshot: LiveSnapshot | undefined): void {
   useHasBackMySessionsAsTheyChange(togetherChanges);
   useReadsMyRightsAgainAsTheyChange(togetherChanges);
   useReadsMyDevicesAgainAsTheyChange((snapshot?.devicesChanges ?? 0) + togetherChanges);
-  useReadsMyPlayingAgainAsItChanges(snapshot?.playingChanges ?? 0);
+  useReadsMyPlayingAgainAsItChanges(localDevicesChangesOf(snapshot, togetherChanges));
+}
+
+/**
+ * What the person's devices this device lists are made of, as a value that differs at each change: what
+ * they play or a move of network, their Watch Together sessions, and the devices connected and in front
+ * (D875 §7 item 1).
+ */
+function localDevicesChangesOf(
+  snapshot: LiveSnapshot | undefined,
+  togetherChanges: number,
+): string {
+  if (snapshot === undefined) {
+    return "";
+  }
+  const { playingChanges, devicesChanges, deviceIds, inFrontDeviceIds } = snapshot;
+  return [playingChanges, devicesChanges, togetherChanges, deviceIds, inFrontDeviceIds]
+    .map(String)
+    .join("/");
 }
 
 /**

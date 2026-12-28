@@ -46,10 +46,14 @@ const otherFamilyKept = 10 * time.Minute
 // connection's, which replace the device's; a direct one names one, which replaces the device's of
 // its family and "home", keeping the other family's while it is recent; one naming home replaces
 // every network seen before it, keeping the others it names beside home (D875 §7).
-// A session with no device keeps none.
-func (networks *deviceNetworks) note(principal auth.Principal, network string, seen seenNetworks, now time.Time) {
+// A session with no device keeps none. It returns whether a device already on record moved: whether
+// the networks it is on are no longer those it was on, by which the lists of its person's devices
+// change (D875 §7 item 1); a device seen first is told to them by its connecting.
+func (networks *deviceNetworks) note(
+	principal auth.Principal, network string, seen seenNetworks, now time.Time,
+) (isMoved bool) {
 	if principal.DeviceID == 0 {
-		return
+		return false
 	}
 	networks.mutex.Lock()
 	defer networks.mutex.Unlock()
@@ -76,13 +80,19 @@ func (networks *deviceNetworks) note(principal auth.Principal, network string, s
 	networks.byDevice[principal.DeviceID] = seenNetwork{
 		userID: principal.UserID, network: network, seen: kept, lastAt: now,
 	}
+	wasSeen, isSeen := slices.Sorted(maps.Keys(was.seen)), slices.Sorted(maps.Keys(kept))
+	return was.userID == principal.UserID && !slices.Equal(wasSeen, isSeen)
 }
 
 // noteDeviceSeen keeps where principal's device was seen, by the request whose context ctx is,
 // signed in by HTTP or by its live connection: the network its limited networks are kept by (D850
-// §3), and those Take over judges it on (D874 §2).
+// §3), and those Take over judges it on (D874 §2). Where the device moved from one network to
+// another, its person's pages are told, as each lists the devices on its own network (D875 §7 item 1).
 func (server *Server) noteDeviceSeen(ctx context.Context, dependencies *Dependencies, principal auth.Principal) {
-	server.deviceNetworks.note(principal, requestsNetwork(ctx), requestsSeenNetworks(ctx), dependencies.Clock.Now())
+	now := dependencies.Clock.Now()
+	if server.deviceNetworks.note(principal, requestsNetwork(ctx), requestsSeenNetworks(ctx), now) {
+		dependencies.Live.TellPlayingChanged(principal.UserID)
+	}
 }
 
 // isIPv6Network is whether name, a network clientnet.Of names, is an IPv6 one.

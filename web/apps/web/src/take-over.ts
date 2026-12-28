@@ -52,7 +52,7 @@ export function reachOf(
   if (receiver === undefined) {
     return "here";
   }
-  if (receiver.isReachable) {
+  if (receiver.canFollow) {
     return "follows";
   }
   const castAgain: Record<Receiver["kind"], Reach> = {
@@ -172,7 +172,8 @@ function useResume(onDone: () => void): (route: Route) => void {
 
 /**
  * Takes the film playing plays over (POST /together/{id}/host-here), or a signed-in guest's seat by
- * its move (POST /together/{id}/part-here, D872 §6): the device's own session moved
+ * its move (POST /together/{id}/part-here, D872 §6), naming what the person was shown of it, which the
+ * core refuses the move by where it changed (D875 §5): the device's own session moved
  * here and led from now, a cast of it that did not follow offered again on the Play page where this
  * device can make it (D873 §2). One the person hosts
  * as a Watch Together session, noted as hosted elsewhere, is this tab's to host from now, as Host
@@ -196,7 +197,7 @@ function useTake(
     const moved = dataOrThrow(
       await api.POST("/together/{id}/host-here", {
         params: { path: { id: playing.sessionId } },
-        body: { ...heldBody(playing.sessionId), move },
+        body: { ...heldBody(playing.sessionId), move, shown: playing.shown },
         ...idempotent(idempotencyKey),
       }),
     );
