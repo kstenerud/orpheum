@@ -74,7 +74,7 @@ export function candidateKindOf(address: string): CandidateKind {
 }
 
 /** The candidate a candidate line or attribute gives, or undefined where it is none. */
-export function candidateOf(line: string): Candidate | undefined {
+function candidateOf(line: string): Candidate | undefined {
   const fields = /candidate:\S+ \d+ \S+ \d+ (\S+) \d+ typ (\S+)/u.exec(line);
   if (fields === null) {
     return undefined;
@@ -89,7 +89,7 @@ export function candidatesOf(sdp: string): Candidate[] {
 }
 
 /** Whether the check keeps candidate: a host one at a local address (same-network.md §3.3). */
-export function isKept(candidate: Candidate): boolean {
+function isKept(candidate: Candidate): boolean {
   return candidate.type === "host" && keptKinds.has(candidate.kind);
 }
 

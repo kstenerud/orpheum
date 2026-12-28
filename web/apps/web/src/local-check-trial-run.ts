@@ -18,10 +18,10 @@ import { dataOrThrow, throwIfRefused } from "./problem.ts";
 import { useServices } from "./services.ts";
 
 /** How a check with another device stands. */
-export type TrialPeerState = "trying" | "opened" | "noAnswer";
+type TrialPeerState = "trying" | "opened" | "noAnswer";
 
 /** A check with another device: which, what it is, how it stands, and how long it took to open. */
-export interface TrialPeer {
+interface TrialPeer {
   readonly deviceId: number;
   readonly label: string;
   readonly state: TrialPeerState;
@@ -52,7 +52,7 @@ interface TrialMessage {
 }
 
 /** What this browser is, as a person tells devices apart: its browser and its system. */
-export function browserLabel(agent: string): string {
+function browserLabel(agent: string): string {
   const browser = /Firefox|Edg|SamsungBrowser|Silk|Chrome|Safari/u.exec(agent)?.[0] ?? "a browser";
   const system =
     /iPhone|iPad|Android|Mac OS X|Windows|CrOS|Tizen|Web0S|Linux/u.exec(agent)?.[0] ?? "";
