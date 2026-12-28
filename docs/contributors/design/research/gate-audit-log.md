@@ -699,3 +699,12 @@ leaves none and does not spend the day's mark.
 - **Proposal, for the owner:** a spot run on a tree whose last spot failed, with nothing changed,
   prints that failure and exits at once, unless asked to run again (for a flake, recorded first in
   flakes.md). That would have saved most of the 302 s.
+
+### 2026-12-28: make check-turn
+
+- **Runs:** 13 in the day, median 127 s, 2 failed. The slowest, 179 s against a budget of 90 s
+  (2026-12-27 14:20, main checkout, passed), at a load of 17.4 to 32.1: `web-test` 174 s, `go-test`
+  167 s, `web-format-check` 149 s, `go-vet` 131 s, run side by side.
+- **Needed, or tossed?** Needed: the generated code, the type check and the views check were kept
+  as passed, and `web-test` ran only what the changes reached. The rest is the load, which was the
+  overnight walks' and the other runs', and the steps' parallel run. No proposal.
