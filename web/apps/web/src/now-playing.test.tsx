@@ -17,6 +17,7 @@ import { resumes } from "./router.ts";
 import { useFilmInTheBar } from "./play-way-back.ts";
 import { forgetTheSession } from "./session-forgetting.ts";
 import { isSessionPanelOpen, openSessionPanel } from "./session-panel-open.ts";
+import { MeContext } from "./signed-in-me.ts";
 import { sending, welcome } from "./test-castee.tsx";
 import {
   buttonNamed,
@@ -28,6 +29,7 @@ import {
   type Answers,
   type Mounted,
 } from "./test-dom.tsx";
+import * as localDevices from "./test-local-devices.tsx";
 import { asked, namedFilm, placeBar, withAGuest, type PlacedBar } from "./test-now-playing.tsx";
 import { forgetMembership, keepMembership } from "./together-storage.ts";
 import { heldAnswer } from "./use-resource.ts";
@@ -48,12 +50,13 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
     { page = null, hasFilm = false }: { page?: ReactNode; hasFilm?: boolean } = {},
   ): Promise<PlacedBar> {
     const bar = (
-      <>
+      <MeContext value={localDevices.signedIn}>
         <CastsKeptOnEveryPage />
         <NowPlayingPlace form={form} hasFilm={hasFilm} />
-      </>
+      </MeContext>
     );
-    const placed = await placeBar(bar, answers, page);
+    const listed = localDevices.localDevicesAnswer([localDevices.fireTvPlaying(9)]);
+    const placed = await placeBar(bar, { ...listed, ...answers }, page);
     mounted = placed.mounted;
     return placed;
   }
@@ -494,24 +497,21 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
 
   // The revamp's final measurement (2026-12-20): Watching with's heading was followed by the film's
   // name, and Stop casting showed twice, Playing on's and Watching with's.
-  it("draws who watches under Watching with, not the film, and Stop casting once, Playing on's, while this tab casts the session it hosts (R20, R21, R23)", async () => {
+  it("draws who watches under Watching with, not the film, and Stop casting once, the receiver's in Local devices, while this tab casts the session it hosts (R20, R21, R23, D875 §3)", async () => {
     keepMembership(tabStorage(), "host", { sessionId: 7, credential: "host-credential" });
     const { sockets } = await place();
     await sockets.live.say({ type: "sending", sending });
     await settleUntil(() => opener() !== null);
     const sheet = await opened(pill());
     await settleUntil(() => sheet.querySelector(".session-panel__person") !== null);
-    const stops = [...sheet.querySelectorAll("button")].filter(
-      (button) => button.textContent === "Stop casting",
-    );
-    expect(stops).toHaveLength(1);
-    expect(
-      sheet.querySelector(".session-sheet__section:first-of-type")?.contains(stops[0] ?? null),
-    ).toBe(true);
+    expect(buttonWithText(sheet, "Stop casting")).toBeUndefined();
     expect([...sheet.querySelectorAll("h2")].map((heading) => heading.textContent)).toEqual([
-      "Playing on",
+      "Local devices",
       "Watching with",
     ]);
+    await localDevices.openDetails("Fire TV");
+    await settleUntil(() => localDevices.detailsButton("Stop casting") !== undefined);
+    expect(localDevices.detailsButtons().filter((each) => each === "Stop casting")).toHaveLength(1);
   });
 
   it("sends the bar's Play to the receiver, over the cast's session", async () => {
@@ -529,10 +529,10 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
     });
     services.navigation.go({ screen: "home" });
     const dialog = await opened(pill());
-    expect(dialog.querySelector("h2")?.textContent).toBe("Playing on");
-    expect(dialog.textContent).toContain("Playing on Fire TV");
+    expect(dialog.querySelector("h2")?.textContent).toBe("Local devices");
     expect(services.navigation.route()).toEqual({ screen: "home" });
-    await click(buttonWithText(dialog, "Stop casting"));
+    // Where it plays: the receiver's row, its details holding Stop casting (D875 §3).
+    await localDevices.pressInDetails("Fire TV", "Stop casting");
     // Asked first (D822), the confirm in the sheet's place.
     await settleUntil(() => document.querySelector('[role="alertdialog"]') !== null);
     const question = document.querySelector<HTMLElement>('[role="alertdialog"]') ?? document.body;
@@ -542,8 +542,8 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
       reason: "stopped",
     });
     await sockets.live.say({ type: "sending" });
-    await settleUntil(() => buttonWithText(dialog, "Stop casting") === undefined);
-    expect(dialog.open).toBe(true);
+    await settleUntil(() => localDevices.detailsButton("Stop casting") === undefined);
+    expect(document.querySelector("dialog[open]")).not.toBeNull();
     expect(isIdle()).toBe(true);
     expect(services.navigation.route()).toEqual({ screen: "home" });
   });
@@ -553,7 +553,7 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
     const dialog = await opened(pill());
     expect(dialog.classList.contains("modal-dialog--sheet")).toBe(true);
     expect(dialog.getAttribute("aria-label")).toBe("Playing on and watching with");
-    expect(dialog.querySelector("h2")?.textContent).toBe("Playing on");
+    expect(dialog.querySelector("h2")?.textContent).toBe("Local devices");
     expect(isSessionPanelOpen()).toBe(true);
   });
 
@@ -566,7 +566,7 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
     expect(invite()?.querySelector("h3")?.textContent).toBe("Invite someone to watch with you");
     expect(document.querySelectorAll("dialog[open]")).toHaveLength(1);
     expect(dialog.open).toBe(true);
-    expect(dialog.querySelector("h2")?.textContent).toBe("Playing on");
+    expect(dialog.querySelector("h2")?.textContent).toBe("Local devices");
     await click(buttonWithText(dialog, "Cancel"));
     expect(invite()).toBeNull();
     expect(dialog.open).toBe(true);

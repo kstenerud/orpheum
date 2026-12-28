@@ -5,34 +5,17 @@ import "./i18n.ts";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { CastTargets } from "./cast-to.tsx";
+import {
+  castToDevice,
+  idleDevice,
+  LocalDevicesShown,
+  localDevicesAnswer,
+} from "./test-local-devices.tsx";
 import { LiveProvider } from "./live.tsx";
 import { startAt } from "./router.ts";
-import {
-  buttonWithText,
-  click,
-  mount,
-  refusal,
-  servedBy,
-  type Heard,
-  type Mounted,
-} from "./test-dom.tsx";
+import { mount, refusal, servedBy, type Heard, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { liveAndSession } from "./test-together.ts";
-
-/** A device of the person's, as GET /me/devices lists it. */
-function device(id: number, name: string, isThisDevice = false): Record<string, unknown> {
-  return {
-    id,
-    name,
-    platform: "web",
-    addedAtMs: 0,
-    lastUsedAtMs: Date.UTC(2026, 11, 28, 20, 0),
-    isSignedIn: true,
-    isByCode: false,
-    isThisDevice,
-  };
-}
 
 /** The film playing here as Cast's menu was opened: film 4, at 61 s. */
 const playingHere = (): { fileId: number; start: ReturnType<typeof startAt> } => ({
@@ -51,7 +34,10 @@ describe("a cast started from an own session another device takes over meanwhile
     const heard: Heard[] = [];
     const services = servedBy(
       {
-        "GET /me/devices": [200, { devices: [device(1, "Laptop", true), device(2, "Fire TV")] }],
+        ...localDevicesAnswer([
+          { ...idleDevice(1, "Laptop"), isThisDevice: true },
+          idleDevice(2, "Fire TV"),
+        ]),
         "POST /me/casts": refusal(409, "stale"),
       },
       heard,
@@ -61,7 +47,7 @@ describe("a cast started from an own session another device takes over meanwhile
     mounted = await mount(
       withServices(
         <LiveProvider>
-          <CastTargets film={playingHere} />
+          <LocalDevicesShown film={playingHere} />
         </LiveProvider>,
         { ...services, openTogetherSocket: sockets.openSocket },
       ),
@@ -71,8 +57,8 @@ describe("a cast started from an own session another device takes over meanwhile
       type: "ownSession",
       ownSession: { sessionId: 31, membershipCredential: "own-credential" },
     });
-    await sockets.live.say({ type: "devices", deviceIds: [1, 2], inFrontDeviceIds: [1, 2] });
-    await click(buttonWithText(mounted.container, "Fire TV"));
+    await sockets.live.say({ type: "welcome" });
+    await castToDevice("Fire TV");
     expect(heard.find((each) => each.methodAndPath === "POST /me/casts")?.body).toEqual({
       toDeviceId: 2,
       fileId: 4,

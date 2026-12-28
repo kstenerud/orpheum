@@ -66,7 +66,7 @@ export function useStartsCasts(
 ): {
   readonly isBusy: boolean;
   readonly problem: string | undefined;
-  readonly castTo: (device: Device) => void;
+  readonly castTo: (device: Pick<Device, "id" | "name">) => void;
   readonly castToChromecast: (ways: GuestCastWays, showsLog: boolean) => void;
 } {
   const { t } = useTranslation();
@@ -84,7 +84,7 @@ export function useStartsCasts(
           }),
     );
   const { isBusy, problem, runRequest } = useRequest(failedText);
-  const castTo = (device: Device): void => {
+  const castTo = (device: Pick<Device, "id" | "name">): void => {
     chosenNameRef.current = device.name;
     told.onStarting();
     runRequest(async () => {

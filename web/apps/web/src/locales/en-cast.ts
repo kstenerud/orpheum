@@ -25,9 +25,9 @@ export const enCast = {
       "{{name}} is casting to this device, so this device cannot cast to it. Stop that cast on {{name}} first.",
     reconnecting: "Reconnecting to the server…",
     // The picker's one row of the browser's own device list (D740 §1), naming only what this browser
-    // offers: Chrome's Chromecast, Safari's AirPlay (the owner, 2026-12-18).
-    chromecastSearch: "Chromecast…",
-    airPlaySearch: "AirPlay…",
+    // offers: Chrome's Chromecast, Safari's AirPlay (the owner, 2026-12-18; D875 §9).
+    chromecastSearch: "Find Chromecast…",
+    airPlaySearch: "Find AirPlay…",
     playingOnAirPlay: "Playing on AirPlay",
     airPlayControls: "AirPlay controls",
     chromecastFailed: "The Chromecast could not take the cast. Try again.",

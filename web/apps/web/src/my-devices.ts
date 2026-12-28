@@ -17,19 +17,16 @@ import {
   type Device,
 } from "./accounts.ts";
 import { useServices } from "./services.ts";
-import { readAgain, useResource, type Resource, type ResourceOptions } from "./use-resource.ts";
+import { readAgain, useResource, type Resource } from "./use-resource.ts";
 
 /**
- * One's own devices, most recently used first, and how to read them again; given, where a value the
- * tab holds stands for the read (Cast's menu, cast-devices-open.ts), it asks nothing. Every reader
- * shows the list the tab last read, which a change the server tells reads again
+ * One's own devices, most recently used first, and how to read them again. Every reader shows the
+ * list the tab last read, which a change the server tells reads again
  * (useReadsMyDevicesAgainAsTheyChange).
  */
-export function useMyDevices(
-  options: Pick<ResourceOptions<Device[]>, "given" | "isKeptThroughFailure"> = {},
-): [Resource<Device[]>, () => void] {
+export function useMyDevices(): [Resource<Device[]>, () => void] {
   const { api } = useServices();
-  return useResource(myDevicesKey, () => listMyDevices(api), options);
+  return useResource(myDevicesKey, () => listMyDevices(api));
 }
 
 /**

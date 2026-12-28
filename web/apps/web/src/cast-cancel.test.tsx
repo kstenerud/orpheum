@@ -6,7 +6,12 @@ import "./i18n.ts";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { startAt } from "./router.ts";
-import { CastTargets } from "./cast-to.tsx";
+import {
+  deviceRow,
+  idleDevice,
+  LocalDevicesShown,
+  localDevicesAnswer,
+} from "./test-local-devices.tsx";
 import type { CastFilm } from "./cast.ts";
 import { LiveProvider } from "./live.tsx";
 import {
@@ -33,20 +38,6 @@ const sendingToTheTv = {
   isAccepted: false,
 };
 
-/** A device of the person's, as GET /me/devices lists it. */
-function device(id: number, name: string, isThisDevice = false): Record<string, unknown> {
-  return {
-    id,
-    name,
-    platform: "web",
-    addedAtMs: 0,
-    lastUsedAtMs: Date.UTC(2026, 9, 25, 20, 0),
-    isSignedIn: true,
-    isByCode: false,
-    isThisDevice,
-  };
-}
-
 /** Film 4 playing here at 61 s. */
 const playingHere = (): CastFilm => ({
   fileId: 4,
@@ -69,7 +60,10 @@ describe("a casting request still unanswered, Cast's dialog opened again", () =>
   ): Promise<ReturnType<typeof liveAndSession>> {
     const services = servedBy(
       {
-        "GET /me/devices": [200, { devices: [device(1, "Laptop", true), device(2, "Fire TV")] }],
+        ...localDevicesAnswer([
+          { ...idleDevice(1, "Laptop"), isThisDevice: true },
+          idleDevice(2, "Fire TV"),
+        ]),
         "POST /me/casts/9/end": end,
       },
       heard,
@@ -79,13 +73,13 @@ describe("a casting request still unanswered, Cast's dialog opened again", () =>
     mounted = await mount(
       withServices(
         <LiveProvider>
-          <CastTargets film={playingHere} />
+          <LocalDevicesShown film={playingHere} />
         </LiveProvider>,
         { ...services, openTogetherSocket: sockets.openSocket },
       ),
     );
     await sockets.live.accept();
-    await sockets.live.say({ type: "devices", deviceIds: [1, 2], inFrontDeviceIds: [1, 2] });
+    await sockets.live.say({ type: "welcome" });
     await sockets.live.say({ type: "sending", sending: sendingToTheTv });
     return sockets;
   }
@@ -95,7 +89,6 @@ describe("a casting request still unanswered, Cast's dialog opened again", () =>
     const heard: Heard[] = [];
     const sockets = await openedOverAnUnansweredCast(heard);
     expect(mounted?.container.textContent).toContain("Asking Fire TV…");
-    expect(buttonWithText(mounted!.container, "Fire TV")).toBeUndefined();
     await click(buttonWithText(mounted!.container, "Cancel casting request"));
     expect(heard.filter((each) => each.methodAndPath === "POST /me/casts/9/end")).toHaveLength(1);
     // Cancelled, it asks no more though the server has not yet said the cast is over.
@@ -104,7 +97,7 @@ describe("a casting request still unanswered, Cast's dialog opened again", () =>
       "You cancelled the casting request to Fire TV.",
     );
     await sockets.live.say({ type: "sending" });
-    expect(buttonWithText(mounted!.container, "Fire TV")).toBeDefined(); // to cast again
+    expect(deviceRow("Fire TV")).toBeDefined(); // to cast again
   });
 
   it("cancels a casting request once more where the first try fails, and says why where both do", async () => {

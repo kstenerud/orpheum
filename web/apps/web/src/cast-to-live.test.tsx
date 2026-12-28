@@ -6,34 +6,40 @@ import "./i18n.ts";
 import { act, useState, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { CastTargets, reconnectingSaidForMs } from "./cast-to.tsx";
+import { reconnectingSaidForMs } from "./local-devices-sheet.ts";
+import type { LocalDevice } from "./my-playing.ts";
+import {
+  deviceRow,
+  idleDevice,
+  LocalDevicesShown,
+  localDevicesAnswer,
+} from "./test-local-devices.tsx";
 import { LiveProvider } from "./live.tsx";
 import {
-  buttonWithText,
   mount,
   servedBy,
   settleAnswers,
+  settleUntil,
   unreachable,
   type Mounted,
 } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
 
-/** A device of the person's, as GET /me/devices lists it. */
-function device(id: number, name: string, isThisDevice = false): Record<string, unknown> {
-  return {
-    id,
-    name,
-    platform: "web",
-    addedAtMs: 0,
-    lastUsedAtMs: Date.UTC(2026, 9, 25, 20, 0),
-    isSignedIn: true,
-    isByCode: false,
-    isThisDevice,
-  };
+/** This device, named name, as GET /me/local-devices lists it. */
+function thisDevice(name: string): LocalDevice {
+  return { ...idleDevice(1, name), isThisDevice: true };
 }
 
-describe("the device list as the live connection says what is open", () => {
+/** Whether the row of the device named name can be pressed; undefined with no such row. */
+function isPressable(name: string): boolean | undefined {
+  const row = deviceRow(name);
+  return row === undefined ? undefined : !row.matches(":disabled");
+}
+
+type Routes = Record<string, Parameters<typeof servedBy>[0][string]>;
+
+describe("Local devices as the live connection says what is open", () => {
   let mounted: Mounted | undefined;
   afterEach(() => {
     mounted?.unmount();
@@ -41,89 +47,71 @@ describe("the device list as the live connection says what is open", () => {
     vi.useRealTimers();
   });
 
-  it("offers no device, saying it reconnects, while the live connection is down (stale lists)", async () => {
-    const services = servedBy(
-      { "GET /me/devices": [200, { devices: [device(1, "Phone", true), device(3, "Fire TV")] }] },
-      [],
-      "token",
-    );
+  async function shownWith(routes: Routes): Promise<ReturnType<typeof fakeTogetherServer>> {
     const server = fakeTogetherServer();
     mounted = await mount(
       withServices(
         <LiveProvider>
-          <CastTargets film={() => undefined} />
+          <LocalDevicesShown film={() => undefined} />
         </LiveProvider>,
-        { ...services, openTogetherSocket: server.openSocket },
+        { ...servedBy(routes, [], "token"), openTogetherSocket: server.openSocket },
       ),
     );
     await server.accept();
-    await server.say({ type: "devices", deviceIds: [1, 3], inFrontDeviceIds: [1, 3] });
-    expect(buttonWithText(mounted.container, "Fire TV")?.matches(":disabled")).toBe(false);
-    expect(mounted.container.textContent).not.toContain("Reconnecting to the server…");
+    await server.say({ type: "welcome" });
+    return server;
+  }
+
+  it("keeps its rows but lets none be pressed, saying it reconnects, while the live connection is down (plans/local-devices.md §1.5)", async () => {
+    const server = await shownWith(
+      localDevicesAnswer([thisDevice("Phone"), idleDevice(3, "Fire TV")]),
+    );
+    await settleUntil(() => deviceRow("Fire TV") !== undefined);
+    expect(isPressable("Fire TV")).toBe(true);
+    expect(mounted?.container.textContent).not.toContain("Reconnecting to the server…");
     await server.drop();
-    expect(buttonWithText(mounted.container, "Fire TV")?.matches(":disabled")).toBe(true);
-    expect(mounted.container.textContent).toContain("Reconnecting to the server…");
+    expect(isPressable("Fire TV")).toBe(false);
+    expect(mounted?.container.textContent).toContain("Reconnecting to the server…");
   });
 
   it("says the server could not be reached once down thirty seconds, no read having failed (D564 §4, the clock alone)", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
-    const services = servedBy(
-      { "GET /me/devices": [200, { devices: [device(1, "Phone", true), device(3, "Fire TV")] }] },
-      [],
-      "token",
+    const server = await shownWith(
+      localDevicesAnswer([thisDevice("Phone"), idleDevice(3, "Fire TV")]),
     );
-    const server = fakeTogetherServer();
-    const shown = await mount(
-      withServices(
-        <LiveProvider>
-          <CastTargets film={() => undefined} />
-        </LiveProvider>,
-        { ...services, openTogetherSocket: server.openSocket },
-      ),
-    );
-    mounted = shown;
-    await server.accept();
-    await server.say({ type: "devices", deviceIds: [1, 3], inFrontDeviceIds: [1, 3] });
+    await settleUntil(() => deviceRow("Fire TV") !== undefined);
     await server.drop();
-    const text = (): string => shown.container.textContent;
+    const text = (): string => mounted?.container.textContent ?? "";
     await act(async () => {
       vi.advanceTimersByTime(reconnectingSaidForMs - 1_000);
       await Promise.resolve();
     });
     expect(text()).not.toContain("The server could not be reached");
-    expect(buttonWithText(shown.container, "Fire TV")?.matches(":disabled")).toBe(true);
+    expect(isPressable("Fire TV")).toBe(false);
     await act(async () => {
       vi.advanceTimersByTime(1_000);
       await Promise.resolve();
     });
     expect(text()).toContain("The server could not be reached");
-    expect(buttonWithText(shown.container, "Fire TV")).toBeUndefined();
+    expect(isPressable("Fire TV")).toBe(false);
   });
 
-  it("lists a device signed in while the list is open, as it connects (the owner, staging, 2026-11-07)", async () => {
-    const routes: Record<string, Parameters<typeof servedBy>[0][string]> = {
-      "GET /me/devices": [200, { devices: [device(1, "Mac", true)] }],
-    };
-    const services = servedBy(routes, [], "token");
-    const server = fakeTogetherServer();
-    mounted = await mount(
-      withServices(
-        <LiveProvider>
-          <CastTargets film={() => undefined} />
-        </LiveProvider>,
-        { ...services, openTogetherSocket: server.openSocket },
-      ),
+  it("lists a device signed in while the sheet is open, as it connects (the owner, staging, 2026-11-07; D875 §7 item 1)", async () => {
+    const routes: Routes = { ...localDevicesAnswer([thisDevice("Mac")]) };
+    const server = await shownWith(routes);
+    await server.say({ type: "devices", deviceIds: [1], inFrontDeviceIds: [1] });
+    await settleAnswers();
+    expect(mounted?.container.textContent).toContain(
+      "Any device on this network that has Orpheum open",
     );
-    await server.accept();
-    await server.say({ type: "devices", deviceIds: [1] });
-    expect(mounted.container.textContent).toContain("Any device on this network with Orpheum open");
-    routes["GET /me/devices"] = [200, { devices: [device(1, "Mac", true), device(2, "Phone")] }];
+    Object.assign(routes, localDevicesAnswer([thisDevice("Mac"), idleDevice(2, "Phone")]));
     await server.say({ type: "devices", deviceIds: [1, 2], inFrontDeviceIds: [2] });
-    expect(mounted.container.textContent).toContain("Phone");
+    await settleUntil(() => deviceRow("Phone") !== undefined);
+    expect(isPressable("Phone")).toBe(true);
   });
 });
 
-describe("Cast's menu while the page makes new connections (D564 §4)", () => {
+describe("Local devices while the page makes new connections (D564 §4)", () => {
   let mounted: Mounted | undefined;
   afterEach(() => {
     mounted?.unmount();
@@ -131,33 +119,32 @@ describe("Cast's menu while the page makes new connections (D564 §4)", () => {
     vi.useRealTimers();
   });
 
-  let showMenu: (isShown: boolean) => void = () => undefined;
-  /** Cast's menu, closed and opened again within the one live connection, as a person does. */
+  let showSheet: (isShown: boolean) => void = () => undefined;
+  /** Local devices, closed and opened again within the one live connection, as a person does. */
   function Reopened(): JSX.Element | null {
     const [isShown, setIsShown] = useState(true);
-    showMenu = setIsShown;
-    return isShown ? <CastTargets film={() => undefined} /> : null;
+    showSheet = setIsShown;
+    return isShown ? <LocalDevicesShown film={() => undefined} /> : null;
   }
 
   async function shown(isShown: boolean): Promise<void> {
     await act(async () => {
-      showMenu(isShown);
+      showSheet(isShown);
       await settleAnswers();
     });
   }
 
   /**
-   * The menu, its list read and the TV offered, then the live connection lost and the menu opened
-   * again, its read of the devices failing: the live connection names a device (5) the list does
-   * not, so the menu reads the list again (D480 §3).
+   * The sheet, its list read and the TV offered, then the live connection lost and the sheet opened
+   * again, its read of the devices failing.
    */
   async function reopenedWhileReconnecting(): Promise<{
-    readonly routes: Record<string, Parameters<typeof servedBy>[0][string]>;
+    readonly routes: Routes;
     readonly server: ReturnType<typeof fakeTogetherServer>;
     readonly pathBack: () => Promise<void>;
   }> {
-    const routes: Record<string, Parameters<typeof servedBy>[0][string]> = {
-      "GET /me/devices": [200, { devices: [device(1, "Phone", true), device(3, "Fire TV")] }],
+    const routes: Routes = {
+      ...localDevicesAnswer([thisDevice("Phone"), idleDevice(3, "Fire TV")]),
     };
     const server = fakeTogetherServer();
     const listeners: (() => void)[] = [];
@@ -177,11 +164,11 @@ describe("Cast's menu while the page makes new connections (D564 §4)", () => {
       ),
     );
     await server.accept();
-    await server.say({ type: "devices", deviceIds: [1, 3, 5], inFrontDeviceIds: [1, 3, 5] });
-    expect(buttonWithText(mounted.container, "Fire TV")?.matches(":disabled")).toBe(false);
+    await server.say({ type: "devices", deviceIds: [1, 3], inFrontDeviceIds: [1, 3] });
+    await settleUntil(() => isPressable("Fire TV") === true);
     await shown(false);
     await server.drop();
-    routes["GET /me/devices"] = unreachable;
+    routes["GET /me/local-devices"] = unreachable;
     await shown(true);
     const pathBack = async (): Promise<void> => {
       await act(async () => {
@@ -199,20 +186,17 @@ describe("Cast's menu while the page makes new connections (D564 §4)", () => {
     const text = (): string => mounted?.container.textContent ?? "";
     expect(text()).toContain("Reconnecting to the server…");
     expect(text()).not.toContain("The server could not be reached");
-    expect(
-      buttonWithText(mounted?.container ?? document.body, "Fire TV")?.matches(":disabled"),
-    ).toBe(true);
-    routes["GET /me/devices"] = [
-      200,
-      { devices: [device(1, "Phone", true), device(3, "Fire TV"), device(5, "Laptop")] },
-    ];
+    expect(isPressable("Fire TV")).toBe(false);
+    Object.assign(
+      routes,
+      localDevicesAnswer([thisDevice("Phone"), idleDevice(3, "Fire TV"), idleDevice(5, "Laptop")]),
+    );
     await pathBack();
     await server.accept();
     await server.say({ type: "devices", deviceIds: [1, 3, 5], inFrontDeviceIds: [1, 3, 5] });
+    await settleUntil(() => deviceRow("Laptop") !== undefined);
     expect(text()).not.toContain("Reconnecting to the server…");
-    expect(
-      buttonWithText(mounted?.container ?? document.body, "Laptop")?.matches(":disabled"),
-    ).toBe(false);
+    expect(isPressable("Laptop")).toBe(true);
   });
 
   it("says the server could not be reached once it has not connected for thirty seconds", async () => {
@@ -229,6 +213,6 @@ describe("Cast's menu while the page makes new connections (D564 §4)", () => {
       await Promise.resolve();
     });
     expect(text()).toContain("The server could not be reached");
-    expect(buttonWithText(mounted?.container ?? document.body, "Fire TV")).toBeUndefined();
+    expect(isPressable("Fire TV")).toBe(false);
   });
 });

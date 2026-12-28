@@ -31,6 +31,7 @@ import {
   FilmStripIcon,
   FindDevicesIcon,
   GearIcon,
+  AirPlayIcon,
   GoogleCastIcon,
   HomeIcon,
   LibrariesIcon,
@@ -332,6 +333,7 @@ function PlacesAndToolsIcons(): JSX.Element {
         <TickIcon />
       </span>
       <GoogleCastIcon />
+      <AirPlayIcon />
       <FindDevicesIcon />
       <FilmStripIcon />
       <WeakSignalIcon />

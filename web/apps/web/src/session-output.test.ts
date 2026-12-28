@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 // The session store's output and company, transition by transition (the state model, D752).
-// Transition 12, a device list open as devices come and go, is cast-devices-open.test.tsx's.
+// Transition 12, a device list open as devices come and go, is cast-to-live.test.tsx's.
 
 import type { LiveSnapshot } from "@orpheum/sdk/live-connection";
 import type { CastSending } from "@orpheum/sdk/live-messages";

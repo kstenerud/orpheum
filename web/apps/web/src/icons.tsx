@@ -434,6 +434,19 @@ export function GoogleCastIcon(): JSX.Element {
   );
 }
 
+/**
+ * AirPlay's mark: a screen, a triangle rising into its foot (Local devices, D875; plans/local-devices.md
+ * §1.1). A stand-in drawn here, as the prototype's is, until Apple's own icon is taken in under
+ * Apple's guidelines.
+ */
+export function AirPlayIcon(): JSX.Element {
+  return (
+    <Icon className="cast-kind cast-kind--airplay" viewBox="0 0 24 24">
+      <path d="M5 17H3V4h18v13h-2V6H5v11zm7-3 6 7H6l6-7z" />
+    </Icon>
+  );
+}
+
 /** A magnifying glass, before a browser's own picker of devices (Material Symbols' `search`). */
 export function FindDevicesIcon(): JSX.Element {
   return (

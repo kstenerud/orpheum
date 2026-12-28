@@ -95,7 +95,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   pointer's media queries, storage, the window, an image, the address) is state read by an updater
   or an effect, or a `useSyncExternalStore` store (`useIsTouchPointer`, `useInputMode` and
   `useIsMousePointer` in `src/input-mode.ts`). `src/player-overlay-pointer.test.tsx`,
-  `src/card-menu-hint.test.tsx`, `src/cast-devices-open.test.tsx`; the audit,
+  `src/card-menu-hint.test.tsx`, `src/cast-to-live.test.tsx`; the audit,
   `docs/contributors/design/research/compiler-stale-reads-2026-12-09.md`.
 - **Every focusable element has an accessible name** (D188). `jsx-a11y-x` strict plus
   `control-has-associated-label`.
@@ -844,7 +844,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   by link's page, their membership's (`POST`/`DELETE /together/airplay-grants`, D519 §1), offered
   after Chromecast in their Cast pop-up whatever their link's controls (`src/together-guest-cast.tsx`).
   A grant asked for waits for the last AirPlay's revocation to be answered, so that it cannot be
-  revoked with it. `src/airplay-entry.test.tsx`, `src/cast-dialog.test.tsx`,
+  revoked with it. `src/airplay-entry.test.tsx`, `src/local-devices-sheet.test.tsx`,
   `src/ladder-playback.test.tsx`, `src/together-guest-airplay.test.tsx`; on a device, VQ315,
   VQ361, VQ367 and VQ368.
 - **Voice starts only from Talk**, the press the microphone needs, on the viewer's page and with

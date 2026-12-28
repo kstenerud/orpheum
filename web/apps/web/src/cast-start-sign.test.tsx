@@ -173,9 +173,9 @@ it("has the pill over the film open the session sheet at Playing on, the page st
   if (dialog === null) {
     throw new Error("no sheet opened");
   }
-  await settleUntil(() =>
-    dialog.textContent.includes("Any device on this network with Orpheum open"),
-  );
+  // Not signed in as a person, the sheet's first choice is this device, on the Play page playing
+  // here (cast-dialog.tsx's PlayingOn).
+  await settleUntil(() => dialog.textContent.includes("Playing here now"));
   expect(isSessionPanelOpen()).toBe(true);
   expect(document.activeElement?.textContent).toBe("Playing on");
   await fire(dialog, new Event("cancel", { cancelable: true }));

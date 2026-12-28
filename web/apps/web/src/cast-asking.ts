@@ -9,10 +9,11 @@ import "./cast-words.ts";
 
 import type { TogetherEndReason } from "@orpheum/sdk/together";
 import type { TFunction } from "i18next";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useCastRequests } from "./cast-requests.ts";
+import { endCastSessionOf } from "./google-cast.ts";
 import type { Asking } from "./cast-starts.ts";
 import { useLatest } from "./latest.ts";
 import { useToken } from "./services.ts";
@@ -117,4 +118,31 @@ function notTakenText(t: TFunction, reason: HandOverEnd, name: string): string {
     case "lost":
       return t("cast.over.lost");
   }
+}
+
+/**
+ * The cast Cast's menu asks its receiver to take (asking), what was said of the last one not taken
+ * (answered) and its castId (settledCastId); settled says one not taken, its Cast session ended.
+ */
+export interface SettledAsking {
+  readonly asking: Asking | undefined;
+  readonly setAsking: (asking: Asking | undefined) => void;
+  readonly answered: string | undefined;
+  readonly setAnswered: (said: string | undefined) => void;
+  readonly settledCastId: number | undefined;
+  readonly settled: (castId: number, said: string) => void;
+}
+
+/** The asking of each cast the Local devices sheet starts, and how each settles (SettledAsking). */
+export function useSettledAsking(): SettledAsking {
+  const [asking, setAsking] = useState<Asking | undefined>(undefined);
+  const [answered, setAnswered] = useState<string | undefined>(undefined);
+  const [settledCastId, setSettledCastId] = useState<number | undefined>(undefined);
+  const settled = (castId: number, said: string): void => {
+    endCastSessionOf(castId); // a Google Cast device's, which did not take it
+    setSettledCastId(castId);
+    setAsking(undefined);
+    setAnswered(said);
+  };
+  return { asking, setAsking, answered, setAnswered, settledCastId, settled };
 }

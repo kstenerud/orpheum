@@ -725,7 +725,7 @@ describe("what Diagnostics loads before it draws", () => {
 // where its film plays and so imported the castee's controls, Up next's code and the player with
 // them: the dialog loaded hls.js, 1713 KB of script in all (2026-12-06). The Play page's choice is
 // play-or-send-on.tsx's. Of the player the dialog reads only its AirPlay offer, airplay.ts, which
-// imports nothing, through the player's entry without hls.js.
+// imports nothing, through the player's entry without hls.js. It is the session sheet now (D875).
 const airPlayOffer: Record<string, string> = import.meta.glob(
   "../../../packages/player/src/airplay.ts",
   { query: "?raw", import: "default", eager: true },
@@ -737,7 +737,7 @@ describe("what Cast's dialog loads before it draws", () => {
   it("is of the player only what its airplay.ts holds, which imports nothing, and nothing that plays", () => {
     expect(offerSource).toContain("export function isAirPlayOffered(");
     expect(offerSource).not.toMatch(/^import\s/mu);
-    const loadedBy = loadedAtStart("./cast-dialog.tsx");
+    const loadedBy = loadedAtStart("./session-sheet.tsx");
     expect(loadedBy.has("./cast-to.tsx")).toBe(true);
     expect(loadedBy.has("@orpheum/player") ? chainTo(loadedBy, "@orpheum/player") : "").toBe("");
     const outside = [...loadedBy.keys()]
@@ -755,7 +755,7 @@ describe("what Cast's dialog loads before it draws", () => {
   });
 
   it("finds no hls.js in what it loads as built", async () => {
-    expect(await builtPagesHoldingHls()).not.toContain("apps/web/src/cast-dialog.tsx");
+    expect(await builtPagesHoldingHls()).not.toContain("apps/web/src/session-sheet.tsx");
   });
 });
 

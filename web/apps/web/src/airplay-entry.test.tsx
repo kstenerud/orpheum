@@ -8,7 +8,14 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { sessionAirPlayGrants } from "./airplay.ts";
 import { offerAirPlayHere, type AirPlayHere } from "./airplay-here.ts";
-import { CastTargets } from "./cast-to.tsx";
+import {
+  detailsButton,
+  detailsButtons,
+  deviceRow,
+  idleDevice,
+  LocalDevicesShown,
+  localDevicesAnswer,
+} from "./test-local-devices.tsx";
 import { LiveProvider } from "./live.tsx";
 import {
   buttonWithText,
@@ -16,6 +23,7 @@ import {
   mount,
   mountToRevisit,
   servedBy,
+  settleUntil,
   unanswered,
   type Answers,
   type Heard,
@@ -27,6 +35,9 @@ import { fakeTogetherServer } from "./test-together.ts";
 import type { Services } from "./services.ts";
 
 const grantPath = "/api/v1/bytes/media/g/grant/master.m3u8";
+
+/** A device of the person's on this network, idle, which can take a cast. */
+const kitchenTv = idleDevice(2, "Kitchen TV");
 
 /** A film this tab offers AirPlay for, faked: it notes each start's address and each showing of its controls. */
 function fakeHere(isPlaying = false): AirPlayHere & { readonly did: string[] } {
@@ -67,7 +78,10 @@ describe("AirPlay in Cast's menu (D473, D523)", () => {
     const heard: Heard[] = [];
     const closed: string[] = [];
     const services = servedBy(
-      { "GET /me/devices": [200, { devices: [] }], "POST /airplay/grants": grants },
+      {
+        ...localDevicesAnswer([{ ...idleDevice(1, "Laptop"), isThisDevice: true }, kitchenTv]),
+        "POST /airplay/grants": grants,
+      },
       heard,
       "token",
     );
@@ -75,9 +89,12 @@ describe("AirPlay in Cast's menu (D473, D523)", () => {
     mounted = await mountTree(
       withServices(
         <LiveProvider>
-          <CastTargets
+          <LocalDevicesShown
             film={() => undefined}
             onAirPlayPressed={() => {
+              closed.push("closed");
+            }}
+            onClose={() => {
               closed.push("closed");
             }}
           />
@@ -85,6 +102,8 @@ describe("AirPlay in Cast's menu (D473, D523)", () => {
         { ...services, openTogetherSocket: server.openSocket, ...more },
       ),
     );
+    await server.accept();
+    await server.say({ type: "welcome" });
     return { heard, closed };
   }
 
@@ -96,45 +115,49 @@ describe("AirPlay in Cast's menu (D473, D523)", () => {
     expect(asked.map((each) => each.body)).toEqual([{ mediaToken: "media" }]);
     // Safari offers AirPlay alone, so the row names it alone (the owner, 2026-12-18).
     expect((mounted?.container ?? document.body).textContent).not.toContain("Chromecast");
-    await click(buttonWithText(mounted?.container ?? document.body, "AirPlay…"));
+    await click(buttonWithText(mounted?.container ?? document.body, "Find AirPlay…"));
     expect(here.did).toEqual([`start ${new URL(grantPath, globalThis.location.origin).href}`]);
     expect(closed).toEqual(["closed"]);
   });
 
-  it("says the film plays on AirPlay, asking no grant, with AirPlay controls, which shows AirPlay's picker and no Stop (D523 §6)", async () => {
+  it("lists AirPlay while the film plays on it, asking no grant, its details AirPlay controls alone, which shows AirPlay's picker and no Stop (D523 §6; plans/local-devices.md §3.1)", async () => {
     const here = fakeHere(true);
     unoffer = offerAirPlayHere(here);
     const { heard } = await openMenu();
-    const menu = mounted?.container ?? document.body;
     expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /airplay/grants");
-    expect(menu.querySelector("output")?.textContent).toBe("Playing on AirPlay");
-    expect(buttonWithText(menu, "AirPlay…")).toBeUndefined();
-    expect(menu.textContent).not.toContain("Stop");
-    await click(buttonWithText(menu, "AirPlay controls"));
+    expect(buttonWithText(document.body, "Find AirPlay…")).toBeUndefined();
+    await settleUntil(() => deviceRow("AirPlay") !== undefined);
+    await click(deviceRow("AirPlay"));
+    expect(detailsButtons()).toEqual(["AirPlay controls"]);
+    expect(document.body.textContent).not.toContain("Stop");
+    await click(detailsButton("AirPlay controls"));
     expect(here.did).toEqual(["controls"]);
   });
 
-  it("closes the menu at AirPlay controls, for AirPlay's picker to show over the page (D523 §6)", async () => {
+  it("closes the sheet at AirPlay controls, for AirPlay's picker to show over the page (D523 §6)", async () => {
     const here = fakeHere(true);
     unoffer = offerAirPlayHere(here);
     const { closed } = await openMenu();
-    await click(buttonWithText(mounted?.container ?? document.body, "AirPlay controls"));
+    await settleUntil(() => deviceRow("This device") !== undefined);
+    await click(deviceRow("This device"));
+    await click(detailsButton("AirPlay controls"));
     expect(closed).toEqual(["closed"]);
   });
 
-  it("lists no device while the film plays on AirPlay, one cast at a time (D523 §7)", async () => {
+  it("offers another device AirPlay controls alone while the film plays on AirPlay, one cast at a time (D523 §7; §3.1)", async () => {
     unoffer = offerAirPlayHere(fakeHere(true));
     await openMenu();
-    const menu = mounted?.container ?? document.body;
-    expect(menu.textContent).not.toContain("Any device on this network with Orpheum open");
-    expect(menu.textContent).toContain("Playing on AirPlay");
+    await settleUntil(() => deviceRow("Kitchen TV") !== undefined);
+    await click(deviceRow("Kitchen TV"));
+    expect(detailsButtons()).toEqual(["AirPlay controls"]);
+    expect(document.body.textContent).toContain("Bring the film back here first.");
     mounted?.unmount();
     unoffer();
     unoffer = offerAirPlayHere(fakeHere(false));
     await openMenu();
-    expect(mounted?.container.textContent).toContain(
-      "Any device on this network with Orpheum open",
-    );
+    await settleUntil(() => deviceRow("Kitchen TV") !== undefined);
+    await click(deviceRow("Kitchen TV"));
+    expect(detailsButtons()).toEqual(["Cast to Kitchen TV"]);
   });
 
   it("offers no AirPlay where this tab plays nothing that AirPlay is offered for", async () => {
@@ -166,7 +189,7 @@ describe("AirPlay in Cast's menu (D473, D523)", () => {
       return menu;
     });
     const airPlay = (): HTMLElement | undefined =>
-      buttonWithText(mounted?.container ?? document.body, "AirPlay…");
+      buttonWithText(mounted?.container ?? document.body, "Find AirPlay…");
     expect(airPlay()?.hasAttribute("disabled")).toBe(false);
     await menu?.leave();
     await menu?.comeBack();

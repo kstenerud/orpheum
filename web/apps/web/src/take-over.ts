@@ -6,14 +6,12 @@
  * the move's answer says followed goes on, sent from this device now: an Orpheum receiver's (D871
  * §5), and a Google Cast device's, whose receiver plays on with no sender (D871 §6, D873 §4). A cast
  * that did not follow ended, and the film plays on this screen, a Google Cast or AirPlay cast offered
- * again beside it on the Play page (offerCastAgain, D871 §8, D873 §2). Where this device can neither
- * take the cast along nor make it again, it warns first, and Play here instead resumes the film on
- * this screen. The device taken from goes home and says so (together-own-let-go.ts). Part of the
+ * again beside it on the Play page (offerCastAgain, D871 §8, D873 §2). Each press names its move
+ * (D875; plans/local-devices.md §3, §4). The device taken from goes home and says so (together-own-let-go.ts). Part of the
  * sheet's code (start-dialog-code.tsx), so the code it holds loads with the sheet.
  */
 
 import type { components } from "@orpheum/sdk/gen/api";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useAirPlayHere } from "./airplay-here.ts";
@@ -24,7 +22,6 @@ import { dataOrThrow, problemText } from "./problem.ts";
 import { resumes, startAt, type Route } from "./router.ts";
 import { useServices } from "./services.ts";
 import { readHostedElsewhere, type HostedElsewhere } from "./session-store.ts";
-import { useLive } from "./page-live.ts";
 import { offerCastAgain } from "./together-cast-back.ts";
 import { heldBody, hostsHereNow, moveGuestPartHere, type Move } from "./together-mine.ts";
 import { useRequest } from "./use-request.ts";
@@ -66,68 +63,37 @@ export function reachOf(
   return castAgain[receiver.kind];
 }
 
-/** Where Take over stands: asked, or warned the receiver is beyond reach. */
-type TakeOverStep = "asking" | "warned";
-
 /**
- * Whose cast goes on where this device and the one taken from both cast (D874 §7): the one taken
- * over (theirs, Take over cast) or this device's (mine, Move to, D875 §4).
+ * A move of one device's film here, as Local devices' buttons and Take back press it (D875; plans/
+ * local-devices.md §4): isBusy while asked for, its failure said in problem.
  */
-type CastKept = "theirs" | "mine";
-
-/**
- * The move a press asks the server for (D875 §4, §20): the cast chosen kept, where one is; else the
- * receiver's cast taken over where it follows here, the film on this screen otherwise.
- */
-function moveOfReach(reach: Reach, castKept: CastKept | undefined): Move {
-  if (castKept !== undefined) {
-    return castKept === "theirs" ? "takeOverCast" : "moveTo";
-  }
-  return reach === "follows" ? "takeOverCast" : "moveHere";
-}
-
-/** Take over of one device's film, as its dialog offers it. */
-export interface TakingOver {
-  readonly reach: Reach;
-  /**
-   * The receiver this device casts to, where the device taken from casts too and this one can take
-   * its cast over: the dialog offers to go on on either (keep, D874 §4, §7); undefined otherwise.
-   */
-  readonly ownReceiver: string | undefined;
-  /** A press of Continue on either receiver: the film taken over, the cast chosen kept. */
-  readonly keep: (kept: CastKept) => void;
-  readonly step: TakeOverStep;
+export interface Moving {
   readonly isBusy: boolean;
   readonly problem: string | undefined;
-  /** Take over's press: warns first where the receiver is beyond reach. */
-  readonly takeOver: () => void;
-  /** The warning's Play here instead: the film taken over, on this screen. */
-  readonly playHere: () => void;
-  /** The warning's Cancel: nothing taken over. */
-  readonly cancel: () => void;
+  /** Asks for move: Take over cast, Move here, or Move to this device's receiver. */
+  readonly move: (move: Move) => void;
 }
 
 /**
- * Take over of the film playing plays (D872 §3, §4, D873 §2); onDone is told once the film resumes,
- * for the dialog to close.
+ * Moves the film playing plays, where it has one (D872 §3, §4, D873 §2, D875 §4); onDone is told once the film resumes,
+ * for the dialog to close. It asks nothing: the press asked first where another film stops (§5).
  */
-export function useTakeOver(playing: DevicePlaying, onDone: () => void): TakingOver {
+export function useMove(playing: DevicePlaying | undefined, onDone: () => void): Moving {
   const { t } = useTranslation();
   const reach = reachOf(
-    playing.receiver,
+    playing?.receiver,
     useGuestCast() !== undefined,
     useAirPlayHere() !== undefined,
   );
-  const sending = useLive().sending;
-  // a seat's move keeps the casts that follow it as ever, no choice offered (D872 §6)
-  const ownReceiver = playing.isSeat ? undefined : sending?.receiverName;
-  const [step, setStep] = useState<TakeOverStep>("asking");
   const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
-  const take = useTake(playing, reach);
+  const take = useTake(reach);
   const resume = useResume(onDone);
-  const keep = (castKept?: CastKept): void => {
+  const move = (asked: Move): void => {
+    if (playing === undefined) {
+      return; // nothing to move: the device closed its film
+    }
     runRequest(async (idempotencyKey) => {
-      const moved = await take(idempotencyKey, castKept);
+      const moved = await take(playing, { idempotencyKey, move: asked });
       resume(
         moved.isCastFollowing || playing.isSeat
           ? { ...playRouteOf(playing), start: resumes }
@@ -135,30 +101,7 @@ export function useTakeOver(playing: DevicePlaying, onDone: () => void): TakingO
       );
     });
   };
-  const playHere = (): void => {
-    keep();
-  };
-  return {
-    reach,
-    ownReceiver: reach === "here" || reach === "unreachable" ? undefined : ownReceiver,
-    keep,
-    step,
-    isBusy,
-    problem,
-    takeOver: () => {
-      if (reach !== "unreachable") {
-        playHere();
-      } else if (ownReceiver === undefined) {
-        setStep("warned");
-      } else {
-        keep("mine"); // theirs beyond reach, this device's own cast plays it (D874 §4)
-      }
-    },
-    playHere,
-    cancel: () => {
-      setStep("asking");
-    },
-  };
+  return { isBusy, problem, move };
 }
 
 /** Resumes a film taken over at route, then tells onDone, for the dialog to close. */
@@ -182,12 +125,13 @@ function useResume(onDone: () => void): (route: Route) => void {
  * list's position is as it was read.
  */
 function useTake(
-  playing: DevicePlaying,
   reach: Reach,
-): (idempotencyKey: string, castKept?: CastKept) => Promise<Moved> {
+): (
+  playing: DevicePlaying,
+  asked: { readonly idempotencyKey: string; readonly move: Move },
+) => Promise<Moved> {
   const { api } = useServices();
-  return async (idempotencyKey, castKept) => {
-    const move = moveOfReach(reach, castKept);
+  return async (playing, { idempotencyKey, move }) => {
     if (playing.isSeat) {
       // a signed-in guest's seat moves as Move here moves it, the session's film playing on (D872 §6)
       await moveGuestPartHere(api, { sessionId: playing.sessionId, move }, idempotencyKey);

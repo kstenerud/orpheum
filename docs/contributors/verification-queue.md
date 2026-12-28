@@ -7443,6 +7443,30 @@ item, and the owner is given only the steps that table says the lead cannot do (
   name; "Couldn't reach the Chromecast." means Chrome did not name the device as it began, and the
   name should be taken from elsewhere. (`web/apps/web/src/cast-sdk.ts`,
   `web/apps/web/src/cast-version-stop.ts`)
+- [ ] **VQ596** — While a device plays on AirPlay, Local devices offers AirPlay controls alone (D875
+  §3.1). Verify: on staging, signed in on an iPhone in Safari and on a desktop, both on the home
+  Wi-Fi with an Apple TV. 1. On the iPhone, play a film and send it to the Apple TV from the player's
+  AirPlay button. 2. Open the pill's sheet: report whether this device's row offers AirPlay controls
+  alone, and whether Find Chromecast… and Find AirPlay… are gone. 3. Press AirPlay controls: report
+  whether the sheet closes and AirPlay's own picker opens. 4. Press the desktop's row: report whether
+  its details say "Bring the film back here first." and offer AirPlay controls alone. 5. Repeat
+  step 2 with AirPlay started from Control Center instead. (`web/apps/web/src/local-devices-list.tsx`,
+  `web/apps/web/src/local-device-details.tsx`)
+- [ ] **VQ597** — Take over cast keeps the receiver playing without a break (D875 §4). Verify: on
+  staging, signed in as one account on a desktop Chrome and a phone, both on the home Wi-Fi with a
+  Chromecast and a television with Orpheum open. 1. From the desktop, cast a film to the television.
+  2. On the phone, open the sheet, press the desktop's row and Take over cast: report whether the
+  television plays on with no pause or restart, whether the phone becomes its remote, and whether the
+  desktop goes home saying the phone took over. 3. Repeat with the Chromecast in place of the
+  television. (`web/apps/web/src/local-device-presses.ts`, `internal/core/api/local_devices.go`)
+- [ ] **VQ598** — Move here of the device casting to this one keeps the film on this screen (D875
+  §3.2). Verify: on staging, signed in as one account on a laptop and a television with Orpheum open,
+  both on the home Wi-Fi. 1. From the laptop, cast a film to the television and press Use there.
+  2. On the television, open the sheet, pick the laptop's row and press Move here: report whether the
+  film carries on on the television from where it was, controlled there, with no trip home first
+  (losing the cast sends a receiver home, which could race the Play page Move here opens), and
+  whether the laptop has the film back paused. Repeat three times. (`web/apps/web/src/local-device-presses.ts`,
+  `web/apps/web/src/cast-receiving-mark.ts`)
 - [ ] **VQ620** — The browser check's bare trial (same-network.md §3.7, D875 §18). Verify: on staging,
   open `/this-device/local-check-trial` on two or more devices signed in as one person, press Check
   on one, then again with the microphone allowed, through the cases §3.7 lists. Each device shows

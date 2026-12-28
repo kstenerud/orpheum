@@ -25,8 +25,9 @@ const sources: Record<string, string> = import.meta.glob(
  */
 const dangerousActions: readonly (readonly [file: string, confirmKey: string])[] = [
   ["./app-shell.tsx", "nav.signOut"],
-  // A cast's end, the sender's (the sheet's, a guest's) and the receiver's (D822).
-  ["./cast-dialog.tsx", "cast.stop"],
+  // A cast's end, a guest's by link and the receiver's (D822). A person's is a question of Local
+  // devices', its words data (local-devices-words.ts), drawn through the confirm's ConfirmDialog
+  // (local-device-details.tsx, D875 §5).
   ["./cast-dialog.tsx", "cast.stop"],
   ["./cast-end-button.tsx", "cast.endConfirm"],
   ["./change-confirm.tsx", "libraries.changeConfirm"],

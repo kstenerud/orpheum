@@ -17,6 +17,6 @@ afterEach(() => {
 describe("ChromecastEntry", () => {
   it("names Chromecast alone, the one picker Chrome offers, never AirPlay (the owner, 2026-12-18)", async () => {
     mounted = await mount(<ChromecastEntry isStale={false} onCast={() => undefined} />);
-    expect(mounted.container.textContent).toBe("Chromecast…");
+    expect(mounted.container.textContent).toBe("Find Chromecast…");
   });
 });

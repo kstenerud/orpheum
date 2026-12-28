@@ -16,7 +16,7 @@ import { startAt } from "./router.ts";
 import { castSenderScript, type CastChannel } from "./cast-sdk.ts";
 import { isCastSessionLost } from "./cast-session-lost.ts";
 import { currentNotice } from "./notice.ts";
-import { CastTargets } from "./cast-to.tsx";
+import { LocalDevicesShown } from "./test-local-devices.tsx";
 import {
   isCastLogTickedKey,
   DebugDrawer,
@@ -59,19 +59,7 @@ import { withServices } from "./test-services.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
 
 /** The picker's row of the browser's own list (D740 §1). */
-const chromecastSearch = "Chromecast…";
-
-/** A device of the person's, as GET /me/devices lists it. */
-const thisLaptop = {
-  id: 1,
-  name: "Laptop",
-  platform: "web",
-  addedAtMs: 0,
-  lastUsedAtMs: 0,
-  isSignedIn: true,
-  isByCode: false,
-  isThisDevice: true,
-};
+const chromecastSearch = "Find Chromecast…";
 
 let mounted: Mounted | undefined;
 afterEach(() => {
@@ -120,14 +108,14 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
   it("is offered after the devices, behind a separator with a magnifying glass, in Chrome alone", async () => {
     const server = fakeTogetherServer();
     const services = underTheLoader(
-      { "GET /me/devices": [200, { devices: [thisLaptop] }] },
+      { "GET /me/local-devices": [200, { devices: [] }] },
       [],
       server,
     );
     givenCastSdk(vi.stubGlobal); // loaded already, so the page's one load is left for the next test to see
     const menu = withServices(
       <LiveProvider>
-        <CastTargets film={() => undefined} />
+        <LocalDevicesShown film={() => undefined} />
       </LiveProvider>,
       services,
     );
@@ -150,7 +138,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     expect(entry?.firstElementChild?.getAttribute("class")).toBe("icon cast-kind cast-kind--find");
   });
 
-  it("is the one row of the browser's own list, Chromecast…, though AirPlay is offered too (D740 §1)", async () => {
+  it("is the one row of the browser's own list, Find Chromecast…, though AirPlay is offered too (D740 §1)", async () => {
     const unoffer = offerAirPlayHere({
       mediaToken: "media",
       grants: sessionAirPlayGrants,
@@ -163,7 +151,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
       const grant = { masterPath: "/g/master.m3u8", expiresAtMs: Date.UTC(2026, 10, 14, 12, 0) };
       const services = underTheLoader(
         {
-          "GET /me/devices": [200, { devices: [thisLaptop] }],
+          "GET /me/local-devices": [200, { devices: [] }],
           "POST /airplay/grants": [201, grant],
         },
         [],
@@ -174,7 +162,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
       mounted = await mount(
         withServices(
           <LiveProvider>
-            <CastTargets film={() => undefined} />
+            <LocalDevicesShown film={() => undefined} />
           </LiveProvider>,
           services,
         ),
@@ -191,7 +179,11 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
 
   it("loads Google's sender script only once the Cast menu is first opened (the owner, 2026-11-12)", async () => {
     const server = fakeTogetherServer();
-    const services = underTheLoader({ "GET /me/devices": [200, { devices: [] }] }, [], server);
+    const services = underTheLoader(
+      { "GET /me/local-devices": [200, { devices: [] }] },
+      [],
+      server,
+    );
     givenHints(chromeHints);
     const appended: unknown[] = [];
     vi.spyOn(document.head, "append").mockImplementation((...nodes) => {
@@ -214,7 +206,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     await server.say({ type: "sending" });
     expect(senderScripts()).toBe(0);
     page.unmount();
-    mounted = await mount(live(<CastTargets film={() => undefined} />));
+    mounted = await mount(live(<LocalDevicesShown film={() => undefined} />));
     await settleUntil(() => senderScripts() === 1);
     expect(senderScripts()).toBe(1);
   });
@@ -224,7 +216,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     const server = fakeTogetherServer();
     const services = underTheLoader(
       {
-        "GET /me/devices": [200, { devices: [thisLaptop] }],
+        "GET /me/local-devices": [200, { devices: [] }],
         "POST /me/casts": [201, { castId: 9, isSender: true, membershipCredential: "sender" }],
         "POST /me/casts/9/end": [200, { positionMs: 0, isPlaying: false }],
       },
@@ -242,7 +234,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     mounted = await mount(
       withServices(
         <LiveProvider>
-          <CastTargets film={() => ({ fileId: 4, start: startAt(61_000) })} />
+          <LocalDevicesShown film={() => ({ fileId: 4, start: startAt(61_000) })} />
         </LiveProvider>,
         services,
       ),
@@ -307,7 +299,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     const server = fakeTogetherServer();
     const services = underTheLoader(
       {
-        "GET /me/devices": [200, { devices: [thisLaptop] }],
+        "GET /me/local-devices": [200, { devices: [] }],
         "POST /me/casts": [201, { castId: 9, isSender: true, membershipCredential: "sender" }],
       },
       heard,
@@ -320,7 +312,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     mounted = await mount(
       withServices(
         <LiveProvider>
-          <CastTargets film={() => ({ fileId: 4, ...here })} />
+          <LocalDevicesShown film={() => ({ fileId: 4, ...here })} />
         </LiveProvider>,
         services,
       ),
@@ -350,7 +342,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     const server = fakeTogetherServer();
     const services = underTheLoader(
       {
-        "GET /me/devices": [200, { devices: [thisLaptop] }],
+        "GET /me/local-devices": [200, { devices: [] }],
         "POST /me/casts": [201, { castId: 9, isSender: true, membershipCredential: "sender" }],
         "POST /me/casts/9/end": [200, { positionMs: 0, isPlaying: false }],
       },
@@ -362,7 +354,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     mounted = await mount(
       withServices(
         <LiveProvider>
-          <CastTargets film={() => ({ fileId: 4, start: startAt(61_000) })} />
+          <LocalDevicesShown film={() => ({ fileId: 4, start: startAt(61_000) })} />
         </LiveProvider>,
         services,
       ),
@@ -401,7 +393,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     const server = fakeTogetherServer();
     const services = underTheLoader(
       {
-        "GET /me/devices": [200, { devices: [thisLaptop] }],
+        "GET /me/local-devices": [200, { devices: [] }],
         "POST /me/casts": [201, { castId: 9, isSender: true, membershipCredential: "sender" }],
       },
       heard,
@@ -413,7 +405,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     mounted = await mount(
       withServices(
         <LiveProvider>
-          <CastTargets film={() => ({ fileId: 4, start: startAt(61_000) })} />
+          <LocalDevicesShown film={() => ({ fileId: 4, start: startAt(61_000) })} />
         </LiveProvider>,
         services,
       ),
@@ -455,7 +447,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
       const server = fakeTogetherServer();
       const services = underTheLoader(
         {
-          "GET /me/devices": [200, { devices: [thisLaptop] }],
+          "GET /me/local-devices": [200, { devices: [] }],
           "POST /me/casts": [201, { castId: 9, isSender: true, membershipCredential: "sender" }],
         },
         [],
@@ -467,7 +459,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
         withServices(
           <LiveProvider>
             <CastsKeptOnEveryPage />
-            <CastTargets film={() => ({ fileId: 4, start: startAt(61_000) })} />
+            <LocalDevicesShown film={() => ({ fileId: 4, start: startAt(61_000) })} />
           </LiveProvider>,
           services,
         ),
@@ -515,7 +507,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     const server = fakeTogetherServer();
     const services = underTheLoader(
       {
-        "GET /me/devices": [200, { devices: [thisLaptop] }],
+        "GET /me/local-devices": [200, { devices: [] }],
         "POST /me/casts": [201, { castId: 9, isSender: true, membershipCredential: "sender" }],
       },
       heard,
@@ -526,7 +518,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     mounted = await mount(
       withServices(
         <LiveProvider>
-          <CastTargets film={() => ({ fileId: 4, start: startAt(61_000) })} />
+          <LocalDevicesShown film={() => ({ fileId: 4, start: startAt(61_000) })} />
         </LiveProvider>,
         services,
       ),
@@ -612,7 +604,7 @@ describe("the Debug drawer's Show cast log (the owner, 2026-11-12; R72)", () => 
   ): Promise<{ readonly handed: unknown; readonly box: HTMLInputElement | null }> {
     const server = fakeTogetherServer();
     const services = underTheLoader(
-      { "GET /me/devices": [200, { devices: [thisLaptop] }] },
+      { "GET /me/local-devices": [200, { devices: [] }] },
       [],
       server,
     );
@@ -627,7 +619,7 @@ describe("the Debug drawer's Show cast log (the owner, 2026-11-12; R72)", () => 
         <DebugToolsContext value={panel}>
           {panel === undefined ? null : <DebugDrawer panel={panel} />}
           <LiveProvider>
-            <CastTargets film={() => undefined} />
+            <LocalDevicesShown film={() => undefined} />
           </LiveProvider>
         </DebugToolsContext>,
         services,

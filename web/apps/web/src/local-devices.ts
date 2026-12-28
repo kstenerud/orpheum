@@ -213,6 +213,12 @@ export function movedOf(row: DeviceRow, listed: readonly LocalDevice[]): DeviceP
     : playingOf(listed).find((each) => each.deviceId === from.deviceId);
 }
 
+/** The name of the device whose film a press on row moves: its sender's where listed, else its own. */
+export function movedFromOf(row: DeviceRow, listed: readonly LocalDevice[]): string {
+  const from = senderOrSelf(row, listed);
+  return from === undefined || from === row.device ? row.name : shownNameOf(from);
+}
+
 /** This device's own buttons (§3's last three rows). */
 function hereActions(here: Here): Action[] {
   if (here.sending !== undefined) {

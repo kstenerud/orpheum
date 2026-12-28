@@ -14,7 +14,7 @@ import { isCastLogTicked, useShowsDebugTools } from "./debug-tools.tsx";
 import { FindDevicesIcon } from "./icons.tsx";
 
 /**
- * After the person's devices, a separator, then a magnifying glass and Chromecast… (D465
+ * After the person's devices, a separator, then a magnifying glass and Find Chromecast… (D465
  * §3; D740 §1, BrowserCastEntry), which opens Chrome's own picker of the Google Cast devices on the network; none is offered while the live
  * connection is down, as no device is. onCast is told whether the device shows its log: Show cast
  * log ticked in the Debug drawer (CastLogSetting) while the drawer is shown (R72).

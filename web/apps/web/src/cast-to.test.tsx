@@ -4,14 +4,20 @@
 import { coreProtocolVersion, startingTuning } from "@orpheum/sdk/together";
 import "./i18n.ts";
 
-import { act, useState, type JSX } from "react";
+import { act, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { resumes, startAt, startPositionMsOf } from "./router.ts";
-import { myDevicesKey } from "./accounts.ts";
 import { OpenedAsContext } from "./around-file.ts";
 import { endCast, type CastFilm } from "./cast.ts";
-import { CastTargets } from "./cast-to.tsx";
+import type { LocalDevice } from "./my-playing.ts";
+import {
+  castToDevice,
+  deviceRow,
+  idleDevice,
+  LocalDevicesShown,
+  localDevicesAnswer,
+} from "./test-local-devices.tsx";
 import { PlayOrSendOn, sendingKnownWithinMs } from "./play-or-send-on.tsx";
 import { LiveProvider } from "./live.tsx";
 import {
@@ -26,7 +32,6 @@ import {
   pressToStartTheCast,
 } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
-import { forgetEveryAnswer, rememberAnswer } from "./use-resource.ts";
 import { fakeTogetherServer, liveAndSession, type FakeTogetherServer } from "./test-together.ts";
 import type { PlayedHereFrom } from "./play-opened.ts";
 
@@ -59,57 +64,22 @@ const sendingToTheTv = {
   isAccepted: false,
 };
 
-/** A device of the person's, as GET /me/devices lists it. */
-function device(id: number, name: string, isThisDevice = false): Record<string, unknown> {
-  return {
-    id,
-    name,
-    platform: "web",
-    addedAtMs: 0,
-    lastUsedAtMs: Date.UTC(2026, 9, 25, 20, 0),
-    isSignedIn: true,
-    isByCode: false,
-    isThisDevice,
-  };
-}
-
-/** The film playing here as the casting page was reached: film 4, at 61 s. */
-/** The Cast menu, opened by a press after the page is drawn, as a person opens it. */
-function OpenedLater(): JSX.Element {
-  const [isOpen, setIsOpen] = useState(false);
-  return isOpen ? (
-    <CastTargets film={playingHere} />
-  ) : (
-    <button
-      type="button"
-      onClick={() => {
-        setIsOpen(true);
-      }}
-    >
-      Open the menu
-    </button>
-  );
-}
+/** This device, the Laptop, as GET /me/local-devices lists it. */
+const laptop: LocalDevice = { ...idleDevice(1, "Laptop"), isThisDevice: true };
 
 const playingHere = (): CastFilm => ({ fileId: 4, start: startAt(61_000) });
 const placeOf = ({ start, isTakenBack }: PlayedHereFrom): string =>
   `${String(startPositionMsOf(start))}${isTakenBack === true ? ", taken back" : ""}`;
 const playsHere = (): JSX.Element => <p>playing here</p>;
 
-/** The button with text in container, and the element first in it, its mark; throws without them. */
-function markedButton(
-  container: HTMLElement,
-  text: string,
-): { readonly button: HTMLElement; readonly mark: Element } {
-  const button = buttonWithText(container, text);
-  const mark = button?.firstElementChild;
-  if (button === undefined || mark === null || mark === undefined) {
-    throw new Error(`no button "${text}" with a mark`);
-  }
-  return { button, mark };
+/** The mark before the name of the row of the device named name: its kind's icon (§1.1). */
+function kindMarkOf(name: string): Element | null | undefined {
+  return [...document.body.querySelectorAll(".local-devices__row")]
+    .find((each) => each.querySelector(".local-devices__name")?.lastChild?.textContent === name)
+    ?.querySelector(".local-devices__kind")?.firstElementChild;
 }
 
-describe("setting a cast up (D364 §1, §2; D337 §2)", () => {
+describe("setting a cast up (D364 §1, §2; D337 §2; D875 §3)", () => {
   let mounted: Mounted | undefined;
   afterEach(() => {
     mounted?.unmount();
@@ -117,71 +87,63 @@ describe("setting a cast up (D364 §1, §2; D337 §2)", () => {
     window.sessionStorage.clear(); // the mark a test receiving a cast leaves (cast-receiving-mark.ts)
   });
 
-  it("lists the person's other devices open now, and starts a session with the one chosen, moving the film playing here", async () => {
+  /** Local devices drawn here sending film, the core answering routes, connected. */
+  async function shown(
+    routes: Parameters<typeof servedBy>[0],
+    heard: Heard[],
+    film: () => CastFilm | undefined,
+  ): Promise<ReturnType<typeof liveAndSession>> {
+    const sockets = liveAndSession();
+    mounted = await mount(
+      withServices(
+        <LiveProvider>
+          <LocalDevicesShown film={film} />
+        </LiveProvider>,
+        { ...servedBy(routes, heard, "token"), openTogetherSocket: sockets.openSocket },
+      ),
+    );
+    await sockets.live.accept();
+    await sockets.live.say({ type: "welcome" });
+    return sockets;
+  }
+
+  it("lists the person's devices on this network, and starts a session with one the core says can be cast to, moving the film playing here", async () => {
     const heard: Heard[] = [];
-    const services = servedBy(
+    const sockets = await shown(
       {
-        "GET /me/devices": [
-          200,
-          {
-            devices: [device(1, "Laptop", true), device(2, "Fire TV"), device(3, "Phone, closed")],
-          },
-        ],
+        ...localDevicesAnswer([laptop, idleDevice(2, "Fire TV"), idleDevice(3, "Phone", false)]),
         "POST /me/casts": [
           201,
           { castId: 9, isSender: true, membershipCredential: "sender", receiverName: "Fire TV" },
         ],
       },
       heard,
-      "token",
+      playingHere,
     );
-    const sockets = liveAndSession();
-    const server = sockets.live;
-    mounted = await mount(
-      withServices(
-        <LiveProvider>
-          <CastTargets film={playingHere} />
-        </LiveProvider>,
-        { ...services, openTogetherSocket: sockets.openSocket },
-      ),
-    );
-    await server.accept();
-    expect(server.heard[0]).toEqual(liveHello);
-    await server.say({ type: "devices", deviceIds: [1, 2], inFrontDeviceIds: [1, 2] });
-    expect(mounted.container.textContent).toContain("Fire TV");
-    expect(mounted.container.textContent).not.toContain("Phone, closed");
-    expect(buttonWithText(mounted.container, "Laptop")).toBeUndefined();
-    await click(buttonWithText(mounted.container, "Fire TV"));
+    expect(sockets.live.heard[0]).toEqual(liveHello);
+    await settleUntil(() => deviceRow("Fire TV") !== undefined);
+    expect(mounted?.container.textContent).toContain("Phone");
+    expect(deviceRow("Phone")).toBeUndefined(); // nothing to offer: a row, not a button
+    await castToDevice("Fire TV");
     const cast = heard.find((each) => each.methodAndPath === "POST /me/casts");
     expect(cast?.body).toEqual({ toDeviceId: 2, fileId: 4, positionMs: 61_000 });
     // The receiver is asked once whether to be used (D364 §2), and this page says so till it answers.
-    expect(mounted.container.textContent).toContain("Asking Fire TV…");
+    expect(mounted?.container.textContent).toContain("Asking Fire TV…");
     await sockets.session.accept();
     expect(sockets.session.heard[0]).toMatchObject({ credential: "sender", role: "panel" });
   });
 
   it("starts a session with the film paused where it stood paused here (the owner, 2026-11-08)", async () => {
     const heard: Heard[] = [];
-    const services = servedBy(
+    await shown(
       {
-        "GET /me/devices": [200, { devices: [device(1, "Laptop", true), device(2, "Fire TV")] }],
+        ...localDevicesAnswer([laptop, idleDevice(2, "Fire TV")]),
         "POST /me/casts": [201, { castId: 9, isSender: true, membershipCredential: "sender" }],
       },
       heard,
-      "token",
+      () => ({ ...playingHere(), isPaused: true }),
     );
-    const sockets = liveAndSession();
-    mounted = await mount(
-      withServices(
-        <LiveProvider>
-          <CastTargets film={() => ({ ...playingHere(), isPaused: true })} />
-        </LiveProvider>,
-        { ...services, openTogetherSocket: sockets.openSocket },
-      ),
-    );
-    await sockets.live.accept();
-    await sockets.live.say({ type: "devices", deviceIds: [1, 2], inFrontDeviceIds: [1, 2] });
-    await click(buttonWithText(mounted.container, "Fire TV"));
+    await castToDevice("Fire TV");
     expect(heard.find((each) => each.methodAndPath === "POST /me/casts")?.body).toEqual({
       toDeviceId: 2,
       fileId: 4,
@@ -192,26 +154,15 @@ describe("setting a cast up (D364 §1, §2; D337 §2)", () => {
 
   it("starts a session with nothing playing where no film was playing here (D364 §1)", async () => {
     const heard: Heard[] = [];
-    const services = servedBy(
+    await shown(
       {
-        "GET /me/devices": [200, { devices: [device(1, "Laptop", true), device(2, "Fire TV")] }],
+        ...localDevicesAnswer([laptop, idleDevice(2, "Fire TV")]),
         "POST /me/casts": [201, { castId: 9, isSender: true, membershipCredential: "sender" }],
       },
       heard,
-      "token",
+      () => undefined,
     );
-    const sockets = liveAndSession();
-    mounted = await mount(
-      withServices(
-        <LiveProvider>
-          <CastTargets film={() => undefined} />
-        </LiveProvider>,
-        { ...services, openTogetherSocket: sockets.openSocket },
-      ),
-    );
-    await sockets.live.accept();
-    await sockets.live.say({ type: "devices", deviceIds: [1, 2], inFrontDeviceIds: [1, 2] });
-    await click(buttonWithText(mounted.container, "Fire TV"));
+    await castToDevice("Fire TV");
     expect(heard.find((each) => each.methodAndPath === "POST /me/casts")?.body).toEqual({
       toDeviceId: 2,
     });
@@ -219,27 +170,16 @@ describe("setting a cast up (D364 §1, §2; D337 §2)", () => {
 
   /** The Laptop casting film 4 to the Fire TV, and what the page then shows and says. */
   async function castToTheTv(heard: Heard[]): Promise<ReturnType<typeof liveAndSession>> {
-    const services = servedBy(
+    const sockets = await shown(
       {
-        "GET /me/devices": [200, { devices: [device(1, "Laptop", true), device(2, "Fire TV")] }],
+        ...localDevicesAnswer([laptop, idleDevice(2, "Fire TV")]),
         "POST /me/casts": [201, { castId: 9, isSender: true, membershipCredential: "sender" }],
         "POST /me/casts/9/end": [200, { positionMs: 0, isPlaying: false }],
       },
       heard,
-      "token",
+      playingHere,
     );
-    const sockets = liveAndSession();
-    mounted = await mount(
-      withServices(
-        <LiveProvider>
-          <CastTargets film={playingHere} />
-        </LiveProvider>,
-        { ...services, openTogetherSocket: sockets.openSocket },
-      ),
-    );
-    await sockets.live.accept();
-    await sockets.live.say({ type: "devices", deviceIds: [1, 2], inFrontDeviceIds: [1, 2] });
-    await click(buttonWithText(mounted.container, "Fire TV"));
+    await castToDevice("Fire TV");
     await sockets.session.accept();
     await sockets.session.say(castWelcome);
     return sockets;
@@ -249,7 +189,7 @@ describe("setting a cast up (D364 §1, §2; D337 §2)", () => {
     const sockets = await castToTheTv([]);
     await sockets.session.say({ type: "ended", reason: "declined" });
     expect(mounted?.container.textContent).toContain("Fire TV declined.");
-    expect(buttonWithText(mounted!.container, "Fire TV")).toBeDefined(); // to cast again
+    expect(deviceRow("Fire TV")).toBeDefined(); // to cast again
   });
 
   // The owner, 2026-11-03: the phone stayed asking, with no way out, for a cast the server had lost.
@@ -264,7 +204,7 @@ describe("setting a cast up (D364 §1, §2; D337 §2)", () => {
       "You cancelled the casting request to Fire TV.",
     );
     expect(mounted?.container.textContent).not.toContain("Asking Fire TV…");
-    expect(buttonWithText(mounted!.container, "Fire TV")).toBeDefined(); // to cast again
+    expect(deviceRow("Fire TV")).toBeDefined(); // to cast again
   });
 
   it("says the cast is over once the server no longer says this device sends it, lost as it restarted", async () => {
@@ -275,7 +215,7 @@ describe("setting a cast up (D364 §1, §2; D337 §2)", () => {
     expect(mounted?.container.textContent).toContain(
       "The cast ended: the server no longer knows it.",
     );
-    expect(buttonWithText(mounted!.container, "Fire TV")).toBeDefined(); // to cast again
+    expect(deviceRow("Fire TV")).toBeDefined(); // to cast again
   });
 
   it("says nothing more once its receiver said Use, the casting page showing the session (D364 §2)", async () => {
@@ -320,234 +260,66 @@ describe("setting a cast up (D364 §1, §2; D337 §2)", () => {
     }
   });
 
-  it("asks for no list of devices on opening while the one the tab holds names each device connected, and reads it again for one it does not (D480 §3)", async () => {
-    const heard: Heard[] = [];
-    const services = servedBy(
-      {
-        "GET /me/devices": [
-          200,
-          { devices: [device(1, "Laptop", true), device(2, "Fire TV"), device(4, "Phone")] },
-        ],
-      },
-      heard,
-      "token",
-    );
-    const sockets = liveAndSession();
-    mounted = await mount(
-      withServices(
-        <LiveProvider>
-          <OpenedLater />
-        </LiveProvider>,
-        { ...services, openTogetherSocket: sockets.openSocket },
-      ),
-    );
-    await sockets.live.accept();
-    await sockets.live.say({ type: "devices", deviceIds: [1, 2], inFrontDeviceIds: [1, 2] });
-    // The list as the account page, or the menu opened before, left it in the tab.
-    rememberAnswer(myDevicesKey, [device(1, "Laptop", true), device(2, "Fire TV")]);
-    await click(buttonWithText(mounted.container, "Open the menu"));
-    expect(mounted.container.textContent).toContain("Fire TV");
-    expect(heard.map((each) => each.methodAndPath)).not.toContain("GET /me/devices");
-    await sockets.live.say({ type: "devices", deviceIds: [1, 2, 4], inFrontDeviceIds: [1, 2, 4] });
-    await settleUntil(() => mounted?.container.textContent.includes("Phone") === true);
-    expect(heard.map((each) => each.methodAndPath)).toContain("GET /me/devices");
-    forgetEveryAnswer();
-  });
-
-  it("says under Cast to that any device on this network with Orpheum open shows up, when no other device is (D867 §11)", async () => {
-    const services = servedBy(
-      { "GET /me/devices": [200, { devices: [device(1, "Laptop", true), device(2, "Fire TV")] }] },
-      [],
-      "token",
-    );
-    const server = fakeTogetherServer();
-    mounted = await mount(
-      withServices(
-        <LiveProvider>
-          <CastTargets film={() => undefined} />
-        </LiveProvider>,
-        { ...services, openTogetherSocket: server.openSocket },
-      ),
-    );
-    await server.accept();
-    await server.say({ type: "devices", deviceIds: [1] });
-    expect(mounted.container.textContent).toContain(
-      "Any device on this network with Orpheum open will show up here.",
+  it("says that any device on this network with Orpheum open and signed in shows up, when no other device is (D875 §9)", async () => {
+    await shown(localDevicesAnswer([laptop]), [], () => undefined);
+    await settleUntil(() => mounted?.container.textContent.includes("Any device") === true);
+    expect(mounted?.container.textContent).toContain(
+      "Any device on this network that has Orpheum open and is signed in as you will show up here.",
     );
   });
 
-  it("puts before each device the mark of its kind of cast: the laurel, or the Cast icon for a paired Chromecast (D465 §3)", async () => {
-    const services = servedBy(
-      {
-        "GET /me/devices": [
-          200,
-          {
-            devices: [
-              device(1, "Laptop", true),
-              device(2, "Phone"),
-              { ...device(3, "Living room TV"), platform: "chromecast" },
-            ],
-          },
-        ],
-      },
+  it("puts before each device the icon of its kind: the laurel, or the Cast icon for a Chromecast (D465 §3; plans/local-devices.md §1.1)", async () => {
+    await shown(
+      localDevicesAnswer([
+        laptop,
+        idleDevice(2, "Phone"),
+        { ...idleDevice(3, "Living room TV"), kind: "googleCast" },
+      ]),
       [],
-      "token",
+      () => undefined,
     );
-    const server = fakeTogetherServer();
-    mounted = await mount(
-      withServices(
-        <LiveProvider>
-          <CastTargets film={() => undefined} />
-        </LiveProvider>,
-        { ...services, openTogetherSocket: server.openSocket },
-      ),
-    );
-    await server.accept();
-    await server.say({ type: "devices", deviceIds: [1, 2, 3], inFrontDeviceIds: [1, 2, 3] });
-    const phone = markedButton(mounted.container, "Phone");
-    const television = markedButton(mounted.container, "Living room TV");
+    await settleUntil(() => kindMarkOf("Living room TV") !== undefined);
+    const phone = kindMarkOf("Phone");
+    const television = kindMarkOf("Living room TV");
     // The laurel, the favicon's mark, before the phone; Google's Cast icon before the Chromecast.
-    expect(phone.mark.getAttribute("src")).toBe("/favicon.svg");
-    expect(phone.mark.getAttribute("alt")).toBe("");
-    expect(phone.button.querySelector("svg")).toBeNull();
-    expect(television.mark.tagName.toLowerCase()).toBe("svg");
-    expect(television.mark.getAttribute("class")).toBe("icon cast-kind cast-kind--chromecast");
-    expect(television.button.querySelector("img")).toBeNull();
+    expect(phone?.getAttribute("src")).toBe("/favicon.svg");
+    expect(phone?.getAttribute("alt")).toBe("");
+    expect(television?.tagName.toLowerCase()).toBe("svg");
+    expect(television?.getAttribute("class")).toBe("icon cast-kind cast-kind--chromecast");
   });
 
-  // The owner's S23 cast to the Mac that hosted the Watch Together session, which ended it (2026-10-30).
-  it("lists no device in the Watch Together session its person is in (D384 §3)", async () => {
-    const services = servedBy(
+  it("says what to do as a cast to a device whose Orpheum tab went behind is refused (D338 §2)", async () => {
+    await shown(
       {
-        "GET /me/devices": [
-          200,
-          {
-            devices: [
-              device(1, "Phone", true),
-              { ...device(2, "Mac"), isInYourWatchTogether: true },
-              device(3, "Fire TV"),
-            ],
-          },
-        ],
-      },
-      [],
-      "token",
-    );
-    const server = fakeTogetherServer();
-    mounted = await mount(
-      withServices(
-        <LiveProvider>
-          <CastTargets film={() => undefined} />
-        </LiveProvider>,
-        { ...services, openTogetherSocket: server.openSocket },
-      ),
-    );
-    await server.accept();
-    await server.say({ type: "devices", deviceIds: [1, 2, 3], inFrontDeviceIds: [1, 2, 3] });
-    expect(buttonWithText(mounted.container, "Fire TV")).toBeDefined();
-    expect(mounted.container.textContent).not.toContain("Mac");
-  });
-
-  it("lists no device with no Orpheum tab in front, a row its kind and name alone, and a cast to one raced is refused with what to do (D338 §2)", async () => {
-    const services = servedBy(
-      {
-        "GET /me/devices": [
-          200,
-          { devices: [device(1, "Laptop", true), device(2, "Fire TV"), device(3, "Pixel")] },
-        ],
+        ...localDevicesAnswer([laptop, idleDevice(2, "Fire TV")]),
         "POST /me/casts": refusal(409, "conflict"),
       },
       [],
-      "token",
+      () => undefined,
     );
-    const server = fakeTogetherServer();
-    mounted = await mount(
-      withServices(
-        <LiveProvider>
-          <CastTargets film={() => undefined} />
-        </LiveProvider>,
-        { ...services, openTogetherSocket: server.openSocket },
-      ),
-    );
-    await server.accept();
-    await server.say({ type: "devices", deviceIds: [1, 2, 3], inFrontDeviceIds: [1, 3] });
-    // The owner, 2026-11-23: "Just show the name and type of anything currently reachable".
-    const items = [...mounted.container.querySelectorAll(".cast-to__devices li")].map(
-      (item) => item.textContent,
-    );
-    expect(items).toEqual(["Pixel"]);
-    expect(buttonWithText(mounted.container, "Fire TV")).toBeUndefined();
-    expect(mounted.container.textContent).not.toContain("Fire TV");
-    // The Fire TV said in front as its tab went behind: the server refuses the cast.
-    await server.say({ type: "devices", deviceIds: [1, 2, 3], inFrontDeviceIds: [1, 2, 3] });
-    await click(buttonWithText(mounted.container, "Fire TV"));
-    expect(mounted.container.querySelector("[role=alert]")?.textContent).toBe(
+    await castToDevice("Fire TV");
+    expect(mounted?.container.querySelector("[role=alert]")?.textContent).toBe(
       "Fire TV has no Orpheum tab in front. Bring an Orpheum tab to the front on it, then cast again.",
     );
   });
 
-  it("lists a device receiving a cast, the last cast to it winning (D867 §8)", async () => {
-    const services = servedBy(
+  // The owner's 11-20 batch, finding 6: casting back to the Mac casting here left each believing it
+  // cast to the other. Which devices can be cast to is the core's word now (canCastTo, D875 §7).
+  it("names the device a cast back to one casting here through others is refused for", async () => {
+    const sockets = await shown(
       {
-        "GET /me/devices": [
-          200,
-          { devices: [device(1, "Laptop", true), device(2, "Fire TV"), device(3, "Pixel")] },
-        ],
-      },
-      [],
-      "token",
-    );
-    const server = fakeTogetherServer();
-    mounted = await mount(
-      withServices(
-        <LiveProvider>
-          <CastTargets film={() => undefined} />
-        </LiveProvider>,
-        { ...services, openTogetherSocket: server.openSocket },
-      ),
-    );
-    await server.accept();
-    await server.say({
-      type: "devices",
-      deviceIds: [1, 2, 3],
-      inFrontDeviceIds: [1, 2, 3],
-      receivingDeviceIds: [2],
-    });
-    const items = [...mounted.container.querySelectorAll(".cast-to__devices li")].map(
-      (item) => item.textContent,
-    );
-    expect(items).toEqual(["Fire TV", "Pixel"]);
-    expect(buttonWithText(mounted.container, "Fire TV")?.matches(":disabled")).toBe(false);
-  });
-
-  // The owner's 11-20 batch, finding 6: the receiver's Cast listed the Mac casting to it, and casting
-  // back left each believing it cast to the other.
-  it("does not list the device casting to this one, and a cast back to one casting here through others is refused with its name", async () => {
-    const services = servedBy(
-      {
-        "GET /me/devices": [
-          200,
-          { devices: [device(1, "Linux", true), device(2, "Mac"), device(3, "Pixel")] },
-        ],
+        ...localDevicesAnswer([
+          { ...idleDevice(1, "Linux"), isThisDevice: true },
+          idleDevice(2, "Mac", false),
+          idleDevice(3, "Pixel"),
+        ]),
         "POST /me/casts/5/accept": [200, { castId: 5 }],
         "POST /me/casts": refusal(409, "castingHere"),
       },
       [],
-      "token",
+      () => undefined,
     );
-    const server = fakeTogetherServer();
-    mounted = await mount(
-      withServices(
-        <LiveProvider>
-          <CastTargets film={() => undefined} />
-        </LiveProvider>,
-        { ...services, openTogetherSocket: server.openSocket },
-      ),
-    );
-    await server.accept();
-    await server.say({ type: "devices", deviceIds: [1, 2, 3], inFrontDeviceIds: [1, 2, 3] });
-    expect(buttonWithText(mounted.container, "Mac")).toBeDefined();
-    await server.say({
+    await sockets.live.say({
       type: "receive",
       receive: {
         castId: 5,
@@ -559,9 +331,8 @@ describe("setting a cast up (D364 §1, §2; D337 §2)", () => {
       },
     });
     await pressToStartTheCast();
-    expect(buttonWithText(mounted.container, "Mac")).toBeUndefined();
-    await click(buttonWithText(mounted.container, "Pixel"));
-    expect(mounted.container.querySelector("[role=alert]")?.textContent).toBe(
+    await castToDevice("Pixel");
+    expect(mounted?.container.querySelector("[role=alert]")?.textContent).toBe(
       "Pixel is casting to this device, so this device cannot cast to it. Stop that cast on Pixel first.",
     );
   });

@@ -9,8 +9,8 @@ import type { TFunction } from "i18next";
 
 import { stopCastingQuestion } from "./cast-ending.ts";
 import type { Action, DeviceRow, Here, ShownFilm } from "./local-devices.ts";
-import { airPlayName } from "./local-devices.ts";
-import type { DevicePlaying } from "./my-playing.ts";
+import { airPlayName, movedFromOf, movedOf } from "./local-devices.ts";
+import type { DevicePlaying, LocalDevice } from "./my-playing.ts";
 import "./cast-words.ts";
 import "./take-over-words.ts";
 
@@ -22,6 +22,19 @@ export interface Pressed {
   /** The name of the device whose film it is: the row's, or its sender's ("as its sender", §3). */
   readonly movedFrom: string;
   readonly here: Here;
+}
+
+/** A row's name: This device's, "This TV" on a television (§1), else the device's own. */
+export function rowNameOf(t: TFunction, row: DeviceRow, isOnTelevision: boolean): string {
+  if (!row.isThisDevice) {
+    return row.name;
+  }
+  return t(isOnTelevision ? "localDevices.thisTelevision" : "localDevices.thisDevice");
+}
+
+/** What a press on row names, from the core's list as last read (listed). */
+export function pressedOf(row: DeviceRow, here: Here, listed: readonly LocalDevice[]): Pressed {
+  return { row, moved: movedOf(row, listed), movedFrom: movedFromOf(row, listed), here };
 }
 
 /** A row's State line: its state, then where its film goes, which the status blue draws. */

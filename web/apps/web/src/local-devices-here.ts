@@ -1,0 +1,161 @@
+// SPDX-License-Identifier: MPL-2.0
+
+/**
+ * What this device knows of itself for Local devices (D875; plans/local-devices.md §1): This device's
+ * row is drawn from it, not from the core's list, which can leave it out while a film is open here.
+ * Its film is the one it casts, else the Play page's, else the one it takes a cast of, else the one
+ * the core lists it with; and the film a Cast to sends is the Play page's, as Play on sent it
+ * (cast-dialog.tsx).
+ */
+
+import type { CastSending, CastToReceive } from "@orpheum/sdk/live-messages";
+import { useTranslation } from "react-i18next";
+
+import { useIsOnAirPlay } from "./airplay-here.ts";
+import type { CastFilm } from "./cast.ts";
+import type { Here, ShownFilm } from "./local-devices.ts";
+import type { LocalDevice } from "./my-playing.ts";
+import { usePageWayBack, useVideoTimes, type ShownPageWayBack } from "./now-playing-device-film.ts";
+import { useLive } from "./page-live.ts";
+import { isPausedHere, isTheGroupsFilmShown, positionPlayedHere } from "./playing-here.ts";
+import { startAtOrResume } from "./router.ts";
+import { useRoute } from "./services.ts";
+import { othersShown } from "./session-store.ts";
+import { posterOf, stillOf } from "./title-read.ts";
+import { useSessionHere } from "./together-membership.ts";
+
+/** The film a listed device has open, as a row draws it; none for none. */
+function listedFilmOf(device: LocalDevice | undefined): ShownFilm | undefined {
+  const film = device?.film;
+  return film === undefined
+    ? undefined
+    : {
+        fileId: film.fileId,
+        title: film.filmName,
+        posterSha256: film.posterSha256,
+        stillSha256: film.stillSha256,
+        positionMs: film.positionMs,
+        durationMs: film.durationMs,
+        isPlaying: film.isPlaying,
+      };
+}
+
+/**
+ * The film this device casts, where its receiver has one: named as the cast names it, standing where
+ * the receiver's listed entry says (receiver), else at its start.
+ */
+export function sentFilmOf(
+  sending: CastSending | undefined,
+  receiver: LocalDevice | undefined,
+): ShownFilm | undefined {
+  if (sending === undefined || sending.fileId === 0) {
+    return undefined;
+  }
+  const there: ShownFilm = listedFilmOf(receiver) ?? {
+    fileId: sending.fileId,
+    title: sending.itemName,
+    positionMs: 0,
+    durationMs: 0,
+    isPlaying: true,
+  };
+  return {
+    ...there,
+    fileId: sending.fileId,
+    title: sending.itemName,
+    durationMs: sending.durationMs === 0 ? there.durationMs : sending.durationMs,
+  };
+}
+
+/** The film a cast this device takes plays, as its sender named it, where it has one yet. */
+function receivedFilmOf(receiving: CastToReceive | undefined): ShownFilm | undefined {
+  if (receiving === undefined || receiving.fileId === 0) {
+    return undefined;
+  }
+  return {
+    fileId: receiving.fileId,
+    title: receiving.itemName,
+    positionMs: receiving.positionMs ?? 0,
+    durationMs: 0,
+    isPlaying: receiving.isPaused !== true,
+  };
+}
+
+/** The Play page's film, where this is one, standing where its video does now. */
+function usePageFilm(isOnPlay: boolean): ShownFilm | undefined {
+  const page: ShownPageWayBack | undefined = usePageWayBack(isOnPlay);
+  const times = useVideoTimes(page?.wayBack.video);
+  if (page === undefined) {
+    return undefined;
+  }
+  const { fileId } = page.wayBack;
+  const { title } = page;
+  return {
+    fileId,
+    title: title?.name ?? "",
+    posterSha256: title === undefined ? undefined : posterOf(title),
+    stillSha256: title === undefined ? undefined : stillOf(title),
+    positionMs: times.positionMs,
+    durationMs: times.durationMs,
+    isPlaying: !isPausedHere(fileId),
+  };
+}
+
+/** Who watches with this device's person while it hosts Watch Together, joined; undefined for none. */
+function useGuestsHosted(): { readonly isGuest: boolean; readonly guests: string | undefined } {
+  const { t, i18n } = useTranslation();
+  const session = useSessionHere();
+  if (session === undefined) {
+    return { isGuest: false, guests: undefined };
+  }
+  if (!session.isHost) {
+    return { isGuest: true, guests: undefined };
+  }
+  const others = othersShown(t, session.people);
+  return {
+    isGuest: false,
+    guests:
+      others.length === 0
+        ? undefined
+        : new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(others),
+  };
+}
+
+/**
+ * What this device knows of itself (Here), from the core's list as last read (listed) and the tab;
+ * and the film a Cast to sends: film(), as the pill gives it, else the Play page's at its position, but
+ * a guest's group's film (D364 §1, D371 §4).
+ */
+export function useHere(
+  listed: readonly LocalDevice[],
+  film: () => CastFilm | undefined,
+): { readonly here: Here; readonly castFilm: () => CastFilm | undefined } {
+  const route = useRoute();
+  const { sending, receiving } = useLive();
+  const isOnAirPlay = useIsOnAirPlay();
+  const hosted = useGuestsHosted();
+  const fileId = route.screen === "play" ? route.fileId : undefined;
+  const itemId = route.screen === "play" ? route.itemId : undefined;
+  const pageFilm = usePageFilm(fileId !== undefined);
+  const own = listed.find((each) => each.isThisDevice);
+  const receiver = listed.find((each) => each.deviceId === sending?.receiverDeviceId);
+  const here: Here = {
+    film:
+      sentFilmOf(sending, receiver) ?? pageFilm ?? receivedFilmOf(receiving) ?? listedFilmOf(own),
+    sending,
+    receiving,
+    isOnAirPlay,
+    isGuest: hosted.isGuest || own?.film?.isSeat === true,
+    guests: hosted.guests,
+  };
+  const castFilm = (): CastFilm | undefined =>
+    film() ??
+    (fileId === undefined || isTheGroupsFilmShown()
+      ? undefined
+      : {
+          fileId,
+          itemId,
+          start: startAtOrResume(positionPlayedHere(fileId)),
+          isPaused: isPausedHere(fileId),
+        });
+  return { here, castFilm };
+}

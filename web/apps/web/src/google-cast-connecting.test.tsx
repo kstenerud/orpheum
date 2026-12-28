@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { startAt } from "./router.ts";
 import { ChromecastConnectingOverTheFilm } from "./chromecast-connecting.tsx";
-import { CastTargets } from "./cast-to.tsx";
+import { LocalDevicesShown } from "./test-local-devices.tsx";
 import { PlayOrSendOn } from "./play-or-send-on.tsx";
 import { useEndsTheConnectingOnceTaken } from "./google-cast.ts";
 import { useChromecastConnecting } from "./google-cast-connecting.ts";
@@ -34,9 +34,6 @@ import {
 } from "./test-google-cast.ts";
 import { withServices } from "./test-services.tsx";
 import { liveAndSession } from "./test-together.ts";
-
-/** This laptop, as GET /me/devices lists it. */
-const thisLaptop = { id: 1, name: "Laptop", kind: "computer", isThisDevice: true };
 
 /** How many times the film here was put on the page: once while it plays on unbroken. */
 const filmMounts = { count: 0 };
@@ -93,7 +90,7 @@ describe("a Chromecast being connected, on the film's page (D570)", () => {
     const sockets = liveAndSession();
     const services = underTheLoader(
       {
-        "GET /me/devices": [200, { devices: [thisLaptop] }],
+        "GET /me/local-devices": [200, { devices: [] }],
         "GET /me/casts": [200, { casts: [cast] }],
         "GET /files/4/up-next": [200, {}],
         "GET /files/4/trickplay": [404, {}],
@@ -116,7 +113,7 @@ describe("a Chromecast being connected, on the film's page (D570)", () => {
             shouldPlayHere
             playHere={() => <FilmHere seen={seen} />}
           />
-          <CastTargets
+          <LocalDevicesShown
             film={() => ({ fileId: 4, start: startAt(61_000) })}
             onChromecastPicked={onChromecastPicked}
           />
@@ -127,7 +124,7 @@ describe("a Chromecast being connected, on the film's page (D570)", () => {
     await sockets.live.accept();
     await sockets.live.say({ type: "devices", deviceIds: [1] });
     await sockets.live.say({ type: "sending" });
-    await settleUntil(() => buttonWithText(page(), "Chromecast…") !== undefined);
+    await settleUntil(() => buttonWithText(page(), "Find Chromecast…") !== undefined);
     return { device, heard, sockets, seen };
   }
 
@@ -143,7 +140,7 @@ describe("a Chromecast being connected, on the film's page (D570)", () => {
 
   it("says ‹TV› is being connected from the pick, with Cancel, over the film playing here (§2)", async () => {
     const { device } = await picked();
-    await click(buttonWithText(page(), "Chromecast…"));
+    await click(buttonWithText(page(), "Find Chromecast…"));
     await settleUntil(() => device.sent.length === 1);
     expect(notice()).toBe("Connecting to Living room TV…");
     expect(cancel()).toBeDefined();
@@ -153,7 +150,7 @@ describe("a Chromecast being connected, on the film's page (D570)", () => {
   it("shows nothing where the picker is closed with no TV picked (§1)", async () => {
     const { device } = await picked();
     device.picksNone();
-    await click(buttonWithText(page(), "Chromecast…"));
+    await click(buttonWithText(page(), "Find Chromecast…"));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1_000);
     });
@@ -169,7 +166,7 @@ describe("a Chromecast being connected, on the film's page (D570)", () => {
       },
       onPicked,
     );
-    await click(buttonWithText(page(), "Chromecast…"));
+    await click(buttonWithText(page(), "Find Chromecast…"));
     await settleUntil(() => device.sent.length === 1);
     expect(onPicked).toHaveBeenCalledOnce();
     await act(async () => {
@@ -191,7 +188,7 @@ describe("a Chromecast being connected, on the film's page (D570)", () => {
     const { device, heard } = await picked({
       "POST /me/casts": [201, { castId: 9, isSender: true, membershipCredential: "sender" }],
     });
-    await click(buttonWithText(page(), "Chromecast…"));
+    await click(buttonWithText(page(), "Find Chromecast…"));
     await settleUntil(() => device.sent.length === 1);
     const endingsBefore = device.endings();
     const mountsBefore = filmMounts.count;
@@ -213,7 +210,7 @@ describe("a Chromecast being connected, on the film's page (D570)", () => {
 
   it("clears the notice as the connect fails (§3)", async () => {
     const { device, heard } = await picked({ "POST /me/casts": [500, {}] });
-    await click(buttonWithText(page(), "Chromecast…"));
+    await click(buttonWithText(page(), "Find Chromecast…"));
     await settleUntil(() => device.sent.length === 1);
     await act(async () => {
       device.say({ type: "ready", deviceId: 12 });
@@ -228,7 +225,7 @@ describe("a Chromecast being connected, on the film's page (D570)", () => {
     const { device, heard, sockets, seen } = await picked({
       "POST /me/casts": [201, { castId: 9, isSender: true, membershipCredential: "sender" }],
     });
-    await click(buttonWithText(page(), "Chromecast…"));
+    await click(buttonWithText(page(), "Find Chromecast…"));
     await settleUntil(() => device.sent.length === 1);
     await act(async () => {
       device.say({ type: "ready", deviceId: 12 });

@@ -1,0 +1,129 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* Local devices (local-devices-list.tsx, local-device-details.tsx; D875, plans/local-devices.md §10). */
+.local-devices,
+.local-details__buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A row, a button where its details offer something: a 1px edge, the control's corners, 44 px tall. */
+.local-devices__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--size-control);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+/* A row's poster, 40 by 60 px; details', 54 by 81. */
+.local-devices__picture {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 3.75rem;
+  overflow: hidden;
+}
+
+.local-details__film .local-devices__picture {
+  width: 3.375rem;
+  height: 5.0625rem;
+}
+
+.local-devices__words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.local-devices__name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The kind's icon, 20 px in a row and 26 in details. */
+.local-devices__kind {
+  display: inline-flex;
+  flex: none;
+}
+
+/* What the icon means, for a screen reader only: the icon says it to the eye. */
+.local-devices__kind-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.local-devices__kind .cast-kind {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.local-details__heading .local-devices__kind .cast-kind {
+  width: 1.625rem;
+  height: 1.625rem;
+}
+
+/* State: small and muted, with " on" and " from" in the status colour. */
+.local-devices__state {
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+
+.local-devices__link {
+  color: var(--color-status);
+}
+
+.local-devices__more {
+  flex: none;
+  color: var(--color-muted);
+}
+
+.local-details__group {
+  margin-block-start: var(--space-4);
+}
+
+.local-details__film {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* Details' buttons: in the body at full width, each with its lines under it (ui.md rule 6's departure,
+   recorded in local-device-details.tsx). */
+.local-details__button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--size-control);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  text-align: start;
+}
+
+.local-details__line {
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}

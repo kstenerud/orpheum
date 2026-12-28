@@ -77,6 +77,7 @@ it("shows every icon the app draws together, each drawn by Icon (the owner, 2026
     "stepper__sign",
     "checkbox__tick",
     "cast-kind cast-kind--chromecast",
+    "cast-kind cast-kind--airplay",
     "cast-kind cast-kind--find",
     "volume-row__film-icon",
     "weak-signal-icon",

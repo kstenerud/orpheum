@@ -16,12 +16,21 @@ import {
   politeNotices,
   refusal,
   servedBy,
+  settleUntil,
   submit,
   unanswered,
   type Heard,
 } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { liveAndSession, theSheetsDevices } from "./test-together.ts";
+import { MeContext } from "./signed-in-me.ts";
+import {
+  detailsButton,
+  deviceRow,
+  fireTvPlaying,
+  localDevicesAnswer,
+  signedIn,
+} from "./test-local-devices.tsx";
 import { LiveProvider } from "./live.tsx";
 import { tabStorage } from "./browser-storage.ts";
 import { keepMembership } from "./together-storage.ts";
@@ -535,7 +544,8 @@ describe("the host's session in the session sheet, live (D364 §11; D752 §4)", 
   /**
    * The session sheet of the host of session sessionId, whose film 4, Metropolis, plays for the
    * group; a session of its own for each test, whose details no earlier one has read, so the live
-   * connection opens first.
+   * connection opens first. The host is signed in, so the sheet lists Local devices: the Fire TV
+   * plays the session's film (D875).
    */
   async function sessionPage(
     heard: Heard[],
@@ -553,6 +563,7 @@ describe("the host's session in the session sheet, live (D364 §11; D752 §4)", 
     const services = servedBy(
       {
         ...theSheetsDevices,
+        ...localDevicesAnswer([fireTvPlaying(sessionId)]),
         [`GET /together/${String(sessionId)}`]: [
           200,
           {
@@ -575,7 +586,9 @@ describe("the host's session in the session sheet, live (D364 §11; D752 §4)", 
       withServices(
         <DebugToolsContext value={debugPanelIf(showsDebugTools)}>
           <LiveProvider>
-            <WatchTogether />
+            <MeContext value={signedIn}>
+              <WatchTogether />
+            </MeContext>
           </LiveProvider>
         </DebugToolsContext>,
         { ...services, openTogetherSocket: sockets.openSocket },
@@ -630,28 +643,33 @@ describe("the host's session in the session sheet, live (D364 §11; D752 §4)", 
     mounted.unmount();
   });
 
-  it("holds Stop casting in the sheet's Playing on while this device casts (D364 §11, D752 §4)", async () => {
+  it("holds Stop casting in the sheet's Local devices while this device casts (D364 §11, D752 §4, D875 §3)", async () => {
     const heard: Heard[] = [];
     const { mounted, sockets } = await sessionPage(heard, 32);
     expect(buttonWithText(mounted.container, "Stop casting")).toBeUndefined();
+    await sockets.live.say({ type: "welcome" }); // connected: the rows can be pressed (§1.5)
     await sockets.live.say({
       type: "sending",
       sending: {
         castId: 9,
         receiverDeviceId: 2,
         receiverName: "Fire TV",
-        fileId: 0,
-        itemName: "",
-        durationMs: 0,
+        fileId: 4,
+        itemName: "Film 4",
+        durationMs: 600_000,
         isAccepted: true,
       },
     });
-    // In the sheet's Playing on, above the session's Watching with (D752 §4).
-    expect(mounted.container.textContent).toContain("Ready on Fire TV.");
-    await click(buttonWithText(mounted.container, "Stop casting"));
-    // Asked first (D822): its confirm's Stop casting ends it.
-    const question = document.querySelector<HTMLElement>('[role="alertdialog"]') ?? document.body;
-    await click(buttonWithText(question, "Stop casting"));
+    // In the sheet's Local devices, above the session's Watching with (D752 §4, D875 §3).
+    await settleUntil(() => deviceRow("Fire TV") !== undefined);
+    await click(deviceRow("Fire TV"));
+    await click(detailsButton("Stop casting"));
+    // Asked first, the film playing there (D822, D875 §5): its confirm's Stop casting ends it.
+    const question = document.querySelector<HTMLElement>('[role="alertdialog"]');
+    expect(question).not.toBeNull();
+    expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /me/casts/9/end");
+    await click(buttonWithText(question!, "Stop casting"));
+    await settleUntil(() => heard.some((each) => each.methodAndPath === "POST /me/casts/9/end"));
     expect(heard.find((each) => each.methodAndPath === "POST /me/casts/9/end")?.body).toEqual({
       reason: "stopped",
     });

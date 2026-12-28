@@ -7,7 +7,7 @@ import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { CastChannel } from "./cast-sdk.ts";
-import { CastTargets } from "./cast-to.tsx";
+import { LocalDevicesShown } from "./test-local-devices.tsx";
 import {
   createCastVersionStops,
   tellsOfCoreVersionStop,
@@ -36,14 +36,14 @@ afterEach(() => {
 /** Presses the Cast menu's Chromecast, and has the device answer said to its grant: the menu. */
 async function chromecastAnswering(said: unknown): Promise<HTMLElement> {
   const server = fakeTogetherServer();
-  const services = underTheLoader({ "GET /me/devices": [200, { devices: [] }] }, [], server);
+  const services = underTheLoader({ "GET /me/local-devices": [200, { devices: [] }] }, [], server);
   givenHints(chromeHints);
   const device = givenCastSdk(vi.stubGlobal);
   vi.spyOn(console, "error").mockImplementation(() => undefined); // the failure, said
   mounted = await mount(
     withServices(
       <LiveProvider>
-        <CastTargets film={() => ({ fileId: 4, start: startAt(0) })} />
+        <LocalDevicesShown film={() => ({ fileId: 4, start: startAt(0) })} />
       </LiveProvider>,
       services,
     ),
@@ -51,9 +51,9 @@ async function chromecastAnswering(said: unknown): Promise<HTMLElement> {
   await server.accept();
   await server.say({ type: "devices", deviceIds: [1] });
   await settleUntil(
-    () => buttonWithText(mounted?.container ?? document.body, "Chromecast…") !== undefined,
+    () => buttonWithText(mounted?.container ?? document.body, "Find Chromecast…") !== undefined,
   );
-  await click(buttonWithText(mounted.container, "Chromecast…"));
+  await click(buttonWithText(mounted.container, "Find Chromecast…"));
   await settleUntil(() => device.sent.length === 1);
   await act(async () => {
     device.say(said);

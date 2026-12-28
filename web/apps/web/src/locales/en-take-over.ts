@@ -89,27 +89,6 @@ export const enTakeOver = {
     },
   },
   takeOver: {
-    // The sheet's Playing, each of the person's devices with a film open (D872 §1).
-    device: {
-      thisDevice: "This device",
-      on: "{{device}} on {{receiver}}",
-      airPlay: "AirPlay",
-    },
-    // Another device's facts and Take over (D872 §2–§4).
-    state: "Now",
-    isPlaying: "Playing",
-    isPaused: "Paused",
-    where: "Plays on",
-    ownScreen: "Its own screen",
-    lastSeen: "Last seen",
-    takeOver: "Take over",
-    // Where this device and the one taken from both cast, a button for each receiver (D874 §7).
-    continueOn: "Continue on {{receiver}}",
-    back: "Back",
-    cancel: "Cancel",
-    playHereInstead: "Play here instead",
-    unreachable:
-      "This device can't reach {{receiver}}. Play the film here instead? It stops playing there.",
     // On the device whose film another took over, home by then (D872 §5).
     takenOver: {
       by: "{{device}} took over your film",

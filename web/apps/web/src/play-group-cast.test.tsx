@@ -6,7 +6,9 @@ import "./i18n.ts";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { PlayingOn } from "./cast-dialog.tsx";
+import { SessionSheet } from "./session-sheet.tsx";
+import { MeContext } from "./signed-in-me.ts";
+import { castToDevice, idleDevice, localDevicesAnswer, signedIn } from "./test-local-devices.tsx";
 import { heldUpright, openedMenu, soundOpened, soundRangesOpened } from "./test-castee.tsx";
 import { DebugToolsContext } from "./debug-tools.tsx";
 import { LiveProvider } from "./live.tsx";
@@ -443,17 +445,16 @@ describe("a cast from over a guest's Play page of the group's film (D371 §4, VQ
   it("carries no film of its own, and says the guest's membership, so its receiver follows the group in the guest's part", async () => {
     window.localStorage.setItem("orpheum.together.viewer", JSON.stringify(viewer.membership));
     const heard: Heard[] = [];
-    const devices = [
-      { id: 1, name: "Phone", isThisDevice: true, isSignedIn: true, lastUsedAtMs: 0 },
-      { id: 2, name: "Fire TV", isThisDevice: false, isSignedIn: true, lastUsedAtMs: 0 },
-    ];
     const services = {
       ...servedBy(
         {
           ...iceOfSessionOne,
           "POST /together/playback": [200, directDecision({})],
           "GET /me/preferences": [200, { soundRangeMode: "full", isDialogueBoostOn: false }],
-          "GET /me/devices": [200, { devices }],
+          ...localDevicesAnswer([
+            { ...idleDevice(1, "Phone"), isThisDevice: true },
+            idleDevice(2, "Fire TV"),
+          ]),
           "POST /me/casts": [201, { castId: 9, isSender: true, membershipCredential: "sender" }],
         },
         heard,
@@ -466,7 +467,9 @@ describe("a cast from over a guest's Play page of the group's film (D371 §4, VQ
       withServices(
         <LiveProvider>
           <GroupFilmPage {...viewer} />
-          <PlayingOn onClose={() => undefined} />
+          <MeContext value={signedIn}>
+            <SessionSheet section="playingOn" onClose={() => undefined} />
+          </MeContext>
         </LiveProvider>,
         { ...services, openTogetherSocket: sockets.openSocket },
       ),
@@ -480,8 +483,7 @@ describe("a cast from over a guest's Play page of the group's film (D371 §4, VQ
       ...welcome,
       group: { state: "playing", positionMs: 70_000, rate: 1, fileId: 5 },
     });
-    await settleUntil(() => buttonWithText(mounted.container, "Fire TV") !== undefined);
-    await click(buttonWithText(mounted.container, "Fire TV"));
+    await castToDevice("Fire TV");
     expect(heard.find((each) => each.methodAndPath === "POST /me/casts")?.body).toEqual({
       toDeviceId: 2,
       togetherCredential: "viewer-credential",

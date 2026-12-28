@@ -7,7 +7,7 @@ import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { castAttemptEventsText } from "./cast-attempt-events.ts";
-import { CastTargets } from "./cast-to.tsx";
+import { LocalDevicesShown } from "./test-local-devices.tsx";
 import { LiveProvider } from "./live.tsx";
 import { startAt } from "./router.ts";
 import {
@@ -28,18 +28,6 @@ import {
 } from "./test-google-cast.ts";
 import { withServices } from "./test-services.tsx";
 import { fakeTogetherServer, type FakeTogetherServer } from "./test-together.ts";
-
-/** A device of the person's, as GET /me/devices lists it. */
-const thisLaptop = {
-  id: 1,
-  name: "Laptop",
-  platform: "web",
-  addedAtMs: 0,
-  lastUsedAtMs: 0,
-  isSignedIn: true,
-  isByCode: false,
-  isThisDevice: true,
-};
 
 /** The name Chrome's picker shows for the device the fake SDK picks (givenCastSdk). */
 const pickedName = "Living room TV";
@@ -67,7 +55,7 @@ async function aCastingPage(): Promise<Casting> {
   const server = fakeTogetherServer();
   const services = underTheLoader(
     {
-      "GET /me/devices": [200, { devices: [thisLaptop] }],
+      "GET /me/local-devices": [200, { devices: [] }],
       "POST /me/casts": [201, { castId: 9, isSender: true, membershipCredential: "sender" }],
     },
     heard,
@@ -78,7 +66,7 @@ async function aCastingPage(): Promise<Casting> {
   mounted = await mount(
     withServices(
       <LiveProvider>
-        <CastTargets film={() => ({ fileId: 4, start: startAt(61_000) })} />
+        <LocalDevicesShown film={() => ({ fileId: 4, start: startAt(61_000) })} />
       </LiveProvider>,
       services,
     ),
@@ -86,13 +74,13 @@ async function aCastingPage(): Promise<Casting> {
   await server.accept();
   await server.say({ type: "devices", deviceIds: [1] });
   const { container } = mounted;
-  await settleUntil(() => buttonWithText(container, "Chromecast…") !== undefined);
+  await settleUntil(() => buttonWithText(container, "Find Chromecast…") !== undefined);
   return { heard, server, device, container };
 }
 
 /** Picks the Chromecast in the Cast menu and waits until its grant is handed over the Cast channel. */
 async function pickTheChromecast(page: Casting): Promise<void> {
-  await click(buttonWithText(page.container, "Chromecast…"));
+  await click(buttonWithText(page.container, "Find Chromecast…"));
   await settleUntil(() => page.device.sent.length === 1);
 }
 
