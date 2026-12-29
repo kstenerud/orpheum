@@ -5,11 +5,13 @@
 
 # A File Picker
 
-- **Status:** PLANNED — 2026-12-26. Designed with the owner on a canvas; every rule under "Decided" is
+- **Status:** IN PROGRESS — slices 0 to 2 built (2026-12-29): the picker, used by "Add a folder"
+  and "This folder moved…", refined on staging by the owner's D883 to D886; slices 3 to 9 not
+  started. Planned 2026-12-26. Designed with the owner on a canvas; every rule under "Decided" is
   the owner's. Audited against the code by agents that had no part in it, their findings folded in.
   Checked against the code again on 2026-12-29, and the owner's answers then recorded as
   [D881](../../decisions/working-notes.md): the swap's `swapping` state (§9.3), the walk's own window
-  (§6), and one set of file widgets that Browse is drawn from too (§12). Nothing built.
+  (§6), and one set of file widgets that Browse is drawn from too (§12).
 - **Depends on:** [backup-restore.md](backup-restore.md), and for slices 6 to 8
   [web-restore.md](web-restore.md), which §9 amends.
 - **Blocks:** [web-restore.md](web-restore.md)'s page.
