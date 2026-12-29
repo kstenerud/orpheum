@@ -45394,8 +45394,8 @@ could cause display issues."
    is a real path and is told in the list, as before.
 
 **Proven by:**
-- 1: `file-picker.browser.test.tsx`'s "draws Cancel and Use to the right of the path field at 1000 px, the list the picker's width"
-- 2: `file-picker.browser.test.tsx`'s "draws the buttons under the list at 390 px, the main one reading Use this path"
+- 1: `file-picker.browser.test.tsx`'s "draws Use next to the path field and Cancel to its right at 1000 px, the list the picker's width"
+- 2: `file-picker.browser.test.tsx`'s "draws the buttons under the list at 390 px, the main one at the bottom reading Use this path"
 - 3: `file-picker.test.tsx`'s "uses the open folder, its name the words it shows: Use, or on a phone Use this path", "draws Use disabled where there is no place to use: at the machines" and "writes the marked file's path in the path field, where a file is wanted"
 - 4: `file-picker.browser.test.tsx`'s "says a typed path that misses in a requestor, focus on OK, and OK gives focus back to the path field"; `file-picker.test.tsx`'s "names the machines there for a machine that isn't, each a way on beside OK" and "goes by OK, and by Escape, the last valid path put back in the path field"
 - 5: `file-picker-state.test.ts`'s "goes back to exactly where a missing path was typed, its marked file and all shown (D883)" and "shows a typed folder that is there but can't be read as failed, where it is"
@@ -45455,11 +45455,12 @@ file meta-types (video, later audio, etc) to filter on, and also filename extens
 - 2: `file-picker-state.test.ts`'s "stays at the deepest folder of a missing path it can read, the note going alone (D884 §2)" and "goes back where it was where not even the path's machine folder can be read (D884 §2)"; `file-picker.test.tsx`'s "goes for Use on a refused typed folder to the deepest it can read, OK closing the requestor alone"; `file-picker.browser.test.tsx`'s "goes for Use on a refused place to the deepest folder it can read, OK closing the requestor alone"
 - 3: `file-picker.test.tsx`'s "tells the page's refusal in the requestor, OK closing it alone, the picker open where it was"
 - 4: `file-picker-state.test.ts`'s "uses a typed path once it opens where it was opened to be used (D884 §4)"; `file-picker.test.tsx`'s "opens a typed folder for Use and uses it once it reads (D884 §4)" and "opens a typed path where Tab leaves the path field, as Enter does (D884 §4)"; `file-picker.browser.test.tsx`'s "uses a typed folder by Use once it opens" and "opens a typed path where Tab leaves the path field, focus on its first row"
-- 5: `file-picker.test.tsx`'s "draws a folder the node may not use inert, saying why, a click not opening it", "draws Use disabled at a folder its parent names not allowed, and tells a typed Use of it" and "draws a file the node may not read inert where a file is wanted, and tells a typed Use of it"; `file-picker.browser.test.tsx`'s "draws a folder the node may not use subdued, as a file that cannot be chosen"; `file-picker-hosts.test.ts`'s "list a folder whole, in one ask, its files where the page wants them, with what the node may not use, leaves out and mounts there (D884 §5–§6)"
-- 6: `file-picker.test.tsx`'s "says an empty folder is empty, and no more where the node tells of no volume (D884 §6)", "says what kind of nothing a folder shows where it leaves something out (D884 §6)", "tells what the node knows of a volume at a folder that shows nothing (D884 §6)", "warns of a mounted volume with nothing in it, not calling it empty (D884 §6)" and "names an unmounted volume over a folder's rows, and no volume at an ordinary folder (D884 §6)"; `file-picker.browser.test.tsx`'s "says an empty folder inside the list's box, not as a row nor in the list" and "draws an empty mounted volume's warning in the warning yellow, an empty folder's note not"; `file-picker-hosts.test.ts`'s "tell which files a listing asked for, so a folder showing none says what kind it lacks (D884 §6)"
+- 5: `file-picker.test.tsx`'s "draws a folder the node may not use as any folder, and tells why when it is pressed, staying put (D885 §3)", "tells a typed folder its parent names not allowed when it is opened or used, staying put (D885 §3)" and "draws a file the node may not read inert where a file is wanted, and tells a typed Use of it"; `file-picker.browser.test.tsx`'s "draws a folder the node may not use as any folder, and pressing it tells why over the picker, darkening it (D885 §1, §3)"; `file-picker-hosts.test.ts`'s "list a folder whole, in one ask, its files where the page wants them, with what the node may not use, leaves out and mounts there (D884 §5–§6)"
+- 6: `file-picker.test.tsx`'s "says an empty folder is empty, and no more where the node tells of no volume (D884 §6)", "says what kind of nothing a folder shows where it leaves something out, hidden ones too (D885 §4)", "tells what the node knows of a volume at a folder that shows nothing (D884 §6)", "warns of a mounted volume with nothing in it, not calling it empty (D884 §6)" and "names an unmounted volume over a folder's rows, and no volume at an ordinary folder (D884 §6)"; `file-picker.browser.test.tsx`'s "says an empty folder inside the list's box, not as a row nor in the list" and "draws an empty mounted volume's warning in the warning yellow, an empty folder's note not"; `file-picker-hosts.test.ts`'s "tell which files a listing asked for, so a folder showing none says what kind it lacks (D884 §6)"
 - 7: `file-picker-hosts.test.ts`'s "ask for the kinds and extensions of file a page lists, and for every file when it names none (D884 §7)"; `library-pages.test.tsx`'s "shows a folder's videos in Add a folder's picker, a folder of one video not called empty"
 
 **Status:** decided; built (2026-12-29).
+
 
 ## D885 — A dialog opened from a dialog stacks over it, darkening it; the picker's Use comes before Cancel, a folder it can't enter is told only when entered, and a folder showing nothing of the kind wanted says "No video files"; amends D538 §5, D884 §5–§6 and D883
 
@@ -45497,4 +45498,12 @@ added later as we need them."
 6. **The kinds stay a mechanism:** a listing names kinds and the node expands each through its own
    rule (D884 §7); video is the only kind, and another is added when a page needs it.
 
-**Status:** decided (2026-12-29).
+**Proven by:**
+- 1: `dialog-parts.browser.test.tsx`'s "shows the first under the second, darkened with the page, and leaves it with focus on Deeper, by ${way}"; `confirm-button.browser.test.tsx`'s "shows the confirm over the dialog, darkening it, and leaves the dialog on Cancel, its focus on the button, by ${way}"; `file-picker.browser.test.tsx`'s "draws a folder the node may not use as any folder, and pressing it tells why over the picker, darkening it (D885 §1, §3)"
+- 2: `file-picker.browser.test.tsx`'s "draws Use next to the path field and Cancel to its right at 1000 px, the list the picker's width" and "draws the buttons under the list at 390 px, the main one at the bottom reading Use this path"
+- 3: `file-picker.test.tsx`'s "draws a folder the node may not use as any folder, and tells why when it is pressed, staying put (D885 §3)" and "tells a typed folder its parent names not allowed when it is opened or used, staying put (D885 §3)"
+- 4: `file-picker.test.tsx`'s "says what kind of nothing a folder shows where it leaves something out, hidden ones too (D885 §4)" and "says a folder whose files are only hidden until all are shown has none of the kind (D885 §4)"
+- 5: `file-picker.test.tsx`'s "tells what the node knows of a volume at a folder that shows nothing (D884 §6)" and "names an unmounted volume over a folder's rows, and no volume at an ordinary folder (D884 §6)"
+- 6: `file-picker-hosts.test.ts`'s "ask for the kinds and extensions of file a page lists, and for every file when it names none (D884 §7)"
+
+**Status:** decided; built (2026-12-29).
