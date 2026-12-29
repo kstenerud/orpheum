@@ -283,7 +283,7 @@ describe.each([360, 1280])("the file picker at %i px", (width) => {
 });
 
 describe("the file picker's layout (D883)", () => {
-  it("draws Cancel and Use to the right of the path field at 1000 px, the list the picker's width", async () => {
+  it("draws Use next to the path field and Cancel to its right at 1000 px, the list the picker's width", async () => {
     await page.viewport(1000, 800);
     await openPicker();
     await expect.poll(focusedName).toBe("Films");
@@ -295,26 +295,25 @@ describe("the file picker's layout (D883)", () => {
       expect(box.top).toBeLessThan(path.bottom);
       expect(box.bottom).toBeGreaterThan(path.top);
     }
-    expect(cancel.left).toBeGreaterThanOrEqual(path.right);
-    expect(useBox.left).toBeGreaterThanOrEqual(cancel.right);
+    expect(useBox.left).toBeGreaterThanOrEqual(path.right);
+    expect(cancel.left).toBeGreaterThanOrEqual(useBox.right);
     expect(use.innerText.trim()).toBe("Use");
     const picker = part("file-picker").getBoundingClientRect();
     const list = part("file-picker__list").getBoundingClientRect();
     expect(list.width).toBeGreaterThanOrEqual(picker.width * 0.9);
   });
 
-  it("draws the buttons under the list at 390 px, the main one reading Use this path", async () => {
+  it("draws the buttons under the list at 390 px, the main one at the bottom reading Use this path", async () => {
     await page.viewport(390, 800);
     await openPicker();
     await expect.poll(focusedName).toBe("Films");
     const list = part("file-picker__list").getBoundingClientRect();
     const use = part("file-picker__use");
-    for (const box of [
-      part("file-picker__cancel").getBoundingClientRect(),
-      use.getBoundingClientRect(),
-    ]) {
+    const cancel = part("file-picker__cancel").getBoundingClientRect();
+    for (const box of [cancel, use.getBoundingClientRect()]) {
       expect(box.top).toBeGreaterThanOrEqual(list.bottom);
     }
+    expect(use.getBoundingClientRect().top).toBeGreaterThanOrEqual(cancel.bottom);
     expect(use.innerText.trim()).toBe("Use this path");
   });
 
@@ -414,13 +413,21 @@ describe("what a folder shows nothing of, and what the node may not use (D884 §
     expect(getComputedStyle(part("status-line__sentence")).color).not.toBe(warning);
   });
 
-  it("draws a folder the node may not use subdued, as a file that cannot be chosen", async () => {
+  it("draws a folder the node may not use as any folder, and pressing it tells why over the picker, darkening it (D885 §1, §3)", async () => {
     const host = machine("nas", {
       "/tank/media": listing({ folders: ["Films", "Locked"], notAllowedFolders: ["Locked"] }),
     });
     await openPicker({ hosts: [host] });
     await expect.poll(focusedName).toBe("Films");
-    expect(getComputedStyle(row("Locked")).color).not.toBe(getComputedStyle(row("Films")).color);
+    expect(getComputedStyle(row("Locked")).color).toBe(getComputedStyle(row("Films")).color);
+    await userEvent.click(row("Locked"));
+    await expect
+      .poll(() => requestor()?.textContent)
+      .toContain("Orpheum can't read /tank/media/Locked.");
+    const picker = document.querySelector("dialog[open] .file-picker")?.closest("dialog");
+    expect(picker).not.toBeNull();
+    expect(getComputedStyle(picker as Element).visibility).toBe("visible");
+    expect(part("file-picker__path")).toHaveProperty("value", "/tank/media");
   });
 });
 

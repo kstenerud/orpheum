@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
 /*
- * The file picker (file-picker.tsx; file-picker.md §3, D883). Its own container: wide, Cancel and Use
- * sit to the right of the path field, and the list has the whole width under them; narrower, on a
- * phone, they are its foot, a column of full-width buttons in source order, the main one at the
+ * The file picker (file-picker.tsx; file-picker.md §3, D883). Its own container: wide, Use and then
+ * Cancel sit to the right of the path field (D885 §2), and the list has the whole width under them;
+ * narrower, on a phone, they are its foot, a column of full-width buttons, the main one at the
  * bottom, as an action row stacks them (action-row.css).
  *
  * The widths are written as numbers: a container query reads no custom property (tokens.css).
@@ -35,7 +35,7 @@
 .file-picker__buttons {
   grid-area: buttons;
   display: flex;
-  flex-direction: column;
+  flex-direction: column-reverse;
   gap: var(--space-3);
 }
 

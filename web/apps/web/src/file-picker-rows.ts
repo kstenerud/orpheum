@@ -28,8 +28,6 @@ type PickerRow =
       readonly kind: "folder";
       readonly key: string;
       readonly place: PickerPlace;
-      /** Its user may not open it: drawn, never opened (D884 §5). */
-      readonly isNotAllowed: boolean;
     }
   | {
       readonly kind: "file";
@@ -113,7 +111,6 @@ function folderRows(
       hostName: place.hostName,
       path: folderInside(place.path, name),
     },
-    isNotAllowed: listing.notAllowedFolders.includes(name),
   }));
   const shown = listing.files.filter(
     (name) => state.isShowingAll || name === state.marked || isShownAtFirst({ name }),

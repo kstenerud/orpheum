@@ -85,7 +85,7 @@ export function FilePicker(props: FilePickerProps): JSX.Element {
           </output>
         </div>
       </ModalDialog>
-      {/* Drawn beside the picker, not in it: it replaces the picker while it is open (D538 §5), and
+      {/* Drawn beside the picker, not in it: it stacks over the picker while it is open (D885 §1), and
           its keys and focus are its own, not the picker's. */}
       <PickerRequestor
         state={state}
@@ -303,19 +303,14 @@ function askingTold(t: TFunction, at: FolderAt): StatusNoteTold {
   return { kind: "loading", text };
 }
 
-/** Whether a folder's rows show nothing, and nothing waits for Show all. */
-function isNothingShown(rows: PickerRows): boolean {
-  return rows.rows.length === 0 && rows.hiddenFileCount === 0;
-}
-
 /**
  * A folder read: nothing over its rows, or, in the list's place and not as a row, that it is empty
- * or what kind of nothing it shows, with what the node can tell of a volume there (D884 §6); never
- * where files are only hidden until all are shown, which LeftOut offers.
+ * or what kind of nothing it shows, with what the node can tell of a volume there (D884 §6); files
+ * hidden until all are shown, which LeftOut offers, count as left out (D885 §4).
  */
 function listedTold(t: TFunction, at: FolderAt): StatusNoteTold | undefined {
   const { shown } = at.state;
-  if (shown?.kind !== "listed" || !isNothingShown(at.rows)) {
+  if (shown?.kind !== "listed" || at.rows.rows.length > 0) {
     return undefined;
   }
   const { listing } = shown;
@@ -325,7 +320,7 @@ function listedTold(t: TFunction, at: FolderAt): StatusNoteTold | undefined {
   const detail = listing.volume === undefined ? undefined : volumeWords(t, listing.volume);
   return {
     kind: "empty",
-    text: nothingWords(t, listing, at.place.path),
+    text: nothingWords(t, listing, at),
     ...(detail === undefined ? {} : { detail }),
   };
 }
@@ -353,9 +348,15 @@ function emptyMountTold(t: TFunction, fileSystem: string | undefined): StatusNot
   return { kind: "problem", text, isFromBefore: true };
 }
 
-/** What kind of nothing a folder that shows nothing holds: none at all, or only what is left out. */
-function nothingWords(t: TFunction, listing: PickerListing, folder: string): string {
-  if (listing.unlistedFileCount > 0) {
+/**
+ * What kind of nothing a folder that shows nothing holds: none at all, or only what is left out,
+ * hidden, not of the kind asked for or filtered out until all are shown, which is no file of that
+ * kind (D885 §4).
+ */
+function nothingWords(t: TFunction, listing: PickerListing, at: FolderAt): string {
+  const folder = at.place.path;
+  const isFiltered = at.rows.hiddenFileCount > 0;
+  if (isFiltered || listing.unlistedFileCount > 0 || listing.hiddenCount > 0) {
     switch (listing.filesAskedFor) {
       case "videos":
         return t("filePicker.noVideos", { folder });
@@ -366,11 +367,8 @@ function nothingWords(t: TFunction, listing: PickerListing, folder: string): str
         return t("filePicker.noFitting", { folder });
     }
   }
-  if (listing.linkCount > 0 || listing.unreadableNameCount > 0) {
-    return t("filePicker.nothingShown", { folder });
-  }
-  return listing.hiddenCount > 0
-    ? t("filePicker.onlyHidden", { folder })
+  return listing.linkCount > 0 || listing.unreadableNameCount > 0
+    ? t("filePicker.nothingShown", { folder })
     : t("filePicker.empty", { folder });
 }
 
@@ -490,21 +488,25 @@ function PickerList(props: {
 
 /**
  * Whether a row presses to nothing: a file where a folder is wanted, there to say what the folder
- * holds; a folder or file its user may not use (D884 §5).
+ * holds; a file its user may not read (D884 §5). A folder its user may not enter is pressed as any,
+ * and says so then (D885 §3).
  */
 function isInert(state: PickerState, row: PickerRow): boolean {
   switch (row.kind) {
     case "machine":
     case "root":
-      return false;
     case "folder":
-      return row.isNotAllowed;
+      return false;
     case "file":
       return row.isNotAllowed || !state.isFileWanted;
   }
 }
 
-/** A row's name, its icon, and what it says beside its name: why it can't be used, where it can't. */
+/**
+ * A row's name, its icon, and what it says beside its name: a machine not answering, a file that
+ * can't be read or is marked. A folder says nothing there, even one that can't be opened: pressed,
+ * it says why (D885 §3).
+ */
 function rowParts(
   t: TFunction,
   row: PickerRow,
@@ -515,13 +517,9 @@ function rowParts(
         ? { name: row.hostName, icon: <MachineIcon /> }
         : { name: row.hostName, icon: <MachineIcon />, aside: t("filePicker.notAnsweringRow") };
     case "root":
-      return row.problem === undefined
-        ? { name: row.place.path, icon: <FolderIcon /> }
-        : { name: row.place.path, icon: <FolderIcon />, aside: t("filePicker.cantOpenRow") };
+      return { name: row.place.path, icon: <FolderIcon /> };
     case "folder":
-      return row.isNotAllowed
-        ? { name: row.key, icon: <FolderIcon />, aside: t("filePicker.notAllowedFolderRow") }
-        : { name: row.key, icon: <FolderIcon /> };
+      return { name: row.key, icon: <FolderIcon /> };
     case "file":
       return fileParts(t, row);
   }
@@ -652,14 +650,14 @@ function unmountedOverRows(
   rows: PickerRows,
 ): string | undefined {
   const source = listing.volume?.unmountedSource;
-  return source === undefined || isNothingShown(rows)
+  return source === undefined || rows.rows.length === 0
     ? undefined
     : unmountedWords(t, source, listing.volume?.unmountedFileSystem);
 }
 
 /**
- * Cancel, and the one main button, drawn disabled where there is no place to use or the field is
- * blank (D883). It says
+ * The one main button, drawn disabled where there is no place to use or the field is blank (D883),
+ * then Cancel: Use next to the path field, Cancel to its right (D885 §2). It says
  * "Use" beside the path field, the place it uses written there; at a phone's foot, away from it,
  * "Use this path". Both words are drawn and the width shows one, so its name is what it shows.
  */
@@ -682,14 +680,6 @@ function PickerButtons(props: {
     <div className="file-picker__buttons">
       <button
         type="button"
-        className="file-picker__cancel"
-        onClick={props.onCancel}
-        {...actsAtOnceMark}
-      >
-        {t("filePicker.cancel")}
-      </button>
-      <button
-        type="button"
         className="main file-picker__use"
         disabled={!isUsable}
         onClick={() => {
@@ -704,6 +694,14 @@ function PickerButtons(props: {
       >
         <span className="file-picker__use-wide">{t("filePicker.use")}</span>
         <span className="file-picker__use-narrow">{t("filePicker.useThisPath")}</span>
+      </button>
+      <button
+        type="button"
+        className="file-picker__cancel"
+        onClick={props.onCancel}
+        {...actsAtOnceMark}
+      >
+        {t("filePicker.cancel")}
       </button>
     </div>
   );

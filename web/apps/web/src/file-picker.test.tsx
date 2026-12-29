@@ -82,14 +82,16 @@ describe("the file picker's rows (file-picker.md §3.1)", () => {
     mounted.unmount();
   });
 
-  it("says nothing of an empty folder where its files are only hidden until all are shown", async () => {
+  it("says a folder whose files are only hidden until all are shown has none of the kind (D885 §4)", async () => {
     const nas = machine("nas", { "/tank/media": listing({ files: ["a.nfo"] }) });
     const { mounted, dialog } = await picker({
       hosts: [nas],
       startAt: media,
       wants: { isChoosable: () => true, isShownAtFirst: () => false },
     });
-    expect(dialog.querySelector(".file-picker__shown")?.textContent).toBe("");
+    expect(dialog.querySelector(".file-picker__shown .status-line__sentence")?.textContent).toBe(
+      "No files of the kind wanted in /tank/media.",
+    );
     expect(dialog.textContent).toContain("Show all");
     mounted.unmount();
   });
@@ -182,16 +184,17 @@ describe("a folder's states (file-picker.md §3.4)", () => {
     mounted.unmount();
   });
 
-  it("says what kind of nothing a folder shows where it leaves something out (D884 §6)", async () => {
+  it("says what kind of nothing a folder shows where it leaves something out, hidden ones too (D885 §4)", async () => {
     const cases: readonly (readonly [Partial<PickerListing>, string])[] = [
-      [{ unlistedFileCount: 2, filesAskedFor: "videos" }, "No videos in /tank/media."],
+      [{ unlistedFileCount: 2, filesAskedFor: "videos" }, "No video files in /tank/media."],
       [{ unlistedFileCount: 2, filesAskedFor: "none" }, "No folders in /tank/media."],
       [
         { unlistedFileCount: 2, filesAskedFor: "some" },
         "No files of the kind wanted in /tank/media.",
       ],
       [{ linkCount: 1 }, "Nothing to show in /tank/media."],
-      [{ hiddenCount: 3 }, "Only hidden items in /tank/media."],
+      [{ hiddenCount: 3, filesAskedFor: "videos" }, "No video files in /tank/media."],
+      [{ hiddenCount: 3, linkCount: 1, filesAskedFor: "none" }, "No folders in /tank/media."],
     ];
     for (const [given, words] of cases) {
       const nas = machine("nas", { "/tank/media": listing(given) });
@@ -518,24 +521,24 @@ describe("every path the picker can't use, told in the requestor (D884)", () => 
 });
 
 describe("what the node's user may not use (D884 §5)", () => {
-  it("draws a folder the node may not use inert, saying why, a click not opening it", async () => {
+  it("draws a folder the node may not use as any folder, and tells why when it is pressed, staying put (D885 §3)", async () => {
     const nas = machine("nas", {
       "/tank/media": listing({ folders: ["Films", "Older"], notAllowedFolders: ["Films"] }),
+      "/tank/media/Films": listing(),
     });
     const { mounted, dialog } = await picker({ hosts: [nas], startAt: media });
-    expect(rowNames(dialog)).toEqual(["Films, Orpheum can't open it", "Older"]);
+    expect(rowNames(dialog)).toEqual(["Films", "Older"]);
     const films = dialog.querySelector('[data-row-key="Films"]');
-    expect(films?.getAttribute("aria-disabled")).toBe("true");
-    expect(
-      dialog.querySelector('[data-row-key="Older"]')?.getAttribute("aria-disabled"),
-    ).toBeNull();
+    expect(films?.getAttribute("aria-disabled")).toBeNull();
     await click(films);
-    await fire(films, keyEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(requestorIn(mounted)?.querySelector("h2")?.textContent).toContain(
+      "Orpheum can't read /tank/media/Films",
+    );
     expect(dialog.querySelector(".file-picker__path")).toHaveProperty("value", "/tank/media");
     mounted.unmount();
   });
 
-  it("draws Use disabled at a folder its parent names not allowed, and tells a typed Use of it", async () => {
+  it("tells a typed folder its parent names not allowed when it is opened or used, staying put (D885 §3)", async () => {
     const nas = machine("nas", {
       "/tank/media": listing({ folders: ["Films"], notAllowedFolders: ["Films"] }),
       "/tank/media/Films": listing(),
@@ -544,8 +547,10 @@ describe("what the node's user may not use (D884 §5)", () => {
     const path = opened.dialog.querySelector(".file-picker__path");
     await enter(path, "/tank/media/Films");
     await fire(path, keyEvent("keydown", { key: "Enter", bubbles: true }));
-    expect(path).toHaveProperty("value", "/tank/media/Films");
-    expect(opened.dialog.querySelector(".file-picker__use")).toHaveProperty("disabled", true);
+    expect(requestorIn(opened.mounted)?.querySelector("h2")?.textContent).toContain(
+      "Orpheum can't read /tank/media/Films",
+    );
+    expect(opened.dialog.querySelector('[data-row-key="Films"]')).not.toBeNull();
     opened.mounted.unmount();
     const { mounted, dialog, onUse } = await picker({ hosts: [nas], startAt: media });
     await enter(dialog.querySelector(".file-picker__path"), "/tank/media/Films");

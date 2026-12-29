@@ -75,7 +75,8 @@ app's parts and tokens.
 **Rows**
 
 - One plain list: folders, then files. A folder's row is its name, and a short state where it has
-  one ("In Series", "Can't open", "Not answering"). No size, date or count in a row.
+  one ("In Series", "Not answering"); a folder the node can't enter is drawn as any other and
+  told only when pressed (D885 §3). No size, date or count in a row.
 - Files of other types are hidden at first: "1 file of another type is hidden. Show all".
 - A backup's row is its file name alone, which may wrap.
 
@@ -157,7 +158,7 @@ The width asked is the picker's own (`@container`), not the window's.
 
 | Width | Evidence | Buttons |
 | --- | --- | --- |
-| 680px or more | A panel at the right | Cancel, then Use, to the right of the path field, on its line |
+| 680px or more | A panel at the right | Use, then Cancel, to the right of the path field, on its line (D885 §2) |
 | Less | One line over the buttons | In the foot, the main one reading "Use this path" |
 | Under 36rem | The same | In the foot, the sheet's width |
 | Television | A panel at the right | Beside the path field, one Right from any row |
@@ -258,9 +259,9 @@ or what kind of nothing it shows (no videos, no folders, no files of the kind wa
 items, nothing to show), with what the node knows of a volume there, said inside the list's box and
 not as a row (D884 §6); a mounted volume with nothing in it, a warning in the warning's look rather
 than an empty note, as it most likely means a volume mounted wrong (D884 §6); a volume the mount table
-names but that isn't mounted, said over a folder's rows too; a folder or file the node's user may not
-use, drawn subdued and inert, saying "Orpheum can't open it" or "Orpheum can't read it", Use disabled
-there (D884 §5); not allowed, naming the user id the node runs as; gone; a folder the node
+names but that isn't mounted, said over a folder's rows too; a folder the node's user may not
+enter, drawn as any folder and told in the requestor when pressed or typed (D885 §3); a file it may not
+read, where a file is wanted, drawn subdued and inert, saying "Orpheum can't read it" (D884 §5); not allowed, naming the user id the node runs as; gone; a folder the node
 could not open at its start; a machine that stops answering while open, which heals by itself; no
 machine connected at all; a half-typed path; each of §3.3's refusals; search still looking, nothing
 found, and partly unsearchable; names still being compared; refused.

@@ -349,9 +349,18 @@ function blockedAt(
  */
 function toFolder(state: PickerState, place: PickerPlace, opening: Opening): PickerState {
   const next = moved(state, { kind: "folder", place });
+  const isNotAllowed = isNamedNotAllowed(state, place);
+  if (isNotAllowed && opening.before !== undefined) {
+    // Entered by the person, the folder the open one names not allowed is told, not opened (D885 §3).
+    return told(
+      next,
+      { kind: "unreadable", place, why: "notAllowed" },
+      { ...opening, before: opening.before },
+    );
+  }
   const blocked = blockedAt(state, place);
   if (blocked === undefined) {
-    return asked(next, place, { ...opening, isNotAllowed: isNamedNotAllowed(state, place) });
+    return asked(next, place, { ...opening, isNotAllowed });
   }
   return opening.before === undefined
     ? { ...next, shown: { kind: blocked } }
