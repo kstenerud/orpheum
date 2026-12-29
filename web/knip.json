@@ -23,5 +23,5 @@
     },
     "packages/*": {}
   },
-  "ignoreDependencies": ["valibot", "oxc-transform-react"]
+  "ignoreDependencies": ["oxc-transform-react"]
 }
