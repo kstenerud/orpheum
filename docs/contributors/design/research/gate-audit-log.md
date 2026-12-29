@@ -729,8 +729,8 @@ leaves none and does not spend the day's mark.
   checkout, failed) at a load of 14.7 to 26.0: vitest 123 s over 527 test files, the web type check
   67 s, go test 22 s over four packages.
 - **Needed, or tossed?** Needed: the 527 files are the tests a change to a module most of the client
-  imports reaches, and the load, over twice the day's usual, was a gate run of another checkout at the
-  same time, which the one-run lock does not cover for spot. Thirteen runs on a tree an earlier run
+  imports reaches. The load, over twice the day's usual, slowed it; the record does not say what else
+  ran then. Thirteen runs on a tree an earlier run
   had passed took 81 s in all, the kept pass doing its job. Eight runs on a tree an earlier run had
   failed took 115 s, down from 302 s; most came before "perf(spot): a tree whose spot failed,
   unchanged, prints that failure and fails at once" landed, and the record does not tell those apart
