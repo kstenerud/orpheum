@@ -723,6 +723,21 @@ leaves none and does not spend the day's mark.
   whose spot failed, unchanged, prints that failure and fails at once"; `make spot AGAIN=1` runs it
   again.
 
+### 2026-12-29: make spot
+
+- **Runs:** 110 in the day, median 46 s, 40 failed. The slowest, 151 s (2026-12-28 09:49, main
+  checkout, failed) at a load of 14.7 to 26.0: vitest 123 s over 527 test files, the web type check
+  67 s, go test 22 s over four packages.
+- **Needed, or tossed?** Needed: the 527 files are the tests a change to a module most of the client
+  imports reaches, and the load, over twice the day's usual, was a gate run of another checkout at the
+  same time, which the one-run lock does not cover for spot. Thirteen runs on a tree an earlier run
+  had passed took 81 s in all, the kept pass doing its job. Eight runs on a tree an earlier run had
+  failed took 115 s, down from 302 s; most came before "perf(spot): a tree whose spot failed,
+  unchanged, prints that failure and fails at once" landed, and the record does not tell those apart
+  from `AGAIN=1` runs.
+- **Proposal:** none. Tomorrow's entry shows whether the failed-tree runs fall to the few `AGAIN=1`
+  asks for.
+
 ### 2026-12-28: make check-turn
 
 - **Runs:** 13 in the day, median 127 s, 2 failed. The slowest, 179 s against a budget of 90 s
