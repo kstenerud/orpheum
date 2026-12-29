@@ -105,14 +105,27 @@ export function useLibrariesRead(isNeeded = true): LibrariesRead {
   const [libraries, readAgain] = useResource(
     isNeeded ? "libraries-reached" : "libraries-shared",
     isNeeded
-      ? async (): Promise<readonly LibraryBody[]> =>
-          dataOrThrow(await api.GET("/libraries")).libraries ?? []
+      ? async (): Promise<readonly LibraryBody[]> => {
+          const answered = await api.GET("/libraries");
+          return isRefused(answered.response) ? [] : (dataOrThrow(answered).libraries ?? []);
+        }
       : readsNothing,
     // A poll that fails keeps the libraries shown: the rail, the tabs and Your libraries lost them
     // at a failed poll, until the next one answered (found 2026-12-14).
     isNeeded ? { poller, given: fromShell, isKeptThroughFailure: true } : {},
   );
   return useMemo(() => ({ libraries, readAgain }), [libraries, readAgain]);
+}
+
+/**
+ * Whether the core refused the reading of the libraries: a device whose rights hold no browsing, as
+ * a signed-in guest's other device, reaches no library, and its reading is none, not a failure. The
+ * shell masks browsing once it knows the device's rights, but asks before they are read and again
+ * between a seat's start and their reading again, and the refusal was logged as a failure though
+ * the person saw nothing wrong (the overnight walk, 2026-12-27).
+ */
+function isRefused(response: Response): boolean {
+  return response.status === 403;
 }
 
 /** Does nothing: where no reading is shared, none is kept that a change could leave behind. */

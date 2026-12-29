@@ -9599,6 +9599,9 @@ library, and the page logged that as a failure. The person saw nothing wrong; on
 noisy. Home should not ask for the library on a device whose person reads none, or it should treat
 that refusal as an empty library.
 
+**Built (2026-12-29):** "fix(web): a device that may not browse reads no library, not a failed reading": a
+refused reading of the libraries is none, since the shell asks before the device's rights are read.
+
 ### Next batch: a Local devices row's edge is below 3:1 (found 2026-12-28, the rows' look)
 
 A pressable row in Local devices (local-devices.css) is bounded only by its 1px `--color-border` edge,

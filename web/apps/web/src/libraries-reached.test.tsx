@@ -70,4 +70,17 @@ describe("the libraries the navigation lists (the plan's 'a failed read of the l
     expect(outcome).toBe("failed");
     expect(shown()).toBe("Films");
   });
+
+  it("reads no library, not a failure, where the core refuses a device that may not browse", async () => {
+    const server = testServices(undefined, "/", async () => {
+      await Promise.resolve();
+      const body = { error: { code: "forbidden", message: "a note for developers" } };
+      return Response.json(body, { status: 403 });
+    });
+    mounted = await mount(withServices(<Listed />, server));
+    const shown = (): string | null | undefined =>
+      mounted?.container.querySelector("p")?.textContent;
+    await settleUntil(() => shown() !== "loading");
+    expect(shown()).toBe("");
+  });
 });
