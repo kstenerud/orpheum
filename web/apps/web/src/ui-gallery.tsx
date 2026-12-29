@@ -94,6 +94,7 @@ import {
 import { RouteChooser } from "./route-chooser.tsx";
 import { StatusNotes, StatusTray, type CueSubject } from "./status-cues.tsx";
 import { GalleryFileBrowser } from "./ui-gallery-files.tsx";
+import { GalleryFilePicker } from "./ui-gallery-picker.tsx";
 import { GalleryFolderStates } from "./ui-gallery-folders.tsx";
 import { GalleryNetwork } from "./ui-gallery-network.tsx";
 import { GallerySettings } from "./ui-gallery-settings.tsx";
@@ -176,6 +177,7 @@ export function UiGallery(): JSX.Element {
       <PopUpsAndLayouts />
       <GalleryLayoutParts />
       <GalleryFileBrowser />
+      <GalleryFilePicker />
       <GalleryFolderStates />
       <GallerySettings />
       <GalleryBackups />
