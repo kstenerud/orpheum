@@ -4,6 +4,7 @@ package main
 
 import (
 	"log/slog"
+	"slices"
 	"testing"
 	"time"
 
@@ -23,7 +24,7 @@ func TestOpenRoots_ARootWhoseDiskDoesNotAnswerIsLeftOutAndTheOthersOpen(t *testi
 		t.Fatal("the root could not be held")
 	}
 	t.Cleanup(release)
-	roots := openRootsThrough(t.Context(), []string{answers, stuck}, disks, slog.New(slog.DiscardHandler))
+	roots, unopened := openRootsThrough(t.Context(), []string{answers, stuck}, disks, slog.New(slog.DiscardHandler))
 	t.Cleanup(func() {
 		for _, root := range roots {
 			_ = root.Close() //nolint:errcheck // the test is over
@@ -31,6 +32,10 @@ func TestOpenRoots_ARootWhoseDiskDoesNotAnswerIsLeftOutAndTheOthersOpen(t *testi
 	})
 	if len(roots) != 1 || roots[0].Path() != answers {
 		t.Errorf("the roots opened are %d; want %s alone", len(roots), answers)
+	}
+	// The one left out is said, for the hello to name (file-picker.md §4).
+	if !slices.Equal(unopened, []string{stuck}) {
+		t.Errorf("the roots not opened are %v; want %s alone", unopened, stuck)
 	}
 	if found := answering(t.Context(), []string{answers, stuck}, disks); len(found) != 1 || found[0] != answers {
 		t.Errorf("the paths answering are %v; want %s alone", found, answers)

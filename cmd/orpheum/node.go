@@ -233,8 +233,8 @@ func runNodeStart(ctx context.Context, config Config, log processLog, seams node
 	if isLocked && !waitWhileLocked(ctx, config, confinement, ticker.C, logger) {
 		return nil
 	}
-	roots, disks, systemFolder := openNodeRoots(ctx, config, logger)
-	defer closeRoots(ctx, roots, logger)
+	opened := openNodeRoots(ctx, config, logger)
+	defer closeRoots(ctx, opened.roots, logger)
 	shimPath, err := shimPathFor(seams)
 	if err != nil {
 		return err
@@ -245,11 +245,11 @@ func runNodeStart(ctx context.Context, config Config, log processLog, seams node
 	}
 	settings := seams.encoderSettings(config.Instance, namedCard)
 	detected := detectCapabilities(ctx, runner, confinement, seams.foundGPUs(), settings, logger)
-	hello, err := describeNode(ctx, config, runner, detected, isLocked)
+	hello, err := describeNode(ctx, config, runner, detected, isLocked, opened.unopened)
 	if err != nil {
 		return err
 	}
-	scanner := newScanner(config, roots, runner, hello, disks)
+	scanner := newScanner(config, opened.roots, runner, hello, opened.disks)
 	// A node that cannot use its prepared directory still scans and serves files as they are; it
 	// says why it makes no chunks, and each run it is asked for is refused with that reason.
 	directory, err := openPreparedDirectory(config, runner, detected.encoderChoice.Chosen, hello, logger)
@@ -270,8 +270,8 @@ func runNodeStart(ctx context.Context, config Config, log processLog, seams node
 	// An image's probe and each of its encodes are one FFmpeg run over one untrusted input each,
 	// bounded as a file's probe is.
 	deriver := artwork.NewDeriver(runner, time.Duration(config.Node.ProbeTimeoutSeconds)*time.Second)
-	stopBytes, byteSocketPath, err := serveBytes(ctx, config, roots, directory, byteSocketShares{
-		heldResults: heldResults, disks: disks, hashes: hashes, recent: log.recent, folders: folders,
+	stopBytes, byteSocketPath, err := serveBytes(ctx, config, opened.roots, directory, byteSocketShares{
+		heldResults: heldResults, disks: opened.disks, hashes: hashes, recent: log.recent, folders: folders,
 	}, logger)
 	if err != nil {
 		return err
@@ -284,8 +284,8 @@ func runNodeStart(ctx context.Context, config Config, log processLog, seams node
 		Subtitler: subtitle.NewExtractor(runner, slowest), ThroughReader: readthrough.NewReader(runner, slowest),
 		SoundFingerprinter: fingerprint.NewFingerprinter(runner), Trickplayer: trickplay.NewMaker(runner, slowest),
 		HeldResults: heldResults, Hashes: hashes, Stuck: stuckOf(runner), SetStatusEvery: setStatusEvery,
-		Disks: disks, Films: runner, ReadSelfUse: selfuse.Read,
-		SystemVideoMaker: systemVideoMaker(runner, systemFolder), SetLogLevel: nodeLogLevelSetter(log),
+		Disks: opened.disks, Films: runner, ReadSelfUse: selfuse.Read,
+		SystemVideoMaker: systemVideoMaker(runner, opened.systemFolder), SetLogLevel: nodeLogLevelSetter(log),
 		Folders: folders,
 	}
 	prober := probe.NewProber(runner, time.Duration(config.Node.ProbeTimeoutSeconds)*time.Second)
@@ -293,13 +293,13 @@ func runNodeStart(ctx context.Context, config Config, log processLog, seams node
 	workers.EndedWorkKept, workers.ReadStallWindow = workPacing(config)
 	workers.ReadStallWindow = cmp.Or(seams.readStallWindow, workers.ReadStallWindow)
 	withPreparedDirectory(&workers, directory)
-	workers.FindDevices = devicesOf(ctx, roots, workers.PreparedDirectory, disks)
-	watcher, stopWatching := startWatching(ctx, config, roots, workers.FindDevices, folders, logger)
+	workers.FindDevices = devicesOf(ctx, opened.roots, workers.PreparedDirectory, opened.disks)
+	watcher, stopWatching := startWatching(ctx, config, opened.roots, workers.FindDevices, folders, logger)
 	defer stopWatching()
 	workers.Watcher = watcher
 	return runAgent(ctx, &choiceRetaker{
 		config: config, runner: runner, hello: hello, detected: detected, directory: directory, logger: logger,
-	}, roots, workers, settings, ticker.C)
+	}, opened.roots, workers, settings, ticker.C)
 }
 
 // runAgent runs the node's agent with workers over roots until ctx ends, trying meanwhile, where its
@@ -494,19 +494,26 @@ func serveBytes(
 	}, listener.Addr().String(), nil
 }
 
+// nodeRoots are the node's media roots as it opened them at its start (openNodeRoots).
+type nodeRoots struct {
+	roots []*confine.MediaRoot
+	// unopened are the paths of the configured roots that did not open, which its hello names.
+	unopened []string
+	disks    *diskwatch.Gate
+	// systemFolder is the system folder's path, or "" when it could not be made.
+	systemFolder string
+}
+
 // openNodeRoots opens the configured media roots and the node's system folder, a root of the node's
-// own which the core scans as a library's (D435 §4), and says the system folder's path, or "" when it
-// could not be made.
-func openNodeRoots(
-	ctx context.Context, config Config, logger *slog.Logger,
-) ([]*confine.MediaRoot, *diskwatch.Gate, string) {
-	systemFolder := makeSystemFolder(ctx, config, logger)
+// own which the core scans as a library's (D435 §4).
+func openNodeRoots(ctx context.Context, config Config, logger *slog.Logger) nodeRoots {
+	opened := nodeRoots{systemFolder: makeSystemFolder(ctx, config, logger)}
 	rootPaths := config.Node.RootPaths
-	if systemFolder != "" {
-		rootPaths = append(slices.Clip(rootPaths), systemFolder)
+	if opened.systemFolder != "" {
+		rootPaths = append(slices.Clip(rootPaths), opened.systemFolder)
 	}
-	roots, disks := openRoots(ctx, rootPaths, logger)
-	return roots, disks, systemFolder
+	opened.roots, opened.unopened, opened.disks = openRoots(ctx, rootPaths, logger)
+	return opened
 }
 
 // systemVideoMaker makes the system videos into the system folder, or is nil when there is none.
@@ -540,22 +547,27 @@ func makeSystemFolder(ctx context.Context, config Config, logger *slog.Logger) s
 // openRoots opens each configured media root, and returns them with the gate every reading of them
 // in this process goes through, the byte socket's too, so a root whose disk does not answer holds
 // one stuck reading of the node's (diskwatch). One that cannot be opened is logged and left out
-// rather than stopping the node: a mount missing at boot must not take the others with it.
+// rather than stopping the node: a mount missing at boot must not take the others with it. Its path
+// is among those returned unopened.
 func openRoots(
 	ctx context.Context, paths []string, logger *slog.Logger,
-) ([]*confine.MediaRoot, *diskwatch.Gate) {
+) ([]*confine.MediaRoot, []string, *diskwatch.Gate) {
 	// Keyed by the disks mounted inside the roots too, so one dead inside a root holds up only what
 	// is on it (D328 §1).
 	disks := diskwatch.NewGate(clock.System{}).KeyingByMounts(hardware.NewMountTable().MountPointOf)
-	return openRootsThrough(ctx, paths, disks, logger), disks
+	roots, unopened := openRootsThrough(ctx, paths, disks, logger)
+	return roots, unopened, disks
 }
 
 // openRootsThrough opens the media roots at paths through disks, leaving out one that does not open,
-// its disk not answering within rootOpenWindow among them.
+// its disk not answering within rootOpenWindow among them, whose path it returns among the unopened,
+// in the order of paths: what the hello names, for a person to mount and restart the node for
+// (file-picker.md §4).
 func openRootsThrough(
 	ctx context.Context, paths []string, disks *diskwatch.Gate, logger *slog.Logger,
-) []*confine.MediaRoot {
+) ([]*confine.MediaRoot, []string) {
 	roots := make([]*confine.MediaRoot, 0, len(paths))
+	var unopened []string
 	for _, path := range paths {
 		opening := diskwatch.Operation{Root: path, Path: path, Window: rootOpenWindow}
 		root, err := diskwatch.Run(ctx, disks, opening, func() (*confine.MediaRoot, error) {
@@ -565,11 +577,12 @@ func openRootsThrough(
 			logger.ErrorContext(ctx, "a media root cannot be opened; the node serves the others",
 				slogx.EventKey, "mediaRootOpenFailed", "rootPath", path,
 				"err", err)
+			unopened = append(unopened, path)
 			continue
 		}
 		roots = append(roots, root)
 	}
-	return roots
+	return roots, unopened
 }
 
 // newScanner lists under the roots and examines their files, probing each video with runner, which
@@ -600,10 +613,11 @@ func newStartID(random io.Reader) (string, error) {
 	return hex.EncodeToString(raw), nil
 }
 
-// describeNode is the hello: who the node is, which FFmpeg it runs, what it can do and what
-// confinement it has.
+// describeNode is the hello: who the node is, which FFmpeg it runs, what it can do, what confinement
+// it has, and which of its configured roots did not open (unopenedRootPaths).
 func describeNode(
 	ctx context.Context, config Config, runner *execx.Runner, detected nodeCapabilities, isUnconfinedByLeave bool,
+	unopenedRootPaths []string,
 ) (nodeproto.Hello, error) {
 	// ffprobe -version prints a few kilobytes of build options; a mebibyte bounds a broken binary.
 	output, err := runner.Run(ctx, execx.FFprobe, confine.Access{}, []string{"-version"}, 1<<20)
@@ -634,6 +648,7 @@ func describeNode(
 		Capacity:      capacityOf(config),
 		// A locked node that starts has an admin's leave to run unconfined (D450 §1).
 		IsUnconfinedByLeave: isUnconfinedByLeave,
+		UnopenedRootPaths:   unopenedRootPaths,
 	}, nil
 }
 

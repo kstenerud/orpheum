@@ -36,11 +36,23 @@ func (server *Server) ProbeAsks(root string) int {
 	return 0
 }
 
-// ListingFoldersWith has the server list a folder's folders with list, as a test's disk does.
+// ListingFoldersWith has the server list a folder's folders with list, as a test's disk does: a
+// folder holding those folders alone.
 func (server *Server) ListingFoldersWith(
 	list func(root *confine.MediaRoot, relative string) ([]string, error),
 ) *Server {
-	server.subfolders = list
+	server.contents = func(root *confine.MediaRoot, relative string, _ bool) (confine.FolderContents, error) {
+		folders, err := list(root, relative)
+		return confine.FolderContents{Folders: folders}, err
+	}
+	return server
+}
+
+// ReadingContentsWith has the server read a folder's contents with read, as a test's disk does.
+func (server *Server) ReadingContentsWith(
+	read func(root *confine.MediaRoot, relative string, includesFiles bool) (confine.FolderContents, error),
+) *Server {
+	server.contents = read
 	return server
 }
 

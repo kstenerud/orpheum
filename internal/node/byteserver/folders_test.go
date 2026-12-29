@@ -26,7 +26,13 @@ import (
 // folders asks handler for the folders in path, and decodes its answer.
 func folders(t *testing.T, handler http.Handler, path string) (int, nodeproto.FolderListing) {
 	t.Helper()
-	recorder := request(t, handler, http.MethodGet, nodeproto.FoldersRequest{Path: path}.Target(), nil)
+	return listing(t, handler, nodeproto.FoldersRequest{Path: path})
+}
+
+// listing asks handler for the listing asked, and returns its status and answer.
+func listing(t *testing.T, handler http.Handler, asked nodeproto.FoldersRequest) (int, nodeproto.FolderListing) {
+	t.Helper()
+	recorder := request(t, handler, http.MethodGet, asked.Target(), nil)
 	var answer nodeproto.FolderListing
 	if recorder.Code == http.StatusOK {
 		if err := json.Unmarshal(recorder.Body.Bytes(), &answer); err != nil {

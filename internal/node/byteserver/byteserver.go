@@ -58,9 +58,9 @@ type Server struct {
 	// folderListings are the listings of folders running, for an admin choosing a library folder
 	// (D359 §2).
 	folderListings sharedReads[nodeproto.FolderListing]
-	// subfolders lists the folders in a folder inside a root, relative to it:
-	// (*confine.MediaRoot).Subfolders; a test's may block as a disk that does not answer does.
-	subfolders func(root *confine.MediaRoot, relative string) ([]string, error)
+	// contents reads a folder inside a root, relative to it, its files too when includesFiles:
+	// (*confine.MediaRoot).Contents; a test's may block as a disk that does not answer does.
+	contents func(root *confine.MediaRoot, relative string, includesFiles bool) (confine.FolderContents, error)
 	// countVideos counts the videos in a folder inside a root, relative to it, and below it:
 	// countVideosIn; a test's may block as a disk that does not answer does. countClock times a
 	// listing's counts against folderCountBudget.
@@ -115,7 +115,7 @@ func New(roots []*confine.MediaRoot) *Server {
 	server := &Server{roots: byPath, payloadHashes: namedfile.NewHashes()}
 	server.openFile = server.payloadHashes.OpenNamed
 	server.placeFacts = (*confine.MediaRoot).FactsOf
-	server.subfolders = (*confine.MediaRoot).Subfolders
+	server.contents = (*confine.MediaRoot).Contents
 	server.countVideos, server.countClock = countVideosIn, clock.System{}
 	return server
 }

@@ -57,11 +57,19 @@ func TestServeFolders_CountsEachFoldersVideosAsAScanWouldReadThem(t *testing.T) 
 	if want := map[string]int64{"films": 4, "shows": 0}; !maps.Equal(answer.VideoCounts, want) {
 		t.Errorf("the root's folders' counts: %v, want %v", answer.VideoCounts, want)
 	}
+	if answer.OwnVideoCount == nil || *answer.OwnVideoCount != 4 {
+		t.Errorf("the root's own count: %v, want 4, its folders' together", answer.OwnVideoCount)
+	}
 	_, answer = folders(t, handler, root.Path()+"/films")
 	// @eaDir is listed, and counted as a scan of it, chosen as a library's folder, would read it.
 	want := map[string]int64{"@eaDir": 1, "Arkon (1979)": 1, "a": 0, "b": 1}
 	if !maps.Equal(answer.VideoCounts, want) {
 		t.Errorf("films' folders' counts: %v, want %v: none for a hidden folder or a link", answer.VideoCounts, want)
+	}
+	// Its own count is the root's count of it: its image and its hidden folder's video, but not the
+	// system folder's, which a scan of films skips.
+	if answer.OwnVideoCount == nil || *answer.OwnVideoCount != 4 {
+		t.Errorf("films' own count: %v, want 4, as the root's listing counts films", answer.OwnVideoCount)
 	}
 }
 
@@ -108,9 +116,16 @@ func TestServeFolders_AFolderNotCountedWithinTheBudgetCarriesNoCount(t *testing.
 		t.Errorf("a listing whose budget ran out counting b: %+v, want readable with all three, counts %v",
 			answer, want)
 	}
+	if answer.OwnVideoCount != nil {
+		t.Errorf("the folder's own count when b was not counted: %d, want none, never a part of it",
+			*answer.OwnVideoCount)
+	}
 	_, answer = folders(t, handler, root.Path())
 	if want := map[string]int64{"a": 3, "b": 7, "c": 5}; answer.State != nodeproto.ProbeReadable ||
 		!maps.Equal(answer.VideoCounts, want) {
 		t.Errorf("the next listing: %+v, want readable with counts %v: the share is not stuck", answer, want)
+	}
+	if answer.OwnVideoCount == nil || *answer.OwnVideoCount != 15 {
+		t.Errorf("the next listing's own count: %v, want 15, its folders' together", answer.OwnVideoCount)
 	}
 }

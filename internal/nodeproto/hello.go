@@ -27,7 +27,7 @@ const QueryAfterCommandSeq = "afterCommandSeq"
 // records and results. It is raised with any change a node or core of another build would misread,
 // so the two refuse each other at hello instead (D233 §9). Core and node ship as one build today,
 // so the two match unless a node is updated apart from its core.
-const ProtocolVersion = 101
+const ProtocolVersion = 102
 
 // Hello is the first thing a node says, and it says it again after every reconnection.
 type Hello struct {
@@ -49,6 +49,10 @@ type Hello struct {
 	ByteSocketPath string `json:"byteSocketPath"`
 	// RootPaths are the media roots configured on the node, never remotely (D107).
 	RootPaths []string `json:"rootPaths"`
+	// UnopenedRootPaths are the configured roots the node could not open when it started, a disk not
+	// mounted, say, and so are none of RootPaths: what a person mounts and restarts the node for
+	// (file-picker.md §4).
+	UnopenedRootPaths []string `json:"unopenedRootPaths,omitempty"`
 	// SystemFolder is the folder of the node's own the server's system videos are made into (D435
 	// §4): one of RootPaths, in the node's persistent directory, never a media root's.
 	SystemFolder  string `json:"systemFolder,omitempty"`

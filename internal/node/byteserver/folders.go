@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"net/http"
 	pathpkg "path"
+	"slices"
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/node/confine"
@@ -21,71 +22,150 @@ import (
 
 // serveFolders answers nodeproto.PathBytesFolders: the folders in a folder, one of the node's roots or
 // a folder inside one, for an admin choosing a library folder (D359 §2): no link, even to a folder,
-// and no hidden folder. It reads outside every queue, through the disk gate within the window a
-// file's open has, so a share that has gone away is answered not answering, never waited on; and asks
-// while a listing of the folder runs share it, as probes do. A path no root holds is refused (D107).
+// and no hidden folder; and its files when asked (file-picker.md §4). It reads outside every queue,
+// through the disk gate within the window a file's open has, so a share that has gone away is
+// answered not answering, never waited on; and asks of the same folder and choices while a listing of
+// it runs share it, as probes do. A path no root holds is refused (D107).
 func (server *Server) serveFolders(writer http.ResponseWriter, request *http.Request) {
-	path := request.URL.Query().Get("path")
-	root, relative, isPlace := server.placeOf(path)
+	asked, err := nodeproto.FoldersRequestOf(request.URL.Query())
+	if err != nil {
+		http.Error(writer, err.Error(), http.StatusBadRequest)
+		return
+	}
+	root, relative, isPlace := server.placeOf(asked.Path)
 	if !isPlace {
 		if server.logger != nil {
 			server.logger.WarnContext(request.Context(), "refused to list the folders of a path no root holds",
 				slogx.EventKey, "foldersListRefused",
-				"rootId", server.folders.Said(request.Context(), server.logger, path))
+				"rootId", server.folders.Said(request.Context(), server.logger, asked.Path))
 			server.logger.DebugContext(request.Context(), "the path whose folders it refused to list",
-				slogx.EventKey, "foldersListRefused", "path", path)
+				slogx.EventKey, "foldersListRefused", "path", asked.Path)
 		}
 		http.Error(writer, "the folder is not one of this node's roots or inside one", http.StatusNotFound)
 		return
 	}
 	ctx := context.WithoutCancel(request.Context())
-	call := server.folderListings.join(path, func() nodeproto.FolderListing {
-		return server.listFolders(ctx, path, root, relative)
+	// The key holds the choices, so an ask for the files never shares an answer that has none.
+	key := fmt.Sprintf("%t %t %s", asked.IncludesFiles, asked.OmitsCounts, asked.Path)
+	call := server.folderListings.join(key, func() nodeproto.FolderListing {
+		return server.listFolders(ctx, asked, root, relative)
 	})
 	answerShared(writer, request, call)
 }
 
-// listFolders lists the folders in the folder at path, relative inside root, through the disk gate
-// keyed by the root: at once not answering when the root holds a reading that has not returned.
+// listFolders lists the folder asked for, relative inside root, through the disk gate keyed by the
+// root: at once not answering when the root holds a reading that has not returned.
 func (server *Server) listFolders(
-	ctx context.Context, path string, root *confine.MediaRoot, relative string,
+	ctx context.Context, asked nodeproto.FoldersRequest, root *confine.MediaRoot, relative string,
 ) nodeproto.FolderListing {
 	var startedAt time.Time
 	if server.logger != nil {
 		startedAt = server.clock.Now()
 	}
-	answer := nodeproto.FolderListing{Path: path}
-	var folders []string
+	read := func() (confine.FolderContents, error) { return server.contents(root, relative, asked.IncludesFiles) }
+	var contents confine.FolderContents
 	var err error
 	if server.disks == nil {
-		folders, err = server.subfolders(root, relative)
+		contents, err = read()
 	} else {
-		operation := diskwatch.Operation{Root: root.Path(), Path: path, Window: server.openWindow}
-		folders, err = diskwatch.Run(ctx, server.disks, operation,
-			func() ([]string, error) { return server.subfolders(root, relative) }, func([]string) {})
+		operation := diskwatch.Operation{Root: root.Path(), Path: asked.Path, Window: server.openWindow}
+		contents, err = diskwatch.Run(ctx, server.disks, operation, read, func(confine.FolderContents) {})
 	}
+	answer := nodeproto.FolderListing{Path: asked.Path}
 	switch {
 	case err == nil:
-		answer.State, answer.Folders = nodeproto.ProbeReadable, folders
-		answer.VideoCounts = server.countFolders(ctx, path, root, relative, folders)
+		answer = server.readableListing(ctx, asked, root, relative, contents)
 	case errors.Is(err, diskwatch.ErrStalled) || diskwatch.IsDiskFailure(err):
 		answer.State = nodeproto.ProbeNotAnswering
 	case errors.Is(err, fs.ErrNotExist):
 		answer.State = nodeproto.ProbeMissing
 	default:
 		answer.State = nodeproto.ProbeFailed
+		if errors.Is(err, fs.ErrPermission) {
+			answer.FailureKind = nodeproto.FolderNotAllowed
+		}
 	}
 	if err != nil {
 		answer.Failure = err.Error()
 	}
 	if server.logger != nil {
 		server.logger.DebugContext(ctx, "listed the folders in a folder",
-			slogx.EventKey, "nodeFoldersListed", "path", path, "state", answer.State,
-			"folderCount", len(answer.Folders), "countedCount", len(answer.VideoCounts),
+			slogx.EventKey, "nodeFoldersListed", "path", asked.Path, "state", answer.State,
+			"folderCount", len(answer.Folders), "fileCount", len(answer.Files),
+			"countedCount", len(answer.VideoCounts),
 			"tookMs", server.clock.Now().Sub(startedAt).Milliseconds(),
 			"failure", answer.Failure)
 	}
 	return answer
+}
+
+// readableListing is the answer for the folder asked for, read as contents: its folders, its files
+// cut at nodeproto.FolderFilesMost, what was left out, and unless asked not to, the counts of videos.
+func (server *Server) readableListing(
+	ctx context.Context, asked nodeproto.FoldersRequest, root *confine.MediaRoot, relative string,
+	contents confine.FolderContents,
+) nodeproto.FolderListing {
+	answer := nodeproto.FolderListing{
+		Path: asked.Path, State: nodeproto.ProbeReadable, Folders: contents.Folders, Files: contents.Files,
+		HiddenCount: contents.HiddenCount, LinkCount: contents.LinkCount,
+		UnreadableNameCount: contents.UnreadableNameCount,
+	}
+	if len(answer.Files) > nodeproto.FolderFilesMost {
+		answer.Files, answer.IsFilesCut = answer.Files[:nodeproto.FolderFilesMost], true
+	}
+	if asked.OmitsCounts {
+		return answer
+	}
+	// Its own count sums its folders' counts, every one a scan of it reads, the hidden ones and those
+	// whose names are not UTF-8 among them, counted after the folders listed so those come first.
+	unlisted := unlistedFolders(contents)
+	counts := server.countFolders(ctx, asked.Path, root, relative, slices.Concat(contents.Folders, unlisted))
+	for _, folder := range contents.Folders {
+		if count, isCounted := counts[folder]; isCounted {
+			if answer.VideoCounts == nil {
+				answer.VideoCounts = make(map[string]int64, len(contents.Folders))
+			}
+			answer.VideoCounts[folder] = count
+		}
+	}
+	answer.OwnVideoCount = ownVideoCount(contents, unlisted, counts)
+	return answer
+}
+
+// unlistedFolders are the folders contents holds that a scan of it reads but its listing leaves out:
+// a hidden folder, or one whose name is not UTF-8, in no folder a scan skips. A link is none.
+func unlistedFolders(contents confine.FolderContents) []string {
+	var unlisted []string
+	for _, entry := range contents.Entries {
+		if entry.IsDir() && !videofile.IsSkippedFolder(entry.Name()) &&
+			!slices.Contains(contents.Folders, entry.Name()) {
+			unlisted = append(unlisted, entry.Name())
+		}
+	}
+	return unlisted
+}
+
+// ownVideoCount is how many videos the folder read as contents holds, as a scan of it would read
+// them: its own video files and its folders' counts, but for a folder a scan skips. Nil when a folder
+// of them was not counted.
+func ownVideoCount(contents confine.FolderContents, unlisted []string, counts map[string]int64) *int64 {
+	var own int64
+	for _, entry := range contents.Entries {
+		if entry.Type().IsRegular() && videofile.IsVideo(entry.Name()) {
+			own++
+		}
+	}
+	for _, folder := range slices.Concat(contents.Folders, unlisted) {
+		if videofile.IsSkippedFolder(folder) {
+			continue
+		}
+		count, isCounted := counts[folder]
+		if !isCounted {
+			return nil
+		}
+		own += count
+	}
+	return &own
 }
 
 // folderCountBudget is how long a listing's counts of its folders' videos may take, all of them
@@ -93,11 +173,11 @@ func (server *Server) listFolders(
 // left uncounted rather than holding the listing up (D539 §7).
 const folderCountBudget = 300 * time.Millisecond
 
-// countFolders counts the videos in each of folders, the folders in the folder at relative inside
-// root, in their order, within folderCountBudget by the server's countClock: each through the disk
-// gate, so a share that has gone away stops the counting, never the listing. A folder whose count
-// failed, or did not end within the budget, has none, nor has any folder after the budget ran out:
-// no count is ever a part of one. Nil when none was counted.
+// countFolders counts the videos in each of folders, folders in the folder at relative inside root,
+// in their order, within folderCountBudget by the server's countClock: each through the disk gate,
+// so a share that has gone away stops the counting, never the listing. A folder whose count failed,
+// or did not end within the budget, has none, nor has any folder after the budget ran out: no count
+// is ever a part of one. Nil when none was counted.
 func (server *Server) countFolders(
 	ctx context.Context, path string, root *confine.MediaRoot, relative string, folders []string,
 ) map[string]int64 {

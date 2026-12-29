@@ -53,9 +53,20 @@
 //   - Each folder listed carries how many videos it holds, in it and below it, as a scan of it would
 //     read them by internal/platform/videofile, no link followed; the counts of a listing end at its
 //     budget, about 300 ms by the server's clock, and a folder not counted by then carries no count,
-//     never a part of one, the share left not stuck (D539 §7).
+//     never a part of one, the share left not stuck (D539 §7); so does the folder itself, absent when
+//     any folder of it was not counted; a listing asked not to count counts nothing.
 //     TestServeFolders_CountsEachFoldersVideosAsAScanWouldReadThem,
-//     TestServeFolders_AFolderNotCountedWithinTheBudgetCarriesNoCount.
+//     TestServeFolders_AFolderNotCountedWithinTheBudgetCarriesNoCount,
+//     TestServeFolders_AListingAskedNotToCountCountsNothing.
+//   - Asked for them, a listing names the folder's regular files, cut at nodeproto.FolderFilesMost and
+//     saying so, its folders never cut; it counts the entries it left out, hidden, links and names not
+//     UTF-8; a folder the node may not read says notAllowed; and asks share a running listing only
+//     when they ask the same (file-picker.md §4).
+//     TestServeFolders_ListsAFoldersFilesWhenAskedAndCountsWhatItLeftOut,
+//     TestServeFolders_CutsAFoldersFilesAtTheMostAndSaysSo,
+//     TestServeFolders_AFolderTheNodeMayNotReadSaysItIsNotAllowed,
+//     TestServeFolders_AsksShareARunningListingOnlyWhenTheyAskTheSame,
+//     TestServeFolders_RefusesAChoiceThatIsNotTrueOrFalse.
 //   - A refused open of a file is logged with its reason, its root and its payload hash, at warn for a
 //     500 or 504 and at info otherwise; its path, and the error naming it, only at debug (the logging
 //     drill of 2026-12-01). TestServeFile_LogsARefusedOpenWithItsReasonAndNoPathAboveDebug.

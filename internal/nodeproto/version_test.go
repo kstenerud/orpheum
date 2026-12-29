@@ -304,6 +304,10 @@ var wireShapeByVersion = map[int]string{
 	// again from it, answered by probeRead (D868 §2): a node of 100 would send no output and refuse the
 	// command.
 	101: "60f68ef9fc9d6b3125b6d18418925447f9b246bd7a34d7257e971c39f2fb4e10",
+	// 102: a folder listing names the folder's files when asked, includesFiles, counts its own videos
+	// and what it left out, and says a folder not allowed, failureKind; a hello names the roots the
+	// node could not open, unopenedRootPaths (file-picker.md §4): a node of 101 would list no files.
+	102: "1e3ee241e3495efdafc4dbfd1397ae0e24bb4955cfccb5db1b36a0871c577bc1",
 }
 
 // TestProtocolVersion_IsRaisedWithAnyChangeToTheWire holds that the messages' shape is the one this
@@ -637,6 +641,16 @@ var routesByVersion = map[int][]string{
 	},
 	// 101: a probe's output is kept and read again (D868 §2); the routes are 100's.
 	101: {
+		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
+		"PathBytesProbe /bytes/v1/probe",
+		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",
+		"PathChanged /node/v1/changed", "PathCommands /node/v1/commands", "PathHello /node/v1/hello",
+		"PathLocked /node/v1/locked", "PathProgress /node/v1/progress", "PathResult /node/v1/result",
+		"PathStatus /node/v1/status", "PathTrickplaySheet /node/v1/trickplay-sheet",
+	},
+	// 102: a folder listing names files and counts what it leaves out (file-picker.md §4); the routes
+	// are 101's.
+	102: {
 		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
 		"PathBytesProbe /bytes/v1/probe",
 		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",

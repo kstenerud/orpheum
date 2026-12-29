@@ -636,7 +636,7 @@ func TestRunNode_AListingStalledOnItsDiskMakesItsRootUnavailable(t *testing.T) {
 // held under it leaves / itself free.
 func TestOpenRoots_KeysTheGateByTheDisksMountedInsideARoot(t *testing.T) {
 	t.Parallel()
-	roots, gate := openRoots(t.Context(), []string{"/"}, slog.New(slog.DiscardHandler))
+	roots, _, gate := openRoots(t.Context(), []string{"/"}, slog.New(slog.DiscardHandler))
 	t.Cleanup(func() {
 		for _, root := range roots {
 			_ = root.Close() //nolint:errcheck // read-only
@@ -661,7 +661,8 @@ func TestOpenNodeRoots_ServesTheSystemFolderBesideTheMedia(t *testing.T) {
 	t.Parallel()
 	media, persistent := t.TempDir(), t.TempDir()
 	config := Config{Node: NodeConfig{RootPaths: []string{media}}, Instance: Instance{PersistentDir: persistent}}
-	roots, _, systemFolder := openNodeRoots(t.Context(), config, slog.New(slog.DiscardHandler))
+	opened := openNodeRoots(t.Context(), config, slog.New(slog.DiscardHandler))
+	roots, systemFolder := opened.roots, opened.systemFolder
 	t.Cleanup(func() {
 		for _, root := range roots {
 			_ = root.Close() //nolint:errcheck // read-only
