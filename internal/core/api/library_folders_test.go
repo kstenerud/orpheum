@@ -17,26 +17,55 @@ import (
 )
 
 // ListFolders answers as a node's byte socket would: the folders in the folder asked for, as the
-// fake's files hold them, a folder per name under it.
-func (fake *fakeNodeBytes) ListFolders(_ context.Context, _ int64, path string) (nodeproto.FolderListing, error) {
+// fake's files hold them, a folder per name under it, and its files where asked, a file per name under
+// it; a folder's own count is how many of its folders it counts. A folder marked notAllowed fails as
+// one the node may not read.
+func (fake *fakeNodeBytes) ListFolders(
+	_ context.Context, _ int64, request nodeproto.FoldersRequest,
+) (nodeproto.FolderListing, error) {
 	fake.mutex.Lock()
 	defer fake.mutex.Unlock()
-	listing := nodeproto.FolderListing{Path: path, State: nodeproto.ProbeReadable, Folders: []string{}}
-	for target := range fake.files {
-		if name, isFolder := strings.CutPrefix(target, "folder:"+path+"/"); isFolder && !strings.Contains(name, "/") {
-			listing.Folders = append(listing.Folders, name)
-		}
+	path := request.Path
+	if _, isNotAllowed := fake.files["notAllowed:"+path]; isNotAllowed {
+		return nodeproto.FolderListing{
+			Path: path, State: nodeproto.ProbeFailed, Failure: "permission denied",
+			FailureKind: nodeproto.FolderNotAllowed,
+		}, nil
 	}
-	slices.Sort(listing.Folders)
+	listing := nodeproto.FolderListing{
+		Path: path, State: nodeproto.ProbeReadable, Folders: namesUnder(fake.files, "folder:"+path+"/"),
+		HiddenCount: 1,
+	}
+	if request.IncludesFiles {
+		listing.Files = namesUnder(fake.files, "file:"+path+"/")
+	}
+	if request.OmitsCounts {
+		return listing, nil
+	}
+	own := int64(0)
+	listing.OwnVideoCount = &own
 	for _, name := range listing.Folders {
 		if count, isCounted := fake.files["videos:"+path+"/"+name]; isCounted {
 			if listing.VideoCounts == nil {
 				listing.VideoCounts = map[string]int64{}
 			}
 			listing.VideoCounts[name] = int64(len(count))
+			own += int64(len(count))
 		}
 	}
 	return listing, nil
+}
+
+// namesUnder are the names of the fake's files directly under prefix, in byte order.
+func namesUnder(files map[string]string, prefix string) []string {
+	names := []string{}
+	for target := range files {
+		if name, isUnder := strings.CutPrefix(target, prefix); isUnder && !strings.Contains(name, "/") {
+			names = append(names, name)
+		}
+	}
+	slices.Sort(names)
+	return names
 }
 
 // Each folder of a page carries the node's count of its videos, and a folder the node did not count

@@ -22,10 +22,20 @@ import (
 // an admin browsing the node's folders. A folder narrows a configured root and never widens it
 // (D107): the core judges the path's text, the node that it is a real folder.
 
-// FolderLister asks a node for the folders in a folder, on its byte socket, outside every queue:
-// nodes.ByteSocketClient (D359 §2).
+// FolderLister asks a node for the folders in a folder, and its files where asked, on its byte
+// socket, outside every queue: nodes.ByteSocketClient (D359 §2, file-picker.md §4).
 type FolderLister interface {
-	ListFolders(ctx context.Context, nodeID int64, path string) (nodeproto.FolderListing, error)
+	ListFolders(ctx context.Context, nodeID int64, request nodeproto.FoldersRequest) (nodeproto.FolderListing, error)
+}
+
+// FolderListing is a node's listing of a folder as an admin's page is answered it: the node's, and
+// whether the core stopped waiting on it while the node's listing goes on.
+type FolderListing struct {
+	nodeproto.FolderListing
+	// IsStillWaiting says the listing is not answering because folderListingWait passed, the node's
+	// listing going on for the next ask to share; never for an ask that failed otherwise, a node gone
+	// in the middle of it among them (file-picker.md §4).
+	IsStillWaiting bool
 }
 
 // folderListingWait bounds how long an admin's page waits on a node's listing of a folder: a folder
@@ -50,32 +60,46 @@ func (admin *Admin) log() *slog.Logger {
 	return admin.logger
 }
 
-// Folders are the folders in a folder on the named node, for an admin choosing a library folder: one
-// of the node's configured roots or a folder inside one, as its node lists them, links and hidden
-// folders left out (D359 §2). A folder the node did not list within folderListingWait is not
-// answering, the page never left waiting on a share that has gone away.
-func (admin *Admin) Folders(ctx context.Context, nodeName, path string) (nodeproto.FolderListing, error) {
+// Folders are the folders in a folder on the named node, and its files where asked, for an admin
+// choosing a library folder: one of the node's configured roots or a folder inside one, as its node
+// lists them, links and hidden folders left out (D359 §2, file-picker.md §4). A folder the node did not
+// list within folderListingWait is not answering and still waited on, the page never left waiting on
+// a share that has gone away.
+func (admin *Admin) Folders(
+	ctx context.Context, nodeName string, request nodeproto.FoldersRequest,
+) (FolderListing, error) {
+	path := request.Path
 	nodeID, err := admin.libraryFolderOn(ctx, nodeName, path)
 	if err != nil {
-		return nodeproto.FolderListing{}, err
+		return FolderListing{}, err
 	}
 	startedAt := admin.clock.Now()
-	listing := nodeproto.FolderListing{Path: path, State: nodeproto.ProbeNotAnswering, Failure: "nothing lists folders"}
+	listing := FolderListing{FolderListing: nodeproto.FolderListing{
+		Path: path, State: nodeproto.ProbeNotAnswering, Failure: "nothing lists folders",
+	}}
 	if admin.folderLister != nil {
 		listCtx, cancel := context.WithTimeout(ctx, cmp.Or(admin.folderListingWait, folderListingWait))
-		listing, err = admin.folderLister.ListFolders(listCtx, nodeID, path)
+		listing.FolderListing, err = admin.folderLister.ListFolders(listCtx, nodeID, request)
+		// Whether the wait ended is read before cancel ends listCtx either way.
+		isWaitOver := listCtx.Err() != nil
 		cancel()
 		if err != nil {
 			if ctx.Err() != nil {
-				return nodeproto.FolderListing{}, ctx.Err()
+				return FolderListing{}, ctx.Err()
 			}
-			listing = nodeproto.FolderListing{Path: path, State: nodeproto.ProbeNotAnswering, Failure: err.Error()}
+			listing = FolderListing{
+				FolderListing: nodeproto.FolderListing{
+					Path: path, State: nodeproto.ProbeNotAnswering, Failure: err.Error(),
+				},
+				IsStillWaiting: isWaitOver,
+			}
 		}
 	}
 	admin.log().DebugContext(ctx, "listed the folders in a folder on a node",
 		slogx.EventKey, "foldersListed",
 		"nodeName", nodeName,
 		"nodeId", nodeID, "path", path, "state", listing.State, "folderCount", len(listing.Folders),
+		"fileCount", len(listing.Files), "isStillWaiting", listing.IsStillWaiting,
 		"tookMs", admin.clock.Now().Sub(startedAt).Milliseconds(), "failure", listing.Failure)
 	return listing, nil
 }

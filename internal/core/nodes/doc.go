@@ -46,7 +46,8 @@
 //     it unconfined is in the database with who gave it and when, and in its report's reply (D450 §1).
 //     TestLocked_ANodeIsHeldUntilAnAdminLetsItRunUnconfined.
 //
-//   - The folders in a folder on a node are asked of its byte socket, outside every queue (D359 §2).
+//   - The folders in a folder on a node, and its files where asked, are asked of its byte socket,
+//     outside every queue (D359 §2, file-picker.md §4).
 //     TestListFolders_AsksTheNodesByteSocket.
 //
 //   - What a node's machine can do is its config's, told in its hello: after each hello the

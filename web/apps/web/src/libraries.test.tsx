@@ -317,8 +317,9 @@ describe("libraries", () => {
               name: "local",
               isConnected: true,
               rootPaths: ["/media/films", "/media/shows"],
+              roots: [],
             },
-            { name: "attic", isConnected: false, rootPaths: [] },
+            { name: "attic", isConnected: false, rootPaths: [], roots: [] },
           ]}
           checkEveryHoursToStart={24}
           problem=""
@@ -390,7 +391,7 @@ describe("libraries", () => {
         withServices(
           <CreateLibraryForm
             draft={{ ...blankLibrary(), name: "movies", rootPaths }}
-            nodes={[{ name: "local", isConnected: true, rootPaths: ["/media/films"] }]}
+            nodes={[{ name: "local", isConnected: true, rootPaths: ["/media/films"], roots: [] }]}
             checkEveryHoursToStart={24}
             problem=""
             onDraftChange={ignore}
@@ -411,7 +412,7 @@ describe("libraries", () => {
       withServices(
         <CreateLibraryForm
           draft={{ ...blankLibrary(), changeDetection: "interval" }}
-          nodes={[{ name: "local", isConnected: true, rootPaths: ["/media/films"] }]}
+          nodes={[{ name: "local", isConnected: true, rootPaths: ["/media/films"], roots: [] }]}
           checkEveryHoursToStart={24}
           problem=""
           onDraftChange={ignore}
@@ -445,8 +446,8 @@ describe("libraries", () => {
 
   it("starts on the first connected machine, whatever it is called, and lists its folders (2026-10-06)", () => {
     const nodes = [
-      { name: "attic", isConnected: false, rootPaths: [] },
-      { name: "sandbox", isConnected: true, rootPaths: ["/home/media"] },
+      { name: "attic", isConnected: false, rootPaths: [], roots: [] },
+      { name: "sandbox", isConnected: true, rootPaths: ["/home/media"], roots: [] },
     ];
     const markup = renderToStaticMarkup(
       withServices(
@@ -473,7 +474,7 @@ describe("libraries", () => {
       withServices(
         <CreateLibraryForm
           draft={blankLibrary()}
-          nodes={[{ name: "sandbox", isConnected: true, rootPaths: [] }]}
+          nodes={[{ name: "sandbox", isConnected: true, rootPaths: [], roots: [] }]}
           checkEveryHoursToStart={24}
           problem=""
           onDraftChange={ignore}
@@ -489,7 +490,7 @@ describe("libraries", () => {
       withServices(
         <CreateLibraryForm
           draft={blankLibrary()}
-          nodes={[{ name: "local", isConnected: false, rootPaths: [] }]}
+          nodes={[{ name: "local", isConnected: false, rootPaths: [], roots: [] }]}
           checkEveryHoursToStart={24}
           problem=""
           onDraftChange={ignore}
@@ -506,7 +507,7 @@ describe("libraries", () => {
       withServices(
         <CreateLibraryForm
           draft={other}
-          nodes={[{ name: "local", isConnected: true, rootPaths: ["/media/home"] }]}
+          nodes={[{ name: "local", isConnected: true, rootPaths: ["/media/home"], roots: [] }]}
           checkEveryHoursToStart={24}
           problem=""
           onDraftChange={ignore}

@@ -419,7 +419,13 @@
 //     and no one else, browses the folders inside a node's configured roots, makes a library over
 //     one and adds one to a library, which is scanned (D359).
 //     TestLibraries_AnAdminBrowsesTheFoldersInsideANodesRoots,
-//     TestLibraries_AnAdminAddsAFolderInsideANodesRootToALibrary.
+//     TestLibraries_AnAdminAddsAFolderInsideANodesRootToALibrary. A folder's listing gives its folders
+//     and then, where asked, its files, the same whole as in pages of any size, a cursor given before
+//     files were listed still reading; read whole it has every file, and asked not to count it carries
+//     no count (file-picker.md §4). TestLibraries_ANodesFolderListsItsFilesWholeOrInPagesOfAnySize,
+//     TestLibraries_ANodesFolderReadWholeHasEveryFileAndCountsOnlyWhenAsked. Each node lists its roots,
+//     those it opened and those it could not, its system folder marked, and the user it reads them as.
+//     TestNodes_AnAdminSeesEachNodeAndTheRootsItConfigured.
 //
 //   - Any signed-in user browses films and series, a title's detail, a series and search; a
 //     file's path is shown to an admin only. Enforced by TestBrowse_ListsDetailsSeriesAndSearch.

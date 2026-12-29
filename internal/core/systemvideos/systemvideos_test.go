@@ -137,7 +137,7 @@ func (fakeWork) CancelRetired(_ context.Context, retired jobs.RetiredWork) (int,
 // readableFolders lists a node's folders as its byte socket would: readable, and empty.
 type readableFolders struct{}
 
-func (readableFolders) ListFolders(context.Context, int64, string) (nodeproto.FolderListing, error) {
+func (readableFolders) ListFolders(context.Context, int64, nodeproto.FoldersRequest) (nodeproto.FolderListing, error) {
 	return nodeproto.FolderListing{State: nodeproto.ProbeReadable, Folders: []string{}}, nil
 }
 

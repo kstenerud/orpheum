@@ -36,7 +36,9 @@ type fakeNodes struct {
 	roots []string
 	// systemFolder is node 1's system folder, as its hello named it; empty for none (D435 §4).
 	systemFolder string
-	queued       []nodeproto.Command
+	// unopened are the configured roots node 1's hello named as not opened.
+	unopened []string
+	queued   []nodeproto.Command
 	// scanned are the roots whose scan was asked for.
 	scanned []string
 	// readAgain are what the scans asked for read again, as root:path.
@@ -272,7 +274,8 @@ func (nodes *fakeNodes) Facts(name string) (corenodes.Facts, bool) {
 				Platform: "linux/amd64", Description: "Debian GNU/Linux 13 (trixie)",
 				Kernel: "6.12.0",
 			},
-			RootPaths: nodes.roots, Confinement: nodes.confinement, Hardware: nodes.hardware, UID: 1000, GID: 1000,
+			RootPaths: nodes.roots, UnopenedRootPaths: nodes.unopened, SystemFolder: nodes.systemFolder,
+			Confinement: nodes.confinement, Hardware: nodes.hardware, UID: 1000, GID: 1000,
 			Capacity: nodeproto.Capacity{EncodeSlotCount: 1, RemuxSlotCount: 2},
 		},
 	}
@@ -782,11 +785,15 @@ func TestNodes_AnAdminSeesEachNodeAndTheRootsItConfigured(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
+	harness.nodes.systemFolder, harness.nodes.unopened = "/media/shows", []string{"/mnt/usb"}
 	harness.connectNode(t, "/media/films", "/media/shows")
 	librarytest.Node(t, harness.database, "attic")
 	listed := harness.do(t, http.MethodGet, "/nodes", admin, nil)
-	want := `{"nodes":[{"name":"attic","isConnected":false,"rootPaths":[]},` +
-		`{"name":"local","isConnected":true,"rootPaths":["/media/films","/media/shows"]}]}`
+	want := `{"nodes":[{"name":"attic","isConnected":false,"rootPaths":[],"roots":[]},` +
+		`{"name":"local","isConnected":true,"rootPaths":["/media/films","/media/shows"],"roots":[` +
+		`{"path":"/media/films","isOpen":true,"isSystem":false},` +
+		`{"path":"/media/shows","isOpen":true,"isSystem":true},` +
+		`{"path":"/mnt/usb","isOpen":false,"isSystem":false}],"uid":1000,"gid":1000}]}`
 	if listed.status != http.StatusOK || !strings.Contains(listed.body, want) {
 		t.Errorf("GET /nodes = %d %s", listed.status, listed.body)
 	}

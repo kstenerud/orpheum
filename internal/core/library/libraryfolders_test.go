@@ -225,11 +225,18 @@ func refusalsOf(err error) []RepointRefusal {
 type fakeFolders struct {
 	listing nodeproto.FolderListing
 	isGone  bool
-	asked   []string
+	// failure, where set, is the ask's at once, as a node gone in the middle of it fails.
+	failure error
+	asked   []nodeproto.FoldersRequest
 }
 
-func (folders *fakeFolders) ListFolders(ctx context.Context, _ int64, path string) (nodeproto.FolderListing, error) {
-	folders.asked = append(folders.asked, path)
+func (folders *fakeFolders) ListFolders(
+	ctx context.Context, _ int64, request nodeproto.FoldersRequest,
+) (nodeproto.FolderListing, error) {
+	folders.asked = append(folders.asked, request)
+	if folders.failure != nil {
+		return nodeproto.FolderListing{}, folders.failure
+	}
 	if folders.isGone {
 		<-ctx.Done()
 		return nodeproto.FolderListing{}, ctx.Err()
@@ -251,29 +258,40 @@ func TestAdmin_ListsANodesFoldersInsideItsRootsWithinTheWait(t *testing.T) {
 		Path: "/media/video", State: nodeproto.ProbeReadable, Folders: []string{"movies", "shows"},
 	}}
 	admin.ListFoldersThrough(folders)
-	listing, listErr := admin.Folders(t.Context(), "local", "/media/video")
+	asked := nodeproto.FoldersRequest{Path: "/media/video", IncludesFiles: true, OmitsCounts: true}
+	listing, listErr := admin.Folders(t.Context(), "local", asked)
 	if listErr != nil || !slices.Equal(listing.Folders, []string{"movies", "shows"}) {
 		t.Errorf("the folders in /media/video: %+v, %v", listing, listErr)
 	}
 	logged.AwaitEvent(t, "foldersListed", "nodeName=local", "path=/media/video",
 		"folderCount=2", "tookMs=")
 	for _, outside := range []string{"/etc", "/media/../etc"} {
-		if _, err := admin.Folders(t.Context(), "local", outside); !errors.Is(err, ErrNotANodeRoot) {
+		if _, err := admin.Folders(t.Context(), "local", nodeproto.FoldersRequest{Path: outside}); !errors.Is(err,
+			ErrNotANodeRoot) {
 			t.Errorf("the folders in %s: %v, want ErrNotANodeRoot", outside, err)
 		}
 	}
-	if _, err := admin.Folders(t.Context(), "away", "/media"); !errors.Is(err, ErrNodeNotConnected) {
+	if _, err := admin.Folders(t.Context(), "away", nodeproto.FoldersRequest{Path: "/media"}); !errors.Is(err,
+		ErrNodeNotConnected) {
 		t.Errorf("a node not connected: %v, want ErrNodeNotConnected", err)
 	}
-	if !slices.Equal(folders.asked, []string{"/media/video"}) {
-		t.Errorf("the node was asked for %v; want only the folder inside its root", folders.asked)
+	if !slices.Equal(folders.asked, []nodeproto.FoldersRequest{asked}) {
+		t.Errorf("the node was asked for %v; want only the folder inside its root, with the choices asked",
+			folders.asked)
 	}
 	logged.AwaitEvent(t, "folderOutsideRoots", "path=/etc")
 	folders.isGone = true
 	admin.folderListingWait = time.Millisecond // the fake waits until the wait ends it
-	gone, err := admin.Folders(t.Context(), "local", "/media/video")
-	if err != nil || gone.State != nodeproto.ProbeNotAnswering {
-		t.Errorf("a share that has gone away: %+v, %v; want not answering", gone, err)
+	gone, err := admin.Folders(t.Context(), "local", asked)
+	if err != nil || gone.State != nodeproto.ProbeNotAnswering || !gone.IsStillWaiting {
+		t.Errorf("a share that has gone away: %+v, %v; want not answering, still waited on", gone, err)
+	}
+	// A node gone in the middle of the ask fails at once: not answering, and not waited on, for the
+	// node's listing does not go on (file-picker.md §4).
+	folders.failure = ErrNodeNotConnected
+	gone, err = admin.Folders(t.Context(), "local", asked)
+	if err != nil || gone.State != nodeproto.ProbeNotAnswering || gone.IsStillWaiting {
+		t.Errorf("a node gone in the middle of the ask: %+v, %v; want not answering, not waited on", gone, err)
 	}
 }
 

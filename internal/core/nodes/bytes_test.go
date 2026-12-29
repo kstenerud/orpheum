@@ -185,8 +185,8 @@ func TestReadHeldResult_FetchesItFromTheNodesByteSocket(t *testing.T) {
 	}
 }
 
-// The core asks a node for the folders in a folder on its byte socket, outside every queue, and takes
-// its answer; a refusal is an error (D359 §2).
+// The core asks a node for the folders in a folder on its byte socket, outside every queue, with the
+// choices asked, and takes its answer; a refusal is an error (D359 §2, file-picker.md §4).
 func TestListFolders_AsksTheNodesByteSocket(t *testing.T) {
 	t.Parallel()
 	harness := newFixture(t, time.Second)
@@ -203,20 +203,25 @@ func TestListFolders_AsksTheNodesByteSocket(t *testing.T) {
 			http.Error(writer, "not a root's", http.StatusNotFound)
 			return
 		}
-		_ = json.NewEncoder(writer).Encode(nodeproto.FolderListing{ //nolint:errcheck // the test reads what arrives
+		listing := nodeproto.FolderListing{
 			Path: path, State: nodeproto.ProbeReadable, Folders: []string{"movies", "shows"},
-		})
+		}
+		if request.URL.Query().Get(nodeproto.QueryIncludesFiles) == "true" {
+			listing.Files = []string{"a.mkv"}
+		}
+		_ = json.NewEncoder(writer).Encode(listing) //nolint:errcheck // the test reads what arrives
 	})
 	server := &http.Server{Handler: mux, ReadHeaderTimeout: time.Second}
 	go func() { _ = server.Serve(listener) }() //nolint:errcheck // closed at cleanup
 	t.Cleanup(func() { _ = server.Close() })   //nolint:errcheck // as above
 	client := NewByteSocketClient(harness.service, nil)
-	listing, err := client.ListFolders(t.Context(), reply.NodeID, "/media/video")
+	listing, err := client.ListFolders(t.Context(), reply.NodeID,
+		nodeproto.FoldersRequest{Path: "/media/video", IncludesFiles: true})
 	if err != nil || listing.State != nodeproto.ProbeReadable ||
-		!slices.Equal(listing.Folders, []string{"movies", "shows"}) {
-		t.Errorf("the listing = %+v, %v; want movies and shows", listing, err)
+		!slices.Equal(listing.Folders, []string{"movies", "shows"}) || !slices.Equal(listing.Files, []string{"a.mkv"}) {
+		t.Errorf("the listing = %+v, %v; want movies and shows, and the file asked for", listing, err)
 	}
-	if _, err := client.ListFolders(t.Context(), reply.NodeID, "/etc"); err == nil {
+	if _, err := client.ListFolders(t.Context(), reply.NodeID, nodeproto.FoldersRequest{Path: "/etc"}); err == nil {
 		t.Error("a listing the node refused was taken")
 	}
 }

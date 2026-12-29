@@ -555,7 +555,9 @@
 //
 //   - An admin's listing of a node's folders asks the node, for a folder a configured root holds, and
 //     waits for it no longer than folderListingWait, a share gone away answered not answering (D359
-//     §2); each is logged at debug, a refused folder at warn (§5).
+//     §2); each is logged at debug, a refused folder at warn (§5). The node is asked what the admin
+//     asked, files and counts alike, and a listing past the wait says it is still waiting, never one
+//     whose node is gone (file-picker.md §4).
 //     TestAdmin_ListsANodesFoldersInsideItsRootsWithinTheWait.
 //
 //   - Continue Watching shows each film or episode once, ordered by its latest watching, at its

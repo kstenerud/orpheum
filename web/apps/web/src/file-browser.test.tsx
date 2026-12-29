@@ -395,7 +395,7 @@ describe("the file browser's Choose (D539 §1, §2)", () => {
       withServices(
         <CreateLibraryForm
           draft={{ ...blankLibrary(), name: "Films", nodeName: "nas" }}
-          nodes={[{ name: "nas", isConnected: true, rootPaths: ["/tank/media"] }]}
+          nodes={[{ name: "nas", isConnected: true, rootPaths: ["/tank/media"], roots: [] }]}
           checkEveryHoursToStart={24}
           problem=""
           onDraftChange={(draft) => drafts.push(draft)}
@@ -425,8 +425,8 @@ describe("the file browser's Choose (D539 §1, §2)", () => {
         <CreateLibraryForm
           draft={{ ...blankLibrary(), name: "Films", nodeName: "nas", rootPaths: ["/tank/media"] }}
           nodes={[
-            { name: "nas", isConnected: true, rootPaths: ["/tank/media"] },
-            { name: "attic", isConnected: true, rootPaths: ["/films"] },
+            { name: "nas", isConnected: true, rootPaths: ["/tank/media"], roots: [] },
+            { name: "attic", isConnected: true, rootPaths: ["/films"], roots: [] },
           ]}
           checkEveryHoursToStart={24}
           problem=""

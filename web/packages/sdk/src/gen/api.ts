@@ -5317,11 +5317,23 @@ export interface components {
             unavailable?: components["schemas"]["UnavailableBody"];
         };
         NodeBody: {
+            /**
+             * Format: int64
+             * @description The group id it reads its roots as; absent while it is not connected
+             */
+            gid?: number;
             /** @description Whether it is connected now: polling for its commands, or heard within nodeSilentAfterSeconds */
             isConnected: boolean;
             name: string;
             /** @description Its configured roots; empty while it is not connected */
             rootPaths: string[] | null;
+            /** @description Every root it configured, those it opened and then those it could not, as its hello named them; empty while it is not connected */
+            roots: components["schemas"]["NodeRootBody"][] | null;
+            /**
+             * Format: int64
+             * @description The user id it reads its roots as; absent while it is not connected
+             */
+            uid?: number;
         };
         NodeDeviceBody: {
             /** @description The whole disks it reads from; none when the node cannot see them */
@@ -5343,17 +5355,55 @@ export interface components {
         NodeFoldersOutputBody: {
             /** @description Why it could not be listed, in the node's words */
             failure?: string;
+            /**
+             * @description Why it failed, where known: notAllowed, the node's user may not read it
+             * @enum {string}
+             */
+            failureKind?: "notAllowed";
+            /** @description With includesFiles, the names of the files on this page, after its folders, in byte order: regular files alone, no link, no hidden file, no socket or device; absent when none */
+            files?: string[] | null;
             /** @description The names of the folders in it, in byte order: no link and no hidden folder */
             folders: string[] | null;
-            /** @description The next page's cursor; absent on the last */
+            /**
+             * Format: int64
+             * @description How many hidden entries it holds that are not listed: folders, and files with includesFiles
+             */
+            hiddenCount: number;
+            /** @description The node listed only the first of the folder's files, in byte order, for it holds more than it lists; its folders are never cut */
+            isFilesCut: boolean;
+            /** @description Not answering because the server stopped waiting on the node, whose listing goes on: asked again, the answer may be there; never for a node gone */
+            isStillWaiting: boolean;
+            /**
+             * Format: int64
+             * @description How many links it holds, which are never listed
+             */
+            linkCount: number;
+            /** @description The next page's cursor; absent on the last, and when read whole */
             nextCursor?: string;
+            /**
+             * Format: int64
+             * @description How many videos the folder itself holds, in it and in every folder below it, as a scan of it would read them; absent when the node did not count them all within its time budget, or includesCounts is false
+             */
+            ownVideoCount?: number;
             path: string;
             /** @enum {string} */
             state: "readable" | "notAnswering" | "missing" | "failed";
+            /**
+             * Format: int64
+             * @description How many entries it holds whose names are not UTF-8, which are not listed: folders, and files with includesFiles
+             */
+            unreadableNameCount: number;
             /** @description How many videos each folder on this page holds, by its name, in it and in every folder below it, as a scan of it would read them; a folder the node did not count within its time budget is absent, never a part of its count (D539 §7) */
             videoCounts?: {
                 [key: string]: number;
             };
+        };
+        NodeRootBody: {
+            /** @description Whether the node opened it when it started; one that did not, a disk not mounted among them, lists nothing until the node starts again */
+            isOpen: boolean;
+            /** @description Whether it is the node's system folder, which the server's system videos are made into (D435 §4) */
+            isSystem: boolean;
+            path: string;
         };
         NodesOutputBody: {
             nodes: components["schemas"]["NodeBody"][] | null;
@@ -12043,7 +12093,12 @@ export interface operations {
             query: {
                 /** @description From the previous page's nextCursor; absent for the first page */
                 cursor?: string;
-                limit: number;
+                /** @description Also how many videos each folder holds and the folder itself holds; false counts none, for a list of many folders that shows no count */
+                includesCounts?: boolean;
+                /** @description Also the folder's files, after its folders */
+                includesFiles?: boolean;
+                /** @description At most this many, a page; absent, the whole list in one answer, with no nextCursor (D475) */
+                limit?: number;
                 /** @description One of the node's configured roots, or a folder inside one, by a clean absolute path */
                 path: string;
             };

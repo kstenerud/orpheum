@@ -238,11 +238,11 @@ func (admin *Admin) findRepointEnds(ctx context.Context, move FolderMove) (repoi
 	if err != nil {
 		return repointEnds{}, err
 	}
-	target, err := admin.Folders(ctx, move.NewNodeName, move.NewPath)
+	target, err := admin.Folders(ctx, move.NewNodeName, nodeproto.FoldersRequest{Path: move.NewPath})
 	if err != nil {
 		return repointEnds{}, err
 	}
-	return repointEnds{fromNode: node.ID, toNode: toNode, target: target}, nil
+	return repointEnds{fromNode: node.ID, toNode: toNode, target: target.FolderListing}, nil
 }
 
 // refuseOutside adds the refusals the database cannot say: the new folder not readable, and a scan in

@@ -371,12 +371,22 @@ func metadataSourceOf(kind, asked string) (string, error) {
 	return asked, nil
 }
 
-// NodeBody is one node, and the roots it configured when it is connected (D107). What else it
-// says about itself is This machine's (D225).
+// NodeBody is one node, and the roots it configured when it is connected (D107), with the user it
+// reads them as (file-picker.md §4). What else it says about itself is This machine's (D225).
 type NodeBody struct {
-	Name        string   `json:"name"`
-	IsConnected bool     `doc:"Whether it is connected now: polling for its commands, or heard within nodeSilentAfterSeconds" json:"isConnected"` //nolint:lll // one struct tag
-	RootPaths   []string `doc:"Its configured roots; empty while it is not connected" json:"rootPaths"`
+	Name        string         `json:"name"`
+	IsConnected bool           `doc:"Whether it is connected now: polling for its commands, or heard within nodeSilentAfterSeconds" json:"isConnected"` //nolint:lll // one struct tag
+	RootPaths   []string       `doc:"Its configured roots; empty while it is not connected" json:"rootPaths"`
+	Roots       []NodeRootBody `doc:"Every root it configured, those it opened and then those it could not, as its hello named them; empty while it is not connected" json:"roots"` //nolint:lll // one struct tag
+	UID         *int           `doc:"The user id it reads its roots as; absent while it is not connected" json:"uid,omitempty"`                                                     //nolint:lll // one struct tag
+	GID         *int           `doc:"The group id it reads its roots as; absent while it is not connected" json:"gid,omitempty"`                                                    //nolint:lll // one struct tag
+}
+
+// NodeRootBody is one root a node configured, and whether it opened it.
+type NodeRootBody struct {
+	Path     string `json:"path"`
+	IsOpen   bool   `doc:"Whether the node opened it when it started; one that did not, a disk not mounted among them, lists nothing until the node starts again" json:"isOpen"` //nolint:lll // one struct tag
+	IsSystem bool   `doc:"Whether it is the node's system folder, which the server's system videos are made into (D435 §4)" json:"isSystem"`                                     //nolint:lll // one struct tag
 }
 
 // NodesOutput is every enrolled node.
@@ -398,11 +408,25 @@ func (server *Server) listNodes(ctx context.Context, input *AuthorizationHeader)
 	output := &NodesOutput{}
 	output.Body.Nodes = make([]NodeBody, 0, len(nodes))
 	for _, node := range nodes {
-		output.Body.Nodes = append(output.Body.Nodes, NodeBody{
-			Name: node.Name, IsConnected: node.IsConnected, RootPaths: node.Roots,
-		})
+		body := NodeBody{Name: node.Name, IsConnected: node.IsConnected, RootPaths: node.Roots, Roots: []NodeRootBody{}}
+		if facts, isFound := dependencies.NodeReports.Facts(node.Name); node.IsConnected && isFound {
+			body.Roots, body.UID, body.GID = nodeRootsOf(facts.Hello), &facts.Hello.UID, &facts.Hello.GID
+		}
+		output.Body.Nodes = append(output.Body.Nodes, body)
 	}
 	return output, nil
+}
+
+// nodeRootsOf are the roots a node's hello named: those it opened, and then those it could not.
+func nodeRootsOf(hello nodeproto.Hello) []NodeRootBody {
+	roots := make([]NodeRootBody, 0, len(hello.RootPaths)+len(hello.UnopenedRootPaths))
+	for _, path := range hello.RootPaths {
+		roots = append(roots, NodeRootBody{Path: path, IsOpen: true, IsSystem: path == hello.SystemFolder})
+	}
+	for _, path := range hello.UnopenedRootPaths {
+		roots = append(roots, NodeRootBody{Path: path, IsSystem: path == hello.SystemFolder})
+	}
+	return roots
 }
 
 // ListLibrariesInput asks for the libraries the person reaches, and, for the admin's Libraries page,

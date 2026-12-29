@@ -146,16 +146,18 @@ func (socketClient *ByteSocketClient) ProbePlace(ctx context.Context, nodeID int
 // maxProbeBytes bounds a probe's answer: a few short fields, and a failure's text.
 const maxProbeBytes = 64 << 10
 
-// ListFolders asks a node for the folders in a folder, one of its roots or a folder inside one, on its
-// byte socket, outside every queue, for an admin choosing a library folder (D359 §2). The caller bounds
-// its wait by ctx; the node's listing goes on, shared by the next ask.
-func (socketClient *ByteSocketClient) ListFolders(ctx context.Context, nodeID int64, path string) (
-	nodeproto.FolderListing, error,
-) {
-	target := nodeproto.FoldersRequest{Path: path}.Target()
-	listing, err := askAnswer[nodeproto.FolderListing](ctx, socketClient, nodeID, target, maxFolderListingBytes)
+// ListFolders asks a node for the folders in a folder, one of its roots or a folder inside one, and its
+// files where request asks, on its byte socket, outside every queue, for an admin choosing a library
+// folder (D359 §2, file-picker.md §4). The caller bounds its wait by ctx; the node's listing goes on,
+// shared by the next ask that asks the same.
+func (socketClient *ByteSocketClient) ListFolders(
+	ctx context.Context, nodeID int64, request nodeproto.FoldersRequest,
+) (nodeproto.FolderListing, error) {
+	listing, err := askAnswer[nodeproto.FolderListing](ctx, socketClient, nodeID, request.Target(),
+		maxFolderListingBytes)
 	if err != nil {
-		return nodeproto.FolderListing{}, fmt.Errorf("list the folders in %s on node %d: %w", path, nodeID, err)
+		return nodeproto.FolderListing{}, fmt.Errorf("list the folders in %s on node %d: %w", request.Path, nodeID,
+			err)
 	}
 	return listing, nil
 }
@@ -197,7 +199,8 @@ func askAnswer[Answer any](
 	return answer, nil
 }
 
-// maxFolderListingBytes bounds a folder listing's answer: tens of thousands of folders' names.
+// maxFolderListingBytes bounds a folder listing's answer: tens of thousands of folders' names, and the
+// node's nodeproto.FolderFilesMost files' beside them; a listing past it fails whole (file-picker.md §4).
 const maxFolderListingBytes = 8 << 20
 
 // takeHeld is the result a held result's bytes encode, when they are the ones posted named and the
