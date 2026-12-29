@@ -2,7 +2,7 @@
 
 import type { Device } from "./accounts.ts";
 import type { ChangePreview } from "./change-preview.ts";
-import type { Answers } from "./test-dom.tsx";
+import { buttonWithText, click, settleAnswers, type Answers } from "./test-dom.tsx";
 import type { PlaybackDecision } from "./watching.ts";
 
 /** One of a decision's sounds. */
@@ -120,3 +120,54 @@ export const networkPageReads: Answers = {
   ],
   "GET /config": [200, { settings: [] }],
 };
+
+/** The nodes as the server lists them: one machine, nas, its one folder /tank. */
+export const nodesOfOne = [
+  200,
+  {
+    nodes: [
+      {
+        name: "nas",
+        isConnected: true,
+        rootPaths: ["/tank"],
+        roots: [{ path: "/tank", isOpen: true, isSystem: false }],
+      },
+    ],
+  },
+] as const;
+
+/** Opens each folder named in the file picker, in turn, from where it opened. */
+export async function openInPicker(page: HTMLElement, names: readonly string[]): Promise<void> {
+  for (const name of names) {
+    await click(page.querySelector(`.file-picker [data-row-key="${name}"]`));
+    await settleAnswers();
+  }
+}
+
+/** Adds, in the create-library form, the folder Add a folder's picker opens in: the one machine's one. */
+export async function chooseTheFolderItOpensIn(page: HTMLElement): Promise<void> {
+  await click(buttonWithText(page, "Add a folder…"));
+  await settleAnswers();
+  await click(page.querySelector(".file-picker__use"));
+  await settleAnswers();
+}
+
+/** The server's settings: a new library's scan every 24 hours. */
+export const scanSetting = [
+  200,
+  {
+    settings: [
+      {
+        key: "newLibraryDefaultScanEveryHours",
+        kind: "integer",
+        value: 24,
+        startingValue: 24,
+        isModified: false,
+        isImportant: false,
+        section: "libraries",
+        description: "",
+        setAtMs: 1,
+      },
+    ],
+  },
+] as const;

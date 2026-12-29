@@ -2,17 +2,13 @@
 
 /**
  * The folders in a folder on a node, as the server lists them (GET /nodes/{name}/folders): every
- * page, for the folder chooser (file-browser-choose.tsx, useChooserFolders) and the offer of a library for each folder
- * of a media folder (library-offer.tsx).
+ * page, for the offer of a library for each folder of a media folder (library-offer.tsx).
  */
 
 import type { Api } from "@orpheum/sdk/client";
 import { allPages } from "@orpheum/sdk/pages";
 
 import { dataOrThrow } from "./problem.ts";
-import type { Resource } from "./resource.ts";
-import { useServices } from "./services.ts";
-import { useResource } from "./use-resource.ts";
 
 /** The folders in a folder on a node, every page of them, with the videos each holds where counted. */
 export interface FolderListing {
@@ -52,17 +48,6 @@ export async function listFolders(api: Api, place: Place): Promise<FolderListing
     throw new Error("the server answered no page of folders");
   }
   return { ...first, folders, videoCounts: counts };
-}
-
-/**
- * The folders in place, as the folder chooser reads them: every page (listFolders) under the
- * chooser's own key for the folder, and how to read them again.
- */
-export function useChooserFolders(place: Place): [Resource<FolderListing>, () => void] {
-  const { api } = useServices();
-  return useResource(`choose-folder/${place.nodeName}:${place.path}`, () =>
-    listFolders(api, place),
-  );
 }
 
 /** A place a library folder can be: a node, and a path on it. */

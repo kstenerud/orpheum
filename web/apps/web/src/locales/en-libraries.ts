@@ -188,10 +188,15 @@ export const enLibraries = {
     writableHelp:
       "Read-only unless you allow it; while read-only, nothing is saved beside your files.",
     node: "Machine",
-    nodeAway: "{{name}} (not connected)",
     roots: "Folders this library reads",
     rootsHelp:
-      "Tick at least one: a folder the node's configuration lists (node.root_paths), or a folder inside one, chosen below. Only folders inside those can be chosen; to add one, list it there and restart the node.",
+      "Add at least one, from any machine: a folder its node's configuration lists (node.root_paths), or a folder inside one. Only folders inside those can be chosen; to add one, list it there and restart the node.",
+    removeFolder: "Remove",
+    removeFolderOf: "Remove {{place}}",
+    folderChosen: "Not added: {{path}} is already chosen.",
+    folderInsideChosen: "Not added: {{path}} is inside {{covering}}, which is already chosen.",
+    machineNotConnected:
+      "Nothing was made: {{name}} is not connected. Start it, or remove its folders, and try again.",
     browseInside: "Choose a folder inside one…",
     browseInsideHeading: "Choose a folder for the library",
     browseNotAnswering:
@@ -207,8 +212,6 @@ export const enLibraries = {
     rootAlready: "Not added: {{path}} is already one of this library's folders.",
     noNodes:
       "No node has connected since the server started. Start one, and its folders show here.",
-    noRootsYet:
-      "{{name}} has not said which folders it offers yet. Reload this page in a moment; if none appear, its configuration lists none (node.root_paths).",
     create: "Create and scan",
     rootTaken: "Not added: {{path}} is already a folder of {{library}}.",
     rootWithin: "It is inside {{path}}, a folder of {{library}}.",

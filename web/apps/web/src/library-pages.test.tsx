@@ -17,6 +17,7 @@ import { LibraryPage } from "./library-manage.tsx";
 import { Libraries } from "./libraries.tsx";
 import { useServerSettings } from "./server-config.ts";
 import {
+  bodyField,
   buttonNamed,
   buttonWithText,
   click,
@@ -28,7 +29,14 @@ import {
   type Heard,
   type Mounted,
 } from "./test-dom.tsx";
-import { leavesLibrary, nothingMoves } from "./test-fixtures.ts";
+import {
+  chooseTheFolderItOpensIn,
+  leavesLibrary,
+  nodesOfOne,
+  nothingMoves,
+  openInPicker,
+  scanSetting,
+} from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
 
 let mounted: Mounted | undefined;
@@ -102,46 +110,6 @@ function SettingCount(): JSX.Element {
   );
 }
 
-const nodesOfOne = [
-  200,
-  {
-    nodes: [
-      {
-        name: "nas",
-        isConnected: true,
-        rootPaths: ["/tank"],
-        roots: [{ path: "/tank", isOpen: true, isSystem: false }],
-      },
-    ],
-  },
-] as const;
-
-/** Opens each folder named in the file picker, in turn, from where it opened. */
-async function openInPicker(page: HTMLElement, names: readonly string[]): Promise<void> {
-  for (const name of names) {
-    await click(page.querySelector(`.file-picker [data-row-key="${name}"]`));
-    await settleAnswers();
-  }
-}
-const scanSetting = [
-  200,
-  {
-    settings: [
-      {
-        key: "newLibraryDefaultScanEveryHours",
-        kind: "integer",
-        value: 24,
-        startingValue: 24,
-        isModified: false,
-        isImportant: false,
-        section: "libraries",
-        description: "",
-        setAtMs: 1,
-      },
-    ],
-  },
-] as const;
-
 describe("the admin's Libraries pages (D361)", () => {
   it("a library just made is in the banner's Libraries menu at once, not after a reload", async () => {
     const services = servedBy({
@@ -171,7 +139,7 @@ describe("the admin's Libraries pages (D361)", () => {
     await settleAnswers();
     expect(page.querySelector(".menu-names")?.textContent).toBe("Films");
     await enter(page.querySelector("input:not([type])"), "Shows");
-    await click(page.querySelector('input[type="checkbox"]'));
+    await chooseTheFolderItOpensIn(page);
     await submit(page.querySelector("form"));
     await settleAnswers();
     expect(page.querySelector(".menu-names")?.textContent).toBe("Films,Shows");
@@ -429,7 +397,7 @@ describe("the admin's Libraries pages (D361)", () => {
     const heard: Heard[] = [];
     const services = servedBy(
       {
-        "GET /nodes": [200, { nodes: [{ name: "nas", isConnected: true, rootPaths: ["/tank"] }] }],
+        "GET /nodes": nodesOfOne,
         // The offer of a library for each folder (D527 §3) finds none to offer.
         "GET /nodes/nas/folders": [200, { path: "/tank", state: "readable", folders: [] }],
         "GET /config": [
@@ -462,7 +430,7 @@ describe("the admin's Libraries pages (D361)", () => {
     await settleAnswers();
     expect(page.querySelector("h1")?.textContent).toBe("Create a library");
     await enter(page.querySelector("input:not([type])"), "Films");
-    await click(page.querySelector('input[type="checkbox"]'));
+    await chooseTheFolderItOpensIn(page);
     await submit(page.querySelector("form"));
     // Its preview asked first; nothing moves, so it is made with no question (D671 §6).
     expect(
@@ -470,6 +438,12 @@ describe("the admin's Libraries pages (D361)", () => {
         .filter((each) => each.methodAndPath.startsWith("POST"))
         .map((each) => each.methodAndPath),
     ).toEqual(["POST /libraries/preview", "POST /libraries"]);
+    // Each folder with its machine (file-picker.md §7).
+    const sent = heard.filter((each) => each.methodAndPath === "POST /libraries");
+    expect(sent.map((each) => bodyField(each, "folders"))).toEqual([
+      [{ nodeName: "nas", path: "/tank" }],
+    ]);
+    expect(sent.map((each) => bodyField(each, "rootPaths"))).toEqual([undefined]);
     expect(services.navigation.route()).toEqual({ screen: "library", libraryId: 7 });
     // The form sent is replaced, so Back from the new library goes to the list.
     services.navigation.back();
@@ -494,7 +468,7 @@ describe("the admin's Libraries pages (D361)", () => {
     const page = mounted.container;
     await settleAnswers();
     await enter(page.querySelector("input:not([type])"), "Inner");
-    await click(page.querySelector('input[type="checkbox"]'));
+    await chooseTheFolderItOpensIn(page);
     await submit(page.querySelector("form"));
     const created = (): number =>
       heard.filter((each) => each.methodAndPath === "POST /libraries").length;
@@ -511,14 +485,14 @@ describe("the admin's Libraries pages (D361)", () => {
       error: {
         code: "invalidRequest",
         message: "the roots; not a folder",
-        detail: { problems: [{ location: "body.rootPaths[0]", message: "not a folder" }] },
+        detail: { problems: [{ location: "body.folders[0].path", message: "not a folder" }] },
       },
     },
   ] as const;
 
   it("marks the folders invalid while the server's refusal of one shows, until the folders change", async () => {
     const services = servedBy({
-      "GET /nodes": [200, { nodes: [{ name: "nas", isConnected: true, rootPaths: ["/tank"] }] }],
+      "GET /nodes": nodesOfOne,
       // The offer of a library for each folder (D527 §3) finds none to offer.
       "GET /nodes/nas/folders": [200, { path: "/tank", state: "readable", folders: [] }],
       "GET /config": [
@@ -547,16 +521,76 @@ describe("the admin's Libraries pages (D361)", () => {
     const page = mounted.container;
     await settleAnswers();
     await enter(page.querySelector("input:not([type])"), "Films");
-    const root = page.querySelector('input[type="checkbox"]');
-    await click(root);
+    await chooseTheFolderItOpensIn(page);
     await submit(page.querySelector("form"));
     const line = page.querySelector('[role="alert"]');
+    const remove = (): Element | null => page.querySelector(".create-library__folder button");
     expect(line?.textContent).toContain("Folders");
-    expect(root?.getAttribute("aria-invalid")).toBe("true");
-    expect(root?.getAttribute("aria-describedby")).toBe(line?.id);
+    expect(remove()?.getAttribute("aria-invalid")).toBe("true");
+    expect(remove()?.getAttribute("aria-describedby")).toBe(line?.id);
     expect(page.querySelector("input:not([type])")?.hasAttribute("aria-invalid")).toBe(false);
-    await click(root);
-    expect(root?.hasAttribute("aria-invalid")).toBe(false);
+    await click(remove());
+    await chooseTheFolderItOpensIn(page);
+    expect(remove()?.hasAttribute("aria-invalid")).toBe(false);
+  });
+
+  it("says in the picker a folder already chosen, or inside one, each time it is used (file-picker.md §7)", async () => {
+    const services = servedBy({
+      "GET /nodes": nodesOfOne,
+      "GET /nodes/nas/folders": [200, { path: "/tank", state: "readable", folders: ["media"] }],
+      "GET /config": scanSetting,
+    });
+    mounted = await mount(withServices(<CreateLibraryPage />, services));
+    const page = mounted.container;
+    await settleAnswers();
+    await chooseTheFolderItOpensIn(page);
+    expect(page.querySelector(".create-library__folder code")?.textContent).toBe("/tank");
+    await click(buttonWithText(page, "Add a folder…"));
+    await settleAnswers();
+    const refusal = (): string | null | undefined =>
+      page.querySelector('dialog[role="alertdialog"]')?.textContent;
+    await click(page.querySelector(".file-picker__use"));
+    expect(refusal()).toContain("Not added: /tank is already chosen.");
+    await click(page.querySelector(".file-picker__ok"));
+    expect(refusal()).toBeUndefined();
+    // The same words again: the picker says them anew, not only once they change.
+    await click(page.querySelector(".file-picker__use"));
+    expect(refusal()).toContain("Not added: /tank is already chosen.");
+    await click(page.querySelector(".file-picker__ok"));
+    await openInPicker(page, ["media"]);
+    await click(page.querySelector(".file-picker__use"));
+    expect(refusal()).toContain("Not added: /tank/media is inside /tank, which is already chosen.");
+    expect(page.querySelectorAll(".create-library__folder")).toHaveLength(1);
+  });
+
+  it("names the machine not connected when nothing was made for it (file-picker.md §7)", async () => {
+    const away = [
+      422,
+      {
+        error: {
+          code: "invalidRequest",
+          message: "not connected",
+          detail: {
+            problems: [{ location: "body.folders[0].nodeName", message: "not connected" }],
+          },
+        },
+      },
+    ] as const;
+    const services = servedBy({
+      "GET /nodes": nodesOfOne,
+      "GET /nodes/nas/folders": [200, { path: "/tank", state: "readable", folders: [] }],
+      "GET /config": scanSetting,
+      "POST /libraries/preview": away,
+    });
+    mounted = await mount(withServices(<CreateLibraryPage />, services));
+    const page = mounted.container;
+    await settleAnswers();
+    await enter(page.querySelector("input:not([type])"), "Films");
+    await chooseTheFolderItOpensIn(page);
+    await submit(page.querySelector("form"));
+    expect(page.querySelector('[role="alert"]')?.textContent).toBe(
+      "Nothing was made: nas is not connected. Start it, or remove its folders, and try again.",
+    );
   });
 
   /** The server's refusal of a folder at body.path. */

@@ -36,9 +36,8 @@ export function blankLibrary(): NewLibrary {
     metadataSource: "nfoThenTmdb",
     changeDetection: "watch",
     isWritable: false,
-    // No machine yet: onAConnectedNode puts the first connected one here once they are known.
-    nodeName: "",
-    rootPaths: [],
+    // None yet: each is added from the file picker, on any machine (file-picker.md §7).
+    folders: [],
   };
 }
 
@@ -60,8 +59,7 @@ export function libraryWords(t: TFunction): FormWords {
   return {
     fields: {
       "body.name": t("libraries.name"),
-      "body.nodeName": t("libraries.node"),
-      "body.rootPaths": t("libraries.roots"),
+      "body.folders": t("libraries.roots"),
       "body.checkEveryHours": t("libraries.checkEvery"),
     },
   };

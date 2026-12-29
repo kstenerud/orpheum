@@ -1,12 +1,20 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import "./libraries-words.ts";
+import "./file-picker-words.ts";
 
 import { useState, type JSX, type ReactNode } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import { ChangeConfirm } from "./change-confirm.tsx";
-import { ChooseOpener } from "./file-browser-choose.tsx";
+import { FilePickerOpener } from "./file-picker-opener.tsx";
+import { placeText } from "./file-picker-path.ts";
+import { usePickerHosts } from "./file-picker-hosts.ts";
+import type { PickerHost } from "./file-picker-state.ts";
+import { isAtOrInside } from "./folder-nesting.ts";
+import { libraryFileKinds } from "./library-file-kinds.ts";
+import type { Place } from "./node-folders.ts";
 import { LibraryOffer } from "./library-offer.tsx";
 import {
   blankLibrary,
@@ -17,7 +25,7 @@ import {
 } from "./library-draft.ts";
 import { submitWith } from "./form-row.tsx";
 import { useFormFields, type FieldMark } from "./form-fields.ts";
-import { failedFields, fieldProblemText } from "./problem.ts";
+import { failedFields, fieldProblemText, isRefusedAt } from "./problem.ts";
 import { useLibraryCreate, useNewLibraryHours } from "./library-create.ts";
 import type { Setting } from "./setting-values.ts";
 import { useReadLibrariesAgain } from "./libraries-reached.ts";
@@ -25,7 +33,7 @@ import { useServices } from "./services.ts";
 import { UpTrail } from "./up-trail.tsx";
 import { adminLibrariesCrumb } from "./upward.ts";
 import { Loaded } from "./loaded.tsx";
-import { useNodesRead, type LibraryNode } from "./nodes-read.ts";
+import { onlyMachineName, useNodesRead, type LibraryNode } from "./nodes-read.ts";
 import type { Resource } from "./resource.ts";
 import { StatusNote } from "./status-note.tsx";
 import { HoursStepper } from "./hours-stepper.tsx";
@@ -65,182 +73,158 @@ export function withChangeDetection(
   return { ...withHours(draft, hoursToStart), changeDetection };
 }
 
-/** The roots chosen, with one ticked or unticked. */
-export function withRootChosen(
-  roots: readonly string[],
-  root: string,
-  isChosen: boolean,
-): string[] {
-  return isChosen ? [...new Set([...roots, root])] : roots.filter((chosen) => chosen !== root);
-}
-
-/**
- * The draft on a machine that is connected: its own when that one is, else the first connected one,
- * with no folders ticked. The form started on the dev loop's machine, "local", so on a server whose
- * machine had another name it listed no folders, while the list showed that machine as chosen
- * (staging, 2026-10-06).
- */
-export function onAConnectedNode(draft: NewLibrary, nodes: readonly LibraryNode[]): NewLibrary {
-  if (nodes.some((node) => node.isConnected && node.name === draft.nodeName)) {
-    return draft;
-  }
-  const first = nodes.find((node) => node.isConnected);
-  if (first === undefined) {
-    return draft;
-  }
-  // Folders ticked on another machine are not this one's; with none chosen yet, there are none.
-  return {
-    ...draft,
-    nodeName: first.name,
-    rootPaths: draft.nodeName === "" ? (draft.rootPaths ?? []) : [],
-  };
-}
-
 /** Whether the draft has a folder to read: the server refuses a library without one. */
 export function hasARoot(draft: NewLibrary): boolean {
-  return (draft.rootPaths ?? []).length > 0;
+  return (draft.folders ?? []).length > 0;
 }
 
 /**
- * Where the library's folders are (D359): every connected machine's configured roots, each with its
- * machine beside it, and folders chosen inside one in Choose (D539 §2), which starts at the places
- * grouped by machine, so the form asks no machine of its own. A library reads one machine's
- * folders: ticking one on another machine starts its folders there. A machine not connected is said,
- * its folders not offered.
+ * The folder chosen that place is, or is inside, on its machine, so place is not added; none when it
+ * is added. A folder above some chosen is added: the server leaves out those inside it (D671 §1).
  */
-/**
- * A library's folders once one on nodeName is ticked or unticked: on its machine, among the others
- * chosen there; on another machine, the library's folders start there, that one alone.
- */
-function foldersTicked(
-  draft: NewLibrary,
-  nodeName: string,
-  ticked: { readonly folder: string; readonly isTicked: boolean },
-): string[] {
-  if (nodeName === draft.nodeName) {
-    return withRootChosen(draft.rootPaths ?? [], ticked.folder, ticked.isTicked);
-  }
-  return ticked.isTicked ? [ticked.folder] : [];
-}
-
-/** That each machine named is away, its folders not offered until it answers. */
-function AwayNodes(props: { readonly names: readonly string[] }): JSX.Element {
-  const { t } = useTranslation();
-  return (
-    <>
-      {props.names.map((name) => (
-        <p key={name} className="create-library__away">
-          {t("libraries.nodeAway", { name })}
-        </p>
-      ))}
-    </>
+export function chosenCovering(folders: readonly Place[], place: Place): Place | undefined {
+  return folders.find(
+    (folder) => folder.nodeName === place.nodeName && isAtOrInside(place.path, folder.path),
   );
 }
 
+/**
+ * Where the library's folders are (D359, file-picker.md §7): the folders chosen, each a row naming
+ * its machine among several, with a button removing it, and Add a folder…, which opens the file
+ * picker over every media machine. A library reads folders of any of them. With no machine
+ * connected, starting one is said instead.
+ */
 function WhereItIs(props: {
-  readonly draft: NewLibrary;
+  readonly folders: readonly Place[];
   readonly nodes: readonly LibraryNode[];
-  /** Sets the machine and its folders together, as one change of the draft. */
-  readonly setFolders: (nodeName: string, rootPaths: string[]) => void;
+  readonly onFoldersChange: (folders: Place[]) => void;
   readonly markOf: MarkOf;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { draft, nodes, setFolders } = props;
-  const connected = nodes.filter((node) => node.isConnected);
-  if (connected.length === 0) {
-    return <p>{t("libraries.noNodes")}</p>;
-  }
-  const roots = draft.rootPaths ?? [];
-  const tick = (nodeName: string, folder: string, isTicked: boolean): void => {
-    setFolders(nodeName, foldersTicked(draft, nodeName, { folder, isTicked }));
-  };
-  const places = connected.flatMap((node) =>
-    (node.rootPaths ?? []).map((path) => ({ nodeName: node.name, path })),
-  );
-  const away = nodes.filter((node) => !node.isConnected).map((node) => node.name);
+  const { folders, onFoldersChange } = props;
+  // Its videos too: a person knows a folder by them, though only a folder is chosen (D884 §7).
+  const hosts = usePickerHosts(props.nodes, {
+    isListingFiles: true,
+    fileKinds: libraryFileKinds,
+  });
   return (
-    <>
-      <fieldset>
-        <legend>{t("libraries.roots")}</legend>
-        <p>{t("libraries.rootsHelp")}</p>
-        {connected.map((node) => (
-          <FolderTicks
-            key={node.name}
-            node={node}
-            offered={foldersOffered(
-              node.rootPaths ?? [],
-              node.name === draft.nodeName ? roots : [],
-            )}
-            chosen={node.name === draft.nodeName ? roots : []}
-            mark={props.markOf("body.rootPaths")}
-            onTick={(folder, isTicked) => {
-              tick(node.name, folder, isTicked);
-            }}
-          />
-        ))}
-        <AwayNodes names={away} />
-      </fieldset>
-      {places.length === 0 ? null : (
+    <fieldset>
+      <legend>{t("libraries.roots")}</legend>
+      <p>{t("libraries.rootsHelp")}</p>
+      <ChosenFolders
+        folders={folders}
+        isOneMachine={onlyMachineName(props.nodes) !== undefined}
+        mark={props.markOf("body.folders")}
+        onRemove={(index) => {
+          onFoldersChange(folders.filter((_, at) => at !== index));
+        }}
+      />
+      {props.nodes.some((node) => node.isConnected) ? (
         <p>
-          <ChooseOpener
-            opener={t("libraries.browseInside")}
-            heading={t("libraries.browseInsideHeading")}
-            places={places}
-            away={away}
-            onChoose={(place) => {
-              tick(place.nodeName, place.path, true);
+          <AddFolder
+            hosts={hosts}
+            folders={folders}
+            onAdd={(folder) => {
+              onFoldersChange([...folders, folder]);
             }}
           />
         </p>
+      ) : (
+        <p>{t("libraries.noNodes")}</p>
       )}
-    </>
+    </fieldset>
   );
 }
 
 /**
- * A machine's folders offered, each ticked when chosen, and ticked or unticked by a press, its machine
- * named beside it; that it has offered none yet, said.
+ * The folders chosen, each written as it is typed (file-picker.md §8) with a button removing it. The
+ * folders' mark while a refusal of them shows is on each button, as a list cannot carry one.
  */
-function FolderTicks(props: {
-  readonly node: LibraryNode;
-  readonly offered: readonly string[];
-  readonly chosen: readonly string[];
-  /** The roots' mark while a refusal of them shows, on each, as a group cannot carry one. */
+function ChosenFolders(props: {
+  readonly folders: readonly Place[];
+  readonly isOneMachine: boolean;
   readonly mark: FieldMark;
-  readonly onTick: (folder: string, isTicked: boolean) => void;
-}): JSX.Element {
+  readonly onRemove: (index: number) => void;
+}): JSX.Element | null {
   const { t } = useTranslation();
-  if (props.offered.length === 0) {
-    return <p>{t("libraries.noRootsYet", { name: props.node.name })}</p>;
+  if (props.folders.length === 0) {
+    return null;
   }
   return (
-    <>
-      {props.offered.map((folder) => (
-        <label key={folder}>
-          <input
-            {...props.mark}
-            type="checkbox"
-            checked={props.chosen.includes(folder)}
-            onChange={(event) => {
-              props.onTick(folder, event.target.checked);
-            }}
-          />
-          <code>{folder}</code> <span className="create-library__machine">{props.node.name}</span>
-        </label>
-      ))}
-    </>
+    <ul className="create-library__folders">
+      {props.folders.map((folder, index) => {
+        const place = placeText(folder.nodeName, folder.path, props.isOneMachine);
+        return (
+          <li key={`${folder.nodeName}:${folder.path}`} className="create-library__folder">
+            <code>{place}</code>{" "}
+            <button
+              type="button"
+              {...props.mark}
+              aria-label={t("libraries.removeFolderOf", { place })}
+              onClick={() => {
+                props.onRemove(index);
+              }}
+            >
+              {t("libraries.removeFolder")}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
 /**
- * The folders a new library's form offers to tick: the node's configured roots, then each folder
- * chosen inside one (D359), ticked, so it can be unticked.
+ * Add a folder…: the file picker over every media machine, which adds the folder used and closes. A
+ * folder already chosen, or inside one chosen, is not added: the picker says so and stays open.
  */
-export function foldersOffered(
-  configured: readonly string[],
-  chosen: readonly string[],
-): readonly string[] {
-  return [...configured, ...chosen.filter((folder) => !configured.includes(folder))];
+function AddFolder(props: {
+  readonly hosts: readonly PickerHost[];
+  readonly folders: readonly Place[];
+  readonly onAdd: (folder: Place) => void;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const [refusal, setRefusal] = useState<string | undefined>(undefined);
+  return (
+    <FilePickerOpener
+      opener={t("libraries.addRoot")}
+      label={t("libraries.browseInsideHeading")}
+      hosts={props.hosts}
+      wants="folder"
+      refusal={refusal}
+      onUse={(place, close) => {
+        const folder = { nodeName: place.hostName, path: place.path };
+        const covering = chosenCovering(props.folders, folder);
+        if (covering === undefined) {
+          setRefusal(undefined);
+          props.onAdd(folder);
+          close();
+        } else {
+          setRefusal(
+            covering.path === folder.path
+              ? t("libraries.folderChosen", { path: folder.path })
+              : t("libraries.folderInsideChosen", { path: folder.path, covering: covering.path }),
+          );
+        }
+      }}
+      onClosed={() => {
+        setRefusal(undefined);
+      }}
+    />
+  );
+}
+
+/**
+ * What to tell of a library refused: a machine not connected, by its name, as nothing was made; else
+ * the fields refused.
+ */
+function createProblemText(t: TFunction, cause: unknown, folders: readonly Place[]): string {
+  const away = folders.find((_, index) =>
+    isRefusedAt(cause, `body.folders[${String(index)}].nodeName`),
+  );
+  return away === undefined
+    ? fieldProblemText(t, cause, libraryWords(t))
+    : t("libraries.machineNotConnected", { name: away.nodeName });
 }
 
 /** One question with its answers, as radio buttons, each saying what it means (D184). */
@@ -437,7 +421,7 @@ export function CreateLibraryForm(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const Heading = props.isNested === true ? "h2" : "h1";
-  const draft = withHours(onAConnectedNode(props.draft, props.nodes), props.checkEveryHoursToStart);
+  const draft = withHours(props.draft, props.checkEveryHoursToStart);
   const marks = useFormFields(props.failure, failedFields(props.failure, libraryWords(t)));
   // An answer changed takes its field's mark away.
   const setAnswer: SetAnswer = (key, value) => {
@@ -451,10 +435,10 @@ export function CreateLibraryForm(props: {
       </FormGroup>
       <FormGroup id="create-library-source" heading={t("libraries.groupSource")}>
         <WhereItIs
-          draft={draft}
+          folders={draft.folders ?? []}
           nodes={props.nodes}
-          setFolders={(nodeName, rootPaths) => {
-            marks.editing("body.rootPaths", props.onDraftChange)({ ...draft, nodeName, rootPaths });
+          onFoldersChange={(folders) => {
+            marks.editing("body.folders", props.onDraftChange)({ ...draft, folders });
           }}
           markOf={marks.markOf}
         />
@@ -548,17 +532,15 @@ export function CreateLibrary(props: {
     requestState: creating,
     held,
     dismiss,
-  } = useLibraryCreate((cause) => fieldProblemText(t, cause, libraryWords(t)));
+  } = useLibraryCreate((cause) => createProblemText(t, cause, draft.folders ?? []));
   const nodesRead = useNodesRead();
   const hoursRead = useNewLibraryHours(checkEveryHoursToStart);
   const choices = choicesOf(nodesRead, hoursRead);
-  const nodes = choices.state === "loaded" ? choices.value.nodes : [];
   const submit = (): void => {
     if (choices.state !== "loaded") {
       return;
     }
-    const placed = onAConnectedNode(draft, nodes);
-    const body = libraryToCreate(withHours(placed, choices.value.checkEveryHoursToStart));
+    const body = libraryToCreate(withHours(draft, choices.value.checkEveryHoursToStart));
     create(body, (libraryId) => {
       setDraft(blankLibrary());
       props.onCreated(libraryId);

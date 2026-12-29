@@ -9,11 +9,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   checkEveryHoursToStart,
+  chosenCovering,
   CreateLibraryForm,
   hasARoot,
-  onAConnectedNode,
   withChangeDetection,
-  withRootChosen,
 } from "./create-library.tsx";
 import type { Library } from "./libraries.tsx";
 import { blankLibrary, libraryToCreate } from "./library-draft.ts";
@@ -311,7 +310,7 @@ describe("libraries", () => {
     const markup = renderToStaticMarkup(
       withServices(
         <CreateLibraryForm
-          draft={{ ...blankLibrary(), rootPaths: ["/media/films"] }}
+          draft={{ ...blankLibrary(), folders: [{ nodeName: "local", path: "/media/films" }] }}
           nodes={[
             {
               name: "local",
@@ -337,11 +336,11 @@ describe("libraries", () => {
     }
     expect(markup).toContain("TMDB only; NFO files are ignored");
     expect(markup).toMatch(/type="checkbox"(?![^>]*checked)/u);
-    expect(markup).toContain("attic (not connected)");
-    expect(markup).toMatch(/checked=""[^>]*\/><code>\/media\/films<\/code>/u);
-    expect(markup).toContain("<code>/media/shows</code>");
-    expect(withRootChosen(["/a"], "/b", true)).toEqual(["/a", "/b"]);
-    expect(withRootChosen(["/a", "/b"], "/a", false)).toEqual(["/b"]);
+    // The folder chosen is a row naming its machine among several (file-picker.md §7, §8).
+    expect(markup).toContain("<code>local:/media/films</code>");
+    expect(markup).toContain('aria-label="Remove local:/media/films"');
+    expect(markup).toContain(">Add a folder…</button>");
+    expect(markup).not.toContain("<code>/media/shows</code>");
   });
 
   it("starts a library's hours at the server's newLibraryDefaultScanEveryHours and keeps them, from 1 to a week, whatever it notices changes by (D541)", () => {
@@ -385,12 +384,16 @@ describe("libraries", () => {
     expect(markup).toMatch(/class="stepper__field"[^>]*value="6"/u);
   });
 
-  it("says where its folders come from, and creates nothing until one is ticked", () => {
-    const form = (rootPaths: string[]): string =>
+  it("says where its folders come from, and creates nothing until one is chosen", () => {
+    const form = (paths: string[]): string =>
       renderToStaticMarkup(
         withServices(
           <CreateLibraryForm
-            draft={{ ...blankLibrary(), name: "movies", rootPaths }}
+            draft={{
+              ...blankLibrary(),
+              name: "movies",
+              folders: paths.map((path) => ({ nodeName: "local", path })),
+            }}
             nodes={[{ name: "local", isConnected: true, rootPaths: ["/media/films"], roots: [] }]}
             checkEveryHoursToStart={24}
             problem=""
@@ -428,8 +431,8 @@ describe("libraries", () => {
     ]);
     const [what = "", source = "", scanning = ""] = groups;
     expect(what).toContain("<legend>What it holds</legend>");
-    // Each folder names its machine beside it; no machine is chosen apart (D539 §2).
-    expect(source).toContain('<span class="create-library__machine">local</span>');
+    // Its folders are added from the file picker, over every machine; no machine is chosen apart.
+    expect(source).toContain(">Add a folder…</button>");
     expect(source).not.toContain("<select");
     expect(source).toContain("<legend>Folders this library reads</legend>");
     expect(source).toContain("<legend>Where information comes from</legend>");
@@ -444,45 +447,49 @@ describe("libraries", () => {
     );
   });
 
-  it("starts on the first connected machine, whatever it is called, and lists its folders (2026-10-06)", () => {
-    const nodes = [
-      { name: "attic", isConnected: false, rootPaths: [], roots: [] },
-      { name: "sandbox", isConnected: true, rootPaths: ["/home/media"], roots: [] },
-    ];
-    const markup = renderToStaticMarkup(
-      withServices(
-        <CreateLibraryForm
-          draft={blankLibrary()}
-          nodes={nodes}
-          checkEveryHoursToStart={24}
-          problem=""
-          onDraftChange={ignore}
-          onSubmit={ignore}
-        />,
-      ),
-    );
-    expect(markup).toContain("<code>/home/media</code>");
-    expect(onAConnectedNode(blankLibrary(), nodes).nodeName).toBe("sandbox");
-    const onAway = { ...blankLibrary(), nodeName: "attic", rootPaths: ["/old"] };
-    expect(onAConnectedNode(onAway, nodes)).toMatchObject({ nodeName: "sandbox", rootPaths: [] });
-    const chosen = { ...blankLibrary(), nodeName: "sandbox", rootPaths: ["/home/media"] };
-    expect(onAConnectedNode(chosen, nodes)).toBe(chosen);
+  it("keeps folders of every machine, one machine's path alone (file-picker.md §7, §8)", () => {
+    const form = (nodeNames: readonly string[]): string =>
+      renderToStaticMarkup(
+        withServices(
+          <CreateLibraryForm
+            draft={{
+              ...blankLibrary(),
+              folders: [
+                { nodeName: "nas", path: "/tank/media/films" },
+                { nodeName: "attic", path: "/old" },
+              ],
+            }}
+            nodes={nodeNames.map((name) => ({
+              name,
+              isConnected: name === "nas",
+              rootPaths: [],
+              roots: [],
+            }))}
+            checkEveryHoursToStart={24}
+            problem=""
+            onDraftChange={ignore}
+            onSubmit={ignore}
+          />,
+        ),
+      );
+    // A machine not connected keeps its folders: nothing drops one machine's for another's.
+    expect(form(["nas", "attic"])).toContain("<code>nas:/tank/media/films</code> <button");
+    expect(form(["nas", "attic"])).toContain("<code>attic:/old</code>");
+    expect(form(["nas"])).toContain("<code>/tank/media/films</code>");
   });
 
-  it("says a connected machine has not listed its folders yet, rather than show an empty list", () => {
-    const markup = renderToStaticMarkup(
-      withServices(
-        <CreateLibraryForm
-          draft={blankLibrary()}
-          nodes={[{ name: "sandbox", isConnected: true, rootPaths: [], roots: [] }]}
-          checkEveryHoursToStart={24}
-          problem=""
-          onDraftChange={ignore}
-          onSubmit={ignore}
-        />,
-      ),
+  it("adds no folder already chosen, nor one inside one chosen on its machine (file-picker.md §7)", () => {
+    const chosen = [{ nodeName: "nas", path: "/tank/media" }];
+    expect(chosenCovering(chosen, { nodeName: "nas", path: "/tank/media" })).toEqual(chosen[0]);
+    expect(chosenCovering(chosen, { nodeName: "nas", path: "/tank/media/films" })).toEqual(
+      chosen[0],
     );
-    expect(markup).toContain("sandbox has not said which folders it offers yet.");
+    expect(
+      chosenCovering(chosen, { nodeName: "attic", path: "/tank/media/films" }),
+    ).toBeUndefined();
+    expect(chosenCovering(chosen, { nodeName: "nas", path: "/tank/mediabox" })).toBeUndefined();
+    // A folder above one chosen is added: the server leaves the one inside it out (D671 §1).
+    expect(chosenCovering(chosen, { nodeName: "nas", path: "/tank" })).toBeUndefined();
   });
 
   it("says to start a node when none is connected, rather than offer nothing to choose", () => {
@@ -502,7 +509,11 @@ describe("libraries", () => {
   });
 
   it("offers other videos, asked no source, as they are never looked up online (D349)", () => {
-    const other = { ...blankLibrary(), kind: "other" as const, rootPaths: ["/media/home"] };
+    const other = {
+      ...blankLibrary(),
+      kind: "other" as const,
+      folders: [{ nodeName: "local", path: "/media/home" }],
+    };
     const markup = renderToStaticMarkup(
       withServices(
         <CreateLibraryForm

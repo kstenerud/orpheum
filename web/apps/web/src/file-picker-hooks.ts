@@ -130,8 +130,10 @@ export function useFilePicker(props: FilePickerProps): FilePickerShown {
   usePickerKeys(rootRef);
   usePathEndShown(pathRef, path.text, path.draft !== undefined);
   const rowPressed = useRowPressed(rootRef, moves);
+  const refusalTold = useRefusalTold(props.refusal, isBusy);
   const use = (place: PickerPlace): void => {
     if (!isBusy) {
+      refusalTold.renew();
       props.onUse(place);
     }
   };
@@ -145,7 +147,8 @@ export function useFilePicker(props: FilePickerProps): FilePickerShown {
       }
     },
     use,
-    ...useRefusalTold(props.refusal, isBusy),
+    refusal: refusalTold.refusal,
+    dismissRefusal: refusalTold.dismissRefusal,
     isBackHeld: () => {
       if (isBusy) {
         return true;
@@ -165,12 +168,13 @@ export function useFilePicker(props: FilePickerProps): FilePickerShown {
 
 /**
  * The page's refusal of the place last used, said in the requestor until its OK (D884 §1), and again
- * when the page refuses anew; none while the page asks.
+ * when the page refuses anew, in the same words too, as a place used renews it; none while the page
+ * asks.
  */
 function useRefusalTold(
   refusal: string | undefined,
   isBusy: boolean,
-): Pick<FilePickerShown, "refusal" | "dismissRefusal"> {
+): Pick<FilePickerShown, "refusal" | "dismissRefusal"> & { readonly renew: () => void } {
   const [last, setLast] = useState(refusal);
   const [isDismissed, setDismissed] = useState(false);
   if (refusal !== last) {
@@ -181,6 +185,9 @@ function useRefusalTold(
     refusal: isBusy || isDismissed ? undefined : refusal,
     dismissRefusal: () => {
       setDismissed(true);
+    },
+    renew: () => {
+      setDismissed(false);
     },
   };
 }

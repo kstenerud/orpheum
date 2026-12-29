@@ -67,8 +67,7 @@ const skeletonRows = 8;
 
 /**
  * The file browser (D539): a path bar over a list of rows, folders first, then videos, each in
- * natural order. Two uses compose it: Choose, a dialog that picks a folder on a machine
- * (file-browser-choose.tsx), and Browse, a library's folders and videos (library-folders.tsx), with
+ * natural order. Browse composes it: a library's folders and videos (library-folders.tsx), with
  * a side panel beside the list on a wide screen telling the row focus rested on. A state (loading,
  * empty, a machine not answering, a folder gone) takes the list's place, the path bar staying, so
  * there is always a way up. Opening a folder focuses its first row, and going up the folder it came

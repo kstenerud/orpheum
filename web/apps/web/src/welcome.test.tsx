@@ -154,6 +154,27 @@ describe("the offer of a library for each folder (D527 §3)", () => {
     expect(sent.map((each) => bodyField(each, "changeDetection"))).toEqual(["watch"]);
   });
 
+  it("makes each library over its folder on its machine, as the server takes folders (file-picker.md §7)", async () => {
+    const heard: Heard[] = [];
+    const mounted = await mount(
+      withServices(
+        <LibraryOffer onMade={() => undefined} />,
+        servedBy(
+          houseServing(["Movies"], {
+            "POST /libraries": [201, { id: 1, name: "Movies", kind: "film" }],
+          }),
+          heard,
+        ),
+      ),
+    );
+    await click(buttonWithText(mounted.container, "Make a library of each ticked folder"));
+    const sent = heard.filter((each) => each.methodAndPath === "POST /libraries");
+    expect(sent.map((each) => bodyField(each, "folders"))).toEqual([
+      [{ nodeName: "local", path: "/media/Movies" }],
+    ]);
+    expect(sent.map((each) => bodyField(each, "nodeName"))).toEqual([undefined]);
+  });
+
   it("makes each ticked library, and names the row the server refused", async () => {
     let made = 0;
     const mounted = await mount(

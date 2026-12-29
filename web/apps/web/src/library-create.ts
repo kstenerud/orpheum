@@ -209,8 +209,7 @@ function offeredLibrary(row: OfferRow): NewLibrary {
     changeDetection: "watch",
     name: row.name,
     kind: row.kind,
-    nodeName: row.nodeName,
-    rootPaths: [row.path],
+    folders: [{ nodeName: row.nodeName, path: row.path }],
   });
 }
 

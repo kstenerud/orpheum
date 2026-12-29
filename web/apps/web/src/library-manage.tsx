@@ -4,6 +4,7 @@ import "./libraries-words.ts";
 
 import type { components } from "@orpheum/sdk/gen/api";
 import { useState, type JSX } from "react";
+import { libraryFileKinds } from "./library-file-kinds.ts";
 import { useTranslation } from "react-i18next";
 
 import { AddRoot } from "./add-root.tsx";
@@ -616,12 +617,6 @@ function LibraryButtons(props: {
 
 /** No media machines, while they are read: one array, so the picker's hosts stay the same. */
 const noNodes: readonly LibraryNode[] = [];
-
-/**
- * The files the picker lists where a library folder is added or moved: its videos, the files a scan
- * reads (D884 §7). One array, so the picker's hosts stay the same.
- */
-const libraryFileKinds = ["video"] as const;
 
 /**
  * Every place a root can move to, or a folder be added from: each connected node's configured roots,

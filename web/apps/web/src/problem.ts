@@ -90,7 +90,7 @@ export function unavailableText(
 /** A form's words for a refusal: its fields' labels, and problemText's overrides. */
 export interface FormWords {
   /**
-   * Where the server says a problem is ("body.rootPaths", which also covers "body.rootPaths[0]"),
+   * Where the server says a problem is ("body.folders", which also covers "body.folders[0].path"),
    * mapped to the label the person sees on that field.
    */
   readonly fields: Readonly<Record<string, string>>;
@@ -136,8 +136,8 @@ export function failedFields(cause: unknown, words: FormWords): readonly string[
 }
 
 /**
- * The fields an invalid_request names, each by where the form has it ("body.rootPaths" for
- * "body.rootPaths[0]"); none unless the form has a field for every problem, as only then do
+ * The fields an invalid_request names, each by where the form has it ("body.folders" for
+ * "body.folders[0].path"); none unless the form has a field for every problem, as only then do
  * fieldProblemText's words name them.
  */
 function namedFields(cause: ApiProblem, fields: Readonly<Record<string, string>>): string[] {

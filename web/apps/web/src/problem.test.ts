@@ -28,7 +28,7 @@ function refusedAt(...locations: string[]): ApiProblem {
   });
 }
 
-const fields = { "body.name": "Name", "body.rootPaths": "Folders this library reads" };
+const fields = { "body.name": "Name", "body.folders": "Folders this library reads" };
 
 describe("problemText", () => {
   it("tells a WebRTC request its connection left unanswered as the server not reached, never as a failure the app does not expect (2026-11-14)", () => {
@@ -51,14 +51,14 @@ describe("problemText", () => {
 
 describe("fieldProblemText", () => {
   it("names the field the server refused in the form's own words (D188 §1)", () => {
-    expect(fieldProblemText(t, refusedAt("body.rootPaths"), { fields })).toBe(
+    expect(fieldProblemText(t, refusedAt("body.folders"), { fields })).toBe(
       "The server did not accept what was entered in Folders this library reads. Correct what is there and try again.",
     );
   });
 
   it("names each refused field once, a list's items under the list's label", () => {
     expect(
-      fieldProblemText(t, refusedAt("body.name", "body.rootPaths[0]", "body.rootPaths[1]"), {
+      fieldProblemText(t, refusedAt("body.name", "body.folders[0]", "body.folders[1]"), {
         fields,
       }),
     ).toBe(
@@ -67,7 +67,7 @@ describe("fieldProblemText", () => {
   });
 
   it("never shows the server's message", () => {
-    expect(fieldProblemText(t, refusedAt("body.rootPaths"), { fields })).not.toContain("expected");
+    expect(fieldProblemText(t, refusedAt("body.folders"), { fields })).not.toContain("expected");
   });
 
   it("falls back to the general words when a problem is not somewhere the form labels", () => {
