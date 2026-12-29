@@ -66,6 +66,9 @@ type Server struct {
 	// listing's counts against folderCountBudget.
 	countVideos func(ctx context.Context, root *confine.MediaRoot, relative string) (int64, error)
 	countClock  clock.Clock
+	// volumeAt says what can be told of a volume at a folder a listing reads, by its path, nil when
+	// nothing; nil tells none (TellingVolumes).
+	volumeAt func(folder string) *nodeproto.FolderVolume
 	// logger logs each folder listing, timed by clock; nil logs nothing (LoggingTo).
 	logger *slog.Logger
 	clock  clock.Clock
@@ -79,6 +82,13 @@ type Server struct {
 // long each took by clockSource (D359 §5).
 func (server *Server) LoggingTo(logger *slog.Logger, clockSource clock.Clock) *Server {
 	server.logger, server.clock = logger, clockSource
+	return server
+}
+
+// TellingVolumes has each readable folder listing say what volumeAt tells of a volume at the folder,
+// by its path: hardware.Volumes.At (D884 §6). It reads the system's tables, never the folder's disk.
+func (server *Server) TellingVolumes(volumeAt func(folder string) *nodeproto.FolderVolume) *Server {
+	server.volumeAt = volumeAt
 	return server
 }
 

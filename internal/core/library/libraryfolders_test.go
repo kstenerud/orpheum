@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -275,7 +276,7 @@ func TestAdmin_ListsANodesFoldersInsideItsRootsWithinTheWait(t *testing.T) {
 		ErrNodeNotConnected) {
 		t.Errorf("a node not connected: %v, want ErrNodeNotConnected", err)
 	}
-	if !slices.Equal(folders.asked, []nodeproto.FoldersRequest{asked}) {
+	if !reflect.DeepEqual(folders.asked, []nodeproto.FoldersRequest{asked}) {
 		t.Errorf("the node was asked for %v; want only the folder inside its root, with the choices asked",
 			folders.asked)
 	}

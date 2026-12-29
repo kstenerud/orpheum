@@ -53,6 +53,11 @@ type fakeNodeBytes struct {
 	// whenRead, when set, is told before each read of an answer's body, the mutex not held: a node
 	// slow to read its bytes. Guarded by mutex.
 	whenRead func()
+	// foldersAsked are the folder listings asked for, in order. Guarded by mutex.
+	foldersAsked []nodeproto.FoldersRequest
+	// toldOfFolders, when set, adds to each readable listing what a test has the node tell of it.
+	// Guarded by mutex.
+	toldOfFolders func(listing *nodeproto.FolderListing)
 }
 
 // toldReader is a reader that tells told before each read.

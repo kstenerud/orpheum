@@ -12,7 +12,9 @@ import (
 	pathpkg "path"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/kstenerud/orpheum/internal/node/confine"
 	"github.com/kstenerud/orpheum/internal/node/diskwatch"
@@ -47,8 +49,9 @@ func (server *Server) serveFolders(writer http.ResponseWriter, request *http.Req
 		return
 	}
 	ctx := context.WithoutCancel(request.Context())
-	// The key holds the choices, so an ask for the files never shares an answer that has none.
-	key := fmt.Sprintf("%t %t %s", asked.IncludesFiles, asked.OmitsCounts, asked.Path)
+	// The key is the whole request, so an ask never shares an answer to other choices: one for the
+	// files an answer that has none, one for some kinds of file an answer listing others.
+	key := asked.Target()
 	call := server.folderListings.join(key, func() nodeproto.FolderListing {
 		return server.listFolders(ctx, asked, root, relative)
 	})
@@ -64,19 +67,22 @@ func (server *Server) listFolders(
 	if server.logger != nil {
 		startedAt = server.clock.Now()
 	}
-	read := func() (confine.FolderContents, error) { return server.contents(root, relative, asked.IncludesFiles) }
-	var contents confine.FolderContents
+	read := func() (folderRead, error) { return server.readFolder(asked, root, relative) }
+	var contents folderRead
 	var err error
 	if server.disks == nil {
 		contents, err = read()
 	} else {
 		operation := diskwatch.Operation{Root: root.Path(), Path: asked.Path, Window: server.openWindow}
-		contents, err = diskwatch.Run(ctx, server.disks, operation, read, func(confine.FolderContents) {})
+		contents, err = diskwatch.Run(ctx, server.disks, operation, read, func(folderRead) {})
 	}
 	answer := nodeproto.FolderListing{Path: asked.Path}
 	switch {
 	case err == nil:
 		answer = server.readableListing(ctx, asked, root, relative, contents)
+		if server.volumeAt != nil {
+			answer.Volume = server.volumeAt(asked.Path)
+		}
 	case errors.Is(err, diskwatch.ErrStalled) || diskwatch.IsDiskFailure(err):
 		answer.State = nodeproto.ProbeNotAnswering
 	case errors.Is(err, fs.ErrNotExist):
@@ -101,19 +107,93 @@ func (server *Server) listFolders(
 	return answer
 }
 
-// readableListing is the answer for the folder asked for, read as contents: its folders, its files
-// cut at nodeproto.FolderFilesMost, what was left out, and unless asked not to, the counts of videos.
+// folderRead is a folder read for its listing, all of it through the disk gate: its contents, the
+// files it lists, and those of its folders and files the node's user may not use.
+type folderRead struct {
+	contents                           confine.FolderContents
+	files                              []string
+	isFilesCut                         bool
+	notAllowedFolders, notAllowedFiles []string
+}
+
+// readFolder reads the folder at relative inside root for the listing asked: its contents, the files
+// of the kinds and extensions asked cut at nodeproto.FolderFilesMost, and which of its folders and
+// those files the node's user may not use (D884 §5, §7).
+func (server *Server) readFolder(
+	asked nodeproto.FoldersRequest, root *confine.MediaRoot, relative string,
+) (folderRead, error) {
+	contents, err := server.contents(root, relative, asked.IncludesFiles)
+	if err != nil {
+		return folderRead{}, err
+	}
+	read := folderRead{contents: contents}
+	if contents.Files != nil {
+		read.files = slices.DeleteFunc(slices.Clone(contents.Files), func(name string) bool {
+			return !isListedFile(asked, name)
+		})
+	}
+	if len(read.files) > nodeproto.FolderFilesMost {
+		read.files, read.isFilesCut = read.files[:nodeproto.FolderFilesMost], true
+	}
+	read.notAllowedFolders, read.notAllowedFiles = root.NotAllowed(relative, contents.Folders, read.files)
+	return read, nil
+}
+
+// isListedFile is whether a listing asked as asked lists the file named name: one of a kind asked,
+// as a scan reads it by its name (videofile), or with one of the extensions asked, in any case; every
+// file when it asks for neither (D884 §7).
+func isListedFile(asked nodeproto.FoldersRequest, name string) bool {
+	if len(asked.FileKinds) == 0 && len(asked.FileExtensions) == 0 {
+		return true
+	}
+	for _, kind := range asked.FileKinds {
+		if isOf, _ := isOfKind(kind, name); isOf {
+			return true
+		}
+	}
+	extension := videofile.ExtensionOf(name)
+	return extension != "" && slices.ContainsFunc(asked.FileExtensions, func(asked string) bool {
+		return strings.EqualFold(asked, extension)
+	})
+}
+
+// isOfKind says whether the file named name is of kind, by its name alone as a scan reads it;
+// isKnown is false for a kind this node does not know. The one place kinds are told apart.
+func isOfKind(kind nodeproto.FileKind, name string) (isOf, isKnown bool) {
+	switch kind {
+	case nodeproto.FileKindVideo:
+		return videofile.IsVideo(name), true
+	default:
+		return false, false
+	}
+}
+
+// unlistedFileCount is how many of the regular files contents holds, neither hidden nor a name not
+// UTF-8, are not among the listed: not asked for, of no kind or extension asked, or past the cut.
+func unlistedFileCount(contents confine.FolderContents, listed int) int {
+	shown := 0
+	for _, entry := range contents.Entries {
+		if entry.Type().IsRegular() && utf8.ValidString(entry.Name()) && !strings.HasPrefix(entry.Name(), ".") {
+			shown++
+		}
+	}
+	return max(shown-listed, 0)
+}
+
+// readableListing is the answer for the folder asked for, read as read: its folders, the files it
+// lists, which of them the node's user may not use, what was left out, and unless asked not to, the
+// counts of videos.
 func (server *Server) readableListing(
 	ctx context.Context, asked nodeproto.FoldersRequest, root *confine.MediaRoot, relative string,
-	contents confine.FolderContents,
+	read folderRead,
 ) nodeproto.FolderListing {
+	contents := read.contents
 	answer := nodeproto.FolderListing{
-		Path: asked.Path, State: nodeproto.ProbeReadable, Folders: contents.Folders, Files: contents.Files,
-		HiddenCount: contents.HiddenCount, LinkCount: contents.LinkCount,
+		Path: asked.Path, State: nodeproto.ProbeReadable, Folders: contents.Folders, Files: read.files,
+		IsFilesCut: read.isFilesCut, NotAllowedFolders: read.notAllowedFolders, NotAllowedFiles: read.notAllowedFiles,
+		UnlistedFileCount: unlistedFileCount(contents, len(read.files)),
+		HiddenCount:       contents.HiddenCount, LinkCount: contents.LinkCount,
 		UnreadableNameCount: contents.UnreadableNameCount,
-	}
-	if len(answer.Files) > nodeproto.FolderFilesMost {
-		answer.Files, answer.IsFilesCut = answer.Files[:nodeproto.FolderFilesMost], true
 	}
 	if asked.OmitsCounts {
 		return answer
@@ -268,9 +348,24 @@ func foldersRequestOf(query url.Values) (nodeproto.FoldersRequest, error) {
 	if err != nil {
 		return nodeproto.FoldersRequest{}, err
 	}
-	return nodeproto.FoldersRequest{
+	request := nodeproto.FoldersRequest{
 		Path: query.Get(nodeproto.QueryPath), IncludesFiles: includesFiles, OmitsCounts: !includesCounts,
-	}, nil
+	}
+	for _, kind := range query[nodeproto.QueryFileKind] {
+		if _, isKnown := isOfKind(nodeproto.FileKind(kind), ""); !isKnown {
+			return nodeproto.FoldersRequest{}, fmt.Errorf("the query's %s %q is no kind of file this node knows",
+				nodeproto.QueryFileKind, kind)
+		}
+		request.FileKinds = append(request.FileKinds, nodeproto.FileKind(kind))
+	}
+	for _, extension := range query[nodeproto.QueryFileExtension] {
+		if extension == "" || strings.ContainsAny(extension, "./") {
+			return nodeproto.FoldersRequest{}, fmt.Errorf("the query's %s %q is not an extension without its dot",
+				nodeproto.QueryFileExtension, extension)
+		}
+		request.FileExtensions = append(request.FileExtensions, extension)
+	}
+	return request, nil
 }
 
 // queryBool is the query's parameter name read as a bool, unsaid when it is absent.

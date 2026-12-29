@@ -85,6 +85,36 @@ describe("the media machines as hosts", () => {
     ]);
   });
 
+  it("ask for the kinds and extensions of file a page lists, and for every file when it names none (D884 §7)", async () => {
+    const heard: Heard[] = [];
+    const answer = {
+      path: "/tank/media",
+      state: "readable",
+      folders: [],
+      hiddenCount: 0,
+      linkCount: 0,
+      unreadableNameCount: 0,
+      unlistedFileCount: 0,
+      isFilesCut: false,
+      isStillWaiting: false,
+    };
+    const { api } = servedBy({ "GET /nodes/nas/folders": [200, answer] }, heard);
+    const signal = new AbortController().signal;
+    await pickerHost(api, nas, {
+      isListingFiles: true,
+      fileKinds: ["video"],
+      fileExtensions: ["nfo", "srt"],
+    }).list("/tank/media", signal);
+    await pickerHost(api, nas, { isListingFiles: true, fileKinds: [], fileExtensions: [] }).list(
+      "/tank/media",
+      signal,
+    );
+    expect(heard.map((each) => each.query)).toEqual([
+      "?path=%2Ftank%2Fmedia&includesFiles=true&fileKind=video&fileExtension=nfo,srt",
+      "?path=%2Ftank%2Fmedia&includesFiles=true",
+    ]);
+  });
+
   it("read a folder a node cannot, and no names, as empty lists", async () => {
     const { api } = servedBy({
       "GET /nodes/nas/folders": [

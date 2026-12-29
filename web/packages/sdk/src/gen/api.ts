@@ -4462,6 +4462,16 @@ export interface components {
             /** Format: int64 */
             year?: number;
         };
+        FolderVolumeBody: {
+            /** @description With isMountPoint, the mounted file system's type: ext4, nfs4 and the like */
+            fileSystem?: string;
+            /** @description A file system is mounted at the folder, by the node's own mount table; in a container, a folder bound from its host is one, empty or not */
+            isMountPoint: boolean;
+            /** @description With unmountedSource, the file system type the table names for it */
+            unmountedFileSystem?: string;
+            /** @description The volume the node's system table of volumes, /etc/fstab, names for the folder, as it names it, when none is mounted there; a node in a container reads its container's */
+            unmountedSource?: string;
+        };
         GenreBody: {
             /** Format: int64 */
             id: number;
@@ -5380,6 +5390,10 @@ export interface components {
             linkCount: number;
             /** @description The next page's cursor; absent on the last, and when read whole */
             nextCursor?: string;
+            /** @description Those of this page's files the node's user may not read, as far as the node can tell; listed all the same; absent when none (D884 §5) */
+            notAllowedFiles?: string[] | null;
+            /** @description Those of this page's folders the node's user may not open and list, as far as the node can tell; listed all the same; absent when none (D884 §5) */
+            notAllowedFolders?: string[] | null;
             /**
              * Format: int64
              * @description How many videos the folder itself holds, in it and in every folder below it, as a scan of it would read them; absent when the node did not count them all within its time budget, or includesCounts is false
@@ -5390,6 +5404,11 @@ export interface components {
             state: "readable" | "notAnswering" | "missing" | "failed";
             /**
              * Format: int64
+             * @description How many regular files it holds, neither hidden nor a name not UTF-8, that are not listed: files not asked for, of no kind or extension asked, or past the node's cut. No folders, no files and every count 0 is a folder that holds nothing (D884 §6)
+             */
+            unlistedFileCount: number;
+            /**
+             * Format: int64
              * @description How many entries it holds whose names are not UTF-8, which are not listed: folders, and files with includesFiles
              */
             unreadableNameCount: number;
@@ -5397,6 +5416,8 @@ export interface components {
             videoCounts?: {
                 [key: string]: number;
             };
+            /** @description What the node can tell of a volume at the folder, when readable and it can tell any (D884 §6) */
+            volume?: components["schemas"]["FolderVolumeBody"];
         };
         NodeRootBody: {
             /** @description Whether the node opened it when it started; one that did not, a disk not mounted among them, lists nothing until the node starts again */
@@ -12093,6 +12114,10 @@ export interface operations {
             query: {
                 /** @description From the previous page's nextCursor; absent for the first page */
                 cursor?: string;
+                /** @description With includesFiles, the extensions of the files it lists beside fileKind's, comma-separated, each without its dot and compared in any case; neither said lists every file (D884 §7) */
+                fileExtension?: string[] | null;
+                /** @description With includesFiles, the kinds of file it lists, comma-separated: video, a file a scan reads as a video by its name. A file is listed when it is of one of the kinds or has one of fileExtension's; neither said lists every file (D884 §7) */
+                fileKind?: "video"[] | null;
                 /** @description Also how many videos each folder holds and the folder itself holds; false counts none, for a list of many folders that shows no count */
                 includesCounts?: boolean;
                 /** @description Also the folder's files, after its folders */

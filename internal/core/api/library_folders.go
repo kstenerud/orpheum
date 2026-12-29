@@ -22,6 +22,9 @@ type NodeFoldersInput struct {
 	Path           string `doc:"One of the node's configured roots, or a folder inside one, by a clean absolute path" minLength:"1" query:"path" required:"true"`                                             //nolint:lll // one struct tag
 	IncludesFiles  bool   `doc:"Also the folder's files, after its folders" query:"includesFiles"`                                                                                                            //nolint:lll // one struct tag
 	IncludesCounts bool   `default:"true" doc:"Also how many videos each folder holds and the folder itself holds; false counts none, for a list of many folders that shows no count" query:"includesCounts"` //nolint:lll // one struct tag
+	// FileKinds and FileExtensions choose which files are listed, with includesFiles (D884 §7).
+	FileKinds      []string `doc:"With includesFiles, the kinds of file it lists, comma-separated: video, a file a scan reads as a video by its name. A file is listed when it is of one of the kinds or has one of fileExtension's; neither said lists every file (D884 §7)" enum:"video" query:"fileKind"` //nolint:lll // one struct tag
+	FileExtensions []string `doc:"With includesFiles, the extensions of the files it lists beside fileKind's, comma-separated, each without its dot and compared in any case; neither said lists every file (D884 §7)" pattern:"^[^./,]+$" query:"fileExtension"`                                            //nolint:lll // one struct tag
 	PageOrWholeInput
 }
 
@@ -37,6 +40,11 @@ type NodeFoldersOutput struct {
 		// Files follow the folders: a page holds files once the folders are all listed.
 		Files      []string `doc:"With includesFiles, the names of the files on this page, after its folders, in byte order: regular files alone, no link, no hidden file, no socket or device; absent when none" json:"files,omitempty"` //nolint:lll // one struct tag
 		IsFilesCut bool     `doc:"The node listed only the first of the folder's files, in byte order, for it holds more than it lists; its folders are never cut" json:"isFilesCut"`                                                     //nolint:lll // one struct tag
+		// The names the node's user may not use are this page's alone, as VideoCounts are.
+		NotAllowedFolders []string          `doc:"Those of this page's folders the node's user may not open and list, as far as the node can tell; listed all the same; absent when none (D884 §5)" json:"notAllowedFolders,omitempty"`                                                                                             //nolint:lll // one struct tag
+		NotAllowedFiles   []string          `doc:"Those of this page's files the node's user may not read, as far as the node can tell; listed all the same; absent when none (D884 §5)" json:"notAllowedFiles,omitempty"`                                                                                                          //nolint:lll // one struct tag
+		UnlistedFileCount int               `doc:"How many regular files it holds, neither hidden nor a name not UTF-8, that are not listed: files not asked for, of no kind or extension asked, or past the node's cut. No folders, no files and every count 0 is a folder that holds nothing (D884 §6)" json:"unlistedFileCount"` //nolint:lll // one struct tag
+		Volume            *FolderVolumeBody `doc:"What the node can tell of a volume at the folder, when readable and it can tell any (D884 §6)" json:"volume,omitempty"`                                                                                                                                                           //nolint:lll // one struct tag
 		// The counts are the whole folder's, whichever page.
 		HiddenCount         int `doc:"How many hidden entries it holds that are not listed: folders, and files with includesFiles" json:"hiddenCount"`                              //nolint:lll // one struct tag
 		LinkCount           int `doc:"How many links it holds, which are never listed" json:"linkCount"`                                                                            //nolint:lll // one struct tag
@@ -50,6 +58,43 @@ type NodeFoldersOutput struct {
 		IsStillWaiting bool   `doc:"Not answering because the server stopped waiting on the node, whose listing goes on: asked again, the answer may be there; never for a node gone" json:"isStillWaiting"` //nolint:lll // one struct tag
 		NextCursor     string `doc:"The next page's cursor; absent on the last, and when read whole" json:"nextCursor,omitempty"`                                                                            //nolint:lll // one struct tag
 	}
+}
+
+// FolderVolumeBody is what a node can tell of a volume at a folder (D884 §6, nodeproto.FolderVolume).
+type FolderVolumeBody struct {
+	IsMountPoint        bool   `doc:"A file system is mounted at the folder, by the node's own mount table; in a container, a folder bound from its host is one, empty or not" json:"isMountPoint"`                                              //nolint:lll // one struct tag
+	FileSystem          string `doc:"With isMountPoint, the mounted file system's type: ext4, nfs4 and the like" json:"fileSystem,omitempty"`                                                                                                    //nolint:lll // one struct tag
+	UnmountedSource     string `doc:"The volume the node's system table of volumes, /etc/fstab, names for the folder, as it names it, when none is mounted there; a node in a container reads its container's" json:"unmountedSource,omitempty"` //nolint:lll // one struct tag
+	UnmountedFileSystem string `doc:"With unmountedSource, the file system type the table names for it" json:"unmountedFileSystem,omitempty"`                                                                                                    //nolint:lll // one struct tag
+}
+
+// volumeBodyOf is what the node told of a volume, as the endpoint says it; nil for nil.
+func volumeBodyOf(volume *nodeproto.FolderVolume) *FolderVolumeBody {
+	if volume == nil {
+		return nil
+	}
+	return &FolderVolumeBody{
+		IsMountPoint: volume.IsMountPoint, FileSystem: volume.FileSystem,
+		UnmountedSource: volume.UnmountedSource, UnmountedFileSystem: volume.UnmountedFileSystem,
+	}
+}
+
+// onPage are those of names that are on the page, in the page's order; nil when none.
+func onPage(names, page []string) []string {
+	if len(names) == 0 {
+		return nil
+	}
+	named := make(map[string]bool, len(names))
+	for _, name := range names {
+		named[name] = true
+	}
+	var listed []string
+	for _, name := range page {
+		if named[name] {
+			listed = append(listed, name)
+		}
+	}
+	return listed
 }
 
 // AddLibraryRootInput is a folder an admin adds to a library: one of a node's configured roots or a
@@ -85,6 +130,7 @@ func (server *Server) getNodeFolders(ctx context.Context, input *NodeFoldersInpu
 	}
 	listing, err := dependencies.Libraries.Folders(ctx, input.Name, nodeproto.FoldersRequest{
 		Path: input.Path, IncludesFiles: input.IncludesFiles, OmitsCounts: !input.IncludesCounts,
+		FileKinds: fileKindsOf(input.FileKinds), FileExtensions: input.FileExtensions,
 	})
 	if errors.Is(err, library.ErrNotANodeRoot) {
 		return nil, invalidRequestAt(http.StatusUnprocessableEntity, "query.path", err.Error())
@@ -103,6 +149,9 @@ func (server *Server) getNodeFolders(ctx context.Context, input *NodeFoldersInpu
 	body.IsFilesCut, body.HiddenCount, body.LinkCount = listing.IsFilesCut, listing.HiddenCount, listing.LinkCount
 	body.UnreadableNameCount, body.OwnVideoCount = listing.UnreadableNameCount, listing.OwnVideoCount
 	body.Folders, body.Files = folderPage(listing.FolderListing, after, input.Limit)
+	body.NotAllowedFolders = onPage(listing.NotAllowedFolders, body.Folders)
+	body.NotAllowedFiles = onPage(listing.NotAllowedFiles, body.Files)
+	body.UnlistedFileCount, body.Volume = listing.UnlistedFileCount, volumeBodyOf(listing.Volume)
 	for _, folder := range output.Body.Folders {
 		if count, isCounted := listing.VideoCounts[folder]; isCounted {
 			if output.Body.VideoCounts == nil {
@@ -118,6 +167,16 @@ func (server *Server) getNodeFolders(ctx context.Context, input *NodeFoldersInpu
 		return library.EncodeCursor([]byte(body.Folders[len(body.Folders)-1]), int64(folderCursorInFolders))
 	})
 	return output, nil
+}
+
+// fileKindsOf are the kinds of file a request names, each one the enumeration allowed, as the node's
+// request names them.
+func fileKindsOf(kinds []string) []nodeproto.FileKind {
+	var named []nodeproto.FileKind
+	for _, kind := range kinds {
+		named = append(named, nodeproto.FileKind(kind))
+	}
+	return named
 }
 
 // folderCursorIn says which of a folder's listing a page's cursor ended in, its id: the folders, as

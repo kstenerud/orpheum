@@ -14,6 +14,8 @@ import (
 	"syscall"
 	"unicode/utf8"
 
+	"golang.org/x/sys/unix"
+
 	"github.com/kstenerud/orpheum/internal/platform/bounded"
 	"github.com/kstenerud/orpheum/internal/platform/pathtree"
 )
@@ -160,6 +162,51 @@ func (media *MediaRoot) Contents(relativePath string, includesFiles bool) (Folde
 		}
 	}
 	return contents, nil
+}
+
+// NotAllowed are those of folders and files, names of entries in the folder at relativePath ("." for
+// the root), that the node's user may not use, as far as the node can tell (D884 §5): a folder it may
+// not open and list, read and search both, a file it may not read; each in the order given.
+//
+// It asks the kernel with faccessat(2), by the effective ids, as an open is checked, and never
+// following a link, rather than opening each: it is the kernel's own check, ACLs, a security module
+// and a network file system's server among what it asks, yet it opens nothing, so no share's file is
+// read, no access time written and no device opened, at one call an entry. An entry it cannot ask
+// of, gone since it was listed among them, or a folder it cannot open to ask in, is not said to be
+// not allowed: the node cannot tell.
+func (media *MediaRoot) NotAllowed(
+	relativePath string, folders, files []string,
+) (notAllowedFolders, notAllowedFiles []string) {
+	if len(folders) == 0 && len(files) == 0 {
+		return nil, nil
+	}
+	directory, err := media.root.Open(relativePath)
+	if err != nil {
+		return nil, nil
+	}
+	defer directory.Close() //nolint:errcheck // a directory opened to ask in, read nothing from
+	raw, err := directory.SyscallConn()
+	if err != nil {
+		return nil, nil
+	}
+	_ = raw.Control(func(descriptor uintptr) { //nolint:errcheck // Control fails only on a closed file
+		notAllowedFolders = notAllowedIn(int(descriptor), folders, unix.R_OK|unix.X_OK)
+		notAllowedFiles = notAllowedIn(int(descriptor), files, unix.R_OK)
+	})
+	return notAllowedFolders, notAllowedFiles
+}
+
+// notAllowedIn are those of names, entries in the directory open as descriptor, the kernel refuses
+// mode to by the effective ids, no link followed.
+func notAllowedIn(descriptor int, names []string, mode uint32) []string {
+	var refused []string
+	for _, name := range names {
+		err := unix.Faccessat(descriptor, name, mode, unix.AT_EACCESS|unix.AT_SYMLINK_NOFOLLOW)
+		if errors.Is(err, unix.EACCES) || errors.Is(err, unix.EPERM) {
+			refused = append(refused, name)
+		}
+	}
+	return refused
 }
 
 // Holding is the root of roots, the node's configured roots by path, that holds path, and path

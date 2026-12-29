@@ -307,7 +307,10 @@ var wireShapeByVersion = map[int]string{
 	// 102: a folder listing names the folder's files when asked, includesFiles, counts its own videos
 	// and what it left out, and says a folder not allowed, failureKind; a hello names the roots the
 	// node could not open, unopenedRootPaths (file-picker.md §4): a node of 101 would list no files.
-	102: "1e3ee241e3495efdafc4dbfd1397ae0e24bb4955cfccb5db1b36a0871c577bc1",
+	// Before its release a listing also names what the node's user may not use, notAllowedFolders and
+	// notAllowedFiles, counts the files it did not list, unlistedFileCount, and tells of a volume at
+	// the folder, volume; and its request names kinds of file and extensions (D884 §5–§7).
+	102: "cf2e518569890d558875e3a5c86266a0687706b3d1bab55dfc0734e53f56526d",
 }
 
 // TestProtocolVersion_IsRaisedWithAnyChangeToTheWire holds that the messages' shape is the one this

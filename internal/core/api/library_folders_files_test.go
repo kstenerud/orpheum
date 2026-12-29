@@ -13,6 +13,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/library"
+	"github.com/kstenerud/orpheum/internal/nodeproto"
 )
 
 // folderPagesOf reads the listing at query a page of limit at a time, from cursor, and returns its
@@ -108,4 +109,51 @@ func TestLibraries_ANodesFolderReadWholeHasEveryFileAndCountsOnlyWhenAsked(t *te
 	if refused.Body.State != "failed" || refused.Body.FailureKind != "notAllowed" || refused.Body.IsStillWaiting {
 		t.Errorf("a folder the node may not read: %+v; want failed, notAllowed, not waited on", refused.Body)
 	}
+}
+
+// The kinds of file and extensions asked for reach the node as asked; the names the node's user may not
+// use are each page's own, and the count of files not listed and what the node tells of a volume pass
+// through (D884 §5, §6, §7).
+func TestLibraries_ANodesFolderCarriesTheFilesAskedForAndWhatTheNodeTellsOfThem(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	harness.connectNode(t, "/media")
+	harness.nodeBytes.mutex.Lock()
+	for _, name := range []string{"folder:a", "folder:b", "file:c.mkv", "file:d.mkv"} {
+		kind, entry, _ := strings.Cut(name, ":")
+		harness.nodeBytes.files[kind+":/media/video/"+entry] = ""
+	}
+	harness.nodeBytes.toldOfFolders = func(listing *nodeproto.FolderListing) {
+		listing.NotAllowedFolders, listing.NotAllowedFiles = []string{"b"}, []string{"c.mkv"}
+		listing.UnlistedFileCount = 4
+		listing.Volume = &nodeproto.FolderVolume{IsMountPoint: true, FileSystem: "ext4"}
+	}
+	harness.nodeBytes.mutex.Unlock()
+	query := "/nodes/local/folders?includesFiles=true&path=/media/video&fileKind=video&fileExtension=nfo,SRT"
+	var whole api.NodeFoldersOutput
+	harness.readJSON(t, query, admin, &whole.Body)
+	harness.nodeBytes.mutex.Lock()
+	asked := slices.Clone(harness.nodeBytes.foldersAsked)
+	harness.nodeBytes.mutex.Unlock()
+	if len(asked) == 0 || !slices.Equal(asked[0].FileKinds, []nodeproto.FileKind{nodeproto.FileKindVideo}) ||
+		!slices.Equal(asked[0].FileExtensions, []string{"nfo", "SRT"}) {
+		t.Errorf("the node was asked %+v; want videos and the extensions nfo and SRT", asked)
+	}
+	if !slices.Equal(whole.Body.NotAllowedFolders, []string{"b"}) ||
+		!slices.Equal(whole.Body.NotAllowedFiles, []string{"c.mkv"}) || whole.Body.UnlistedFileCount != 4 ||
+		whole.Body.Volume == nil ||
+		*whole.Body.Volume != (api.FolderVolumeBody{IsMountPoint: true, FileSystem: "ext4"}) {
+		t.Errorf("the whole listing: %+v; want b and c.mkv not allowed, 4 unlisted, an ext4 mount point", whole.Body)
+	}
+	var first api.NodeFoldersOutput
+	harness.readJSON(t, query+"&limit=1", admin, &first.Body)
+	if first.Body.NotAllowedFolders != nil || first.Body.NotAllowedFiles != nil {
+		t.Errorf("a page of a alone names %q and %q as not allowed; want neither, for they are not on it",
+			first.Body.NotAllowedFolders, first.Body.NotAllowedFiles)
+	}
+	wantInvalidAt(t, harness.do(t, http.MethodGet, query+",.mkv", admin, nil), http.StatusUnprocessableEntity,
+		"query.fileExtension[2]")
+	wantInvalidAt(t, harness.do(t, http.MethodGet, "/nodes/local/folders?path=/media/video&fileKind=hologram",
+		admin, nil), http.StatusUnprocessableEntity, "query.fileKind[0]")
 }

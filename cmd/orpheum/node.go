@@ -465,7 +465,7 @@ func serveBytes(
 	}
 	server := byteserver.New(roots).ServingResults(shares.heldResults).
 		WatchingOpens(shares.disks, fileOpenWindow).SharingHashes(shares.hashes).LoggingTo(logger, clock.System{}).
-		NamingFolders(shares.folders)
+		NamingFolders(shares.folders).TellingVolumes(hardware.NewVolumes(hardware.NewMountTable()).At)
 	if shares.recent != nil {
 		server.ServingRecentLog(shares.recent, clock.System{})
 	}

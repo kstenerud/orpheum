@@ -25,6 +25,7 @@ func (fake *fakeNodeBytes) ListFolders(
 ) (nodeproto.FolderListing, error) {
 	fake.mutex.Lock()
 	defer fake.mutex.Unlock()
+	fake.foldersAsked = append(fake.foldersAsked, request)
 	path := request.Path
 	if _, isNotAllowed := fake.files["notAllowed:"+path]; isNotAllowed {
 		return nodeproto.FolderListing{
@@ -38,6 +39,9 @@ func (fake *fakeNodeBytes) ListFolders(
 	}
 	if request.IncludesFiles {
 		listing.Files = namesUnder(fake.files, "file:"+path+"/")
+	}
+	if fake.toldOfFolders != nil {
+		fake.toldOfFolders(&listing)
 	}
 	if request.OmitsCounts {
 		return listing, nil

@@ -8,7 +8,7 @@
  */
 
 import type { Api } from "@orpheum/sdk/client";
-import type { components } from "@orpheum/sdk/gen/api";
+import type { components, operations } from "@orpheum/sdk/gen/api";
 import { useMemo } from "react";
 
 import type { PickerRoot } from "./file-picker-path.ts";
@@ -21,19 +21,41 @@ import { useServices } from "./services.ts";
 export interface HostListingOptions {
   /** Whether a folder's files are listed beside its folders, as a page choosing a file wants. */
   readonly isListingFiles: boolean;
+  /**
+   * With isListingFiles, the kinds of file listed, as the node reads a file's kind by its name: a
+   * file is listed when it is of one of them or has one of fileExtensions. Neither, or both empty,
+   * lists every file (D884 §7).
+   */
+  readonly fileKinds?: readonly PickerFileKind[];
+  /** With isListingFiles, the extensions of the files listed, without the dot, in any case (D884 §7). */
+  readonly fileExtensions?: readonly string[];
 }
+
+/** A kind of file the node can list a folder's files by (D884 §7). */
+type PickerFileKind = NonNullable<
+  NonNullable<operations["getNodeFolders"]["parameters"]["query"]>["fileKind"]
+>[number];
 
 /**
  * The media machines a page has read (useNodesRead), as hosts through the page's api; the same hosts
- * while the nodes and what is listed are the same.
+ * while the nodes and what is listed are the same. A page gives its kinds and extensions as constants:
+ * a new list is new hosts.
  */
 export function usePickerHosts(
   nodes: readonly LibraryNode[],
   options: HostListingOptions,
 ): readonly PickerHost[] {
   const { api } = useServices();
-  const { isListingFiles } = options;
-  return useMemo(() => pickerHosts(api, nodes, { isListingFiles }), [api, nodes, isListingFiles]);
+  const { isListingFiles, fileKinds, fileExtensions } = options;
+  return useMemo(
+    () =>
+      pickerHosts(api, nodes, {
+        isListingFiles,
+        ...(fileKinds === undefined ? {} : { fileKinds }),
+        ...(fileExtensions === undefined ? {} : { fileExtensions }),
+      }),
+    [api, nodes, isListingFiles, fileKinds, fileExtensions],
+  );
 }
 
 /** The media machines, as hosts, in the order the list names them. */
@@ -71,11 +93,18 @@ async function listWhole(
   ask: { readonly name: string; readonly path: string; readonly options: HostListingOptions },
   signal: AbortSignal,
 ): Promise<components["schemas"]["NodeFoldersOutputBody"]> {
+  // Neither list said, or an empty one, asks as a page did before there were any: every file.
+  const { fileKinds = [], fileExtensions = [] } = ask.options;
   return dataOrThrow(
     await api.GET("/nodes/{name}/folders", {
       params: {
         path: { name: ask.name },
-        query: { path: ask.path, includesFiles: ask.options.isListingFiles },
+        query: {
+          path: ask.path,
+          includesFiles: ask.options.isListingFiles,
+          ...(fileKinds.length === 0 ? {} : { fileKind: [...fileKinds] }),
+          ...(fileExtensions.length === 0 ? {} : { fileExtension: [...fileExtensions] }),
+        },
       },
       signal,
     }),

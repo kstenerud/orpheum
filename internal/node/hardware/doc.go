@@ -30,6 +30,11 @@
 //     TestMountPointOf_IsTheDeepestMountHoldingThePath, TestMountTable_IsReadAgainOnlyWhenTheKernelSaysItChanged,
 //     TestMountTable_TheSystemsTableSaysUnchangedOnceRead. A mount point mounted over again is the
 //     later mount. TestParseMounts_AMountPointMountedOverAgainIsTheLaterOne.
+//   - What a folder's volume is told from the files alone, never a command: a mount point and its
+//     file system from the mount table, a volume /etc/fstab names for it that is not mounted, and
+//     never fstab's options, which may hold a share's password (D884 §6).
+//     TestVolumesAt_TellsAMountPointAndAnUnmountedVolumeTheSystemsTableNames,
+//     TestVolumesAt_WithoutAnFstabTellsOnlyOfMountPoints.
 //
 // # Read before changing
 //
@@ -39,5 +44,5 @@
 // # Where to change
 //
 //   - gpu.go: the GPU devices. storage.go: the devices the roots are on. mounttable.go: the mount
-//     table the disk gate asks.
+//     table the disk gate asks. volumes.go: what a folder picked is told of its volume.
 package hardware

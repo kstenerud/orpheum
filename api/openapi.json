@@ -3336,6 +3336,30 @@
         ],
         "type": "object"
       },
+      "FolderVolumeBody": {
+        "properties": {
+          "fileSystem": {
+            "description": "With isMountPoint, the mounted file system's type: ext4, nfs4 and the like",
+            "type": "string"
+          },
+          "isMountPoint": {
+            "description": "A file system is mounted at the folder, by the node's own mount table; in a container, a folder bound from its host is one, empty or not",
+            "type": "boolean"
+          },
+          "unmountedFileSystem": {
+            "description": "With unmountedSource, the file system type the table names for it",
+            "type": "string"
+          },
+          "unmountedSource": {
+            "description": "The volume the node's system table of volumes, /etc/fstab, names for the folder, as it names it, when none is mounted there; a node in a container reads its container's",
+            "type": "string"
+          }
+        },
+        "required": [
+          "isMountPoint"
+        ],
+        "type": "object"
+      },
       "GPUBody": {
         "properties": {
           "devicePath": {
@@ -5987,6 +6011,26 @@
             "description": "The next page's cursor; absent on the last, and when read whole",
             "type": "string"
           },
+          "notAllowedFiles": {
+            "description": "Those of this page's files the node's user may not read, as far as the node can tell; listed all the same; absent when none (D884 §5)",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "notAllowedFolders": {
+            "description": "Those of this page's folders the node's user may not open and list, as far as the node can tell; listed all the same; absent when none (D884 §5)",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "ownVideoCount": {
             "description": "How many videos the folder itself holds, in it and in every folder below it, as a scan of it would read them; absent when the node did not count them all within its time budget, or includesCounts is false",
             "format": "int64",
@@ -6004,6 +6048,11 @@
             ],
             "type": "string"
           },
+          "unlistedFileCount": {
+            "description": "How many regular files it holds, neither hidden nor a name not UTF-8, that are not listed: files not asked for, of no kind or extension asked, or past the node's cut. No folders, no files and every count 0 is a folder that holds nothing (D884 §6)",
+            "format": "int64",
+            "type": "integer"
+          },
           "unreadableNameCount": {
             "description": "How many entries it holds whose names are not UTF-8, which are not listed: folders, and files with includesFiles",
             "format": "int64",
@@ -6016,6 +6065,10 @@
             },
             "description": "How many videos each folder on this page holds, by its name, in it and in every folder below it, as a scan of it would read them; a folder the node did not count within its time budget is absent, never a part of its count (D539 §7)",
             "type": "object"
+          },
+          "volume": {
+            "$ref": "#/components/schemas/FolderVolumeBody",
+            "description": "What the node can tell of a volume at the folder, when readable and it can tell any (D884 §6)"
           }
         },
         "required": [
@@ -6023,6 +6076,7 @@
           "state",
           "folders",
           "isFilesCut",
+          "unlistedFileCount",
           "hiddenCount",
           "linkCount",
           "unreadableNameCount",
@@ -19762,6 +19816,42 @@
               "default": true,
               "description": "Also how many videos each folder holds and the folder itself holds; false counts none, for a list of many folders that shows no count",
               "type": "boolean"
+            }
+          },
+          {
+            "description": "With includesFiles, the kinds of file it lists, comma-separated: video, a file a scan reads as a video by its name. A file is listed when it is of one of the kinds or has one of fileExtension's; neither said lists every file (D884 §7)",
+            "explode": false,
+            "in": "query",
+            "name": "fileKind",
+            "schema": {
+              "description": "With includesFiles, the kinds of file it lists, comma-separated: video, a file a scan reads as a video by its name. A file is listed when it is of one of the kinds or has one of fileExtension's; neither said lists every file (D884 §7)",
+              "items": {
+                "enum": [
+                  "video"
+                ],
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "With includesFiles, the extensions of the files it lists beside fileKind's, comma-separated, each without its dot and compared in any case; neither said lists every file (D884 §7)",
+            "explode": false,
+            "in": "query",
+            "name": "fileExtension",
+            "schema": {
+              "description": "With includesFiles, the extensions of the files it lists beside fileKind's, comma-separated, each without its dot and compared in any case; neither said lists every file (D884 §7)",
+              "items": {
+                "pattern": "^[^./,]+$",
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
             }
           },
           {

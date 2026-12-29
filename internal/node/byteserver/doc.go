@@ -67,6 +67,17 @@
 //     TestServeFolders_AFolderTheNodeMayNotReadSaysItIsNotAllowed,
 //     TestServeFolders_AsksShareARunningListingOnlyWhenTheyAskTheSame,
 //     TestServeFolders_RefusesAChoiceThatIsNotTrueOrFalse.
+//   - Asked for kinds of file or extensions, a listing names a file of one of the kinds, as a scan
+//     reads it by its name (videofile, never a list of its own), or with one of the extensions in any
+//     case; asked for neither, every file; folders always; and it counts the regular files it did
+//     not list. A kind it does not know, or an extension with a dot, is refused (D884 §7).
+//     TestServeFolders_ListsTheFilesOfTheKindsAndExtensionsAskedAndCountsTheRest,
+//     TestFoldersRequest_RefusesAnUnknownKindOfFileAndAnExtensionThatIsNotOne.
+//   - A folder the node's user may not open and list, and a file it may not read, by the kernel's
+//     own check (faccessat), stay listed and are named as not allowed (D884 §5).
+//     TestServeFolders_NamesTheFoldersAndFilesTheNodeMayNotUse.
+//   - A readable listing says what the node can tell of a volume at the folder; a failed one says
+//     none (D884 §6). TestServeFolders_AReadableListingSaysWhatCanBeToldOfAVolumeThere.
 //   - A refused open of a file is logged with its reason, its root and its payload hash, at warn for a
 //     500 or 504 and at info otherwise; its path, and the error naming it, only at debug (the logging
 //     drill of 2026-12-01). TestServeFile_LogsARefusedOpenWithItsReasonAndNoPathAboveDebug.
