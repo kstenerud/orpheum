@@ -67,6 +67,18 @@ export interface PickerHost extends HostFolders {
   readonly list: (path: string, signal: AbortSignal) => Promise<PickerListing>;
   /** The user id the machine reads its folders as, where it says, for a folder it may not read (§3.4). */
   readonly userId?: number;
+  /**
+   * The machine's folders, walked a page at a time for search until the walk is done or signal aborts
+   * (§6); absent, the machine is not searched.
+   */
+  readonly folders?: (signal: AbortSignal) => AsyncIterable<FoundFolders>;
+}
+
+/** A page of a machine's walk for search: the folders' paths, those it could not read, and its end (§6). */
+export interface FoundFolders {
+  readonly paths: readonly string[];
+  readonly unreadCount: number;
+  readonly isDone: boolean;
 }
 
 /** How long a waking disk is asked again for, the node's own window (§4). */

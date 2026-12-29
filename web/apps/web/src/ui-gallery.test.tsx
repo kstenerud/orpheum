@@ -79,6 +79,7 @@ it("shows every icon the app draws together, each drawn by Icon (the owner, 2026
     "cast-kind cast-kind--chromecast",
     "cast-kind cast-kind--airplay",
     "cast-kind cast-kind--find",
+    "file-browser__icon",
     "volume-row__film-icon",
     "weak-signal-icon",
     "poster__clock",
@@ -237,10 +238,13 @@ it("offers the file picker in each of its states, each opened by its own button 
     "A mounted volume with nothing in it",
     "A folder gone",
     "No machine connected",
+    "Search still looking",
+    "Search finding nothing",
+    "Search partly unsearchable",
   ]) {
     expect(states).toContain(state);
   }
-  expect(states.split("Open the picker").length - 1).toBe(10);
+  expect(states.split("Open the picker").length - 1).toBe(13);
 });
 
 it("draws a library folder offline, with removals held back, and with files it could not read (D832 §4, §5)", () => {

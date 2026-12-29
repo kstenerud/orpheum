@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 
 import { FilePickerOpener } from "./file-picker-opener.tsx";
 import type { PickerPlace } from "./file-picker-path.ts";
-import type { PickerHost, PickerListing } from "./file-picker-state.ts";
+import type { FoundFolders, PickerHost, PickerListing } from "./file-picker-state.ts";
 
 /** A folder's listing as the gallery's machines answer it: readable, holding what is given. */
 function readable(given: Partial<PickerListing> = {}): PickerListing {
@@ -65,6 +65,39 @@ const nasFolders: Readonly<Record<string, PickerListing>> = {
   "/tank/media/Series": readable({ folders: ["a", "b"] }),
   "/tank/media/Older": readable(),
 };
+
+/** nas's folders as search finds them. */
+const nasFound: readonly string[] = [
+  "/tank/media",
+  "/tank/media/Films",
+  "/tank/media/Films/Older",
+  "/tank/media/Older",
+  "/tank/media/Series",
+];
+
+/**
+ * A machine's folders found for search (file-picker.md §6): the pages given at once, then, where
+ * isEndless, a walk that never ends until the picker closes; a walk that throws, where pages is an
+ * Error, a machine not answering.
+ */
+function walk(
+  pages: readonly FoundFolders[] | Error,
+  isEndless = false,
+): Pick<PickerHost, "folders"> {
+  return {
+    async *folders(signal) {
+      if (pages instanceof Error) {
+        throw pages;
+      }
+      yield* pages;
+      if (isEndless) {
+        await new Promise((resolve) => {
+          signal.addEventListener("abort", resolve);
+        });
+      }
+    },
+  };
+}
 
 const media: PickerPlace = { hostName: "nas", path: "/tank/media" };
 
@@ -123,6 +156,32 @@ const pickerStates: readonly {
       galleryMachine("attic", {}, { isAnswering: false }),
     ],
   },
+  {
+    key: "gallery.filePickerSearching",
+    hosts: [
+      galleryMachine(
+        "nas",
+        nasFolders,
+        walk([{ paths: nasFound, unreadCount: 0, isDone: false }], true),
+      ),
+    ],
+    startAt: media,
+  },
+  {
+    key: "gallery.filePickerSearchNone",
+    hosts: [
+      galleryMachine("nas", nasFolders, walk([{ paths: nasFound, unreadCount: 0, isDone: true }])),
+    ],
+    startAt: media,
+  },
+  {
+    key: "gallery.filePickerSearchPartly",
+    hosts: [
+      galleryMachine("nas", nasFolders, walk([{ paths: nasFound, unreadCount: 2, isDone: true }])),
+      galleryMachine("loft", {}, walk(new Error("loft isn't answering"))),
+    ],
+    startAt: media,
+  },
 ];
 
 /**
@@ -131,7 +190,8 @@ const pickerStates: readonly {
  * out and a folder its user may not open; a disk waking; an empty folder; a mounted volume with
  * nothing in it; one its user may not read; one gone; one not opened at the
  * start; a machine that stopped answering; none connected; and three machines, one not answering,
- * where a half-typed path and each of §3.3's refusals are typed.
+ * where a half-typed path and each of §3.3's refusals are typed; and search (§6) still looking,
+ * finding nothing, and with folders it couldn't search.
  */
 export function GalleryFilePicker(): JSX.Element {
   const { t } = useTranslation();

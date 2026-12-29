@@ -26,6 +26,11 @@ export const enGallery = {
     filePickerNotAnswering: "A machine that stopped answering",
     filePickerNoMachine: "No machine connected",
     filePickerMachines: "Three machines, one not answering: type a path half-way, or one refused",
+    filePickerSearching:
+      "Search still looking: press the magnifier and type two letters, as the walk never ends",
+    filePickerSearchNone: "Search finding nothing: press the magnifier and type zz",
+    filePickerSearchPartly:
+      "Search partly unsearchable: press the magnifier and type older, two folders unread and loft not answering",
     folderStates: "A library folder's rare states",
     folderOffline: "Offline, and a disk inside it gone",
     folderWaiting: "Removals a scan held back",

@@ -672,3 +672,124 @@ describe("the file picker on a television's 960×480 page", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
+
+/** nas, its folders found by search in one page. */
+function searchable(): PickerHost {
+  return {
+    ...nas(),
+    async *folders() {
+      await Promise.resolve();
+      yield {
+        paths: ["/tank/media/Films", "/tank/media/Films/Older", "/tank/media/Series"],
+        unreadCount: 0,
+        isDone: true,
+      };
+    },
+  };
+}
+
+/** The magnifier beside the path. */
+function magnifier(): HTMLElement {
+  return part('file-picker__search-toggle [role="button"]');
+}
+
+/** The search field. */
+function searchField(): HTMLElement {
+  return part("file-picker__search");
+}
+
+/** The selected part of the field with focus. */
+function selectedText(): string {
+  const field = document.activeElement;
+  return field instanceof HTMLInputElement
+    ? field.value.slice(field.selectionStart ?? 0, field.selectionEnd ?? 0)
+    : "";
+}
+
+describe("search in the file picker (file-picker.md §2, §6)", () => {
+  beforeEach(async () => {
+    await page.viewport(1280, 800);
+    await openPicker({ hosts: [searchable()] });
+    await expect.poll(focusedName).toBe("Films");
+  });
+
+  it("goes by Enter to the first result without opening it, which opens when pressed and ends the search", async () => {
+    await userEvent.click(magnifier());
+    await expect.poll(() => document.activeElement).toBe(searchField());
+    await userEvent.type(searchField(), "older");
+    await expect.poll(rowNames).toEqual(["/tank/media/Films/Older"]);
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(focusedName).toBe("/tank/media/Films/Older");
+    expect(openedPaths()).not.toContain("/tank/media/Films/Older");
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(rowNames).toEqual(["Deeper"]);
+    expect(openedPaths()).toContain("/tank/media/Films/Older");
+    expect(document.querySelector(".file-picker__search")).toBeNull();
+  });
+
+  it("stays in its text, selected, where Enter finds nothing; and holds it, selected, when turned on again", async () => {
+    await userEvent.click(magnifier());
+    await userEvent.type(searchField(), "nowhere");
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(selectedText).toBe("nowhere");
+    expect(document.activeElement).toBe(searchField());
+    await userEvent.click(magnifier());
+    expect(document.querySelector(".file-picker__search")).toBeNull();
+    await userEvent.click(magnifier());
+    await expect.poll(selectedText).toBe("nowhere");
+  });
+
+  it.each([
+    [
+      "Escape",
+      async () => {
+        await userEvent.keyboard("{Escape}");
+      },
+    ],
+    ["a remote's Back", remoteBack],
+    ["the browser's own Back", historyBack],
+  ])("by %s, first ends the search, the path and the list back, then closes", async (_, back) => {
+    await userEvent.click(magnifier());
+    await userEvent.type(searchField(), "older");
+    await back();
+    expect(onClose).not.toHaveBeenCalled();
+    await expect.poll(() => document.querySelector(".file-picker__search")).toBeNull();
+    expect(part("file-picker__path")).toHaveProperty("value", "/tank/media");
+    expect(rowNames()).toEqual(["Films", "Locked", "Series", "Spare"]);
+    await expect.poll(() => document.activeElement).toBe(magnifier());
+    await back();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("search on a television (file-picker.md §6)", () => {
+  onTelevision({ vi, beforeEach, afterEach });
+  beforeEach(async () => {
+    await page.viewport(960, 480);
+    await openPicker({ hosts: [searchable()] });
+    await expect.poll(focusedName).toBe("Films");
+  });
+
+  it("reaches the magnifier by Up then Right", async () => {
+    await userEvent.keyboard("{ArrowUp}");
+    await expect.poll(() => document.activeElement).toBe(part("file-picker__path"));
+    await userEvent.keyboard("{ArrowRight}");
+    expect(document.activeElement).toBe(magnifier());
+  });
+
+  it("matches nothing while the keyboard is up, and at Done goes to the first result", async () => {
+    await userEvent.click(magnifier());
+    await userEvent.type(searchField(), "older");
+    expect(rowNames()).toEqual([]);
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(focusedName).toBe("/tank/media/Films/Older");
+  });
+
+  it("matches what is typed when the field is left with no Done, as Back closing the keyboard leaves it", async () => {
+    await userEvent.click(magnifier());
+    await userEvent.type(searchField(), "series");
+    expect(rowNames()).toEqual([]);
+    await userEvent.tab();
+    await expect.poll(rowNames).toEqual(["/tank/media/Series"]);
+  });
+});

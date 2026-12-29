@@ -17,7 +17,7 @@ import type { JSX, MouseEvent, RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { BusyGroup } from "./busy-group.tsx";
-import { confidenceOf, type EvidenceShown } from "./file-picker-evidence.ts";
+import { PickerButtons } from "./file-picker-buttons.tsx";
 import { PickerEvidence, pickerGridClassOf, pickerSizeOf } from "./file-picker-evidence-panel.tsx";
 
 import { actsAtOnceMark, usePathFocusAfterOk } from "./file-picker-focus.ts";
@@ -25,11 +25,13 @@ import {
   useFilePicker,
   type FilePickerProps,
   type PickerRow,
+  type PickerSearch,
   type PickerWants,
 } from "./file-picker-hooks.ts";
 import type { PathDraft, PickerMoves, Suggestion } from "./file-picker-model.ts";
 import { placeText, shownName, type PickerPlace } from "./file-picker-path.ts";
 import { PickerRequestor } from "./file-picker-requestor.tsx";
+import { SearchBody, SearchField, SearchToggle } from "./file-picker-search-view.tsx";
 import {
   canGoUp,
   openHostName,
@@ -38,7 +40,7 @@ import {
   type PickerState,
   type PickerVolume,
 } from "./file-picker-state.ts";
-import { pickerChoice, type PickerRows } from "./file-picker-rows.ts";
+import type { PickerRows } from "./file-picker-rows.ts";
 import { arrivalMark } from "./focus-navigation.ts";
 import { IconButton } from "./icon-button.tsx";
 import { FolderIcon, MachineIcon, RowArrowIcon, VideoFileIcon } from "./icons.tsx";
@@ -64,26 +66,13 @@ export function FilePicker(props: FilePickerProps): JSX.Element {
       >
         <div className="file-picker" ref={rootRef}>
           <BusyGroup isBusy={picker.isBusy}>
-            <div className={pickerGridClassOf(props.evidenceOf)}>
-              <PickerHead
-                state={state}
-                path={path}
-                pathRef={pathRef}
-                moves={moves}
-                isBusy={picker.isBusy}
-              />
-              <PickerButtons
-                state={state}
-                wants={props.wants}
-                path={path}
-                evidence={picker.evidence}
-                onUse={picker.use}
-                onCancel={picker.close}
-              />
-              <Suggestions suggestions={picker.suggestions} path={path} moves={moves} />
-              <PickerBody picker={picker} hosts={props.hosts} />
-              <PickerEvidence evidence={picker.evidence} moves={moves} />
-            </div>
+            <PickerGrid
+              picker={picker}
+              pathRef={pathRef}
+              hosts={props.hosts}
+              wants={props.wants}
+              evidenceOf={props.evidenceOf}
+            />
           </BusyGroup>
           <output className="file-picker__told" aria-live="polite">
             {picker.told}
@@ -111,6 +100,51 @@ export function FilePicker(props: FilePickerProps): JSX.Element {
 
 /** What the picker's hook gives the view, its refs taken out. */
 type PickerParts = Omit<ReturnType<typeof useFilePicker>, "rootRef" | "pathRef">;
+
+/** The head, the buttons, and the list or the search's results in its place. */
+function PickerGrid(props: {
+  readonly picker: PickerParts;
+  readonly pathRef: RefObject<HTMLInputElement | null>;
+  readonly hosts: readonly PickerHost[];
+  readonly wants: PickerWants;
+  readonly evidenceOf: FilePickerProps["evidenceOf"];
+}): JSX.Element {
+  const { picker, pathRef } = props;
+  const { state, moves, path } = picker;
+  return (
+    <div className={pickerGridClassOf(props.evidenceOf)}>
+      <PickerHead
+        state={state}
+        path={path}
+        pathRef={pathRef}
+        moves={moves}
+        isBusy={picker.isBusy}
+        search={picker.search}
+      />
+      <PickerButtons
+        state={state}
+        wants={props.wants}
+        path={path}
+        evidence={picker.evidence}
+        onUse={picker.use}
+        onCancel={picker.close}
+      />
+      {picker.search.isOn ? (
+        <SearchBody
+          search={picker.search}
+          isOneMachine={isOneMachine(state)}
+          onOpen={picker.search.open}
+        />
+      ) : (
+        <>
+          <Suggestions suggestions={picker.suggestions} path={path} moves={moves} />
+          <PickerBody picker={picker} hosts={props.hosts} />
+        </>
+      )}
+      <PickerEvidence evidence={picker.evidence} moves={moves} />
+    </div>
+  );
+}
 
 /** The list, and what is shown where it would be and what it leaves out. */
 function PickerBody(props: {
@@ -149,6 +183,7 @@ function PickerHead(props: {
   readonly pathRef: RefObject<HTMLInputElement | null>;
   readonly moves: PickerMoves;
   readonly isBusy: boolean;
+  readonly search: PickerSearch;
 }): JSX.Element {
   const { t } = useTranslation();
   const { state, path, moves, pathRef } = props;
@@ -164,37 +199,63 @@ function PickerHead(props: {
           <IconButton
             label={t("filePicker.up")}
             icon={<RowArrowIcon direction="back" />}
-            isDisabled={!canGoUp(state) || props.isBusy}
+            isDisabled={!(props.search.isOn || canGoUp(state)) || props.isBusy}
             onClick={() => {
               path.clear();
-              moves.up();
+              // While searching, the search is the innermost layer: ‹ ends it, as Back does (§2).
+              if (props.search.isOn) {
+                props.search.close();
+              } else {
+                moves.up();
+              }
             }}
           />
         </span>
-        <input
-          ref={pathRef}
-          className="file-picker__path"
-          type="text"
-          aria-label={t("filePicker.path")}
-          spellCheck={false}
-          autoCapitalize="off"
-          autoComplete="off"
-          value={path.text}
-          onChange={(event) => {
-            path.edit(event.target.value);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              path.submit();
-            } else if (event.key === "Tab") {
-              path.tab();
-            }
-          }}
-          onBlur={path.leave}
+        {props.search.isOn ? (
+          <SearchField search={props.search} moves={props.search} />
+        ) : (
+          <PathField path={path} pathRef={pathRef} />
+        )}
+        <SearchToggle
+          isOn={props.search.isOn}
+          isBusy={props.isBusy}
+          onToggle={props.search.onToggle}
         />
       </div>
     </div>
+  );
+}
+
+/** The path field: a typed path opened at Enter, Tab completing it (§3.1). */
+function PathField(props: {
+  readonly path: PathDraft;
+  readonly pathRef: RefObject<HTMLInputElement | null>;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const { path, pathRef } = props;
+  return (
+    <input
+      ref={pathRef}
+      className="file-picker__path"
+      type="text"
+      aria-label={t("filePicker.path")}
+      spellCheck={false}
+      autoCapitalize="off"
+      autoComplete="off"
+      value={path.text}
+      onChange={(event) => {
+        path.edit(event.target.value);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          path.submit();
+        } else if (event.key === "Tab") {
+          path.tab();
+        }
+      }}
+      onBlur={path.leave}
+    />
   );
 }
 
@@ -681,83 +742,4 @@ function unmountedOverRows(
   return source === undefined || rows.rows.length === 0
     ? undefined
     : unmountedWords(t, source, listing.volume?.unmountedFileSystem);
-}
-
-/**
- * The one main button, drawn disabled where there is no place to use or the field is blank (D883),
- * then Cancel: Use next to the path field, Cancel to its right (D885 §2). It says
- * "Use" beside the path field, the place it uses written there; at a phone's foot, away from it,
- * "Use this path". Both words are drawn and the width shows one, so its name is what it shows.
- */
-function PickerButtons(props: {
-  readonly state: PickerState;
-  readonly wants: PickerWants;
-  /** The path field: emptied by hand, it names no place, so there is none to use (D883 §3). */
-  readonly path: PathDraft;
-  /** The page's evidence on the folder open: the main button's look follows it (file-picker.md §3.1). */
-  readonly evidence: EvidenceShown;
-  readonly onUse: (place: PickerPlace) => void;
-  readonly onCancel: () => void;
-}): JSX.Element {
-  const { t } = useTranslation();
-  const { path } = props;
-  const isFieldBlank = path.text.trim() === "";
-  const choice =
-    isFieldBlank || path.isOpening ? undefined : pickerChoice(props.state, props.wants);
-  // A typed path not yet opened is opened first, and used once it is (D884 §4).
-  const isUsable = path.toOpen !== undefined || choice !== undefined;
-  // The evidence is the open folder's: a typed path, not yet opened, has none yet.
-  const confidence = path.toOpen === undefined ? confidenceOf(props.evidence) : "checking";
-  return (
-    <div className="file-picker__buttons">
-      {confidence === "refused" ? (
-        <p className="file-picker__cannot">{t("filePicker.cannotUse")}</p>
-      ) : (
-        <UseButton
-          isMain={confidence === "good" || confidence === "none"}
-          isUsable={isUsable}
-          onUse={() => {
-            if (path.toOpen !== undefined) {
-              path.openToUse();
-            } else if (choice !== undefined) {
-              props.onUse(choice);
-            }
-          }}
-        />
-      )}
-      <button
-        type="button"
-        className="file-picker__cancel"
-        onClick={props.onCancel}
-        {...actsAtOnceMark}
-      >
-        {t("filePicker.cancel")}
-      </button>
-    </div>
-  );
-}
-
-/**
- * Use: coral where the evidence is good or none was asked, plain and working where it is unsure,
- * doubtful or still checking (file-picker.md §3.1).
- */
-function UseButton(props: {
-  readonly isMain: boolean;
-  readonly isUsable: boolean;
-  readonly onUse: () => void;
-}): JSX.Element {
-  const { t } = useTranslation();
-  return (
-    <button
-      type="button"
-      className={props.isMain ? "main file-picker__use" : "file-picker__use"}
-      disabled={!props.isUsable}
-      onClick={props.onUse}
-      // Pressed, it opens what is typed itself: the field's leaving must not open it first.
-      {...actsAtOnceMark}
-    >
-      <span className="file-picker__use-wide">{t("filePicker.use")}</span>
-      <span className="file-picker__use-narrow">{t("filePicker.useThisPath")}</span>
-    </button>
-  );
 }

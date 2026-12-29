@@ -4,7 +4,8 @@
  * The media machines as the file picker's hosts (file-picker.md §3, §4): each node `GET /nodes` lists,
  * the folders it gives without its system folder, and a folder's listing through
  * `GET /nodes/{name}/folders`, whole, in one answer. Asking again while a disk wakes is the picker
- * state's (`isStillWaiting`), not this. No search yet: `folders` is absent.
+ * state's (`isStillWaiting`), not this. Search walks each machine's folders through
+ * `GET /nodes/{name}/folder-names`, a page at a time (§6).
  */
 
 import type { Api } from "@orpheum/sdk/client";
@@ -12,7 +13,7 @@ import type { components, operations } from "@orpheum/sdk/gen/api";
 import { useMemo } from "react";
 
 import type { PickerRoot } from "./file-picker-path.ts";
-import type { PickerHost, PickerListing, PickerVolume } from "./file-picker-state.ts";
+import type { FoundFolders, PickerHost, PickerListing, PickerVolume } from "./file-picker-state.ts";
 import type { LibraryNode } from "./nodes-read.ts";
 import { dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.ts";
@@ -80,8 +81,38 @@ export function pickerHost(api: Api, node: LibraryNode, options: HostListingOpti
       ...listingOf(await listWhole(api, { name: node.name, path, options }, signal)),
       ...filesAskedFor(options),
     }),
+    folders: (signal) => folderPages(api, node.name, signal),
     ...(node.uid === undefined ? {} : { userId: node.uid }),
   };
+}
+
+/**
+ * The folders of the node named name, a page at a time from the start, each page asked from the last
+ * path the one before gave, until the node says the walk is done (§6). A page the node had no turn for
+ * is asked again from the same cursor, the core having waited its turn first; it gives nothing.
+ */
+async function* folderPages(
+  api: Api,
+  name: string,
+  signal: AbortSignal,
+): AsyncGenerator<FoundFolders, void, undefined> {
+  let cursor = "";
+  for (;;) {
+    const page = dataOrThrow(
+      await api.GET("/nodes/{name}/folder-names", {
+        params: { path: { name }, query: cursor === "" ? {} : { cursor } },
+        signal,
+      }),
+    );
+    cursor = page.nextCursor ?? cursor;
+    if (page.isWaiting) {
+      continue;
+    }
+    yield { paths: page.paths ?? [], unreadCount: page.unreadCount, isDone: page.isDone };
+    if (page.isDone) {
+      return;
+    }
+  }
 }
 
 /** A folder a node names, as the picker reads it. */

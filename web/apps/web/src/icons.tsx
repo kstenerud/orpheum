@@ -447,11 +447,24 @@ export function AirPlayIcon(): JSX.Element {
   );
 }
 
+/** A magnifying glass: Material Symbols' `search`, in its own box, 0 -960 960 960. */
+const magnifierPath =
+  "M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z";
+
 /** A magnifying glass, before a browser's own picker of devices (Material Symbols' `search`). */
 export function FindDevicesIcon(): JSX.Element {
   return (
     <Icon className="cast-kind cast-kind--find" viewBox="0 -960 960 960">
-      <path d="M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z" />
+      <path d={magnifierPath} />
+    </Icon>
+  );
+}
+
+/** A magnifying glass, the file picker's search (file-picker.md §2). */
+export function SearchIcon(): JSX.Element {
+  return (
+    <Icon className="file-browser__icon" viewBox="0 -960 960 960">
+      <path d={magnifierPath} />
     </Icon>
   );
 }

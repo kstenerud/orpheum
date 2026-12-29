@@ -356,6 +356,57 @@ export function usePathEndShown(
   }, [pathRef, text, isEdited]);
 }
 
+/** The search text, in the path field's place while search is on, and the magnifier (§6). */
+const searchSelector = ".file-picker__search";
+const searchToggleSelector = '.file-picker__search-toggle [role="button"]';
+
+/** Whether focus is on nothing, as when what held it was taken away. */
+function isFocusLost(): boolean {
+  const focused = document.activeElement;
+  return focused === null || focused === document.body || !focused.isConnected;
+}
+
+/**
+ * Where focus goes as search turns on and off (§2, §6): turned on, to the search text, selected, so
+ * the last text is typed over; turned off where focus went with the search, as Escape and Back take
+ * it, to the magnifier. Returns a call that puts focus on the first result once the render it asks
+ * for is drawn, and where there is none, leaves it in the text, selected.
+ */
+export function useSearchFocus(rootRef: RefObject<HTMLElement | null>, isOn: boolean): () => void {
+  const wasOnRef = useRef(isOn);
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const wasOn = wasOnRef.current;
+    wasOnRef.current = isOn;
+    if (root === null || wasOn === isOn) {
+      return;
+    }
+    if (isOn) {
+      const field = root.querySelector<HTMLInputElement>(searchSelector);
+      focusWithTheBrowsersRing(field);
+      field?.select();
+    } else if (isFocusLost()) {
+      focusWithTheBrowsersRing(root.querySelector<HTMLElement>(searchToggleSelector));
+    }
+  }, [rootRef, isOn]);
+  const [firstWanted, setFirstWanted] = useState(0);
+  useEffect(() => {
+    const root = rootRef.current;
+    if (firstWanted === 0 || root === null) {
+      return;
+    }
+    const first = root.querySelector<HTMLElement>(rowSelector);
+    if (first === null) {
+      root.querySelector<HTMLInputElement>(searchSelector)?.select();
+    } else {
+      focusWithTheBrowsersRing(first);
+    }
+  }, [rootRef, firstWanted]);
+  return () => {
+    setFirstWanted((count) => count + 1);
+  };
+}
+
 /**
  * A call that puts focus on the path field once the render it asks for is drawn: after the
  * requestor's OK, whose dialog has to be gone first (D883 §4).

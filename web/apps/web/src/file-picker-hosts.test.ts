@@ -187,3 +187,65 @@ describe("the media machines as hosts", () => {
     });
   });
 });
+
+describe("a media machine's folders for search (file-picker.md §6)", () => {
+  /** Every page of host's walk, in order. */
+  async function walked(host: ReturnType<typeof pickerHost>): Promise<unknown[]> {
+    const pages: unknown[] = [];
+    for await (const page of host.folders?.(new AbortController().signal) ?? []) {
+      pages.push(page);
+    }
+    return pages;
+  }
+
+  it("walks them a page at a time from the cursor each page gave, a page without its turn asked again", async () => {
+    const heard: Heard[] = [];
+    const { api } = servedBy(
+      {
+        "GET /nodes/nas/folder-names": [
+          [
+            200,
+            {
+              paths: ["/tank/media", "/tank/media/Arkon"],
+              nextCursor: "/tank/media/Arkon",
+              unreadCount: 1,
+              isDone: false,
+              isWaiting: false,
+            },
+          ],
+          [
+            200,
+            {
+              paths: [],
+              nextCursor: "/tank/media/Arkon",
+              unreadCount: 0,
+              isDone: false,
+              isWaiting: true,
+            },
+          ],
+          [
+            200,
+            { paths: ["/tank/media/Metropolis"], unreadCount: 2, isDone: true, isWaiting: false },
+          ],
+        ],
+      },
+      heard,
+    );
+    expect(await walked(pickerHost(api, nas, { isListingFiles: false }))).toEqual([
+      { paths: ["/tank/media", "/tank/media/Arkon"], unreadCount: 1, isDone: false },
+      { paths: ["/tank/media/Metropolis"], unreadCount: 2, isDone: true },
+    ]);
+    expect(heard.map((each) => `${each.methodAndPath}${each.query ?? ""}`)).toEqual([
+      "GET /nodes/nas/folder-names",
+      "GET /nodes/nas/folder-names?cursor=%2Ftank%2Fmedia%2FArkon",
+      "GET /nodes/nas/folder-names?cursor=%2Ftank%2Fmedia%2FArkon",
+    ]);
+  });
+
+  it("fails the walk where the node isn't answering", async () => {
+    const { api } = servedBy({
+      "GET /nodes/nas/folder-names": [503, { title: "Service Unavailable", code: "nodeSilent" }],
+    });
+    await expect(walked(pickerHost(api, nas, { isListingFiles: false }))).rejects.toThrow();
+  });
+});

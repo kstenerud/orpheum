@@ -44,6 +44,7 @@ import {
   ResetIcon,
   RowArrowIcon,
   OtherVideosIcon,
+  SearchIcon,
   SeriesIcon,
   SignOutIcon,
   SortArrowIcon,
@@ -337,6 +338,7 @@ function PlacesAndToolsIcons(): JSX.Element {
       <GoogleCastIcon />
       <AirPlayIcon />
       <FindDevicesIcon />
+      <SearchIcon />
       <FilmStripIcon />
       <WeakSignalIcon />
       <span className="ui-gallery__blank-mark">

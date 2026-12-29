@@ -12,6 +12,7 @@ import type { TFunction } from "i18next";
 import { useEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useFolderSearch, type FolderSearch } from "./file-picker-finding.ts";
 import {
   useFocusAfterBusy,
   useLeavingJudged,
@@ -20,6 +21,7 @@ import {
   usePickerArrival,
   usePickerKeys,
   useRowPressed,
+  useSearchFocus,
 } from "./file-picker-focus.ts";
 import {
   usePathDraft,
@@ -33,6 +35,7 @@ import {
 } from "./file-picker-model.ts";
 import { useEvidence, type EvidenceOf, type EvidenceShown } from "./file-picker-evidence.ts";
 import { placeText, type PickerPlace } from "./file-picker-path.ts";
+import { isOnTelevision } from "./input-mode.ts";
 import { useLatest } from "./latest.ts";
 import type { PickerFile, PickerHost, PickerState } from "./file-picker-state.ts";
 import { pickerChoice, pickerRows, type PickerRows } from "./file-picker-rows.ts";
@@ -105,6 +108,20 @@ export interface FilePickerShown {
    */
   readonly isBackHeld: () => boolean;
   readonly pressRow: (row: PickerRow, event: MouseEvent) => void;
+  /** The search, and what its magnifier, its field and its results do (§6). */
+  readonly search: PickerSearch;
+}
+
+/** The search as the view draws it, with what its parts do (§2, §6). */
+export interface PickerSearch extends FolderSearch {
+  /** The magnifier: search on, what is typed in the path put away; and off. */
+  readonly onToggle: () => void;
+  /** A key in the search field; true where it is the field's to answer, its default not wanted. */
+  readonly onKey: (key: string) => boolean;
+  /** The field left: on a television, what is typed is matched, its keyboard closed without Done. */
+  readonly onLeave: () => void;
+  /** A result pressed: its folder opened, and the search ended. */
+  readonly open: (place: PickerPlace) => void;
 }
 
 /**
@@ -130,7 +147,12 @@ export function useFilePicker(props: FilePickerProps): FilePickerShown {
     props.wants === "folder" ? everyFileAtFirst : props.wants.isShownAtFirst,
   );
   const suggestions = useSuggestions(path.draft, state, props.hosts);
-  const { evidence, told } = useEvidenceTold(props, state, { draft: path.draft, suggestions });
+  const search = usePickerSearch(rootRef, { hosts: props.hosts, path, moves });
+  const { evidence, told } = useEvidenceTold(props, state, {
+    draft: path.draft,
+    suggestions,
+    search,
+  });
   const waitingSeconds = useWaitingSeconds(state);
   usePickerArrival(rootRef, shownKey(state, rows), state.cameFrom);
   useFocusAfterBusy(rootRef, isBusy);
@@ -157,21 +179,96 @@ export function useFilePicker(props: FilePickerProps): FilePickerShown {
     use,
     refusal: refusalTold.refusal,
     dismissRefusal: refusalTold.dismissRefusal,
-    isBackHeld: () => {
-      if (isBusy) {
-        return true;
-      }
-      if (path.draft === undefined) {
-        return false;
-      }
-      path.clear();
-      return true;
-    },
+    isBackHeld: () => isBackHeld({ isBusy, search, path }),
     pressRow: (row, event) => {
       path.clear();
       rowPressed(row, event);
     },
+    search,
   };
+}
+
+/**
+ * Back and Escape offered to the picker (§2, §3.2): held while busy; else the innermost layer closed,
+ * the search first, then what is typed in the path; else not held, and the picker closes.
+ */
+function isBackHeld(at: {
+  readonly isBusy: boolean;
+  readonly search: FolderSearch;
+  readonly path: PathDraft;
+}): boolean {
+  if (at.isBusy) {
+    return true;
+  }
+  if (at.search.isOn) {
+    at.search.close();
+    return true;
+  }
+  if (at.path.draft === undefined) {
+    return false;
+  }
+  at.path.clear();
+  return true;
+}
+
+/** The arrows that match what a television's keyboard left unmatched, and leave the field (§6). */
+const searchArrows = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
+
+/**
+ * The search, its magnifier and its field's keys (§6): Enter, Done on a television's keyboard, and
+ * Down match what is typed and go to the first result, staying in the text, selected, where there is
+ * none; another arrow matches it too, as a television's keyboard closed by Back sent no Enter.
+ */
+function usePickerSearch(
+  rootRef: RefObject<HTMLElement | null>,
+  at: {
+    readonly hosts: readonly PickerHost[];
+    readonly path: PathDraft;
+    readonly moves: PickerMoves;
+  },
+): PickerSearch {
+  const search = useFolderSearch(at.hosts);
+  const toFirstResult = useSearchFocus(rootRef, search.isOn);
+  return {
+    ...search,
+    onToggle: () => {
+      at.path.clear();
+      search.toggle();
+    },
+    onKey: (key) => {
+      if (key === "Enter" || key === "ArrowDown") {
+        search.match();
+        toFirstResult();
+        return true;
+      }
+      if (searchArrows.has(key)) {
+        search.match();
+      }
+      return false;
+    },
+    onLeave: () => {
+      if (isOnTelevision()) {
+        search.match();
+      }
+    },
+    open: (place) => {
+      search.close();
+      at.moves.go(place);
+    },
+  };
+}
+
+/** The live region's words for the search: still looking, or how many folders it found. */
+function foundWords(t: TFunction, search: FolderSearch): string | undefined {
+  if (search.isTooShort) {
+    return undefined;
+  }
+  if (search.findings.some((finding) => finding.state === "looking")) {
+    const count = search.findings.reduce((sum, finding) => sum + finding.paths.length, 0);
+    return t("filePicker.stillLooking", { count });
+  }
+  const count = search.results.length + search.restCount;
+  return count === 1 ? t("filePicker.foundOne") : t("filePicker.found", { count });
 }
 
 /**
@@ -246,13 +343,19 @@ function openedWords(t: TFunction, state: PickerState): string | undefined {
 function useEvidenceTold(
   props: FilePickerProps,
   state: PickerState,
-  typed: { readonly draft: string | undefined; readonly suggestions: readonly Suggestion[] },
+  typed: {
+    readonly draft: string | undefined;
+    readonly suggestions: readonly Suggestion[];
+    readonly search: PickerSearch;
+  },
 ): { readonly evidence: EvidenceShown; readonly told: string } {
   const { t } = useTranslation();
   const evidence = useEvidence(props.evidenceOf, state, props.wants === "folder");
   const told = useTold(
     openedWords(t, state),
-    suggestedWords(t, typed.draft, typed.suggestions) ?? evidenceWords(evidence),
+    typed.search.isOn
+      ? foundWords(t, typed.search)
+      : (suggestedWords(t, typed.draft, typed.suggestions) ?? evidenceWords(evidence)),
   );
   return { evidence, told };
 }
