@@ -45424,7 +45424,9 @@ file meta-types (video, later audio, etc) to filter on, and also filename extens
    it and the list showing its contents. This replaces D883's "the last valid path put back" and §5:
    a missing path goes to the deepest folder of it that is there, not back to where the picker was
    (the agent's reading of "for any reason": a missing path can't be read). A refused folder that
-   can be read stays open.
+   can be read stays open. OK closes the requestor alone: the picker never closes on a refusal, and
+   stays open where it went (the owner, the same day: "on OK, if the path is refused, it doesn't
+   close the requestor. It finds the deepest path it can read, and remains open").
 3. **The chooser has no status line.** What D883 drew over or under the list (a refusal, a note, a
    way on) is the requestor's. A live region for screen readers stays, unseen.
 4. **Use with a typed path not yet opened** opens it first: a folder it can read is used and the
@@ -45436,10 +45438,13 @@ file meta-types (video, later audio, etc) to filter on, and also filename extens
    where a volume should be mounted** says what the node can tell about it in the same place: that
    it is a mount point and its file system, or that the system's mount table names a volume for it
    that is not mounted.
-7. **Files are listed by kind and by extension.** A listing asks for a set of kinds (video now;
-   audio and others later) and a set of extensions; a file is listed when it is of one of the kinds
-   or has one of the extensions (the agent's reading: either set may be empty, and both empty lists
-   every file). Folders are always listed. Adding and moving a library folder ask for video.
+7. **Files are filtered by name: a kind is the node's name for a set of extensions.** The owner asked
+   the same day whether the two filters are one, by extension, or whether a node detects a wrong
+   extension: it does not; a scan decides what is a video by its name alone (D360, videofile), so a
+   kind adds nothing a name can't show. A listing names kinds (video now; audio and others later)
+   and extensions; the node expands each kind through the scan's own rule, so the picker never
+   carries a copy of it, and a file is listed when it matches either (both empty lists every file).
+   Folders are always listed. Adding and moving a library folder ask for video.
 
 **Status:** decided; not built.
 
