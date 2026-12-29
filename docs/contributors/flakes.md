@@ -644,6 +644,20 @@ sight of the bar does (a longer timeout, so the owner's say); and, apart from th
 connection's parts (locating, gathering, DTLS, the channel) in the client to find why loopback takes
 that long.
 
+**Timed again 2026-12-29 (the connection's parts, the owner's go):** temporary steps in the client,
+six runs alone in Firefox, all passing. The WebRTC connection is not the wait: from the offer sent to
+the core holding the connection takes 10 to 80 ms, gathering about 2 ms, and locating the link's core
+about 30 ms. The first offer goes out 3.2 to 3.4 s after the join page's navigation, because the
+loader's code starts about 3.1 s in. The page's resource timings show its code arriving in waves at
+about 0, 1.0, 2.2, 3.2 and 4.2 s, one wave per level of lazily imported code, each fetch itself
+instant: each level waits 1 s before it is fetched. The cause, read in the worker: the page is
+controlled by the service worker after its reload, and `fetchedForClient` (`sw.ts`) asks the page
+for its path (`carryingPageFor`, the default `pathQueryWaitMs` of 1000 ms in `rtc-media.ts`) before
+it fetches from the discovery. A loader still booting has no listener to answer, so every wave of
+its own code waits the whole second unanswered, then is fetched from the discovery. The 30 s first
+sight is committed (`test(e2e): the join page's first sight waits 30 s, as the bar's does`); the fix
+in the worker is proposed to the owner.
+
 **Read 2026-12-21:** alone it passed three runs of three (`--repeat-each 3`), each about 25 s, so the
 join page is slow to draw through the discovery and has 5 s under the full tier's load.
 

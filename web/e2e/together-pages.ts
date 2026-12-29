@@ -185,7 +185,10 @@ export async function join(guest: Page, link: string): Promise<void> {
  * (the owner, 2026-12-04).
  */
 export async function joinSignedIn(guest: Page, link: string): Promise<void> {
-  await expect(guest.getByText(/You'll join as /)).toBeVisible();
+  // The first sight of the join page waits as openTogetherHere's first sight of the bar does: the
+  // loader's code comes in waves that each wait 1 s on the worker's path query, about 3 s alone and
+  // past 5 s under the full tier's load (flakes.md F15; the owner, 2026-12-29).
+  await expect(guest.getByText(/You'll join as /)).toBeVisible({ timeout: 30_000 });
   await expect(guest.getByLabel("Your name")).toHaveCount(0);
   await guest.getByRole("button", { name: "Join" }).click();
   // Joined, in the shell with the bar, no panel of the session's own (D782 §2).
