@@ -11,6 +11,7 @@ import { enTakeOver } from "./en-take-over.ts";
 import { enCredits } from "./en-credits.ts";
 import { enDevices } from "./en-devices.ts";
 import { enDiscovery } from "./en-discovery.ts";
+import { enFilePicker } from "./en-file-picker.ts";
 import { enGallery } from "./en-gallery.ts";
 import { enLibraries } from "./en-libraries.ts";
 import { enNowPlaying } from "./en-now-playing.ts";
@@ -51,6 +52,7 @@ const laterWords: Record<string, object> = {
   "./cast-words.ts": enCast,
   "./now-playing-words.ts": enNowPlaying,
   "./take-over-words.ts": enTakeOver,
+  "./file-picker-words.ts": enFilePicker,
 };
 
 /** The catalogue a source file's keys are read from: the first page's, and the words it brings. */

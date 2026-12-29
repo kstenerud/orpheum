@@ -1,0 +1,182 @@
+// SPDX-License-Identifier: MPL-2.0
+
+/**
+ * The file picker's behaviour put together for its view (file-picker.tsx): the model's state, moves,
+ * path field, suggestions and live region (file-picker-model.ts), and the focus module's moves and
+ * keys (file-picker-focus.ts), with the guard that keeps the picker open while the page asks.
+ */
+
+import "./file-picker-words.ts";
+
+import type { TFunction } from "i18next";
+import { useRef, type MouseEvent, type RefObject } from "react";
+import { useTranslation } from "react-i18next";
+
+import {
+  useFocusAfterBusy,
+  useLeavingJudged,
+  useListCommands,
+  usePathEndShown,
+  usePickerArrival,
+  usePickerKeys,
+  useRowPressed,
+} from "./file-picker-focus.ts";
+import {
+  usePathDraft,
+  usePicker,
+  useSuggestions,
+  useTold,
+  useWaitingSeconds,
+  type PathDraft,
+  type PickerMoves,
+  type Suggestion,
+} from "./file-picker-model.ts";
+import { placeText, type PickerPlace } from "./file-picker-path.ts";
+import {
+  pickerRows,
+  type PickerFile,
+  type PickerHost,
+  type PickerRows,
+  type PickerState,
+} from "./file-picker-state.ts";
+
+/** What the picker gives: a folder, or a file of the kinds isChoosable takes. */
+export type PickerWants =
+  | "folder"
+  | {
+      readonly isChoosable: (file: PickerFile) => boolean;
+      /** The files listed before Show all: those of the kind asked for. */
+      readonly isShownAtFirst: (file: PickerFile) => boolean;
+    };
+
+/** What a page gives the picker, and what the picker tells it. */
+export interface FilePickerProps {
+  /** The dialog's heading: what the place is for, "Add a folder". */
+  readonly label: string;
+  readonly hosts: readonly PickerHost[];
+  /** Where it opens: where it was last time (§2), else the machines. */
+  readonly startAt?: PickerPlace | undefined;
+  readonly wants: PickerWants;
+  /** The main button's words for the place it would use: "Use {folder}". */
+  readonly useLabel: (folder: string) => string;
+  /** The person chose place. The page asks what it asks, then closes the picker, or doesn't. */
+  readonly onUse: (place: PickerPlace) => void;
+  /** Cancel, Escape, Back or a press outside: done while not busy. */
+  readonly onClose: () => void;
+  /** The page is asking about the place chosen: every control waits, and nothing closes it. */
+  readonly isBusy?: boolean | undefined;
+  /** The page's words on the place last chosen, where it would not take it. */
+  readonly refusal?: string | undefined;
+  /** A folder opened: the page keeps it to open the picker there next time. */
+  readonly onOpened?: ((place: PickerPlace) => void) | undefined;
+}
+
+/** A row of the list. */
+export type PickerRow = PickerRows["rows"][number];
+
+/** Everything the view draws, and the callbacks it gives its parts. */
+export interface FilePickerShown {
+  readonly state: PickerState;
+  readonly moves: PickerMoves;
+  readonly rootRef: RefObject<HTMLDivElement | null>;
+  readonly listRef: RefObject<HTMLUListElement | null>;
+  readonly pathRef: RefObject<HTMLInputElement | null>;
+  readonly path: PathDraft;
+  readonly rows: PickerRows;
+  readonly suggestions: readonly Suggestion[];
+  /** What the live region says. */
+  readonly told: string;
+  /** How long a waking disk has been read, from one second on. */
+  readonly waitingSeconds: number | undefined;
+  readonly isBusy: boolean;
+  /** Cancel, Escape, Back, a press outside: nothing while busy. */
+  readonly close: () => void;
+  /** The main button: nothing while busy, the page already asking about the last place. */
+  readonly use: (place: PickerPlace) => void;
+  /** Back from history: held while busy, so the history entry stays. */
+  readonly isBackHeld: () => boolean;
+  readonly pressRow: (row: PickerRow, event: MouseEvent) => void;
+}
+
+/** A file is never shown at first where a folder is wanted: the slice's pages list none. */
+const noFileAtFirst = (): boolean => false;
+
+/** The file picker's behaviour, for its view. */
+export function useFilePicker(props: FilePickerProps): FilePickerShown {
+  const { t } = useTranslation();
+  const isBusy = props.isBusy === true;
+  const { state, moves } = usePicker({
+    hosts: props.hosts,
+    startAt: props.startAt,
+    isFileWanted: props.wants !== "folder",
+    onOpened: props.onOpened,
+  });
+  const rootRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const pathRef = useRef<HTMLInputElement>(null);
+  const path = usePathDraft(state, moves, useLeavingJudged(rootRef));
+  const rows = pickerRows(
+    state,
+    props.wants === "folder" ? noFileAtFirst : props.wants.isShownAtFirst,
+  );
+  const suggestions = useSuggestions(path.draft, state, props.hosts);
+  const told = useTold(openedWords(t, state), suggestedWords(t, path.draft, suggestions));
+  const waitingSeconds = useWaitingSeconds(state);
+  usePickerArrival(rootRef, shownKey(state, rows), state.cameFrom);
+  useFocusAfterBusy(rootRef, isBusy);
+  useListCommands(rootRef, listRef);
+  usePickerKeys(rootRef);
+  usePathEndShown(pathRef, path.text, path.draft !== undefined);
+  const rowPressed = useRowPressed(rootRef, moves);
+  return {
+    ...{ state, moves, rootRef, listRef, pathRef, path, rows, suggestions, told, waitingSeconds },
+    isBusy,
+    close: () => {
+      if (!isBusy) {
+        props.onClose();
+      }
+    },
+    use: (place) => {
+      if (!isBusy) {
+        props.onUse(place);
+      }
+    },
+    isBackHeld: () => isBusy,
+    pressRow: (row, event) => {
+      path.clear();
+      rowPressed(row, event);
+    },
+  };
+}
+
+/** What is shown, as one text: focus arrives anew each time it changes (§3.2). */
+function shownKey(state: PickerState, rows: PickerRows): string {
+  return [String(state.seq), state.shown?.kind ?? "", String(rows.rows.length > 0)].join("/");
+}
+
+/** The live region's words for a folder opened, once listed. */
+function openedWords(t: TFunction, state: PickerState): string | undefined {
+  if (state.view.kind !== "folder" || state.shown?.kind !== "listed") {
+    return undefined;
+  }
+  const { hostName, path } = state.view.place;
+  const place = placeText(hostName, path, state.hosts.length === 1);
+  const count = state.shown.listing.folders.length;
+  return count === 1
+    ? t("filePicker.openedOne", { place })
+    : t("filePicker.opened", { place, count });
+}
+
+/** The live region's words for the folders that fit what is typed. */
+function suggestedWords(
+  t: TFunction,
+  draft: string | undefined,
+  suggestions: readonly Suggestion[],
+): string | undefined {
+  if (draft === undefined) {
+    return undefined;
+  }
+  return suggestions.length === 1
+    ? t("filePicker.suggestedOne")
+    : t("filePicker.suggested", { count: suggestions.length });
+}

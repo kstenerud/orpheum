@@ -1,0 +1,316 @@
+// @vitest-environment happy-dom
+// SPDX-License-Identifier: MPL-2.0
+
+import "./i18n.ts";
+
+import { describe, expect, it, vi } from "vitest";
+
+import { FilePicker, type FilePickerProps } from "./file-picker.tsx";
+import type { PickerPlace } from "./file-picker-path.ts";
+import type { PickerHost, PickerListing } from "./file-picker-state.ts";
+import { buttonNamed, click, enter, fire, keyEvent, mount, type Mounted } from "./test-dom.tsx";
+
+// file-picker.md §3: the dialog draws what its reducer and hooks say. These tests hold what it draws
+// for each state of §3.4, D882's counts, the guard while the page asks, and the live region. Focus
+// after each move, and the widths, are file-picker.browser.test.tsx's.
+
+/** A readable listing, with what is given. */
+function listing(given: Partial<PickerListing> = {}): PickerListing {
+  return {
+    state: "readable",
+    isStillWaiting: false,
+    folders: [],
+    files: [],
+    hiddenCount: 0,
+    linkCount: 0,
+    unreadableNameCount: 0,
+    isFilesCut: false,
+    ...given,
+  };
+}
+
+/** An answer that never comes: a disk waking. */
+const pending = "pending";
+
+/** A machine answering each path from listings; a path it doesn't have is missing. */
+function machine(
+  name: string,
+  listings: Readonly<Record<string, PickerListing | Error | typeof pending>>,
+  given: Partial<PickerHost> = {},
+): PickerHost {
+  return {
+    name,
+    isAnswering: true,
+    roots: [{ path: "/tank/media" }],
+    list: (path) => {
+      const answer = listings[path] ?? listing({ state: "missing" });
+      if (answer === pending) {
+        return new Promise<PickerListing>(() => undefined);
+      }
+      return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
+    },
+    ...given,
+  };
+}
+
+const media = { hostName: "nas", path: "/tank/media" };
+
+/** The picker, open where given, with its callbacks spied on. */
+async function picker(given: Partial<FilePickerProps> & Pick<FilePickerProps, "hosts">): Promise<{
+  readonly mounted: Mounted;
+  readonly dialog: HTMLElement;
+  readonly onUse: ReturnType<typeof vi.fn<(place: PickerPlace) => void>>;
+  readonly onClose: ReturnType<typeof vi.fn<() => void>>;
+}> {
+  const onUse = vi.fn<(place: PickerPlace) => void>();
+  const onClose = vi.fn<() => void>();
+  const mounted = await mount(
+    <FilePicker
+      label="Add a folder"
+      wants="folder"
+      useLabel={(folder) => `Use ${folder}`}
+      onUse={onUse}
+      onClose={onClose}
+      {...given}
+    />,
+  );
+  const dialog = mounted.container.querySelector("dialog");
+  if (dialog === null) {
+    throw new Error("no dialog");
+  }
+  return { mounted, dialog, onUse, onClose };
+}
+
+/** The rows' names, as a screen reader says them. */
+function rowNames(dialog: HTMLElement): (string | null)[] {
+  return [...dialog.querySelectorAll(".file-picker__row")].map((row) =>
+    row.getAttribute("aria-label"),
+  );
+}
+
+describe("the file picker's rows (file-picker.md §3.1)", () => {
+  it("lists the machines, one not answering said so and not opened", async () => {
+    const attic = machine("attic", {}, { isAnswering: false });
+    const { mounted, dialog } = await picker({ hosts: [machine("nas", {}), attic] });
+    expect(rowNames(dialog)).toEqual(["nas", "attic, Not answering"]);
+    const closed = dialog.querySelector('[data-row-key="attic"]');
+    expect(closed?.getAttribute("aria-disabled")).toBe("true");
+    await click(closed);
+    expect(rowNames(dialog)).toEqual(["nas", "attic, Not answering"]);
+    mounted.unmount();
+  });
+
+  it("lists a folder's folders, and a control character in a name as its picture", async () => {
+    const nas = machine("nas", { "/tank/media": listing({ folders: ["Films", "odd\nname"] }) });
+    const { mounted, dialog } = await picker({ hosts: [nas], startAt: media });
+    expect(rowNames(dialog)).toEqual(["Films", "odd␊name"]);
+    expect(dialog.querySelector(".file-picker__path")).toHaveProperty("value", "/tank/media");
+    mounted.unmount();
+  });
+
+  it("opens one level for a double click, its second click ignored", async () => {
+    const nas = machine("nas", {
+      "/tank/media": listing({ folders: ["Films"] }),
+      "/tank/media/Films": listing({ folders: ["Older"] }),
+      "/tank/media/Films/Older": listing(),
+    });
+    const { mounted, dialog } = await picker({ hosts: [nas], startAt: media });
+    const row = dialog.querySelector('[data-row-key="Films"]');
+    await fire(row, new MouseEvent("click", { bubbles: true, detail: 1 }));
+    await fire(
+      dialog.querySelector('[data-row-key="Older"]'),
+      new MouseEvent("click", { bubbles: true, detail: 2 }),
+    );
+    expect(dialog.querySelector(".file-picker__path")).toHaveProperty("value", "/tank/media/Films");
+    mounted.unmount();
+  });
+});
+
+describe("what a folder leaves out (D882)", () => {
+  it("counts its links and its unreadable names, never its hidden entries", async () => {
+    const nas = machine("nas", {
+      "/tank/media": listing({
+        folders: ["Films"],
+        hiddenCount: 7,
+        linkCount: 2,
+        unreadableNameCount: 1,
+      }),
+    });
+    const { mounted, dialog } = await picker({ hosts: [nas], startAt: media });
+    const leftOut = dialog.querySelector(".file-picker__left-out")?.textContent ?? "";
+    expect(leftOut).toContain("2 linked folders aren't shown.");
+    expect(leftOut).toContain("1 name here can't be read, so it isn't shown.");
+    expect(dialog.textContent).not.toContain("7");
+    expect(dialog.textContent).not.toMatch(/hidden/iu);
+    mounted.unmount();
+  });
+
+  it("says nothing of a folder whose only left-out entries are hidden", async () => {
+    const nas = machine("nas", { "/tank/media": listing({ folders: ["Films"], hiddenCount: 3 }) });
+    const { mounted, dialog } = await picker({ hosts: [nas], startAt: media });
+    expect(dialog.querySelector(".file-picker__left-out")).toBeNull();
+    mounted.unmount();
+  });
+
+  it("opens a typed path through a hidden folder like any other, with no note", async () => {
+    const nas = machine("nas", {
+      "/tank/media": listing({ folders: ["Films"], hiddenCount: 1 }),
+      "/tank/media/.cache": listing({ folders: ["Inner"] }),
+    });
+    const { mounted, dialog } = await picker({ hosts: [nas], startAt: media });
+    const path = dialog.querySelector(".file-picker__path");
+    await enter(path, "/tank/media/.cache");
+    await fire(path, keyEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(rowNames(dialog)).toEqual(["Inner"]);
+    expect(dialog.querySelector(".file-picker__note")).toBeNull();
+    mounted.unmount();
+  });
+});
+
+describe("a folder's states (file-picker.md §3.4)", () => {
+  it("says it is reading the folder while asked", async () => {
+    const nas = machine("nas", { "/tank/media": pending });
+    const { mounted, dialog } = await picker({ hosts: [nas], startAt: media });
+    expect(dialog.querySelector(".file-picker__shown")?.textContent).toContain(
+      "Reading the folder",
+    );
+    mounted.unmount();
+  });
+
+  it("says an empty folder may be a disk not mounted", async () => {
+    const nas = machine("nas", { "/tank/media": listing() });
+    const { mounted, dialog } = await picker({ hosts: [nas], startAt: media });
+    const shown = dialog.querySelector(".file-picker__shown")?.textContent ?? "";
+    expect(shown).toContain("Nothing in /tank/media.");
+    expect(shown).toContain("it may not be mounted");
+    mounted.unmount();
+  });
+
+  it("names the user who can't read a folder, and tries again", async () => {
+    const list = vi.fn(() =>
+      Promise.resolve(listing({ state: "failed", failureKind: "notAllowed" })),
+    );
+    const nas = machine("nas", {}, { userId: 1000, list });
+    const { mounted, dialog } = await picker({ hosts: [nas], startAt: media });
+    expect(dialog.querySelector(".file-picker__shown")?.textContent).toContain(
+      "It runs as user 1000 on nas",
+    );
+    await click(buttonNamed(dialog, "Try again"));
+    expect(list).toHaveBeenCalledTimes(2);
+    mounted.unmount();
+  });
+
+  it("says a machine that stopped answering opens by itself when it answers", async () => {
+    const nas = machine("nas", { "/tank/media": listing({ state: "notAnswering" }) });
+    const { mounted, dialog } = await picker({ hosts: [nas], startAt: media });
+    const shown = dialog.querySelector(".file-picker__shown")?.textContent ?? "";
+    expect(shown).toContain("nas isn't answering.");
+    expect(shown).toContain("This opens by itself when it answers again.");
+    mounted.unmount();
+  });
+
+  it("says no machine is connected where there is none", async () => {
+    const { mounted, dialog } = await picker({ hosts: [] });
+    expect(dialog.textContent).toContain("No media machine is connected.");
+    expect(dialog.querySelector(".file-picker__use")).toBeNull();
+    mounted.unmount();
+  });
+});
+
+describe("a typed path's notes (file-picker.md §3.3)", () => {
+  it("offers the folder spelled alike where the name typed isn't there", async () => {
+    const nas = machine("nas", {
+      "/tank/media": listing({ folders: ["Films"] }),
+      "/tank/media/Films": listing({ folders: ["Older"] }),
+    });
+    const { mounted, dialog } = await picker({ hosts: [nas], startAt: media });
+    const path = dialog.querySelector(".file-picker__path");
+    await enter(path, "/tank/media/films");
+    await fire(path, keyEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(dialog.querySelector(".file-picker__note")?.textContent).toContain(
+      "films isn't in /tank/media.",
+    );
+    await click(buttonNamed(dialog, "Open Films"));
+    expect(rowNames(dialog)).toEqual(["Older"]);
+    mounted.unmount();
+  });
+
+  it("names the machines there for a machine that isn't", async () => {
+    const hosts = [machine("nas", {}), machine("nas2", {})];
+    const { mounted, dialog } = await picker({ hosts });
+    const path = dialog.querySelector(".file-picker__path");
+    await enter(path, "attic:/films");
+    await fire(path, keyEvent("keydown", { key: "Enter", bubbles: true }));
+    const note = dialog.querySelector(".file-picker__note");
+    expect(note?.textContent).toContain("There's no machine named attic here.");
+    expect(buttonNamed(dialog, "nas2")).toBeDefined();
+    mounted.unmount();
+  });
+});
+
+describe("the main button and the guard (file-picker.md §3.1)", () => {
+  it("uses the open folder, named whole for a screen reader", async () => {
+    const nas = machine("nas", { "/tank/media": listing({ folders: ["Films"] }) });
+    const { mounted, dialog, onUse } = await picker({ hosts: [nas], startAt: media });
+    const use = dialog.querySelector(".file-picker__use");
+    expect(use?.getAttribute("aria-label")).toBe("Use /tank/media");
+    await click(use);
+    expect(onUse).toHaveBeenCalledWith(media);
+    mounted.unmount();
+  });
+
+  it("shortens a long place's words in the middle, but not its name", async () => {
+    const deep = { hostName: "nas", path: "/tank/media/a-long-folder-name/and-another-one" };
+    const nas = machine(
+      "nas",
+      { [deep.path]: listing({ folders: ["x"] }) },
+      { roots: [{ path: "/tank/media" }] },
+    );
+    const { mounted, dialog } = await picker({ hosts: [nas], startAt: deep });
+    const use = dialog.querySelector(".file-picker__use");
+    expect(use?.getAttribute("aria-label")).toBe(`Use ${deep.path}`);
+    expect(use?.textContent).toContain("…");
+    mounted.unmount();
+  });
+
+  it("closes by Cancel and by Escape", async () => {
+    const { mounted, dialog, onClose } = await picker({ hosts: [machine("nas", {})] });
+    await click(buttonNamed(dialog, "Cancel"));
+    await fire(dialog, new Event("cancel", { cancelable: true }));
+    expect(onClose).toHaveBeenCalledTimes(2);
+    mounted.unmount();
+  });
+
+  it("closes by nothing while the page asks, and shows the page's refusal", async () => {
+    const nas = machine("nas", { "/tank/media": listing({ folders: ["Films"] }) });
+    const { mounted, dialog, onClose, onUse } = await picker({
+      hosts: [nas],
+      startAt: media,
+      isBusy: true,
+      refusal: "That folder is already in a library.",
+    });
+    await click(buttonNamed(dialog, "Cancel"));
+    await fire(dialog, new Event("cancel", { cancelable: true }));
+    await click(dialog.querySelector(".file-picker__use"));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onUse).not.toHaveBeenCalled();
+    expect(dialog.querySelector('[role="alert"]')?.textContent).toBe(
+      "That folder is already in a library.",
+    );
+    expect(
+      dialog.querySelector('.file-picker__up [role="button"]')?.getAttribute("aria-disabled"),
+    ).toBe("true");
+    mounted.unmount();
+  });
+});
+
+describe("the live region (file-picker.md §3.2)", () => {
+  it("says the folder opened and how many folders it holds", async () => {
+    const nas = machine("nas", { "/tank/media": listing({ folders: ["Films", "Series"] }) });
+    const { mounted, dialog } = await picker({ hosts: [nas], startAt: media });
+    expect(dialog.querySelector("output.file-picker__told")?.textContent).toBe(
+      "/tank/media, 2 folders",
+    );
+    mounted.unmount();
+  });
+});

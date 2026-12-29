@@ -1,0 +1,175 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/*
+ * The file picker (file-picker.tsx; file-picker.md §3). Its own container: wide, its buttons sit in a
+ * column at the right, where the evidence panel will go (§5); narrower, they are its foot, and the
+ * action row stacks them under its own 36rem.
+ *
+ * The widths are written as numbers: a container query reads no custom property (tokens.css).
+ */
+
+.file-picker {
+  container-type: inline-size;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+.file-picker .busy-group {
+  block-size: 100%;
+}
+
+.file-picker__grid {
+  display: grid;
+  grid-template-areas:
+    "head"
+    "suggestions"
+    "note"
+    "body"
+    "buttons";
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+@container (width >= 680px) {
+  .file-picker__grid {
+    grid-template-areas:
+      "head buttons"
+      "suggestions buttons"
+      "note buttons"
+      "body buttons";
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+  }
+
+  .file-picker__buttons {
+    align-self: end;
+  }
+}
+
+.file-picker__head {
+  grid-area: head;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.file-picker__on {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.file-picker__bar {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.file-picker__path {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.file-picker__suggestions {
+  grid-area: suggestions;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* An <output>, inline by default: its sentence, detail and choices stand one above another. */
+.file-picker__note {
+  grid-area: note;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.file-picker__sentence,
+.file-picker__detail {
+  display: block;
+}
+
+.file-picker__detail {
+  color: var(--color-text-muted);
+}
+
+.file-picker__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-1);
+}
+
+.file-picker__body {
+  grid-area: body;
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.file-picker__list {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.file-picker__row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  inline-size: 100%;
+  text-align: start;
+}
+
+.file-picker__icon {
+  flex: none;
+  display: inline-flex;
+}
+
+.file-picker__name {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-picker__aside {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.file-picker__row[aria-disabled="true"] {
+  color: var(--color-text-muted);
+}
+
+.file-picker__left-out {
+  color: var(--color-text-muted);
+}
+
+.file-picker__left-out p {
+  margin: var(--space-2) 0 0;
+}
+
+.file-picker__buttons {
+  grid-area: buttons;
+}
+
+.file-picker__refusal {
+  margin: 0 0 var(--space-2);
+}
+
+.file-picker__told {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

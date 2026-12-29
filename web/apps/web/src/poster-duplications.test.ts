@@ -24,6 +24,9 @@ const rowScrolledSideways = /\bscrollLeft\b|\.scroll(?:To|By)\(\{\s*left\b/gu;
 const rowsScrolledSideways: Readonly<Record<string, number>> = {
   // scrollRowAPage and showPosterInRow, which know the row's padding and its fade.
   "poster-row-ends.ts": 4,
+  // usePathEndShown: not a row but the file picker's path field, its end (the folder's name) shown
+  // while it is not edited (file-picker.md §3.1). An input has no padding or fade to keep clear of.
+  "file-picker-focus.ts": 1,
 };
 
 describe("a poster's drawing is written once (the forms audit's §4, item 11)", () => {
