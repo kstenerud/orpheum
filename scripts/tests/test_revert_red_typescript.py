@@ -48,6 +48,10 @@ class DroppedFunctions(unittest.TestCase):
         self.assertIsNone(typescript.dropped_functions(KEPT, BEFORE))
         self.assertIsNone(typescript.dropped_functions(BEFORE, BEFORE))
 
+    def test_a_function_whose_parameters_prettier_wrapped_is_read_whole(self):
+        wrapped = "\nfunction wide(\n  first: string,\n  second: string,\n): string {\n  return first;\n}\n"
+        self.assertEqual(typescript.dropped_functions(BEFORE + wrapped, KEPT), ["shortened", "tiny", "wide"])
+
     def test_a_column_0_line_inside_a_function_declines(self):
         literal = "function f(): string {\n  return `\nx\n`;\n}\n"
         self.assertIsNone(typescript.dropped_functions(KEPT + literal, KEPT))

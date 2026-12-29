@@ -12,7 +12,7 @@ The question is exact within its guard, and declines whenever it cannot be sure:
 
 * both versions are prettier's shape: a top-level function opens at column 0 with `function` (or
   `export`, `async` before it) and closes at the first line that is `}` alone, no other column-0
-  line inside it; its JSDoc, if any, sits just above it;
+  line inside it but a long head's `): Type {`; its JSDoc, if any, sits just above it;
 * the new version is the old with some such functions removed, their JSDoc with them, and blank
   lines aside nothing else changed: no import, no other declaration, no kept function;
 * no removed function's name is a word anywhere in web/ at the new revision: so no module imports
@@ -41,8 +41,8 @@ def _function_end(lines: list[str], head: int) -> int | None:
         line = lines[index]
         if line == "}":
             return index
-        if line and not line[0].isspace():
-            return None  # a column-0 line inside: a template literal, or not prettier's shape
+        if line and not line[0].isspace() and not line.startswith(")"):
+            return None  # a column-0 line inside, not a long head's `): Type {`: a template literal
     return None
 
 
