@@ -90,7 +90,7 @@ describe("the file picker's rows (file-picker.md §3.1)", () => {
       wants: { isChoosable: () => true, isShownAtFirst: () => false },
     });
     expect(dialog.querySelector(".file-picker__shown .status-line__sentence")?.textContent).toBe(
-      "No files of the kind wanted in /tank/media.",
+      "No files of the kind wanted in this folder.",
     );
     expect(dialog.textContent).toContain("Show all");
     mounted.unmount();
@@ -186,15 +186,15 @@ describe("a folder's states (file-picker.md §3.4)", () => {
 
   it("says what kind of nothing a folder shows where it leaves something out, hidden ones too (D885 §4)", async () => {
     const cases: readonly (readonly [Partial<PickerListing>, string])[] = [
-      [{ unlistedFileCount: 2, filesAskedFor: "videos" }, "No video files in /tank/media."],
-      [{ unlistedFileCount: 2, filesAskedFor: "none" }, "No folders in /tank/media."],
+      [{ unlistedFileCount: 2, filesAskedFor: "videos" }, "No video files in this folder."],
+      [{ unlistedFileCount: 2, filesAskedFor: "none" }, "No folders in this folder."],
       [
         { unlistedFileCount: 2, filesAskedFor: "some" },
-        "No files of the kind wanted in /tank/media.",
+        "No files of the kind wanted in this folder.",
       ],
       [{ linkCount: 1 }, "Nothing to show in /tank/media."],
-      [{ hiddenCount: 3, filesAskedFor: "videos" }, "No video files in /tank/media."],
-      [{ hiddenCount: 3, linkCount: 1, filesAskedFor: "none" }, "No folders in /tank/media."],
+      [{ hiddenCount: 3, filesAskedFor: "videos" }, "No video files in this folder."],
+      [{ hiddenCount: 3, linkCount: 1, filesAskedFor: "none" }, "No folders in this folder."],
     ];
     for (const [given, words] of cases) {
       const nas = machine("nas", { "/tank/media": listing(given) });

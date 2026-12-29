@@ -250,16 +250,26 @@ function PickerShown(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const { state } = props;
-  const told =
+  const told: PickerTold | undefined =
     state.view.kind === "folder"
       ? folderTold(t, { ...props, place: state.view.place })
       : levelTold(t, state, props.rows);
+  const className =
+    told?.isLacking === true
+      ? "file-picker__shown file-picker__shown--lacking"
+      : "file-picker__shown";
   return (
-    <div className="file-picker__shown">
+    <div className={className}>
       <StatusNote told={told} />
     </div>
   );
 }
+
+/**
+ * A note in the list's place; isLacking where it says only what kind of file the folder lacks, said
+ * smaller and in a muted yellow (D886).
+ */
+type PickerTold = StatusNoteTold & { readonly isLacking?: true };
 
 /** What a folder's state needs to say. */
 interface FolderAt {
@@ -272,7 +282,7 @@ interface FolderAt {
 }
 
 /** What is shown at a folder: read, being read, or why it can't be. */
-function folderTold(t: TFunction, at: FolderAt): StatusNoteTold | undefined {
+function folderTold(t: TFunction, at: FolderAt): PickerTold | undefined {
   const folder = at.place.path;
   const { shown } = at.state;
   switch (shown?.kind) {
@@ -308,7 +318,7 @@ function askingTold(t: TFunction, at: FolderAt): StatusNoteTold {
  * or what kind of nothing it shows, with what the node can tell of a volume there (D884 §6); files
  * hidden until all are shown, which LeftOut offers, count as left out (D885 §4).
  */
-function listedTold(t: TFunction, at: FolderAt): StatusNoteTold | undefined {
+function listedTold(t: TFunction, at: FolderAt): PickerTold | undefined {
   const { shown } = at.state;
   if (shown?.kind !== "listed" || at.rows.rows.length > 0) {
     return undefined;
@@ -318,11 +328,20 @@ function listedTold(t: TFunction, at: FolderAt): StatusNoteTold | undefined {
     return emptyMountTold(t, listing.volume.fileSystem);
   }
   const detail = listing.volume === undefined ? undefined : volumeWords(t, listing.volume);
-  return {
-    kind: "empty",
-    text: nothingWords(t, listing, at),
-    ...(detail === undefined ? {} : { detail }),
-  };
+  const told = nothingTold(t, listing, at);
+  return detail === undefined ? told : { ...told, detail };
+}
+
+/** What a folder showing nothing says it holds: the kind it lacks, or that it is empty (D885 §4). */
+function nothingTold(
+  t: TFunction,
+  listing: PickerListing,
+  at: FolderAt,
+): Extract<StatusNoteTold, { kind: "empty" }> & { readonly isLacking?: true } {
+  const lacking = lackedKindWords(t, listing, at.rows);
+  return lacking === undefined
+    ? { kind: "empty", text: nothingWords(t, listing, at.place.path) }
+    : { kind: "empty", text: lacking, isLacking: true };
 }
 
 /** Whether a folder holds nothing at all, nothing left out and nothing hidden. */
@@ -349,24 +368,28 @@ function emptyMountTold(t: TFunction, fileSystem: string | undefined): StatusNot
 }
 
 /**
- * What kind of nothing a folder that shows nothing holds: none at all, or only what is left out,
- * hidden, not of the kind asked for or filtered out until all are shown, which is no file of that
- * kind (D885 §4).
+ * What a folder that shows nothing lacks where all it holds is left out, hidden, not of the kind
+ * asked for or filtered out until all are shown: no file of that kind (D885 §4), said of "this
+ * folder" (D886); undefined where nothing is left out so.
  */
-function nothingWords(t: TFunction, listing: PickerListing, at: FolderAt): string {
-  const folder = at.place.path;
-  const isFiltered = at.rows.hiddenFileCount > 0;
-  if (isFiltered || listing.unlistedFileCount > 0 || listing.hiddenCount > 0) {
-    switch (listing.filesAskedFor) {
-      case "videos":
-        return t("filePicker.noVideos", { folder });
-      case "none":
-        return t("filePicker.noSubfolders", { folder });
-      case "some":
-      case undefined:
-        return t("filePicker.noFitting", { folder });
-    }
+function lackedKindWords(
+  t: TFunction,
+  listing: PickerListing,
+  rows: PickerRows,
+): string | undefined {
+  if (rows.hiddenFileCount === 0 && listing.unlistedFileCount === 0 && listing.hiddenCount === 0) {
+    return undefined;
   }
+  if (listing.filesAskedFor === "videos") {
+    return t("filePicker.noVideos");
+  }
+  return listing.filesAskedFor === "none"
+    ? t("filePicker.noSubfolders")
+    : t("filePicker.noFitting");
+}
+
+/** A folder that shows nothing and leaves nothing out of a kind: empty, or only links or unreadable names. */
+function nothingWords(t: TFunction, listing: PickerListing, folder: string): string {
   return listing.linkCount > 0 || listing.unreadableNameCount > 0
     ? t("filePicker.nothingShown", { folder })
     : t("filePicker.empty", { folder });

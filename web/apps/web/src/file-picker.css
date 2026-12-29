@@ -167,6 +167,12 @@
   color: var(--color-muted);
 }
 
+/* A folder showing nothing of the kind wanted: said smaller than empty, in a muted yellow (D886). */
+.file-picker__shown--lacking .status-line__sentence {
+  font-size: var(--font-size-body);
+  color: var(--color-warning-muted);
+}
+
 .file-picker__left-out p {
   margin: var(--space-2) 0 0;
 }

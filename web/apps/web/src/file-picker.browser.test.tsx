@@ -413,6 +413,28 @@ describe("what a folder shows nothing of, and what the node may not use (D884 §
     expect(getComputedStyle(part("status-line__sentence")).color).not.toBe(warning);
   });
 
+  it("draws a folder lacking the kind wanted smaller than an empty one's note, in a yellow softer than the warning (D886)", async () => {
+    const host = machine("nas", {
+      "/tank/media": listing({ unlistedFileCount: 2, filesAskedFor: "videos" }),
+      "/tank/media/Spare": listing(),
+    });
+    await openPicker({ hosts: [host] });
+    const sentence = (): HTMLElement => part("status-line__sentence");
+    await expect.poll(() => sentence().textContent).toBe("No video files in this folder.");
+    const lacking = getComputedStyle(sentence());
+    const [lackingSize, lackingColor] = [parseFloat(lacking.fontSize), lacking.color];
+    await typePath("/tank/media/Spare");
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(() => sentence().textContent).toBe("/tank/media/Spare is empty.");
+    const empty = getComputedStyle(sentence());
+    expect(lackingSize).toBeLessThan(parseFloat(empty.fontSize));
+    const [red, green, blue] = (lackingColor.match(/[\d.]+/gu) ?? []).map(Number);
+    expect(lackingColor).not.toBe("rgb(255, 204, 0)");
+    expect(red).toBeGreaterThan(blue ?? 255);
+    expect(green).toBeGreaterThan(blue ?? 255);
+    expect(lackingColor).not.toBe(empty.color);
+  });
+
   it("draws a folder the node may not use as any folder, and pressing it tells why over the picker, darkening it (D885 §1, §3)", async () => {
     const host = machine("nas", {
       "/tank/media": listing({ folders: ["Films", "Locked"], notAllowedFolders: ["Locked"] }),

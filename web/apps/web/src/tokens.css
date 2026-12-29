@@ -52,6 +52,8 @@
    */
   --color-warning: #ffcc00;
   --color-on-warning: #111111;
+  /* The warning yellow toned toward the muted grey: a note worth seeing that is not wrong (D886). */
+  --color-warning-muted: color-mix(in srgb, var(--color-warning) 60%, var(--color-muted));
   /* The warning triangle's edge, which keeps its yellow apart from a pale ground behind it. */
   --color-icon-outline: rgb(0 0 0 / 35%);
   /* A cue that something may be wrong, softer than a warning: an uncertain match (D301 §4). */
