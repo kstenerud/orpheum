@@ -4,11 +4,12 @@
 import "./i18n.ts";
 
 import { useState, type JSX } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AddRoot } from "./add-root.tsx";
 import { usePickerHosts } from "./file-picker-hosts.ts";
 import type { PickerHost } from "./file-picker-state.ts";
+import type { LibraryFolders } from "./folder-nesting.ts";
 import type { Settled } from "./library-actions.ts";
 import { RepointDialog } from "./repoint-root.tsx";
 import {
@@ -55,6 +56,25 @@ const cleanReport = {
   refusals: [],
 };
 
+/** No other library, and none of this one's folders read yet. */
+const noLibraries: readonly LibraryFolders[] = [];
+
+/** Series (2), another library, reads /tank/media/series on nas. */
+const seriesElsewhere: readonly LibraryFolders[] = [
+  {
+    id: 2,
+    name: "Series",
+    roots: [
+      {
+        nodeName: "nas",
+        rootPath: "/tank/media/series",
+        lastScanOutcome: "complete",
+        missingMountPaths: [],
+      },
+    ],
+  },
+];
+
 /** The node nas, giving the folders at paths, as the file picker's hosts (usePickerHosts). */
 function WithHosts(props: {
   readonly paths?: readonly string[];
@@ -97,6 +117,8 @@ describe("choosing a folder inside a root (D539 §1, §2)", () => {
           {(hosts) => (
             <AddRoot
               hosts={hosts}
+              libraryId={1}
+              libraries={noLibraries}
               onAdd={(place, settled) => {
                 added.push(place);
                 settle = settled;
@@ -131,6 +153,44 @@ describe("choosing a folder inside a root (D539 §1, §2)", () => {
     settle({ isRefused: false });
     await settleAnswers();
     expect(mounted.container.querySelector(".file-picker")).toBeNull();
+  });
+
+  it("says on the folder open whether the add would be refused, and which library keeps a folder inside it (D671)", async () => {
+    const services = servedBy({
+      "GET /nodes/nas/folders": [
+        readable("/tank/media", ["series"]),
+        readable("/tank/media/series", []),
+      ],
+    });
+    mounted = await mount(
+      withServices(
+        <WithHosts>
+          {(hosts) => (
+            <AddRoot
+              hosts={hosts}
+              libraryId={1}
+              libraries={seriesElsewhere}
+              onAdd={() => undefined}
+            />
+          )}
+        </WithHosts>,
+        services,
+      ),
+    );
+    const { container } = mounted;
+    await click(buttonWithText(container, "Add a folder…"));
+    await vi.waitFor(() => {
+      expect(container.querySelector(".file-picker__evidence")?.textContent).toBe(
+        "Series has a folder inside this one. Its videos stay in Series.",
+      );
+    });
+    await click(container.querySelector('[data-row-key="series"]'));
+    await vi.waitFor(() => {
+      expect(container.querySelector(".file-picker__evidence")?.textContent).toContain(
+        "This is already a folder of Series.",
+      );
+    });
+    expect(container.querySelector(".file-picker__use")).toBeNull();
   });
 
   it("moves a folder to one chosen inside a root, the picker open at once, once the dry run is asked and confirmed (D429 §2, D359 §3)", async () => {

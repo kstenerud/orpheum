@@ -47,6 +47,9 @@ import type { Place } from "./node-folders.ts";
 
 type Root = components["schemas"]["RootBody"];
 
+/** No libraries read, the one same list, so the add's evidence is asked once per folder. */
+const noLibraries: readonly Library[] = [];
+
 const outcomeKeys = {
   complete: "libraries.outcomeComplete",
   partial: "libraries.outcomePartial",
@@ -451,6 +454,29 @@ function choiceKey(choice: ChangeDetection): string {
 }
 
 /**
+ * Adding a folder to the library, where the page offers it, the picker weighing each folder open
+ * against every library's folders (add-root-evidence.ts).
+ */
+function LibraryAddRoot(props: {
+  readonly library: Library;
+  readonly hosts?: readonly PickerHost[];
+  readonly libraries?: readonly Library[];
+  readonly onAddRoot?: (to: Place, settled: Settled) => void;
+}): JSX.Element | null {
+  if (props.onAddRoot === undefined) {
+    return null;
+  }
+  return (
+    <AddRoot
+      hosts={props.hosts ?? []}
+      libraryId={props.library.id}
+      libraries={props.libraries ?? noLibraries}
+      onAdd={props.onAddRoot}
+    />
+  );
+}
+
+/**
  * A library's folders, each with its state, its place among the other libraries' folders (D671 §11)
  * and its actions, giving it to another library among them (D671 §8).
  */
@@ -546,9 +572,7 @@ export function LibraryManagement(props: {
       {props.note === "" ? null : <output>{props.note}</output>}
       <h2>{t("libraries.foldersHeading")}</h2>
       <LibraryFolders {...props} />
-      {props.onAddRoot === undefined ? null : (
-        <AddRoot hosts={props.hosts ?? []} onAdd={props.onAddRoot} />
-      )}
+      <LibraryAddRoot {...props} />
       <h2>{t("libraries.scansHeading")}</h2>
       <ChangeDetectionChoice
         library={library}

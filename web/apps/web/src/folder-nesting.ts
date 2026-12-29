@@ -11,7 +11,7 @@ import type { components } from "@orpheum/sdk/gen/api";
 type Root = components["schemas"]["RootBody"];
 
 /** A library, as far as its folders and name go. */
-interface LibraryFolders {
+export interface LibraryFolders {
   readonly id: number;
   readonly name: string;
   readonly roots?: readonly Root[] | null;
