@@ -45400,4 +45400,46 @@ could cause display issues."
 - 4: `file-picker.browser.test.tsx`'s "says a typed path that misses in a requestor, focus on OK, and OK gives focus back to the path field"; `file-picker.test.tsx`'s "names the machines there for a machine that isn't, each a way on beside OK" and "goes by OK, and by Escape, the last valid path put back in the path field"
 - 5: `file-picker-state.test.ts`'s "goes back to exactly where a missing path was typed, its marked file and all shown (D883)" and "shows a typed folder that is there but can't be read as failed, where it is"
 
-**Status:** decided; built (2026-12-29).
+**Status:** decided; built (2026-12-29); §4's OK and §5 amended by D884.
+
+## D884 — The file picker tells every path it can't use in a requestor and goes to the deepest part it can read, offers only what the node can read, and lists files by kind and extension; amends D883 §3–§5 and plans/file-picker.md §3–§5
+
+**Decided by the owner** (2026-12-29), answering the choices made building D883:
+"If a folder is refused or can't be read for any reason when you press enter or the use button, show
+a popup explaining why, and then update the path box to the deepest of that path that can be read,
+and display the contents. There shouldn't be any need for a "status line" in the chooser." "If you
+press use before pressing enter, it checks if it can read the dir. If the path can be read, it uses
+it and closes the dialog. If not, it behaves as I described in #3." "The admin can only select
+things that the process has access to (as far as it's able to determine). If a directory is truly
+empty, we say that it's empty, inside of the display box in a way that doesn't look like a dir/file
+entry. If we can tell that there should be a mounted volume there, we say what we can about it,
+inside of the display box." Asked whether Tab from the path field opens the typed path: "Yes".
+Asked whether the list shows only video files: "Yes. The file/dir browser should support sets of
+file meta-types (video, later audio, etc) to filter on, and also filename extension sets."
+
+1. **Every path the picker can't use is told in the requestor** (D883 §4), whatever the reason:
+   missing, not allowed, failed, not answering, or refused by the page it was chosen for (already a
+   library's, inside another, and the like). Its ways on stay beside OK.
+2. **After OK the picker is at the deepest folder of that path it can read**, the path field holding
+   it and the list showing its contents. This replaces D883's "the last valid path put back" and §5:
+   a missing path goes to the deepest folder of it that is there, not back to where the picker was
+   (the agent's reading of "for any reason": a missing path can't be read). A refused folder that
+   can be read stays open.
+3. **The chooser has no status line.** What D883 drew over or under the list (a refusal, a note, a
+   way on) is the requestor's. A live region for screen readers stays, unseen.
+4. **Use with a typed path not yet opened** opens it first: a folder it can read is used and the
+   picker closes; anything else is §1–§2. Tab out of the path field opens the typed path as Enter
+   does.
+5. **Only what the node can read is offered.** A folder or file the node's user can't read, as far
+   as the node can tell, is drawn but can't be chosen, and Use is disabled there.
+6. **An empty folder says so inside the list**, in words that are not drawn as a row. **A folder
+   where a volume should be mounted** says what the node can tell about it in the same place: that
+   it is a mount point and its file system, or that the system's mount table names a volume for it
+   that is not mounted.
+7. **Files are listed by kind and by extension.** A listing asks for a set of kinds (video now;
+   audio and others later) and a set of extensions; a file is listed when it is of one of the kinds
+   or has one of the extensions (the agent's reading: either set may be empty, and both empty lists
+   every file). Folders are always listed. Adding and moving a library folder ask for video.
+
+**Status:** decided; not built.
+
