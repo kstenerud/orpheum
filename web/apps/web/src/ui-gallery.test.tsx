@@ -56,9 +56,9 @@ it("shows every icon the app draws together, each drawn by Icon (the owner, 2026
     "eye-icon",
     "route-chooser__chevron",
     "poster__clapperboard",
-    "file-browser__icon",
-    "file-browser__icon",
-    "file-browser__icon",
+    "file-icon",
+    "file-icon",
+    "file-icon",
     "calibrate-display__step-icon",
     "sign-icon",
     "app-shell__place-glyph",
@@ -79,7 +79,7 @@ it("shows every icon the app draws together, each drawn by Icon (the owner, 2026
     "cast-kind cast-kind--chromecast",
     "cast-kind cast-kind--airplay",
     "cast-kind cast-kind--find",
-    "file-browser__icon",
+    "file-icon",
     "volume-row__film-icon",
     "weak-signal-icon",
     "poster__clock",
@@ -219,14 +219,14 @@ it("draws each part in its place over a film, and each offer in its states (D538
   expect(states).toContain("Still watching?");
 });
 
-it("shows the file browser loading, empty, with a count not finished, unreadable and with a machine not answering (D539 §1)", () => {
+it("shows Browse reading a folder, empty, with folders and videos, and unreadable (D539 §1)", () => {
   const markup = renderToStaticMarkup(withServices(<UiGallery />));
   const states = markup.slice(markup.indexOf('id="gallery-file-browser"'));
-  expect(states).toContain('aria-busy="true"');
-  expect(states).toContain("No folders in media");
+  expect(states).toContain("Reading the folder");
+  expect(states).toContain("No videos in media");
   expect(states).toContain("12 videos");
+  expect(states).toContain("25% watched");
   expect(states).toContain("Orpheum can&#x27;t read media");
-  expect(states).toContain("attic isn&#x27;t answering");
 });
 
 it("offers the file picker in each of its states, each opened by its own button (file-picker.md §3.4)", () => {

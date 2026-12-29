@@ -14,7 +14,7 @@ import "./i18n.ts";
 import { afterEach, expect, it } from "vitest";
 import { commands, page } from "vitest/browser";
 
-import { FileBrowser, type FileRow } from "./file-browser.tsx";
+import { BrowseFolder, type BrowseRow } from "./library-folders-view.tsx";
 import { mount, servedBy, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 
@@ -35,7 +35,7 @@ afterEach(() => {
 
 it("scrolls the page by a wheel over a row of Browse", async () => {
   await page.viewport(1280, 800);
-  const rows: FileRow[] = folders.map((name) => ({
+  const rows: BrowseRow[] = folders.map((name) => ({
     key: name,
     kind: "folder",
     name,
@@ -44,20 +44,18 @@ it("scrolls the page by a wheel over a row of Browse", async () => {
   mounted = await mount(
     withServices(
       <main>
-        <FileBrowser
-          use="browse"
-          crumbs={[{ key: "here", name: "Films", onOpen: () => undefined }]}
-          listLabel="Films"
-          shown={{
-            kind: "listed",
-            groups: [{ key: "here", rows }],
-            empty: { kind: "empty", text: "No folders" },
-          }}
+        <BrowseFolder
+          folder={undefined}
+          here="Films"
+          shown={{ kind: "listed", rows, empty: { kind: "empty", text: "No folders" } }}
+          onUp={undefined}
+          onOpenFolder={() => undefined}
+          searchHosts={[]}
         />
       </main>,
       servedBy({}),
     ),
   );
-  await commands.wheelOver(".file-browser__row", 300);
+  await commands.wheelOver(".file-picker__row", 300);
   await expect.poll(() => window.scrollY).toBeGreaterThan(0);
 });

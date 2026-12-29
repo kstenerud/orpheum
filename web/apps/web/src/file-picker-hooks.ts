@@ -12,7 +12,7 @@ import type { TFunction } from "i18next";
 import { useEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useFolderSearch, type FolderSearch } from "./file-picker-finding.ts";
+import type { FolderSearch } from "./file-picker-finding.ts";
 import {
   useFocusAfterBusy,
   useLeavingJudged,
@@ -21,8 +21,8 @@ import {
   usePickerArrival,
   usePickerKeys,
   useRowPressed,
-  useSearchFocus,
 } from "./file-picker-focus.ts";
+import { usePickerSearch, type PickerSearch } from "./file-picker-search-keys.ts";
 import {
   usePathDraft,
   usePicker,
@@ -35,7 +35,6 @@ import {
 } from "./file-picker-model.ts";
 import { useEvidence, type EvidenceOf, type EvidenceShown } from "./file-picker-evidence.ts";
 import { placeText, type PickerPlace } from "./file-picker-path.ts";
-import { isOnTelevision } from "./input-mode.ts";
 import { useLatest } from "./latest.ts";
 import type { PickerFile, PickerHost, PickerState } from "./file-picker-state.ts";
 import { pickerChoice, pickerRows, type PickerRows } from "./file-picker-rows.ts";
@@ -110,18 +109,6 @@ export interface FilePickerShown {
   readonly pressRow: (row: PickerRow, event: MouseEvent) => void;
   /** The search, and what its magnifier, its field and its results do (§6). */
   readonly search: PickerSearch;
-}
-
-/** The search as the view draws it, with what its parts do (§2, §6). */
-export interface PickerSearch extends FolderSearch {
-  /** The magnifier: search on, what is typed in the path put away; and off. */
-  readonly onToggle: () => void;
-  /** A key in the search field; true where it is the field's to answer, its default not wanted. */
-  readonly onKey: (key: string) => boolean;
-  /** The field left: on a television, what is typed is matched, its keyboard closed without Done. */
-  readonly onLeave: () => void;
-  /** A result pressed: its folder opened, and the search ended. */
-  readonly open: (place: PickerPlace) => void;
 }
 
 /**
@@ -209,53 +196,6 @@ function isBackHeld(at: {
   }
   at.path.clear();
   return true;
-}
-
-/** The arrows that match what a television's keyboard left unmatched, and leave the field (§6). */
-const searchArrows = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
-
-/**
- * The search, its magnifier and its field's keys (§6): Enter, Done on a television's keyboard, and
- * Down match what is typed and go to the first result, staying in the text, selected, where there is
- * none; another arrow matches it too, as a television's keyboard closed by Back sent no Enter.
- */
-function usePickerSearch(
-  rootRef: RefObject<HTMLElement | null>,
-  at: {
-    readonly hosts: readonly PickerHost[];
-    readonly path: PathDraft;
-    readonly moves: PickerMoves;
-  },
-): PickerSearch {
-  const search = useFolderSearch(at.hosts);
-  const toFirstResult = useSearchFocus(rootRef, search.isOn);
-  return {
-    ...search,
-    onToggle: () => {
-      at.path.clear();
-      search.toggle();
-    },
-    onKey: (key) => {
-      if (key === "Enter" || key === "ArrowDown") {
-        search.match();
-        toFirstResult();
-        return true;
-      }
-      if (searchArrows.has(key)) {
-        search.match();
-      }
-      return false;
-    },
-    onLeave: () => {
-      if (isOnTelevision()) {
-        search.match();
-      }
-    },
-    open: (place) => {
-      search.close();
-      at.moves.go(place);
-    },
-  };
 }
 
 /** The live region's words for the search: still looking, or how many folders it found. */

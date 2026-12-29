@@ -96,12 +96,12 @@ async function browseAt(
       )}
     </BackgroundChangesContext>,
   );
-  await settleUntil(() => document.querySelector(".file-browser__row") !== null);
+  await settleUntil(() => document.querySelector(".file-picker__row") !== null);
 }
 
 /** The row named name. */
 function row(name: string): HTMLElement {
-  const found = document.querySelector<HTMLElement>(`.file-browser__row[aria-label="${name}"]`);
+  const found = document.querySelector<HTMLElement>(`.file-picker__row[aria-label="${name}"]`);
   if (found === null) {
     throw new Error(`no row ${name}`);
   }
@@ -199,8 +199,8 @@ describe("a library's Folders view, by every way of pressing it", () => {
   it("keeps the still's room in the side panel while the title is read, the name where it stays", async () => {
     await browseAt("2024/Summer", [unanswered]);
     row("picnic.mp4").focus();
-    await expect.poll(() => document.querySelector(".file-browser__side-name")).not.toBeNull();
-    const room = document.querySelector<HTMLElement>(".file-browser__side-still");
+    await expect.poll(() => document.querySelector(".library-folders__side-name")).not.toBeNull();
+    const room = document.querySelector<HTMLElement>(".library-folders__side-still");
     const box = room?.getBoundingClientRect();
     expect(box?.height).toBeGreaterThan(100);
     expect(box?.height).toBeCloseTo(((box?.width ?? 0) * 9) / 16, 0);
@@ -210,7 +210,7 @@ describe("a library's Folders view, by every way of pressing it", () => {
     row("picnic.mp4").focus();
     // The title read, its still is the no-poster card in the still's shape (Still).
     await expect
-      .poll(() => document.querySelector(".file-browser__side-still.poster--blank"))
+      .poll(() => document.querySelector(".library-folders__side-still.poster--blank"))
       .not.toBeNull();
     expect(sideNameTop()).toBeCloseTo(nameTopWhileRead ?? 0, 0);
   });
@@ -221,7 +221,7 @@ describe("a library's Folders view, by every way of pressing it", () => {
     await browseAt("2024/Summer");
     row("picnic.mp4").focus();
     await expect
-      .poll(() => document.querySelector(".file-browser__side-still.poster--blank"))
+      .poll(() => document.querySelector(".library-folders__side-still.poster--blank"))
       .not.toBeNull();
     expect(heldAnswer(titleKey(90))).toMatchObject({ id: 90, name: "Picnic" });
   });
@@ -229,5 +229,5 @@ describe("a library's Folders view, by every way of pressing it", () => {
 
 /** Where the side panel's name starts, down the window. */
 function sideNameTop(): number | undefined {
-  return document.querySelector(".file-browser__side-name")?.getBoundingClientRect().top;
+  return document.querySelector(".library-folders__side-name")?.getBoundingClientRect().top;
 }

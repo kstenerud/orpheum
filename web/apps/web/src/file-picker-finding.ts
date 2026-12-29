@@ -21,6 +21,12 @@ import type { FoundFolders, PickerHost } from "./file-picker-state.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { useLatest } from "./latest.ts";
 
+/**
+ * What search reads of a machine: its name, whether it answers and its walk. The picker's machines
+ * are these; Browse's one is its library (library-folders-search.ts).
+ */
+export type SearchedHost = Pick<PickerHost, "name" | "isAnswering" | "folders">;
+
 /** The most folders a machine's walk looks at; past them the search says it stopped (§6). */
 export const foldersLookedAtMost = 100_000;
 
@@ -43,7 +49,7 @@ export interface HostFinding {
  * answering then is not walked.
  */
 export function useFoldersFound(
-  hosts: readonly PickerHost[],
+  hosts: readonly SearchedHost[],
   isStarted: boolean,
 ): readonly HostFinding[] {
   const [isBegun, setBegun] = useState(false);
@@ -69,10 +75,16 @@ export function useFoldersFound(
       controller.abort();
     };
   }, [isBegun, hostsRef]);
-  return hosts.flatMap((host) => {
-    const finding = found.get(host.name);
-    return finding === undefined ? [] : [finding];
-  });
+  // The same list while nothing new is found, so the results drawn from it are not drawn afresh at
+  // each drawing: drawn on a server, that would never end (the gallery's Browse).
+  return useMemo(
+    () =>
+      hosts.flatMap((host) => {
+        const finding = found.get(host.name);
+        return finding === undefined ? [] : [finding];
+      }),
+    [hosts, found],
+  );
 }
 
 /**
@@ -80,7 +92,7 @@ export function useFoldersFound(
  * answering where it is not, or where its walk fails.
  */
 async function walkHost(
-  host: PickerHost,
+  host: SearchedHost,
   signal: AbortSignal,
   report: (finding: HostFinding) => void,
 ): Promise<void> {
@@ -144,7 +156,7 @@ export interface FolderSearch {
 }
 
 /** The search: its text, the folders found and the results drawn (§6). */
-export function useFolderSearch(hosts: readonly PickerHost[]): FolderSearch {
+export function useFolderSearch(hosts: readonly SearchedHost[]): FolderSearch {
   const [isOn, setOn] = useState(false);
   const [text, setText] = useState("");
   const [matched, setMatched] = useState("");

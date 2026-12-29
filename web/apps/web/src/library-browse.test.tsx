@@ -557,16 +557,15 @@ describe("the Libraries page (D349)", () => {
       },
       { heard, servedWith },
     );
-    await settleUntil(() => mounted?.container.querySelector(".file-browser__row") !== null);
+    await settleUntil(() => mounted?.container.querySelector(".file-picker__row") !== null);
     // In rows (D539 §1), the folders first: each folder with its count, each video its file.
-    const rows = [...mounted.container.querySelectorAll(".file-browser__row")];
+    const rows = [...mounted.container.querySelectorAll(".file-picker__row")];
     expect(rows.map((row) => row.getAttribute("aria-label"))).toEqual(["Beach", "picnic.mp4"]);
     expect(rows[0]?.textContent).toContain("3 videos");
     expect(rows[1]?.textContent).toContain("Picnic");
     expect(rows[1]?.textContent).toContain("25% watched");
-    // The path bar's crumb above the folder leads up one, to 2024.
-    const crumbs = [...mounted.container.querySelectorAll(".file-browser__crumbs button")];
-    await click(crumbs.at(-1) ?? null);
+    // ‹ leads up one, to 2024.
+    await click(mounted.container.querySelector('.file-picker__up [role="button"]'));
     expect(servedWith[0]?.navigation.route()).toMatchObject({ folder: "2024" });
     const folderRequest = heard.find((each) => each.methodAndPath === "GET /libraries/5/folders");
     expect(new URLSearchParams(folderRequest?.query).get("folder")).toBe("2024/Summer");

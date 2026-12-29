@@ -26,9 +26,9 @@ import {
   useFilePicker,
   type FilePickerProps,
   type PickerRow,
-  type PickerSearch,
   type PickerWants,
 } from "./file-picker-hooks.ts";
+import type { PickerSearch } from "./file-picker-search-keys.ts";
 import type { PathDraft, PickerMoves, Suggestion } from "./file-picker-model.ts";
 import { placeText, shownName, type PickerPlace } from "./file-picker-path.ts";
 import { PickerRequestor } from "./file-picker-requestor.tsx";

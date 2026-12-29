@@ -6,14 +6,12 @@
  */
 export const enGallery = {
   gallery: {
-    fileBrowser: "The file browser",
+    fileBrowser: "Browse",
     fileBrowserLoading: "Loading",
     fileBrowserEmpty: "An empty folder",
-    fileBrowserSlowCount: "A count not finished",
-    fileBrowserCounted: "Counted",
-    fileBrowserUncounted: "Still counting",
+    fileBrowserRows: "A folder of folders and videos",
+    fileBrowserFolder: "Summer",
     fileBrowserError: "A folder it cannot read",
-    fileBrowserOffline: "A machine not answering",
     filePicker: "The file picker",
     filePickerOpen: "Open the picker",
     filePickerListing: "A folder, with linked folders and a name that can't be read left out",

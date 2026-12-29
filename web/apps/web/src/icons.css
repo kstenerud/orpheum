@@ -235,9 +235,9 @@
   block-size: 1.5rem;
 }
 
-/* A file browser row's mark (file-browser.tsx): a machine, a folder or a video file, in its text's
-   colour; a row mutes it beside its name (file-browser.css). */
-.file-browser__icon {
+/* A file row's mark (file-picker-parts.tsx): a machine, a folder or a video file, in its text's
+   colour; Browse mutes it beside its name (library-folders.css). */
+.file-icon {
   flex: none;
   inline-size: 1.5rem;
   block-size: 1.5rem;

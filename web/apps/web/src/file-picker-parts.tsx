@@ -44,7 +44,7 @@ export function FileRowButton(props: {
   readonly isArrival: boolean;
   readonly onPress: (event: MouseEvent) => void;
   readonly onFocus?: (() => void) | undefined;
-  readonly onContextMenu?: ((event: MouseEvent) => void) | undefined;
+  readonly onContextMenu?: ((event: MouseEvent<HTMLButtonElement>) => void) | undefined;
   /** What it says at its end. */
   readonly children?: ReactNode;
 }): JSX.Element {

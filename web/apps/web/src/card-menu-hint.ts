@@ -78,7 +78,7 @@ export interface CardMenu {
 /**
  * A card's "…" as D597 has it: opened by a long press of OK or the Menu key on its link
  * (useCardHold), which presses the "…" itself, drawn or not, as a file's row opens its own
- * (file-browser.tsx); where a remote presses, the link says it has a menu, and while it has focus
+ * (library-folders-view.tsx); where a remote presses, the link says it has a menu, and while it has focus
  * the hint shows the first few times (card-menu-hint.ts). Whether it is due is read from storage as
  * the link takes focus, and is state, since storage changes with no drawing (D650 §3): a hold, which
  * teaches what the hint says, takes it away at once.

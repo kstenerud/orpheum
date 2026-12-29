@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useRef, type JSX } from "react";
+import "./file-picker-words.ts";
+
+import { useMemo, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 
 import type { components } from "@orpheum/sdk/gen/api";
 
-import { FileBrowser, type Crumb, type FileBrowserShown, type FileRow } from "./file-browser.tsx";
 import { inNaturalOrder } from "./natural-order.ts";
-import { useCommands } from "./input-told.ts";
+import { libraryFoldersHost } from "./library-folders-search.ts";
+import { BrowseFolder, type BrowseRow, type BrowseShown } from "./library-folders-view.tsx";
 import { useLibraryFolder, type LibraryFolder } from "./library-folder-read.ts";
 import type { MoreAction } from "./more-actions.tsx";
 import { Still } from "./poster.tsx";
@@ -59,9 +61,9 @@ interface FolderAt {
  * order. A folder opens into its own; a video plays, resuming where it was left, its More offering
  * Play from the start, its title page where it is matched, and Show in Files.
  */
-function rowsOf(folder: LibraryFolder, at: FolderAt): FileRow[] {
+function rowsOf(folder: LibraryFolder, at: FolderAt): BrowseRow[] {
   const folders = inNaturalOrder(folder.subfolders, (subfolder) => subfolder.name).map(
-    (subfolder): FileRow => ({
+    (subfolder): BrowseRow => ({
       key: `folder:${subfolder.path}`,
       kind: "folder",
       name: subfolder.name,
@@ -81,7 +83,7 @@ function rowsOf(folder: LibraryFolder, at: FolderAt): FileRow[] {
  * A video's row: OK plays it where the server says it was left, asked as a resume with a resume's
  * window, as every other list does, not at the list's own place (D633); its More is moreOf's.
  */
-function videoRow(video: FolderVideo, at: FolderAt): FileRow {
+function videoRow(video: FolderVideo, at: FolderAt): BrowseRow {
   const { title } = video;
   const play = (start: PlayStart): void => {
     at.go({
@@ -138,25 +140,12 @@ function moreOf(video: FolderVideo, play: (start: PlayStart) => void, at: Folder
   ];
 }
 
-/** The path bar's crumbs from where the folder sits: the library, each folder above, the folder. */
-function crumbsOf(upward: Upward, go: (route: Route) => void): Crumb[] {
-  return [
-    ...upward.crumbs.map((crumb) => ({
-      key: crumb.label,
-      name: crumb.label,
-      onOpen: () => {
-        go(crumb.to);
-      },
-    })),
-    { key: "here", name: upward.here, onOpen: () => undefined },
-  ];
-}
-
 /**
  * Browse, the file browser's view of a library's folders (D539 §3): every single library's Folders
- * view, in rows, a video playing on OK. Back goes up one folder, leaving the page only at the
- * library's top (§4); opening a folder is a step of the address, so the browser's Back and Forward
- * move between folders. On a wide screen a side panel shows the focused video (§5).
+ * view, in rows, a video playing on OK, drawn from the file picker's set (file-picker.md §12). Back
+ * goes up one folder, leaving the page only at the library's top (§4); opening a folder is a step of
+ * the address, so the browser's Back and Forward move between folders. Search finds the library's
+ * folders by name. On a wide screen a side panel shows the focused video (§5).
  */
 export function LibraryFolders(props: {
   readonly libraryId: number;
@@ -166,10 +155,9 @@ export function LibraryFolders(props: {
   readonly folderRoute: (folder: string | undefined) => Route;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { navigation } = useServices();
-  const { upward } = props;
-  const ref = useRef<HTMLDivElement>(null);
-  const [result, reload] = useLibraryFolder(props.libraryId, props.folder, props.choice);
+  const { api, navigation } = useServices();
+  const { upward, libraryId } = props;
+  const [result, reload] = useLibraryFolder(libraryId, props.folder, props.choice);
   const parent = upward.crumbs.at(-1);
   const up =
     parent === undefined
@@ -177,28 +165,51 @@ export function LibraryFolders(props: {
       : (): void => {
           navigation.up(parent.to, parent.isIt);
         };
-  useCommands(ref, (detail, event) => {
-    if (detail.command === "back" && up !== undefined) {
-      event.preventDefault();
-      up();
-    }
-  });
   const go = (route: Route): void => {
     navigation.go(route);
   };
-  const at: FolderAt = { libraryId: props.libraryId, go, folderRoute: props.folderRoute, t };
+  const libraryName = upward.crumbs[0]?.label ?? upward.here;
+  const searchHosts = useMemo(
+    () => [libraryFoldersHost(api, libraryId, libraryName)],
+    [api, libraryId, libraryName],
+  );
+  const at: FolderAt = { libraryId, go, folderRoute: props.folderRoute, t };
   const videos = result.state === "loaded" ? result.value.videos : [];
   return (
-    <div ref={ref} className="library-folders">
-      <FileBrowser
-        use="browse"
-        crumbs={crumbsOf(upward, go)}
-        listLabel={upward.here}
-        shown={shownOf(result, at, { here: upward.here, reload, up })}
-        side={(row) => <SidePanel row={row} videos={videos} />}
-      />
-    </div>
+    <BrowseFolder
+      folder={props.folder}
+      here={upward.here}
+      shown={shownOf(result, at, { here: upward.here, reload, up })}
+      cameFrom={useCameFrom(props.folder)}
+      onUp={up}
+      onOpenFolder={(folder) => {
+        go(props.folderRoute(folder));
+      }}
+      searchHosts={searchHosts}
+      side={(row) => <SidePanel row={row} videos={videos} />}
+    />
   );
+}
+
+/**
+ * The row focus arrives on in folder: the folder it came up from, where the one shown before was
+ * below it, so going up and down again keeps a person's place (file-picker.md §2).
+ */
+function useCameFrom(folder: string | undefined): string | undefined {
+  const [seen, setSeen] = useState({ folder, before: folder });
+  if (seen.folder !== folder) {
+    setSeen({ folder, before: seen.folder });
+  }
+  const before = seen.folder === folder ? seen.before : seen.folder;
+  if (before === undefined || before === folder) {
+    return undefined;
+  }
+  const above = folder === undefined ? "" : `${folder}/`;
+  if (!before.startsWith(above)) {
+    return undefined;
+  }
+  const next = before.slice(above.length).split("/")[0] ?? "";
+  return `folder:${above}${next}`;
 }
 
 /** What Browse shows of a folder's answer: loading, a problem to try again, or its rows. */
@@ -210,7 +221,7 @@ function shownOf(
     readonly reload: () => void;
     readonly up?: (() => void) | undefined;
   },
-): FileBrowserShown {
+): BrowseShown {
   if (result.state === "loading") {
     return { kind: "loading" };
   }
@@ -226,13 +237,13 @@ function shownOf(
   }
   return {
     kind: "listed",
-    groups: [{ key: "here", rows: rowsOf(result.value, at) }],
+    rows: rowsOf(result.value, at),
     empty: {
       kind: "empty",
       text: at.t("fileBrowser.noVideos", { folder: folder.here }),
       ...(folder.up === undefined
         ? {}
-        : { next: { label: at.t("fileBrowser.up"), onPress: folder.up } }),
+        : { next: { label: at.t("filePicker.up"), onPress: folder.up } }),
     },
   };
 }
@@ -242,7 +253,7 @@ function shownOf(
  * title, length and how far it is watched; a folder, its name and count.
  */
 function SidePanel(props: {
-  readonly row: FileRow | undefined;
+  readonly row: BrowseRow | undefined;
   readonly videos: readonly FolderVideo[];
 }): JSX.Element | null {
   const { row } = props;
@@ -253,9 +264,11 @@ function SidePanel(props: {
   return (
     <>
       {video?.title === undefined ? null : <SideStill itemId={video.title.id} />}
-      <h3 className="file-browser__side-name">{row.name}</h3>
-      {row.under === undefined ? null : <p className="file-browser__side-said">{row.under}</p>}
-      {row.details === undefined ? null : <p className="file-browser__side-said">{row.details}</p>}
+      <h3 className="library-folders__side-name">{row.name}</h3>
+      {row.under === undefined ? null : <p className="library-folders__side-said">{row.under}</p>}
+      {row.details === undefined ? null : (
+        <p className="library-folders__side-said">{row.details}</p>
+      )}
     </>
   );
 }
@@ -267,7 +280,7 @@ function SidePanel(props: {
 function SideStill(props: { readonly itemId: number }): JSX.Element | null {
   const [item] = useTitleRead(props.itemId);
   if (item.state === "loading") {
-    return <span className="file-browser__side-still" aria-hidden="true" />;
+    return <span className="library-folders__side-still" aria-hidden="true" />;
   }
   if (item.state !== "loaded") {
     return null;
@@ -275,7 +288,7 @@ function SideStill(props: { readonly itemId: number }): JSX.Element | null {
   const { art } = item.value;
   return (
     <Still
-      className="file-browser__side-still"
+      className="library-folders__side-still"
       sourceSha256={art.stillSha256 ?? art.noPosterStillSha256}
       isNoPosterMarked={art.stillSha256 === undefined}
     />

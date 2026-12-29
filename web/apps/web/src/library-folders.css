@@ -1,0 +1,138 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/*
+ * Browse (library-folders-view.tsx, D539): the file picker's bar and rows (file-picker.css) on a page,
+ * which scrolls as a whole, so the list is no scroll container of its own; a row is tall enough to
+ * read a title under its name, and on a wide screen the side panel stands beside the list (§5).
+ */
+
+.library-folders {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.library-folders__body {
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+
+.library-folders__main {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* The page scrolls, not the list: a scroll container with nothing to scroll eats the wheel. */
+.library-folders .file-picker__list {
+  overflow: visible;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.library-folders__entry {
+  display: flex;
+  align-items: center;
+  border-block-end: 1px solid var(--color-border);
+}
+
+.library-folders .file-picker__row {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 3.5rem;
+  padding: var(--space-2) var(--space-4);
+}
+
+:where(:root:not([data-input="touch"])) .library-folders .file-picker__row:hover {
+  background: var(--color-surface-raised);
+}
+
+/* A row's mark, muted beside its name. */
+.library-folders .file-picker__icon {
+  color: var(--color-muted);
+}
+
+.file-picker__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.library-folders .file-picker__name {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* A focused row shows its whole name (D539 §1). */
+.library-folders .file-picker__row:focus-visible .file-picker__name {
+  display: block;
+}
+
+.file-picker__under,
+.library-folders__details {
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+
+.library-folders__details {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  align-items: center;
+  margin-inline-start: auto;
+}
+
+.library-folders__progress progress {
+  inline-size: 3rem;
+  block-size: 0.25rem;
+  accent-color: var(--color-accent);
+}
+
+.library-folders__said {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.library-folders__side {
+  display: none;
+}
+
+@container (width >= 60rem) {
+  .library-folders--with-side .library-folders__side {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: var(--space-2);
+    inline-size: 22rem;
+  }
+}
+
+.library-folders__side-still {
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-card);
+}
+
+.library-folders__side-name {
+  margin: 0;
+  font-size: var(--font-size-h3);
+}
+
+.library-folders__side-said {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
