@@ -815,3 +815,18 @@ leaves none and does not spend the day's mark.
   finds the map's commit by its `yoloai apply` copy (`branch_base.applied_as`), and narrows from
   there. It saves a whole end-to-end run, about 7 minutes under load, on each check-browser after
   an apply. **Built:** "build(gates): the browser map narrows from its commit's yoloai apply copy".
+
+### 2026-12-29: make check-pr
+
+- **Runs:** 7 in the day, median 424 s, 5 failed; 1 ran again on a tree an earlier run had failed
+  (553 s). The slowest, 559 s against a budget of 1020 s (2026-12-29 07:04, main checkout, failed),
+  at a load of 3.8 to 3.6: `check-revert-red-code` 264 s, `test-browser` 172 s,
+  `test-acceptance-home` 76 s, `test-integration` 33 s.
+- **Needed, or tossed?** Needed. Revert-red kept 10 of 13 verdicts and probed three: `devices.go`
+  and `reset_admin.go`, stale because `internal/core/auth/doc.go` changed with them in the D879
+  commit, and their dependents' runs compile `internal/archtest`, which reads the source as text, so
+  a comment-only change there is not one `revert_red_known.same_code` may keep; and `app.tsx`, whose
+  imports had changed. The browser step ran every test because `internal/core/assembly/assembly.go`
+  changed and the map cannot place a server file: every browser test runs that core. Integration
+  ran 2 of 14 packages and web-lint 17 files. The failures were the work's own (the file limit,
+  revert-red's two files) and F15. No proposal.
