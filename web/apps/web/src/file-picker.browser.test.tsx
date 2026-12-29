@@ -1,0 +1,429 @@
+// SPDX-License-Identifier: MPL-2.0
+
+/**
+ * The file picker as a real browser moves focus in it (file-picker.md §3.2, §3.3, §11): where focus
+ * lands after each move, at a phone's width and a computer's; a double click opening one level; the
+ * path field left by each button that acts at once; Back and Escape taking the unfinished path
+ * before they close the picker; and a television's remote, on a 960×480 page.
+ */
+
+import "./tokens.css";
+import "./base.css";
+import "./i18n.ts";
+
+import { act, useSyncExternalStore, type JSX } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
+
+import { FilePicker, type FilePickerProps } from "./file-picker.tsx";
+import type { PickerPlace } from "./file-picker-path.ts";
+import type { PickerHost } from "./file-picker-state.ts";
+import { commandEventName, startInput, type Input } from "./input-commands.ts";
+import { createNavigation, type Navigation } from "./navigation.ts";
+import { mount, type Mounted } from "./test-dom.tsx";
+import { listing, machine } from "./test-file-picker.ts";
+import { withInputLayer } from "./test-input-layer.tsx";
+import { focusedName, isRingShown } from "./test-parts.ts";
+import { fakePlace, testServices, type FakePlace } from "./test-services.tsx";
+import { onTelevision } from "./test-television.ts";
+
+let input: Input | undefined;
+let mounted: Mounted | undefined;
+
+/** The page's history the picker holds Back in, and its navigation. */
+let history: { readonly place: FakePlace; readonly navigation: Navigation } | undefined;
+
+/** Whether the page is asking about the place chosen: the picker's isBusy. */
+let isBusyNow = false;
+
+/** What re-reads isBusyNow, the picker drawn. */
+const busyListeners = new Set<() => void>();
+
+/** Sets whether the page is asking about the place chosen, as a test's step. */
+function setBusy(isBusy: boolean): void {
+  act(() => {
+    isBusyNow = isBusy;
+    for (const listener of busyListeners) {
+      listener();
+    }
+  });
+}
+
+/** Has listener told each time setBusy sets the page's asking; returns its stop. */
+function onBusyChanged(listener: () => void): () => void {
+  busyListeners.add(listener);
+  return () => {
+    busyListeners.delete(listener);
+  };
+}
+
+const onUse = vi.fn<(place: PickerPlace) => void>();
+const onClose = vi.fn<() => void>();
+const onOpened = vi.fn<(place: PickerPlace) => void>();
+
+/** nas: Films holding Older holding Deeper, Series, and Spare, empty, and Locked, refused. */
+function nas(): PickerHost {
+  return machine(
+    "nas",
+    {
+      "/tank/media": listing({ folders: ["Films", "Locked", "Series", "Spare"] }),
+      "/tank/media/Films": listing({ folders: ["Older"] }),
+      "/tank/media/Films/Older": listing({ folders: ["Deeper"] }),
+      "/tank/media/Films/Older/Deeper": listing(),
+      "/tank/media/Series": listing({ folders: ["a"] }),
+      "/tank/media/Spare": listing(),
+      "/tank/media/Locked": listing({ state: "failed", failureKind: "notAllowed" }),
+    },
+    { userId: 1000 },
+  );
+}
+
+const media = { hostName: "nas", path: "/tank/media" };
+
+/** The picker and the page's isBusy, which setBusy sets. */
+function Picker(props: Omit<FilePickerProps, "isBusy">): JSX.Element {
+  const isBusy = useSyncExternalStore(onBusyChanged, () => isBusyNow);
+  return <FilePicker {...props} isBusy={isBusy} />;
+}
+
+/** The picker, open where given, over a page whose history it holds Back in. */
+async function openPicker(given: Partial<FilePickerProps> = {}): Promise<void> {
+  const place = fakePlace("/browse?library=1");
+  const navigation = createNavigation(place, false);
+  navigation.go({ screen: "about" });
+  history = { place, navigation };
+  mounted = await mount(
+    withInputLayer(
+      <Picker
+        label="Add a folder"
+        hosts={[nas()]}
+        startAt={media}
+        wants="folder"
+        useLabel={(folder) => `Use ${folder}`}
+        onUse={onUse}
+        onClose={onClose}
+        onOpened={onOpened}
+        {...given}
+      />,
+      { ...testServices("token"), navigation },
+    ),
+  );
+}
+
+/** The rows' names, as a screen reader says them. */
+function rowNames(): (string | null)[] {
+  return [...document.querySelectorAll(".file-picker__row")].map((row) =>
+    row.getAttribute("aria-label"),
+  );
+}
+
+/** A part of the picker by its class, or a failure where it is not drawn. */
+function part(className: string): HTMLElement {
+  const found = document.querySelector<HTMLElement>(`dialog[open] .${className}`);
+  if (found === null) {
+    throw new Error(`no ${className}`);
+  }
+  return found;
+}
+
+/** The row named name. */
+function row(name: string): HTMLElement {
+  return part(`file-picker__row[data-row-key="${name}"]`);
+}
+
+/** The path field, with focus, its text replaced by text, typed. */
+async function typePath(text: string): Promise<void> {
+  const path = part("file-picker__path");
+  await userEvent.click(path);
+  await userEvent.clear(path);
+  await userEvent.type(path, text);
+}
+
+/** The places opened, by path. */
+function openedPaths(): string[] {
+  return onOpened.mock.calls.map(([place]) => place.path);
+}
+
+/** Whether the picker is open. */
+function isOpen(): boolean {
+  return document.querySelector("dialog[open] .file-picker") !== null;
+}
+
+/**
+ * A remote's Back, offered at what has focus as the input layer offers it: in the path field, a key
+ * would be typed there.
+ */
+async function remoteBack(): Promise<void> {
+  await act(async () => {
+    (document.activeElement ?? document.body).dispatchEvent(
+      new CustomEvent(commandEventName, {
+        detail: { command: "back", source: "key" },
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    await Promise.resolve();
+  });
+}
+
+/** The browser's own Back: a step back in the page's history. */
+async function historyBack(): Promise<void> {
+  await act(async () => {
+    history?.place.history.back();
+    await Promise.resolve();
+  });
+}
+
+beforeEach(() => {
+  input = startInput({ goBack: () => false });
+  onUse.mockClear();
+  onClose.mockClear();
+  onOpened.mockClear();
+});
+
+afterEach(() => {
+  input?.stop();
+  input = undefined;
+  mounted?.unmount();
+  mounted = undefined;
+  history = undefined;
+  isBusyNow = false;
+});
+
+describe.each([360, 1280])("the file picker at %i px", (width) => {
+  beforeEach(async () => {
+    await page.viewport(width, 800);
+  });
+
+  it("starts on the first row, never the path field, and Enter opens a folder, focus on its first", async () => {
+    await openPicker();
+    await expect.poll(focusedName).toBe("Films");
+    // A keyboard's walk, its ring shown: Firefox shows a script's focus as a key's only where the
+    // focus it leaves was shown (idiosyncrasies.md), and the picker's opening was a script's.
+    await userEvent.keyboard("{ArrowDown}{ArrowUp}");
+    expect(focusedName()).toBe("Films");
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(rowNames).toEqual(["Older"]);
+    await expect.poll(focusedName).toBe("Older");
+    expect(isRingShown()).toBe(true);
+  });
+
+  it("goes up by Left then Enter, focus on the folder it came out of", async () => {
+    await openPicker({ startAt: { hostName: "nas", path: "/tank/media/Series" } });
+    await expect.poll(focusedName).toBe("a");
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(focusedName()).toBe("Up one folder");
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(rowNames).toEqual(["Films", "Locked", "Series", "Spare"]);
+    await expect.poll(focusedName).toBe("Series");
+    expect(isRingShown()).toBe(true);
+  });
+
+  it("leaves the list by Right to the main button and by Up from the first row to the path field", async () => {
+    await openPicker();
+    await expect.poll(focusedName).toBe("Films");
+    await userEvent.keyboard("{ArrowRight}");
+    expect(focusedName()).toBe("Use /tank/media");
+    row("Locked").focus();
+    await userEvent.keyboard("{ArrowUp}");
+    expect(focusedName()).toBe("Films");
+    await userEvent.keyboard("{ArrowUp}");
+    expect(document.activeElement).toBe(part("file-picker__path"));
+  });
+
+  it("goes to the path field, its text chosen, by / and by Ctrl+L", async () => {
+    await openPicker();
+    await expect.poll(focusedName).toBe("Films");
+    await userEvent.keyboard("/");
+    const path = part("file-picker__path") as HTMLInputElement;
+    expect(document.activeElement).toBe(path);
+    expect([path.selectionStart, path.selectionEnd]).toEqual([0, path.value.length]);
+    row("Films").focus();
+    await userEvent.keyboard("{Control>}l{/Control}");
+    expect(document.activeElement).toBe(path);
+    expect(path.value).toBe("/tank/media");
+  });
+
+  it("puts focus on ‹ in an empty folder, on Try again in a refused one, and on Cancel with no machine", async () => {
+    await openPicker();
+    await expect.poll(focusedName).toBe("Films");
+    await userEvent.click(row("Spare"));
+    await expect.poll(focusedName).toBe("Up one folder");
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(focusedName).toBe("Spare");
+    await userEvent.click(row("Locked"));
+    await expect.poll(focusedName).toBe("Try again");
+    mounted?.unmount();
+    await openPicker({ hosts: [], startAt: undefined });
+    await expect.poll(focusedName).toBe("Cancel");
+  });
+
+  it("gives focus back to the main button once the page's asking ends", async () => {
+    await openPicker();
+    await expect.poll(focusedName).toBe("Films");
+    await userEvent.click(part("file-picker__use"));
+    expect(onUse).toHaveBeenCalledWith(media);
+    setBusy(true);
+    setBusy(false);
+    await expect.poll(focusedName).toBe("Use /tank/media");
+  });
+
+  it("opens one level for a double click", async () => {
+    await openPicker();
+    await expect.poll(focusedName).toBe("Films");
+    await userEvent.dblClick(row("Films"));
+    await expect.poll(rowNames).toEqual(["Older"]);
+    expect(openedPaths()).not.toContain("/tank/media/Films/Older");
+  });
+});
+
+describe("the path field left by a press (file-picker.md §3.3)", () => {
+  beforeEach(async () => {
+    await page.viewport(1280, 800);
+  });
+
+  it("closes by Cancel, opening nothing typed", async () => {
+    await openPicker();
+    await expect.poll(focusedName).toBe("Films");
+    await typePath("/tank/media/Series");
+    await userEvent.click(part("file-picker__cancel"));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(openedPaths()).not.toContain("/tank/media/Series");
+  });
+
+  it("goes up by ‹, opening nothing typed", async () => {
+    await openPicker({ startAt: { hostName: "nas", path: "/tank/media/Films" } });
+    await expect.poll(focusedName).toBe("Older");
+    await typePath("/tank/media/Films/Older");
+    await userEvent.click(part("file-picker__up [role='button']"));
+    await expect.poll(rowNames).toEqual(["Films", "Locked", "Series", "Spare"]);
+    expect(openedPaths()).not.toContain("/tank/media/Films/Older");
+    expect(part("file-picker__path")).toHaveProperty("value", "/tank/media");
+  });
+
+  it("opens the row pressed, not what is typed", async () => {
+    await openPicker();
+    await expect.poll(focusedName).toBe("Films");
+    await typePath("/tank/media/Series");
+    await userEvent.click(row("Films"));
+    await expect.poll(rowNames).toEqual(["Older"]);
+    expect(openedPaths()).not.toContain("/tank/media/Series");
+  });
+
+  it("opens the suggestion pressed", async () => {
+    await openPicker();
+    await expect.poll(focusedName).toBe("Films");
+    await typePath("/tank/media/Fi");
+    await expect
+      .poll(() => document.querySelector(".file-picker__suggestions button")?.textContent)
+      .toBe("Films");
+    await userEvent.click(part("file-picker__suggestions button"));
+    await expect.poll(rowNames).toEqual(["Older"]);
+  });
+
+  it("opens what is typed when the field is left by a press on nothing that acts", async () => {
+    await openPicker();
+    await expect.poll(focusedName).toBe("Films");
+    await typePath("/tank/media/Series");
+    await userEvent.click(part("modal-dialog__head h2"));
+    await expect.poll(rowNames).toEqual(["a"]);
+  });
+});
+
+describe("Back and Escape in the file picker (file-picker.md §3.2)", () => {
+  beforeEach(async () => {
+    await page.viewport(1280, 800);
+  });
+
+  it.each([
+    [
+      "Escape",
+      async () => {
+        await userEvent.keyboard("{Escape}");
+      },
+    ],
+    ["a remote's Back", remoteBack],
+  ])("by %s, first puts the unfinished path away, then closes", async (_, back) => {
+    await openPicker();
+    await expect.poll(focusedName).toBe("Films");
+    await typePath("/tank/media/Ser");
+    await back();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(isOpen()).toBe(true);
+    await expect.poll(() => part("file-picker__path")).toHaveProperty("value", "/tank/media");
+    expect(openedPaths()).not.toContain("/tank/media/Ser");
+    await back();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("by the browser's own Back, first puts the unfinished path away, then closes, the page staying", async () => {
+    await openPicker();
+    await expect.poll(focusedName).toBe("Films");
+    await typePath("/tank/media/Ser");
+    await historyBack();
+    expect(onClose).not.toHaveBeenCalled();
+    await expect.poll(() => part("file-picker__path")).toHaveProperty("value", "/tank/media");
+    await historyBack();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(history?.navigation.route()).toEqual({ screen: "about" });
+  });
+
+  it("closes at once where nothing is typed, and by nothing while the page asks", async () => {
+    await openPicker();
+    await expect.poll(focusedName).toBe("Films");
+    await userEvent.click(part("file-picker__use"));
+    setBusy(true);
+    await userEvent.keyboard("{Escape}");
+    await historyBack();
+    expect(onClose).not.toHaveBeenCalled();
+    setBusy(false);
+    await expect.poll(focusedName).toBe("Use /tank/media");
+    await userEvent.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the file picker on a television's 960×480 page", () => {
+  onTelevision({ vi, beforeEach, afterEach });
+  beforeEach(async () => {
+    await page.viewport(960, 480);
+  });
+
+  /** A picker for a video file, its folder holding one. */
+  async function openForAFile(): Promise<void> {
+    const host = machine("nas", {
+      "/tank/media": listing({ folders: ["Films"], files: ["a.mkv"] }),
+    });
+    await openPicker({
+      hosts: [host],
+      wants: { isChoosable: () => true, isShownAtFirst: () => true },
+    });
+  }
+
+  it("is whole on the screen, and Right from a row reaches the main button", async () => {
+    await openPicker();
+    await expect.poll(focusedName).toBe("Films");
+    const box = part("file-picker").getBoundingClientRect();
+    expect(box.top).toBeGreaterThanOrEqual(0);
+    expect(box.bottom).toBeLessThanOrEqual(480);
+    await userEvent.keyboard("{ArrowRight}");
+    expect(focusedName()).toBe("Use /tank/media");
+    expect(isRingShown()).toBe(true);
+  });
+
+  it("marks a file by OK and goes on to the main button", async () => {
+    await openForAFile();
+    await expect.poll(focusedName).toBe("Films");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(focusedName()).toBe("a.mkv");
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(focusedName).toBe("Use /tank/media/a.mkv");
+  });
+
+  it("closes by the remote's Back", async () => {
+    await openPicker();
+    await expect.poll(focusedName).toBe("Films");
+    await remoteBack();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});

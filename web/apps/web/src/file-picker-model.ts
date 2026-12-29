@@ -294,7 +294,10 @@ export interface PathDraft {
   readonly edit: (text: string) => void;
   /** Enter: what is typed opened; an empty field shows where the picker is again. */
   readonly submit: () => void;
-  /** The field left: what is typed opened, but where a press that acts at once left it, or nothing changed. */
+  /**
+   * The field left: what is typed opened, but where a press that acts at once left it, which clears
+   * it itself, or nothing changed.
+   */
   readonly leave: (event: FocusEvent) => void;
   /** Another move made: the field shows where the picker is again. */
   readonly clear: () => void;
@@ -338,10 +341,10 @@ export function usePathDraft(
     submit: () => {
       open(typing ?? shown);
     },
+    // Left by a press that acts at once, the draft stays until the press itself clears it: cleared
+    // here, the suggestions it lists went before the press's click, and it landed on nothing.
     leave: (event) => {
-      if (typing !== undefined && isActingAtOnce(event)) {
-        clear();
-      } else if (typing !== undefined) {
+      if (typing !== undefined && !isActingAtOnce(event)) {
         open(typing);
       }
     },

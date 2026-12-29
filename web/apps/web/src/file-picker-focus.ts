@@ -169,12 +169,11 @@ function partFor(root: HTMLElement, command: Command, row: Element): HTMLElement
 
 /**
  * The arrows that leave the list (§3.2): Left from any row to ‹, Right to the main button, Up from the
- * first row to the path field; any other the input layer's.
+ * first row to the path field; any other the input layer's. Answered at the picker's root, drawn from
+ * its opening, for a command offered at a row: the list is drawn only once it has a row, and a watch
+ * on it, bound as the picker opened, heard nothing.
  */
-export function useListCommands(
-  rootRef: RefObject<HTMLElement | null>,
-  listRef: RefObject<HTMLElement | null>,
-): void {
+export function useListCommands(rootRef: RefObject<HTMLElement | null>): void {
   const targetOf = (command: Command, event: Event): HTMLElement | null => {
     const root = rootRef.current;
     const row = event.target instanceof Element ? event.target.closest(rowSelector) : null;
@@ -182,7 +181,7 @@ export function useListCommands(
   };
   const targetRef = useRef<HTMLElement | null>(null);
   useCommandAnswered(
-    listRef,
+    rootRef,
     (command, event) => {
       targetRef.current = targetOf(command, event);
       return targetRef.current !== null;

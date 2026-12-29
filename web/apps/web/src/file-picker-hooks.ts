@@ -79,7 +79,6 @@ export interface FilePickerShown {
   readonly state: PickerState;
   readonly moves: PickerMoves;
   readonly rootRef: RefObject<HTMLDivElement | null>;
-  readonly listRef: RefObject<HTMLUListElement | null>;
   readonly pathRef: RefObject<HTMLInputElement | null>;
   readonly path: PathDraft;
   readonly rows: PickerRows;
@@ -93,7 +92,11 @@ export interface FilePickerShown {
   readonly close: () => void;
   /** The main button: nothing while busy, the page already asking about the last place. */
   readonly use: (place: PickerPlace) => void;
-  /** Back from history: held while busy, so the history entry stays. */
+  /**
+   * Back and Escape, the browser's own Back too, offered before they close the picker (§3.2): what is
+   * typed put away, the field showing where the picker is, and the Back taken; held while busy, so
+   * the history entry stays; else not taken, and the picker closes.
+   */
   readonly isBackHeld: () => boolean;
   readonly pressRow: (row: PickerRow, event: MouseEvent) => void;
 }
@@ -112,7 +115,6 @@ export function useFilePicker(props: FilePickerProps): FilePickerShown {
     onOpened: props.onOpened,
   });
   const rootRef = useRef<HTMLDivElement>(null);
-  const listRef = useRef<HTMLUListElement>(null);
   const pathRef = useRef<HTMLInputElement>(null);
   const path = usePathDraft(state, moves, useLeavingJudged(rootRef));
   const rows = pickerRows(
@@ -124,12 +126,12 @@ export function useFilePicker(props: FilePickerProps): FilePickerShown {
   const waitingSeconds = useWaitingSeconds(state);
   usePickerArrival(rootRef, shownKey(state, rows), state.cameFrom);
   useFocusAfterBusy(rootRef, isBusy);
-  useListCommands(rootRef, listRef);
+  useListCommands(rootRef);
   usePickerKeys(rootRef);
   usePathEndShown(pathRef, path.text, path.draft !== undefined);
   const rowPressed = useRowPressed(rootRef, moves);
   return {
-    ...{ state, moves, rootRef, listRef, pathRef, path, rows, suggestions, told, waitingSeconds },
+    ...{ state, moves, rootRef, pathRef, path, rows, suggestions, told, waitingSeconds },
     isBusy,
     close: () => {
       if (!isBusy) {
@@ -141,7 +143,16 @@ export function useFilePicker(props: FilePickerProps): FilePickerShown {
         props.onUse(place);
       }
     },
-    isBackHeld: () => isBusy,
+    isBackHeld: () => {
+      if (isBusy) {
+        return true;
+      }
+      if (path.draft === undefined) {
+        return false;
+      }
+      path.clear();
+      return true;
+    },
     pressRow: (row, event) => {
       path.clear();
       rowPressed(row, event);

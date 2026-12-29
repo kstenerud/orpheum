@@ -51,7 +51,7 @@ const useLabelMost = 40;
 
 /** The file picker. */
 export function FilePicker(props: FilePickerProps): JSX.Element {
-  const { rootRef, listRef, pathRef, ...picker } = useFilePicker(props);
+  const { rootRef, pathRef, ...picker } = useFilePicker(props);
   const { state, moves, path } = picker;
   return (
     <ModalDialog
@@ -82,12 +82,7 @@ export function FilePicker(props: FilePickerProps): JSX.Element {
                 moves={moves}
                 waitingSeconds={picker.waitingSeconds}
               />
-              <PickerList
-                state={state}
-                rows={picker.rows.rows}
-                listRef={listRef}
-                onPress={picker.pressRow}
-              />
+              <PickerList state={state} rows={picker.rows.rows} onPress={picker.pressRow} />
               <LeftOut state={state} rows={picker.rows} onShowAll={moves.showAll} />
             </div>
             <PickerButtons
@@ -558,17 +553,16 @@ function listLabel(t: TFunction, state: PickerState): string {
 function PickerList(props: {
   readonly state: PickerState;
   readonly rows: PickerRows["rows"];
-  readonly listRef: RefObject<HTMLUListElement | null>;
   readonly onPress: (row: PickerRow, event: MouseEvent) => void;
 }): JSX.Element | null {
   const { t } = useTranslation();
-  const { state, rows, listRef, onPress } = props;
+  const { state, rows, onPress } = props;
   if (rows.length === 0) {
     return null;
   }
   const arrival = rows.find((row) => row.key === state.cameFrom) ?? rows[0];
   return (
-    <ul className="file-picker__list" ref={listRef} aria-label={listLabel(t, state)}>
+    <ul className="file-picker__list" aria-label={listLabel(t, state)}>
       {rows.map((row) => (
         <li key={row.key}>
           <PickerRowButton

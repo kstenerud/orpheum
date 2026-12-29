@@ -7,51 +7,12 @@ import { describe, expect, it, vi } from "vitest";
 
 import { FilePicker, type FilePickerProps } from "./file-picker.tsx";
 import type { PickerPlace } from "./file-picker-path.ts";
-import type { PickerHost, PickerListing } from "./file-picker-state.ts";
 import { buttonNamed, click, enter, fire, keyEvent, mount, type Mounted } from "./test-dom.tsx";
+import { listing, machine, pending } from "./test-file-picker.ts";
 
 // file-picker.md §3: the dialog draws what its reducer and hooks say. These tests hold what it draws
 // for each state of §3.4, D882's counts, the guard while the page asks, and the live region. Focus
 // after each move, and the widths, are file-picker.browser.test.tsx's.
-
-/** A readable listing, with what is given. */
-function listing(given: Partial<PickerListing> = {}): PickerListing {
-  return {
-    state: "readable",
-    isStillWaiting: false,
-    folders: [],
-    files: [],
-    hiddenCount: 0,
-    linkCount: 0,
-    unreadableNameCount: 0,
-    isFilesCut: false,
-    ...given,
-  };
-}
-
-/** An answer that never comes: a disk waking. */
-const pending = "pending";
-
-/** A machine answering each path from listings; a path it doesn't have is missing. */
-function machine(
-  name: string,
-  listings: Readonly<Record<string, PickerListing | Error | typeof pending>>,
-  given: Partial<PickerHost> = {},
-): PickerHost {
-  return {
-    name,
-    isAnswering: true,
-    roots: [{ path: "/tank/media" }],
-    list: (path) => {
-      const answer = listings[path] ?? listing({ state: "missing" });
-      if (answer === pending) {
-        return new Promise<PickerListing>(() => undefined);
-      }
-      return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
-    },
-    ...given,
-  };
-}
 
 const media = { hostName: "nas", path: "/tank/media" };
 
