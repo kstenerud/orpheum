@@ -81,7 +81,10 @@ type AskPurpose =
   | "open"
   /** Where the picker starts, or a machine come back: the nearest folder above that is there. */
   | "start"
-  /** A typed path: the nearest folder above, saying what is missing. */
+  /**
+   * A typed path: the folders above are asked to find what is missing, and the picker then goes back
+   * to where it was before the typing, saying what (D883).
+   */
   | "typed";
 
 /** The listing the dialog is to ask for: `place`, on the way to `wanted`. */
@@ -91,9 +94,13 @@ interface PickerAsking {
   readonly wanted: PickerPlace;
   readonly purpose: AskPurpose;
   readonly since: number;
+  /** Where a typed path was typed: the picker goes back there if what it names is missing (D883). */
+  readonly before?: PickerState;
+  /** The wanted folder's own failure, kept while the folder above says whether it is a file. */
+  readonly failure?: string | undefined;
 }
 
-/** A sentence over the list after a typed path or a walk up from one. */
+/** What a typed path answered, which the requestor over the picker says (D883). */
 type PickerNote =
   /** What a typed path answered that opens nothing: another machine offered, which asked, a refusal. */
   | {
@@ -135,6 +142,8 @@ export type PickerAction =
   | { readonly kind: "typed"; readonly text: string; readonly at: number }
   | { readonly kind: "mark"; readonly name: string }
   | { readonly kind: "showAll" }
+  /** The requestor's OK: its note goes, and the picker stays where it is (D883). */
+  | { readonly kind: "dismissNote" }
   | {
       readonly kind: "listed";
       readonly seq: number;
@@ -208,6 +217,8 @@ function personMoved(
       return { ...state, marked: action.name };
     case "showAll":
       return { ...state, isShowingAll: true };
+    case "dismissNote":
+      return { ...state, note: undefined };
   }
 }
 
@@ -274,6 +285,10 @@ interface Opening {
   readonly at: number;
   /** The folder this one is asked on the way to, where it is not this one. */
   readonly wanted?: PickerPlace;
+  /** Where a typed path was typed. */
+  readonly before?: PickerState | undefined;
+  /** The wanted folder's own failure, where its read failed. */
+  readonly failure?: string | undefined;
 }
 
 /** The folder at place, asked for, or what keeps it from being asked. */
@@ -302,6 +317,8 @@ function asked(state: PickerState, place: PickerPlace, opening: Opening): Picker
       wanted: opening.wanted ?? place,
       purpose: opening.purpose,
       since: opening.at,
+      ...(opening.before === undefined ? {} : { before: opening.before }),
+      ...(opening.failure === undefined ? {} : { failure: opening.failure }),
     },
   };
 }
@@ -371,7 +388,7 @@ function typed(state: PickerState, text: string, at: number): PickerState {
     case "nothing":
       return state;
     case "open":
-      return toFolder(state, reading.place, { purpose: "typed", at });
+      return toFolder(state, reading.place, { purpose: "typed", at, before: state });
     case "machine":
       return openMachine(state, reading.hostName, at);
     case "offer":
@@ -395,7 +412,7 @@ function listed(
   }
   switch (listing.state) {
     case "readable":
-      return arrived(state, asking, listing);
+      return arrived(state, asking, action);
     case "notAnswering":
       return settled(state, { kind: "notAnswering" });
     case "missing":
@@ -435,14 +452,25 @@ function notThere(
     purpose: asking.purpose,
     wanted: asking.wanted,
     at: answer.at,
+    before: asking.before,
+    failure:
+      asking.place.path === asking.wanted.path && answer.shown.kind === "failed"
+        ? answer.shown.failure
+        : asking.failure,
   });
 }
 
 /**
  * The folder listed: where it was asked on the way to another, the file that one names is marked if a
- * file is wanted, or a typed one says what is missing.
+ * file is wanted; a typed folder there but unread is shown failed; else a typed one goes back where it
+ * was typed and says what is missing (D883).
  */
-function arrived(state: PickerState, asking: PickerAsking, listing: PickerListing): PickerState {
+function arrived(
+  state: PickerState,
+  asking: PickerAsking,
+  answer: { readonly listing: PickerListing; readonly at: number },
+): PickerState {
+  const { listing, at } = answer;
   const done = settled(state, { kind: "listed", listing });
   const { place, wanted } = asking;
   if (wanted.path === place.path) {
@@ -453,17 +481,59 @@ function arrived(state: PickerState, asking: PickerAsking, listing: PickerListin
   if (name === rest && listing.files.includes(name)) {
     return state.isFileWanted ? { ...done, marked: name } : done;
   }
-  return asking.purpose === "typed"
-    ? {
-        ...done,
-        note: {
-          kind: "missing",
-          name,
-          in: place,
-          similar: spelledAlike(name, [...listing.folders, ...listing.files]),
-        },
-      }
-    : done;
+  if (asking.purpose !== "typed") {
+    return done;
+  }
+  return typedMissed(done, asking, { listing, name, isLast: name === rest, at });
+}
+
+/** A typed path not all there: a folder there but unread is shown failed; else the picker goes back. */
+function typedMissed(
+  done: PickerState,
+  asking: PickerAsking,
+  miss: {
+    readonly listing: PickerListing;
+    readonly name: string;
+    readonly isLast: boolean;
+    readonly at: number;
+  },
+): PickerState {
+  const { listing, name } = miss;
+  if (miss.isLast && listing.folders.includes(name)) {
+    // There, but its own read failed: a real path, shown failed, with Try again.
+    return settled(moved(done, { kind: "folder", place: asking.wanted }), {
+      kind: "failed",
+      failure: asking.failure,
+    });
+  }
+  const note: PickerNote = {
+    kind: "missing",
+    name,
+    in: asking.place,
+    similar: spelledAlike(name, [...listing.folders, ...listing.files]),
+  };
+  return asking.before === undefined
+    ? { ...done, note }
+    : { ...returnedTo(done, asking.before, miss.at), note };
+}
+
+/**
+ * The picker back where a typed path was typed (D883): its level, what it showed, the file marked and
+ * whether all are shown, under a new number; what it was still asking then, asked again.
+ */
+function returnedTo(state: PickerState, before: PickerState, at: number): PickerState {
+  const back: PickerState = { ...before, hosts: state.hosts, seq: state.seq + 1, note: undefined };
+  const { asking } = before;
+  if (asking === undefined) {
+    return back;
+  }
+  return asked({ ...back, seq: state.seq }, asking.place, {
+    purpose: asking.purpose,
+    wanted: asking.wanted,
+    at,
+    before: asking.before,
+    failure: asking.failure,
+  });
 }
 
 /**

@@ -180,6 +180,51 @@ describe("a folder gone", () => {
       in: { hostName: "nas2", path: "/srv/films" },
       similar: "Café",
     });
+    expect(arrived.view).toEqual(opened.view);
+    expect(askedPath(arrived)).toBe("/srv/films/a");
+  });
+
+  it("goes back to exactly where a missing path was typed, its marked file and all shown (D883)", () => {
+    const listed = after(
+      answer(startPicker({ hosts: [nas2], isFileWanted: true, at: 0 }), listing({ files: ["a"] })),
+      { kind: "mark", name: "a" },
+      { kind: "showAll" },
+    );
+    const typed = after(listed, { kind: "typed", text: "/srv/films/b/c", at: 0 });
+    expect(typed.view).toEqual({
+      kind: "folder",
+      place: { hostName: "nas2", path: "/srv/films/b/c" },
+    });
+    const arrived = answer(answer(answer(typed, missing), missing), listing({ folders: ["B"] }));
+    expect(arrived.view).toEqual(listed.view);
+    expect(arrived.shown).toEqual(listed.shown);
+    expect(arrived.marked).toBe("a");
+    expect(arrived.isShowingAll).toBe(true);
+    expect(arrived.asking).toBeUndefined();
+    expect(arrived.note).toEqual({
+      kind: "missing",
+      name: "b",
+      in: { hostName: "nas2", path: "/srv/films" },
+      similar: "B",
+    });
+    const dismissed = after(arrived, { kind: "dismissNote" });
+    expect(dismissed.note).toBeUndefined();
+    expect(dismissed.view).toEqual(listed.view);
+    expect(dismissed.marked).toBe("a");
+  });
+
+  it("shows a typed folder that is there but can't be read as failed, where it is", () => {
+    const listed = answer(top([nas2]), listing({ folders: ["a"] }));
+    const typed = after(listed, { kind: "typed", text: "/srv/films/a", at: 0 });
+    const failed = answer(typed, listing({ state: "failed", failure: "broke" }));
+    expect(askedPath(failed)).toBe("/srv/films");
+    const arrived = answer(failed, listing({ folders: ["a"] }));
+    expect(arrived.view).toEqual({
+      kind: "folder",
+      place: { hostName: "nas2", path: "/srv/films/a" },
+    });
+    expect(arrived.shown).toEqual({ kind: "failed", failure: "broke" });
+    expect(arrived.note).toBeUndefined();
   });
 
   it("is shown gone at the folder a machine gives", () => {
