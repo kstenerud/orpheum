@@ -97,8 +97,11 @@ export interface LibraryActions {
   readonly answerAboutRoot: (root: Root, answer: RootAnswer) => void;
   readonly deleteLibrary: () => void;
   readonly repoint: (root: Root, to: Place) => void;
-  /** Adds a folder to the library, whose folders are roots; libraries are every library's. */
-  readonly addRoot: (to: Place, libraries: readonly Library[]) => void;
+  /**
+   * Adds a folder to the library, whose folders are roots; libraries are every library's. settled
+   * hears how the ask ended: made, or held for the admin's answer, or refused, in the refusal's words.
+   */
+  readonly addRoot: (to: Place, libraries: readonly Library[], settled?: Settled) => void;
   /** Gives one of its folders to another library (D671 §8). */
   readonly giveRoot: FolderGive["onGive"];
   readonly setChangeDetection: (choice: ChangeDetection) => Promise<void>;
@@ -106,6 +109,14 @@ export interface LibraryActions {
   readonly held: WarnedChange | undefined;
   readonly dismiss: () => void;
 }
+
+/**
+ * How an ask a page waits on ended (the file picker's, busy until it hears): made, or held for the
+ * admin's answer (D671 §6), else refused, in the words the note says it in.
+ */
+export type Settled = (
+  outcome: { readonly isRefused: false } | { readonly isRefused: true; readonly refusal: string },
+) => void;
 
 /** How an action's refusal is said where the page knows better words; undefined where it does not. */
 type Refused = (cause: unknown) => string | undefined;
@@ -120,6 +131,8 @@ type Action = (idempotencyKey: string) => Promise<void>;
 interface WarnedHow {
   readonly refused?: Refused;
   readonly asked?: AskedChange;
+  /** Hears how the ask ended, once it has: made or held, else refused. */
+  readonly settled?: Settled | undefined;
 }
 
 /**
@@ -130,7 +143,7 @@ interface WarnedHow {
 function useLibraryNote(): {
   readonly note: string;
   readonly setNote: (note: string) => void;
-  readonly act: (action: Action, refused?: Refused) => void;
+  readonly act: (action: Action, refused?: Refused, settled?: Settled) => void;
   readonly warned: (preview: () => Promise<ChangePreview>, make: Action, how?: WarnedHow) => void;
   readonly held: WarnedChange | undefined;
   readonly dismiss: () => void;
@@ -140,30 +153,37 @@ function useLibraryNote(): {
   const [note, setNote] = useState("");
   const [held, setHeld] = useState<WarnedChange | undefined>(undefined);
   const acting = useRequest(() => "");
-  const act = (action: Action, refused?: Refused): void => {
+  const act = (action: Action, refused?: Refused, settled?: Settled): void => {
     acting.runRequest(async (idempotencyKey) => {
       try {
         await action(idempotencyKey);
+        settled?.({ isRefused: false });
       } catch (cause: unknown) {
-        setNote(refused?.(cause) ?? problemText(t, cause));
+        const refusal = refused?.(cause) ?? problemText(t, cause);
+        setNote(refusal);
+        settled?.({ isRefused: true, refusal });
       }
     });
   };
   const warned = (preview: () => Promise<ChangePreview>, make: Action, how?: WarnedHow): void => {
-    const { refused, asked } = how ?? {};
-    act(async (idempotencyKey) => {
-      await makeOrHold(t, {
-        preview,
-        make: () => make(idempotencyKey),
-        hold: (warnings) => {
-          const go = (): void => {
-            act(make, refused);
-          };
-          setHeld(asked === undefined ? { warnings, go } : { warnings, go, asked });
-        },
-        isAlwaysHeld: asked !== undefined,
-      });
-    }, refused);
+    const { refused, asked, settled } = how ?? {};
+    act(
+      async (idempotencyKey) => {
+        await makeOrHold(t, {
+          preview,
+          make: () => make(idempotencyKey),
+          hold: (warnings) => {
+            const go = (): void => {
+              act(make, refused);
+            };
+            setHeld(asked === undefined ? { warnings, go } : { warnings, go, asked });
+          },
+          isAlwaysHeld: asked !== undefined,
+        });
+      },
+      refused,
+      settled,
+    );
   };
   return {
     note,
@@ -243,7 +263,7 @@ function useFolderActions(
         reload();
       });
     },
-    addRoot: (to, libraries) => {
+    addRoot: (to, libraries, settled) => {
       warned(
         () => requests.previewAddRoot(to),
         async (idempotencyKey) => {
@@ -259,6 +279,7 @@ function useFolderActions(
             isRefusedAt(cause, "body.path")
               ? addRefusal(t, { to, libraryId, libraries })
               : undefined,
+          settled,
         },
       );
     },

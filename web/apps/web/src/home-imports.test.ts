@@ -6,67 +6,7 @@ import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
 import { pageWeights, pagesHolding, type WeighedChunk } from "./chunk-modules.ts";
-
-/** Every source file of the app, as text, tests left out, by its path. */
-// Untyped at the call: vitest keeps no cached transform of a file holding "import.meta.glob(", whose
-// matches change as files come and go; one given its type at the call escaped that, and a test read
-// a stale list of sources (2026-10-26; glob-cache.test.ts).
-const sources: Record<string, string> = import.meta.glob(
-  ["./**/*.{ts,tsx}", "!./**/*.test.{ts,tsx}"],
-  {
-    query: "?raw",
-    import: "default",
-    eager: true,
-  },
-);
-
-/** What a source imports as it loads: its static imports, never `import type` or `import()`. */
-function staticImportsOf(source: string): string[] {
-  const imports = source.matchAll(/^import\s+(?!type\s)(?:[^;]*?\sfrom\s+)?"([^"]+)";/gmsu);
-  return [...imports].map((each) => each[1] ?? "");
-}
-
-/** The app's own path that specifier names from the file at path, or undefined for a package. */
-function ownPathOf(path: string, specifier: string): string | undefined {
-  if (!specifier.startsWith("./")) {
-    return undefined;
-  }
-  const directory = path.slice(0, path.lastIndexOf("/"));
-  return `${directory}/${specifier.slice(2)}`;
-}
-
-/** Each of the app's files entry loads as it loads, the home page's by default, by what loaded it first. */
-function loadedAtStart(entry = "./client-main.tsx"): Map<string, string> {
-  const loadedBy = new Map<string, string>([[entry, ""]]);
-  const toRead = [entry];
-  for (let path = toRead.pop(); path !== undefined; path = toRead.pop()) {
-    toRead.push(...newlyLoaded(path, loadedBy));
-  }
-  return loadedBy;
-}
-
-/** What path loads that nothing loaded before, noted in loadedBy; the app's own of them, to read. */
-function newlyLoaded(path: string, loadedBy: Map<string, string>): string[] {
-  const own: string[] = [];
-  for (const specifier of staticImportsOf(sources[path] ?? "")) {
-    const ownPath = ownPathOf(path, specifier);
-    const key = ownPath ?? specifier;
-    if (!loadedBy.has(key)) {
-      loadedBy.set(key, path);
-      own.push(...(ownPath === undefined ? [] : [ownPath]));
-    }
-  }
-  return own;
-}
-
-/** How what loaded path came to load it, the client's entry first. */
-function chainTo(loadedBy: ReadonlyMap<string, string>, path: string): string {
-  const chain = [path];
-  for (let by = loadedBy.get(path); by !== undefined && by !== ""; by = loadedBy.get(by)) {
-    chain.unshift(by);
-  }
-  return chain.join(" → ");
-}
+import { chainTo, loadedAtStart, sources } from "./test-imports.ts";
 
 describe("what the home page loads before it draws (the audit of 2026-10-25, W1)", () => {
   it("is no player, hls.js with it, and no device lab but whether it is offered: their screens load them", () => {
@@ -677,6 +617,11 @@ const ceilingsInKilobytes = {
   "apps/web/src/loader-main.tsx": 141, // from 140, 2026-12-26: the words of Host from here asked at a Watch Together press and of AirPlay cast again after Take back (en-together.ts, D867 §14), <1 kB; from 139, 2026-12-25: Controllers seen's words, <1 kB
   /** The client's entry, which Home draws from. */
   "apps/web/src/client-main.tsx": 337, // from 336, 2026-12-28: a host whose session a restart lost told so and offered the film again, Play beside the notice's OK (together-session-end.ts, notice-note.tsx, D875 §15), <1 kB, no dependency; from 335, 2026-12-28: the session a film taken over went into kept with the end, and a film taken back told to the host's devices (together-connection-snapshot.ts, D875 §6), <1 kB, no dependency; from 334, 2026-12-27: what the person's devices play read again as the server says it changed, and the own session a take over hands this device (my-playing.ts, D872 §1, §3), <1 kB, no dependency; from 333, 2026-12-27: a device's rights read from GET /me, its navigation leading to no library where browsing is masked (rights.ts, navigation-places.ts, D871 §12), <1 kB, no dependency; from 332, 2026-12-26: the credential a guest's place moved away from kept, and Take back by it at home for a signed-in guest (together-storage.ts, notice-note.tsx, D870), <1 kB, no dependency; from 331, 2026-12-26: a guest by link's moved-away link kept in the tab, so their page mounted afresh still offers Take back (together-storage.ts, VQ581, D867 §12), <1 kB, no dependency; from 330, 2026-12-26: whether a signed-in guest's seat is on another device, which decides if any page shows (seat-elsewhere.ts, D867 §14), <1 kB, no dependency; from 329, 2026-12-26: another's status popping up in their talking circle (status-pop-ups.ts, D867 §3), <1 kB, no dependency; from 328, 2026-12-26: Safari's full screen under a Mac's notch (isBelowTheNotch) and a paused film's Play taken up (takeUpOwnSessionsFilm), <1 kB, no dependency
+  /**
+   * The file picker, a dialog in a chunk of its own (file-picker-code.tsx), loaded only as an admin
+   * opens it from a library's pages: what it adds is fetched then, never before a page draws.
+   */
+  "apps/web/src/file-picker.tsx": 414, // 2026-12-29: the picker itself, 13 kB over the library page it opens on (plans/file-picker.md, D881), no dependency
   /** Every other page that plays nothing. */
   other: 405, // from 404, 2026-12-29: a folder and its machine written one way, as the file picker reads them (placeText, onlyMachineName, file-picker.md §8, D881), library-manage.tsx the one over at its edge, what placeText imports already on that page through Choose, <1 kB, no dependency; from 403, 2026-12-28: a host whose session a restart lost told so and offered the film again (together-session-end.ts, notice-note.tsx, D875 §15), <1 kB, no dependency; from 402, 2026-12-28: the session a film taken over went into kept with the end, and a film taken back told to the host's devices (together-connection-snapshot.ts, D875 §6), <1 kB, no dependency; from 401, 2026-12-27: the cast this tab's browser makes said to the session, for a move to offer it again (casting-made-here.ts, the sdk's together-casting.ts, D871 §8), <1 kB, no dependency; from 400, 2026-12-27: a device's rights read from GET /me (rights.ts, D871 §12), <1 kB, no dependency; from 399, 2026-12-26: the credential a guest's place moved away from kept in the tab (together-storage.ts, D870), <1 kB, no dependency; from 398, 2026-12-26: a guest by link's moved-away link kept in the tab (together-storage.ts, VQ581, D867 §12), <1 kB, no dependency; from 397, 2026-12-23: a TV's four margins (D814), <1 kB, no dependency
   /** A page that plays: it carries hls.js and the player. */
@@ -685,7 +630,11 @@ const ceilingsInKilobytes = {
 
 /** The ceiling of a page, by its path from web/. */
 function ceilingOf(page: string, playing: readonly string[]): number {
-  if (page === "apps/web/src/loader-main.tsx" || page === "apps/web/src/client-main.tsx") {
+  if (
+    page === "apps/web/src/loader-main.tsx" ||
+    page === "apps/web/src/client-main.tsx" ||
+    page === "apps/web/src/file-picker.tsx"
+  ) {
     return ceilingsInKilobytes[page];
   }
   return playing.includes(page) ? ceilingsInKilobytes.playing : ceilingsInKilobytes.other;

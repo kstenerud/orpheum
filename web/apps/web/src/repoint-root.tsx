@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import "./libraries-words.ts";
+import "./file-picker-words.ts";
 
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ConfirmDialog } from "./confirm-button.tsx";
 import { arrivalMark } from "./focus-navigation.ts";
-import { ChooseOpener } from "./file-browser-choose.tsx";
+import { FilePickerOpener } from "./file-picker-opener.tsx";
 import { placeText } from "./file-picker-path.ts";
+import type { PickerHost } from "./file-picker-state.ts";
 import { ModalDialog } from "./modal-dialog.tsx";
 import { isSamePlace, useRepointCheck, type RepointReport } from "./repoint-preview.ts";
 import { StatusNote } from "./status-note.tsx";
@@ -29,7 +31,7 @@ const refusalKeys: ReadonlyMap<string, string> = new Map([
 
 /**
  * Saying a folder moved (D429 §2), its "This folder moved…" under its "…" (ui-audit-2026-11-04.md §3,
- * A library): a dialog where the admin chooses where it is now in the file browser's Choose (D539 §2),
+ * A library): a dialog where the admin chooses where it is now in the file picker (file-picker.md §3),
  * which opens at the folder's own place, or the nearest folder above it that is there, then checks what
  * the move would do, a dry run that changes nothing. The folder's own place is not offered. "Keep it
  * where it is", the least harmful choice, comes before the check and is focused as it opens (D421):
@@ -42,6 +44,8 @@ const refusalKeys: ReadonlyMap<string, string> = new Map([
 export function RepointDialog(props: {
   readonly from: Place;
   readonly places: readonly Place[];
+  /** The media machines, which the file picker walks to choose where the folder is now. */
+  readonly hosts: readonly PickerHost[];
   readonly onRepoint: (to: Place) => void;
   readonly onClose: () => void;
   /** The one machine there is, whose folders are written as their paths alone (placeText). */
@@ -83,16 +87,12 @@ export function RepointDialog(props: {
         onCheck={check}
         onKeep={props.onClose}
       />{" "}
-      <ChooseOpener
-        opener={t("libraries.browseInside")}
-        heading={t("libraries.repointHeading")}
-        places={props.places}
-        startAt={props.from}
+      <RepointPicker
+        from={props.from}
+        hosts={props.hosts}
         onChoose={(place) => {
-          if (!isSamePlace(place, props.from)) {
-            setChosen(place);
-            forget();
-          }
+          setChosen(place);
+          forget();
         }}
       />
       {report?.failure === undefined ? null : (
@@ -104,7 +104,37 @@ export function RepointDialog(props: {
 }
 
 /**
- * Where the folder is now, the first other place offered until another is chosen in Choose, and
+ * Choosing where the folder is now in the file picker, opened at its own place: a place other than
+ * its own is chosen, and the picker closes either way.
+ */
+function RepointPicker(props: {
+  readonly from: Place;
+  readonly hosts: readonly PickerHost[];
+  readonly onChoose: (place: Place) => void;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const { from } = props;
+  return (
+    <FilePickerOpener
+      opener={t("libraries.browseInside")}
+      label={t("libraries.repointHeading")}
+      hosts={props.hosts}
+      wants="folder"
+      startAt={{ hostName: from.nodeName, path: from.path }}
+      useLabel={(folder) => t("filePicker.use", { folder })}
+      onUse={(picked, close) => {
+        const place = { nodeName: picked.hostName, path: picked.path };
+        if (!isSamePlace(place, from)) {
+          props.onChoose(place);
+        }
+        close();
+      }}
+    />
+  );
+}
+
+/**
+ * Where the folder is now, the first other place offered until another is chosen in the picker, and
  * keeping it where it is or checking the move.
  */
 function RepointChoice(props: {

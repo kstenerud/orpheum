@@ -3,9 +3,13 @@
 
 import "./i18n.ts";
 
+import { useState, type JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { AddRoot } from "./add-root.tsx";
+import { usePickerHosts } from "./file-picker-hosts.ts";
+import type { PickerHost } from "./file-picker-state.ts";
+import type { Settled } from "./library-actions.ts";
 import { CreateLibraryForm, foldersOffered } from "./create-library.tsx";
 import { Choose, ChooseOpener } from "./file-browser-choose.tsx";
 import { FileBrowser } from "./file-browser.tsx";
@@ -75,6 +79,23 @@ const cleanReport = {
 };
 
 const places: readonly Place[] = [{ nodeName: "nas", path: "/tank/media" }];
+
+/** The node nas, giving the folders at paths, as the file picker's hosts (usePickerHosts). */
+function WithHosts(props: {
+  readonly paths?: readonly string[];
+  readonly children: (hosts: readonly PickerHost[]) => JSX.Element;
+}): JSX.Element {
+  const paths = props.paths ?? ["/tank/media"];
+  const [nodes] = useState(() => [
+    {
+      name: "nas",
+      isConnected: true,
+      rootPaths: [...paths],
+      roots: paths.map((path) => ({ path, isOpen: true, isSystem: false })),
+    },
+  ]);
+  return props.children(usePickerHosts(nodes, { isListingFiles: false }));
+}
 
 /** Choose over places, open, what it chooses kept in chosen. */
 async function mountChoose(
@@ -451,15 +472,40 @@ describe("the file browser's Choose (D539 §1, §2)", () => {
         readable("/tank/media/anime", []),
       ],
     });
+    // Since the file picker (file-picker.md §3): the picker, not Choose, and it waits for the add.
+    let settle: Settled = () => undefined;
     mounted = await mount(
-      withServices(<AddRoot places={places} onAdd={(place) => added.push(place)} />, services),
+      withServices(
+        <WithHosts>
+          {(hosts) => (
+            <AddRoot
+              hosts={hosts}
+              onAdd={(place, settled) => {
+                added.push(place);
+                settle = settled;
+              }}
+            />
+          )}
+        </WithHosts>,
+        services,
+      ),
     );
     await click(buttonWithText(mounted.container, "Add a folder…"));
     await settleAnswers();
-    await click(buttonNamed(mounted.container, "anime"));
+    await click(mounted.container.querySelector('[data-row-key="anime"]'));
     await settleAnswers();
-    await click(buttonWithText(mounted.container, "Use anime"));
+    await click(buttonNamed(mounted.container, "Use /tank/media/anime"));
     expect(added).toEqual([{ nodeName: "nas", path: "/tank/media/anime" }]);
+    // A refusal is said in the picker, which stays open to choose again; an add closes it.
+    settle({ isRefused: true, refusal: "That folder is already in a library." });
+    await settleAnswers();
+    expect(mounted.container.querySelector('.file-picker [role="alert"]')?.textContent).toBe(
+      "That folder is already in a library.",
+    );
+    await click(buttonNamed(mounted.container, "Use /tank/media/anime"));
+    settle({ isRefused: false });
+    await settleAnswers();
+    expect(mounted.container.querySelector(".file-picker")).toBeNull();
   });
 
   it("moves a folder to one chosen inside a root, once checked and confirmed (D429 §2, D359 §3)", async () => {
@@ -474,12 +520,17 @@ describe("the file browser's Choose (D539 §1, §2)", () => {
     });
     mounted = await mount(
       withServices(
-        <RepointDialog
-          from={{ nodeName: "nas", path: "/tank/movies" }}
-          places={[...places, { nodeName: "nas", path: "/tank/movies" }]}
-          onRepoint={(to) => moves.push(to)}
-          onClose={() => undefined}
-        />,
+        <WithHosts paths={["/tank/media", "/tank/movies"]}>
+          {(hosts) => (
+            <RepointDialog
+              from={{ nodeName: "nas", path: "/tank/movies" }}
+              places={[...places, { nodeName: "nas", path: "/tank/movies" }]}
+              hosts={hosts}
+              onRepoint={(to) => moves.push(to)}
+              onClose={() => undefined}
+            />
+          )}
+        </WithHosts>,
         services,
       ),
     );
@@ -487,14 +538,17 @@ describe("the file browser's Choose (D539 §1, §2)", () => {
     expect(mounted.container.textContent).toContain("nas:/tank/media");
     await click(buttonWithText(mounted.container, "Choose a folder inside one…"));
     await settleAnswers();
-    // It opens at the folder's own place, which has gone and has nothing above it: so to the places.
-    expect(mounted.container.textContent).toContain("movies isn't there any more");
-    await click(buttonWithText(mounted.container, "Places"));
-    await click(buttonNamed(mounted.container, "media"));
+    // Since the file picker (file-picker.md §3): it opens at the folder's own place, which has gone,
+    // and says so; up is the machine's folders.
+    expect(mounted.container.querySelector(".file-picker")?.textContent).toContain(
+      "movies isn't there any more",
+    );
+    await click(mounted.container.querySelector('.file-picker__up [role="button"]'));
+    await click(mounted.container.querySelector('[data-row-key="/tank/media"]'));
     await settleAnswers();
-    await click(buttonNamed(mounted.container, "films"));
+    await click(mounted.container.querySelector('[data-row-key="films"]'));
     await settleAnswers();
-    await click(buttonWithText(mounted.container, "Use films"));
+    await click(buttonNamed(mounted.container, "Use /tank/media/films"));
     expect(mounted.container.textContent).toContain("nas:/tank/media/films");
     expect(moves).toEqual([]);
     await click(buttonWithText(mounted.container, "Check what moves"));

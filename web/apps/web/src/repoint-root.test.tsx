@@ -3,10 +3,14 @@
 
 import "./i18n.ts";
 
+import type { JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { usePickerHosts } from "./file-picker-hosts.ts";
+import type { LibraryNode } from "./nodes-read.ts";
 import { RepointDialog } from "./repoint-root.tsx";
 import {
+  buttonNamed,
   buttonWithText,
   click,
   mount,
@@ -47,20 +51,43 @@ const places = [
   { nodeName: "attic", path: "/films" },
 ];
 
+/** A connected node giving the folders at paths. */
+function node(name: string, paths: readonly string[]): LibraryNode {
+  return {
+    name,
+    isConnected: true,
+    rootPaths: [...paths],
+    roots: paths.map((path) => ({ path, isOpen: true, isSystem: false })),
+  };
+}
+
+const nodes = [node("devnas", ["/media/films", "/mnt/films"]), node("attic", ["/films"])];
+
+/** The dialog with the nodes as the picker's hosts, read through the page's api (usePickerHosts). */
+function HostedDialog(
+  props: Omit<Parameters<typeof RepointDialog>[0], "hosts" | "places">,
+): JSX.Element {
+  const hosts = usePickerHosts(nodes, { isListingFiles: false });
+  return <RepointDialog {...props} places={places} hosts={hosts} />;
+}
+
 /**
- * Chooses the place of the machine named in Choose: opened, at the folder's own place, up to the
- * places, into the machine's one, and used.
+ * Chooses the folder of the machine named in the file picker: opened, at the folder's own place, up
+ * to the machines, into the machine's one folder, and used.
  */
-async function chooseAtThePlaces(container: HTMLElement, machine: string): Promise<void> {
+async function chooseAtTheMachines(container: HTMLElement, machine: string): Promise<void> {
   await click(buttonWithText(container, "Choose a folder inside one…"));
   await settleAnswers();
-  await click(buttonWithText(container, "Places"));
-  const group = [...container.querySelectorAll(".file-browser__group")].find(
-    (each) => each.querySelector(".file-browser__group-heading")?.textContent === machine,
+  const picker = container.querySelector<HTMLElement>(".file-picker");
+  expect(picker?.querySelector(".file-picker__path")).toHaveProperty(
+    "value",
+    "devnas:/media/films",
   );
-  await click(group?.querySelector(".file-browser__row") ?? null);
+  await click(picker?.querySelector('.file-picker__up [role="button"]'));
+  await click(picker?.querySelector('.file-picker__up [role="button"]'));
+  await click(picker?.querySelector(`[data-row-key="${machine}"]`));
   await settleAnswers();
-  await click(buttonWithText(container, "Use films"));
+  await click(buttonNamed(container, `Use ${machine}:/films`));
 }
 
 /** Mounts the dialog for /media/films on devnas, the server answering each dry run in turn. */
@@ -71,9 +98,8 @@ async function mountDialog(
 ): Promise<Mounted> {
   return await mount(
     withServices(
-      <RepointDialog
+      <HostedDialog
         from={{ nodeName: "devnas", path: "/media/films" }}
-        places={places}
         onRepoint={(to) => moves.push(to)}
         onClose={() => undefined}
       />,
@@ -97,9 +123,9 @@ describe("saying a folder moved (D429 §2)", () => {
     const moves: Place[] = [];
     const heard: Heard[] = [];
     mounted = await mountDialog([cleanReport], moves, heard);
-    // It starts at the first other folder; another is chosen in Choose, at the places.
+    // It starts at the first other folder; another is chosen in the picker, on another machine.
     expect(mounted.container.querySelector("output")?.textContent).toBe("devnas:/mnt/films");
-    await chooseAtThePlaces(mounted.container, "attic");
+    await chooseAtTheMachines(mounted.container, "attic");
     expect(mounted.container.querySelector("output")?.textContent).toBe("attic:/films");
     expect(mounted.container.textContent).not.toContain("Use the new place");
     await click(buttonWithText(mounted.container, "Check what moves"));
@@ -174,7 +200,7 @@ describe("saying a folder moved (D429 §2)", () => {
     await click(buttonWithText(mounted.container, "Check what moves"));
     await settleAnswers();
     expect(mounted.container.textContent).toContain("It cannot move");
-    await chooseAtThePlaces(mounted.container, "attic");
+    await chooseAtTheMachines(mounted.container, "attic");
     expect(mounted.container.textContent).not.toContain("It cannot move");
     expect(mounted.container.textContent).not.toContain("Use the new place");
   });
@@ -189,6 +215,7 @@ describe("saying a folder moved (D429 §2)", () => {
         <RepointDialog
           from={{ nodeName: "devnas", path: "/media/films" }}
           places={places}
+          hosts={[]}
           onRepoint={(to) => moves.push(to)}
           onClose={() => {
             closed += 1;
@@ -235,6 +262,7 @@ describe("saying a folder moved (D429 §2)", () => {
         <RepointDialog
           from={{ nodeName: "devnas", path: "/media/films" }}
           places={places}
+          hosts={[]}
           onRepoint={() => undefined}
           onClose={() => undefined}
         />,

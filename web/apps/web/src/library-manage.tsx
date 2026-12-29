@@ -12,9 +12,16 @@ import { usePageAttention } from "./attention-list.tsx";
 import { BusyGroup } from "./busy-group.tsx";
 import { ChangeConfirm } from "./change-confirm.tsx";
 import type { WarnedChange } from "./change-preview.ts";
+import { usePickerHosts } from "./file-picker-hosts.ts";
 import { placeText } from "./file-picker-path.ts";
+import type { PickerHost } from "./file-picker-state.ts";
 import { folderNesting, type FolderNesting } from "./folder-nesting.ts";
-import { useLibraryActions, type FolderGive, type RootAnswer } from "./library-actions.ts";
+import {
+  useLibraryActions,
+  type FolderGive,
+  type RootAnswer,
+  type Settled,
+} from "./library-actions.ts";
 import { ConfirmButton, ConfirmDialog } from "./confirm-button.tsx";
 import { arrivalMark } from "./focus-navigation.ts";
 import { FilingCounts, LibrarySummary, RescanProgress, type Library } from "./libraries.tsx";
@@ -68,6 +75,8 @@ export function RootLine(props: {
   readonly onAnswer: (root: Root, answer: RootAnswer) => void;
   /** Where it can move to, and saying it did (D241 §6). */
   readonly places?: readonly Place[];
+  /** The media machines, which the file picker walks to choose where it is now. */
+  readonly hosts?: readonly PickerHost[];
   readonly onRepoint?: (root: Root, to: Place) => void;
   /** Where it sits among the other libraries' folders (D671 §11). */
   readonly nesting?: FolderNesting;
@@ -95,6 +104,7 @@ export function RootLine(props: {
       <RootRepairs
         root={root}
         places={props.places ?? []}
+        hosts={props.hosts ?? []}
         onRetire={() => {
           props.onAnswer(root, { kind: "retire" });
         }}
@@ -177,6 +187,7 @@ function HeldConfirm(props: {
 function RootRepairs(props: {
   readonly root: Root;
   readonly places: readonly Place[];
+  readonly hosts: readonly PickerHost[];
   readonly onRetire: () => void;
   readonly onRepoint: (to: Place) => void;
   readonly give?: FolderGive;
@@ -199,6 +210,7 @@ function RootRepairs(props: {
       <RepointDialog
         from={from}
         places={props.places}
+        hosts={props.hosts}
         onRepoint={props.onRepoint}
         onClose={close}
         {...(only === undefined ? {} : { onlyMachineName: only })}
@@ -441,6 +453,7 @@ function LibraryFolders(props: {
   readonly library: Library;
   readonly onAnswer: (root: Root, answer: RootAnswer) => void;
   readonly places?: readonly Place[];
+  readonly hosts?: readonly PickerHost[];
   readonly onRepoint?: (root: Root, to: Place) => void;
   readonly libraries?: readonly Library[];
   readonly onGive?: FolderGive["onGive"];
@@ -466,6 +479,7 @@ function LibraryFolders(props: {
           isWatched={library.changeDetection === "watch"}
           onAnswer={props.onAnswer}
           places={props.places ?? []}
+          hosts={props.hosts ?? []}
           {...(props.onRepoint === undefined ? {} : { onRepoint: props.onRepoint })}
           nesting={folderNesting(root, library.id, libraries)}
           {...(give === undefined ? {} : { give })}
@@ -492,9 +506,12 @@ export function LibraryManagement(props: {
   readonly onAnswer: (root: Root, answer: RootAnswer) => void;
   readonly onDelete: () => void;
   readonly places?: readonly Place[];
+  /** The media machines, which the file picker walks to add a folder or say where one moved. */
+  readonly hosts?: readonly PickerHost[];
   readonly onRepoint?: (root: Root, to: Place) => void;
-  /** Adding a folder to it, one of a node's configured roots or a folder inside one (D359 §3). */
-  readonly onAddRoot?: (to: Place) => void;
+  /** Adding a folder to it, one of a node's configured roots or a folder inside one (D359 §3), told
+   * when the add settled. */
+  readonly onAddRoot?: (to: Place, settled: Settled) => void;
   readonly onChangeDetection?: (choice: ChangeDetection) => Promise<void>;
   /** Every library, its own among them: whose folders its folders lie in or hold (D671 §11). */
   readonly libraries?: readonly Library[];
@@ -524,7 +541,7 @@ export function LibraryManagement(props: {
       <h2>{t("libraries.foldersHeading")}</h2>
       <LibraryFolders {...props} />
       {props.onAddRoot === undefined ? null : (
-        <AddRoot places={props.places ?? []} onAdd={props.onAddRoot} />
+        <AddRoot hosts={props.hosts ?? []} onAdd={props.onAddRoot} />
       )}
       <h2>{t("libraries.scansHeading")}</h2>
       <ChangeDetectionChoice
@@ -601,6 +618,9 @@ function LibraryButtons(props: {
  * Every place a root can move to, or a folder be added from: each connected node's configured roots,
  * and the folders browsed to inside them (D359).
  */
+/** No media machines, while they are read: one array, so the picker's hosts stay the same. */
+const noNodes: readonly LibraryNode[] = [];
+
 function placesOf(nodes: readonly LibraryNode[]): Place[] {
   return nodes
     .filter((node) => node.isConnected)
@@ -631,6 +651,9 @@ export function LibraryPage(props: { readonly libraryId: number }): JSX.Element 
   // The one read of the nodes, the create-library page's too (useNodesRead).
   const nodes = useNodesRead();
   const placeList = nodes.state === "loaded" ? placesOf(nodes.value) : [];
+  const hosts = usePickerHosts(nodes.state === "loaded" ? nodes.value : noNodes, {
+    isListingFiles: false,
+  });
   const only = nodes.state === "loaded" ? onlyMachineName(nodes.value) : undefined;
   const rescanLines = useRescanGaveUpLines(props.libraryId);
   const render = (library: Library): JSX.Element => (
@@ -642,9 +665,10 @@ export function LibraryPage(props: { readonly libraryId: number }): JSX.Element 
       onAnswer={actions.answerAboutRoot}
       onDelete={actions.deleteLibrary}
       places={placeList}
+      hosts={hosts}
       onRepoint={actions.repoint}
-      onAddRoot={(to) => {
-        actions.addRoot(to, libraries.state === "loaded" ? libraries.value : [library]);
+      onAddRoot={(to, settled) => {
+        actions.addRoot(to, libraries.state === "loaded" ? libraries.value : [library], settled);
       }}
       onChangeDetection={actions.setChangeDetection}
       libraries={libraries.state === "loaded" ? libraries.value : [library]}

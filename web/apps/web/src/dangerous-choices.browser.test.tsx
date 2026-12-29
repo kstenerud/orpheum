@@ -74,6 +74,7 @@ describe("a dialog asking before a dangerous action (D421)", () => {
       withServices(
         <RepointDialog
           from={{ nodeName: "devnas", path: "/media/films" }}
+          hosts={[]}
           places={[{ nodeName: "attic", path: "/films" }]}
           onRepoint={() => undefined}
           onClose={() => undefined}

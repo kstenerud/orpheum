@@ -9,16 +9,31 @@
 
 import type { Api } from "@orpheum/sdk/client";
 import type { components } from "@orpheum/sdk/gen/api";
+import { useMemo } from "react";
 
 import type { PickerRoot } from "./file-picker-path.ts";
 import type { PickerHost, PickerListing } from "./file-picker-state.ts";
 import type { LibraryNode } from "./nodes-read.ts";
 import { dataOrThrow } from "./problem.ts";
+import { useServices } from "./services.ts";
 
 /** What a page using the picker asks of every listing. */
 export interface HostListingOptions {
   /** Whether a folder's files are listed beside its folders, as a page choosing a file wants. */
   readonly isListingFiles: boolean;
+}
+
+/**
+ * The media machines a page has read (useNodesRead), as hosts through the page's api; the same hosts
+ * while the nodes and what is listed are the same.
+ */
+export function usePickerHosts(
+  nodes: readonly LibraryNode[],
+  options: HostListingOptions,
+): readonly PickerHost[] {
+  const { api } = useServices();
+  const { isListingFiles } = options;
+  return useMemo(() => pickerHosts(api, nodes, { isListingFiles }), [api, nodes, isListingFiles]);
 }
 
 /** The media machines, as hosts, in the order the list names them. */

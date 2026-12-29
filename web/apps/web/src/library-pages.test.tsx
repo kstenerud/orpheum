@@ -104,8 +104,25 @@ function SettingCount(): JSX.Element {
 
 const nodesOfOne = [
   200,
-  { nodes: [{ name: "nas", isConnected: true, rootPaths: ["/tank"] }] },
+  {
+    nodes: [
+      {
+        name: "nas",
+        isConnected: true,
+        rootPaths: ["/tank"],
+        roots: [{ path: "/tank", isOpen: true, isSystem: false }],
+      },
+    ],
+  },
 ] as const;
+
+/** Opens each folder named in the file picker, in turn, from where it opened. */
+async function openInPicker(page: HTMLElement, names: readonly string[]): Promise<void> {
+  for (const name of names) {
+    await click(page.querySelector(`.file-picker [data-row-key="${name}"]`));
+    await settleAnswers();
+  }
+}
 const scanSetting = [
   200,
   {
@@ -581,15 +598,15 @@ describe("the admin's Libraries pages (D361)", () => {
     await settleAnswers();
     await click(buttonWithText(page, "Add a folder…"));
     await settleAnswers();
-    for (const name of ["media", "films", "extras"]) {
-      await click(buttonNamed(page, name));
-      await settleAnswers();
-    }
-    await click(buttonWithText(page, "Use extras"));
+    // Since the file picker (file-picker.md §3): it opens in the one machine's one folder, and says
+    // the refusal over its buttons, staying open to choose again.
+    await openInPicker(page, ["media", "films", "extras"]);
+    await click(buttonNamed(page, "Use /tank/media/films/extras"));
     await settleAnswers();
     expect(page.textContent).toContain(
       "Not added: /tank/media/films/extras is inside /tank/media/films, which this library already reads.",
     );
+    expect(page.querySelector('.file-picker [role="alert"]')?.textContent).toContain("Not added");
   });
 
   /** A library of shows, whose one folder is /tank/media/shows on nas. */
@@ -618,11 +635,9 @@ describe("the admin's Libraries pages (D361)", () => {
     const page = mounted.container;
     await settleAnswers();
     await click(buttonWithText(page, "Add a folder…"));
-    for (const name of ["media", "shows"]) {
-      await click(buttonNamed(page, name));
-      await settleAnswers();
-    }
-    await click(buttonWithText(page, "Use shows"));
+    await settleAnswers();
+    await openInPicker(page, ["media", "shows"]);
+    await click(buttonNamed(page, "Use /tank/media/shows"));
     await settleAnswers();
     expect(page.textContent).toContain(
       "Not added: /tank/media/shows is already a folder of Shows.",
