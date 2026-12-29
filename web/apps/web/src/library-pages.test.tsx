@@ -601,7 +601,11 @@ describe("the admin's Libraries pages (D361)", () => {
     // Since the file picker (file-picker.md §3): it opens in the one machine's one folder, and says
     // the refusal over its buttons, staying open to choose again.
     await openInPicker(page, ["media", "films", "extras"]);
-    await click(buttonNamed(page, "Use /tank/media/films/extras"));
+    expect(page.querySelector(".file-picker__path")).toHaveProperty(
+      "value",
+      "/tank/media/films/extras",
+    );
+    await click(page.querySelector(".file-picker__use"));
     await settleAnswers();
     expect(page.textContent).toContain(
       "Not added: /tank/media/films/extras is inside /tank/media/films, which this library already reads.",
@@ -639,7 +643,8 @@ describe("the admin's Libraries pages (D361)", () => {
     ]);
     expect(page.querySelector('.file-picker [data-row-key="a.mkv"]')).not.toBeNull();
     expect(page.querySelector(".file-picker")?.textContent).not.toContain("Nothing in");
-    expect(buttonNamed(page, "Use /tank/media")).not.toBeNull();
+    expect(page.querySelector(".file-picker__path")).toHaveProperty("value", "/tank/media");
+    expect(page.querySelector(".file-picker__use")).toHaveProperty("disabled", false);
   });
 
   /** A library of shows, whose one folder is /tank/media/shows on nas. */
@@ -670,7 +675,8 @@ describe("the admin's Libraries pages (D361)", () => {
     await click(buttonWithText(page, "Add a folder…"));
     await settleAnswers();
     await openInPicker(page, ["media", "shows"]);
-    await click(buttonNamed(page, "Use /tank/media/shows"));
+    expect(page.querySelector(".file-picker__path")).toHaveProperty("value", "/tank/media/shows");
+    await click(page.querySelector(".file-picker__use"));
     await settleAnswers();
     expect(page.textContent).toContain(
       "Not added: /tank/media/shows is already a folder of Shows.",

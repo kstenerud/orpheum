@@ -26,20 +26,18 @@ async function picker(given: Partial<FilePickerProps> & Pick<FilePickerProps, "h
   const onUse = vi.fn<(place: PickerPlace) => void>();
   const onClose = vi.fn<() => void>();
   const mounted = await mount(
-    <FilePicker
-      label="Add a folder"
-      wants="folder"
-      useLabel={(folder) => `Use ${folder}`}
-      onUse={onUse}
-      onClose={onClose}
-      {...given}
-    />,
+    <FilePicker label="Add a folder" wants="folder" onUse={onUse} onClose={onClose} {...given} />,
   );
   const dialog = mounted.container.querySelector("dialog");
   if (dialog === null) {
     throw new Error("no dialog");
   }
   return { mounted, dialog, onUse, onClose };
+}
+
+/** The requestor over the picker, where a typed path answered with a note (D883). */
+function requestorIn(mounted: Mounted): HTMLElement | null {
+  return mounted.container.querySelector<HTMLElement>('dialog[role="alertdialog"]');
 }
 
 /** The rows' names, as a screen reader says them. */
@@ -161,7 +159,7 @@ describe("what a folder leaves out (D882)", () => {
     await enter(path, "/tank/media/.cache");
     await fire(path, keyEvent("keydown", { key: "Enter", bubbles: true }));
     expect(rowNames(dialog)).toEqual(["Inner"]);
-    expect(dialog.querySelector(".file-picker__note")).toBeNull();
+    expect(requestorIn(mounted)).toBeNull();
     mounted.unmount();
   });
 });
@@ -211,12 +209,12 @@ describe("a folder's states (file-picker.md §3.4)", () => {
   it("says no machine is connected where there is none", async () => {
     const { mounted, dialog } = await picker({ hosts: [] });
     expect(dialog.textContent).toContain("No media machine is connected.");
-    expect(dialog.querySelector(".file-picker__use")).toBeNull();
+    expect(dialog.querySelector(".file-picker__use")).toHaveProperty("disabled", true);
     mounted.unmount();
   });
 });
 
-describe("a typed path's notes (file-picker.md §3.3)", () => {
+describe("a typed path's requestor (file-picker.md §3.3, D883)", () => {
   it("offers the folder spelled alike where the name typed isn't there", async () => {
     const nas = machine("nas", {
       "/tank/media": listing({ folders: ["Films"] }),
@@ -226,49 +224,90 @@ describe("a typed path's notes (file-picker.md §3.3)", () => {
     const path = dialog.querySelector(".file-picker__path");
     await enter(path, "/tank/media/films");
     await fire(path, keyEvent("keydown", { key: "Enter", bubbles: true }));
-    expect(dialog.querySelector(".file-picker__note")?.textContent).toContain(
-      "films isn't in /tank/media.",
-    );
-    await click(buttonNamed(dialog, "Open Films"));
+    const requestor = requestorIn(mounted);
+    expect(requestor?.querySelector("h2")?.textContent).toBe("films isn't in /tank/media.");
+    expect(requestor?.getAttribute("aria-label")).toBe("films isn't in /tank/media.");
+    await click(requestor === null ? null : buttonNamed(requestor, "Open Films"));
     expect(rowNames(dialog)).toEqual(["Older"]);
+    expect(requestorIn(mounted)).toBeNull();
     mounted.unmount();
   });
 
-  it("names the machines there for a machine that isn't", async () => {
+  it("names the machines there for a machine that isn't, each a way on beside OK", async () => {
     const hosts = [machine("nas", {}), machine("nas2", {})];
     const { mounted, dialog } = await picker({ hosts });
     const path = dialog.querySelector(".file-picker__path");
     await enter(path, "attic:/films");
     await fire(path, keyEvent("keydown", { key: "Enter", bubbles: true }));
-    const note = dialog.querySelector(".file-picker__note");
-    expect(note?.textContent).toContain("There's no machine named attic here.");
-    expect(buttonNamed(dialog, "nas2")).toBeDefined();
+    const requestor = requestorIn(mounted);
+    expect(requestor?.textContent).toContain("There's no machine named attic here.");
+    const foot = requestor?.querySelector<HTMLElement>(".modal-dialog__foot") ?? null;
+    const names = [...(foot?.querySelectorAll("button") ?? [])].map((each) => each.textContent);
+    expect(names).toEqual(["nas", "nas2", "OK"]);
+    mounted.unmount();
+  });
+
+  it("goes by OK, and by Escape, the last valid path put back in the path field", async () => {
+    const nas = machine("nas", { "/tank/media": listing({ folders: ["Films"] }) });
+    const { mounted, dialog } = await picker({ hosts: [nas], startAt: media });
+    const path = dialog.querySelector(".file-picker__path");
+    await enter(path, "/tank/media/nowhere");
+    await fire(path, keyEvent("keydown", { key: "Enter", bubbles: true }));
+    const requestor = requestorIn(mounted);
+    expect(requestor?.textContent).toContain("nowhere isn't in /tank/media.");
+    const ok = requestor?.querySelector(".file-picker__ok") ?? null;
+    expect(ok?.getAttribute("data-focus-start")).toBe("arrival");
+    await click(ok);
+    expect(requestorIn(mounted)).toBeNull();
+    expect(path).toHaveProperty("value", "/tank/media");
+    expect(rowNames(dialog)).toEqual(["Films"]);
+    await enter(path, "/elsewhere");
+    await fire(path, keyEvent("keydown", { key: "Enter", bubbles: true }));
+    const again = requestorIn(mounted);
+    expect(again).not.toBeNull();
+    await fire(again, new Event("cancel", { cancelable: true }));
+    expect(requestorIn(mounted)).toBeNull();
+    expect(path).toHaveProperty("value", "/tank/media");
     mounted.unmount();
   });
 });
 
 describe("the main button and the guard (file-picker.md §3.1)", () => {
-  it("uses the open folder, named whole for a screen reader", async () => {
+  it("uses the open folder, its name the words it shows: Use, or on a phone Use this path", async () => {
     const nas = machine("nas", { "/tank/media": listing({ folders: ["Films"] }) });
     const { mounted, dialog, onUse } = await picker({ hosts: [nas], startAt: media });
     const use = dialog.querySelector(".file-picker__use");
-    expect(use?.getAttribute("aria-label")).toBe("Use /tank/media");
+    expect(use?.getAttribute("aria-label")).toBeNull();
+    expect(use?.querySelector(".file-picker__use-wide")?.textContent).toBe("Use");
+    expect(use?.querySelector(".file-picker__use-narrow")?.textContent).toBe("Use this path");
     await click(use);
     expect(onUse).toHaveBeenCalledWith(media);
     mounted.unmount();
   });
 
-  it("shortens a long place's words in the middle, but not its name", async () => {
-    const deep = { hostName: "nas", path: "/tank/media/a-long-folder-name/and-another-one" };
-    const nas = machine(
-      "nas",
-      { [deep.path]: listing({ folders: ["x"] }) },
-      { roots: [{ path: "/tank/media" }] },
-    );
-    const { mounted, dialog } = await picker({ hosts: [nas], startAt: deep });
+  it("draws Use disabled where there is no place to use: at the machines", async () => {
+    const hosts = [machine("nas", {}), machine("nas2", {})];
+    const { mounted, dialog, onUse } = await picker({ hosts });
     const use = dialog.querySelector(".file-picker__use");
-    expect(use?.getAttribute("aria-label")).toBe(`Use ${deep.path}`);
-    expect(use?.textContent).toContain("…");
+    expect(use).toHaveProperty("disabled", true);
+    await click(use);
+    expect(onUse).not.toHaveBeenCalled();
+    mounted.unmount();
+  });
+
+  it("writes the marked file's path in the path field, where a file is wanted", async () => {
+    const nas = machine("nas", { "/tank/media": listing({ files: ["a.mkv"] }) });
+    const { mounted, dialog, onUse } = await picker({
+      hosts: [nas],
+      startAt: media,
+      wants: { isChoosable: () => true, isShownAtFirst: () => true },
+    });
+    const path = dialog.querySelector(".file-picker__path");
+    expect(path).toHaveProperty("value", "/tank/media");
+    await click(dialog.querySelector('[data-row-key="a.mkv"]'));
+    expect(path).toHaveProperty("value", "/tank/media/a.mkv");
+    await click(dialog.querySelector(".file-picker__use"));
+    expect(onUse).toHaveBeenCalledWith({ hostName: "nas", path: "/tank/media/a.mkv" });
     mounted.unmount();
   });
 

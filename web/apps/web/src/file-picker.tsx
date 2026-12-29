@@ -2,8 +2,9 @@
 
 /**
  * The file picker (file-picker.md §3): a large dialog that walks a media machine's folders and gives
- * the page one place, a folder or a file. The list is the picker's body; ‹ alone goes up; the path
- * field opens a typed path; one button uses what is open or marked. Every behaviour is its hooks'
+ * the page one place, a folder or a file. The list is the picker's body, the whole width; ‹ alone goes
+ * up; the path field opens a typed path, and what it answers that opens nothing the requestor says
+ * (file-picker-requestor.tsx); one button uses what is open or marked (D883). Every behaviour is its hooks'
  * (file-picker-hooks.ts); this draws them.
  */
 
@@ -11,12 +12,11 @@ import "./file-picker.css";
 import "./file-picker-words.ts";
 
 import type { TFunction } from "i18next";
-import type { JSX, MouseEvent, ReactNode, RefObject } from "react";
+import type { JSX, MouseEvent, RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
-import { ActionRowFrame } from "./action-row.tsx";
 import { BusyGroup } from "./busy-group.tsx";
-import { actsAtOnceMark } from "./file-picker-focus.ts";
+import { actsAtOnceMark, usePathFocusAfterOk } from "./file-picker-focus.ts";
 import {
   useFilePicker,
   type FilePickerProps,
@@ -24,7 +24,8 @@ import {
   type PickerWants,
 } from "./file-picker-hooks.ts";
 import type { PathDraft, PickerMoves, Suggestion } from "./file-picker-model.ts";
-import { middleShortened, placeText, shownName, type PickerPlace } from "./file-picker-path.ts";
+import { placeText, shownName, type PickerPlace } from "./file-picker-path.ts";
+import { PickerRequestor } from "./file-picker-requestor.tsx";
 import {
   canGoUp,
   openHostName,
@@ -42,60 +43,94 @@ import { StatusNote, type StatusNoteTold } from "./status-note.tsx";
 
 export type { FilePickerProps, PickerWants } from "./file-picker-hooks.ts";
 
-/** The main button's most characters before its words are shortened in the middle. */
-const useLabelMost = 40;
-
-/** The file picker. */
+/** The file picker, and the requestor over it where a typed path answered with a note (D883). */
 export function FilePicker(props: FilePickerProps): JSX.Element {
   const { rootRef, pathRef, ...picker } = useFilePicker(props);
   const { state, moves, path } = picker;
+  const focusPathAfterOk = usePathFocusAfterOk(pathRef);
   return (
-    <ModalDialog
-      label={props.label}
-      heading={props.label}
-      isLarge
-      shouldFocusFirstField={false}
-      onClose={picker.close}
-      onBack={picker.isBackHeld}
-    >
-      <div className="file-picker" ref={rootRef}>
-        <BusyGroup isBusy={picker.isBusy}>
-          <div className="file-picker__grid">
-            <PickerHead
-              state={state}
-              path={path}
-              pathRef={pathRef}
-              moves={moves}
-              isBusy={picker.isBusy}
-            />
-            <Suggestions suggestions={picker.suggestions} path={path} moves={moves} />
-            <PickerNoteShown state={state} path={path} moves={moves} />
-            <div className="file-picker__body">
-              <PickerShown
+    <>
+      <ModalDialog
+        label={props.label}
+        heading={props.label}
+        isLarge
+        shouldFocusFirstField={false}
+        onClose={picker.close}
+        onBack={picker.isBackHeld}
+      >
+        <div className="file-picker" ref={rootRef}>
+          <BusyGroup isBusy={picker.isBusy}>
+            <div className="file-picker__grid">
+              <PickerHead
                 state={state}
-                rows={picker.rows}
-                hosts={props.hosts}
+                path={path}
+                pathRef={pathRef}
                 moves={moves}
-                waitingSeconds={picker.waitingSeconds}
+                isBusy={picker.isBusy}
               />
-              <PickerList state={state} rows={picker.rows.rows} onPress={picker.pressRow} />
-              <LeftOut state={state} rows={picker.rows} onShowAll={moves.showAll} />
+              <PickerButtons
+                state={state}
+                wants={props.wants}
+                onUse={picker.use}
+                onCancel={picker.close}
+              />
+              <PickerRefusal refusal={props.refusal} />
+              <Suggestions suggestions={picker.suggestions} path={path} moves={moves} />
+              <PickerBody picker={picker} hosts={props.hosts} />
             </div>
-            <PickerButtons
-              state={state}
-              wants={props.wants}
-              useLabel={props.useLabel}
-              onUse={picker.use}
-              onCancel={picker.close}
-              refusal={props.refusal}
-            />
-          </div>
-        </BusyGroup>
-        <output className="file-picker__told" aria-live="polite">
-          {picker.told}
-        </output>
-      </div>
-    </ModalDialog>
+          </BusyGroup>
+          <output className="file-picker__told" aria-live="polite">
+            {picker.told}
+          </output>
+        </div>
+      </ModalDialog>
+      {/* Drawn beside the picker, not in it: it replaces the picker while it is open (D538 §5), and
+          its keys and focus are its own, not the picker's. */}
+      <PickerRequestor
+        state={state}
+        path={path}
+        moves={moves}
+        onOk={() => {
+          path.clear();
+          moves.dismissNote();
+          focusPathAfterOk();
+        }}
+      />
+    </>
+  );
+}
+
+/** What the picker's hook gives the view, its refs taken out. */
+type PickerParts = Omit<ReturnType<typeof useFilePicker>, "rootRef" | "pathRef">;
+
+/** The list, and what is shown where it would be and what it leaves out. */
+function PickerBody(props: {
+  readonly picker: PickerParts;
+  readonly hosts: readonly PickerHost[];
+}): JSX.Element {
+  const { picker } = props;
+  const { state, moves } = picker;
+  return (
+    <div className="file-picker__body">
+      <PickerShown
+        state={state}
+        rows={picker.rows}
+        hosts={props.hosts}
+        moves={moves}
+        waitingSeconds={picker.waitingSeconds}
+      />
+      <PickerList state={state} rows={picker.rows.rows} onPress={picker.pressRow} />
+      <LeftOut state={state} rows={picker.rows} onShowAll={moves.showAll} />
+    </div>
+  );
+}
+
+/** The page's refusal of the place chosen, said where it is shown. */
+function PickerRefusal(props: { readonly refusal: string | undefined }): JSX.Element | null {
+  return props.refusal === undefined ? null : (
+    <p className="file-picker__refusal" role="alert">
+      {props.refusal}
+    </p>
   );
 }
 
@@ -174,7 +209,7 @@ function Suggestions(props: {
     <ul className="file-picker__suggestions">
       {props.suggestions.map((suggestion) => (
         <li key={suggestion.name}>
-          <NoteChoice
+          <SuggestionChoice
             label={shownName(suggestion.name)}
             path={props.path}
             onPress={() => {
@@ -187,8 +222,8 @@ function Suggestions(props: {
   );
 }
 
-/** A choice a note or a suggestion offers: a button that acts at once. */
-function NoteChoice(props: {
+/** A folder that fits what is typed: a button that opens it, at once. */
+function SuggestionChoice(props: {
   readonly label: string;
   readonly path: PathDraft;
   readonly onPress: () => void;
@@ -205,209 +240,6 @@ function NoteChoice(props: {
     >
       <bdi>{props.label}</bdi>
     </button>
-  );
-}
-
-/** A note's frame: its sentence, then its choices; said politely as it appears. */
-function NoteFrame(props: {
-  readonly text: string;
-  readonly detail?: string;
-  readonly children?: ReactNode;
-}): JSX.Element {
-  return (
-    <output className="file-picker__note">
-      <span className="file-picker__sentence">
-        <bdi>{props.text}</bdi>
-      </span>
-      {props.detail === undefined ? null : (
-        <span className="file-picker__detail">{props.detail}</span>
-      )}
-      {props.children === undefined ? null : (
-        <span className="file-picker__choices">{props.children}</span>
-      )}
-    </output>
-  );
-}
-
-/** The sentence over the list after a typed path, and its choices (§3.3). */
-function PickerNoteShown(props: {
-  readonly state: PickerState;
-  readonly path: PathDraft;
-  readonly moves: PickerMoves;
-}): JSX.Element | null {
-  const { t } = useTranslation();
-  const { state, path, moves } = props;
-  const { note } = state;
-  if (note === undefined) {
-    return null;
-  }
-  if (note.kind === "typed") {
-    return <TypedNote reading={note.reading} state={state} path={path} moves={moves} />;
-  }
-  const { similar } = note;
-  return (
-    <NoteFrame text={t("filePicker.missing", { name: shownName(note.name), folder: note.in.path })}>
-      {similar === undefined ? undefined : (
-        <NoteChoice
-          label={t("filePicker.similar", { name: shownName(similar) })}
-          path={path}
-          onPress={() => {
-            moves.typed(
-              placeText(
-                note.in.hostName,
-                `${note.in.path.replace(/\/$/u, "")}/${similar}`,
-                isOneMachine(state),
-              ),
-            );
-          }}
-        />
-      )}
-    </NoteFrame>
-  );
-}
-
-/** The note's reading of a typed path. */
-type TypedReading = Extract<NonNullable<PickerState["note"]>, { kind: "typed" }>["reading"];
-
-/** A typed path refused. */
-type PathRefusal = Extract<TypedReading, { kind: "refused" }>["refusal"];
-
-/** The parts a note's choices need. */
-interface NoteParts {
-  readonly state: PickerState;
-  readonly path: PathDraft;
-  readonly moves: PickerMoves;
-}
-
-/** Places a note offers, each a choice opening it. */
-function PlaceChoices(props: NoteParts & { readonly places: readonly PickerPlace[] }): JSX.Element {
-  const { t } = useTranslation();
-  return (
-    <>
-      {props.places.map((place) => {
-        const words = placeText(place.hostName, place.path, isOneMachine(props.state));
-        return (
-          <NoteChoice
-            key={words}
-            label={t("filePicker.open", { place: words })}
-            path={props.path}
-            onPress={() => {
-              props.moves.go(place);
-            }}
-          />
-        );
-      })}
-    </>
-  );
-}
-
-/** Machines a note offers, each a choice opening it. */
-function MachineChoices(props: NoteParts & { readonly names: readonly string[] }): JSX.Element {
-  return (
-    <>
-      {props.names.map((name) => (
-        <NoteChoice
-          key={name}
-          label={name}
-          path={props.path}
-          onPress={() => {
-            props.moves.openMachine(name);
-          }}
-        />
-      ))}
-    </>
-  );
-}
-
-/** What a typed path answered that opens nothing: an offer, a question, a refusal. */
-function TypedNote(props: NoteParts & { readonly reading: TypedReading }): JSX.Element {
-  const { t } = useTranslation();
-  const { reading } = props;
-  switch (reading.kind) {
-    case "offer": {
-      const { hostName, path } = reading.place;
-      return (
-        <NoteFrame text={t("filePicker.offer", { machine: hostName, path })}>
-          <PlaceChoices {...props} places={[reading.place]} />
-        </NoteFrame>
-      );
-    }
-    case "which":
-      return (
-        <NoteFrame text={t("filePicker.which", { path: reading.places[0]?.path ?? "" })}>
-          <PlaceChoices {...props} places={reading.places} />
-        </NoteFrame>
-      );
-    case "refused":
-      return <RefusalNote {...props} refusal={reading.refusal} />;
-  }
-}
-
-/** The folders some machines give, as places. */
-function givenPlaces(
-  gives: readonly { readonly hostName: string; readonly roots: readonly string[] }[],
-): PickerPlace[] {
-  return gives.flatMap((host) =>
-    host.roots.map((root) => ({ hostName: host.hostName, path: root })),
-  );
-}
-
-/** A refusal's sentence and its way on (§3.3). */
-function RefusalNote(props: NoteParts & { readonly refusal: PathRefusal }): JSX.Element {
-  const { t } = useTranslation();
-  const { refusal } = props;
-  switch (refusal.kind) {
-    case "needsSlash":
-      return (
-        <NoteFrame
-          text={
-            refusal.hostName === undefined
-              ? t("filePicker.needsSlashBare")
-              : t("filePicker.needsSlash", { machine: refusal.hostName })
-          }
-        />
-      );
-    case "unknownMachine":
-    case "notAnswering":
-      return <MachineRefusal {...props} refusal={refusal} />;
-    case "otherComputer":
-      return (
-        <NoteFrame text={t("filePicker.otherComputer")} detail={t("filePicker.gives")}>
-          <PlaceChoices {...props} places={givenPlaces(refusal.gives)} />
-        </NoteFrame>
-      );
-    case "outside":
-      return (
-        <NoteFrame
-          text={t("filePicker.outside", { path: refusal.path })}
-          detail={`${t("filePicker.inContainer")} ${t("filePicker.gives")}`}
-        >
-          <PlaceChoices {...props} places={givenPlaces(refusal.gives)} />
-        </NoteFrame>
-      );
-  }
-}
-
-/** A typed machine that isn't here, or isn't answering, and the machines that are. */
-function MachineRefusal(
-  props: NoteParts & {
-    readonly refusal: Extract<PathRefusal, { kind: "unknownMachine" | "notAnswering" }>;
-  },
-): JSX.Element {
-  const { t } = useTranslation();
-  const { refusal } = props;
-  const text =
-    refusal.kind === "unknownMachine"
-      ? t("filePicker.unknownMachine", { name: refusal.name })
-      : t("filePicker.machineNotAnswering", { machine: refusal.hostName });
-  const names =
-    refusal.kind === "notAnswering"
-      ? refusal.hostNames.filter((name) => name !== refusal.hostName)
-      : refusal.hostNames;
-  return (
-    <NoteFrame text={text} detail={t("filePicker.machinesThere")}>
-      <MachineChoices {...props} names={names} />
-    </NoteFrame>
   );
 }
 
@@ -710,51 +542,42 @@ function LeftOut(props: {
   );
 }
 
-/** Cancel, and the one main button where there is a place to use; the page's refusal above them. */
+/**
+ * Cancel, and the one main button, drawn disabled where there is no place to use (D883). It says
+ * "Use" beside the path field, the place it uses written there; at a phone's foot, away from it,
+ * "Use this path". Both words are drawn and the width shows one, so its name is what it shows.
+ */
 function PickerButtons(props: {
   readonly state: PickerState;
   readonly wants: PickerWants;
-  readonly useLabel: (folder: string) => string;
   readonly onUse: (place: PickerPlace) => void;
   readonly onCancel: () => void;
-  readonly refusal: string | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { state } = props;
-  const choice = pickerChoice(state, props.wants === "folder" ? "folder" : props.wants);
-  const words =
-    choice === undefined
-      ? ""
-      : shownName(placeText(choice.hostName, choice.path, isOneMachine(state)));
+  const choice = pickerChoice(props.state, props.wants === "folder" ? "folder" : props.wants);
   return (
     <div className="file-picker__buttons">
-      {props.refusal === undefined ? null : (
-        <p className="file-picker__refusal" role="alert">
-          {props.refusal}
-        </p>
-      )}
-      <ActionRowFrame>
-        <button
-          type="button"
-          className="file-picker__cancel"
-          onClick={props.onCancel}
-          {...actsAtOnceMark}
-        >
-          {t("filePicker.cancel")}
-        </button>
-        {choice === undefined ? null : (
-          <button
-            type="button"
-            className="main file-picker__use"
-            aria-label={props.useLabel(words)}
-            onClick={() => {
-              props.onUse(choice);
-            }}
-          >
-            {props.useLabel(middleShortened(words, useLabelMost))}
-          </button>
-        )}
-      </ActionRowFrame>
+      <button
+        type="button"
+        className="file-picker__cancel"
+        onClick={props.onCancel}
+        {...actsAtOnceMark}
+      >
+        {t("filePicker.cancel")}
+      </button>
+      <button
+        type="button"
+        className="main file-picker__use"
+        disabled={choice === undefined}
+        onClick={() => {
+          if (choice !== undefined) {
+            props.onUse(choice);
+          }
+        }}
+      >
+        <span className="file-picker__use-wide">{t("filePicker.use")}</span>
+        <span className="file-picker__use-narrow">{t("filePicker.useThisPath")}</span>
+      </button>
     </div>
   );
 }

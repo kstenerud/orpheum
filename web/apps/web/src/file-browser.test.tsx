@@ -494,7 +494,11 @@ describe("the file browser's Choose (D539 §1, §2)", () => {
     await settleAnswers();
     await click(mounted.container.querySelector('[data-row-key="anime"]'));
     await settleAnswers();
-    await click(buttonNamed(mounted.container, "Use /tank/media/anime"));
+    expect(mounted.container.querySelector(".file-picker__path")).toHaveProperty(
+      "value",
+      "/tank/media/anime",
+    );
+    await click(mounted.container.querySelector(".file-picker__use"));
     expect(added).toEqual([{ nodeName: "nas", path: "/tank/media/anime" }]);
     // A refusal is said in the picker, which stays open to choose again; an add closes it.
     settle({ isRefused: true, refusal: "That folder is already in a library." });
@@ -502,7 +506,11 @@ describe("the file browser's Choose (D539 §1, §2)", () => {
     expect(mounted.container.querySelector('.file-picker [role="alert"]')?.textContent).toBe(
       "That folder is already in a library.",
     );
-    await click(buttonNamed(mounted.container, "Use /tank/media/anime"));
+    expect(mounted.container.querySelector(".file-picker__path")).toHaveProperty(
+      "value",
+      "/tank/media/anime",
+    );
+    await click(mounted.container.querySelector(".file-picker__use"));
     settle({ isRefused: false });
     await settleAnswers();
     expect(mounted.container.querySelector(".file-picker")).toBeNull();
@@ -548,7 +556,11 @@ describe("the file browser's Choose (D539 §1, §2)", () => {
     await settleAnswers();
     await click(mounted.container.querySelector('[data-row-key="films"]'));
     await settleAnswers();
-    await click(buttonNamed(mounted.container, "Use /tank/media/films"));
+    expect(mounted.container.querySelector(".file-picker__path")).toHaveProperty(
+      "value",
+      "/tank/media/films",
+    );
+    await click(mounted.container.querySelector(".file-picker__use"));
     expect(mounted.container.textContent).toContain("nas:/tank/media/films");
     expect(moves).toEqual([]);
     await click(buttonWithText(mounted.container, "Check what moves"));

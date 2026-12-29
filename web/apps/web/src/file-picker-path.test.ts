@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import {
   cleanPath,
   matchingNames,
-  middleShortened,
   placeText,
   readTyped,
   shownName,
@@ -330,30 +329,5 @@ describe("shownName", () => {
     ["letters outside ASCII, unchanged", "Café 日本", "Café 日本"],
   ])("shows %s", (_what, name, shown) => {
     expect(shownName(name)).toBe(shown);
-  });
-});
-
-describe("middleShortened", () => {
-  it.each([
-    { what: "a text that fits, unchanged", text: "nas:/tank", most: 40, shortened: "nas:/tank" },
-    { what: "a text exactly the length, unchanged", text: "abcdef", most: 6, shortened: "abcdef" },
-    { what: "one too long, cut in the middle", text: "abcdefg", most: 6, shortened: "abc…fg" },
-    {
-      what: "a long path, its start and end kept",
-      text: "nas:/tank/media/films/older",
-      most: 12,
-      shortened: "nas:/t…older",
-    },
-    { what: "an odd room, the head the longer", text: "abcdefghij", most: 5, shortened: "ab…ij" },
-    { what: "room for two, the head and the ellipsis", text: "abcdef", most: 2, shortened: "a…" },
-    {
-      what: "letters beyond the basic plane counted whole",
-      text: "😀😀😀😀😀😀",
-      most: 4,
-      shortened: "😀😀…😀",
-    },
-  ])("gives $what", ({ text, most, shortened }) => {
-    expect(middleShortened(text, most)).toBe(shortened);
-    expect(Array.from(middleShortened(text, most)).length).toBeLessThanOrEqual(most);
   });
 });

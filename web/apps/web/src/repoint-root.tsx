@@ -121,7 +121,6 @@ function RepointPicker(props: {
       hosts={props.hosts}
       wants="folder"
       startAt={{ hostName: from.nodeName, path: from.path }}
-      useLabel={(folder) => t("filePicker.use", { folder })}
       onUse={(picked, close) => {
         const place = { nodeName: picked.hostName, path: picked.path };
         if (!isSamePlace(place, from)) {

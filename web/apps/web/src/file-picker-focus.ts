@@ -29,13 +29,14 @@ const rowSelector = ".file-picker__row";
 /** ‹, an icon button (a button by role), where it can go up. */
 const upSelector = '.file-picker__up [role="button"]:not([aria-disabled])';
 const pathSelector = ".file-picker__path";
-const useSelector = ".file-picker__use";
+/** The main button where it can be pressed: drawn disabled where there is no place to use (D883). */
+const useSelector = ".file-picker__use:not(:disabled)";
 const cancelSelector = ".file-picker__cancel";
 
 /** The attribute marking a press that acts at once, never swallowed by the path field's leaving. */
 const actsAtOnceAttribute = "data-acts-at-once";
 
-/** Marks a control whose press acts at once (§3.3): Cancel, ‹, a row, a suggestion, a note's choice. */
+/** Marks a control whose press acts at once (§3.3): Cancel, ‹, a row, a suggestion. */
 export const actsAtOnceMark: { readonly [actsAtOnceAttribute]: "" } = {
   [actsAtOnceAttribute]: "",
 };
@@ -353,4 +354,20 @@ export function usePathEndShown(
       path.scrollLeft = path.scrollWidth;
     }
   }, [pathRef, text, isEdited]);
+}
+
+/**
+ * A call that puts focus on the path field once the render it asks for is drawn: after the
+ * requestor's OK, whose dialog has to be gone first (D883 §4).
+ */
+export function usePathFocusAfterOk(pathRef: RefObject<HTMLInputElement | null>): () => void {
+  const [okCount, setOkCount] = useState(0);
+  useEffect(() => {
+    if (okCount > 0) {
+      focusWithTheBrowsersRing(pathRef.current);
+    }
+  }, [okCount, pathRef]);
+  return () => {
+    setOkCount((count) => count + 1);
+  };
 }

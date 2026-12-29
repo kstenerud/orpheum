@@ -57,8 +57,6 @@ export interface FilePickerProps {
   /** Where it opens: where it was last time (§2), else the machines. */
   readonly startAt?: PickerPlace | undefined;
   readonly wants: PickerWants;
-  /** The main button's words for the place it would use: "Use {folder}". */
-  readonly useLabel: (folder: string) => string;
   /** The person chose place. The page asks what it asks, then closes the picker, or doesn't. */
   readonly onUse: (place: PickerPlace) => void;
   /** Cancel, Escape, Back or a press outside: done while not busy. */

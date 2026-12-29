@@ -29,6 +29,7 @@ import {
 } from "./file-picker-state.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { useLatest } from "./latest.ts";
+import { folderInside } from "./node-folders.ts";
 import { problemText } from "./problem.ts";
 
 /** How the picker opens, and what it tells the page that opened it. */
@@ -48,6 +49,8 @@ export interface PickerMoves {
   readonly typed: (text: string) => void;
   readonly mark: (name: string) => void;
   readonly showAll: () => void;
+  /** The requestor's OK: its note goes, the picker where it was (D883). */
+  readonly dismissNote: () => void;
 }
 
 /** The picker's state and its moves, its listings asked as it asks for them. */
@@ -89,6 +92,9 @@ function movesOf(dispatch: (action: PickerAction) => void): PickerMoves {
     },
     showAll: () => {
       dispatch({ kind: "showAll" });
+    },
+    dismissNote: () => {
+      dispatch({ kind: "dismissNote" });
     },
   };
 }
@@ -173,7 +179,10 @@ function useOpenedTold(
   }, [place, isListed, onOpenedRef]);
 }
 
-/** Where the picker is, as the path field writes it when it is not being edited (§8). */
+/**
+ * Where the picker is, as the path field writes it when it is not being edited (§8): the file marked,
+ * where a file is wanted, so the box holds the path Use would give (D883).
+ */
 function shownPathText(state: PickerState): string {
   const isOneMachine = state.hosts.length === 1;
   const { view } = state;
@@ -182,8 +191,13 @@ function shownPathText(state: PickerState): string {
       return "";
     case "roots":
       return isOneMachine ? "" : `${view.hostName}:`;
-    case "folder":
-      return placeText(view.place.hostName, view.place.path, isOneMachine);
+    case "folder": {
+      const { hostName, path } = view.place;
+      const { marked } = state;
+      return state.isFileWanted && marked !== undefined
+        ? placeText(hostName, folderInside(path, marked), isOneMachine)
+        : placeText(hostName, path, isOneMachine);
+    }
   }
 }
 
@@ -292,8 +306,9 @@ export interface PathDraft {
 }
 
 /**
- * The path field's text and its edits. What is typed and opened stays until the opening settles: a
- * note over the list keeps it there to mend; anything else shows where the picker went.
+ * The path field's text and its edits. What is typed and opened stays until the opening settles: while
+ * the requestor says what it answered, it stays under it, and OK puts the last valid path back (D883);
+ * anything else shows where the picker went.
  */
 export function usePathDraft(
   state: PickerState,
@@ -331,8 +346,10 @@ export function usePathDraft(
     },
     // Left by a press that acts at once, the draft stays until the press itself clears it: cleared
     // here, the suggestions it lists went before the press's click, and it landed on nothing.
+    // A draft already sent is not sent again: its requestor takes focus from the field, and a second
+    // sending would close the requestor and open it again, focus going back and forth.
     leave: (event) => {
-      if (typing !== undefined && !isActingAtOnce(event)) {
+      if (typing !== undefined && typing !== sent && !isActingAtOnce(event)) {
         open(typing);
       }
     },

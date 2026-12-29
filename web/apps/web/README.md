@@ -1068,8 +1068,15 @@ The web client: the browser and phone interface, served embedded by the core. MP
   is typed. Escape, a remote's Back and the browser's Back first put an unfinished path away, then
   close it, and do nothing while the page asks about the place chosen; focus goes back to the main
   button once that asking ends. It names the machine it is on only where there are several (ui.md
-  rule 16), and never says how many entries it hides (D882). `src/file-picker.test.tsx`,
-  `src/file-picker.browser.test.tsx` (at 360px, 1280px and a television's 960×480),
+  rule 16), and never says how many entries it hides (D882). Where it is wide, Cancel and Use stand
+  to the right of its path field and the list has the whole width under them; on a phone they are
+  its foot, Use reading "Use this path" (D883). Use names no place, drawn disabled where there is
+  none to use, as the path field writes it, the marked file's where a file is wanted; the field holds
+  only a valid path or nothing: what a typed path answers that opens nothing a requestor over it
+  says (`file-picker-requestor.tsx`), its ways on opening their places, its OK, Escape or Back
+  putting the last valid path back with focus there, and a name that isn't there puts the picker
+  back where the path was typed. `src/file-picker.test.tsx`,
+  `src/file-picker.browser.test.tsx` (at 360px, 390px, 1000px, 1280px and a television's 960×480),
   `src/file-picker-state.test.ts`, `src/file-picker-path.test.ts`, `src/file-picker-hosts.test.ts`,
   `src/file-picker-code.test.ts`.
 - **A modal dialog gives focus back to what had it once it closes** (D361 §3): the browser does not

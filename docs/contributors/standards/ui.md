@@ -123,9 +123,11 @@ These are two different things (D408), and each behaves its own way.
   It is a large dialog (48rem, D539 §6). It opens on the row it came from, else the first, never on
   a field or its main action (§3.2), so `ModalDialog` takes `shouldFocusFirstField={false}`. It
   chooses one from a list in a dialog, not a pop-up, as the choice walks many lists. Its one text
-  field is its path. Its buttons are its own, in its grid, not the dialog's footer; Use leaves it
-  open while the page asks its question over it, and a cancelled question puts focus back on the
-  button (§3.2).
+  field is its path. Its buttons are its own, in its grid, not the dialog's footer: wide, Cancel and
+  Use stand to the right of the path field, the list the whole width under them; on a phone they are
+  its foot, Use reading "Use this path" (D883). Use leaves it open while the page asks its question
+  over it, and a cancelled question puts focus back on the button (§3.2). What a typed path answers
+  that opens nothing is a requestor over it, an alert dialog whose ways on stand beside OK (D883).
 
 *Enforced by:* `src/modal-dialog.browser.test.tsx`, `src/popover.browser.test.tsx` and
 `src/drop-down.browser.test.tsx`; review for the one-field rule; the file picker's, by
@@ -333,7 +335,7 @@ named yet.
 | OfferCard | `offer-card.tsx` | An offer over a film to take or leave: Skip, Up next, Still watching? |
 | Dialog | `modal-dialog.tsx` | Modal work, or a question that must be answered (rule 6); `isSheet`, the session sheet: from the right edge on a computer, the bottom on a phone (D752 §4) |
 | Pop-up | `popover.tsx` | A quick control at its opener (rule 6) |
-| FilePicker | `file-picker.tsx`, `file-picker-opener.tsx` | Choosing a folder or a file on a media machine, by walking its folders or typing a path: Add a folder, This folder moved… (D881; its departures from rule 6 are written there). FilePickerOpener is its button, which loads its code as it is first pointed at or focused |
+| FilePicker | `file-picker.tsx`, `file-picker-requestor.tsx`, `file-picker-opener.tsx` | Choosing a folder or a file on a media machine, by walking its folders or typing a path: Add a folder, This folder moved… (D881; its departures from rule 6 are written there). Its requestor says what a typed path answered that opens nothing (D883). FilePickerOpener is its button, which loads its code as it is first pointed at or focused |
 | Chooser and menu list | `drop-down.tsx`, `list-box.tsx` | One of many, at its opener; the menu's list |
 | Navigation rail, its panel and the Account menu | `navigation-rail.tsx`, `navigation-place-items.tsx`, `navigation-panel.tsx`, `account-menu.tsx` | The places of a window wider than a phone's that is no television's: the rail at the left, the panel over the content at Menu, Server and You at its foot, You the person's circle leading to their own pages (D722, D755 §1). Every form's items and rows are the one drawing, `navigation-place-items.tsx` and `navigation-panel.tsx` (D729) |
 | Navigation tabs | `navigation-tabs.tsx`, `navigation-place-items.tsx` | The places of a phone held upright: a bar of three tabs at the bottom, Home, Libraries and You, no drawer, the list of libraries as a sheet over it (D722, D755 §1) |

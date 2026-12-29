@@ -138,7 +138,6 @@ interface PickerProps {
   readonly isShownAtFirst: (file: PickerFile) => boolean;
   readonly order: "natural" | "newest";
   readonly evidenceOf?: (place: PickerPlace, signal: AbortSignal) => Promise<Evidence>;
-  readonly useLabel: (place: PickerPlace) => string;
   readonly onChoose: (place: PickerPlace) => void;   // the page asks, then closes the picker
   readonly onClose: () => void;
 }
@@ -158,10 +157,15 @@ The width asked is the picker's own (`@container`), not the window's.
 
 | Width | Evidence | Buttons |
 | --- | --- | --- |
-| 680px or more | A panel at the right | Under the panel |
-| Less | One line over the buttons | In the foot |
+| 680px or more | A panel at the right | Cancel, then Use, to the right of the path field, on its line |
+| Less | One line over the buttons | In the foot, the main one reading "Use this path" |
 | Under 36rem | The same | In the foot, the sheet's width |
-| Television | A panel at the right | Under the panel, one Right from any row |
+| Television | A panel at the right | Beside the path field, one Right from any row |
+
+- **The list has the picker's whole width** under the path field (D883, the owner, 2026-12-29: a
+  column of buttons at the right took the room a long name needs). One set of buttons is drawn and
+  the grid places it; the main button's two words are both drawn and the width shows one, so its
+  accessible name is always what it shows.
 
 - The dialog's height is fixed, so it never resizes between folders. The list alone scrolls. On a
   phone it uses `dvh`, and with the keyboard up the bar, some of the list and the foot stay in view.
@@ -192,7 +196,9 @@ The width asked is the picker's own (`@container`), not the window's.
   after. Opening a folder says its path and how many folders it has in a polite live region, once.
   Evidence, how many folders fit what is typed, how many results a search has, and "still looking" use
   the same region, no oftener than every two seconds.
-- The main button shortens a long name in the middle, and keeps it whole in its accessible name.
+- The main button names no place (D883): beside the path field it says "Use", and the field writes
+  the place it uses, the file marked where a file is wanted; at a phone's foot, away from the field,
+  "Use this path". Where there is no place to use, at the machines, it is drawn disabled.
 - `modal-layer.ts` opens on a dialog's first field. The picker needs the opposite. `useModalLayer`
   already has the option (`shouldFocusFirstField`), and `ModalDialog` hard-codes it to true: give
   `ModalDialog` a named prop for it, not a focus call of its own after opening, which would raise a
@@ -225,7 +231,13 @@ Reading it is a pure function of the text, the hosts, and where the picker is. W
   letter: one per folder, when a `/` completes it, after 150 ms, the older one aborted. None on a
   television.
 - Enter opens exactly what is typed, never the first suggestion.
-- Leaving the field with a path that exists opens it; with another, the text stays with its reason.
+- **What a typed path answers that opens nothing is said in a requestor** (D883): a small alert
+  dialog over the picker, its sentence the heading, its detail under it, its ways on (the machines
+  there, the folders a machine gives, the one spelled alike) buttons beside OK, which has focus. A way
+  on opens its place. OK, Escape and Back put the last valid path back in the field, focus there, so
+  the field only ever holds a valid path, or nothing. A name that isn't there puts the picker back
+  exactly where it was when the path was typed: its level, its list, the file marked.
+- Leaving the field with a path that exists opens it; with another, the requestor says why.
   Pressing Cancel, ‹, a row or the magnifier acts at once and is never swallowed by the field's
   leaving: judge by what the last pointer press was on, else by where focus goes (Safari moves no
   focus to a pressed button), never by a timer.

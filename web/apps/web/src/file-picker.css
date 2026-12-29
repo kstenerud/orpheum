@@ -1,9 +1,10 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
 /*
- * The file picker (file-picker.tsx; file-picker.md §3). Its own container: wide, its buttons sit in a
- * column at the right, where the evidence panel will go (§5); narrower, they are its foot, and the
- * action row stacks them under its own 36rem.
+ * The file picker (file-picker.tsx; file-picker.md §3, D883). Its own container: wide, Cancel and Use
+ * sit to the right of the path field, and the list has the whole width under them; narrower, on a
+ * phone, they are its foot, a column of full-width buttons in source order, the main one at the
+ * bottom, as an action row stacks them (action-row.css).
  *
  * The widths are written as numbers: a container query reads no custom property (tokens.css).
  */
@@ -23,30 +24,60 @@
   grid-template-areas:
     "head"
     "suggestions"
-    "note"
     "body"
+    "refusal"
     "buttons";
-  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
   gap: var(--space-3);
   block-size: 100%;
   min-block-size: 0;
+}
+
+.file-picker__buttons {
+  grid-area: buttons;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.file-picker__buttons > * {
+  inline-size: 100%;
+}
+
+.file-picker__use-wide {
+  display: none;
 }
 
 @container (width >= 680px) {
   .file-picker__grid {
     grid-template-areas:
       "head buttons"
-      "suggestions buttons"
-      "note buttons"
-      "body buttons";
-    /* A width of its own: the action row is its own container (action-row.css), and a container
-       is no wider than nothing, so an auto column would leave the buttons none (idiosyncrasies.md). */
-    grid-template-columns: minmax(0, 1fr) 14rem;
+      "refusal refusal"
+      "suggestions suggestions"
+      "body body";
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: auto auto auto minmax(0, 1fr);
   }
 
+  /* Beside the path field, on its line under the machine's name. */
   .file-picker__buttons {
+    flex-direction: row;
     align-self: end;
+    gap: var(--space-2);
+  }
+
+  /* "Use" alone is a short word: the button keeps a width a finger and an eye find at once. */
+  .file-picker__buttons > * {
+    inline-size: auto;
+    min-inline-size: 6rem;
+  }
+
+  .file-picker__use-wide {
+    display: inline;
+  }
+
+  .file-picker__use-narrow {
+    display: none;
   }
 }
 
@@ -82,27 +113,10 @@
   list-style: none;
 }
 
-/* An <output>, inline by default: its sentence, detail and choices stand one above another. */
-.file-picker__note {
-  grid-area: note;
-  display: grid;
-  gap: var(--space-1);
-}
-
-.file-picker__sentence,
+/* The requestor's detail, under its sentence (file-picker-requestor.tsx). */
 .file-picker__detail {
-  display: block;
-}
-
-.file-picker__detail {
+  margin: 0;
   color: var(--color-muted);
-}
-
-.file-picker__choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-block-start: var(--space-1);
 }
 
 .file-picker__body {
@@ -159,12 +173,9 @@
   margin: var(--space-2) 0 0;
 }
 
-.file-picker__buttons {
-  grid-area: buttons;
-}
-
 .file-picker__refusal {
-  margin: 0 0 var(--space-2);
+  grid-area: refusal;
+  margin: 0;
 }
 
 .file-picker__told {

@@ -130,7 +130,6 @@ export function GalleryFilePicker(): JSX.Element {
             hosts={state.hosts}
             startAt={state.startAt}
             wants="folder"
-            useLabel={(folder) => t("filePicker.use", { folder })}
             onUse={(_, close) => {
               close();
             }}

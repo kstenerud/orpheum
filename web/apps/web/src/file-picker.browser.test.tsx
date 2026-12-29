@@ -99,7 +99,6 @@ async function openPicker(given: Partial<FilePickerProps> = {}): Promise<void> {
         hosts={[nas()]}
         startAt={media}
         wants="folder"
-        useLabel={(folder) => `Use ${folder}`}
         onUse={onUse}
         onClose={onClose}
         onOpened={onOpened}
@@ -223,7 +222,7 @@ describe.each([360, 1280])("the file picker at %i px", (width) => {
     await openPicker();
     await expect.poll(focusedName).toBe("Films");
     await userEvent.keyboard("{ArrowRight}");
-    expect(focusedName()).toBe("Use /tank/media");
+    expect(document.activeElement).toBe(part("file-picker__use"));
     row("Locked").focus();
     await userEvent.keyboard("{ArrowUp}");
     expect(focusedName()).toBe("Films");
@@ -265,7 +264,7 @@ describe.each([360, 1280])("the file picker at %i px", (width) => {
     expect(onUse).toHaveBeenCalledWith(media);
     setBusy(true);
     setBusy(false);
-    await expect.poll(focusedName).toBe("Use /tank/media");
+    await expect.poll(() => document.activeElement).toBe(part("file-picker__use"));
   });
 
   it("opens one level for a double click", async () => {
@@ -274,6 +273,59 @@ describe.each([360, 1280])("the file picker at %i px", (width) => {
     await userEvent.dblClick(row("Films"));
     await expect.poll(rowNames).toEqual(["Older"]);
     expect(openedPaths()).not.toContain("/tank/media/Films/Older");
+  });
+});
+
+describe("the file picker's layout (D883)", () => {
+  it("draws Cancel and Use to the right of the path field at 1000 px, the list the picker's width", async () => {
+    await page.viewport(1000, 800);
+    await openPicker();
+    await expect.poll(focusedName).toBe("Films");
+    const path = part("file-picker__path").getBoundingClientRect();
+    const cancel = part("file-picker__cancel").getBoundingClientRect();
+    const use = part("file-picker__use");
+    const useBox = use.getBoundingClientRect();
+    for (const box of [cancel, useBox]) {
+      expect(box.top).toBeLessThan(path.bottom);
+      expect(box.bottom).toBeGreaterThan(path.top);
+    }
+    expect(cancel.left).toBeGreaterThanOrEqual(path.right);
+    expect(useBox.left).toBeGreaterThanOrEqual(cancel.right);
+    expect(use.innerText.trim()).toBe("Use");
+    const picker = part("file-picker").getBoundingClientRect();
+    const list = part("file-picker__list").getBoundingClientRect();
+    expect(list.width).toBeGreaterThanOrEqual(picker.width * 0.9);
+  });
+
+  it("draws the buttons under the list at 390 px, the main one reading Use this path", async () => {
+    await page.viewport(390, 800);
+    await openPicker();
+    await expect.poll(focusedName).toBe("Films");
+    const list = part("file-picker__list").getBoundingClientRect();
+    const use = part("file-picker__use");
+    for (const box of [
+      part("file-picker__cancel").getBoundingClientRect(),
+      use.getBoundingClientRect(),
+    ]) {
+      expect(box.top).toBeGreaterThanOrEqual(list.bottom);
+    }
+    expect(use.innerText.trim()).toBe("Use this path");
+  });
+
+  it("says a typed path that misses in a requestor, focus on OK, and OK gives focus back to the path field", async () => {
+    await page.viewport(1000, 800);
+    await openPicker();
+    await expect.poll(focusedName).toBe("Films");
+    await typePath("/tank/media/Nowhere");
+    await userEvent.keyboard("{Enter}");
+    const requestor = (): Element | null =>
+      document.querySelector('dialog[open][role="alertdialog"]');
+    await expect.poll(requestor).not.toBeNull();
+    await expect.poll(focusedName).toBe("OK");
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(requestor).toBeNull();
+    await expect.poll(() => document.activeElement).toBe(part("file-picker__path"));
+    expect(part("file-picker__path")).toHaveProperty("value", "/tank/media");
   });
 });
 
@@ -401,7 +453,7 @@ describe("Back and Escape in the file picker (file-picker.md §3.2)", () => {
     await historyBack();
     expect(onClose).not.toHaveBeenCalled();
     setBusy(false);
-    await expect.poll(focusedName).toBe("Use /tank/media");
+    await expect.poll(() => document.activeElement).toBe(part("file-picker__use"));
     await userEvent.keyboard("{Escape}");
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -431,7 +483,7 @@ describe("the file picker on a television's 960×480 page", () => {
     expect(box.top).toBeGreaterThanOrEqual(0);
     expect(box.bottom).toBeLessThanOrEqual(480);
     await userEvent.keyboard("{ArrowRight}");
-    expect(focusedName()).toBe("Use /tank/media");
+    expect(document.activeElement).toBe(part("file-picker__use"));
     expect(isRingShown()).toBe(true);
   });
 
@@ -441,7 +493,8 @@ describe("the file picker on a television's 960×480 page", () => {
     await userEvent.keyboard("{ArrowDown}");
     expect(focusedName()).toBe("a.mkv");
     await userEvent.keyboard("{Enter}");
-    await expect.poll(focusedName).toBe("Use /tank/media/a.mkv");
+    await expect.poll(() => document.activeElement).toBe(part("file-picker__use"));
+    expect(part("file-picker__path")).toHaveProperty("value", "/tank/media/a.mkv");
   });
 
   it("closes by the remote's Back", async () => {

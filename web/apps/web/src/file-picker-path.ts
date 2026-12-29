@@ -354,18 +354,3 @@ export function shownName(name: string): string {
     return code === 0x7f ? "␡" : "�";
   });
 }
-
-/**
- * text shortened in its middle to at most `most` characters, an ellipsis where it was cut: a path's
- * start says the machine and its end the folder, so the main button keeps both (§3.1).
- */
-export function middleShortened(text: string, most: number): string {
-  const characters = Array.from(text);
-  if (characters.length <= most) {
-    return text;
-  }
-  const kept = most - 1;
-  const head = Math.ceil(kept / 2);
-  const tail = characters.slice(characters.length - (kept - head));
-  return `${characters.slice(0, head).join("")}…${tail.join("")}`;
-}

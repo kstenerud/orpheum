@@ -10,7 +10,6 @@ import { usePickerHosts } from "./file-picker-hosts.ts";
 import type { LibraryNode } from "./nodes-read.ts";
 import { RepointDialog } from "./repoint-root.tsx";
 import {
-  buttonNamed,
   buttonWithText,
   click,
   mount,
@@ -87,7 +86,9 @@ async function chooseAtTheMachines(container: HTMLElement, machine: string): Pro
   await click(picker?.querySelector('.file-picker__up [role="button"]'));
   await click(picker?.querySelector(`[data-row-key="${machine}"]`));
   await settleAnswers();
-  await click(buttonNamed(container, `Use ${machine}:/films`));
+  // The path field says the place Use gives (D883).
+  expect(picker?.querySelector(".file-picker__path")).toHaveProperty("value", `${machine}:/films`);
+  await click(picker?.querySelector(".file-picker__use"));
 }
 
 /** Mounts the dialog for /media/films on devnas, the server answering each dry run in turn. */

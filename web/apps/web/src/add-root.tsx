@@ -34,7 +34,6 @@ export function AddRoot(props: {
       label={t("libraries.addRootHeading")}
       hosts={props.hosts}
       wants="folder"
-      useLabel={(folder) => t("filePicker.use", { folder })}
       isBusy={isBusy}
       refusal={refusal}
       onUse={(place, close) => {
