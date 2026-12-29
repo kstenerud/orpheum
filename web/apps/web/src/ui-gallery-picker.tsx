@@ -9,7 +9,8 @@ import { useTranslation } from "react-i18next";
 
 import { FilePickerOpener } from "./file-picker-opener.tsx";
 import type { PickerPlace } from "./file-picker-path.ts";
-import type { FoundFolders, PickerHost, PickerListing } from "./file-picker-state.ts";
+import type { PickerHost, PickerListing } from "./file-picker-state.ts";
+import { walk } from "./ui-gallery-picker-walk.ts";
 
 /** A folder's listing as the gallery's machines answer it: readable, holding what is given. */
 function readable(given: Partial<PickerListing> = {}): PickerListing {
@@ -74,30 +75,6 @@ const nasFound: readonly string[] = [
   "/tank/media/Older",
   "/tank/media/Series",
 ];
-
-/**
- * A machine's folders found for search (file-picker.md §6): the pages given at once, then, where
- * isEndless, a walk that never ends until the picker closes; a walk that throws, where pages is an
- * Error, a machine not answering.
- */
-function walk(
-  pages: readonly FoundFolders[] | Error,
-  isEndless = false,
-): Pick<PickerHost, "folders"> {
-  return {
-    async *folders(signal) {
-      if (pages instanceof Error) {
-        throw pages;
-      }
-      yield* pages;
-      if (isEndless) {
-        await new Promise((resolve) => {
-          signal.addEventListener("abort", resolve);
-        });
-      }
-    },
-  };
-}
 
 const media: PickerPlace = { hostName: "nas", path: "/tank/media" };
 
