@@ -228,6 +228,20 @@ it("shows the file browser loading, empty, with a count not finished, unreadable
   expect(states).toContain("attic isn&#x27;t answering");
 });
 
+it("offers the file picker in each of its states, each opened by its own button (file-picker.md §3.4)", () => {
+  const markup = renderToStaticMarkup(withServices(<UiGallery />));
+  const states = markup.slice(markup.indexOf('id="gallery-file-picker"'));
+  for (const state of [
+    "A disk waking",
+    "An empty folder",
+    "A folder gone",
+    "No machine connected",
+  ]) {
+    expect(states).toContain(state);
+  }
+  expect(states.split("Open the picker").length - 1).toBe(9);
+});
+
 it("draws a library folder offline, with removals held back, and with files it could not read (D832 §4, §5)", () => {
   const markup = renderToStaticMarkup(withServices(<UiGallery />));
   const states = markup.slice(markup.indexOf('id="gallery-folder-states"'));
