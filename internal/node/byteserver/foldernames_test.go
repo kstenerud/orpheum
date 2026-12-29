@@ -3,6 +3,7 @@
 package byteserver_test
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -151,13 +152,17 @@ type heldReads struct {
 	contents func(root *confine.MediaRoot, relative string, includesFiles bool) (confine.FolderContents, error)
 }
 
-func newHeldReads(held string) *heldReads {
+// newHeldReads holds reads of held until release closes or ctx ends.
+func newHeldReads(ctx context.Context, held string) *heldReads {
 	reads := &heldReads{held: held, release: make(chan struct{}), started: make(chan struct{})}
 	reads.contents = func(root *confine.MediaRoot, relative string, files bool) (confine.FolderContents, error) {
 		if relative == reads.held {
 			reads.asks.Add(1)
 			reads.once.Do(func() { close(reads.started) })
-			<-reads.release
+			select {
+			case <-reads.release:
+			case <-ctx.Done():
+			}
 		}
 		return root.Contents(relative, files)
 	}
@@ -179,7 +184,7 @@ func newHeldSearch(t *testing.T) heldSearch {
 	directory := t.TempDir()
 	makeFolders(t, directory, "Films/Arkon")
 	search := heldSearch{
-		reads:     newHeldReads("Films"),
+		reads:     newHeldReads(t.Context(), "Films"),
 		walkClock: clocktest.NewFake(time.Date(2026, 12, 29, 12, 0, 0, 0, time.UTC)),
 		films:     filepath.Join(directory, "Films"),
 	}
@@ -264,7 +269,7 @@ func TestServeFolderNames_AStalledReadEndsItsRootsWalkAndLeavesTheDiskOpen(t *te
 	directory, other := t.TempDir(), t.TempDir()
 	makeFolders(t, directory, "Films/Arkon", "Shows")
 	makeFolders(t, other, "Metropolis")
-	reads := newHeldReads("Films")
+	reads := newHeldReads(t.Context(), "Films")
 	defer close(reads.release)
 	gateClock := clocktest.NewFake(time.Date(2026, 12, 29, 12, 0, 0, 0, time.UTC))
 	gate := diskwatch.NewGate(gateClock)
