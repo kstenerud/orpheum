@@ -294,6 +294,9 @@ func wholeReadsAllowed() map[string]string {
 		"DeleteInvitationLinksOfEndedGrants":  "every credential, for the invitations' ended links; a daily sweep",
 		"DeleteWaitingInvitationsWithNoLinks": few + "invitations, for those whose every link went; a daily sweep",
 		"DeleteEndedGrants":                   "every credential, for the ended ones; a daily sweep that bounds them",
+		// A restore's end of every sign-in its backup kept, once, before the server starts on it.
+		"DeleteLocatorsOfSignIns": "every credential, for the sign-ins' locators; once, as a restore is made",
+		"RevokeSignIns":           "every credential, for the live sign-ins; once, as a restore is made",
 		// A union of reads each narrowed by an index, read once as it is made (D306 section 8).
 		"FoldWatchingOfPurgedFiles":  "the spans and finishes of a batch of deleted files, each found by its file",
 		"DemoteAdministrators":       few + "people and roles; the operator's reset-admin reads them",

@@ -129,3 +129,17 @@ ORDER BY secret_sha256;
 -- A link re-sealed under a new secret.key, in its own grant.
 UPDATE "grant" SET link_sealed = sqlc.arg(link_sealed)
 WHERE secret_sha256 = sqlc.arg(secret_sha256) AND link_sealed IS NOT sqlc.arg(link_sealed);
+
+-- name: DeleteLocatorsOfSignIns :exec
+-- A restore ends every sign-in the backup kept, file-picker.md section 10: the locators of the
+-- grants it revokes go first, as a locator restricts the deletion of its session. The store test of
+-- EndSignInsAfterRestore rules on every kind, and node and relay stay.
+DELETE FROM locator WHERE session_secret_sha256 IN (
+  SELECT secret_sha256 FROM "grant"
+  WHERE kind IN ('session', 'link', 'cast', 'join', 'api_key', 'adapter', 'issued_secret'));
+
+-- name: RevokeSignIns :exec
+-- Every grant of a kind a restore ends that is not revoked already, revoked at revoked_at_ms.
+UPDATE "grant" SET revoked_at_ms = sqlc.arg(revoked_at_ms)
+WHERE kind IN ('session', 'link', 'cast', 'join', 'api_key', 'adapter', 'issued_secret')
+  AND revoked_at_ms IS NULL;
