@@ -215,11 +215,13 @@
 //   - Every change that ends a person's live sessions tells the sessions-ended topic which, by their
 //     keys and never their tokens, once it is committed and outside any lock: a removed device, a
 //     sign-out, signing out elsewhere, a changed password, a registration link's new password, a
-//     reset of the admin and a removed person (D621 §1, §2). A removed device is named with them,
-//     even with no session of it live, and no other way names one (D877). This package alone
-//     publishes it (§4). Enforced by TestRemoveDevice_PublishesTheSessionsEndedAfterTheirCommit,
+//     reset of the admin and a removed person (D621 §1, §2). Every device of the person's left
+//     with no live session is named with them, removed or still listed, and the device that asked
+//     never (D879). This package alone publishes it (§4). Enforced by
+//     TestRemoveDevice_PublishesTheSessionsEndedAfterTheirCommit,
 //     TestSessionsEnded_EveryWayASessionEndsTellsTheSessionsItEnded,
-//     TestSessionsEnded_ADeviceRemovedIsToldWithNoSessionLeftAndNoOtherWayNamesOne and
+//     TestSessionsEnded_ADeviceRemovedIsToldWithNoSessionLeftAndTheKeptOneIsNeverNamed,
+//     TestSessionsEnded_ANewPasswordFromALinkOrAResetNamesEveryDevice and
 //     TestSessionsEnded_ARemovedPersonsSessionsAreToldAndAnEndedOneIsNot; the one publisher by
 //     TestArch_EachEventTopicHasOnePublisher.
 //
