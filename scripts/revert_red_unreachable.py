@@ -32,7 +32,8 @@ A locale file's removed keys are the same case in the web client (2026-12-19: "f
 revamp's parts and sizes, and a failed microphone said in a dialog" removed `voice.alone` and
 `playerControls.onlyTheirs`, and the gate listed them as uncovered): putting back text no screen
 asks for changes no screen. `revert_red_locales.unreachable_removal` decides it,
-beside the parser it reads the catalogue with.
+beside the parser it reads the catalogue with. A web source's removed top-level functions are the
+Go case in TypeScript; `revert_red_typescript.unreachable_removal` decides it.
 """
 
 from __future__ import annotations
@@ -42,6 +43,8 @@ import subprocess
 
 from revert_red_locales import LOCALE_SOURCE
 from revert_red_locales import unreachable_removal as locale_unreachable_removal
+from revert_red_typescript import TS_SOURCE
+from revert_red_typescript import unreachable_removal as typescript_unreachable_removal
 
 GO_SOURCE = re.compile(r"\.go$")
 DECL_START = re.compile(r"^(func|type|const|var|import)\b")
@@ -175,6 +178,8 @@ def is_unreachable_removal(tree: str, base: str, head: str, path: str) -> list[s
     """The dropped names when the change to `path` only removed code nothing reaches, else []."""
     if LOCALE_SOURCE.search(path):
         return locale_unreachable_removal(tree, base, head, path)
+    if TS_SOURCE.search(path):
+        return typescript_unreachable_removal(tree, base, head, path)
     if not GO_SOURCE.search(path):
         return []
     before = _git("show", f"{base}:{path}", cwd=tree).stdout
