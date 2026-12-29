@@ -31362,7 +31362,7 @@ panel (the server sends neither), and a file's size.
    point.
 
 **Proven by:**
-- 1: `web/apps/web/src/file-browser.test.tsx`, `web/apps/web/src/file-browser-path.browser.test.tsx`
+- 1: `web/apps/web/src/file-browser.test.tsx`, `web/apps/web/src/library-folders.browser.test.tsx`
 - 2: `web/apps/web/src/file-browser.test.tsx`, `web/apps/web/src/form-rules.test.ts`
 - 3: `web/apps/web/src/library-browse.test.tsx`
 - 4: `web/apps/web/src/file-browser.test.tsx`, `web/apps/web/src/file-picker.browser.test.tsx`
