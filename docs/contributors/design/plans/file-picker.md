@@ -705,6 +705,15 @@ something. A slice is a branch or a set of commits as the lead sees fit. Sizes a
 
 Slices 4 and 5 don't depend on each other. Slice 6 can go beside 2 to 5.
 
+**Slice 6 stands at** (2026-12-29): built are `CheckPassword`'s limit; the Argon2 cap, the refused
+names and the unpacking's bounds; the order with all its states, the swap and what ends, for the
+command line; the names, the mark and the keys sealed inside; `Ask`, which writes a request's order
+with its keys sealed by `secret.key` for its `restoreId`; a start that halts, not exits, on an order it
+must not pass; and `GET /health`'s `restore`. Not built: the exit a supervisor restarts on after `Ask`
+and the flag that says one does (web-restore.md §4.5), the unsupervised halt that answers only its
+waiting, the four endpoints of §9.2 and the setup ones of §9.4, and `internal/core/backup/doc.go`'s
+"never an endpoint" with them.
+
 **Documentation goes with its slice:** `internal/core/backup/doc.go` says a restore is "never an
 endpoint" (6); `backup-restore.md`'s "Restore" and
 `docs/users/install.md`'s command lines change with the command (6); `docs/users/install.md`, `setup-problems.md` and `safety-in-detail.md` tell people how to

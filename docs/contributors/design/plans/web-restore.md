@@ -122,6 +122,10 @@ Proposed, for the owner:
 
 ## 7. The build, once answered
 
+Where it stands is file-picker.md §11's "Slice 6 stands at": the names, the keys sealed inside, the
+order and its states, the order a request writes, the halt at a start and `/health`'s status are
+built; the restart after a request's order, the unsupervised halt and the endpoints are not.
+
 - The file picker and its endpoints over the core's own folders: file-picker.md §9.2
   (`GET /backups/files`, `POST /backups/restore/check`, `POST /backups/restore`,
   `DELETE /backups/restore/check/{checkId}`), built in its slices 5 to 8.
