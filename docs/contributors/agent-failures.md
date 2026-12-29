@@ -49,6 +49,18 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A156 — Asked the owner three questions about the file picker that D884 and D885 had already answered (2026-12-29)
+
+- **What happened:** after v0.13.0 was deployed, the lead reported where things stood and listed
+  three questions as open for the owner: whether Tab from the path field opens the typed path,
+  whether rows show only videos, and whether more kinds of file are offered. The owner had already
+  answered all three, recorded as D884 §2 and §7 and D885 §6. The list came from the lead's handoff
+  note, written before the answers, and the lead didn't check the decisions before relaying it.
+- **Caught by:** the owner: "didn't I already answer the small questions?"
+- **Gate:** none can tell a stale question from an open one. The handoff now drops a question in
+  the same edit that records its answer, and before calling a question open the lead searches
+  working-notes.md for it, as the handoff's first line already says.
+
 ### A155 — Called the file picker done and on staging when, at a computer's width, its buttons were a sliver and a folder of videos said it held nothing (2026-12-29)
 
 - **What happened:** the lead told the owner slice 2 was complete and to try Add a folder. At a
