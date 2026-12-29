@@ -45367,3 +45367,30 @@ wants to reach it. A hidden name is one that starts with ".".
    - Once it is a library's root, the scan reads it. The rules apply only to paths below the root.
 
 **Status:** decided; not built. §2 is the scan's rule; §1 and §3 come with the picker's slices.
+
+## D883 — The file picker's buttons stand beside its path field, and a path that won't open is told in a requestor that puts the last good path back; amends plans/file-picker.md §3
+
+**Decided by the owner** (2026-12-29), after trying the picker on staging: "Let's make it so that
+there's more horizontal space available for the list in the browser and TV. To the right of the path
+textbox, put a "Use" button and a "Cancel" button. Underneath is the display area, which now has more
+horizontal room. Any time someone does something like put in an invalid path, pop up an OK requestor
+telling them that it's invalid, and then put the last valid path back into the path box. This way the
+path box can only ever hold a valid path or be blank (in which case "Use" is disabled). For phone,
+since the button can't be near the path box, we can have "Use this path". Otherwise a very long path
+could cause display issues."
+
+1. **On a computer and a television** the head is one row: ‹, the path field, Cancel, then Use. The
+   list takes the picker's whole width under it; the column of buttons at the right is gone.
+2. **On a phone** the head is ‹ and the path field; Cancel and "Use this path" are the picker's foot.
+3. **The main button never names its place.** Its words are "Use" or "Use this path"; the path field
+   says which place. It is always drawn, and disabled while the field is blank. Where a file is wanted
+   and one is marked, the field holds that file's path.
+4. **A typed path that opens nothing is told in a requestor** stacked over the picker: its sentence,
+   and OK. The ways on the note over the list offered stay, as buttons beside OK (the owner, asked the
+   same day: "Keep them"): a name spelled alike, the machine that has the path, which machine, the
+   folders the server sees. OK puts the field back to where the picker is; a way on opens its place.
+5. **A typed path that is missing leaves the picker where it was**, not at the nearest folder above
+   that exists, so the field holds the last good path again. A folder that exists but can't be read
+   is a real path and is told in the list, as before.
+
+**Status:** decided; not built.
