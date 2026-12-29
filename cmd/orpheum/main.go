@@ -212,6 +212,9 @@ func runCore(ctx context.Context, call invocation, shown setupCodeShown) int {
 		return call.fail(err)
 	}
 	restored, err := resumeRestore(ctx, &config, &configReport, machineZone(systemZoneSources(call.lookupEnv)))
+	if mustHalt(err) {
+		return haltForRestore(ctx, call.stderr, err)
+	}
 	if err != nil {
 		return call.fail(err)
 	}

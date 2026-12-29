@@ -16,7 +16,15 @@ type HealthOutput struct {
 		Status  Status   `enum:"starting,migrating,ready,degraded" json:"status"`
 		Detail  string   `json:"detail,omitempty"`
 		Reasons []string `json:"reasons"`
+		// Restore is the last restore a request ordered, while it waits and for an hour after it ended.
+		Restore *HealthRestore `json:"restore,omitempty"`
 	}
+}
+
+// HealthRestore is all /health tells of a restore (file-picker.md §9.3): its id and its status.
+type HealthRestore struct {
+	RestoreID string `json:"restoreId"`
+	Status    string `enum:"waitingForAStart,restored,notRestored" json:"status"`
 }
 
 // tagRunningIt groups what an admin runs the server with: health, doctor, Checks.
@@ -43,5 +51,6 @@ func (server *Server) getHealth(context.Context, *struct{}) (*HealthOutput, erro
 		output.Status = http.StatusServiceUnavailable
 	}
 	output.Body.Status, output.Body.Detail, output.Body.Reasons = status, detail, reasons
+	output.Body.Restore = server.currentRestore()
 	return output, nil
 }

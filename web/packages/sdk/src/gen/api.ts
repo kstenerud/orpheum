@@ -4632,8 +4632,14 @@ export interface components {
         HealthOutputBody: {
             detail?: string;
             reasons: string[] | null;
+            restore?: components["schemas"]["HealthRestore"];
             /** @enum {string} */
             status: "starting" | "migrating" | "ready" | "degraded";
+        };
+        HealthRestore: {
+            restoreId: string;
+            /** @enum {string} */
+            status: "waitingForAStart" | "restored" | "notRestored";
         };
         HeldBackBody: {
             /** @description The discovery that must be updated first, the address its admin enrolled the server by */

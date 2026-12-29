@@ -4,7 +4,9 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io"
 
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/backup"
@@ -40,6 +42,34 @@ func resumeRestore(
 	*config, *report, err = loadInstanceConfig(config.Instance.directory, kindCore)
 	return &result, err
 }
+
+// restoreStatusOf is what GET /health tells of the restore order in directories, read at each ask by
+// the time on wallClock (backup.RestoreStatus).
+func restoreStatusOf(
+	directories *instancedir.Directories, wallClock clock.Clock,
+) func() (restoreID, status string, err error) {
+	return func() (string, string, error) {
+		return backup.RestoreStatus(directories, wallClock.Now())
+	}
+}
+
+// mustHalt says whether err is a restore's order the start must not pass (backup.ErrMustHalt).
+func mustHalt(err error) bool {
+	return errors.Is(err, backup.ErrMustHalt)
+}
+
+// haltForRestore is a start a restore's order stopped where only a person can judge the data
+// (file-picker.md §9.3): it says why and waits, without exiting, until it is stopped, as a supervisor
+// would start an exited server again, and every start would stop at the same place.
+func haltForRestore(ctx context.Context, stderr io.Writer, err error) int {
+	status := write(stderr, "orpheum: "+err.Error()+"\n"+haltedForRestore, exitFailure)
+	<-ctx.Done()
+	return status
+}
+
+// haltedForRestore is what a start halted by a restore's order says after why.
+const haltedForRestore = "The server is halted and will not start until a person has looked at its data folder: " +
+	"the restore's order and what it left are in restore/ beside persistent/. Stop it to end the wait.\n"
 
 // finishSwap ends the swap of a restore a stop left part way, before the full config, which is in the
 // persistent directory being swapped, is read (file-picker.md §9.3): any command loading a core's

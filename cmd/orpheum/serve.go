@@ -300,6 +300,7 @@ func openAndWire(
 	if err != nil {
 		return opened, err
 	}
+	server.SetRestoreStatus(restoreStatusOf(directories, clock.System{}))
 	opened.lock, err = directories.LockInstance()
 	if err != nil {
 		return opened, err

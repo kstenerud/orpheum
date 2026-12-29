@@ -3724,6 +3724,9 @@
               "null"
             ]
           },
+          "restore": {
+            "$ref": "#/components/schemas/HealthRestore"
+          },
           "status": {
             "enum": [
               "starting",
@@ -3737,6 +3740,26 @@
         "required": [
           "status",
           "reasons"
+        ],
+        "type": "object"
+      },
+      "HealthRestore": {
+        "properties": {
+          "restoreId": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "waitingForAStart",
+              "restored",
+              "notRestored"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "restoreId",
+          "status"
         ],
         "type": "object"
       },
