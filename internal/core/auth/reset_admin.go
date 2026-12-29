@@ -66,7 +66,9 @@ func (service *Service) ResetAdmin(ctx context.Context, name, password string) (
 	if err != nil {
 		return AdminReset{}, err
 	}
-	service.tellSessionsEnded(ctx, promoted, ended)
+	if tellErr := service.tellSessionsEnded(ctx, promoted, ended); tellErr != nil {
+		return AdminReset{}, tellErr
+	}
 	// The new password's away-from-home key, linked or not: an old password's key left standing would
 	// let the old password in from away once the core is linked (D527 §2.2).
 	user, err := service.database.Read().GetLiveUserByName(ctx, name)

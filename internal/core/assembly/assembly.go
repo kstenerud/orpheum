@@ -707,11 +707,12 @@ func (services *Services) wireJobsInto(ctx context.Context, parts Parts) error {
 	}); err != nil {
 		return err
 	}
-	// A Watch Together session ends with the device hosting it, however that device went: signed out
-	// on itself or removed from its person's list (D877).
+	// A Watch Together session ends with the sign-in of the device hosting it, however it ended: signed
+	// out on itself or elsewhere, removed from its person's list, a changed password, a removed
+	// person (D877, D879).
 	hub := dependencies.Together
 	if err := services.events.SessionsEnded.Subscribe(func(ctx context.Context, ended events.SessionsEnded) {
-		hub.DevicesRemoved(ctx, ended.UserID, ended.DevicesRemoved)
+		hub.DevicesSignedOut(ctx, ended.UserID, ended.DevicesSignedOut)
 	}); err != nil {
 		return err
 	}

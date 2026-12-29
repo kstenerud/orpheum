@@ -157,8 +157,7 @@ func (service *Service) RemoveDevice(ctx context.Context, userID, deviceID int64
 	if err != nil {
 		return 0, err
 	}
-	service.tellSessionsEnded(ctx, userID, sessionsEnded, deviceID)
-	return int64(len(sessionsEnded)), nil
+	return int64(len(sessionsEnded)), service.tellSessionsEnded(ctx, userID, sessionsEnded, deviceID)
 }
 
 // SignOutHere signs out the asking session on its own device, and removes the device (D320 §1): every
@@ -200,8 +199,7 @@ func (service *Service) SignOutElsewhere(ctx context.Context, userID int64, keep
 	if err != nil {
 		return 0, fmt.Errorf("sign user %d out elsewhere: %w", userID, err)
 	}
-	service.tellSessionsEnded(ctx, userID, sessionsEnded)
-	return int64(len(sessionsEnded)), nil
+	return int64(len(sessionsEnded)), service.tellSessionsEnded(ctx, userID, sessionsEnded)
 }
 
 // onOwnDevice runs change on a device of the person's, or answers ErrNoDevice.

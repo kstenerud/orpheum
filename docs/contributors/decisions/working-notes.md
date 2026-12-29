@@ -45261,3 +45261,22 @@ under the seat's screen and played aloud.
    receiving a cast is no seat's device: neither moves. A device already home stays there.
 4. **By construction.** The web holds the ended seat's screen until the move home lands
    (`useSeatHeldUntilHome`), so the route's screen under it never draws again.
+
+## D879 — A session ends when its host device's sign-in ends, by any route; amends D877 §2 and §3
+
+**Decided by the owner** (2026-12-29), taking the recommendation on D877's gaps: a session went on,
+hosted on a device that could no longer lead it, when its host's sign-in ended other than on the
+device itself or by its removal.
+
+1. **The rule.** A Watch Together session ends, as when its host ends it (D877 §1), whenever the
+   device hosting it is left holding no live sign-in, by whichever route: signed out on itself,
+   removed from its person's list, signed out from another of their devices, their password changed
+   or set by a registration link, the operator's reset of the admin, or the person removed.
+2. **The device that asked keeps its sign-in.** Signing out elsewhere and changing a password leave
+   the device asking signed in, so a session it hosts goes on; every other device of the person's is
+   signed out, and a session any of them hosts ends.
+3. **By construction.** Auth's sessions-ended value names every device of the person's left with no
+   live session once they ended (`events.SessionsEnded.DevicesSignedOut`, replacing D877 §2's
+   `DevicesRemoved`): the devices removed, every device of a removed person, and each device still
+   listed that holds none. The hub ends each session hosted on one of them
+   (`Hub.DevicesSignedOut`). D877 §3's removed person is so decided: their sessions end.

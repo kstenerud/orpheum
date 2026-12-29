@@ -231,7 +231,9 @@ func (service *Service) Register(
 	if err != nil {
 		return Issued{}, fmt.Errorf("set the password: %w", err)
 	}
-	service.tellSessionsEnded(ctx, userID, ended)
+	if tellErr := service.tellSessionsEnded(ctx, userID, ended); tellErr != nil {
+		return Issued{}, tellErr
+	}
 	if keepErr := service.keepRealmKeyOfUser(ctx, userID, password); keepErr != nil {
 		return Issued{}, keepErr
 	}
@@ -310,7 +312,9 @@ func (service *Service) ChangePassword(
 	if err != nil {
 		return err
 	}
-	service.tellSessionsEnded(ctx, userID, ended)
+	if tellErr := service.tellSessionsEnded(ctx, userID, ended); tellErr != nil {
+		return tellErr
+	}
 	return service.keepRealmKey(ctx, userID, user.Name, newPassword, true)
 }
 
@@ -444,6 +448,7 @@ func (service *Service) RemoveUser(ctx context.Context, byUserID, userID int64, 
 	}
 	now := service.clock.Now().UnixMilli()
 	var ended [][]byte
+	var devices []int64
 	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		removed, err := queries.RemoveUser(ctx, sqlcgen.RemoveUserParams{RemovedAtMs: &now, ID: userID})
 		if err != nil {
@@ -451,6 +456,10 @@ func (service *Service) RemoveUser(ctx context.Context, byUserID, userID int64, 
 		}
 		if removed == 0 {
 			return ErrNoUser
+		}
+		// Their devices, told signed out with them: a Watch Together session one hosts ends (D879).
+		if devices, err = service.listedDevices(ctx, queries, userID, false); err != nil {
+			return err
 		}
 		// Their plays name their devices, so what other packages forget goes first.
 		for _, forget := range forgets {
@@ -481,8 +490,7 @@ func (service *Service) RemoveUser(ctx context.Context, byUserID, userID int64, 
 	if err != nil {
 		return err
 	}
-	service.tellSessionsEnded(ctx, userID, ended)
-	return nil
+	return service.tellSessionsEnded(ctx, userID, ended, devices...)
 }
 
 // deleteGrantsNotingSessionsEnded deletes a removed person's credentials, adding to ended the hash of

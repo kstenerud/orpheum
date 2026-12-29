@@ -211,17 +211,45 @@ func (service *Service) TellsSessionsEndedTo(topic *events.Topic[events.Sessions
 }
 
 // tellSessionsEnded tells the sessions-ended topic of userID's sessions whose grants' hashes are
-// ended, named by their keys, with the devices removed with them (events.SessionsEnded.DevicesRemoved);
-// none ended and none removed tells nothing. The caller has committed, and holds no lock.
-func (service *Service) tellSessionsEnded(ctx context.Context, userID int64, ended [][]byte, removed ...int64) {
+// ended, named by their keys, with the devices signed out (events.SessionsEnded.DevicesSignedOut):
+// removed, gone with them, and each device of the person's still listed that holds no live session
+// once they ended (D879). None ended and none removed tells nothing. The caller has committed, and
+// holds no lock; where the devices cannot be read, the sessions are told all the same, with the
+// removed devices alone, and the error is said.
+func (service *Service) tellSessionsEnded(ctx context.Context, userID int64, ended [][]byte, removed ...int64) error {
 	if len(ended) == 0 && len(removed) == 0 {
-		return
+		return nil
 	}
 	keys := make([]string, 0, len(ended))
 	for _, hash := range ended {
 		keys = append(keys, hex.EncodeToString(hash))
 	}
-	service.sessionsEnded.Publish(ctx, events.SessionsEnded{UserID: userID, SessionKeys: keys, DevicesRemoved: removed})
+	signedOut, err := service.listedDevices(ctx, service.database.Read(), userID, true)
+	service.sessionsEnded.Publish(ctx, events.SessionsEnded{
+		UserID: userID, SessionKeys: keys, DevicesSignedOut: append(removed, signedOut...),
+	})
+	return err
+}
+
+// listedDevices are userID's devices still listed, by id, as queries reads them; isSignedOutOnly, only
+// those holding no live session: signed out by a sign-out elsewhere, a changed password or a reset,
+// or never signed in again (D879).
+func (service *Service) listedDevices(
+	ctx context.Context, queries *sqlcgen.Queries, userID int64, isSignedOutOnly bool,
+) ([]int64, error) {
+	rows, err := queries.ListLiveDevicesOfUser(ctx, sqlcgen.ListLiveDevicesOfUserParams{
+		UserID: &userID, Now: new(service.clock.Now().UnixMilli()),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list user %d's devices: %w", userID, err)
+	}
+	var ids []int64
+	for _, row := range rows {
+		if !isSignedOutOnly || row.IsSignedIn == 0 {
+			ids = append(ids, row.ID)
+		}
+	}
+	return ids, nil
 }
 
 // OnSignInLimitFull has onFull told when the failed-sign-in limit holds all the keys it may and
@@ -764,7 +792,7 @@ func (service *Service) SignOut(ctx context.Context, token string) error {
 		return err
 	}
 	if endedOf != nil {
-		service.tellSessionsEnded(ctx, *endedOf, [][]byte{hash})
+		return service.tellSessionsEnded(ctx, *endedOf, [][]byte{hash})
 	}
 	return nil
 }

@@ -65,12 +65,12 @@ func (stage hostedOnThePhone) isMine(t *testing.T, sessionID int64) bool {
 // The device hosting a Watch Together session removed, signed out on itself, ends the session, every
 // device in it told the host ended it, as when the host ends it (D877). It stayed hosted on the phone
 // that no longer was, and the host's browser offered only Take back (staging, 2026-12-28).
-func TestDevicesRemoved_EndsTheSessionTheRemovedDeviceHosts(t *testing.T) {
+func TestDevicesSignedOut_EndsTheSessionTheSignedOutDeviceHosts(t *testing.T) {
 	t.Parallel()
 	stage := hostOnThePhone(t)
 	var toldChanged []int64
 	stage.hub.OnPartChanged(func(userID int64) { toldChanged = append(toldChanged, userID) })
-	stage.hub.DevicesRemoved(t.Context(), stage.owner.UserID, []int64{8})
+	stage.hub.DevicesSignedOut(t.Context(), stage.owner.UserID, []int64{8})
 	if !slices.Contains(toldChanged, stage.owner.UserID) {
 		t.Errorf("parts told changed for %v; want the host's, so their browser reads the session gone", toldChanged)
 	}
@@ -90,11 +90,11 @@ func TestDevicesRemoved_EndsTheSessionTheRemovedDeviceHosts(t *testing.T) {
 
 // Another of the host's devices removed, the one the session moved from among them, or the hosting
 // device of someone else's, leaves the session on: it is the hosting device's alone that ends it.
-func TestDevicesRemoved_LeavesASessionHostedOnAnotherDevice(t *testing.T) {
+func TestDevicesSignedOut_LeavesASessionHostedOnAnotherDevice(t *testing.T) {
 	t.Parallel()
 	stage := hostOnThePhone(t)
-	stage.hub.DevicesRemoved(t.Context(), stage.owner.UserID, []int64{7, 9})
-	stage.hub.DevicesRemoved(t.Context(), stage.owner.UserID+1000, []int64{8})
+	stage.hub.DevicesSignedOut(t.Context(), stage.owner.UserID, []int64{7, 9})
+	stage.hub.DevicesSignedOut(t.Context(), stage.owner.UserID+1000, []int64{8})
 	if count := stage.guestBox.count(MessageEnded); count != 0 {
 		t.Errorf("the guest was told %d ends, the last %q; want none", count, stage.guestBox.last(MessageEnded).Reason)
 	}

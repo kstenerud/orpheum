@@ -77,15 +77,15 @@ func TestRemoveDevice_PublishesTheSessionsEndedAfterTheirCommit(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantTold(t, "removing the television", *told, id, televisionKey)
-	if got := (*told)[0].DevicesRemoved; !slices.Equal(got, []int64{televisionID.DeviceID}) {
+	if got := (*told)[0].DevicesSignedOut; !slices.Equal(got, []int64{televisionID.DeviceID}) {
 		t.Errorf("removing the television told devices %v removed; want it, %d (D877)", got, televisionID.DeviceID)
 	}
 }
 
-// A device removed with no session of it live is told removed all the same: a Watch Together session
-// it hosts ends with it (D877). Ended any other way, sessions name no device removed, their devices
-// staying listed.
-func TestSessionsEnded_ADeviceRemovedIsToldWithNoSessionLeftAndNoOtherWayNamesOne(t *testing.T) {
+// A device removed with no session of it live is told signed out all the same: a Watch Together
+// session it hosts ends with it (D877). Signed out elsewhere, the device that asked stays signed in
+// and is not named; the others, staying listed, are (D879).
+func TestSessionsEnded_ADeviceRemovedIsToldWithNoSessionLeftAndTheKeptOneIsNeverNamed(t *testing.T) {
 	t.Parallel()
 	fixture := newFixture(t)
 	id := fixture.createUser(t, "partner", "pw", RoleUser)
@@ -98,21 +98,22 @@ func TestSessionsEnded_ADeviceRemovedIsToldWithNoSessionLeftAndNoOtherWayNamesOn
 	if _, err = fixture.service.SignOutElsewhere(t.Context(), id, phone); err != nil {
 		t.Fatal(err)
 	}
-	if len(*told) != 1 || len((*told)[0].DevicesRemoved) != 0 {
-		t.Fatalf("signing out elsewhere told %+v; want one value, no device removed", *told)
+	if len(*told) != 1 || !slices.Equal((*told)[0].DevicesSignedOut, []int64{televisionID.DeviceID}) {
+		t.Fatalf("signing out elsewhere told %+v; want one value, the television %d signed out, not the phone (D879)",
+			*told, televisionID.DeviceID)
 	}
 	if _, err = fixture.service.RemoveDevice(t.Context(), id, televisionID.DeviceID); err != nil {
 		t.Fatal(err)
 	}
 	if len(*told) != 2 || len((*told)[1].SessionKeys) != 0 ||
-		!slices.Equal((*told)[1].DevicesRemoved, []int64{televisionID.DeviceID}) {
+		!slices.Equal((*told)[1].DevicesSignedOut, []int64{televisionID.DeviceID}) {
 		t.Errorf("removing the signed-out television told %+v; want it removed, no session", *told)
 	}
 }
 
 // However a person's sessions end, the ones that ended are told, by their keys and never their
 // tokens, and no other: a sign-out, signing out elsewhere, a changed password and a removed person
-// (D621 §1).
+// (D621 §1); and the device left signed out is named, never the one kept signed in (D879).
 func TestSessionsEnded_EveryWayASessionEndsTellsTheSessionsItEnded(t *testing.T) {
 	t.Parallel()
 	for name, test := range map[string]func(t *testing.T, service *Service, id int64, here, there string) error{
@@ -136,6 +137,7 @@ func TestSessionsEnded_EveryWayASessionEndsTellsTheSessionsItEnded(t *testing.T)
 			id := fixture.createUser(t, "partner", "pw", RoleUser)
 			here, there := phoneAndTelevision(t, fixture.service, id)
 			thereKey := sessionKeyOf(t, fixture.service, there)
+			thereDevice := deviceOf(t, fixture.service, there)
 			told := toldEnded(t, fixture.service, nil)
 			if err := test(t, fixture.service, id, here, there); err != nil {
 				t.Fatal(err)
@@ -143,6 +145,10 @@ func TestSessionsEnded_EveryWayASessionEndsTellsTheSessionsItEnded(t *testing.T)
 			wantTold(t, name, *told, id, thereKey)
 			if slices.Contains((*told)[0].SessionKeys, there) {
 				t.Error("a session was told by its token; want its key alone")
+			}
+			if got := (*told)[0].DevicesSignedOut; !slices.Equal(got, []int64{thereDevice}) {
+				t.Errorf("%s told devices %v signed out; want the television's alone, %d (D879)",
+					name, got, thereDevice)
 			}
 		})
 	}
@@ -157,6 +163,7 @@ func TestSessionsEnded_ARemovedPersonsSessionsAreToldAndAnEndedOneIsNot(t *testi
 	id := fixture.createUser(t, "partner", "pw", RoleUser)
 	phone, television := phoneAndTelevision(t, fixture.service, id)
 	phoneKey, televisionKey := sessionKeyOf(t, fixture.service, phone), sessionKeyOf(t, fixture.service, television)
+	devices := []int64{deviceOf(t, fixture.service, phone), deviceOf(t, fixture.service, television)}
 	if err := fixture.service.SignOut(t.Context(), television); err != nil {
 		t.Fatal(err)
 	}
@@ -173,5 +180,60 @@ func TestSessionsEnded_ARemovedPersonsSessionsAreToldAndAnEndedOneIsNot(t *testi
 	wantTold(t, "removing the person", *told, id, phoneKey)
 	if slices.Contains((*told)[0].SessionKeys, televisionKey) {
 		t.Error("the session signed out before the removal was told again")
+	}
+	slices.Sort(devices)
+	if got := slices.Sorted(slices.Values((*told)[0].DevicesSignedOut)); !slices.Equal(got, devices) {
+		t.Errorf("removing the person told devices %v signed out; want every one of theirs, %v (D879)", got, devices)
+	}
+}
+
+// deviceOf is the device token signs in on.
+func deviceOf(t *testing.T, service *Service, token string) int64 {
+	t.Helper()
+	principal, err := service.Authenticate(t.Context(), token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return principal.DeviceID
+}
+
+// A registration link's new password and the operator's reset of the admin end every session of
+// the person's, and name each of their devices signed out (D879).
+func TestSessionsEnded_ANewPasswordFromALinkOrAResetNamesEveryDevice(t *testing.T) {
+	t.Parallel()
+	for name, test := range map[string]func(t *testing.T, service *Service, id int64) error{
+		"a registration link": func(t *testing.T, service *Service, id int64) error {
+			t.Helper()
+			issued, err := service.IssueRegistrationInvitation(t.Context(), id, testOrigin)
+			if err != nil {
+				return err
+			}
+			_, err = service.Register(t.Context(), issued.Secret, "", "a-new-longer-password", laptop)
+			return err
+		},
+		"a reset of the admin": func(t *testing.T, service *Service, _ int64) error {
+			t.Helper()
+			_, err := service.ResetAdmin(t.Context(), "partner", "a-new-longer-password")
+			return err
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			fixture := newFixture(t)
+			id := fixture.createUser(t, "partner", "pw", RoleUser)
+			phone, television := phoneAndTelevision(t, fixture.service, id)
+			devices := []int64{deviceOf(t, fixture.service, phone), deviceOf(t, fixture.service, television)}
+			slices.Sort(devices)
+			told := toldEnded(t, fixture.service, nil)
+			if err := test(t, fixture.service, id); err != nil {
+				t.Fatal(err)
+			}
+			if len(*told) != 1 {
+				t.Fatalf("%s told %+v; want one value", name, *told)
+			}
+			if got := slices.Sorted(slices.Values((*told)[0].DevicesSignedOut)); !slices.Equal(got, devices) {
+				t.Errorf("%s told devices %v signed out; want both of theirs, %v", name, got, devices)
+			}
+		})
 	}
 }

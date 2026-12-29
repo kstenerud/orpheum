@@ -211,16 +211,17 @@
 //     TestHub_JoiningAnotherSessionIsRefusedUntilThePersonSaysToLeaveTheirs and, through the API,
 //     TestTogether_JoiningAnotherSessionAsksToLeaveTheOneYouAreIn.
 //   - Every way a Watch Together session ends, its host's end, its host starting or joining another,
-//     its hosting device removed, or its idle end, goes through one (endSession): each device told
+//     its hosting device signed out, or its idle end, goes through one (endSession): each device told
 //     why, and each person whose part ended with it told (OnPartChanged) once the hub's lock is let
 //     go; CastPart says which session a cast is a part in. A cast's own end is no Watch Together
 //     session's. Enforced by
 //     TestHub_EveryWayASessionEndsLeavesNoSessionAndEndsThePartsCastsEndWith.
-//   - The device hosting a Watch Together session removed, signed out on itself or from its person's
-//     list, ends the session as its host's end does, every device told hostEnded; removing another of
-//     the person's devices leaves it on (DevicesRemoved, D877). Enforced by
-//     TestDevicesRemoved_EndsTheSessionTheRemovedDeviceHosts,
-//     TestDevicesRemoved_LeavesASessionHostedOnAnotherDevice and, through the API,
+//   - The device hosting a Watch Together session signed out by any route, on itself, elsewhere, from
+//     its person's list, by a changed password or with its person removed, ends the session as its
+//     host's end does, every device told hostEnded; another of the person's devices signed out leaves
+//     it on (DevicesSignedOut, D877, D879). Enforced by
+//     TestDevicesSignedOut_EndsTheSessionTheSignedOutDeviceHosts,
+//     TestDevicesSignedOut_LeavesASessionHostedOnAnotherDevice and, through the API,
 //     TestTogether_TheHostingDeviceSigningOutEndsTheSession.
 //   - Every way a cast ends, its remote's Stop, its castee silent or never answering, its caster's
 //     seat moved, the session it was a part in ending, its caster's place moved by their link
