@@ -27,6 +27,12 @@ commits each time, twelve minutes where three would do (the owner's choice, 2026
 named to start later does mark the commits before its base as checked; each batch is gated
 before the owner takes it.
 
+`yoloai apply` gives every commit a new hash, so after an apply neither mark is behind HEAD any
+more, and the base fell through to origin/main, hundreds of commits back, and was refused
+(2026-12-28). A mark that is not behind HEAD stands for the commit within the last
+MAX_IMPLICIT_COMMITS of HEAD's history with the same patch id (`git patch-id --stable`): the same
+change, applied. Where two have it, the older is taken, so a doubt rechecks work rather than skips it.
+
 An implicit base more than MAX_IMPLICIT_COMMITS behind HEAD is refused: the mark was probably not
 moved after an apply. 150 is a little more than the busiest day's commits in this repository so
 far (134 on 2026-09-29), so a base older than that is a day or more of work the owner took and
@@ -69,13 +75,34 @@ def is_ancestor(older: str, newer: str) -> bool:
     return _git("merge-base", "--is-ancestor", older, newer).returncode == 0
 
 
+def _patch_ids(log: str) -> list[tuple[str, str]]:
+    """(patch id, commit) of each commit with a change in `log`, a `git log -p` or `git show`, in
+    its order."""
+    done = subprocess.run(["git", "patch-id", "--stable"], input=log, capture_output=True, text=True,
+                          check=False)
+    return [tuple(line.split()[:2]) for line in done.stdout.splitlines() if len(line.split()) >= 2]
+
+
+def applied_as(sha: str, head: str, depth: int = MAX_IMPLICIT_COMMITS) -> str | None:
+    """The commit within the last `depth` of head's history making the change sha makes, the oldest
+    where two do (yoloai apply's copy of it), or None: sha has no change, or none there makes it."""
+    own = _patch_ids(_git("show", "--no-color", "--format=commit %H", sha).stdout)
+    if not own:
+        return None
+    history = _patch_ids(_git("log", "-p", "--no-color", "--format=commit %H", f"-n{depth}", head).stdout)
+    matches = [commit for patch, commit in history if patch == own[0][0]]
+    return matches[-1] if matches else None
+
+
 def implicit(head: str = "HEAD", refs: tuple[str, ...] = (CHECKED_REF, APPLIED_REF, FALLBACK_REF),
              ) -> tuple[str, str, int] | None:
     """(the ref, its commit, the commits from it to head) of the newest of refs that head descends
-    from, or None."""
+    from, a mark head does not descend from standing for its applied copy (applied_as), or None."""
     found = []
     for ref in refs:
         sha = commit_of(ref)
+        if sha is not None and not is_ancestor(sha, head) and ref != FALLBACK_REF:
+            sha, ref = applied_as(sha, head), f"{ref} (applied as, by patch id)"
         if sha is not None and is_ancestor(sha, head):
             found.append((ref, sha, commits_between(sha, head)))
     return min(found, key=lambda candidate: candidate[2]) if found else None

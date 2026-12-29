@@ -67,6 +67,26 @@ class BranchBase(unittest.TestCase):
             self.assertEqual(bb.mark_checked(shas[4]), shas[4], "a pass from a named base moves the mark")
             self.assertEqual(bb.resolve(None), (bb.CHECKED_REF, shas[4], 0))
 
+    def test_a_mark_rewritten_by_an_apply_stands_for_its_copy_with_the_same_change(self):
+        repo, shas = self.repo_with_history(2)
+        repo.git("update-ref", "refs/remotes/origin/main", shas[0])
+        marked = repo.commit("chore: checked", {"b.txt": "checked\n"})
+        repo.commit("chore: after", {"c.txt": "after\n"})
+        repo.git("update-ref", bb.CHECKED_REF, marked)
+        # yoloai apply: the same changes, new hashes, on a history the mark is not behind.
+        repo.git("reset", "-q", "--hard", shas[1])
+        repo.commit("chore: the owner's own", {"f.txt": "the owner's\n"})
+        copy = repo.commit("chore: checked, applied", {"b.txt": "checked\n"})
+        repo.commit("chore: new work", {"d.txt": "new\n"})
+        with repo.cwd():
+            self.assertFalse(bb.is_ancestor(marked, "HEAD"))
+            ref, sha, count = bb.resolve(None)
+            self.assertEqual((sha, count), (copy, 1), ref)
+            self.assertIn(bb.CHECKED_REF, ref)
+            repo.git("update-ref", bb.CHECKED_REF, repo.commit("chore: never applied", {"e.txt": "e\n"}))
+            repo.git("reset", "-q", "--hard", "HEAD~1")
+            self.assertEqual(bb.resolve(None)[0], "origin/main", "a change found nowhere falls through")
+
     def test_no_base_at_all_is_refused_rather_than_guessed(self):
         repo, _ = self.repo_with_history(1)
         with repo.cwd(), self.assertRaisesRegex(bb.BaseError, "make mark-applied"):

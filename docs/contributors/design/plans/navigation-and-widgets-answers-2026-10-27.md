@@ -9699,3 +9699,6 @@ commit on `main` with the marked commit's subject, and named with `BASE=`.
 A proposal: where the mark is not an ancestor, `branch_base.py` takes the commit on `HEAD`'s
 history with the same patch id (`git patch-id`). That is the same commit, applied, so no subject
 match is needed.
+
+**Built, with the owner's go (2026-12-29):** "build(gates): check-pr finds its checked mark again
+after yoloai apply, by patch id".
