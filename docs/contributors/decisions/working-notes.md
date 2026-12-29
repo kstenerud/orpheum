@@ -45280,3 +45280,19 @@ device itself or by its removal.
    `DevicesRemoved`): the devices removed, every device of a removed person, and each device still
    listed that holds none. The hub ends each session hosted on one of them
    (`Hub.DevicesSignedOut`). D877 §3's removed person is so decided: their sessions end.
+
+## D880 — This device's row shows the film the bar shows it last played, Idle; amends plans/local-devices.md §1
+
+**Decided by the owner** (2026-12-29): a fresh load showed This device in Local devices with no
+film while the now-playing bar showed the film it last played. "They should be in agreement (it
+only shows no video if the user has pressed the x in the bottom bar to clear the current video). It
+can still show "Idle" if the video is not playing or paused on an actual screen (local or cast)."
+
+1. **The rule.** Where this device has no film on a screen (it casts none, takes no cast and has no
+   Play page open), its row shows the film the idle bar shows it last played (D787 §1): its poster
+   and title, and the State `Idle`. The bar's × takes it out of both; then the row is idle with no
+   film, as before.
+2. **One source.** The row reads the bar's film the bar's way (`useShownDeviceFilm`), so the two
+   cannot disagree; a guest by link, whose bar shows none, shows none.
+3. **Shown, not offered.** The film is the row's alone: no press treats this device as having a
+   film on (Move here and Take over cast ask nothing for it), as nothing would stop.

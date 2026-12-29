@@ -46,7 +46,8 @@ export interface StateLine {
 
 /**
  * A row's State (§1): connecting while its cast is asked, or waiting for OK on its receiver; Playing or Paused with on ‹receiver› or
- * from ‹device›; Ready on or Ready for where a cast has no film yet; else Idle.
+ * from ‹device›; Ready on or Ready for where a cast has no film yet; else Idle, the film this device
+ * last played too.
  */
 export function stateLineOf(t: TFunction, row: DeviceRow): StateLine {
   const { film, link } = row;
@@ -54,12 +55,8 @@ export function stateLineOf(t: TFunction, row: DeviceRow): StateLine {
     const words = row.starting === "waitingForOK" ? "cast.waitingForOK" : "cast.connecting";
     return { state: t(words, { name: link.name }), link: undefined };
   }
-  if (film === undefined) {
-    if (link === undefined) {
-      return { state: t("localDevices.idle"), link: undefined };
-    }
-    const ready = link.way === "on" ? "localDevices.readyOn" : "localDevices.readyFor";
-    return { state: t(ready, { name: link.name }), link: undefined };
+  if (film === undefined || film.isIdle === true) {
+    return filmlessLineOf(t, link);
   }
   const state = t(film.isPlaying ? "localDevices.playing" : "localDevices.paused");
   if (link === undefined) {
@@ -67,6 +64,15 @@ export function stateLineOf(t: TFunction, row: DeviceRow): StateLine {
   }
   const way = link.way === "on" ? "localDevices.on" : "localDevices.from";
   return { state, link: t(way, { name: link.name }) };
+}
+
+/** The State of a row with no film on a screen: Ready on or Ready for where a cast has none yet, else Idle. */
+function filmlessLineOf(t: TFunction, link: DeviceRow["link"]): StateLine {
+  if (link === undefined) {
+    return { state: t("localDevices.idle"), link: undefined };
+  }
+  const ready = link.way === "on" ? "localDevices.readyOn" : "localDevices.readyFor";
+  return { state: t(ready, { name: link.name }), link: undefined };
 }
 
 /**

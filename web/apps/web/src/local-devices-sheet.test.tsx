@@ -10,11 +10,13 @@
  */
 
 import "./i18n.ts";
+import { act } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import type { CastSending } from "@orpheum/sdk/live-messages";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
+import { emptyDeviceFilm, putDeviceFilm } from "./device-film.ts";
 import { LiveProvider } from "./live.tsx";
 import type { LocalDevice } from "./my-playing.ts";
 import { resumes, type Route } from "./router.ts";
@@ -283,6 +285,41 @@ it("sets this device's row apart from the others, a button while it casts and pl
   await openSheet([{ ...here, receiver: undefined }, mac]);
   await settleUntil(() => rows().length > 1);
   expect(marked()).toEqual([{ name: "This device", tag: "DIV" }]);
+});
+
+// The owner, 2026-12-29: a fresh load showed This device with no film while the bar showed the one it
+// last played; they agree, Idle, unless the bar's × took it out.
+it("shows on this device's row the film the bar shows it last played, Idle, and none once the bar's × took it out", async () => {
+  putDeviceFilm({ fileId: 3, itemId: 10, playCountAtStart: 0 });
+  const title = {
+    "GET /items/10": [
+      200,
+      {
+        id: 10,
+        kind: "film",
+        name: "Sintel",
+        art: {},
+        extras: null,
+        identificationState: "identified",
+        runtimeMs: 1_000_000,
+        versions: [{ id: 1, files: [{ id: 3, streams: null, resumePositionMs: 500_000 }] }],
+      },
+    ],
+  } satisfies Answers;
+  const thisRow = (): Element | undefined =>
+    [...document.body.querySelectorAll(".local-devices__row")].find(
+      (row) => nameOf(row) === "This device",
+    );
+  await openSheet([mac], title);
+  await settleUntil(() => thisRow()?.querySelector(".local-devices__title") !== null);
+  expect(thisRow()?.querySelector(".local-devices__title")?.textContent).toBe("Sintel");
+  expect(thisRow()?.textContent).toContain("Idle");
+  await act(async () => {
+    emptyDeviceFilm(3);
+    await Promise.resolve();
+  });
+  await settleUntil(() => thisRow()?.querySelector(".local-devices__title") === null);
+  expect(thisRow()?.textContent).toContain("Idle");
 });
 
 it("says how another device shows up where none is listed (§1.4)", async () => {

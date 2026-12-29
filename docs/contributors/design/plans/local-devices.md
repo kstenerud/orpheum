@@ -33,7 +33,7 @@ The session sheet has two sections: **Local devices**, then **Watching with**, w
 | --- | --- |
 | Picture | The film's poster; for an idle device, a screen icon |
 | Icon and name | The kind's icon (§1.1), then the device's name |
-| Film | Its title; no line where idle |
+| Film | Its title; no line where idle, but on This device's row the film the bar shows it last played, its State `Idle` (D880) |
 | State | `Playing`, `Paused` or `Idle`, then in the status blue ` on ‹receiver›` where it casts, or ` from ‹device›` where it takes a cast |
 
 - A device casting and the device it casts to are **two rows with the same film**, but for this

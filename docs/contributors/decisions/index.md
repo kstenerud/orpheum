@@ -885,6 +885,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D877](working-notes.md#d877--a-watch-together-session-ends-when-the-device-that-hosts-it-signs-out-or-is-removed) A Watch Together session ends when the device that hosts it signs out or is removed — *revisited by D879*
 - [D878](working-notes.md#d878--a-guests-devices-offering-move-here-go-home-when-the-session-ends-amends-d867-14) A guest's devices offering Move here go home when the session ends; amends D867 §14
 - [D879](working-notes.md#d879--a-session-ends-when-its-host-devices-sign-in-ends-by-any-route-amends-d877-2-and-3) A session ends when its host device's sign-in ends, by any route; amends D877 §2 and §3
+- [D880](working-notes.md#d880--this-devices-row-shows-the-film-the-bar-shows-it-last-played-idle-amends-planslocal-devicesmd-1) This device's row shows the film the bar shows it last played, Idle; amends plans/local-devices.md §1
 
 ## Archived
 

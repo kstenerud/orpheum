@@ -22,6 +22,7 @@ const t = i18n.t.bind(i18n);
 
 const nobody: Here = {
   film: undefined,
+  lastPlayed: undefined,
   sending: undefined,
   isReceiverWaitingForOK: false,
   receiving: undefined,
@@ -300,6 +301,15 @@ describe("the words", () => {
       link: "on Den TV",
     });
     expect(stateLineOf(t, rowFor(listed, nobody, 2))).toEqual({ state: "Idle", link: undefined });
+  });
+
+  // The bar showed the film last played while This device's row showed none (the owner, 2026-12-29).
+  it("shows the film this device last played on its row as the bar does, Idle, and asks nothing for it", () => {
+    const here = { ...nobody, lastPlayed: { ...ownFilm, isPlaying: false, isIdle: true as const } };
+    const [own] = rowsOf([], here);
+    expect(own?.film?.title).toBe("Film 0");
+    expect(stateLineOf(t, own!)).toEqual({ state: "Idle", link: undefined });
+    expect(asks("moveHere", own!, here)).toBe(false);
   });
 
   it("says a cast not yet taken connects, and a cast taken or not waits for OK while its receiver, never pressed since it loaded, holds it (D468 §2)", () => {
