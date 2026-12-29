@@ -76,6 +76,12 @@ type Server struct {
 	// (ServingRecentLog).
 	recent      *slogx.Recent
 	recentClock clock.Clock
+	// walkReads are the folder search's reads of folders, running or answered and not yet taken,
+	// timed by walkClock, which times its pages too; notWalked are the roots it passes over
+	// (WalkingFolders).
+	walkReads walkReads
+	walkClock clock.Clock
+	notWalked []string
 }
 
 // LoggingTo has the server log to logger what an admin's folder listings asked and found, and how
@@ -127,6 +133,7 @@ func New(roots []*confine.MediaRoot) *Server {
 	server.placeFacts = (*confine.MediaRoot).FactsOf
 	server.contents = (*confine.MediaRoot).Contents
 	server.countVideos, server.countClock = countVideosIn, clock.System{}
+	server.walkClock = clock.System{}
 	return server
 }
 
@@ -172,6 +179,7 @@ func (server *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+nodeproto.PathBytesResult+"{token}", server.serveResult)
 	mux.HandleFunc("GET "+nodeproto.PathBytesProbe, server.serveProbe)
 	mux.HandleFunc("GET "+nodeproto.PathBytesFolders, server.serveFolders)
+	mux.HandleFunc("GET "+nodeproto.PathBytesFolderNames, server.serveFolderNames)
 	mux.HandleFunc("GET "+nodeproto.PathBytesRecentLog, server.serveRecentLog)
 	return mux
 }

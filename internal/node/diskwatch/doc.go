@@ -17,6 +17,10 @@
 //   - While an operation on a root is stuck, every operation on that root is stalled at once,
 //     running nothing, and those on other roots run; the root opens when it returns.
 //     Enforced by TestGate_ARootWithAStuckOperationRunsNothingMoreUntilItReturns.
+//   - An operation that leaves its place open (a folder search's read) is stalled past its window
+//     without marking its place stuck, so it never stops a film's open on that disk, and runs not at
+//     all while its place is stuck on another (D881 §2).
+//     Enforced by TestGate_AnOperationThatLeavesItsPlaceOpenNeverMarksItsRootStuck.
 //   - With the mounts known (KeyingByMounts), a disk mounted inside a root is a place of its own:
 //     one stuck there holds up only what is on it, the root's other files and the root going on
 //     (D328 §1). Its mount point comes from the mount table, which reads nothing on the disk.

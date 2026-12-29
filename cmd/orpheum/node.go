@@ -270,8 +270,8 @@ func runNodeStart(ctx context.Context, config Config, log processLog, seams node
 	// An image's probe and each of its encodes are one FFmpeg run over one untrusted input each,
 	// bounded as a file's probe is.
 	deriver := artwork.NewDeriver(runner, time.Duration(config.Node.ProbeTimeoutSeconds)*time.Second)
-	stopBytes, byteSocketPath, err := serveBytes(ctx, config, opened.roots, directory, byteSocketShares{
-		heldResults: heldResults, disks: opened.disks, hashes: hashes, recent: log.recent, folders: folders,
+	stopBytes, byteSocketPath, err := serveBytes(ctx, config, opened, directory, byteSocketShares{
+		heldResults: heldResults, hashes: hashes, recent: log.recent, folders: folders,
 	}, logger)
 	if err != nil {
 		return err
@@ -440,12 +440,11 @@ func workPacing(config Config) (endedWorkKept, readStallWindow time.Duration) {
 		agent.ReadStallWindowFor(time.Duration(config.Node.ProbeTimeoutSeconds) * time.Second)
 }
 
-// byteSocketShares are what the byte socket shares with the node's agent: the results it holds,
-// too large to post, the gate every reading of the roots goes through, the payload hashes
-// remembered, so a film is hashed once for both.
+// byteSocketShares are what the byte socket shares with the node's agent besides its roots: the
+// results it holds, too large to post, and the payload hashes remembered, so a film is hashed once
+// for both.
 type byteSocketShares struct {
 	heldResults *agent.HeldResults
-	disks       *diskwatch.Gate
 	hashes      *namedfile.Hashes
 	// recent is the node process's recent log, which the socket answers with; nil answers none.
 	recent *slogx.Recent
@@ -453,19 +452,23 @@ type byteSocketShares struct {
 	folders *folderid.Index
 }
 
-// serveBytes serves the node's byte socket, in its instance's run directory, until the returned stop
-// is called, and says where the socket is.
+// serveBytes serves the node's byte socket over the opened roots, every reading through their disk
+// gate and the folder search walking every root but the system folder, in its instance's run
+// directory, until the returned stop is called, and says where the socket is.
 func serveBytes(
-	ctx context.Context, config Config, roots []*confine.MediaRoot, directory preparedDirectory,
+	ctx context.Context, config Config, opened nodeRoots, directory preparedDirectory,
 	shares byteSocketShares, logger *slog.Logger,
 ) (stop func(), socketPath string, err error) {
 	listener, err := unixsocket.Listen(config.Instance.RunDir, nodeSocketName)
 	if err != nil {
 		return nil, "", err
 	}
-	server := byteserver.New(roots).ServingResults(shares.heldResults).
-		WatchingOpens(shares.disks, fileOpenWindow).SharingHashes(shares.hashes).LoggingTo(logger, clock.System{}).
+	server := byteserver.New(opened.roots).ServingResults(shares.heldResults).
+		WatchingOpens(opened.disks, fileOpenWindow).SharingHashes(shares.hashes).LoggingTo(logger, clock.System{}).
 		NamingFolders(shares.folders).TellingVolumes(hardware.NewVolumes(hardware.NewMountTable()).At)
+	if opened.systemFolder != "" {
+		server.WalkingFolders(opened.systemFolder)
+	}
 	if shares.recent != nil {
 		server.ServingRecentLog(shares.recent, clock.System{})
 	}

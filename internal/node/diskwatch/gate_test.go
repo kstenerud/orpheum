@@ -187,3 +187,60 @@ func TestGate_ADiskStuckInsideARootHoldsUpOnlyWhatIsOnIt(t *testing.T) {
 		t.Errorf("the disk: %+v, %t; want it stuck on Arkon.mkv", stuck, isStuck)
 	}
 }
+
+// An operation that leaves its place open, a folder search's read, is stalled past its window
+// without marking its root stuck: the root's other operations still run, and what it returns later
+// is released (D881 §2). While the root is stuck on another, it runs not at all.
+func TestGate_AnOperationThatLeavesItsPlaceOpenNeverMarksItsRootStuck(t *testing.T) {
+	t.Parallel()
+	fake := clocktest.NewFake(time.Date(2026, 12, 29, 12, 0, 0, 0, time.UTC))
+	gate := diskwatch.NewGate(fake)
+	operation := newBlocking()
+	released := make(chan string, 1)
+	answered := make(chan error, 1)
+	go func() {
+		_, err := diskwatch.Run(t.Context(), gate,
+			diskwatch.Operation{Root: "/m", Path: "/m/slow", Window: 5 * time.Second, LeavesPlaceOpen: true},
+			operation.run(t.Context()), func(value string) { released <- value })
+		answered <- err
+	}()
+	testutil.Receive(t, operation.started, "the search's read's start")
+	var err error
+	for isAnswered := false; !isAnswered; {
+		select {
+		case err = <-answered:
+			isAnswered = true
+		case <-time.After(5 * time.Millisecond):
+			fake.AdvanceToNext()
+		}
+	}
+	var stalled *diskwatch.StalledError
+	if !errors.As(err, &stalled) || stalled.IsBehindAnother || stalled.Path != "/m/slow" {
+		t.Fatalf("a search's read past its window = %v; want it stalled on /m/slow", err)
+	}
+	if stuck, isStuck := gate.IsStuck("/m", "/m"); isStuck {
+		t.Errorf("the root is stuck on %+v; a search's read never marks it", stuck)
+	}
+	opening := diskwatch.Operation{Root: "/m", Path: "/m/a.mkv", Window: time.Minute}
+	value, err := diskwatch.Run(t.Context(), gate, opening,
+		func() (string, error) { return "opened", nil }, func(string) {})
+	if err != nil || value != "opened" {
+		t.Errorf("a film's open beside a stalled search's read = %q, %v; want it opened", value, err)
+	}
+	close(operation.release)
+	if got := testutil.Receive(t, released, "the stalled read's release"); got != "opened" {
+		t.Errorf("released %q, want what the read returned", got)
+	}
+	release, isHeld := gate.Hold("/m", "/m/b.mkv")
+	if !isHeld {
+		t.Fatal("the root could not be held")
+	}
+	defer release()
+	ran := false
+	_, err = diskwatch.Run(t.Context(), gate,
+		diskwatch.Operation{Root: "/m", Path: "/m/other", Window: time.Second, LeavesPlaceOpen: true},
+		func() (string, error) { ran = true; return "", nil }, func(string) {})
+	if !errors.As(err, &stalled) || !stalled.IsBehindAnother || ran {
+		t.Errorf("a search's read on a stuck root = %v, ran %v; want it behind the other, not run", err, ran)
+	}
+}

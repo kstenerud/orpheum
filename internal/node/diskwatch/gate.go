@@ -87,13 +87,18 @@ func (gate *Gate) placeOf(root, path string) string {
 type Operation struct {
 	Root, Path string
 	Window     time.Duration
+	// LeavesPlaceOpen has an operation past its window answered stalled without marking its place
+	// stuck: a folder search's read, which must never stop a film's open on the same disk (D881 §2).
+	// It still runs not at all while its place is stuck on another.
+	LeavesPlaceOpen bool
 }
 
 // Run runs operate on the operation's root, waiting on its path, and returns what it does, unless it
 // has not returned within its window, when it is a *StalledError and the root is stuck until it
 // returns, what it returns then given to release; or the root is already stuck, when it is a
 // *StalledError run not at all. A ctx that ends first ends the wait, operate left to return to
-// release as a stuck one would be, without making the root stuck.
+// release as a stuck one would be, without making the root stuck; so does a window passed by an
+// operation that LeavesPlaceOpen.
 func Run[Value any](
 	ctx context.Context, gate *Gate, operation Operation, operate func() (Value, error), release func(Value),
 ) (Value, error) {
@@ -134,8 +139,9 @@ func Run[Value any](
 		return none, fmt.Errorf("waiting on %s: %w", path, ctx.Err())
 	case <-timer.C():
 	}
-	if !gate.markStuck(place, Stuck{Root: root, Path: path, Since: gate.clock.Now()}) {
-		// Another operation on the place got stuck first: this one is as good as behind it.
+	if operation.LeavesPlaceOpen || !gate.markStuck(place, Stuck{Root: root, Path: path, Since: gate.clock.Now()}) {
+		// One that leaves its place open marks nothing; and where another operation on the place got
+		// stuck first, this one is as good as behind it.
 		guard.GoCall(func() error {
 			if got := <-done; got.err == nil {
 				release(got.value)

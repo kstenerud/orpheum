@@ -311,6 +311,9 @@ var wireShapeByVersion = map[int]string{
 	// notAllowedFiles, counts the files it did not list, unlistedFileCount, and tells of a volume at
 	// the folder, volume; and its request names kinds of file and extensions (D884 §5–§7).
 	102: "cf2e518569890d558875e3a5c86266a0687706b3d1bab55dfc0734e53f56526d",
+	// 103: the byte socket answers the folder search a page at a time, FolderNamesPage (file-picker.md
+	// §6): a node of 102 answers the search's page 404.
+	103: "2a5521290ffaf5cdda4e5d62c52d876dd2463c7b5fcdc218931ab5a473740199",
 }
 
 // TestProtocolVersion_IsRaisedWithAnyChangeToTheWire holds that the messages' shape is the one this
@@ -334,7 +337,7 @@ func wireShape() string {
 		reflect.TypeFor[Result](), reflect.TypeFor[Progress](), reflect.TypeFor[Status](), reflect.TypeFor[Changed](),
 		reflect.TypeFor[PlaceProbe](), reflect.TypeFor[FolderListing](),
 		reflect.TypeFor[LockedReport](), reflect.TypeFor[LockedReply](), reflect.TypeFor[RecentLog](),
-		reflect.TypeFor[TrickplaySheet](),
+		reflect.TypeFor[TrickplaySheet](), reflect.TypeFor[FolderNamesPage](),
 	} {
 		fields = append(fields, fieldsOf(message, seen)...)
 	}
@@ -655,6 +658,16 @@ var routesByVersion = map[int][]string{
 	// are 101's.
 	102: {
 		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
+		"PathBytesProbe /bytes/v1/probe",
+		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",
+		"PathChanged /node/v1/changed", "PathCommands /node/v1/commands", "PathHello /node/v1/hello",
+		"PathLocked /node/v1/locked", "PathProgress /node/v1/progress", "PathResult /node/v1/result",
+		"PathStatus /node/v1/status", "PathTrickplaySheet /node/v1/trickplay-sheet",
+	},
+	// 103: the byte socket answers the folder search's pages, folder-names (file-picker.md §6).
+	103: {
+		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file",
+		"PathBytesFolderNames /bytes/v1/folder-names", "PathBytesFolders /bytes/v1/folders",
 		"PathBytesProbe /bytes/v1/probe",
 		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",
 		"PathChanged /node/v1/changed", "PathCommands /node/v1/commands", "PathHello /node/v1/hello",

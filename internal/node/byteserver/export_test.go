@@ -64,3 +64,24 @@ func (server *Server) CountingVideosWith(
 	server.countVideos, server.countClock = count, countClock
 	return server
 }
+
+// WalkingFoldersBy has the folder search time its pages and keep its answers by walkClock, as a
+// test's clock does.
+func (server *Server) WalkingFoldersBy(walkClock clock.Clock) *Server {
+	server.walkClock = walkClock
+	return server
+}
+
+// FolderSearchReadWindow is how long one of the folder search's reads may take.
+const FolderSearchReadWindow = folderSearchReadWindow
+
+// WalkReadAnswered is the channel closed once the folder search's read of path is answered, nil when
+// none is kept.
+func (server *Server) WalkReadAnswered(path string) <-chan struct{} {
+	server.walkReads.mutex.Lock()
+	defer server.walkReads.mutex.Unlock()
+	if read, isKept := server.walkReads.byPath[path]; isKept {
+		return read.answered
+	}
+	return nil
+}

@@ -93,6 +93,21 @@
 //     E4). Enforced by TestServeRecentLog_SaysTheLinesFromBeforeTheNodeLastStarted.
 //   - A shared read that panics answers each of its asks 500 and is read afresh at the next ask
 //     (pkg/guard). TestSharedReads_AReadThatPanicsAnswersItsAsksAndIsReadAfresh.
+//   - The folder search gives each root walked, in component-wise byte order, then its folders depth
+//     first, names in byte order: no link, no hidden folder, none a scan skips, none past 32 levels,
+//     and no root inside it, walked as itself, or not at all as the system folder is (file-picker.md
+//     §6). TestServeFolderNames_GivesTheRootsAndTheirFoldersDepthFirstInByteOrder.
+//   - A page of it keeps nothing but the folders' reads: resumed from the last path given, a walk
+//     gives every path once at any page size, and a cursor whose folder has gone goes on after it;
+//     one no root walked holds is refused.
+//     TestServeFolderNames_ResumesFromTheLastPathGivenAtEveryPageSize,
+//     TestServeFolderNames_GoesOnPastAGoneCursorAndRefusesOneOutside.
+//   - Each folder's read is one read by its path, however many pages ask, outliving them; a page that
+//     got no further says it is waiting with the cursor it was asked; an answer no page took is kept
+//     30 seconds. TestServeFolderNames_ASlowReadIsOneSharedReadAndAPageWaitingOnItSaysSo,
+//     TestServeFolderNames_AFinishedReadsAnswerIsKeptForThePageAfter30SecondsAtMost.
+//   - A search's read past its window is counted once and ends its root's walk, and never marks the
+//     disk stuck (D881 §2). TestServeFolderNames_AStalledReadEndsItsRootsWalkAndLeavesTheDiskOpen.
 //
 // # Read before changing
 //
@@ -108,5 +123,6 @@
 //   - byteserver.go: the file route, the chunks' route (D217 §5, D247 §10), and the held results' route.
 //   - probe.go: the probe of a root (D327), and the sharing of a read among asks.
 //   - folders.go: the folders in a folder (D359 §2).
+//   - foldernames.go: the folder search's walk of the roots (file-picker.md §6, D881 §2).
 //   - recentlog.go: the node's recent log (D524 §3).
 package byteserver
