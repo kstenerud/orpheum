@@ -58,6 +58,7 @@ User-Agent (D263; the User-Agent is logged only).
 | Back in the browser on a phone after another app: a moment of the page, about 7 s of black, then drawn again; a film page said a failure the app does not expect. | [A phone freezes a page in the background, and hands it back with its WebRTC connection still saying connected](#a-phone-freezes-a-page-in-the-background-and-hands-it-back-with-its-webrtc-connection-still-saying-connected) |
 | On a phone in the player, about half the taps on the film paused it, though a touch's click was meant to do nothing there. | [Some mobile browsers give a tap's click a mouse's pointerType, or none](#some-mobile-browsers-give-a-taps-click-a-mouses-pointertype-or-none) |
 | A jump to a DVD's middle made runs of a fraction of a second, then "cannot be converted"; it played from the start. | [A DVD title's clock can start again at 0 partway, and FFmpeg's program-stream seek then lands wrong](#a-dvd-titles-clock-can-start-again-at-0-partway-and-ffmpegs-program-stream-seek-then-lands-wrong) |
+| In Safari, a text field left by a press on a button was told no `relatedTarget`: the button took no focus. | [Safari moves no focus to a pressed button](#safari-moves-no-focus-to-a-pressed-button) |
 | A seek in a very long MP4 (file 15497, 45 h) waited 5–8 s before its first chunk. | [FFmpeg's MP4 demuxer parses the whole index at every open, and says a stream's bit rate from all of it](#ffmpegs-mp4-demuxer-parses-the-whole-index-at-every-open-and-says-a-streams-bit-rate-from-all-of-it) |
 | A subtitle search said "Something went wrong on the server" with an OpenSubtitles login set. | [OpenSubtitles answers a wrong login with 400, not 401](#opensubtitles-answers-a-wrong-login-with-400-not-401) |
 | AirPlay to the Mac played the English sound though the page played the Japanese one and asked for it; back on the iPhone it played English too. | [Apple's HLS player chooses its own sound over the master playlist's default](#apples-hls-player-chooses-its-own-sound-over-the-master-playlists-default) |
@@ -821,6 +822,30 @@ User-Agent (D263; the User-Agent is logged only).
 ---
 
 ## Safari / iOS / WebKit
+
+
+### Safari moves no focus to a pressed button
+
+- **Technology:** Safari and every WebKit browser, by design (2026-12-29); Chromium and Firefox on
+  Linux and Windows focus a pressed button.
+- **Symptom:** a text field left by a press on a button tells its `blur` (`focusout`) no
+  `relatedTarget`: the button pressed is not where focus goes, so a field judging its leaving by
+  where focus goes cannot tell Cancel from a press on nothing.
+- **Cause:** WebKit focuses no button, checkbox or other non-text control on a mouse press,
+  matching the Mac's own controls; the bug asking otherwise was closed as intended. **[web]**
+  [WebKit bug 22261, "Clicking on a non-text input element does not give it
+  focus"](https://bugs.webkit.org/show_bug.cgi?id=22261) (filed 2008, RESOLVED WONTFIX, "This is
+  behaving as intended", comment 68); MDN's `<button>`, ["Clicking and
+  focus"](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button#clicking_and_focus):
+  "Most browsers do give focus to a button being clicked, but Safari does not, by design".
+- **What we do:** the file picker's path field judges its leaving (file-picker.md §3.3) by what the
+  last pointer press inside the picker was on, else by `relatedTarget`, never by a timer:
+  `useLeavingJudged` in `web/apps/web/src/file-picker-focus.ts` records the `pointerdown` target in
+  the capture phase, which every browser sends before the field's `blur`, and forgets it at a key.
+  A press on Cancel, ‹, a row or a suggestion acts as itself and opens nothing typed; a press on
+  nothing that acts opens what is typed. `src/file-picker.browser.test.tsx`, "the path field left by
+  a press", runs in Chromium and Firefox; no Safari runs in the gate, so the pointer path is the one
+  both take there.
 
 
 ### An app's built-in browser on iOS runs no service worker
