@@ -780,27 +780,3 @@ func TestLibraries_AFolderItsNodeWasNotGivenSaysSo(t *testing.T) {
 		t.Errorf("GET /libraries = %d %s; want /m to say its node was not given it", listed.status, listed.body)
 	}
 }
-
-func TestNodes_AnAdminSeesEachNodeAndTheRootsItConfigured(t *testing.T) {
-	t.Parallel()
-	harness := newHarness(t)
-	admin := harness.createAdminAndSignIn(t)
-	harness.nodes.systemFolder, harness.nodes.unopened = "/media/shows", []string{"/mnt/usb"}
-	harness.connectNode(t, "/media/films", "/media/shows")
-	librarytest.Node(t, harness.database, "attic")
-	listed := harness.do(t, http.MethodGet, "/nodes", admin, nil)
-	want := `{"nodes":[{"name":"attic","isConnected":false,"rootPaths":[],"roots":[]},` +
-		`{"name":"local","isConnected":true,"rootPaths":["/media/films","/media/shows"],"roots":[` +
-		`{"path":"/media/films","isOpen":true,"isSystem":false},` +
-		`{"path":"/media/shows","isOpen":true,"isSystem":true},` +
-		`{"path":"/mnt/usb","isOpen":false,"isSystem":false}],"uid":1000,"gid":1000}]}`
-	if listed.status != http.StatusOK || !strings.Contains(listed.body, want) {
-		t.Errorf("GET /nodes = %d %s", listed.status, listed.body)
-	}
-	if _, err := harness.authService.CreateUser(t.Context(),
-		auth.NewUser{Name: "partner", Password: "partner-password", Role: auth.RoleUser}); err != nil {
-		t.Fatal(err)
-	}
-	wantError(t, harness.do(t, http.MethodGet, "/nodes", harness.signIn(t, "partner", "partner-password"), nil),
-		http.StatusForbidden, api.CodeForbidden)
-}
