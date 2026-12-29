@@ -77,7 +77,7 @@ import { useHasBackMySessions } from "./together-mine.ts";
 import { useMembership } from "./together-membership.ts";
 import { GuestHeld } from "./together-guest-held.tsx";
 import type { HostedElsewhere } from "./session-store.ts";
-import { useSeatElsewhere } from "./seat-elsewhere.ts";
+import { useSeatElsewhere, useSeatHeldUntilHome } from "./seat-elsewhere.ts";
 import { forgetMembership } from "./together-storage.ts";
 import { useIsTheJoinAsked } from "./together-viewer-address.ts";
 import { SessionVoiceProvider } from "./together-voice.tsx";
@@ -364,7 +364,8 @@ function PersonSignedIn(props: {
   useHasBackMySessions();
   // A signed-in guest's seat on another of their devices: this one is of no use but to take it (D867 §14).
   // A link opened here asks its own one question instead, whose answer takes the seat (D869).
-  const seatElsewhere = useSeatElsewhere();
+  // Once its session ends, the seat's device goes home: nothing under it plays by itself (D878).
+  const seatElsewhere = useSeatHeldUntilHome(useSeatElsewhere(), route);
   const seat = isTheJoinAsked ? undefined : seatElsewhere;
   return (
     <IsAdminContext value={isAdmin}>

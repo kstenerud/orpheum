@@ -9,11 +9,12 @@
  * the seat (together.ErrSeatElsewhere).
  */
 
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { wasReceiving } from "./cast-receiving-mark.ts";
 import { dismissNotice, type Notice } from "./notice.ts";
+import type { Route } from "./router.ts";
 import { useServices } from "./services.ts";
 import { useCastReceived, useHostedElsewhere, type HostedElsewhere } from "./session-store.ts";
 import { useMembership } from "./together-membership.ts";
@@ -26,9 +27,43 @@ import { moveGuestPartHere, moveOf } from "./together-mine.ts";
  */
 export function useSeatElsewhere(): HostedElsewhere | undefined {
   const elsewhere = useHostedElsewhere();
+  const isHere = useIsPlaceHere();
+  return elsewhere?.isGuest === true && !isHere ? elsewhere : undefined;
+}
+
+/** Whether this browser holds a session's place, or this device receives a cast: no seat's device. */
+function useIsPlaceHere(): boolean {
   const isViewing = useMembership(browserStorage, "viewer") !== undefined;
   const isReceiving = useCastReceived() !== undefined || wasReceiving(tabStorage());
-  return elsewhere?.isGuest === true && !isViewing && !isReceiving ? elsewhere : undefined;
+  return isViewing || isReceiving;
+}
+
+/**
+ * The seat to show in place of the route's screen (D878): seat while there is one, and, once it ends
+ * without being taken here or this device receiving a cast (the session over), the ended one, held
+ * until the move home lands, so the route's screen under it, a Play page, never shows again to play
+ * by itself.
+ */
+export function useSeatHeldUntilHome(
+  seat: HostedElsewhere | undefined,
+  route: Route,
+): HostedElsewhere | undefined {
+  const { navigation } = useServices();
+  const isHere = useIsPlaceHere();
+  // The seat last shown, kept as it changes (a store's snapshot, the same object while unchanged).
+  const [last, setLast] = useState(seat);
+  const isLeftBehind =
+    seat === undefined && last !== undefined && !isHere && route.screen !== "home";
+  const shown = seat ?? (isLeftBehind ? last : undefined);
+  if (shown !== last) {
+    setLast(shown);
+  }
+  useEffect(() => {
+    if (isLeftBehind) {
+      navigation.go({ screen: "home" });
+    }
+  }, [isLeftBehind, navigation]);
+  return shown;
 }
 
 /**

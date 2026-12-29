@@ -9684,6 +9684,10 @@ should do instead is the owner's call:
 A test: a Play page given up to another device while paused, whose person's session elsewhere then
 ends, stays paused.
 
+**Answered by the owner (D878):** every device offering Move here, or Take back, goes home when the
+session ends; nothing plays by itself. Built in "fix(together): a guest's devices offering Move here
+go home when the session ends".
+
 ### Next batch: `make check-pr` loses its checked mark after `yoloai apply` (found 2026-12-28)
 
 A passing `make check-pr` records the commit it checked as `refs/orpheum/checked`, and the next run

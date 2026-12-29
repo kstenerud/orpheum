@@ -45244,3 +45244,20 @@ another of their devices, offering only Take back.
    device, and a session hosted on another of the person's devices goes on.
 3. **Not in it.** A device's own session not opened to others is left to its idle end, as before. A
    removed person's devices are not named: what becomes of a session they host is not decided here.
+
+## D878 — A guest's devices offering Move here go home when the session ends; amends D867 §14
+
+**Decided by the owner** (2026-12-29), after a paused phone played by itself when its person's
+session elsewhere ended (the plan file's Next batch, "a paused phone plays by itself when its
+person's shared session ends elsewhere"). The phone was paused on its Play page, offered Move here
+while its person watched on a desktop, and, once the host ended the session, its Play page came back
+under the seat's screen and played aloud.
+
+1. **The start.** When a Watch Together session starts for a signed-in guest, every one of their open
+   devices but the one taking part offers Move here (D867 §14, as built).
+2. **The end.** When the session ends, every one of those devices, whether it offers Move here or
+   Take back, goes home. Nothing plays by itself, and none goes back to the film it was on.
+3. **Not in it.** A device that took the place (Move here, or a link's join) keeps it, and a device
+   receiving a cast is no seat's device: neither moves. A device already home stays there.
+4. **By construction.** The web holds the ended seat's screen until the move home lands
+   (`useSeatHeldUntilHome`), so the route's screen under it never draws again.

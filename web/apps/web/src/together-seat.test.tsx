@@ -271,3 +271,38 @@ it("asks a signed-in guest's other device opened by their link only the link's M
   expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /together/3/part-here");
   expect(window.localStorage.getItem("orpheum.together.viewer")).toContain("moved-by-link");
 });
+
+it("sends a guest's device offering Move here home once the session ends, so the film it was on plays by itself no more (D878)", async () => {
+  const heard: Heard[] = [];
+  const listed = { sessionId: 3, memberId: 4, isHost: false, deviceName: "the Mac" };
+  const place = fakePlace("/play/5");
+  const services = {
+    ...servedBy(
+      {
+        ...shellAnswers,
+        "GET /me/together": [
+          [200, { sessions: [listed] }],
+          [200, { sessions: [] }],
+        ],
+      },
+      heard,
+      "token",
+    ),
+    navigation: createNavigation(place),
+  };
+  const sockets = liveAndSession();
+  noteHostedElsewhere({ sessionId: 3, deviceName: "the Mac", isGuest: true });
+  mounted = await mount(
+    withServices(<App />, { ...services, openTogetherSocket: sockets.openSocket }),
+  );
+  const { container } = mounted;
+  await sockets.live.accept();
+  await settleUntil(() => buttonWithText(container, "Move here") !== undefined);
+  const askedBeforeTheEnd = heard.length;
+  await sockets.live.say({ type: "together" });
+  await settleUntil(() => isTheAppDrawn(container));
+  expect(place.location.pathname).toBe("/");
+  expect(heard.slice(askedBeforeTheEnd).map((each) => each.methodAndPath)).not.toContainEqual(
+    expect.stringMatching(/\/5\b/u),
+  );
+});
