@@ -627,8 +627,22 @@ their say.
 **Read 2026-12-29 (the snapshots):** of four, three stood at `Loading…` and one at "Connecting to the
 server…". `Loading…` is what `main.tsx` and `screen-load.tsx` draw while a lazily loaded part's
 code arrives, before the page asks the discovery for anything: the wait is mostly the guest's page
-fetching its code through the discovery under the full tier's load, not the WebRTC connection. The
-timing below is still not taken; it goes to the owner with the release's open items.
+fetching its code through the discovery under the full tier's load, not the WebRTC connection.
+- 2026-12-29 07:27 UTC, the lead's `make check-pr` on main after "fix(auth): a sign-out or new
+  password that went through is never answered as failed", at a load near 4; the same assertion at
+  `together-pages.ts:188`, the only failure. The guest's screenshot was blank. Fifth occurrence.
+
+**Timed 2026-12-29 (the next step):** alone in Firefox, `--repeat-each 8 --workers 4 --trace on`,
+eight of eight passed. From each trace: `goto(link)` returns at the load event after 1.2 s, then
+"You'll join as" shows after 2.9 to 3.6 s, median 3.0 s, of its 5 s. In one, the page's own console
+says "requests now go over WebRTC" 2.2 s after the load, and the line shows 0.75 s after that: the
+WebRTC connection through the discovery is most of it. The core gives no STUN server here
+(`webrtc.stun_servers` is empty), so gathering waits on no network. So the 5 s holds about 1.7 times
+what the step takes alone, and the full tier's load has run past it five times. **Proposed to the
+owner (2026-12-29):** the first sight of the join page waits 30 s, as `openTogetherHere`'s first
+sight of the bar does (a longer timeout, so the owner's say); and, apart from that, timing the 2.2 s
+connection's parts (locating, gathering, DTLS, the channel) in the client to find why loopback takes
+that long.
 
 **Read 2026-12-21:** alone it passed three runs of three (`--repeat-each 3`), each about 25 s, so the
 join page is slow to draw through the discovery and has 5 s under the full tier's load.
