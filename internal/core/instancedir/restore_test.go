@@ -172,7 +172,8 @@ func checkRefusedRename(t *testing.T, nth int, isAlways bool) {
 
 // Finishing removes persistent.new and the copy, and persistent.old only when the restore was
 // restored. With no config.toml in the persistent directory, an order not restored has persistent.old
-// put back, never removed (D881 §1); a restored one keeps the made data, as its order says.
+// put back, never removed (D881 §1); a restored one keeps the made data, as its order says, and keeps
+// persistent.old too, saying so, since it is never removed while persistent holds no config.toml.
 // Enforced by the cases below and finishedWithoutConfig.
 func TestFinishRestore_RemovesTheOldDataOnlyWhenRestored(t *testing.T) {
 	t.Parallel()
@@ -218,8 +219,16 @@ func finishedWithoutConfig(t *testing.T, isRestored bool) string {
 	if err := os.Remove(filepath.Join(directories.persistentDirectory, fullConfigName)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := directories.FinishRestore(isRestored); err != nil {
+	_, finishErr := directories.FinishRestore(isRestored)
+	isOldThere, err := directories.HasRestoreOld()
+	switch {
+	case err != nil:
 		t.Fatal(err)
+	case isRestored && (finishErr == nil || !isOldThere):
+		t.Errorf("restored, no config.toml in place: persistent.old kept %v, said %v; want it kept and said",
+			isOldThere, finishErr)
+	case !isRestored && finishErr != nil:
+		t.Fatal(finishErr)
 	}
 	if isThere, err := exists(filepath.Join(directories.persistentDirectory, fullConfigName)); err != nil || !isThere {
 		return ""

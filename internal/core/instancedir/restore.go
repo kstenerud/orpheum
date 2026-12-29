@@ -325,8 +325,9 @@ func syncDirectoryAt(directory string) (err error) {
 // while the persistent directory holds no config.toml, and a refused rename back is MustHalt.
 // Restored, nothing is renamed back: the order says restored only once the swap put the made data in
 // place, so putting the old back would leave the data and the order saying different things.
-// Then persistent.new and the copy are removed, and persistent.old too when the restore was restored,
-// never when it was not (D881 §1). A refused removal is returned with Swapped, as it never stops a start;
+// Then persistent.new and the copy are removed, and persistent.old too when the restore was restored
+// and the persistent directory holds a config.toml, never when it was not (D881 §1); one kept for want
+// of a config.toml is said, with Swapped. A refused removal is returned with Swapped, as it never stops a start;
 // the next one tries again.
 func (directories *Directories) FinishRestore(isRestored bool) (SwapOutcome, error) {
 	isConfigThere, err := exists(filepath.Join(directories.persistentDirectory, fullConfigName))
@@ -339,17 +340,24 @@ func (directories *Directories) FinishRestore(isRestored bool) (SwapOutcome, err
 		}
 	}
 	removed := []string{stagedName, restoreCopyName}
-	if isRestored {
+	var keptErr error
+	switch {
+	case isRestored && isConfigThere:
 		removed = append(removed, oldName)
+	case isRestored:
+		// The made data stays, as the order says, but persistent.old is never removed while persistent
+		// holds no config.toml (file-picker.md §9.3): it may be the only data whole.
+		keptErr = fmt.Errorf("%s holds no %s, so the data the restore replaced is kept in %s",
+			directories.persistentDirectory, fullConfigName, filepath.Join(directories.restoreDirectory, oldName))
 	}
 	var removeErrs []error
 	for _, name := range removed {
 		removeErrs = append(removeErrs, directories.removeAll(filepath.Join(directories.restoreDirectory, name)))
 	}
 	if err = errors.Join(removeErrs...); err != nil {
-		return Swapped, fmt.Errorf("clear what the restore left: %w", err)
+		return Swapped, errors.Join(fmt.Errorf("clear what the restore left: %w", err), keptErr)
 	}
-	return Swapped, nil
+	return Swapped, keptErr
 }
 
 // HasRestoreOld says whether persistent.old is kept: the data a restore replaced, or, after a restore
