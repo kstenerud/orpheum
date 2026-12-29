@@ -7,12 +7,12 @@ import type { TFunction } from "i18next";
 import { TextField } from "./field.tsx";
 import {
   FileBrowser,
-  inNaturalOrder,
   type Crumb,
   type FileBrowserShown,
   type FileGroup,
   type FileRow,
 } from "./file-browser.tsx";
+import { inNaturalOrder } from "./natural-order.ts";
 import {
   useChooserFolders,
   type FolderListing,

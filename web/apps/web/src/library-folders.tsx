@@ -6,13 +6,8 @@ import type { TFunction } from "i18next";
 
 import type { components } from "@orpheum/sdk/gen/api";
 
-import {
-  FileBrowser,
-  inNaturalOrder,
-  type Crumb,
-  type FileBrowserShown,
-  type FileRow,
-} from "./file-browser.tsx";
+import { FileBrowser, type Crumb, type FileBrowserShown, type FileRow } from "./file-browser.tsx";
+import { inNaturalOrder } from "./natural-order.ts";
 import { useCommands } from "./input-told.ts";
 import { useLibraryFolder, type LibraryFolder } from "./library-folder-read.ts";
 import type { MoreAction } from "./more-actions.tsx";

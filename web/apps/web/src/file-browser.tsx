@@ -15,14 +15,6 @@ import { MoreActions, type MoreAction } from "./more-actions.tsx";
 import { openMoreOf } from "./more-actions-open.ts";
 import { StatusNote, type StatusNoteTold } from "./status-note.tsx";
 
-/** Names in natural order, ignoring case: "Season 2" before "Season 10" (D539 §1). */
-const naturalCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
-
-/** entries in natural order of their names (D539 §1), a copy. */
-export function inNaturalOrder<T>(entries: readonly T[], nameOf: (entry: T) => string): T[] {
-  return entries.toSorted((one, other) => naturalCollator.compare(nameOf(one), nameOf(other)));
-}
-
 /** One row of a file browser: a machine's place, a folder or a video file (D539 §1). */
 export interface FileRow {
   /** Its key among the rows of its folder: a folder's name, a video's file id. */
