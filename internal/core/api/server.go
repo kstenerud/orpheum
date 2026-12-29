@@ -627,7 +627,7 @@ func signInRefusal(err error) (string, bool) {
 	switch {
 	case errors.Is(err, auth.ErrBadCredentials):
 		return outcomeBadCredentials, true
-	case errors.Is(err, auth.ErrRateLimited):
+	case errors.Is(err, auth.ErrRateLimited), errors.Is(err, auth.ErrTooManyPasswordChecks):
 		return outcomeRateLimited, true
 	case errors.Is(err, auth.ErrBadInvitation):
 		return outcomeBadInvitation, true
@@ -679,7 +679,7 @@ func (server *Server) authError(ctx context.Context, action string, err error) e
 		return newError(http.StatusNotFound, CodeNotFound, "no such device")
 	}
 	for _, refusal := range []func(error) *Error{
-		linkRefusal, roleRefusal, pairingRefusal, handOffRefusal, guestRefusal,
+		linkRefusal, roleRefusal, pairingRefusal, handOffRefusal, guestRefusal, passwordChecksRefusal,
 	} {
 		if refused := refusal(err); refused != nil {
 			return refused

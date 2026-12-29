@@ -48,6 +48,13 @@
 //     TestSignIn_SaysNothingAboutWhichPartWasWrong and
 //     TestHashSlots_RunAtMostSoManyAtOnceAndRefuseOneThatWaitsTooLong.
 //
+//   - A signed-in person's own password, given again before something that matters (CheckPassword:
+//     a restore, linking a discovery, a rename), is held to the failed sign-in limit by a limiter of
+//     its own, by person, apart from signing in's: past it the check is refused unchecked, and the
+//     person still signs in; a flood of failed sign-ins never blocks it (file-picker.md §10).
+//     TestCheckPassword_LimitsWrongPasswordsApartFromSigningIn,
+//     TestCheckPassword_FailedSignInsDoNotCountAgainstIt.
+//
 //   - The limit's memory is bounded: a key with no failure left in the window is dropped within a
 //     minute, and with maxLimiterKeys held an attempt needing a new key is refused, no count dropped
 //     to make room (the owner, 2026-10-20). TestFailureLimiter_DropsKeysWithNoFailureLeftInTheWindow,

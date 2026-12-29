@@ -355,10 +355,7 @@ func (server *Server) connectDiscovery(
 		return nil, err
 	}
 	if checkErr := dependencies.Auth.CheckPassword(ctx, principal.UserID, input.Body.Password); checkErr != nil {
-		if errors.Is(checkErr, auth.ErrWrongPassword) {
-			return nil, invalidRequestAt(http.StatusUnprocessableEntity, "body.password", "that is not your password")
-		}
-		return nil, fmt.Errorf("check the admin's password: %w", checkErr)
+		return nil, ownPasswordRefusal(checkErr, "password", "check the admin's password")
 	}
 	status, err := dependencies.Discovery.Connect(ctx, input.Body.Issuer, input.Body.Identity)
 	if refused := issuerRefusal(err); refused != nil {
@@ -378,10 +375,7 @@ func (server *Server) claimDiscovery(ctx context.Context, input *ClaimDiscoveryI
 	}
 	// The password first, so a mistyped one spends no key.
 	if checkErr := dependencies.Auth.CheckPassword(ctx, principal.UserID, input.Body.Password); checkErr != nil {
-		if errors.Is(checkErr, auth.ErrWrongPassword) {
-			return nil, invalidRequestAt(http.StatusUnprocessableEntity, "body.password", "that is not your password")
-		}
-		return nil, fmt.Errorf("check the admin's password: %w", checkErr)
+		return nil, ownPasswordRefusal(checkErr, "password", "check the admin's password")
 	}
 	status, err := dependencies.Discovery.Claim(ctx, input.Body.Key)
 	if errors.Is(err, discovery.ErrWrongKey) {
@@ -457,13 +451,31 @@ func (server *Server) adminsKey(ctx context.Context, dependencies *Dependencies,
 			"your password is needed once, so you can sign in from away: enter it and press Connect again")
 	}
 	if checkErr := dependencies.Auth.CheckPassword(ctx, userID, password); checkErr != nil {
-		if errors.Is(checkErr, auth.ErrWrongPassword) {
-			return invalidRequestAt(http.StatusUnprocessableEntity, "body.password", "that is not your password")
-		}
-		return fmt.Errorf("check the admin's password: %w", checkErr)
+		return ownPasswordRefusal(checkErr, "password", "check the admin's password")
 	}
 	if keyErr := dependencies.Auth.MakeRealmKey(ctx, userID, password); keyErr != nil {
 		return fmt.Errorf("make the admin's key: %w", keyErr)
+	}
+	return nil
+}
+
+// ownPasswordRefusal is the API's answer to err, auth.CheckPassword's refusal of the password a
+// signed-in person gave again in the body's field: not theirs, said at the field; too many wrong ones
+// lately, a 429 (file-picker.md §10); anything else wrapped as doing, for the caller's internal error.
+func ownPasswordRefusal(err error, field, doing string) error {
+	if errors.Is(err, auth.ErrWrongPassword) {
+		return invalidRequestAt(http.StatusUnprocessableEntity, "body."+field, "that is not your password")
+	}
+	if refused := passwordChecksRefusal(err); refused != nil {
+		return refused
+	}
+	return fmt.Errorf("%s: %w", doing, err)
+}
+
+// passwordChecksRefusal is the API's error for CheckPassword's own limit reached, or nil for another.
+func passwordChecksRefusal(err error) *Error {
+	if errors.Is(err, auth.ErrTooManyPasswordChecks) {
+		return newError(http.StatusTooManyRequests, CodeRateLimited, auth.ErrTooManyPasswordChecks.Error())
 	}
 	return nil
 }

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 
 	"github.com/kstenerud/orpheum/discovery/proof"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
@@ -109,8 +110,22 @@ func (service *Service) HasPersonKey(ctx context.Context, userID int64) (bool, e
 	return has, nil
 }
 
-// CheckPassword is nil when password is the live person's, and ErrWrongPassword when it is not.
+// CheckPassword is nil when password is the live person's, and ErrWrongPassword when it is not; and
+// ErrTooManyPasswordChecks, checking nothing, once the person has given a wrong one as often as the
+// failed sign-in limit allows within its window. Its count is its own, by person, apart from signing
+// in's, so a wrong password here never locks the person out of signing in, nor a flood of failed
+// sign-ins out of this (file-picker.md §10). An attempt counts before the hash, so checks made at once
+// each count, as a sign-in's do; a right one withdraws it.
 func (service *Service) CheckPassword(ctx context.Context, userID int64, password string) error {
+	maxFailures, window, err := service.failurePolicy(ctx)
+	if err != nil {
+		return err
+	}
+	limitKey := passwordCheckLimitPrefix + strconv.FormatInt(userID, 10)
+	attemptedAt, isAllowed, _ := service.passwordChecks.attempt(window, map[string]int64{limitKey: maxFailures}, nil)
+	if !isAllowed {
+		return ErrTooManyPasswordChecks
+	}
 	user, err := liveUser(ctx, service.database.Read(), userID)
 	if err != nil {
 		return err
@@ -119,8 +134,12 @@ func (service *Service) CheckPassword(ctx context.Context, userID int64, passwor
 	if verifyErr != nil || !isMatch {
 		return errors.Join(ErrWrongPassword, verifyErr)
 	}
+	service.passwordChecks.withdraw(attemptedAt, limitKey)
 	return nil
 }
+
+// passwordCheckLimitPrefix begins CheckPassword's limiter key, which the person's id ends.
+const passwordCheckLimitPrefix = "check:"
 
 // MakeRealmKey makes the person's away-from-home key from their password, checked by CheckPassword
 // (D527 §2.2): an admin linking the core who has not signed in with their password since the core
