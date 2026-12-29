@@ -747,6 +747,17 @@ leaves none and does not spend the day's mark.
   as passed, and `web-test` ran only what the changes reached. The rest is the load, which was the
   overnight walks' and the other runs', and the steps' parallel run. No proposal.
 
+### 2026-12-29: make check-turn
+
+- **Runs:** 18 in the day, median 129 s, 4 failed. The slowest, 220 s against a budget of 90 s
+  (2026-12-28 15:08, main checkout, passed), at a load of 20.7 to 41.7: `go-test` 215 s, `web-test`
+  210 s, `go-vet` 209 s, `web-format-check` 201 s, `go-lint` 168 s, run side by side.
+- **Needed, or tossed?** Needed: the generated SQL and the type check were kept as passed, and
+  `web-test` ran only what the changes reached. The rest is the load, at its peak over three times
+  the machine's usual, under which the side-by-side steps each stretched to the run's length. That
+  `web-format-check` took 201 s says the same: a formatter's check is seconds when the machine is
+  free. No proposal; the load, not a step, is what to watch.
+
 ### 2026-12-28: make check
 
 - **Runs:** 14 in the day, median 202 s, 10 failed. The slowest, 600 s against a budget of 90 s
