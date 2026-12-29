@@ -3,8 +3,9 @@
 /**
  * The file picker (file-picker.md §3): a large dialog that walks a media machine's folders and gives
  * the page one place, a folder or a file. The list is the picker's body, the whole width; ‹ alone goes
- * up; the path field opens a typed path, and what it answers that opens nothing the requestor says
- * (file-picker-requestor.tsx); one button uses what is open or marked (D883). Every behaviour is its hooks'
+ * up; the path field opens a typed path; every path it can't use, and the page's refusal, the
+ * requestor says (file-picker-requestor.tsx, D884 §1), the chooser keeping no status line (D884 §3);
+ * one button uses what is open or marked, a typed path opened first (D883, D884 §4). Every behaviour is its hooks'
  * (file-picker-hooks.ts); this draws them.
  */
 
@@ -71,11 +72,10 @@ export function FilePicker(props: FilePickerProps): JSX.Element {
               <PickerButtons
                 state={state}
                 wants={props.wants}
-                isFieldBlank={path.text.trim() === ""}
+                path={path}
                 onUse={picker.use}
                 onCancel={picker.close}
               />
-              <PickerRefusal refusal={props.refusal} />
               <Suggestions suggestions={picker.suggestions} path={path} moves={moves} />
               <PickerBody picker={picker} hosts={props.hosts} />
             </div>
@@ -89,11 +89,14 @@ export function FilePicker(props: FilePickerProps): JSX.Element {
           its keys and focus are its own, not the picker's. */}
       <PickerRequestor
         state={state}
+        hosts={props.hosts}
+        pageRefusal={picker.refusal}
         path={path}
         moves={moves}
         onOk={() => {
           path.clear();
           moves.dismissNote();
+          picker.dismissRefusal();
           focusPathAfterOk();
         }}
       />
@@ -123,15 +126,6 @@ function PickerBody(props: {
       <PickerList state={state} rows={picker.rows.rows} onPress={picker.pressRow} />
       <LeftOut state={state} rows={picker.rows} onShowAll={moves.showAll} />
     </div>
-  );
-}
-
-/** The page's refusal of the place chosen, said where it is shown. */
-function PickerRefusal(props: { readonly refusal: string | undefined }): JSX.Element | null {
-  return props.refusal === undefined ? null : (
-    <p className="file-picker__refusal" role="alert">
-      {props.refusal}
-    </p>
   );
 }
 
@@ -188,6 +182,8 @@ function PickerHead(props: {
             if (event.key === "Enter") {
               event.preventDefault();
               path.submit();
+            } else if (event.key === "Tab") {
+              path.tab();
             }
           }}
           onBlur={path.leave}
@@ -552,15 +548,18 @@ function LeftOut(props: {
 function PickerButtons(props: {
   readonly state: PickerState;
   readonly wants: PickerWants;
-  /** The path field emptied by hand: it names no place, so there is none to use (D883 §3). */
-  readonly isFieldBlank: boolean;
+  /** The path field: emptied by hand, it names no place, so there is none to use (D883 §3). */
+  readonly path: PathDraft;
   readonly onUse: (place: PickerPlace) => void;
   readonly onCancel: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const choice = props.isFieldBlank
-    ? undefined
-    : pickerChoice(props.state, props.wants === "folder" ? "folder" : props.wants);
+  const { path } = props;
+  const isFieldBlank = path.text.trim() === "";
+  const choice =
+    isFieldBlank || path.isOpening ? undefined : pickerChoice(props.state, props.wants);
+  // A typed path not yet opened is opened first, and used once it is (D884 §4).
+  const isUsable = path.toOpen !== undefined || choice !== undefined;
   return (
     <div className="file-picker__buttons">
       <button
@@ -574,12 +573,16 @@ function PickerButtons(props: {
       <button
         type="button"
         className="main file-picker__use"
-        disabled={choice === undefined}
+        disabled={!isUsable}
         onClick={() => {
-          if (choice !== undefined) {
+          if (path.toOpen !== undefined) {
+            path.openToUse();
+          } else if (choice !== undefined) {
             props.onUse(choice);
           }
         }}
+        // Pressed, it opens what is typed itself: the field's leaving must not open it first.
+        {...actsAtOnceMark}
       >
         <span className="file-picker__use-wide">{t("filePicker.use")}</span>
         <span className="file-picker__use-narrow">{t("filePicker.useThisPath")}</span>

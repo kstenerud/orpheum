@@ -231,13 +231,20 @@ Reading it is a pure function of the text, the hosts, and where the picker is. W
   letter: one per folder, when a `/` completes it, after 150 ms, the older one aborted. None on a
   television.
 - Enter opens exactly what is typed, never the first suggestion.
-- **What a typed path answers that opens nothing is said in a requestor** (D883): a small alert
-  dialog over the picker, its sentence the heading, its detail under it, its ways on (the machines
-  there, the folders a machine gives, the one spelled alike) buttons beside OK, which has focus. A way
-  on opens its place. OK, Escape and Back put the last valid path back in the field, focus there, so
-  the field only ever holds a valid path, or nothing. A name that isn't there puts the picker back
-  exactly where it was when the path was typed: its level, its list, the file marked.
-- Leaving the field with a path that exists opens it; with another, the requestor says why.
+- **Every path the picker can't use is said in a requestor** (D883, D884 §1): a typed path that
+  opens nothing, a name that isn't there, a folder there that can't be read (gone, its user not
+  allowed, its read failed, its machine not answering, not opened at its start), a file typed where
+  a folder is wanted, and the page's refusal. It is a small alert dialog over the picker, its
+  sentence the heading, its detail under it, its ways on (the machines there, the folders a machine
+  gives, the one spelled alike, Try again) buttons beside OK, which has focus. A way on opens its
+  place. OK, Escape and Back close the requestor alone, never the picker, focus in the path field.
+  The chooser has no status line of its own (D884 §3); a hidden live region speaks.
+- **The picker stays at the deepest folder of the path it can read** (D884 §2), walking up by the
+  listings it asks for anyway: the path field holds that folder and the list shows it. Where not
+  even the machine's folder can be read, it goes back where it was when the path was typed.
+- Leaving the field with a typed path opens it, Tab as Enter does, focus then on the first row; a
+  path that opens nothing is said in the requestor. Use with a typed path not yet opened opens it
+  first, and uses it where it reads (D884 §4).
   Pressing Cancel, ‹, a row or the magnifier acts at once and is never swallowed by the field's
   leaving: judge by what the last pointer press was on, else by where focus goes (Safari moves no
   focus to a pressed button), never by a timer.
@@ -348,12 +355,12 @@ Only for a folder that moved. The side panel says how many of the lost folder's 
   libraries the page already reads: the same folder as another library's, or for an added folder one
   its own library already reads. A folder of another library's inside is allowed, and said ("Series
   has a folder inside this one. Its videos stay in Series."). The server still judges on the press,
-  and its refusal shows in the picker.
+  and its refusal is said in the picker's requestor (D884 §1).
 
 **The page's flow for a move**, all in the picker's place: picker, "Use movies", then the dry run's
 report as `ConfirmDialog`'s body with its red action (D822 §6), one question. Today's middle dialog
 with its "Check what moves" goes. The picker opens at once from "This folder moved…". If the dry run
-fails or refuses after the press, the picker shows why and stays.
+fails or refuses after the press, the picker's requestor says why and the picker stays.
 
 ## 6. Search
 

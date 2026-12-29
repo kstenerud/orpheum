@@ -336,25 +336,109 @@ describe("the main button and the guard (file-picker.md §3.1)", () => {
     mounted.unmount();
   });
 
-  it("closes by nothing while the page asks, and shows the page's refusal", async () => {
+  it("closes by nothing while the page asks", async () => {
     const nas = machine("nas", { "/tank/media": listing({ folders: ["Films"] }) });
     const { mounted, dialog, onClose, onUse } = await picker({
       hosts: [nas],
       startAt: media,
       isBusy: true,
-      refusal: "That folder is already in a library.",
     });
     await click(buttonNamed(dialog, "Cancel"));
     await fire(dialog, new Event("cancel", { cancelable: true }));
     await click(dialog.querySelector(".file-picker__use"));
     expect(onClose).not.toHaveBeenCalled();
     expect(onUse).not.toHaveBeenCalled();
-    expect(dialog.querySelector('[role="alert"]')?.textContent).toBe(
-      "That folder is already in a library.",
-    );
     expect(
       dialog.querySelector('.file-picker__up [role="button"]')?.getAttribute("aria-disabled"),
     ).toBe("true");
+    mounted.unmount();
+  });
+});
+
+describe("every path the picker can't use, told in the requestor (D884)", () => {
+  it("tells the page's refusal in the requestor, OK closing it alone, the picker open where it was", async () => {
+    const nas = machine("nas", { "/tank/media": listing({ folders: ["Films"] }) });
+    const refusal = "That folder is already in a library.";
+    const { mounted, dialog, onClose } = await picker({ hosts: [nas], startAt: media, refusal });
+    expect(dialog.querySelector('[role="alert"]')).toBeNull();
+    const requestor = requestorIn(mounted);
+    expect(requestor?.querySelector("h2")?.textContent).toBe(refusal);
+    await click(requestor?.querySelector(".file-picker__ok") ?? null);
+    expect(requestorIn(mounted)).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(dialog.querySelector(".file-picker__path")).toHaveProperty("value", "/tank/media");
+    expect(rowNames(dialog)).toEqual(["Films"]);
+    mounted.unmount();
+  });
+
+  it("goes for Use on a refused typed folder to the deepest it can read, OK closing the requestor alone", async () => {
+    const nas = machine(
+      "nas",
+      {
+        "/tank/media": listing({ folders: ["Films"] }),
+        "/tank/media/Films": listing({ folders: ["Older", "Newer"] }),
+        "/tank/media/Films/Older": listing({ state: "failed", failureKind: "notAllowed" }),
+      },
+      { userId: 1000 },
+    );
+    const { mounted, dialog, onUse, onClose } = await picker({ hosts: [nas], startAt: media });
+    const path = dialog.querySelector(".file-picker__path");
+    await enter(path, "/tank/media/Films/Older");
+    await click(dialog.querySelector(".file-picker__use"));
+    const requestor = requestorIn(mounted);
+    expect(requestor?.querySelector("h2")?.textContent).toContain(
+      "Orpheum can't read /tank/media/Films/Older. It runs as user 1000 on nas",
+    );
+    await click(requestor?.querySelector(".file-picker__ok") ?? null);
+    expect(requestorIn(mounted)).toBeNull();
+    expect(dialog.isConnected).toBe(true);
+    expect(onUse).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(path).toHaveProperty("value", "/tank/media/Films");
+    expect(rowNames(dialog)).toEqual(["Newer", "Older"]);
+    mounted.unmount();
+  });
+
+  it("opens a typed folder for Use and uses it once it reads (D884 §4)", async () => {
+    const nas = machine("nas", {
+      "/tank/media": listing({ folders: ["Films"] }),
+      "/tank/media/Films": listing({ folders: ["Older"] }),
+    });
+    const { mounted, dialog, onUse } = await picker({ hosts: [nas], startAt: media });
+    await enter(dialog.querySelector(".file-picker__path"), "/tank/media/Films");
+    await click(dialog.querySelector(".file-picker__use"));
+    expect(onUse).toHaveBeenCalledTimes(1);
+    expect(onUse).toHaveBeenCalledWith({ hostName: "nas", path: "/tank/media/Films" });
+    mounted.unmount();
+  });
+
+  it("opens a typed path where Tab leaves the path field, as Enter does (D884 §4)", async () => {
+    const nas = machine("nas", {
+      "/tank/media": listing({ folders: ["Films"] }),
+      "/tank/media/Films": listing({ folders: ["Older"] }),
+    });
+    const { mounted, dialog, onUse } = await picker({ hosts: [nas], startAt: media });
+    const path = dialog.querySelector(".file-picker__path");
+    await enter(path, "/tank/media/Films");
+    await fire(path, keyEvent("keydown", { key: "Tab", bubbles: true }));
+    const use = dialog.querySelector(".file-picker__use");
+    await fire(path, new FocusEvent("focusout", { bubbles: true, relatedTarget: use }));
+    expect(rowNames(dialog)).toEqual(["Older"]);
+    expect(onUse).not.toHaveBeenCalled();
+    mounted.unmount();
+  });
+
+  it("tells a typed file where a folder is wanted, the picker open at its folder", async () => {
+    const nas = machine("nas", {
+      "/tank/media": listing({ folders: ["Films"], files: ["a.mkv"] }),
+    });
+    const { mounted, dialog, onUse } = await picker({ hosts: [nas], startAt: media });
+    await enter(dialog.querySelector(".file-picker__path"), "/tank/media/a.mkv");
+    await click(dialog.querySelector(".file-picker__use"));
+    expect(requestorIn(mounted)?.querySelector("h2")?.textContent).toBe(
+      "a.mkv is a file, not a folder.",
+    );
+    expect(onUse).not.toHaveBeenCalled();
     mounted.unmount();
   });
 });

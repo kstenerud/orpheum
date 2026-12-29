@@ -62,6 +62,11 @@ function askedPath(state: PickerState): string | undefined {
   return state.asking?.place.path;
 }
 
+/** A path typed. */
+function typedTo(text: string, isToUse = false): PickerAction {
+  return { kind: "typed", text, at: 0, isToUse };
+}
+
 const top = (hosts: readonly HostFolders[]): PickerState =>
   startPicker({ hosts, isFileWanted: false, at: 0 });
 
@@ -147,8 +152,21 @@ describe("a folder gone", () => {
     at: 0,
   });
 
-  it("says a folder opened from a row is gone", () => {
-    expect(answer(opened, missing).shown).toEqual({ kind: "gone" });
+  it("says a folder opened from a row is gone, open at the folder above it (D884 §1–§2)", () => {
+    const above = answer(opened, missing);
+    expect(askedPath(above)).toBe("/srv/films");
+    const arrived = answer(above, listing({ folders: ["b"] }));
+    expect(arrived.view).toEqual({
+      kind: "folder",
+      place: { hostName: "nas2", path: "/srv/films" },
+    });
+    expect(arrived.shown).toEqual({ kind: "listed", listing: listing({ folders: ["b"] }) });
+    expect(arrived.note).toEqual({
+      kind: "missing",
+      name: "a",
+      in: { hostName: "nas2", path: "/srv/films" },
+      similar: undefined,
+    });
   });
 
   it("opens at the nearest folder above the start that is there", () => {
@@ -180,51 +198,86 @@ describe("a folder gone", () => {
       in: { hostName: "nas2", path: "/srv/films" },
       similar: "Café",
     });
-    expect(arrived.view).toEqual(opened.view);
-    expect(askedPath(arrived)).toBe("/srv/films/a");
+    expect(arrived.view).toEqual({
+      kind: "folder",
+      place: { hostName: "nas2", path: "/srv/films" },
+    });
+    expect(arrived.asking).toBeUndefined();
   });
 
-  it("goes back to exactly where a missing path was typed, its marked file and all shown (D883)", () => {
+  it("stays at the deepest folder of a missing path it can read, the note going alone (D884 §2)", () => {
     const listed = after(
       answer(startPicker({ hosts: [nas2], isFileWanted: true, at: 0 }), listing({ files: ["a"] })),
       { kind: "mark", name: "a" },
       { kind: "showAll" },
     );
-    const typed = after(listed, { kind: "typed", text: "/srv/films/b/c", at: 0 });
+    const typed = after(listed, { kind: "typed", text: "/srv/films/d/b/c", at: 0 });
     expect(typed.view).toEqual({
       kind: "folder",
-      place: { hostName: "nas2", path: "/srv/films/b/c" },
+      place: { hostName: "nas2", path: "/srv/films/d/b/c" },
     });
+    const deepest = { kind: "folder", place: { hostName: "nas2", path: "/srv/films/d" } };
     const arrived = answer(answer(answer(typed, missing), missing), listing({ folders: ["B"] }));
-    expect(arrived.view).toEqual(listed.view);
-    expect(arrived.shown).toEqual(listed.shown);
-    expect(arrived.marked).toBe("a");
-    expect(arrived.isShowingAll).toBe(true);
+    expect(arrived.view).toEqual(deepest);
+    expect(arrived.shown).toEqual({ kind: "listed", listing: listing({ folders: ["B"] }) });
     expect(arrived.asking).toBeUndefined();
     expect(arrived.note).toEqual({
       kind: "missing",
       name: "b",
-      in: { hostName: "nas2", path: "/srv/films" },
+      in: { hostName: "nas2", path: "/srv/films/d" },
       similar: "B",
     });
     const dismissed = after(arrived, { kind: "dismissNote" });
     expect(dismissed.note).toBeUndefined();
-    expect(dismissed.view).toEqual(listed.view);
-    expect(dismissed.marked).toBe("a");
+    expect(dismissed.view).toEqual(deepest);
+    expect(dismissed.shown).toEqual(arrived.shown);
   });
 
-  it("shows a typed folder that is there but can't be read as failed, where it is", () => {
+  it("goes back where it was where not even the path's machine folder can be read (D884 §2)", () => {
+    const listed = after(
+      answer(startPicker({ hosts: [nas], isFileWanted: true, at: 0 }), listing({ files: ["a"] })),
+      { kind: "mark", name: "a" },
+    );
+    const typed = after(listed, { kind: "typed", text: "/tank/backups", at: 0 });
+    const refused = answer(typed, listing({ state: "failed", failureKind: "notAllowed" }));
+    expect(refused.view).toEqual(listed.view);
+    expect(refused.marked).toBe("a");
+    expect(refused.note).toEqual({
+      kind: "unreadable",
+      place: { hostName: "nas", path: "/tank/backups" },
+      why: "notAllowed",
+    });
+  });
+
+  it("uses a typed path once it opens where it was opened to be used (D884 §4)", () => {
     const listed = answer(top([nas2]), listing({ folders: ["a"] }));
-    const typed = after(listed, { kind: "typed", text: "/srv/films/a", at: 0 });
-    const failed = answer(typed, listing({ state: "failed", failure: "broke" }));
+    const typed = after(listed, typedTo("/srv/films/a", true));
+    expect(typed.readyToUse).toBeUndefined();
+    const arrived = answer(typed, listing());
+    expect(arrived.readyToUse).toBe(arrived.seq);
+    const missed = answer(after(listed, typedTo("/srv/films/b", true)), missing);
+    expect(answer(missed, listing({ folders: ["a"] })).readyToUse).toBeUndefined();
+    expect(answer(after(listed, typedTo("/srv/films/a")), listing()).readyToUse).toBeUndefined();
+  });
+
+  it("says a typed folder that is there but can't be read, open at the folder above it (D884 §1–§2)", () => {
+    const listed = answer(top([nas2]), listing({ folders: ["a"] }));
+    const typed = after(listed, typedTo("/srv/films/a/b"));
+    const refused = answer(typed, listing({ state: "failed", failureKind: "notAllowed" }));
+    expect(askedPath(refused)).toBe("/srv/films/a");
+    const failed = answer(refused, listing({ state: "failed", failure: "broke" }));
     expect(askedPath(failed)).toBe("/srv/films");
     const arrived = answer(failed, listing({ folders: ["a"] }));
     expect(arrived.view).toEqual({
       kind: "folder",
-      place: { hostName: "nas2", path: "/srv/films/a" },
+      place: { hostName: "nas2", path: "/srv/films" },
     });
-    expect(arrived.shown).toEqual({ kind: "failed", failure: "broke" });
-    expect(arrived.note).toBeUndefined();
+    expect(arrived.shown).toEqual({ kind: "listed", listing: listing({ folders: ["a"] }) });
+    expect(arrived.note).toEqual({
+      kind: "unreadable",
+      place: { hostName: "nas2", path: "/srv/films/a" },
+      why: "failed",
+    });
   });
 
   it("is shown gone at the folder a machine gives", () => {

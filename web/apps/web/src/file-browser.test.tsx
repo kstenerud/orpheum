@@ -500,10 +500,10 @@ describe("the file browser's Choose (D539 §1, §2)", () => {
     );
     await click(mounted.container.querySelector(".file-picker__use"));
     expect(added).toEqual([{ nodeName: "nas", path: "/tank/media/anime" }]);
-    // A refusal is said in the picker, which stays open to choose again; an add closes it.
+    // A refusal is said in the picker's requestor (D884 §1), the picker staying open to choose again; an add closes it.
     settle({ isRefused: true, refusal: "That folder is already in a library." });
     await settleAnswers();
-    expect(mounted.container.querySelector('.file-picker [role="alert"]')?.textContent).toBe(
+    expect(mounted.container.querySelector('dialog[role="alertdialog"] h2')?.textContent).toBe(
       "That folder is already in a library.",
     );
     expect(mounted.container.querySelector(".file-picker__path")).toHaveProperty(

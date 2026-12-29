@@ -9,7 +9,7 @@
 import "./file-picker-words.ts";
 
 import type { TFunction } from "i18next";
-import { useRef, type MouseEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -32,7 +32,9 @@ import {
   type Suggestion,
 } from "./file-picker-model.ts";
 import { placeText, type PickerPlace } from "./file-picker-path.ts";
+import { useLatest } from "./latest.ts";
 import {
+  pickerChoice,
   pickerRows,
   type PickerFile,
   type PickerHost,
@@ -90,6 +92,9 @@ export interface FilePickerShown {
   readonly close: () => void;
   /** The main button: nothing while busy, the page already asking about the last place. */
   readonly use: (place: PickerPlace) => void;
+  /** The page's refusal of the place last used, until the requestor's OK (D884 §1). */
+  readonly refusal: string | undefined;
+  readonly dismissRefusal: () => void;
   /**
    * Back and Escape, the browser's own Back too, offered before they close the picker (§3.2): what is
    * typed put away, the field showing where the picker is, and the Back taken; held while busy, so
@@ -131,6 +136,12 @@ export function useFilePicker(props: FilePickerProps): FilePickerShown {
   usePickerKeys(rootRef);
   usePathEndShown(pathRef, path.text, path.draft !== undefined);
   const rowPressed = useRowPressed(rootRef, moves);
+  const use = (place: PickerPlace): void => {
+    if (!isBusy) {
+      props.onUse(place);
+    }
+  };
+  useUsedOnceOpen(state, props.wants, use);
   return {
     ...{ state, moves, rootRef, pathRef, path, rows, suggestions, told, waitingSeconds },
     isBusy,
@@ -139,11 +150,8 @@ export function useFilePicker(props: FilePickerProps): FilePickerShown {
         props.onClose();
       }
     },
-    use: (place) => {
-      if (!isBusy) {
-        props.onUse(place);
-      }
-    },
+    use,
+    ...useRefusalTold(props.refusal, isBusy),
     isBackHeld: () => {
       if (isBusy) {
         return true;
@@ -159,6 +167,48 @@ export function useFilePicker(props: FilePickerProps): FilePickerShown {
       rowPressed(row, event);
     },
   };
+}
+
+/**
+ * The page's refusal of the place last used, said in the requestor until its OK (D884 §1), and again
+ * when the page refuses anew; none while the page asks.
+ */
+function useRefusalTold(
+  refusal: string | undefined,
+  isBusy: boolean,
+): Pick<FilePickerShown, "refusal" | "dismissRefusal"> {
+  const [last, setLast] = useState(refusal);
+  const [isDismissed, setDismissed] = useState(false);
+  if (refusal !== last) {
+    setLast(refusal);
+    setDismissed(false);
+  }
+  return {
+    refusal: isBusy || isDismissed ? undefined : refusal,
+    dismissRefusal: () => {
+      setDismissed(true);
+    },
+  };
+}
+
+/** A typed path opened to be used (D884 §4): used once open, where what it names can be. */
+function useUsedOnceOpen(
+  state: PickerState,
+  wants: PickerWants,
+  use: (place: PickerPlace) => void,
+): void {
+  const latestRef = useLatest({ state, wants, use });
+  const { readyToUse } = state;
+  useEffect(() => {
+    if (readyToUse === undefined) {
+      return;
+    }
+    const now = latestRef.current;
+    const choice = pickerChoice(now.state, now.wants);
+    if (choice !== undefined) {
+      now.use(choice);
+    }
+  }, [readyToUse, latestRef]);
 }
 
 /** What is shown, as one text: focus arrives anew each time it changes (§3.2). */

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The file picker's requestor (file-picker.md §3.3, D883): what a typed path answered that opens
- * nothing, said in a small dialog over the picker. Its sentence is its heading, its detail under it;
- * its ways on are buttons beside OK, each opening its place; OK, Escape and Back put the last valid
- * path back in the path field, which so only ever holds one, or nothing.
+ * The file picker's requestor (file-picker.md §3.3, D883, D884 §1): every path the picker can't use,
+ * a typed one that opens nothing, a folder that can't be read, and the page's refusal, said in a
+ * small dialog over the picker. Its sentence is its heading, its detail under it; its ways on are
+ * buttons beside OK, each opening its place; OK, Escape and Back close it alone, the path field then
+ * showing where the picker is, the deepest folder of the path it could read (D884 §2).
  */
 
 import "./file-picker-words.ts";
@@ -14,7 +15,7 @@ import { useTranslation } from "react-i18next";
 
 import type { PathDraft, PickerMoves } from "./file-picker-model.ts";
 import { placeText, shownName, type PickerPlace } from "./file-picker-path.ts";
-import type { PickerState } from "./file-picker-state.ts";
+import type { PickerHost, PickerState } from "./file-picker-state.ts";
 import { arrivalMark } from "./focus-navigation.ts";
 import { ModalDialog } from "./modal-dialog.tsx";
 
@@ -38,17 +39,44 @@ function isOneMachine(state: PickerState): boolean {
   return state.hosts.length === 1;
 }
 
-/** The requestor for the picker's note, where it has one. */
-export function PickerRequestor(props: RequestorParts): JSX.Element | null {
+/** The picker's note. */
+type PickerNote = NonNullable<PickerState["note"]>;
+
+/** The requestor for the picker's note, else for the page's refusal, where there is one (D884 §1). */
+export function PickerRequestor(
+  props: RequestorParts & {
+    /** The machines, for the user id one reads its folders as. */
+    readonly hosts: readonly PickerHost[];
+    /** The page's refusal of the place last used, said where there is no note (D884 §1). */
+    readonly pageRefusal: string | undefined;
+  },
+): JSX.Element | null {
   const { t } = useTranslation();
-  const { state, path, moves } = props;
+  const { state, pageRefusal } = props;
   const { note } = state;
   if (note === undefined) {
-    return null;
+    return pageRefusal === undefined ? null : <Requestor {...props} text={pageRefusal} />;
   }
-  if (note.kind === "typed") {
-    return <TypedRequestor {...props} reading={note.reading} />;
+  switch (note.kind) {
+    case "typed":
+      return <TypedRequestor {...props} reading={note.reading} />;
+    case "missing":
+      return <MissingRequestor {...props} note={note} />;
+    case "unreadable":
+      return <UnreadableRequestor {...props} note={note} />;
+    case "notFolder":
+      return (
+        <Requestor {...props} text={t("filePicker.notFolder", { name: shownName(note.name) })} />
+      );
   }
+}
+
+/** A name that isn't there, and the one spelled alike as a way on. */
+function MissingRequestor(
+  props: RequestorParts & { readonly note: Extract<PickerNote, { kind: "missing" }> },
+): JSX.Element {
+  const { t } = useTranslation();
+  const { state, path, moves, note } = props;
   const { similar } = note;
   return (
     <Requestor
@@ -72,6 +100,69 @@ export function PickerRequestor(props: RequestorParts): JSX.Element | null {
       )}
     </Requestor>
   );
+}
+
+/**
+ * A folder there that can't be opened (D884 §1): gone, its user not allowed, its read failed, its
+ * machine not answering, or not opened at the machine's start; one that may read on a second try
+ * offers it.
+ */
+function UnreadableRequestor(
+  props: RequestorParts & {
+    readonly note: Extract<PickerNote, { kind: "unreadable" }>;
+    readonly hosts: readonly PickerHost[];
+  },
+): JSX.Element {
+  const { t } = useTranslation();
+  const { hosts, note } = props;
+  const { place, why } = note;
+  const machine = place.hostName;
+  const folder = place.path;
+  const tryAgain = (
+    <RequestorChoice
+      label={t("filePicker.tryAgain")}
+      path={props.path}
+      onPress={() => {
+        props.moves.go(place);
+      }}
+    />
+  );
+  switch (why) {
+    case "gone":
+      return <Requestor {...props} text={t("filePicker.gone", { folder })} />;
+    case "notAllowed": {
+      const user = hosts.find((host) => host.name === machine)?.userId;
+      const text =
+        user === undefined
+          ? t("filePicker.notAllowed", { folder })
+          : t("filePicker.notAllowedAs", { folder, user, machine });
+      return (
+        <Requestor {...props} text={text}>
+          {tryAgain}
+        </Requestor>
+      );
+    }
+    case "failed":
+      return (
+        <Requestor {...props} text={t("filePicker.failed", { machine, folder })}>
+          {tryAgain}
+        </Requestor>
+      );
+    case "notAnswering":
+      return (
+        <Requestor {...props} text={t("filePicker.notAnswering", { machine })}>
+          {tryAgain}
+        </Requestor>
+      );
+    case "notOpened":
+      return (
+        <Requestor
+          {...props}
+          text={t("filePicker.notOpened", { machine, folder })}
+          detail={t("filePicker.notOpenedDetail", { machine })}
+        />
+      );
+  }
 }
 
 /** The dialog: its sentence the heading, its detail under it, its choices, then OK, focused. */

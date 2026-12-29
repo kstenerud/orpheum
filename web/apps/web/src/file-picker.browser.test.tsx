@@ -138,6 +138,11 @@ async function typePath(text: string): Promise<void> {
   await userEvent.type(path, text);
 }
 
+/** The requestor over the picker, where one is open. */
+function requestor(): Element | null {
+  return document.querySelector('dialog[open][role="alertdialog"]');
+}
+
 /** The places opened, by path. */
 function openedPaths(): string[] {
   return onOpened.mock.calls.map(([place]) => place.path);
@@ -243,7 +248,7 @@ describe.each([360, 1280])("the file picker at %i px", (width) => {
     expect(path.value).toBe("/tank/media");
   });
 
-  it("puts focus on ‹ in an empty folder, on Try again in a refused one, and on Cancel with no machine", async () => {
+  it("puts focus on ‹ in an empty folder, on OK in a refused one's requestor, and on Cancel with no machine", async () => {
     await openPicker();
     await expect.poll(focusedName).toBe("Films");
     await userEvent.click(row("Spare"));
@@ -251,7 +256,8 @@ describe.each([360, 1280])("the file picker at %i px", (width) => {
     await userEvent.keyboard("{Enter}");
     await expect.poll(focusedName).toBe("Spare");
     await userEvent.click(row("Locked"));
-    await expect.poll(focusedName).toBe("Try again");
+    await expect.poll(focusedName).toBe("OK");
+    expect(requestor()?.textContent).toContain("Orpheum can't read /tank/media/Locked.");
     mounted?.unmount();
     await openPicker({ hosts: [], startAt: undefined });
     await expect.poll(focusedName).toBe("Cancel");
@@ -318,14 +324,54 @@ describe("the file picker's layout (D883)", () => {
     await expect.poll(focusedName).toBe("Films");
     await typePath("/tank/media/Nowhere");
     await userEvent.keyboard("{Enter}");
-    const requestor = (): Element | null =>
-      document.querySelector('dialog[open][role="alertdialog"]');
     await expect.poll(requestor).not.toBeNull();
     await expect.poll(focusedName).toBe("OK");
     await userEvent.keyboard("{Enter}");
     await expect.poll(requestor).toBeNull();
     await expect.poll(() => document.activeElement).toBe(part("file-picker__path"));
     expect(part("file-picker__path")).toHaveProperty("value", "/tank/media");
+  });
+});
+
+describe("a typed path Use or Tab opens (D884)", () => {
+  beforeEach(async () => {
+    await page.viewport(1280, 800);
+  });
+
+  it("goes for Use on a refused place to the deepest folder it can read, OK closing the requestor alone", async () => {
+    await openPicker({ startAt: { hostName: "nas", path: "/tank/media/Films" } });
+    await expect.poll(focusedName).toBe("Older");
+    await typePath("/tank/media/Locked/inner");
+    await userEvent.click(part("file-picker__use"));
+    await expect.poll(focusedName).toBe("OK");
+    expect(requestor()?.textContent).toContain("Orpheum can't read /tank/media/Locked.");
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(requestor).toBeNull();
+    expect(isOpen()).toBe(true);
+    expect(onUse).not.toHaveBeenCalled();
+    expect(part("file-picker__path")).toHaveProperty("value", "/tank/media");
+    expect(rowNames()).toEqual(["Films", "Locked", "Series", "Spare"]);
+    await expect.poll(() => document.activeElement).toBe(part("file-picker__path"));
+  });
+
+  it("uses a typed folder by Use once it opens", async () => {
+    await openPicker();
+    await expect.poll(focusedName).toBe("Films");
+    await typePath("/tank/media/Series");
+    await userEvent.click(part("file-picker__use"));
+    await expect
+      .poll(() => onUse.mock.calls)
+      .toEqual([[{ hostName: "nas", path: "/tank/media/Series" }]]);
+  });
+
+  it("opens a typed path where Tab leaves the path field, focus on its first row", async () => {
+    await openPicker();
+    await expect.poll(focusedName).toBe("Films");
+    await typePath("/tank/media/Series");
+    await userEvent.keyboard("{Tab}");
+    await expect.poll(rowNames).toEqual(["a"]);
+    await expect.poll(focusedName).toBe("a");
+    expect(onUse).not.toHaveBeenCalled();
   });
 });
 

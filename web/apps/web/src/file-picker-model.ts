@@ -46,7 +46,8 @@ export interface PickerMoves {
   readonly openMachine: (hostName: string) => void;
   readonly go: (place: PickerPlace) => void;
   readonly up: () => void;
-  readonly typed: (text: string) => void;
+  /** A path typed, then Enter or Tab; with isToUse, Use, which uses it once open (D884 §4). */
+  readonly typed: (text: string, isToUse?: boolean) => void;
   readonly mark: (name: string) => void;
   readonly showAll: () => void;
   /** The requestor's OK: its note goes, the picker where it was (D883). */
@@ -84,8 +85,8 @@ function movesOf(dispatch: (action: PickerAction) => void): PickerMoves {
     up: () => {
       dispatch({ kind: "up", at: Date.now() });
     },
-    typed: (text) => {
-      dispatch({ kind: "typed", text, at: Date.now() });
+    typed: (text, isToUse) => {
+      dispatch({ kind: "typed", text, ...(isToUse === true ? { isToUse } : {}), at: Date.now() });
     },
     mark: (name) => {
       dispatch({ kind: "mark", name });
@@ -294,8 +295,16 @@ export interface PathDraft {
   /** What the field shows: the draft, else where the picker is. */
   readonly text: string;
   readonly edit: (text: string) => void;
+  /** What is typed and not yet opened, where it names another place than the open one (D884 §4). */
+  readonly toOpen: string | undefined;
+  /** Whether what was typed is being opened. */
+  readonly isOpening: boolean;
   /** Enter: what is typed opened; an empty field shows where the picker is again. */
   readonly submit: () => void;
+  /** Use: what is typed opened, and used once it is (D884 §4). */
+  readonly openToUse: () => void;
+  /** Tab: the field's leaving opens what is typed, wherever focus goes (D884 §4). */
+  readonly tab: () => void;
   /**
    * The field left: what is typed opened, but where a press that acts at once left it, which clears
    * it itself, or nothing changed.
@@ -317,22 +326,24 @@ export function usePathDraft(
 ): PathDraft {
   const [draft, setDraft] = useState<string | undefined>(undefined);
   const [sent, setSent] = useState<string | undefined>(undefined);
+  const tabbedRef = useRef(false);
   const shown = shownPathText(state);
   const isSettled = state.asking === undefined && state.note === undefined;
   /** What was typed and sent has opened and settled: the field shows where the picker went. */
   const isDone = sent !== undefined && isSettled && draft === sent;
   const typing = isDone ? undefined : draft;
+  const isSent = typing !== undefined && typing === sent;
   const clear = (): void => {
     setDraft(undefined);
     setSent(undefined);
   };
-  const open = (text: string): void => {
+  const open = (text: string, isToUse?: boolean): void => {
     if (text.trim() === "" || text === shown) {
       clear();
       return;
     }
     setSent(text);
-    moves.typed(text);
+    moves.typed(text, isToUse);
   };
   return {
     draft: typing,
@@ -341,20 +352,38 @@ export function usePathDraft(
       setSent(undefined);
       setDraft(text);
     },
+    toOpen: isSent ? undefined : opensElsewhere(typing, shown),
+    isOpening: isSent && state.asking !== undefined,
     submit: () => {
       open(typing ?? shown);
+    },
+    openToUse: () => {
+      if (typing !== undefined) {
+        open(typing, true);
+      }
+    },
+    tab: () => {
+      tabbedRef.current = true;
     },
     // Left by a press that acts at once, the draft stays until the press itself clears it: cleared
     // here, the suggestions it lists went before the press's click, and it landed on nothing.
     // A draft already sent is not sent again: its requestor takes focus from the field, and a second
     // sending would close the requestor and open it again, focus going back and forth.
+    // Tab opens what is typed wherever focus goes, Cancel among them: a key acts on nothing at once.
     leave: (event) => {
-      if (typing !== undefined && typing !== sent && !isActingAtOnce(event)) {
+      const isTabbed = tabbedRef.current;
+      tabbedRef.current = false;
+      if (typing !== undefined && typing !== sent && (isTabbed || !isActingAtOnce(event))) {
         open(typing);
       }
     },
     clear,
   };
+}
+
+/** typing, where it names a place other than the one shown, which opening it would move to. */
+function opensElsewhere(typing: string | undefined, shown: string): string | undefined {
+  return typing === undefined || typing.trim() === "" || typing === shown ? undefined : typing;
 }
 
 /** How seldom the live region says a count (§3.2): no oftener than every two seconds. */

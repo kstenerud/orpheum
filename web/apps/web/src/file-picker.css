@@ -25,9 +25,8 @@
     "head"
     "suggestions"
     "body"
-    "refusal"
     "buttons";
-  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   gap: var(--space-3);
   block-size: 100%;
   min-block-size: 0;
@@ -52,11 +51,10 @@
   .file-picker__grid {
     grid-template-areas:
       "head buttons"
-      "refusal refusal"
       "suggestions suggestions"
       "body body";
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto auto auto minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
   }
 
   /* Beside the path field, on its line under the machine's name. */
@@ -171,11 +169,6 @@
 
 .file-picker__left-out p {
   margin: var(--space-2) 0 0;
-}
-
-.file-picker__refusal {
-  grid-area: refusal;
-  margin: 0;
 }
 
 .file-picker__told {

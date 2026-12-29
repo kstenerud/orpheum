@@ -610,7 +610,7 @@ describe("the admin's Libraries pages (D361)", () => {
     expect(page.textContent).toContain(
       "Not added: /tank/media/films/extras is inside /tank/media/films, which this library already reads.",
     );
-    expect(page.querySelector('.file-picker [role="alert"]')?.textContent).toContain("Not added");
+    expect(page.querySelector('dialog[role="alertdialog"] h2')?.textContent).toContain("Not added");
   });
 
   // A person knows a folder by its files (file-picker.md §4): Add a folder's picker asks for them,

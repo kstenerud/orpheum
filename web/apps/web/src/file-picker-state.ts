@@ -75,29 +75,27 @@ type PickerShown =
   /** Its machine is not answering; it heals by itself when the machine answers again. */
   | { readonly kind: "notAnswering" };
 
-/** Why a listing is asked for, which says what its missing or failed answer does. */
-type AskPurpose =
-  /** A folder opened from a row: one not there is shown gone. */
-  | "open"
-  /** Where the picker starts, or a machine come back: the nearest folder above that is there. */
-  | "start"
-  /**
-   * A typed path: the folders above are asked to find what is missing, and the picker then goes back
-   * to where it was before the typing, saying what (D883).
-   */
-  | "typed";
+/** What the folder asked just before answered, on the way up from one that can't be read. */
+interface PickerBelow {
+  readonly kind: "missing" | "notAllowed" | "failed";
+  readonly failure: string | undefined;
+}
 
-/** The listing the dialog is to ask for: `place`, on the way to `wanted`. */
+/**
+ * The listing the dialog is to ask for: `place`, on the way to `wanted`. A move the person made
+ * carries `before`, where the picker was: a path that can't be read is then said in the requestor,
+ * the picker at the deepest folder of it that can be, else back where it was (D884 §1–§2). A start, or
+ * a machine come back, carries none, and shows the nearest folder above that is there.
+ */
 interface PickerAsking {
   readonly seq: number;
   readonly place: PickerPlace;
   readonly wanted: PickerPlace;
-  readonly purpose: AskPurpose;
   readonly since: number;
-  /** Where a typed path was typed: the picker goes back there if what it names is missing (D883). */
   readonly before?: PickerState;
-  /** The wanted folder's own failure, kept while the folder above says whether it is a file. */
-  readonly failure?: string | undefined;
+  /** Whether the place is opened to be used: Use pressed on a typed path (D884 §4). */
+  readonly isToUse?: boolean;
+  readonly below?: PickerBelow;
 }
 
 /** What a typed path answered, which the requestor over the picker says (D883). */
@@ -113,7 +111,15 @@ type PickerNote =
       readonly name: string;
       readonly in: PickerPlace;
       readonly similar: string | undefined;
-    };
+    }
+  /** A folder there that can't be opened, and why (D884 §1). */
+  | {
+      readonly kind: "unreadable";
+      readonly place: PickerPlace;
+      readonly why: "gone" | "notAllowed" | "failed" | "notAnswering" | "notOpened";
+    }
+  /** A file's path typed where a folder is wanted: its folder is open (D884 §1). */
+  | { readonly kind: "notFolder"; readonly name: string; readonly in: PickerPlace };
 
 /** Where the picker is. */
 export interface PickerState {
@@ -132,6 +138,11 @@ export interface PickerState {
   /** Whether the files hidden at first are shown. */
   readonly isShowingAll: boolean;
   readonly isFileWanted: boolean;
+  /**
+   * The number of the move that opened a typed path to be used, once what it names is there: the
+   * dialog then uses it (D884 §4).
+   */
+  readonly readyToUse: number | undefined;
 }
 
 /** A move, or an answer. */
@@ -139,7 +150,13 @@ export type PickerAction =
   | { readonly kind: "openMachine"; readonly hostName: string; readonly at: number }
   | { readonly kind: "go"; readonly place: PickerPlace; readonly at: number }
   | { readonly kind: "up"; readonly at: number }
-  | { readonly kind: "typed"; readonly text: string; readonly at: number }
+  /** A path typed, then Enter, or Tab, or Use, which also uses it once it is open (D884 §4). */
+  | {
+      readonly kind: "typed";
+      readonly text: string;
+      readonly isToUse?: boolean;
+      readonly at: number;
+    }
   | { readonly kind: "mark"; readonly name: string }
   | { readonly kind: "showAll" }
   /** The requestor's OK: its note goes, and the picker stays where it is (D883). */
@@ -180,11 +197,12 @@ export function startPicker(start: PickerStart): PickerState {
     note: undefined,
     isShowingAll: false,
     isFileWanted: start.isFileWanted,
+    readyToUse: undefined,
   };
   const { startAt } = start;
   const host = startAt === undefined ? undefined : hostNamed(state, startAt.hostName);
   if (startAt !== undefined && host !== undefined && rootOf(host, startAt.path) !== undefined) {
-    return toFolder(state, startAt, { purpose: "start", at: start.at });
+    return toFolder(state, startAt, { at: start.at });
   }
   return atTop(state, start.at);
 }
@@ -208,11 +226,11 @@ function personMoved(
     case "openMachine":
       return openMachine(state, action.hostName, action.at);
     case "go":
-      return toFolder(state, action.place, { purpose: "open", at: action.at });
+      return toFolder(state, action.place, { at: action.at, before: state });
     case "up":
       return up(state, action.at);
     case "typed":
-      return typed(state, action.text, action.at);
+      return typed(state, action);
     case "mark":
       return { ...state, marked: action.name };
     case "showAll":
@@ -233,7 +251,7 @@ function answered(
   }
   return action.kind === "listed"
     ? listed(state, asking, action)
-    : settled(state, { kind: "failed", failure: action.failure });
+    : notThere(state, asking, { kind: "failed", failure: action.failure, at: action.at });
 }
 
 /** The machine named name. */
@@ -258,6 +276,7 @@ function moved(state: PickerState, view: PickerView): PickerState {
     marked: undefined,
     note: undefined,
     isShowingAll: false,
+    readyToUse: undefined,
   };
 }
 
@@ -274,34 +293,60 @@ function openMachine(state: PickerState, hostName: string, at: number): PickerSt
   const host = hostNamed(state, hostName);
   const [only] = host?.roots ?? [];
   if (host !== undefined && only !== undefined && host.roots.length === 1) {
-    return toFolder(state, { hostName, path: only.path }, { purpose: "open", at });
+    return toFolder(state, { hostName, path: only.path }, { at });
   }
   return moved(state, { kind: "roots", hostName });
 }
 
 /** How a folder is opened. */
 interface Opening {
-  readonly purpose: AskPurpose;
   readonly at: number;
   /** The folder this one is asked on the way to, where it is not this one. */
   readonly wanted?: PickerPlace;
-  /** Where a typed path was typed. */
+  /** Where the picker was, for a move the person made. */
   readonly before?: PickerState | undefined;
-  /** The wanted folder's own failure, where its read failed. */
-  readonly failure?: string | undefined;
+  readonly isToUse?: boolean | undefined;
+  readonly below?: PickerBelow | undefined;
 }
 
-/** The folder at place, asked for, or what keeps it from being asked. */
-function toFolder(state: PickerState, place: PickerPlace, opening: Opening): PickerState {
-  const next = moved(state, { kind: "folder", place });
+/** What keeps the folder at place from being asked for: its machine, or its root. */
+function blockedAt(
+  state: PickerState,
+  place: PickerPlace,
+): "notAnswering" | "notOpened" | undefined {
   const host = hostNamed(state, place.hostName);
   if (host?.isAnswering !== true) {
-    return { ...next, shown: { kind: "notAnswering" } };
+    return "notAnswering";
   }
-  if (rootOf(host, place.path)?.problem === "notOpened") {
-    return { ...next, shown: { kind: "notOpened" } };
+  return rootOf(host, place.path)?.problem === "notOpened" ? "notOpened" : undefined;
+}
+
+/**
+ * The folder at place, asked for, or what keeps it from being asked: shown, or for a move the person
+ * made, said, the picker staying where it was (D884 §1).
+ */
+function toFolder(state: PickerState, place: PickerPlace, opening: Opening): PickerState {
+  const next = moved(state, { kind: "folder", place });
+  const blocked = blockedAt(state, place);
+  if (blocked === undefined) {
+    return asked(next, place, opening);
   }
-  return asked(next, place, opening);
+  return opening.before === undefined
+    ? { ...next, shown: { kind: blocked } }
+    : told(
+        next,
+        { kind: "unreadable", place, why: blocked },
+        { ...opening, before: opening.before },
+      );
+}
+
+/** The picker back where it was before a move, saying why the move went nowhere. */
+function told(
+  state: PickerState,
+  note: PickerNote,
+  move: { readonly before: PickerState; readonly at: number },
+): PickerState {
+  return { ...returnedTo(state, move.before, move.at), note };
 }
 
 /** state asking for place's listing under a new number. */
@@ -315,10 +360,10 @@ function asked(state: PickerState, place: PickerPlace, opening: Opening): Picker
       seq,
       place,
       wanted: opening.wanted ?? place,
-      purpose: opening.purpose,
       since: opening.at,
       ...(opening.before === undefined ? {} : { before: opening.before }),
-      ...(opening.failure === undefined ? {} : { failure: opening.failure }),
+      ...(opening.isToUse === true ? { isToUse: true } : {}),
+      ...(opening.below === undefined ? {} : { below: opening.below }),
     },
   };
 }
@@ -352,7 +397,7 @@ function upFromFolder(state: PickerState, place: PickerPlace, at: number): Picke
     const opened = toFolder(
       state,
       { hostName: place.hostName, path: parent },
-      { purpose: "open", at },
+      { at, before: state },
     );
     return cameOutOf(opened, folderName(place.path));
   }
@@ -381,14 +426,15 @@ export function openHostName(view: PickerView): string | undefined {
   }
 }
 
-/** A path typed, then Enter (§3.3). */
-function typed(state: PickerState, text: string, at: number): PickerState {
-  const reading = readTyped(text, state.hosts, openHostName(state.view));
+/** A path typed, then Enter (§3.3), or Use (D884 §4). */
+function typed(state: PickerState, action: Extract<PickerAction, { kind: "typed" }>): PickerState {
+  const { at } = action;
+  const reading = readTyped(action.text, state.hosts, openHostName(state.view));
   switch (reading.kind) {
     case "nothing":
       return state;
     case "open":
-      return toFolder(state, reading.place, { purpose: "typed", at, before: state });
+      return toFolder(state, reading.place, { at, before: state, isToUse: action.isToUse });
     case "machine":
       return openMachine(state, reading.hostName, at);
     case "offer":
@@ -404,26 +450,25 @@ function listed(
   asking: PickerAsking,
   action: { readonly listing: PickerListing; readonly at: number },
 ): PickerState {
-  const { listing } = action;
+  const { listing, at } = action;
   if (listing.isStillWaiting) {
-    return action.at - asking.since < stillWaitingMilliseconds
+    return at - asking.since < stillWaitingMilliseconds
       ? { ...state, seq: state.seq + 1, asking: { ...asking, seq: state.seq + 1 } }
-      : settled(state, { kind: "notAnswering" });
+      : unanswered(state, asking, at);
   }
   switch (listing.state) {
     case "readable":
-      return arrived(state, asking, action);
+      return arrived(state, asking, listing);
     case "notAnswering":
-      return settled(state, { kind: "notAnswering" });
+      return unanswered(state, asking, at);
     case "missing":
-      return notThere(state, asking, { shown: { kind: "gone" }, at: action.at });
+      return notThere(state, asking, { kind: "missing", failure: undefined, at });
     case "failed":
-      return listing.failureKind === "notAllowed"
-        ? settled(state, { kind: "notAllowed", failure: listing.failure })
-        : notThere(state, asking, {
-            shown: { kind: "failed", failure: listing.failure },
-            at: action.at,
-          });
+      return notThere(state, asking, {
+        kind: listing.failureKind ?? "failed",
+        failure: listing.failure,
+        at,
+      });
   }
 }
 
@@ -432,107 +477,132 @@ function settled(state: PickerState, shown: PickerShown): PickerState {
   return { ...state, shown, asking: undefined };
 }
 
+/** The machine stopped answering: shown so, or for the person's move, said where the picker was. */
+function unanswered(state: PickerState, asking: PickerAsking, at: number): PickerState {
+  const { before } = asking;
+  return before === undefined
+    ? settled(state, { kind: "notAnswering" })
+    : told(
+        state,
+        { kind: "unreadable", place: asking.wanted, why: "notAnswering" },
+        { before, at },
+      );
+}
+
+/** What a folder that can't be read shows, where nothing above it can be either. */
+function shownOf(below: PickerBelow): PickerShown {
+  return below.kind === "missing" ? { kind: "gone" } : { kind: below.kind, failure: below.failure };
+}
+
+/** The note for a folder that can't be read, by what it answered. */
+function unreadableNote(place: PickerPlace, below: PickerBelow): PickerNote {
+  return { kind: "unreadable", place, why: below.kind === "missing" ? "gone" : below.kind };
+}
+
 /**
- * A folder not there, or not one: shown so where a row opened it, else the folder above is asked, up
- * to the folder its machine gives.
+ * A folder not there, or not readable: the folder above is asked, up to the folder its machine gives
+ * (D884 §2). There, for the person's move, the picker goes back where it was and says why; else it
+ * shows why. A start at a folder its user may not read shows that one.
  */
 function notThere(
   state: PickerState,
   asking: PickerAsking,
-  answer: { readonly shown: PickerShown; readonly at: number },
+  answer: PickerBelow & { readonly at: number },
 ): PickerState {
+  const { before } = asking;
+  const { at } = answer;
+  const below: PickerBelow = { kind: answer.kind, failure: answer.failure };
   const host = hostNamed(state, asking.place.hostName);
   const root = host === undefined ? undefined : rootOf(host, asking.place.path);
   const parent = root === undefined ? undefined : folderAbove(asking.place.path, root.path);
-  if (asking.purpose === "open" || parent === undefined) {
-    return settled(state, answer.shown);
+  if (parent !== undefined && (before !== undefined || below.kind !== "notAllowed")) {
+    const place = { hostName: asking.place.hostName, path: parent };
+    return asked({ ...state, view: { kind: "folder", place } }, place, {
+      wanted: asking.wanted,
+      at,
+      before,
+      isToUse: asking.isToUse,
+      below,
+    });
   }
-  const place = { hostName: asking.place.hostName, path: parent };
-  return asked({ ...state, view: { kind: "folder", place } }, place, {
-    purpose: asking.purpose,
-    wanted: asking.wanted,
-    at: answer.at,
-    before: asking.before,
-    failure:
-      asking.place.path === asking.wanted.path && answer.shown.kind === "failed"
-        ? answer.shown.failure
-        : asking.failure,
-  });
+  return before === undefined
+    ? settled(state, shownOf(below))
+    : told(state, unreadableNote(asking.place, below), { before, at });
 }
 
 /**
- * The folder listed: where it was asked on the way to another, the file that one names is marked if a
- * file is wanted; a typed folder there but unread is shown failed; else a typed one goes back where it
- * was typed and says what is missing (D883).
+ * The folder listed. Where it was asked on the way to another, the picker stays at it, the deepest
+ * folder there of the path (D884 §2): the file that one names is marked where a file is wanted, and
+ * for the person's move what kept it from going on is said.
  */
-function arrived(
-  state: PickerState,
-  asking: PickerAsking,
-  answer: { readonly listing: PickerListing; readonly at: number },
-): PickerState {
-  const { listing, at } = answer;
+function arrived(state: PickerState, asking: PickerAsking, listing: PickerListing): PickerState {
   const done = settled(state, { kind: "listed", listing });
   const { place, wanted } = asking;
   if (wanted.path === place.path) {
-    return done;
+    return readied(done, asking);
   }
   const rest = wanted.path.slice(place.path === "/" ? 1 : place.path.length + 1);
   const [name = rest] = rest.split("/");
   if (name === rest && listing.files.includes(name)) {
-    return state.isFileWanted ? { ...done, marked: name } : done;
+    return fileArrived(done, asking, name);
   }
-  if (asking.purpose !== "typed") {
-    return done;
-  }
-  return typedMissed(done, asking, { listing, name, isLast: name === rest, at });
+  return asking.before === undefined ? done : { ...done, note: missedNote(asking, listing, name) };
 }
 
-/** A typed path not all there: a folder there but unread is shown failed; else the picker goes back. */
-function typedMissed(
-  done: PickerState,
-  asking: PickerAsking,
-  miss: {
-    readonly listing: PickerListing;
-    readonly name: string;
-    readonly isLast: boolean;
-    readonly at: number;
-  },
-): PickerState {
-  const { listing, name } = miss;
-  if (miss.isLast && listing.folders.includes(name)) {
-    // There, but its own read failed: a real path, shown failed, with Try again.
-    return settled(moved(done, { kind: "folder", place: asking.wanted }), {
-      kind: "failed",
-      failure: asking.failure,
-    });
+/** The open folder holds the file a path names: marked where a file is wanted, else said. */
+function fileArrived(done: PickerState, asking: PickerAsking, name: string): PickerState {
+  if (done.isFileWanted) {
+    return readied({ ...done, marked: name }, asking);
   }
-  const note: PickerNote = {
+  return asking.before === undefined
+    ? done
+    : { ...done, note: { kind: "notFolder", name, in: asking.place } };
+}
+
+/** state, to be used where its place was opened to be (D884 §4). */
+function readied(state: PickerState, asking: PickerAsking): PickerState {
+  return asking.isToUse === true ? { ...state, readyToUse: state.seq } : state;
+}
+
+/** Why the path stops at the open folder: the next name there but unreadable, or not there. */
+function missedNote(asking: PickerAsking, listing: PickerListing, name: string): PickerNote {
+  const { place } = asking;
+  if (listing.folders.includes(name)) {
+    return unreadableNote(
+      { hostName: place.hostName, path: folderInside(place.path, name) },
+      asking.below ?? { kind: "failed", failure: undefined },
+    );
+  }
+  return {
     kind: "missing",
     name,
-    in: asking.place,
+    in: place,
     similar: spelledAlike(name, [...listing.folders, ...listing.files]),
   };
-  return asking.before === undefined
-    ? { ...done, note }
-    : { ...returnedTo(done, asking.before, miss.at), note };
 }
 
 /**
- * The picker back where a typed path was typed (D883): its level, what it showed, the file marked and
+ * The picker back where it was before a move (D883): its level, what it showed, the file marked and
  * whether all are shown, under a new number; what it was still asking then, asked again.
  */
 function returnedTo(state: PickerState, before: PickerState, at: number): PickerState {
-  const back: PickerState = { ...before, hosts: state.hosts, seq: state.seq + 1, note: undefined };
+  const back: PickerState = {
+    ...before,
+    hosts: state.hosts,
+    seq: state.seq + 1,
+    note: undefined,
+    readyToUse: undefined,
+  };
   const { asking } = before;
   if (asking === undefined) {
     return back;
   }
   return asked({ ...back, seq: state.seq }, asking.place, {
-    purpose: asking.purpose,
     wanted: asking.wanted,
     at,
     before: asking.before,
-    failure: asking.failure,
+    isToUse: asking.isToUse,
+    below: asking.below,
   });
 }
 
@@ -583,7 +653,7 @@ function folderHostChanged(state: PickerState, place: PickerPlace, at: number): 
       : { ...state, seq: state.seq + 1, asking: undefined, shown: { kind: "notAnswering" } };
   }
   return state.shown?.kind === "notAnswering" && state.asking === undefined
-    ? toFolder(state, place, { purpose: "start", at })
+    ? toFolder(state, place, { at })
     : state;
 }
 

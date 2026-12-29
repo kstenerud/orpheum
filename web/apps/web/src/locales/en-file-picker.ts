@@ -60,6 +60,7 @@ export const enFilePicker = {
     inContainer: "In a container a folder can have another path than the NAS shows.",
     gives: "The folders given here:",
     missing: "{{name}} isn't in {{folder}}.",
+    notFolder: "{{name}} is a file, not a folder.",
     similar: "Open {{name}}",
     busy: "Asking…",
   },
