@@ -45519,4 +45519,8 @@ added later as we need them."
 2. **Said smaller and muted:** at the body's size, not a heading's, in the warning yellow toned
    toward the muted grey (`--color-warning-muted`): a note worth seeing that is not wrong.
 
-**Status:** decided (2026-12-29).
+**Proven by:**
+- 1: `file-picker.test.tsx`'s "says what kind of nothing a folder shows where it leaves something out, hidden ones too (D885 §4)" and "says an empty folder is empty, and no more where the node tells of no volume (D884 §6)"
+- 2: `file-picker.browser.test.tsx`'s "draws a folder lacking the kind wanted smaller than an empty one's note, in a yellow softer than the warning (D886)"
+
+**Status:** decided; built (2026-12-29).
