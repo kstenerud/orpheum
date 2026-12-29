@@ -5,8 +5,10 @@ import { describe, expect, it } from "vitest";
 import {
   cleanPath,
   matchingNames,
+  middleShortened,
   placeText,
   readTyped,
+  shownName,
   spelledAlike,
   typedFolder,
   type HostFolders,
@@ -311,5 +313,47 @@ describe("spelledAlike", () => {
 
   it("finds none where only the name itself is spelled so", () => {
     expect(spelledAlike("Café", ["Café", "Other"])).toBeUndefined();
+  });
+});
+
+describe("shownName", () => {
+  it.each([
+    ["a plain name, unchanged", "Old photos", "Old photos"],
+    ["a name with spaces at its ends, unchanged", " name ", " name "],
+    ["a newline as its control picture", "one\ntwo", "one␊two"],
+    ["a tab as its control picture", "a\tb", "a␉b"],
+    ["NUL as its control picture", "a\u0000b", "a␀b"],
+    ["escape as its control picture", "a\u001bb", "a␛b"],
+    ["delete as its control picture", "a\u007fb", "a␡b"],
+    ["a C1 control as the replacement character", "a\u0085b", "a�b"],
+    ["every control in a name", "\n\r", "␊␍"],
+    ["letters outside ASCII, unchanged", "Café 日本", "Café 日本"],
+  ])("shows %s", (_what, name, shown) => {
+    expect(shownName(name)).toBe(shown);
+  });
+});
+
+describe("middleShortened", () => {
+  it.each([
+    { what: "a text that fits, unchanged", text: "nas:/tank", most: 40, shortened: "nas:/tank" },
+    { what: "a text exactly the length, unchanged", text: "abcdef", most: 6, shortened: "abcdef" },
+    { what: "one too long, cut in the middle", text: "abcdefg", most: 6, shortened: "abc…fg" },
+    {
+      what: "a long path, its start and end kept",
+      text: "nas:/tank/media/films/older",
+      most: 12,
+      shortened: "nas:/t…older",
+    },
+    { what: "an odd room, the head the longer", text: "abcdefghij", most: 5, shortened: "ab…ij" },
+    { what: "room for two, the head and the ellipsis", text: "abcdef", most: 2, shortened: "a…" },
+    {
+      what: "letters beyond the basic plane counted whole",
+      text: "😀😀😀😀😀😀",
+      most: 4,
+      shortened: "😀😀…😀",
+    },
+  ])("gives $what", ({ text, most, shortened }) => {
+    expect(middleShortened(text, most)).toBe(shortened);
+    expect(Array.from(middleShortened(text, most)).length).toBeLessThanOrEqual(most);
   });
 });
