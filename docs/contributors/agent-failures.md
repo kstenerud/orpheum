@@ -49,6 +49,22 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A155 — Called the file picker done and on staging when, at a computer's width, its buttons were a sliver and a folder of videos said it held nothing (2026-12-29)
+
+- **What happened:** the lead told the owner slice 2 was complete and to try Add a folder. At a
+  computer's width the picker's column of buttons was 0 px wide, Cancel and Use squeezed into a
+  coloured bar at its edge (an `auto` column around a query container), and the page asked for
+  folders alone, so a folder holding only a video read "Nothing in …", against the plan's rows of
+  folders then files (file-picker.md §3). 52 browser tests at three widths held focus and that the
+  picker was on the screen, never that its buttons could be read; no one, lead or agent, looked at
+  it drawn on a page before it went to staging.
+- **Caught by:** the owner, from the first folder opened on Connect staging, with a screenshot.
+- **Gate:** a browser test now holds each button's width and place
+  (`file-picker.browser.test.tsx`, "draws Cancel and the main button wide enough to read"), and the
+  rule is in idiosyncrasies.md. Beyond that, none: no gate sees a dialog drawn wrong in a way no
+  test names. The lead looks at a new dialog at a phone's and a computer's width, in the gallery,
+  before saying it is done.
+
 ### A154 — Merged a worktree branch into the sandbox's main by a merge commit, which `yoloai apply` cannot carry, then blamed the owner's copy (2026-12-28)
 
 - **What happened:** the lead joined an agent's Local devices branch to main with a merge commit
