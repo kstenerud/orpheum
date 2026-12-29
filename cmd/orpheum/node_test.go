@@ -418,6 +418,51 @@ func TestRunNode_ServesItsRootsOnTheByteSocketToTheHolderOfItsKeyOnly(t *testing
 	}
 }
 
+// A running node's folder listing says a folder that is a mount point is one, and its file system,
+// read from the machine's own mount table, so the picker can warn of an empty mounted volume (D884 §6).
+// /dev/shm is a mount point wherever Linux runs, a container included.
+func TestRunNode_SaysAListedFolderIsAMountedVolume(t *testing.T) {
+	t.Parallel()
+	const mountPoint = "/dev/shm"
+	config, _ := testConfig(t)
+	fake := testutil.InstallFakeFFmpeg(t, testutil.FakeReply{Stdout: "ffprobe version test"})
+	config.Node.RootPaths, config.Node.FFmpegDir = []string{mountPoint}, fake.Directory
+	const listening = "byteSocketServing"
+	captured := newCapturedLog(listening)
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() { done <- runNodeWith(ctx, config, processLog{logger: captured.logger}, fakeFFmpegSeams) }()
+	defer func() {
+		cancel()
+		if err := testutil.Receive(t, done, "the node to stop"); err != nil {
+			t.Errorf("runNode returned %v", err)
+		}
+	}()
+	select {
+	case <-captured.signals[listening]:
+	case early := <-done:
+		t.Fatalf("runNode returned before serving the byte socket: %v\n%s", early, captured)
+	}
+	socket := filepath.Join(config.Instance.RunDir, nodeSocketName)
+	target := "http://node" + nodeproto.FoldersRequest{Path: mountPoint, OmitsCounts: true}.Target()
+	request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, target, http.NoBody)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response, err := unixsocket.Client(socket, 0).Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = response.Body.Close() }() //nolint:errcheck // read to the end below
+	var listing nodeproto.FolderListing
+	if err := json.NewDecoder(response.Body).Decode(&listing); err != nil {
+		t.Fatal(err)
+	}
+	if listing.Volume == nil || !listing.Volume.IsMountPoint || listing.Volume.FileSystem != "tmpfs" {
+		t.Errorf("the listing of %s told the volume %+v; want a mount point of tmpfs", mountPoint, listing.Volume)
+	}
+}
+
 // A running node's byte socket answers with the recent log it was given, every line kept whatever its
 // level, for the core's problem report (D524 §3).
 func TestRunNode_AnswersWithItsRecentLogOnTheByteSocket(t *testing.T) {
