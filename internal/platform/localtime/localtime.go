@@ -79,3 +79,21 @@ func (wall Time) Offset() time.Duration {
 	_, seconds := wall.wall.Zone()
 	return time.Duration(seconds) * time.Second
 }
+
+// Format is the wall clock written by layout, as time.Time.Format writes it: for a name or a line a
+// person reads, such as a backup's name (web-restore.md §5).
+func (wall Time) Format(layout string) string { return wall.wall.Format(layout) }
+
+// Parse reads value, written by layout without a zone, as the wall clock in the zone reads it, and is
+// that moment in UTC: Format's way back.
+func (zone Zone) Parse(layout, value string) (time.Time, error) {
+	location := zone.location
+	if location == nil {
+		location = time.UTC
+	}
+	moment, err := time.ParseInLocation(layout, value, location)
+	if err != nil {
+		return time.Time{}, err
+	}
+	return moment.UTC(), nil
+}

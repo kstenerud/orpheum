@@ -22,5 +22,5 @@
 //
 // # Where to change
 //
-//   - localtime.go: Zone, Time, and the two conversions.
+//   - localtime.go: Zone, Time, the two conversions, and a wall clock written and read back.
 package localtime

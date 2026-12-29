@@ -24,6 +24,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/core/settings/settingstest"
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
+	"github.com/kstenerud/orpheum/internal/platform/localtime"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
@@ -117,7 +118,7 @@ func restoreOptions() RestoreOptions {
 
 func restore(t *testing.T, directories *instancedir.Directories, source string) Plan {
 	t.Helper()
-	plan, err := MakePlan(t.Context(), directories, source, testTime)
+	plan, err := MakePlan(t.Context(), directories, source, testTime, localtime.UTC())
 	if err != nil {
 		t.Fatalf("MakePlan: %v", err)
 	}
@@ -132,6 +133,13 @@ func restore(t *testing.T, directories *instancedir.Directories, source string) 
 // one: for a test that needs a backup holding a database no server would write.
 func archiveOf(t *testing.T, databasePath string) string {
 	t.Helper()
+	return archiveHolding(t, databasePath, nil)
+}
+
+// archiveHolding is a backup archive whose database is the SQLite file at databasePath and whose
+// manifest is manifest, none when nil.
+func archiveHolding(t *testing.T, databasePath string, manifest []byte) string {
+	t.Helper()
 	directories := emptyInstance(t)
 	contents, err := os.ReadFile(databasePath)
 	if err != nil {
@@ -144,7 +152,7 @@ func archiveOf(t *testing.T, databasePath string) string {
 	if err = os.WriteFile(snapshot, contents, 0o600); err != nil { //nolint:gosec // G703: under t.TempDir()
 		t.Fatal(err)
 	}
-	if err = directories.WriteBackupArchive("backup.tar.gz", "snapshot.sqlite", nil); err != nil {
+	if err = directories.WriteBackupArchive("backup.tar.gz", "snapshot.sqlite", nil, manifest); err != nil {
 		t.Fatal(err)
 	}
 	path, err := directories.BackupPath("backup.tar.gz")
@@ -168,7 +176,7 @@ func TestRestore_WithoutTheKeyMarksSecretsNeedingReentryAndLosesNothingElse(t *t
 	t.Parallel()
 	original := newServer(t)
 	original.populate(t)
-	written, err := Write(t.Context(), original.database, original.directories, testTime, false)
+	written, err := Write(t.Context(), original.database, original.directories, testTime, localtime.UTC(), false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -206,7 +214,7 @@ func TestRestore_WithTheIncludedKeyOpensSecrets(t *testing.T) {
 	t.Parallel()
 	original := newServer(t)
 	original.populate(t)
-	written, err := Write(t.Context(), original.database, original.directories, testTime, true)
+	written, err := Write(t.Context(), original.database, original.directories, testTime, localtime.UTC(), true)
 	if err != nil || !written.IncludesKey {
 		t.Fatalf("a backup with the key: %+v, %v", written, err)
 	}
@@ -237,7 +245,7 @@ func TestRestore_KeepsTheDatabaseItReplaces(t *testing.T) {
 	t.Parallel()
 	original := newServer(t)
 	original.populate(t)
-	written, err := Write(t.Context(), original.database, original.directories, testTime, false)
+	written, err := Write(t.Context(), original.database, original.directories, testTime, localtime.UTC(), false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -273,7 +281,7 @@ func TestRestore_KeepsTheDatabaseItReplaces(t *testing.T) {
 func TestRestore_RefusesWhileTheServerRuns(t *testing.T) {
 	t.Parallel()
 	original := newServer(t)
-	written, err := Write(t.Context(), original.database, original.directories, testTime, false)
+	written, err := Write(t.Context(), original.database, original.directories, testTime, localtime.UTC(), false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -282,7 +290,7 @@ func TestRestore_RefusesWhileTheServerRuns(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	plan, err := MakePlan(t.Context(), target, written.Path, testTime)
+	plan, err := MakePlan(t.Context(), target, written.Path, testTime, localtime.UTC())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -303,15 +311,16 @@ func TestMakePlan_RefusesAForeignOrNewerBackup(t *testing.T) {
 	target := emptyInstance(t)
 	foreign := filepath.Join(t.TempDir(), "foreign.sqlite")
 	storetest.ExecRaw(t, foreign, "CREATE TABLE someone_elses (id INTEGER)")
-	if _, err := MakePlan(t.Context(), target, archiveOf(t, foreign), testTime); !errors.Is(err, store.ErrNotOurs) {
+	_, err := MakePlan(t.Context(), target, archiveOf(t, foreign), testTime, localtime.UTC())
+	if !errors.Is(err, store.ErrNotOurs) {
 		t.Errorf("a foreign database: %v, want ErrNotOurs", err)
 	}
-	if _, err := MakePlan(t.Context(), target, foreign, testTime); !errors.Is(err, store.ErrNotOurs) {
+	if _, err = MakePlan(t.Context(), target, foreign, testTime, localtime.UTC()); !errors.Is(err, store.ErrNotOurs) {
 		t.Errorf("a foreign database snapshot: %v, want ErrNotOurs", err)
 	}
 
 	original := newServer(t)
-	written, err := Write(t.Context(), original.database, original.directories, testTime, false)
+	written, err := Write(t.Context(), original.database, original.directories, testTime, localtime.UTC(), false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -319,14 +328,14 @@ func TestMakePlan_RefusesAForeignOrNewerBackup(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = MakePlan(t.Context(), target, written.Path, testTime); err != nil {
+	if _, err = MakePlan(t.Context(), target, written.Path, testTime, localtime.UTC()); err != nil {
 		t.Fatalf("a backup from this release: %v", err)
 	}
 	newer := databaseOf(t, written.Path)
 	storetest.ExecRaw(t, newer,
 		"PRAGMA user_version = "+strconv.Itoa(version+1),
 		"UPDATE schema_meta SET compatible_version = "+strconv.Itoa(version+1)+" WHERE id = 1")
-	_, err = MakePlan(t.Context(), target, archiveOf(t, newer), testTime)
+	_, err = MakePlan(t.Context(), target, archiveOf(t, newer), testTime, localtime.UTC())
 	if !errors.Is(err, ErrNewerBackup) {
 		t.Errorf("a backup from a newer, incompatible release: %v, want ErrNewerBackup", err)
 	}
@@ -336,7 +345,7 @@ func TestMakePlan_RefusesABackupOlderThanTheBaseline(t *testing.T) {
 	t.Parallel()
 	target := emptyInstance(t)
 	original := newServer(t)
-	written, err := Write(t.Context(), original.database, original.directories, testTime, false)
+	written, err := Write(t.Context(), original.database, original.directories, testTime, localtime.UTC(), false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -349,7 +358,7 @@ func TestMakePlan_RefusesABackupOlderThanTheBaseline(t *testing.T) {
 	}
 	older := databaseOf(t, written.Path)
 	storetest.ExecRaw(t, older, "PRAGMA user_version = "+strconv.Itoa(steps[0].Version-1))
-	_, err = MakePlan(t.Context(), target, archiveOf(t, older), testTime)
+	_, err = MakePlan(t.Context(), target, archiveOf(t, older), testTime, localtime.UTC())
 	if !errors.Is(err, store.ErrBeforeBaseline) {
 		t.Errorf("a backup below the baseline, which the server would refuse at start: %v, want ErrBeforeBaseline", err)
 	}
@@ -360,12 +369,12 @@ func TestMakePlan_RefusesABackupOlderThanTheBaseline(t *testing.T) {
 func TestMakePlan_LeavesNothingBehind(t *testing.T) {
 	t.Parallel()
 	original := newServer(t)
-	written, err := Write(t.Context(), original.database, original.directories, testTime, false)
+	written, err := Write(t.Context(), original.database, original.directories, testTime, localtime.UTC(), false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	target := emptyInstance(t)
-	if _, err = MakePlan(t.Context(), target, written.Path, testTime); err != nil {
+	if _, err = MakePlan(t.Context(), target, written.Path, testTime, localtime.UTC()); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = target.ReadRunFile(inspectingName); !errors.Is(err, instancedir.ErrNotFound) {
@@ -392,7 +401,7 @@ func TestWrite_LeavesEveryPrivateKeyOutUnlessAskedForTheKeys(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	without, err := Write(t.Context(), original.database, original.directories, testTime, false)
+	without, err := Write(t.Context(), original.database, original.directories, testTime, localtime.UTC(), false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -409,7 +418,8 @@ func TestWrite_LeavesEveryPrivateKeyOutUnlessAskedForTheKeys(t *testing.T) {
 		t.Errorf("a backup made without the keys lost the certificate itself: %v", names)
 	}
 	withoutNames := names
-	with, err := Write(t.Context(), original.database, original.directories, testTime.Add(time.Hour), true)
+	with, err := Write(t.Context(), original.database, original.directories, testTime.Add(time.Hour),
+		localtime.UTC(), true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -447,7 +457,7 @@ func TestListBackupArchive_RefusesTheInstallationIDAndTheRestoringName(t *testin
 		if err = os.WriteFile(snapshot, []byte("database"), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		if err = directories.WriteBackupArchive("by-hand.tar.gz", "snapshot.sqlite", nil); err != nil {
+		if err = directories.WriteBackupArchive("by-hand.tar.gz", "snapshot.sqlite", nil, nil); err != nil {
 			t.Fatal(err)
 		}
 		path, err := directories.BackupPath("by-hand.tar.gz")
@@ -473,7 +483,7 @@ func TestWrite_KeepsTheKeySaltInEveryBackup(t *testing.T) {
 	}
 	for index, withKeys := range []bool{false, true} {
 		written, err := Write(t.Context(), original.database, original.directories,
-			testTime.Add(time.Duration(index)*time.Hour), withKeys)
+			testTime.Add(time.Duration(index)*time.Hour), localtime.UTC(), withKeys)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -493,8 +503,8 @@ func TestWrite_RefusesToIncludeAKeyThereIsNot(t *testing.T) {
 	if err := original.directories.RemovePersistentFile(secrets.KeyFileName); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Write(t.Context(), original.database, original.directories, testTime, true); !errors.Is(err,
-		ErrNoKeyToInclude) {
+	_, err := Write(t.Context(), original.database, original.directories, testTime, localtime.UTC(), true)
+	if !errors.Is(err, ErrNoKeyToInclude) {
 		t.Errorf("a backup with a key there is not: %v, want ErrNoKeyToInclude", err)
 	}
 }
@@ -559,7 +569,7 @@ func TestWrite_RefusesADamagedCopyAndLeavesNothingBehind(t *testing.T) {
 	storetest.ExecRaw(t, instance.database.Path(), "PRAGMA ignore_check_constraints = 1; "+
 		"INSERT INTO user (id, name, role_id, created_at_ms) VALUES (77, 'mallory', 1, 1); "+
 		"INSERT INTO limited_network (user_id, network, marked_at_ms) VALUES (77, '', 1)")
-	_, err := Write(t.Context(), instance.database, instance.directories, testTime, false)
+	_, err := Write(t.Context(), instance.database, instance.directories, testTime, localtime.UTC(), false)
 	if !errors.Is(err, store.ErrDamagedCopy) {
 		t.Errorf("a backup of a row its CHECK forbids: %v, want store.ErrDamagedCopy", err)
 	}
@@ -568,7 +578,7 @@ func TestWrite_RefusesADamagedCopyAndLeavesNothingBehind(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, file := range files {
-		if strings.HasPrefix(file.Name, "backup-") {
+		if strings.HasPrefix(file.Name, namePrefix) {
 			t.Errorf("the refused backup left %s behind", file.Name)
 		}
 	}
@@ -592,8 +602,8 @@ func (copier cutShortCopier) BackupInto(ctx context.Context, path string) error 
 func TestWrite_ACopyCutShortLeavesNothingBehind(t *testing.T) {
 	t.Parallel()
 	instance := newServer(t)
-	stem := "backup-" + testTime.Format(timestampLayout)
-	_, err := write(t.Context(), cutShortCopier{instance.database}, instance.directories, stem, false, nil)
+	_, err := write(t.Context(), cutShortCopier{instance.database}, instance.directories,
+		writing{kind: KindByAdmin, madeAt: testTime, zone: localtime.UTC()})
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("a backup whose check was cancelled: %v, want context.Canceled", err)
 	}
@@ -602,11 +612,12 @@ func TestWrite_ACopyCutShortLeavesNothingBehind(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, file := range files {
-		if strings.HasPrefix(file.Name, "backup-") {
+		if strings.HasPrefix(file.Name, namePrefix) {
 			t.Errorf("the backup cut short left %s behind", file.Name)
 		}
 	}
-	if _, err = Write(t.Context(), instance.database, instance.directories, testTime, false); err != nil {
+	_, err = Write(t.Context(), instance.database, instance.directories, testTime, localtime.UTC(), false)
+	if err != nil {
 		t.Errorf("a backup in the same second as one cut short: %v", err)
 	}
 }
@@ -616,7 +627,8 @@ func TestWrite_ACopyCutShortLeavesNothingBehind(t *testing.T) {
 func TestWrite_LeavesTheSnapshotOfAnotherBackupInTheSameSecondAlone(t *testing.T) {
 	t.Parallel()
 	instance := newServer(t)
-	snapshotName := "backup-" + testTime.Format(timestampLayout) + ".snapshot.sqlite"
+	snapshotName := backupStem(KindByAdmin, localtime.UTC().Of(testTime), func(string) bool { return false }) +
+		".snapshot.sqlite"
 	othersPath, err := instance.directories.BackupPath(snapshotName)
 	if err != nil {
 		t.Fatal(err)
@@ -624,7 +636,7 @@ func TestWrite_LeavesTheSnapshotOfAnotherBackupInTheSameSecondAlone(t *testing.T
 	if err = instance.database.BackupInto(t.Context(), othersPath); err != nil {
 		t.Fatal(err)
 	}
-	_, err = Write(t.Context(), instance.database, instance.directories, testTime, false)
+	_, err = Write(t.Context(), instance.database, instance.directories, testTime, localtime.UTC(), false)
 	if !errors.Is(err, store.ErrCopyExists) {
 		t.Errorf("a backup whose snapshot's name is taken: %v, want store.ErrCopyExists", err)
 	}

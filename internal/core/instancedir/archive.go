@@ -6,6 +6,7 @@ import (
 	"archive/tar"
 	"compress/gzip"
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"io"
@@ -23,6 +24,15 @@ import (
 // archiveFolder is the folder a backup archive keeps the persistent directory's files under, so an
 // archive unpacked by hand makes a persistent directory (D242 §5).
 const archiveFolder = "persistent/"
+
+// BackupManifestName is the one entry a backup holds beside persistent/, written first: what the
+// backup says of itself, as JSON, which the backup package writes and reads (file-picker.md §10,
+// web-restore.md §5). A backup a release before it wrote has none.
+const BackupManifestName = "orpheum-backup.json"
+
+// backupManifestCeiling is the most a manifest may be, in bytes: it holds a few names, two hashes and
+// the sealed keys, far less.
+const backupManifestCeiling = 1 << 20
 
 // ErrNotABackupArchive is an archive that is not a backup of a persistent directory: one that holds
 // anything but plain files under persistent/, or no persistent.db.
@@ -46,9 +56,10 @@ func (directories *Directories) RemoveBackupFile(name string) error {
 // gzipped tar of the persistent directory's files under persistent/ (D242 §5). The live database
 // and its WAL are not read; the snapshot snapshotName, a VACUUM INTO copy already in the backups
 // directory, goes in as persistent.db instead. The files leftOut names are left out. Only the
-// persistent directory's own files are kept: it holds no folders.
-func (directories *Directories) WriteBackupArchive(name, snapshotName string, leftOut []string) error {
-	return directories.writeBackupArchiveInto(directories.backupsDirectory, name, snapshotName, leftOut)
+// persistent directory's own files are kept: it holds no folders. The manifest, when not nil, goes in
+// first, as BackupManifestName.
+func (directories *Directories) WriteBackupArchive(name, snapshotName string, leftOut []string, manifest []byte) error {
+	return directories.writeBackupArchiveInto(directories.backupsDirectory, name, snapshotName, leftOut, manifest)
 }
 
 // WriteBackupCopy writes the archive name into the backup copies folder, as WriteBackupArchive writes
@@ -56,14 +67,14 @@ func (directories *Directories) WriteBackupArchive(name, snapshotName string, le
 // a temporary file beside name in that folder renamed over it, so nothing crosses a device and the
 // folder never holds part of a copy (D594).
 func (directories *Directories) WriteBackupCopy(
-	copies *BackupCopies, name, snapshotName string, leftOut []string,
+	copies *BackupCopies, name, snapshotName string, leftOut []string, manifest []byte,
 ) error {
-	return directories.writeBackupArchiveInto(copies.directory, name, snapshotName, leftOut)
+	return directories.writeBackupArchiveInto(copies.directory, name, snapshotName, leftOut, manifest)
 }
 
 // writeBackupArchiveInto writes the archive name into target, as WriteBackupArchive says.
 func (directories *Directories) writeBackupArchiveInto(
-	target, name, snapshotName string, leftOut []string,
+	target, name, snapshotName string, leftOut []string, manifest []byte,
 ) (err error) {
 	for _, plain := range []string{name, snapshotName} {
 		if nameErr := checkPlainFileName(plain); nameErr != nil {
@@ -94,7 +105,7 @@ func (directories *Directories) writeBackupArchiveInto(
 		defer func() { err = errors.Join(err, errs.WrapIf("close "+target, targetRoot.Close())) }()
 	}
 	err = atomics.WriteStream(targetRoot, name, fileMode, func(output io.Writer) error {
-		return writeArchive(output, func(add func(archived string, source *os.Root, sourceName string) error) error {
+		return writeArchive(output, manifest, func(add addToArchive) error {
 			if addErr := add(persistentDatabaseName, backupsRoot, snapshotName); addErr != nil {
 				return addErr
 			}
@@ -132,13 +143,26 @@ func persistentFileNames(directory string, leftOut []string) ([]string, error) {
 	return names, nil
 }
 
-// writeArchive writes a gzipped tar to output: addAll calls add once for each file, which copies
-// sourceName under source into the archive as persistent/archived, mode 0600.
-func writeArchive(
-	output io.Writer, addAll func(add func(archived string, source *os.Root, sourceName string) error) error,
-) error {
+// addToArchive copies sourceName under source into an archive as persistent/archived.
+type addToArchive func(archived string, source *os.Root, sourceName string) error
+
+// writeArchive writes a gzipped tar to output: the manifest first, when not nil, and then the files,
+// as addAll calls add once for each, which copies sourceName under source into the archive as
+// persistent/archived, mode 0600.
+func writeArchive(output io.Writer, manifest []byte, addAll func(add addToArchive) error) error {
 	zipped := gzip.NewWriter(output)
 	archive := tar.NewWriter(zipped)
+	if manifest != nil {
+		header := &tar.Header{
+			Typeflag: tar.TypeReg, Name: BackupManifestName, Mode: fileMode, Size: int64(len(manifest)),
+		}
+		if err := archive.WriteHeader(header); err != nil {
+			return fmt.Errorf("archive %s: %w", BackupManifestName, err)
+		}
+		if _, err := archive.Write(manifest); err != nil {
+			return fmt.Errorf("archive %s: %w", BackupManifestName, err)
+		}
+	}
 	add := func(archived string, source *os.Root, sourceName string) (err error) {
 		file, err := source.Open(sourceName)
 		if err != nil {
@@ -178,7 +202,7 @@ func writeArchive(
 // ends the reading.
 func ListBackupArchive(ctx context.Context, archivePath string) ([]string, error) {
 	var names []string
-	err := readArchive(ctx, archivePath, func(name string, _ int64, _ io.Reader) error {
+	err := readArchive(ctx, archivePath, nil, func(name string, _ int64, _ io.Reader) error {
 		names = append(names, name)
 		return nil
 	})
@@ -254,7 +278,7 @@ func (directories *Directories) extractInto(
 		return err
 	}
 	defer func() { err = errors.Join(err, errs.WrapIf("close "+directory, root.Close())) }()
-	return readArchive(ctx, archivePath, func(name string, size int64, contents io.Reader) error {
+	return readArchive(ctx, archivePath, nil, func(name string, size int64, contents io.Reader) error {
 		target, isKept := keep(name)
 		if !isKept {
 			return nil
@@ -298,13 +322,33 @@ func isRefusedArchiveName(name string) bool {
 	return false
 }
 
+// ReadBackupManifest is the manifest a backup archive holds, as BackupManifestName; nil when it holds
+// none, as a backup a release before manifests wrote. It reads the whole archive, refusing one that
+// is not a backup (ErrNotABackupArchive), so a manifest is never taken from an archive that is not
+// one. Cancelling ctx ends the reading.
+func ReadBackupManifest(ctx context.Context, archivePath string) ([]byte, error) {
+	var manifest []byte
+	err := readArchive(ctx, archivePath, func(contents io.Reader) error {
+		read, readErr := io.ReadAll(contents)
+		manifest = read
+		return errs.WrapIf("read "+BackupManifestName, readErr)
+	}, func(string, int64, io.Reader) error { return nil })
+	if err != nil {
+		return nil, err
+	}
+	return manifest, nil
+}
+
 // readArchive reads a gzipped tar, calling each with every file's name in the persistent directory,
-// its size and its contents. It refuses, as ErrNotABackupArchive, an entry that is not a regular
-// file, whose name is not a plain name under persistent/, is one isRefusedArchiveName refuses, or is one an
-// entry before it had: with one name twice, the last would win, so a check of the first could
-// install the second. Cancelling ctx ends the reading with ctx's error.
+// its size and its contents, and manifest, when not nil, with the manifest's contents. It refuses,
+// as ErrNotABackupArchive, an entry that is not a regular file, whose name is not a plain name under
+// persistent/, is one isRefusedArchiveName refuses, or is one an entry before it had: with one name
+// twice, the last would win, so a check of the first could install the second. The one entry it
+// takes beside persistent/ is the manifest, once and no larger than backupManifestCeiling.
+// Cancelling ctx ends the reading with ctx's error.
 func readArchive(
-	ctx context.Context, archivePath string, each func(name string, size int64, contents io.Reader) error,
+	ctx context.Context, archivePath string, manifest func(contents io.Reader) error,
+	each func(name string, size int64, contents io.Reader) error,
 ) (err error) {
 	file, err := os.Open(archivePath) //nolint:gosec // G304: the operator names the archive to restore
 	if err != nil {
@@ -316,7 +360,7 @@ func readArchive(
 		return notABackup(ctx, archivePath, err)
 	}
 	archive := tar.NewReader(zipped)
-	seen := map[string]bool{}
+	entries := archiveEntries{archivePath: archivePath, manifest: manifest, each: each, seen: map[string]bool{}}
 	for {
 		header, nextErr := archive.Next()
 		if errors.Is(nextErr, io.EOF) {
@@ -325,16 +369,47 @@ func readArchive(
 		if nextErr != nil {
 			return notABackup(ctx, archivePath, nextErr)
 		}
-		name, isUnderFolder := strings.CutPrefix(header.Name, archiveFolder)
-		if header.Typeflag != tar.TypeReg || !isUnderFolder || checkPlainFileName(name) != nil ||
-			path.Clean(header.Name) != header.Name || isRefusedArchiveName(name) || seen[name] {
-			return fmt.Errorf("%s holds %q: %w", archivePath, header.Name, ErrNotABackupArchive)
-		}
-		seen[name] = true
-		if eachErr := each(name, header.Size, archive); eachErr != nil {
-			return eachErr
+		if takeErr := entries.take(header, archive); takeErr != nil {
+			return takeErr
 		}
 	}
+}
+
+// archiveEntries is readArchive's reading of one archive's entries: whom it hands them to, and the
+// names, and whether the manifest, it has already met.
+type archiveEntries struct {
+	archivePath    string
+	manifest       func(contents io.Reader) error
+	each           func(name string, size int64, contents io.Reader) error
+	seen           map[string]bool
+	isManifestSeen bool
+}
+
+// take checks the entry header names, as readArchive says, and hands its contents on.
+func (entries *archiveEntries) take(header *tar.Header, contents io.Reader) error {
+	if header.Name == BackupManifestName {
+		return entries.takeManifest(header, contents)
+	}
+	name, isUnderFolder := strings.CutPrefix(header.Name, archiveFolder)
+	if header.Typeflag != tar.TypeReg || !isUnderFolder || checkPlainFileName(name) != nil ||
+		path.Clean(header.Name) != header.Name || isRefusedArchiveName(name) || entries.seen[name] {
+		return fmt.Errorf("%s holds %q: %w", entries.archivePath, header.Name, ErrNotABackupArchive)
+	}
+	entries.seen[name] = true
+	return entries.each(name, header.Size, contents)
+}
+
+// takeManifest takes the manifest's entry: once, a regular file, no larger than backupManifestCeiling.
+func (entries *archiveEntries) takeManifest(header *tar.Header, contents io.Reader) error {
+	if header.Typeflag != tar.TypeReg || header.Size > backupManifestCeiling || entries.isManifestSeen {
+		return fmt.Errorf("%s holds a second or a malformed %s: %w", entries.archivePath, header.Name,
+			ErrNotABackupArchive)
+	}
+	entries.isManifestSeen = true
+	if entries.manifest == nil {
+		return nil
+	}
+	return entries.manifest(io.LimitReader(contents, backupManifestCeiling))
 }
 
 // notABackup is readArchive's error for err, met reading archivePath: ctx's own when it was
@@ -359,4 +434,38 @@ func (reading contextReader) Read(buffer []byte) (int, error) {
 	}
 	read, err := reading.reader.Read(buffer)
 	return read, err //nolint:wrapcheck // io.EOF must reach the reader's caller as it is
+}
+
+// BackupFileSHA256 is the SHA-256 of the file name in the backups directory: a snapshot, whose hash
+// a backup's manifest holds. Cancelling ctx ends the reading.
+func (directories *Directories) BackupFileSHA256(ctx context.Context, name string) ([sha256.Size]byte, error) {
+	return fileSHA256(ctx, directories.backupsDirectory, name)
+}
+
+// RunFileSHA256 is the SHA-256 of the file name in the run directory: a backup's database, unpacked
+// there to be inspected. Cancelling ctx ends the reading.
+func (directories *Directories) RunFileSHA256(ctx context.Context, name string) ([sha256.Size]byte, error) {
+	return fileSHA256(ctx, directories.runDirectory, name)
+}
+
+// fileSHA256 is the SHA-256 of the file name in directory.
+func fileSHA256(ctx context.Context, directory, name string) (sum [sha256.Size]byte, err error) {
+	if nameErr := checkPlainFileName(name); nameErr != nil {
+		return sum, nameErr
+	}
+	root, err := openRoot(directory)
+	if err != nil {
+		return sum, err
+	}
+	defer func() { err = errors.Join(err, errs.WrapIf("close "+directory, root.Close())) }()
+	file, err := root.Open(name)
+	if err != nil {
+		return sum, fmt.Errorf("open %s: %w", name, err)
+	}
+	defer func() { err = errors.Join(err, errs.WrapIf("close "+name, file.Close())) }()
+	hash := sha256.New()
+	if _, err = io.Copy(hash, contextReader{ctx, file}); err != nil {
+		return sum, fmt.Errorf("read %s: %w", name, err)
+	}
+	return [sha256.Size]byte(hash.Sum(nil)), nil
 }

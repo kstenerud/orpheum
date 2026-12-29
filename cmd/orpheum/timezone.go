@@ -3,10 +3,15 @@
 package main
 
 import (
+	"context"
+	"log/slog"
 	"os"
 	"strings"
 
+	"github.com/kstenerud/orpheum/internal/core/settings"
+	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/localtime"
+	"github.com/kstenerud/orpheum/internal/store"
 )
 
 // timeZoneVariable is the environment variable that names the machine's time zone.
@@ -50,6 +55,20 @@ func machineZone(sources machineZoneSources) localtime.Zone {
 		}
 	}
 	return localtime.UTC()
+}
+
+// serverZoneIn is the server's time zone as its settings in database say, with machine its own
+// while the admin has chosen none (D246 §7): the zone a backup the command line writes is named in,
+// as the running server names its own. Settings that cannot be read leave machine's: a backup is
+// not refused for the zone in its name.
+func serverZoneIn(ctx context.Context, database *store.Database, machine localtime.Zone) localtime.Zone {
+	service := settings.NewService(database, clock.System{}, slog.New(slog.DiscardHandler))
+	service.UseMachineZone(machine)
+	zone, err := service.Zone(ctx)
+	if err != nil {
+		return machine
+	}
+	return zone
 }
 
 // zoneNameOf is the zone a path into the zone database names, "Europe/Berlin" for

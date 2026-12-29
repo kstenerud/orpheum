@@ -55,6 +55,13 @@
 //   - A keys' file asking Argon2id for more than 256 MiB, 4 passes or 4 threads is refused before
 //     the derivation runs, for every caller (file-picker.md §10).
 //     TestBackupKeys_AFileAskingTooMuchOfArgon2IsRefusedBeforeItRuns.
+//   - The keys sealed inside a backup open only for the database whose SHA-256 they were sealed
+//     with (D864 §2). TestBackupKeysFor_OpenOnlyForTheDatabaseTheyWereSealedFor.
+//   - A backup's mark, made by a key derived from secret.key's, is this server's for one database
+//     and one kind alone (file-picker.md §10). TestBackupMark_IsThisServersForItsDatabaseAndKindAlone.
+//   - The keys a restore's order carries open only under secret.key for that order's id, never for
+//     another order's, another key's, an altered copy or a bound value
+//     (web-restore.md §6). TestRestoreKeys_OpenOnlyUnderTheirKeyForTheirOrder.
 //
 // # Read before changing
 //
@@ -74,7 +81,10 @@
 //   - store.go: the registry of secrets, seal and open, and the "needs re-entering" state after a
 //     restore without the key.
 //   - bound.go: values sealed for a row of another table, which that table keeps.
-//   - backupkeys.go: the keys' file beside the backup copies, its format and its password (D861 §4).
+//   - backupkeys.go: the keys' file beside the backup copies, its format and its password (D861 §4),
+//     and the keys sealed inside a backup for its database.
+//   - mark.go: a backup's mark.
+//   - restorekeys.go: the keys a restore's order carries, sealed by secret.key.
 //   - rotate.go: loading secret.key and rotating it (orpheum secrets rotate), and settling a
 //     rotation stopped part way.
 package secrets

@@ -85,6 +85,18 @@
 //     its swap is finished by the next command reading the config, or refused while another holds the
 //     lock. Enforced by TestCancelRestore_TakesBackOnlyAnAskedOrder and
 //     TestRestore_RefusesWhileAnOrderWaits.
+//   - A backup is named for the minute it was made, in local time, and its kind (hourly, by-admin,
+//     before-restore), a clash counted on; the old names are still read (web-restore.md §5, D864 §1).
+//     Enforced by TestBackupNames_SayTheLocalMinuteAndKindAndTheOldOnesAreStillRead and
+//     TestHandleBackup_NamesAScheduledBackupHourlyAndAnAdminsByAdmin.
+//   - Only a mark this server's key, or the previous one it keeps, made over the backup's database as
+//     read and its kind says this server made it; the manifest's other words prove nothing
+//     (file-picker.md §10). Enforced by TestMakePlan_ABackupIsThisServersOnlyByItsMarkOverItsDatabaseAndKind.
+//   - The keys sealed inside a backup open only with the backups password and only for its own
+//     database, as the plan read it and as the restore copied it (D864 §2). Enforced by
+//     TestRestore_TheKeysInsideABackupOpenOnlyForItsOwnDatabase,
+//     TestRestore_ABackupChangedAfterItsKeysOpenedIsRefused and the secrets package's
+//     TestBackupKeysFor_OpenOnlyForTheDatabaseTheyWereSealedFor.
 //
 // # Read before changing
 //

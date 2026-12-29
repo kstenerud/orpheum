@@ -32,6 +32,9 @@
 //     must never install: the installation id, the database's WAL, shared memory and journal, and
 //     persistent.db.restoring (file-picker.md §10). Enforced by
 //     TestListBackupArchive_RefusesANameTwiceAndNamesNoBackupHolds.
+//   - A backup's manifest is its archive's first entry, read without unpacking the rest and bounded
+//     in size, and never unpacked as a file (file-picker.md §10). Enforced by
+//     TestBackupManifest_IsReadAloneAndBounded.
 //   - Unpacking an archive writes no more than the room free on its disk, less a reserve, each
 //     entry refused before any of it is written when it would pass what is left (ErrNoRoom); and
 //     the context given ends the reading. Enforced by

@@ -9,7 +9,6 @@ import (
 	"slices"
 	"time"
 
-	"github.com/kstenerud/orpheum/internal/core/backup"
 	"github.com/kstenerud/orpheum/internal/core/discovery"
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/library"
@@ -624,11 +623,11 @@ func backupAttention(ctx context.Context, dependencies *Dependencies) (attention
 	if dependencies.Backups == nil {
 		return page, nil
 	}
-	files, err := dependencies.Backups.List()
+	newest, isAny, err := dependencies.Backups.Newest(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list the backups: %w", err)
 	}
-	if newest, isAny := backup.NewestOf(files); isAny {
+	if isAny {
 		warnAfter, readErr := dependencies.Settings.Duration(ctx, settings.BackupAgeWarningHours)
 		if readErr != nil {
 			return nil, fmt.Errorf("read %s: %w", settings.BackupAgeWarningHours, readErr)

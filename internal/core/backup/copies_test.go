@@ -19,6 +19,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/secrets"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
+	"github.com/kstenerud/orpheum/internal/platform/localtime"
 )
 
 // copiesBench is a populated server's backup service copying to a folder of its own, its clock at
@@ -95,9 +96,12 @@ func TestMake_ACopyHoldsNoKeysAndTheKeysFileBesideItOpensWithThePassword(t *test
 func checkRestoresTheKeysWithThePassword(t *testing.T, folder, keysPath string) {
 	t.Helper()
 	target := emptyInstance(t)
-	plan, err := MakePlan(t.Context(), target, folder, testTime)
-	if err != nil || plan.KeysFilePath != keysPath || !strings.Contains(plan.Describe(), keysPath) {
-		t.Fatalf("the plan from the copies folder: %v, keys' file %q; want %q named", err, plan.KeysFilePath, keysPath)
+	plan, err := MakePlan(t.Context(), target, folder, testTime, localtime.UTC())
+	// The keys are sealed inside the copy too, which a restore opens before the file beside it.
+	if err != nil || plan.KeysFilePath != keysPath || !plan.HasKeysInside ||
+		!strings.Contains(plan.Describe(), "It holds the server's keys") {
+		t.Fatalf("the plan from the copies folder: %v, keys' file %q, keys inside %v; want %q and keys inside", err,
+			plan.KeysFilePath, plan.HasKeysInside, keysPath)
 	}
 	if _, err = plan.OpenKeys(secrets.NewValue("the first password")); !errors.Is(err, secrets.ErrWrongKeysPassword) {
 		t.Errorf("the keys' file opened with the password it was changed from: %v", err)
@@ -299,7 +303,7 @@ func TestMakePlan_FromAFolderTakesTheNewestBackupAndNamesIt(t *testing.T) {
 	if said := "The newest backup in " + folder + " is " + newest + "."; !strings.Contains(plan.Describe(), said) {
 		t.Errorf("the plan says:\n%s\nwant it to say %q", plan.Describe(), said)
 	}
-	_, err := MakePlan(t.Context(), emptyInstance(t), t.TempDir(), testTime)
+	_, err := MakePlan(t.Context(), emptyInstance(t), t.TempDir(), testTime, localtime.UTC())
 	if !errors.Is(err, ErrNoBackupInFolder) {
 		t.Errorf("a restore from a folder with no backup: %v, want ErrNoBackupInFolder", err)
 	}

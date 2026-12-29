@@ -9,6 +9,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/identity"
 	"github.com/kstenerud/orpheum/internal/core/instancedir"
+	"github.com/kstenerud/orpheum/internal/platform/localtime"
 )
 
 // marked is a server whose persistent file "marker" says whose it is, and whose installation id is
@@ -42,12 +43,12 @@ func readPersistent(t *testing.T, directories *instancedir.Directories, name str
 func backupAndTarget(t *testing.T) (*instancedir.Directories, Plan) {
 	t.Helper()
 	original := marked(t, "original")
-	written, err := Write(t.Context(), original.database, original.directories, testTime, false)
+	written, err := Write(t.Context(), original.database, original.directories, testTime, localtime.UTC(), false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	target := marked(t, "target")
-	plan, err := MakePlan(t.Context(), target.directories, written.Path, testTime)
+	plan, err := MakePlan(t.Context(), target.directories, written.Path, testTime, localtime.UTC())
 	if err != nil {
 		t.Fatal(err)
 	}

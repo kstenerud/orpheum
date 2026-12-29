@@ -10,24 +10,30 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/backup"
 	"github.com/kstenerud/orpheum/internal/core/instancedir"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/platform/localtime"
 )
 
-// restoreOptions are how a restore opens the database it makes and migrates it, from the file.
-func (config *Config) restoreOptions() backup.RestoreOptions {
+// restoreOptions are how a restore opens the database it makes and migrates it, from the file, and
+// zone, the machine's, in which the copy kept of what it replaces is named: a restore names it before
+// any database is open to read the server's chosen zone from.
+func (config *Config) restoreOptions(zone localtime.Zone) backup.RestoreOptions {
 	return backup.RestoreOptions{
 		Open: config.openOptions(), FreeSpaceDatabaseMultiple: config.Database.MigrateFreeSpaceDBMultiple,
+		Zone: zone,
 	}
 }
 
 // resumeRestore takes up a restore's order a stop left, before the core reads anything else of its
 // instance (file-picker.md §9.3), and then reads config and report again, as the restore may have
 // replaced them. The result is nil when there was no order to carry on.
-func resumeRestore(ctx context.Context, config *Config, report *ConfigReport) (*backup.RestoreResult, error) {
+func resumeRestore(
+	ctx context.Context, config *Config, report *ConfigReport, zone localtime.Zone,
+) (*backup.RestoreResult, error) {
 	directories, err := instancedir.Open(config.Instance.paths())
 	if err != nil {
 		return nil, err
 	}
-	result, wasThere, err := backup.ResumeRestore(ctx, directories, clock.System{}.Now(), config.restoreOptions())
+	result, wasThere, err := backup.ResumeRestore(ctx, directories, clock.System{}.Now(), config.restoreOptions(zone))
 	if err != nil || !wasThere {
 		return nil, err
 	}

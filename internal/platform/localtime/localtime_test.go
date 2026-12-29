@@ -36,3 +36,28 @@ func TestZone_ReadsTheWallClockOfANamedZoneAndConvertsBack(t *testing.T) {
 		t.Errorf("the zero zone and UTC are named %q and %q; want UTC", name, UTC().Name())
 	}
 }
+
+// A wall clock written by a layout reads back, in the same zone, as the same moment in UTC; read in
+// another zone it is another moment (web-restore.md §5's backup names).
+func TestZone_WritesAWallClockAndReadsItBack(t *testing.T) {
+	t.Parallel()
+	berlin, err := Named("Europe/Berlin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	moment := time.Date(2026, 12, 26, 13, 0, 0, 0, time.UTC)
+	written := berlin.Of(moment).Format("2006-01-02-1504")
+	if written != "2026-12-26-1400" {
+		t.Errorf("13:00 UTC written in Berlin = %q; want 2026-12-26-1400", written)
+	}
+	back, err := berlin.Parse("2006-01-02-1504", written)
+	if err != nil || !back.Equal(moment) || back.Location() != time.UTC {
+		t.Errorf("read back in Berlin = %v, %v; want %v in UTC", back, err, moment)
+	}
+	if inUTC, utcErr := UTC().Parse("2006-01-02-1504", written); utcErr != nil || !inUTC.Equal(moment.Add(time.Hour)) {
+		t.Errorf("read back in UTC = %v, %v; want %v", inUTC, utcErr, moment.Add(time.Hour))
+	}
+	if _, err := berlin.Parse("2006-01-02-1504", "not a time"); err == nil {
+		t.Error("a value not in the layout read as a time")
+	}
+}

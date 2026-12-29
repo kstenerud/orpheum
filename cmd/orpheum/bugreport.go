@@ -105,7 +105,8 @@ func gatherBugreport(ctx context.Context, call invocation, instanceDir string, n
 	}
 	report.Device = append(report.Device, problemreport.Fact{Name: "Config", Value: "loads from " + instanceDir})
 	logger := slog.New(slog.NewTextHandler(call.stderr, nil))
-	for _, found := range append(configFindings(configReport), diagnose(ctx, config, logger, now)...) {
+	machine := machineZone(systemZoneSources(call.lookupEnv))
+	for _, found := range append(configFindings(configReport), diagnose(ctx, config, logger, now, machine)...) {
 		value := found.description
 		if found.remedy != "" {
 			value += " — " + found.remedy

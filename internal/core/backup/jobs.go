@@ -8,13 +8,14 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/instancedir"
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/secrets"
 	"github.com/kstenerud/orpheum/internal/core/settings"
+	"github.com/kstenerud/orpheum/internal/platform/localtime"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
@@ -27,6 +28,36 @@ type Queue interface {
 type Settings interface {
 	Int(ctx context.Context, key settings.Key) (int64, error)
 	Duration(ctx context.Context, key settings.Key) (time.Duration, error)
+	Zone(ctx context.Context) (localtime.Zone, error)
+}
+
+// Zone is the server's time zone, which a backup's name says its time in (web-restore.md §5): its
+// settings', or UTC before UseQueue gives it any, or when they cannot be read, said in the log, as a
+// backup is still made and named.
+func (service *Service) Zone(ctx context.Context) localtime.Zone {
+	if service.settings == nil {
+		return localtime.UTC()
+	}
+	zone, err := service.settings.Zone(ctx)
+	if err != nil {
+		if service.logger != nil {
+			service.logger.WarnContext(ctx, "the server's time zone could not be read; a backup's name is in UTC",
+				slogx.EventKey, "backupZoneUnread", "err", err)
+		}
+		return localtime.UTC()
+	}
+	return zone
+}
+
+// Newest is the newest backup the server made in its backups directory, as NewestOf says, its name
+// read in the server's zone; false when it made none.
+func (service *Service) Newest(ctx context.Context) (Newest, bool, error) {
+	files, err := service.List()
+	if err != nil {
+		return Newest{}, false, err
+	}
+	newest, isAny := NewestOf(files, service.Zone(ctx))
+	return newest, isAny, nil
 }
 
 // JobArgs are a backup job's arguments: whether it holds secret.key, which a person asks for and
@@ -104,7 +135,7 @@ func (service *Service) QueueScheduled(ctx context.Context) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	newest, isAny := NewestOf(files)
+	newest, isAny := NewestOf(files, service.Zone(ctx))
 	if isAny && (service.clock.Now().Sub(newest.MadeAt) < every || service.isUnchangedSinceLastBackup()) {
 		return 0, nil
 	}
@@ -129,7 +160,11 @@ func (service *Service) HandleBackup(ctx context.Context, job jobs.Job) error {
 	if err := strictjson.Unmarshal([]byte(job.ArgsJSON), &args); err != nil {
 		return jobs.MarkPermanent(fmt.Errorf("read backup job %d's arguments: %w", job.ID, err))
 	}
-	if _, err := service.Make(ctx, args.IncludesKey); err != nil {
+	kind := KindByAdmin
+	if args.IsScheduled {
+		kind = KindHourly
+	}
+	if _, err := service.makeOf(ctx, kind, args.IncludesKey); err != nil {
 		if errors.Is(err, ErrNoKeyToInclude) {
 			return jobs.MarkPermanent(err)
 		}
@@ -167,7 +202,7 @@ func (service *Service) prune(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	for _, name := range backupsPastThinning(backupNames(files), keeps) {
+	for _, name := range backupsPastThinning(backupNames(files), keeps, service.Zone(ctx)) {
 		if removeErr := service.directories.RemoveBackupFile(name); removeErr != nil {
 			return removeErr
 		}
@@ -210,7 +245,7 @@ func (service *Service) CatchUpCopies(ctx context.Context) error {
 		service.sayCopy(ctx, err)
 		return nil
 	}
-	if slices.Contains(copied, slices.Max(backups)) {
+	if slices.Contains(copied, newestFirst(backups, service.Zone(ctx))[0]) {
 		return nil
 	}
 	return service.enqueue(ctx, JobArgs{IsScheduled: true}, jobs.PriorityBackground,
@@ -219,9 +254,9 @@ func (service *Service) CatchUpCopies(ctx context.Context) error {
 
 // backupsPastThinning are the backups, of names, that keeps does not keep: past the newest hourly,
 // all but the newest of each day back to the daily'th day with one, and of each week to the weekly'th.
-func backupsPastThinning(names []string, keeps thinning) []string {
-	sorted := slices.Clone(names)
-	slices.SortFunc(sorted, func(first, second string) int { return strings.Compare(second, first) }) // newest first
+// Names are read in zone, the server's.
+func backupsPastThinning(names []string, keeps thinning, zone localtime.Zone) []string {
+	sorted := newestFirst(names, zone)
 	kept := map[string]bool{}
 	for index, name := range sorted {
 		if int64(index) < keeps.hourly {
@@ -231,7 +266,7 @@ func backupsPastThinning(names []string, keeps thinning) []string {
 	keepNewestOf := func(periodOf func(time.Time) string, count int64) {
 		periods := map[string]bool{}
 		for _, name := range sorted {
-			madeAt, isMade := madeAtOf(name)
+			madeAt, _, isMade := madeAtOf(name, zone)
 			if !isMade {
 				continue
 			}
@@ -267,14 +302,12 @@ func (service *Service) enqueue(ctx context.Context, args JobArgs, priority int6
 	return nil
 }
 
-// backupStemPrefix begins the name of every backup the server makes, which only those have.
-const backupStemPrefix = "backup-"
-
-// backupNames are the names of the backups the server made, among the backup directory's files.
+// backupNames are the names of the backups the server made of its running, among the backup
+// directory's files, by an old name or a new one (isMadeByTheServer).
 func backupNames(files []instancedir.BackupFile) []string {
 	var names []string
 	for _, file := range files {
-		if strings.HasPrefix(file.Name, backupStemPrefix) && strings.HasSuffix(file.Name, archiveSuffix) {
+		if isMadeByTheServer(file.Name) {
 			names = append(names, file.Name)
 		}
 	}
@@ -294,12 +327,6 @@ func madeByTheServer(names []string) []string {
 	return made
 }
 
-// isMadeByTheServer says whether name is a backup's the server made, as madeByTheServer says.
-func isMadeByTheServer(name string) bool {
-	_, isMade := madeAtOf(name)
-	return isMade && strings.HasPrefix(name, backupStemPrefix) && strings.HasSuffix(name, archiveSuffix)
-}
-
 // Newest is the newest backup the server made, as its name says: never a copy kept before a restore
 // or a migration, which is not a backup of the server's running.
 type Newest struct {
@@ -307,11 +334,12 @@ type Newest struct {
 	MadeAt time.Time
 }
 
-// NewestOf is the newest backup the server made among files, and false when it made none.
-func NewestOf(files []instancedir.BackupFile) (Newest, bool) {
+// NewestOf is the newest backup the server made among files, their names read in zone, the server's;
+// false when it made none.
+func NewestOf(files []instancedir.BackupFile, zone localtime.Zone) (Newest, bool) {
 	var newest Newest
 	for _, name := range backupNames(files) {
-		if madeAt, isMade := madeAtOf(name); isMade && madeAt.After(newest.MadeAt) {
+		if madeAt, _, isMade := madeAtOf(name, zone); isMade && madeAt.After(newest.MadeAt) {
 			newest = Newest{Name: name, MadeAt: madeAt}
 		}
 	}
@@ -322,13 +350,6 @@ func NewestOf(files []instancedir.BackupFile) (Newest, bool) {
 // judgement orpheum doctor and the server's backupOld problem both make (D835 §3).
 func (newest Newest) IsOld(now time.Time, warnAfter time.Duration) bool {
 	return now.Sub(newest.MadeAt) > warnAfter
-}
-
-// madeAtOf is when a backup was made, as its name says.
-func madeAtOf(name string) (time.Time, bool) {
-	stem := strings.TrimSuffix(strings.TrimPrefix(name, backupStemPrefix), archiveSuffix)
-	madeAt, err := time.Parse(timestampLayout, stem)
-	return madeAt, err == nil
 }
 
 // argsJSON is a backup job's arguments as the queue keeps them.

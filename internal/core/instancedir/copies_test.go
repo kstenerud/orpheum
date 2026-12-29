@@ -31,7 +31,7 @@ func TestBackupCopies_WritesACopyWholeAndListsOnlyPlainFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = source.WriteBackupCopy(copies, "backup.tar.gz", "snapshot.sqlite", []string{"installation-id"})
+	err = source.WriteBackupCopy(copies, "backup.tar.gz", "snapshot.sqlite", []string{"installation-id"}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +62,7 @@ func checkACopyIntoAMissingFolderFails(t *testing.T, source *Directories, folder
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = source.WriteBackupCopy(missing, "backup.tar.gz", "snapshot.sqlite", nil); err == nil {
+	if err = source.WriteBackupCopy(missing, "backup.tar.gz", "snapshot.sqlite", nil, nil); err == nil {
 		t.Error("a copy into a folder that is not there is written; want it failed")
 	}
 	if _, statErr := os.Stat(missing.Directory()); !os.IsNotExist(statErr) {

@@ -6,6 +6,7 @@ import (
 	"archive/tar"
 	"compress/gzip"
 	"context"
+	"crypto/sha256"
 	"errors"
 	"os"
 	"path/filepath"
@@ -34,7 +35,7 @@ func TestBackupArchive_HoldsThePersistentFilesAndRestoresThem(t *testing.T) {
 		"persistent.db": "live", "persistent.db-wal": "wal", "config.toml": "listen = 1", "secret.key": "key",
 	})
 	writeFiles(t, source.backupsDirectory, map[string]string{"snapshot.sqlite": "snapshot"})
-	if err := source.WriteBackupArchive("backup.tar.gz", "snapshot.sqlite", []string{"secret.key"}); err != nil {
+	if err := source.WriteBackupArchive("backup.tar.gz", "snapshot.sqlite", []string{"secret.key"}, nil); err != nil {
 		t.Fatal(err)
 	}
 	archivePath := filepath.Join(source.backupsDirectory, "backup.tar.gz")
@@ -68,6 +69,80 @@ func TestBackupArchive_HoldsThePersistentFilesAndRestoresThem(t *testing.T) {
 	}
 	if _, err = os.Stat(filepath.Join(target.persistentDirectory, "persistent.db-wal")); !os.IsNotExist(err) {
 		t.Errorf("the old WAL survived the restore: %v", err)
+	}
+}
+
+// A backup's manifest is the one entry beside persistent/: read back as written, never listed or
+// unpacked as a persistent file, and refused when it comes twice or larger than its ceiling; an
+// archive without one has none (file-picker.md §10).
+func TestBackupManifest_IsReadAloneAndBounded(t *testing.T) {
+	t.Parallel()
+	source := prepareTemporaryDirectories(t)
+	writeFiles(t, source.persistentDirectory, map[string]string{"persistent.db": "live", "config.toml": "a"})
+	writeFiles(t, source.backupsDirectory, map[string]string{"snapshot.sqlite": "snapshot"})
+	if err := source.WriteBackupArchive("backup.tar.gz", "snapshot.sqlite", nil, []byte(`{"v":1}`)); err != nil {
+		t.Fatal(err)
+	}
+	archivePath := filepath.Join(source.backupsDirectory, "backup.tar.gz")
+	if manifest, err := ReadBackupManifest(t.Context(), archivePath); err != nil || string(manifest) != `{"v":1}` {
+		t.Errorf("ReadBackupManifest = %q, %v; want what was written", manifest, err)
+	}
+	names, err := ListBackupArchive(t.Context(), archivePath)
+	if err != nil || slices.Contains(names, BackupManifestName) {
+		t.Errorf("ListBackupArchive = %v, %v; want the persistent files alone", names, err)
+	}
+	target := prepareTemporaryDirectories(t)
+	if err = target.RestorePersistentFromArchive(t.Context(), archivePath, "persistent.db.restoring"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = os.Stat(filepath.Join(target.persistentDirectory, BackupManifestName)); !os.IsNotExist(err) {
+		t.Errorf("the manifest was unpacked into persistent: %v", err)
+	}
+	sum, err := source.BackupFileSHA256(t.Context(), "snapshot.sqlite")
+	if err != nil || sum != sha256.Sum256([]byte("snapshot")) {
+		t.Errorf("BackupFileSHA256 = %x, %v", sum, err)
+	}
+	directory := t.TempDir()
+	without := filepath.Join(directory, "without.tar.gz")
+	writeArchiveOf(t, without, archiveEntry{"persistent.db", "database"})
+	if manifest, readErr := ReadBackupManifest(t.Context(), without); readErr != nil || manifest != nil {
+		t.Errorf("an archive without a manifest: %q, %v; want none", manifest, readErr)
+	}
+	for name, sizes := range map[string][]int{
+		"twice": {10, 10}, "past its ceiling": {backupManifestCeiling + 1},
+	} {
+		archivePath = filepath.Join(directory, strings.ReplaceAll(name, " ", "-")+".tar.gz")
+		writeManifestsTar(t, archivePath, sizes)
+		if _, err = ReadBackupManifest(t.Context(), archivePath); !errors.Is(err, ErrNotABackupArchive) {
+			t.Errorf("a manifest %s: %v; want ErrNotABackupArchive", name, err)
+		}
+	}
+}
+
+// writeManifestsTar writes a gzipped tar of a manifest of each size, then a database.
+func writeManifestsTar(t *testing.T, path string, sizes []int) {
+	t.Helper()
+	file, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	zipped := gzip.NewWriter(file)
+	archive := tar.NewWriter(zipped)
+	write := func(name string, contents []byte) {
+		header := &tar.Header{Typeflag: tar.TypeReg, Name: name, Mode: 0o600, Size: int64(len(contents))}
+		if err = archive.WriteHeader(header); err != nil {
+			t.Fatal(err)
+		}
+		if _, err = archive.Write(contents); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, size := range sizes {
+		write(BackupManifestName, make([]byte, size))
+	}
+	write(archiveFolder+"persistent.db", []byte("database"))
+	if err = errors.Join(archive.Close(), zipped.Close(), file.Close()); err != nil {
+		t.Fatal(err)
 	}
 }
 

@@ -5,6 +5,7 @@ package secrets
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/binary"
 	"encoding/json"
 	"errors"
@@ -26,10 +27,16 @@ import (
 // byte; the nonce, chacha20poly1305.NonceSizeX bytes; and the rest, XChaCha20-Poly1305's ciphertext of
 // the files as JSON, every byte before the nonce its associated data, so a header altered fails to
 // open.
+//
+// Version 2, sealed inside a backup (web-restore.md §5, D864), adds the SHA-256 of the backup's
+// database after the threads, so the keys' file says which database it is for, and that too is
+// associated data: keys moved beside another database are known (ErrKeysNotThisBackups).
 const (
 	keysFileMagic   = "orpheum-keys"
 	keysFileVersion = 1
-	keysSaltSize    = 16
+	// The version that names its backup's database.
+	keysFileBoundVersion = 2
+	keysSaltSize         = 16
 	// The derivation's cost: above D861 §1's floor for passwords, as a file that leaves the machine can
 	// be attacked offline for as long as anyone likes.
 	keysMemoryKiB = 64 * 1024
@@ -53,6 +60,9 @@ var (
 	ErrWrongKeysPassword = errors.New("the password does not open the keys' file, or the file was altered")
 	// ErrNotAKeysFile is a file that is not a keys' file this release reads.
 	ErrNotAKeysFile = errors.New("not a keys' file this release reads")
+	// ErrKeysNotThisBackups is a keys' file sealed for another backup's database than the one it is
+	// opened for (web-restore.md §5).
+	ErrKeysNotThisBackups = errors.New("the keys in this backup were sealed for another backup's database")
 )
 
 // keysDerivation is the key Argon2id made from the password, with what made it: what the server keeps
@@ -120,6 +130,23 @@ func (secrets *Store) backupKeysDerivation(ctx context.Context) (keysDerivation,
 // SealBackupKeys seals files, the server's keys by name, into a keys' file, under the key the password
 // an admin chose made; ErrNotSet, or ErrNeedsReentry, while there is none the server can use.
 func (secrets *Store) SealBackupKeys(ctx context.Context, files map[string][]byte) ([]byte, error) {
+	return secrets.sealBackupKeys(ctx, files, nil)
+}
+
+// SealBackupKeysFor seals files as SealBackupKeys does, into a keys' file of the version that names the
+// database it is for by databaseSHA256, to be sealed inside that backup (web-restore.md §5). No
+// Argon2id runs: the key the server keeps seals it.
+func (secrets *Store) SealBackupKeysFor(
+	ctx context.Context, files map[string][]byte, databaseSHA256 [sha256.Size]byte,
+) ([]byte, error) {
+	return secrets.sealBackupKeys(ctx, files, databaseSHA256[:])
+}
+
+// sealBackupKeys seals files into a keys' file, of the version naming its database when
+// databaseSHA256 is not nil.
+func (secrets *Store) sealBackupKeys(
+	ctx context.Context, files map[string][]byte, databaseSHA256 []byte,
+) ([]byte, error) {
 	derivation, err := secrets.backupKeysDerivation(ctx)
 	if err != nil {
 		return nil, err
@@ -128,7 +155,7 @@ func (secrets *Store) SealBackupKeys(ctx context.Context, files map[string][]byt
 	if err != nil {
 		return nil, fmt.Errorf("encode the keys: %w", err)
 	}
-	header := keysFileHeader(derivation)
+	header := keysFileHeader(derivation, databaseSHA256)
 	nonce, err := randbytes.Read(secrets.random, chacha20poly1305.NonceSizeX)
 	if err != nil {
 		return nil, err
@@ -142,52 +169,109 @@ func (secrets *Store) SealBackupKeys(ctx context.Context, files map[string][]byt
 	return cipher.Seal(sealed, nonce, plain, header), nil
 }
 
-// keysFileHeader is the keys' file's bytes before its nonce, as the file's format says.
-func keysFileHeader(derivation keysDerivation) []byte {
-	header := append([]byte(keysFileMagic), keysFileVersion, byte(len(derivation.Salt))) //nolint:gosec // keysSaltSize
+// keysFileHeader is the keys' file's bytes before its nonce, as the file's format says: version 2,
+// naming its database, when databaseSHA256 is not nil.
+func keysFileHeader(derivation keysDerivation, databaseSHA256 []byte) []byte {
+	version := byte(keysFileVersion)
+	if databaseSHA256 != nil {
+		version = keysFileBoundVersion
+	}
+	header := append([]byte(keysFileMagic), version, byte(len(derivation.Salt))) //nolint:gosec // keysSaltSize
 	header = append(header, derivation.Salt...)
 	header = binary.BigEndian.AppendUint32(header, derivation.MemoryKiB)
 	header = binary.BigEndian.AppendUint32(header, derivation.Passes)
-	return append(header, derivation.Threads)
+	header = append(header, derivation.Threads)
+	return append(header, databaseSHA256...)
 }
 
-// OpenBackupKeys opens a keys' file with the password an admin chose for it: the server's keys by
-// name. ErrWrongKeysPassword is a password that does not open it, or a file altered.
+// OpenBackupKeys opens a keys' file of the first version, written beside the backups, with the
+// password an admin chose for it: the server's keys by name. ErrWrongKeysPassword is a password that
+// does not open it, or a file altered.
 func OpenBackupKeys(file []byte, password Value) (map[string][]byte, error) {
-	rest, isMagic := bytes.CutPrefix(file, []byte(keysFileMagic))
-	if !isMagic || len(rest) < 2 || rest[0] != keysFileVersion {
+	if len(file) > len(keysFileMagic) && file[len(keysFileMagic)] != keysFileVersion {
 		return nil, ErrNotAKeysFile
 	}
-	saltSize := int(rest[1])
-	rest = rest[2:]
-	const parameterBytes = 4 + 4 + 1
-	if saltSize == 0 || len(rest) < saltSize+parameterBytes+chacha20poly1305.NonceSizeX {
-		return nil, ErrNotAKeysFile
-	}
-	derivation := keysDerivation{Salt: rest[:saltSize]}
-	rest = rest[saltSize:]
-	derivation.MemoryKiB = binary.BigEndian.Uint32(rest)
-	derivation.Passes = binary.BigEndian.Uint32(rest[4:])
-	derivation.Threads = rest[8]
-	rest = rest[parameterBytes:]
-	// A file asking for more than the ceilings, or an absurd derivation, is refused before it runs.
-	if derivation.MemoryKiB < 8 || derivation.MemoryKiB > keysMemoryKiBCeiling || derivation.Passes < 1 ||
-		derivation.Passes > keysPassesCeiling || derivation.Threads < 1 || derivation.Threads > keysThreadsCeiling {
-		return nil, ErrNotAKeysFile
-	}
-	header := file[:len(file)-len(rest)]
-	nonce, ciphertext := rest[:chacha20poly1305.NonceSizeX], rest[chacha20poly1305.NonceSizeX:]
-	cipher, err := chacha20poly1305.NewX(deriveKeysKey(password, derivation))
+	files, _, err := openBackupKeys(file, password, nil)
+	return files, err
+}
+
+// OpenBackupKeysFor opens a keys' file found with a backup whose database has databaseSHA256: one of
+// the second version only when it names that database, else ErrKeysNotThisBackups, found before any
+// Argon2id runs. One of the first version proves nothing about its database, which isBound false
+// says (web-restore.md §5).
+func OpenBackupKeysFor(
+	file []byte, password Value, databaseSHA256 [sha256.Size]byte,
+) (files map[string][]byte, isBound bool, err error) {
+	return openBackupKeys(file, password, databaseSHA256[:])
+}
+
+// openBackupKeys opens a keys' file of either version; one of the second must name wantSHA256.
+func openBackupKeys(file []byte, password Value, wantSHA256 []byte) (map[string][]byte, bool, error) {
+	parsed, err := parseKeysFile(file, wantSHA256)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	plain, err := cipher.Open(nil, nonce, ciphertext, header)
+	cipher, err := chacha20poly1305.NewX(deriveKeysKey(password, parsed.derivation))
 	if err != nil {
-		return nil, ErrWrongKeysPassword
+		return nil, false, err
+	}
+	plain, err := cipher.Open(nil, parsed.nonce, parsed.ciphertext, parsed.header)
+	if err != nil {
+		return nil, false, ErrWrongKeysPassword
 	}
 	files := map[string][]byte{}
 	if err = strictjson.Unmarshal(plain, &files); err != nil {
-		return nil, fmt.Errorf("read the keys' file: %w", err)
+		return nil, false, fmt.Errorf("read the keys' file: %w", err)
 	}
-	return files, nil
+	return files, parsed.isBound, nil
+}
+
+// parsedKeysFile is a keys' file taken apart, not yet opened.
+type parsedKeysFile struct {
+	derivation                keysDerivation
+	isBound                   bool
+	header, nonce, ciphertext []byte
+}
+
+// parseKeysFile takes a keys' file apart as the file's format says: ErrNotAKeysFile for one that is
+// not one or asks Argon2id for more than the ceilings, and ErrKeysNotThisBackups for one of the second
+// version naming another database than wantSHA256.
+func parseKeysFile(file, wantSHA256 []byte) (parsedKeysFile, error) {
+	rest, isMagic := bytes.CutPrefix(file, []byte(keysFileMagic))
+	if !isMagic || len(rest) < 2 || (rest[0] != keysFileVersion && rest[0] != keysFileBoundVersion) {
+		return parsedKeysFile{}, ErrNotAKeysFile
+	}
+	parsed := parsedKeysFile{isBound: rest[0] == keysFileBoundVersion}
+	saltSize := int(rest[1])
+	rest = rest[2:]
+	parameterBytes := 4 + 4 + 1
+	if parsed.isBound {
+		parameterBytes += sha256.Size
+	}
+	if saltSize == 0 || len(rest) < saltSize+parameterBytes+chacha20poly1305.NonceSizeX {
+		return parsedKeysFile{}, ErrNotAKeysFile
+	}
+	parsed.derivation = keysDerivation{Salt: rest[:saltSize]}
+	rest = rest[saltSize:]
+	parsed.derivation.MemoryKiB = binary.BigEndian.Uint32(rest)
+	parsed.derivation.Passes = binary.BigEndian.Uint32(rest[4:])
+	parsed.derivation.Threads = rest[8]
+	if parsed.isBound && !bytes.Equal(rest[9:9+sha256.Size], wantSHA256) {
+		return parsedKeysFile{}, ErrKeysNotThisBackups
+	}
+	rest = rest[parameterBytes:]
+	if !isWithinCeilings(parsed.derivation) {
+		return parsedKeysFile{}, ErrNotAKeysFile
+	}
+	parsed.header = file[:len(file)-len(rest)]
+	parsed.nonce, parsed.ciphertext = rest[:chacha20poly1305.NonceSizeX], rest[chacha20poly1305.NonceSizeX:]
+	return parsed, nil
+}
+
+// isWithinCeilings says whether derivation asks no more of Argon2id than the ceilings, and nothing
+// absurd: a file that does is refused before it runs.
+func isWithinCeilings(derivation keysDerivation) bool {
+	return derivation.MemoryKiB >= 8 && derivation.MemoryKiB <= keysMemoryKiBCeiling &&
+		derivation.Passes >= 1 && derivation.Passes <= keysPassesCeiling &&
+		derivation.Threads >= 1 && derivation.Threads <= keysThreadsCeiling
 }

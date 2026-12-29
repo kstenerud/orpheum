@@ -124,7 +124,7 @@ func (server *Server) backupsListed(ctx context.Context, dependencies *Dependenc
 	}
 	output := &BackupsOutput{}
 	output.Body.Directory = dependencies.Backups.Directory()
-	if newest, isAny := backup.NewestOf(files); isAny {
+	if newest, isAny := backup.NewestOf(files, dependencies.Backups.Zone(ctx)); isAny {
 		output.Body.LastBackupAtMs = newest.MadeAt.UnixMilli()
 	}
 	if copies := dependencies.Backups.CopiesDirectory(); copies != "" {

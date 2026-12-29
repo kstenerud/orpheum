@@ -16,6 +16,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
+	"github.com/kstenerud/orpheum/internal/platform/localtime"
 )
 
 // heardQueue keeps the backup jobs asked for.
@@ -27,11 +28,14 @@ func (queue *heardQueue) Enqueue(_ context.Context, request jobs.Request) (bool,
 }
 
 // startingSettings are the backup settings: every hours apart (one when zero), and the thinning's
-// counts (D305 §2's starting values when zero).
+// counts (D305 §2's starting values when zero), in zone, UTC when zero.
 type startingSettings struct {
 	every                 int64
 	hourly, daily, weekly int64
+	zone                  localtime.Zone
 }
+
+func (config startingSettings) Zone(context.Context) (localtime.Zone, error) { return config.zone, nil }
 
 func (config startingSettings) Int(_ context.Context, key settings.Key) (int64, error) {
 	if key == settings.BackupsKeptHourly {

@@ -227,7 +227,8 @@ func commandBackup(ctx context.Context, call invocation) int {
 	if err != nil {
 		return call.fail(err)
 	}
-	written, err := backup.Write(ctx, database, directories, clock.System{}.Now(), shouldIncludeKey)
+	zone := serverZoneIn(ctx, database, machineZone(systemZoneSources(call.lookupEnv)))
+	written, err := backup.Write(ctx, database, directories, clock.System{}.Now(), zone, shouldIncludeKey)
 	if err = errors.Join(err, database.Close()); err != nil {
 		return call.fail(err)
 	}
@@ -259,7 +260,7 @@ func commandRestore(ctx context.Context, call invocation) int {
 	if err != nil {
 		return call.fail(err)
 	}
-	now := clock.System{}.Now()
+	now, zone := clock.System{}.Now(), machineZone(systemZoneSources(call.lookupEnv))
 	if isCancel {
 		if err = backup.CancelRestore(directories, now); err != nil {
 			return call.fail(err)
@@ -272,7 +273,7 @@ func commandRestore(ctx context.Context, call invocation) int {
 	if err = refuseWhileRestoreWaits(config); err != nil {
 		return call.fail(err)
 	}
-	plan, err := backup.MakePlan(ctx, directories, backupPath, now)
+	plan, err := backup.MakePlan(ctx, directories, backupPath, now, zone)
 	if err != nil {
 		return call.fail(err)
 	}
@@ -283,12 +284,12 @@ func commandRestore(ctx context.Context, call invocation) int {
 	if write(call.stdout, plan.Describe(), exitSuccess) != exitSuccess {
 		return exitWriteFailure
 	}
-	if plan.KeysFilePath != "" {
+	if plan.NeedsKeysPassword() {
 		if plan, err = call.openKeys(plan); err != nil {
 			return call.fail(err)
 		}
 	}
-	result, err := backup.Restore(ctx, directories, plan, now, config.restoreOptions())
+	result, err := backup.Restore(ctx, directories, plan, now, config.restoreOptions(zone))
 	if err != nil {
 		return call.fail(err)
 	}

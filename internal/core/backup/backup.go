@@ -4,6 +4,7 @@ package backup
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -18,6 +19,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/instancedir"
 	"github.com/kstenerud/orpheum/internal/core/secrets"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/platform/localtime"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 )
@@ -61,16 +63,40 @@ type Written struct {
 // left out unless includeKey asks for them, for moving to another machine: secret.key, whoever holds
 // which holds the secrets (D194 §4); and the identity key and the certificates' and ACME account's
 // private keys, whoever holds which can pass for the server (D289 §2). A backup kept them all but
-// secret.key in plain text, a scheduled one too (the second audit's T1, 2026-10-13).
+// secret.key in plain text, a scheduled one too (the second audit's T1, 2026-10-13). Its name says
+// now in zone, the server's (web-restore.md §5).
 func Write(
-	ctx context.Context, database *store.Database, directories *instancedir.Directories, now time.Time, includeKey bool,
+	ctx context.Context, database *store.Database, directories *instancedir.Directories, now time.Time,
+	zone localtime.Zone, includeKey bool,
 ) (Written, error) {
-	return write(ctx, database, directories, backupStem(now), includeKey, nil)
+	return write(ctx, database, directories, writing{
+		kind: KindByAdmin, madeAt: now, zone: zone, includeKey: includeKey,
+	})
 }
 
-// backupStem names the backup made at now, and its copy.
-func backupStem(now time.Time) string {
-	return backupStemPrefix + now.UTC().Format(timestampLayout)
+// writing is how write makes a backup: its kind and when, in the server's zone, which its name says,
+// whether it holds the server's keys themselves, the copies folder it is copied to, nil for none, and
+// what seals the keys inside it, nil for none (web-restore.md §5).
+type writing struct {
+	kind       string
+	madeAt     time.Time
+	zone       localtime.Zone
+	includeKey bool
+	copies     *instancedir.BackupCopies
+	sealer     KeysSealer
+}
+
+// freeStem is backupStem's name for a backup of kind made at madeAt that no backup in the backups
+// directory holds. A snapshot of another backup being made under it is still refused, as
+// store.ErrCopyExists, and left alone.
+func freeStem(directories *instancedir.Directories, kind string, madeAt localtime.Time) (string, error) {
+	existing, err := directories.ListBackups()
+	if err != nil {
+		return "", err
+	}
+	return backupStem(kind, madeAt, func(name string) bool {
+		return slices.ContainsFunc(existing, func(file instancedir.BackupFile) bool { return file.Name == name })
+	}), nil
 }
 
 // copier makes the snapshot of the database a backup holds: store.Database.BackupInto.
@@ -78,14 +104,16 @@ type copier interface {
 	BackupInto(ctx context.Context, path string) error
 }
 
-// write writes the backup stem.tar.gz, as Write says, its database's snapshot made by database; and,
-// when copies is not nil, its copy of the same name there, from the same snapshot, without the server's
-// keys, whatever the backup holds: they go beside it, sealed by a password, or not at all (D861 §4).
+// write writes a backup as Write says, named for its kind and time (backupStem), its database's
+// snapshot made by database, its manifest first (manifest.go); and, when how.copies is not nil, its
+// copy of the same name there, from the same snapshot, without the server's keys themselves, whatever
+// the backup holds: they go inside it sealed by a password, and beside it, or not at all (D861 §4,
+// D864 §2).
 func write(
-	ctx context.Context, database copier, directories *instancedir.Directories, stem string, includeKey bool,
-	copies *instancedir.BackupCopies,
+	ctx context.Context, database copier, directories *instancedir.Directories, how writing,
 ) (written Written, err error) {
 	leftOut := serverKeys()
+	includeKey, copies := how.includeKey, how.copies
 	if includeKey {
 		if _, err = directories.ReadPersistentFile(secrets.KeyFileName); errors.Is(err, instancedir.ErrNotFound) {
 			return Written{}, ErrNoKeyToInclude
@@ -93,6 +121,10 @@ func write(
 			return Written{}, err
 		}
 		leftOut = neverBackedUp()
+	}
+	stem, err := freeStem(directories, how.kind, how.zone.Of(how.madeAt))
+	if err != nil {
+		return Written{}, err
 	}
 	snapshotName := stem + ".snapshot.sqlite"
 	snapshotPath, err := directories.BackupPath(snapshotName)
@@ -109,14 +141,18 @@ func write(
 		return Written{}, backupErr
 	}
 	defer func() { err = errors.Join(err, directories.RemoveBackupFile(snapshotName)) }()
+	manifest, err := makeManifest(ctx, directories, snapshotName, how)
+	if err != nil {
+		return Written{}, err
+	}
 	name := stem + archiveSuffix
-	if archiveErr := directories.WriteBackupArchive(name, snapshotName, leftOut); archiveErr != nil {
+	if archiveErr := directories.WriteBackupArchive(name, snapshotName, leftOut, manifest); archiveErr != nil {
 		return Written{}, archiveErr
 	}
 	path, err := directories.BackupPath(name)
 	written = Written{Path: path, IncludesKey: includeKey}
 	if copies != nil {
-		written.CopyErr = directories.WriteBackupCopy(copies, name, snapshotName, serverKeys())
+		written.CopyErr = directories.WriteBackupCopy(copies, name, snapshotName, serverKeys(), manifest)
 		if written.CopyErr == nil {
 			written.CopyPath = filepath.Join(copies.Directory(), name)
 		}
@@ -166,6 +202,39 @@ type Plan struct {
 	// keys are what it held, once OpenKeys opened it with its password (D861 §4).
 	KeysFilePath string
 	keys         map[string][]byte
+	// HasKeysInside is a backup holding the server's keys sealed by the backups password, inside it,
+	// for its own database alone (web-restore.md §5); keysInside are they, and databaseSHA256 the hash
+	// of the database the plan read, which they must name.
+	HasKeysInside  bool
+	keysInside     []byte
+	databaseSHA256 [sha256.Size]byte
+	// keysForDatabase is the database the opened keys were sealed for, when they name one: the restore's
+	// copy must hold it.
+	keysForDatabase *[sha256.Size]byte
+	// MadeHere is the kind of backup a mark this server's key made says it is, empty when it can't be
+	// checked that this server made it: another server's, one planted or altered, one made before the
+	// mark, or a database alone (file-picker.md §10). It warns; it refuses nothing.
+	MadeHere string
+}
+
+// NeedsKeysPassword says whether the backup's keys, sealed inside it or in the keys' file beside it,
+// open with the backups password (OpenKeys).
+func (plan Plan) NeedsKeysPassword() bool {
+	return plan.HasKeysInside || plan.KeysFilePath != ""
+}
+
+// MadeBy says who made the backup, as far as its mark proves it (file-picker.md §9.1, §10).
+func (plan Plan) MadeBy() string {
+	switch plan.MadeHere {
+	case KindHourly:
+		return "This server, by itself"
+	case KindByAdmin:
+		return "An admin, on this server"
+	case KindBeforeRestore:
+		return "This server, before a restore"
+	default:
+		return "It can't be checked that this server made it"
+	}
 }
 
 // Describe says, in sentences, what the plan will do.
@@ -176,6 +245,7 @@ func (plan Plan) Describe() string {
 	}
 	fmt.Fprintf(&text, "Restore %s (schema %d) into %s: %s.\n", plan.SourcePath, plan.SourceState.Version,
 		plan.TargetDirectory, strings.Join(plan.RestoredFiles, ", "))
+	fmt.Fprintf(&text, "Made by: %s.\n", plan.MadeBy())
 	if plan.ReplacesExistingDatabase {
 		fmt.Fprintf(&text, "What is there now is replaced; a backup of it, key and all, is kept first as %s.\n",
 			plan.SnapshotPath)
@@ -191,6 +261,11 @@ func (plan Plan) Describe() string {
 	switch {
 	case plan.InstallsKey:
 		text.WriteString("The backup holds secret.key, which is installed, so sealed secrets open as before.\n")
+	case plan.HasKeysInside:
+		text.WriteString("It holds the server's keys, sealed by the password an admin chose for them: with the " +
+			"password, they are installed, so sealed secrets open as before; without it, this machine's keys, or " +
+			"new ones, are used: sealed secrets from a backup made elsewhere show \"needs re-entering\" and the " +
+			"server is issued a new certificate.\n")
 	case plan.KeysFilePath != "":
 		fmt.Fprintf(&text, "Beside it is the server's keys' file, %s, sealed by the password an admin chose for it: "+
 			"with the password, the server's keys are installed, so sealed secrets open as before; without it, "+
@@ -205,11 +280,13 @@ func (plan Plan) Describe() string {
 }
 
 // MakePlan checks a backup and says what restoring it would do, changing nothing the instance
-// keeps: it reads the backup's database from a copy in the run directory, and removes it.
+// keeps: it reads the backup's database from a copy in the run directory, and removes it. Names are
+// read and written in zone, the server's (web-restore.md §5).
 func MakePlan(
 	ctx context.Context, directories *instancedir.Directories, sourcePath string, now time.Time,
+	zone localtime.Zone,
 ) (Plan, error) {
-	sourcePath, chosenFrom, err := newestIfFolder(sourcePath)
+	sourcePath, chosenFrom, err := newestIfFolder(sourcePath, zone)
 	if err != nil {
 		return Plan{}, err
 	}
@@ -238,6 +315,10 @@ func MakePlan(
 		IsDatabaseOnly:  source.isDatabaseOnly,
 		TargetDirectory: directories.PersistentDirectory(), ReplacesExistingDatabase: databaseExists,
 		InstallsKey: slices.Contains(source.names, secrets.KeyFileName), BinarySchemaVersion: binaryVersion,
+		MadeHere: source.madeHere, databaseSHA256: source.databaseSHA256,
+	}
+	if !plan.InstallsKey && len(source.manifest.Keys) > 0 {
+		plan.HasKeysInside, plan.keysInside = true, source.manifest.Keys
 	}
 	if !plan.InstallsKey && !plan.IsDatabaseOnly {
 		if plan.KeysFilePath, _, err = keysFileBeside(sourcePath); err != nil {
@@ -245,7 +326,11 @@ func MakePlan(
 		}
 	}
 	if databaseExists {
-		plan.SnapshotPath, err = directories.BackupPath(preRestoreStem(now) + archiveSuffix)
+		stem, stemErr := freeStem(directories, KindBeforeRestore, zone.Of(now))
+		if stemErr != nil {
+			return Plan{}, stemErr
+		}
+		plan.SnapshotPath, err = directories.BackupPath(stem + archiveSuffix)
 	}
 	return plan, err
 }
@@ -255,7 +340,7 @@ var ErrNoBackupInFolder = errors.New("the folder holds no backup the server made
 
 // newestIfFolder is the restore's source: sourcePath, a file, as it is; or, when it is a folder, its
 // newest backup by its name's time, with the folder it was chosen from.
-func newestIfFolder(sourcePath string) (chosen, chosenFrom string, err error) {
+func newestIfFolder(sourcePath string, zone localtime.Zone) (chosen, chosenFrom string, err error) {
 	names, isFolder, err := instancedir.ListIfFolder(sourcePath)
 	if err != nil || !isFolder {
 		return sourcePath, "", err
@@ -264,16 +349,19 @@ func newestIfFolder(sourcePath string) (chosen, chosenFrom string, err error) {
 	if len(backups) == 0 {
 		return "", "", fmt.Errorf("%s: %w", sourcePath, ErrNoBackupInFolder)
 	}
-	slices.Sort(backups)
-	return filepath.Join(sourcePath, backups[len(backups)-1]), sourcePath, nil
+	return filepath.Join(sourcePath, newestFirst(backups, zone)[0]), sourcePath, nil
 }
 
 // inspectedSource is what a restore's source holds: its files, by their names in the persistent
-// directory, its database's schema, and whether it is a database snapshot alone.
+// directory, its database's schema and SHA-256, whether it is a database snapshot alone, its manifest,
+// and the kind this server's mark says it is, empty when none of its keys made the mark.
 type inspectedSource struct {
 	names          []string
 	inspected      store.BackupDescription
 	isDatabaseOnly bool
+	databaseSHA256 [sha256.Size]byte
+	manifest       manifest
+	madeHere       string
 }
 
 // inspectSource reads what a restore's source holds: a backup, or a database snapshot alone, as the
@@ -301,13 +389,19 @@ func inspectSource(
 	}
 	defer func() { err = errors.Join(err, directories.RemoveRunFile(inspectingName)) }()
 	source = inspectedSource{names: names}
-	source.inspected, err = store.InspectBackup(ctx, inspecting)
+	if source.inspected, err = store.InspectBackup(ctx, inspecting); err != nil {
+		return source, err
+	}
+	if source.databaseSHA256, err = directories.RunFileSHA256(ctx, inspectingName); err != nil {
+		return source, err
+	}
+	read, isRead, err := readManifest(ctx, sourcePath)
+	if err != nil || !isRead {
+		return source, err
+	}
+	source.manifest = read
+	source.madeHere, err = madeHere(directories, read, source.databaseSHA256)
 	return source, err
-}
-
-// preRestoreStem names the backup a restore keeps of what it replaces.
-func preRestoreStem(now time.Time) string {
-	return "pre-restore-" + now.UTC().Format(timestampLayout)
 }
 
 // restoreDatabaseOnly replaces the database with a snapshot of one; the config and the key stay as
@@ -328,7 +422,8 @@ func restoreDatabaseOnly(ctx context.Context, directories *instancedir.Directori
 
 // keepWhatIsReplaced backs the persistent directory up, key and all, before a restore replaces it.
 func keepWhatIsReplaced(
-	ctx context.Context, directories *instancedir.Directories, now time.Time, options store.OpenOptions,
+	ctx context.Context, directories *instancedir.Directories, now time.Time, zone localtime.Zone,
+	options store.OpenOptions,
 ) (err error) {
 	database, err := store.Open(ctx, directories.PersistentDatabasePath(), options)
 	if err != nil {
@@ -341,7 +436,9 @@ func keepWhatIsReplaced(
 	if keyErr != nil && !errors.Is(keyErr, instancedir.ErrNotFound) {
 		return keyErr
 	}
-	if _, err = write(ctx, database, directories, preRestoreStem(now), keyErr == nil, nil); err != nil {
+	if _, err = write(ctx, database, directories, writing{
+		kind: KindBeforeRestore, madeAt: now, zone: zone, includeKey: keyErr == nil,
+	}); err != nil {
 		return fmt.Errorf("keep what is being replaced: %w", err)
 	}
 	return nil
@@ -392,8 +489,14 @@ func NewService(database *store.Database, directories *instancedir.Directories, 
 	return service
 }
 
-// Make writes a backup now, as Write says.
+// Make writes an admin's backup now, as Write says.
 func (service *Service) Make(ctx context.Context, includeKey bool) (Written, error) {
+	return service.makeOf(ctx, KindByAdmin, includeKey)
+}
+
+// makeOf writes a backup of kind now, as Write says, its keys sealed inside once an admin chose their
+// password.
+func (service *Service) makeOf(ctx context.Context, kind string, includeKey bool) (Written, error) {
 	service.mutex.Lock()
 	defer service.mutex.Unlock()
 	var commitsAtStart int64
@@ -401,8 +504,10 @@ func (service *Service) Make(ctx context.Context, includeKey bool) (Written, err
 		commitsAtStart = service.commits() // what commits while it copies is a change since
 	}
 	copies := service.copiesFor(ctx)
-	written, err := write(ctx, service.database, service.directories, backupStem(service.clock.Now()), includeKey,
-		copies)
+	written, err := write(ctx, service.database, service.directories, writing{
+		kind: kind, madeAt: service.clock.Now(), zone: service.Zone(ctx), includeKey: includeKey, copies: copies,
+		sealer: service.keys,
+	})
 	if err == nil {
 		service.commitsAtBackup, service.hasBackedUp = commitsAtStart, true
 		if copies != nil {

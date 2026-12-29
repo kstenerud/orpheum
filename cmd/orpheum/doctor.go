@@ -19,6 +19,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/node/confine"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/platform/localtime"
 	"github.com/kstenerud/orpheum/internal/store"
 )
 
@@ -46,7 +47,8 @@ func commandDoctor(ctx context.Context, call invocation) int {
 		return call.fail(err)
 	}
 	logger := slog.New(slog.NewTextHandler(call.stderr, nil))
-	findings := append(configFindings(configReport), diagnose(ctx, config, logger, clock.System{}.Now())...)
+	machine := machineZone(systemZoneSources(call.lookupEnv))
+	findings := append(configFindings(configReport), diagnose(ctx, config, logger, clock.System{}.Now(), machine)...)
 	status := exitSuccess
 	for _, doctorFinding := range findings {
 		line := fmt.Sprintf("%-4s  %s", verdictWord(doctorFinding.verdict), doctorFinding.description)
@@ -87,8 +89,10 @@ func configFindings(report ConfigReport) []finding {
 }
 
 // diagnose runs every check that needs only the instance's directories, and probes what this
-// machine can confine FFmpeg with.
-func diagnose(ctx context.Context, config Config, logger *slog.Logger, now time.Time) []finding {
+// machine can confine FFmpeg with, with the machine's own time zone the server's while it chooses none.
+func diagnose(
+	ctx context.Context, config Config, logger *slog.Logger, now time.Time, machine localtime.Zone,
+) []finding {
 	directories, err := instancedir.Open(config.Instance.paths())
 	if err != nil {
 		return []finding{{api.VerdictFailure, "the instance's directories", err.Error()}}
@@ -102,10 +106,9 @@ func diagnose(ctx context.Context, config Config, logger *slog.Logger, now time.
 	}
 	key, keyFinding := checkSecretKey(directories)
 	findings = append(findings, keyFinding)
-	databaseFindings, oldBackupAge := checkDatabase(
-		ctx, directories, key, config.openOptions(), config.Instance.setupCodeCommand(), logger)
+	databaseFindings, reading := checkDatabase(ctx, directories, key, config, machine, logger)
 	findings = append(findings, databaseFindings...)
-	findings = append(findings, checkBackups(directories, now, oldBackupAge))
+	findings = append(findings, checkBackups(directories, now, reading))
 	return append(findings, confinementOfThisMachine(confine.MechanismStates()))
 }
 
@@ -185,30 +188,41 @@ func checkSecretKey(directories *instancedir.Directories) (*secrets.Key, finding
 	return &key, finding{api.VerdictOK, "secret.key is present", ""}
 }
 
-// checkDatabase checks persistent.db and returns, from its settings, the age at which a backup is
-// old; nil when the settings cannot be read. With no admin yet, it names setupCodeCommand, the
-// command that prints the setup code.
+// databaseReading is what doctor's later checks take from persistent.db's settings: the age at which
+// a backup is old, nil when the settings cannot be read, and the server's time zone, in which the
+// backups' names are written.
+type databaseReading struct {
+	oldBackupAge *time.Duration
+	zone         localtime.Zone
+}
+
+// checkDatabase checks persistent.db, opened as config says, and reads its settings, with machine
+// the server's zone while they choose none or cannot be read. With no admin yet, it names the command
+// that prints the setup code.
 func checkDatabase(
-	ctx context.Context, directories *instancedir.Directories, key *secrets.Key, options store.OpenOptions,
-	setupCodeCommand string, logger *slog.Logger,
+	ctx context.Context, directories *instancedir.Directories, key *secrets.Key, config Config,
+	machine localtime.Zone, logger *slog.Logger,
 ) (
-	[]finding, *time.Duration,
+	[]finding, databaseReading,
 ) {
+	options, setupCodeCommand := config.openOptions(), config.Instance.setupCodeCommand()
+	reading := databaseReading{zone: machine}
 	exists, err := directories.PersistentDatabaseExists()
 	if err != nil {
-		return []finding{{api.VerdictFailure, "persistent.db", err.Error()}}, nil
+		return []finding{{api.VerdictFailure, "persistent.db", err.Error()}}, reading
 	}
 	if !exists {
 		return []finding{{
 			api.VerdictWarning, "there is no persistent.db yet", "start the server with `orpheum core`",
-		}}, nil
+		}}, reading
 	}
 	database, err := store.Open(ctx, directories.PersistentDatabasePath(), options)
 	if err != nil {
-		return []finding{{api.VerdictFailure, "persistent.db does not open", err.Error()}}, nil
+		return []finding{{api.VerdictFailure, "persistent.db does not open", err.Error()}}, reading
 	}
 	defer func() { _ = database.Close() }() //nolint:errcheck // doctor reports; a close error changes no finding
 	findings := []finding{checkSchema(ctx, database)}
+	reading.zone = serverZoneIn(ctx, database, machine)
 	settingsService := settings.NewService(database, clock.System{}, logger)
 	count, err := auth.NewService(database, clock.System{}, rand.Reader, settingsService).CountUsers(ctx)
 	switch {
@@ -232,9 +246,10 @@ func checkDatabase(
 			api.VerdictWarning, "the settings cannot be read: " + err.Error(),
 			"start the server once; it writes every setting's starting value",
 		})
-		return findings, nil
+		return findings, reading
 	}
-	return findings, &backupAgeWarning
+	reading.oldBackupAge = &backupAgeWarning
+	return findings, reading
 }
 
 func checkSchema(ctx context.Context, database *store.Database) finding {
@@ -293,12 +308,13 @@ func checkSecrets(
 
 // checkBackups judges the newest backup as the server's Overview does: through
 // backup.NewestOf and IsOld, so the two never disagree about whether it is old (D835 §3).
-func checkBackups(directories *instancedir.Directories, now time.Time, oldBackupAge *time.Duration) finding {
+func checkBackups(directories *instancedir.Directories, now time.Time, reading databaseReading) finding {
 	files, err := directories.ListBackups()
 	if err != nil {
 		return finding{api.VerdictFailure, "the backup directory cannot be read", err.Error()}
 	}
-	if newest, isAny := backup.NewestOf(files); isAny {
+	oldBackupAge := reading.oldBackupAge
+	if newest, isAny := backup.NewestOf(files, reading.zone); isAny {
 		age := now.Sub(newest.MadeAt).Round(time.Hour)
 		if oldBackupAge == nil {
 			return finding{api.VerdictOK, fmt.Sprintf("the newest backup, %s, is %s old; not judged without the "+

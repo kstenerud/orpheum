@@ -41,9 +41,9 @@ func TestBackups_AnAdminMakesOneAndSeesItListed(t *testing.T) {
 	if err := json.Unmarshal([]byte(listed.body), &backups.Body); err != nil || listed.status != http.StatusOK {
 		t.Fatalf("GET /backups = %d %s", listed.status, listed.body)
 	}
-	if len(backups.Body.Backups) != 1 || !strings.HasPrefix(backups.Body.Backups[0].Name, "backup-") ||
-		!strings.HasSuffix(backups.Body.Backups[0].Name, ".tar.gz") || backups.Body.Backups[0].SizeBytes <= 0 ||
-		backups.Body.Directory == "" {
+	if len(backups.Body.Backups) != 1 || !strings.HasPrefix(backups.Body.Backups[0].Name, "orpheum-backup-") ||
+		!strings.HasSuffix(backups.Body.Backups[0].Name, "-by-admin.tar.gz") ||
+		backups.Body.Backups[0].SizeBytes <= 0 || backups.Body.Directory == "" {
 		t.Errorf("the backups listed = %+v; want the one its job made", backups.Body)
 	}
 	withKey := harness.do(t, http.MethodPost, "/backups", admin, map[string]bool{"includesKey": true})
