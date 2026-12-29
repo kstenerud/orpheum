@@ -58,6 +58,12 @@ interface ModalDialogProps {
    * dialog closing only at its top (D539 §4).
    */
   readonly onBack?: () => boolean;
+  /**
+   * Whether focus arrives, as it opens, on its first field to type in: true unless told otherwise.
+   * False for one whose field is not where a person starts, the file picker's path (file-picker.md
+   * §3.2): focus arrives on its marked arrival instead, and no keyboard rises.
+   */
+  readonly shouldFocusFirstField?: boolean;
   /** What its top edge says, where it says anything: "warning", a notice in the warning yellow. */
   readonly mark?: "warning";
   readonly children: ReactNode;
@@ -71,7 +77,7 @@ interface ModalDialogProps {
  * It has no cross (D538 §2): Escape, Back, a press outside and its own buttons close it. Given a
  * heading and a footer, those stay in view while its body scrolls. One opened from it replaces it
  * (D538 §5). It takes no class from where it is drawn: its looks are named options (plans/toolkit.md).
- * Focus arrives, as it opens, on its first field to type in; else on its marked arrival, its main
+ * Focus arrives, as it opens, on its first field to type in, unless told not to (shouldFocusFirstField); else on its marked arrival, its main
  * action; else its first choice not marked a dangerous action (dangerousMark), or, where every choice
  * is, on none: on the dialog itself (D421, D538 §4). A pop-up is not one (popover.tsx, D408 §2).
  */
@@ -82,7 +88,7 @@ export function ModalDialog(props: ModalDialogProps): JSX.Element {
   // and opening the dialog again at each would reset its focus.
   const toldRef = useLatest({
     onClose: props.onClose,
-    shouldFocusFirstField: true,
+    shouldFocusFirstField: props.shouldFocusFirstField !== false,
     arrivalOf: props.isConfirm === true ? confirmArrivalIn : undefined,
     onBack: props.onBack,
   });

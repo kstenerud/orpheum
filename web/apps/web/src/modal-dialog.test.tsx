@@ -7,6 +7,7 @@ import { act, useState, type JSX } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
+import { arrivalMark } from "./focus-navigation.ts";
 import { GrownFromOpener } from "./popover.tsx";
 import { fire, mount, keyEvent } from "./test-dom.tsx";
 import { withInputLayer } from "./test-input-layer.tsx";
@@ -168,6 +169,29 @@ describe("a modal dialog (the owner, 2026-10-11)", () => {
     mounted.unmount();
     showModal.mockRestore();
     close.mockRestore();
+  });
+
+  it("opens on its first field, and told not to, on its marked arrival (file-picker.md §3.2)", async () => {
+    const fieldFirst = await mount(
+      <ModalDialog label="Gran" onClose={() => undefined}>
+        <input aria-label="Path" />
+        <button type="button" {...arrivalMark}>
+          Arrive
+        </button>
+      </ModalDialog>,
+    );
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Path");
+    fieldFirst.unmount();
+    const choiceFirst = await mount(
+      <ModalDialog label="Gran" onClose={() => undefined} shouldFocusFirstField={false}>
+        <input aria-label="Path" />
+        <button type="button" {...arrivalMark}>
+          Arrive
+        </button>
+      </ModalDialog>,
+    );
+    expect(document.activeElement?.textContent).toBe("Arrive");
+    choiceFirst.unmount();
   });
 
   it("closes on a remote's Back, as on Escape, before Back goes anywhere", async () => {
