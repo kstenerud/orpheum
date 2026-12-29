@@ -45360,6 +45360,10 @@ wants to reach it. A hidden name is one that starts with ".".
 3. **A root that is hidden, or lies inside a hidden folder, works as any other.**
    - A person reaches it by typing its path into the path field. Nothing refuses it and nothing offers it.
    - Inside it, the picker shows its entries by the same rules: its own hidden entries stay hidden.
+     The owner, the same day: "We never show any dotdirs or dotfiles in the current directory while
+     browsing, but if there's already a dotdir in the path, we show the contents normally." So the
+     rule is on a listing's entries alone, never on the path to it, a library's root or not
+     (`TestMediaRoot_AFolderInsideAHiddenOneListsItsEntries`).
    - Once it is a library's root, the scan reads it. The rules apply only to paths below the root.
 
 **Status:** decided; not built. §2 is the scan's rule; §1 and §3 come with the picker's slices.

@@ -86,6 +86,27 @@ func TestMediaRoot_ContentsAreTheRealFoldersAndFilesAndCountWhatIsLeftOut(t *tes
 	}
 }
 
+// A folder reached through a hidden one is listed as any other: what is hidden is left out of a
+// listing, never a path through it (D882 §3; the owner, 2026-12-29).
+func TestMediaRoot_AFolderInsideAHiddenOneListsItsEntries(t *testing.T) {
+	t.Parallel()
+	media, _ := folderTree(t)
+	inside := filepath.Join(media.Path(), "films", ".cache", "kept")
+	for _, folder := range []string{"Arkon", ".deeper"} {
+		if err := os.MkdirAll(filepath.Join(inside, folder), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(inside, "a.mkv"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	contents, err := media.Contents("films/.cache/kept", true)
+	want := shownContents{folders: "Arkon", files: "a.mkv", hiddenCount: 1, entryCount: 3}
+	if got := shownOf(contents); err != nil || got != want {
+		t.Errorf("a folder inside .cache: %+v, %v; want %+v: listed, its own hidden folder left out", got, err, want)
+	}
+}
+
 // addOddEntries adds to the folder at films a folder and a hidden folder whose names are not UTF-8, a
 // video, a hidden file, a file whose name is not UTF-8, a link to a file and a pipe.
 func addOddEntries(t *testing.T, films string) {
