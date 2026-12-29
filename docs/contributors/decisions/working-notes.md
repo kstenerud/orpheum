@@ -45507,3 +45507,16 @@ added later as we need them."
 - 6: `file-picker-hosts.test.ts`'s "ask for the kinds and extensions of file a page lists, and for every file when it names none (D884 §7)"
 
 **Status:** decided; built (2026-12-29).
+
+## D886 — A folder lacking the kind of file wanted says so of "this folder", smaller and in a muted yellow; amends D885 §4
+
+**Decided by the owner** (2026-12-29), on D885 as built on staging: "Rather than "No video files in
+[a long path]." it should say "No video files in this folder" in smaller, muted yellow color."
+
+1. **The words name "this folder", not its path:** "No video files in this folder.", and the other
+   kinds alike: "No folders in this folder.", "No files of the kind wanted in this folder." An empty
+   folder, and one showing only links or unreadable names, still name their path (D884 §6).
+2. **Said smaller and muted:** at the body's size, not a heading's, in the warning yellow toned
+   toward the muted grey (`--color-warning-muted`): a note worth seeing that is not wrong.
+
+**Status:** decided (2026-12-29).
