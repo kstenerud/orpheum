@@ -189,6 +189,9 @@ func commandMigrate(ctx context.Context, call invocation) int {
 		return call.fail(err)
 	}
 	call.printConfigNotes(configReport)
+	if err = refuseWhileRestoreWaits(config); err != nil {
+		return call.fail(err)
+	}
 	directories, err := instancedir.Open(config.Instance.paths())
 	if err != nil {
 		return call.fail(err)
@@ -239,25 +242,36 @@ func commandBackup(ctx context.Context, call invocation) int {
 // would do (backup-restore.md: restore says what it will overwrite before doing it).
 func commandRestore(ctx context.Context, call invocation) int {
 	var backupPath string
-	var isConfirmed bool
+	var isConfirmed, isCancel bool
 	config, configReport, err := call.loadConfigFromFlags("restore", kindCore, func(flags *flag.FlagSet) {
 		flags.StringVar(&backupPath, "from", "",
 			"the backup to restore, a .tar.gz `orpheum backup` wrote, or a folder of them, "+
 				"whose newest is taken (required)")
 		flags.BoolVar(&isConfirmed, "yes", false, "restore; without it, only say what would happen")
+		flags.BoolVar(&isCancel, "cancel", false, "take back a restore that waits for the next start, "+
+			"while it is still only asked")
 	})
 	if err != nil {
 		return call.fail(err)
 	}
 	call.printConfigNotes(configReport)
-	if backupPath == "" {
-		return call.fail(errors.New("--from is required"))
-	}
 	directories, err := instancedir.Open(config.Instance.paths())
 	if err != nil {
 		return call.fail(err)
 	}
 	now := clock.System{}.Now()
+	if isCancel {
+		if err = backup.CancelRestore(directories, now); err != nil {
+			return call.fail(err)
+		}
+		return write(call.stdout, "No restore waits.\n", exitSuccess)
+	}
+	if backupPath == "" {
+		return call.fail(errors.New("--from is required"))
+	}
+	if err = refuseWhileRestoreWaits(config); err != nil {
+		return call.fail(err)
+	}
 	plan, err := backup.MakePlan(ctx, directories, backupPath, now)
 	if err != nil {
 		return call.fail(err)
@@ -274,10 +288,14 @@ func commandRestore(ctx context.Context, call invocation) int {
 			return call.fail(err)
 		}
 	}
-	if err = backup.Restore(ctx, directories, plan, now, config.openOptions()); err != nil {
+	result, err := backup.Restore(ctx, directories, plan, now, config.restoreOptions())
+	if err != nil {
 		return call.fail(err)
 	}
-	return write(call.stdout, "Restored. Start the server; it migrates an older backup on the way up.\n", exitSuccess)
+	if result.Outcome != backup.OutcomeRestored {
+		return write(call.stderr, sayRestored(result), exitFailure)
+	}
+	return write(call.stdout, sayRestored(result), exitSuccess)
 }
 
 // openKeys asks the password of the keys' file beside the backup, at a terminal with echo off,

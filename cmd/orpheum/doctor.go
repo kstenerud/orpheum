@@ -94,6 +94,9 @@ func diagnose(ctx context.Context, config Config, logger *slog.Logger, now time.
 		return []finding{{api.VerdictFailure, "the instance's directories", err.Error()}}
 	}
 	findings := []finding{checkWritable(directories, config.Instance.PersistentDir)}
+	if waiting := checkRestoreWaits(directories); waiting != nil {
+		findings = append(findings, *waiting)
+	}
 	if settled := settleRotation(ctx, directories, config.openOptions()); settled != nil {
 		findings = append(findings, *settled)
 	}

@@ -54,6 +54,11 @@ func newServer(t *testing.T) server {
 	if err = directories.WritePersistentFile(secrets.KeyFileName, key.EncodeKeyFile()); err != nil {
 		t.Fatal(err)
 	}
+	// The full config is in the persistent directory, which is how a restore's swap knows it for the
+	// instance's (file-picker.md §9.3).
+	if err = directories.WritePersistentFile("config.toml", []byte("# a server's\n")); err != nil {
+		t.Fatal(err)
+	}
 	return server{directories: directories, database: openAt(t, directories), key: key}
 }
 
@@ -105,14 +110,20 @@ func emptyInstance(t *testing.T) *instancedir.Directories {
 	return directories
 }
 
+// restoreOptions are a test's options for a restore.
+func restoreOptions() RestoreOptions {
+	return RestoreOptions{Open: storetest.OpenOptions(), FreeSpaceDatabaseMultiple: 3}
+}
+
 func restore(t *testing.T, directories *instancedir.Directories, source string) Plan {
 	t.Helper()
 	plan, err := MakePlan(t.Context(), directories, source, testTime)
 	if err != nil {
 		t.Fatalf("MakePlan: %v", err)
 	}
-	if err = Restore(t.Context(), directories, plan, testTime, storetest.OpenOptions()); err != nil {
-		t.Fatalf("Restore: %v", err)
+	result, err := Restore(t.Context(), directories, plan, testTime, restoreOptions())
+	if err != nil || result.Outcome != OutcomeRestored {
+		t.Fatalf("Restore: %v, %+v", err, result)
 	}
 	return plan
 }
@@ -236,6 +247,10 @@ func TestRestore_KeepsTheDatabaseItReplaces(t *testing.T) {
 	if err = existing.Close(); err != nil {
 		t.Fatal(err)
 	}
+	// A server with a database has its config beside it; a swap refuses a directory without one.
+	if err = target.WritePersistentFile("config.toml", []byte("# a server's\n")); err != nil {
+		t.Fatal(err)
+	}
 
 	plan := restore(t, target, written.Path)
 	if !plan.ReplacesExistingDatabase || !strings.Contains(plan.Describe(), plan.SnapshotPath) {
@@ -271,7 +286,7 @@ func TestRestore_RefusesWhileTheServerRuns(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = Restore(t.Context(), target, plan, testTime, storetest.OpenOptions())
+	_, err = Restore(t.Context(), target, plan, testTime, restoreOptions())
 	if !errors.Is(err, instancedir.ErrInUse) {
 		t.Errorf("a restore while the server runs: %v, want ErrInUse", err)
 	}

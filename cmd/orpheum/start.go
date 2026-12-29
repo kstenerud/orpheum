@@ -90,6 +90,12 @@ func commandStart(ctx context.Context, call invocation) int {
 	if err != nil {
 		return call.fail(fmt.Errorf("this machine's host name: %w", err))
 	}
+	// The kept network.toml startDeployment reads is in the persistent directory a restore swaps.
+	if instance, loadErr := loadInstance(filepath.Join(deploymentMount, string(kindCore)), kindCore); loadErr == nil {
+		if err = finishSwap(instance); err != nil {
+			return call.fail(err)
+		}
+	}
 	fellBack, err := startDeployment(deploymentMount, deploymentRun, hostName, options, portBinds)
 	if err != nil {
 		return call.fail(err)

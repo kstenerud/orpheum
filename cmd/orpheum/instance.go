@@ -63,7 +63,7 @@ type Instance struct {
 func (instance Instance) paths() instancedir.Paths {
 	return instancedir.Paths{
 		Persistent: instance.PersistentDir, Cache: instance.CacheDir, Backups: instance.BackupsDir,
-		Run: instance.RunDir,
+		Run: instance.RunDir, Restore: instancedir.RestoreDirectoryBeside(instance.PersistentDir),
 	}
 }
 

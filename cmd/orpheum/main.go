@@ -211,12 +211,21 @@ func runCore(ctx context.Context, call invocation, shown setupCodeShown) int {
 	if err != nil {
 		return call.fail(err)
 	}
+	restored, err := resumeRestore(ctx, &config, &configReport)
+	if err != nil {
+		return call.fail(err)
+	}
 	opened, err := call.leveledLogger(config)
 	if err != nil {
 		return call.fail(err)
 	}
 	logger := opened.logger
 	defer opened.closeLog() //nolint:errcheck // nothing is logged after it
+	if restored != nil {
+		logger.WarnContext(ctx, "a restore's order was carried to its end before the start",
+			slogx.EventKey, "restoreEnded", "outcome", restored.Outcome, "reason", restored.Reason,
+			"leftover", fmt.Sprint(restored.Leftover))
+	}
 	for _, note := range configReport.Notes() {
 		logger.WarnContext(ctx, "the config file needs attention; doctor lists it too",
 			slogx.EventKey, "configNeedsAttention", "note", note)

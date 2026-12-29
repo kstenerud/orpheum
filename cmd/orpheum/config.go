@@ -294,6 +294,11 @@ func loadInstanceConfig(dir string, kind instanceKind) (Config, ConfigReport, er
 	if err != nil {
 		return Config{}, ConfigReport{}, err
 	}
+	if kind == kindCore {
+		if swapErr := finishSwap(instance); swapErr != nil {
+			return Config{}, ConfigReport{}, swapErr
+		}
+	}
 	config, report, err := loadConfig(instance.fullConfigPath(), kind)
 	config.Instance = instance
 	return config, report, err

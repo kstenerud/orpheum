@@ -19,7 +19,6 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/secrets"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
-	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
 
 // copiesBench is a populated server's backup service copying to a folder of its own, its clock at
@@ -106,8 +105,9 @@ func checkRestoresTheKeysWithThePassword(t *testing.T, folder, keysPath string) 
 	if plan, err = plan.OpenKeys(secrets.NewValue("the chosen password")); err != nil {
 		t.Fatal(err)
 	}
-	if err = Restore(t.Context(), target, plan, testTime, storetest.OpenOptions()); err != nil {
-		t.Fatal(err)
+	if result, restoreErr := Restore(t.Context(), target, plan, testTime, restoreOptions()); restoreErr != nil ||
+		result.Outcome != OutcomeRestored {
+		t.Fatal(result, restoreErr)
 	}
 	installed, err := target.ReadPersistentFile(secrets.KeyFileName)
 	if err != nil {

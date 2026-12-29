@@ -183,9 +183,11 @@ func (plan Plan) Describe() string {
 		text.WriteString("There is no database there now; nothing is replaced.\n")
 	}
 	if plan.SourceState.Version < plan.BinarySchemaVersion {
-		fmt.Fprintf(&text, "The backup is older than this release and is migrated from schema %d to %d on the "+
-			"next start.\n", plan.SourceState.Version, plan.BinarySchemaVersion)
+		fmt.Fprintf(&text, "The backup is older than this release and is migrated from schema %d to %d as it "+
+			"is restored.\n", plan.SourceState.Version, plan.BinarySchemaVersion)
 	}
+	text.WriteString("Every sign-in the backup kept is ended: everyone signs in again (a node's and a relay's " +
+		"pairing stays).\n")
 	switch {
 	case plan.InstallsKey:
 		text.WriteString("The backup holds secret.key, which is installed, so sealed secrets open as before.\n")
@@ -306,34 +308,6 @@ func inspectSource(
 // preRestoreStem names the backup a restore keeps of what it replaces.
 func preRestoreStem(now time.Time) string {
 	return "pre-restore-" + now.UTC().Format(timestampLayout)
-}
-
-// Restore carries out a plan, with the server stopped: it takes the instance's lock, keeps a
-// backup of what it replaces, key and all, and writes the backup's files into the persistent
-// directory, and then the keys the plan's keys' file held, when OpenKeys opened it (D861 §4). An older
-// backup is migrated by the ordinary runner on the next start; one below the baseline, which the
-// runner cannot migrate, MakePlan has already refused (D228).
-func Restore(
-	ctx context.Context, directories *instancedir.Directories, plan Plan, now time.Time, options store.OpenOptions,
-) (err error) {
-	lock, err := directories.LockInstance()
-	if err != nil {
-		return err
-	}
-	defer func() { err = errors.Join(err, lock.Release()) }()
-	if plan.ReplacesExistingDatabase {
-		if keepErr := keepWhatIsReplaced(ctx, directories, now, options); keepErr != nil {
-			return keepErr
-		}
-	}
-	if !plan.IsDatabaseOnly {
-		err = directories.RestorePersistentFromArchive(ctx, plan.SourcePath, restoringName)
-		if err != nil || plan.keys == nil {
-			return err
-		}
-		return installKeys(directories, plan.keys)
-	}
-	return restoreDatabaseOnly(ctx, directories, plan.SourcePath)
 }
 
 // restoreDatabaseOnly replaces the database with a snapshot of one; the config and the key stay as

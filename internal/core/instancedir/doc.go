@@ -37,6 +37,17 @@
 //     the context given ends the reading. Enforced by
 //     TestRestorePersistentFromArchive_RefusesAnArchiveUnpackingPastTheRoom and
 //     TestListBackupArchive_EndsWhenItsContextIsCancelled.
+//   - A restore's swap renames persistent.new in and the persistent directory out as persistent.old,
+//     syncing both parents, and is judged by persistent.new and then persistent.old, so a stop or a
+//     refused rename anywhere leaves the data all old or all new and says which; what a start wrote
+//     after the first rename is moved aside, never removed; persistent.old is removed only once the
+//     order is restored, and, for an order not restored, put back where the persistent directory has
+//     no config.toml; a restored order's made data is never swapped back out, so the data is always
+//     what the order says (file-picker.md §9.3). Enforced by TestSwapInRestore_SwapsTheMadeDirectoryInAndKeepsTheOld,
+//     TestSwapInRestore_MovesAsideWhatWasWrittenAfterTheFirstRename,
+//     TestSwapInRestore_JudgesThePersistentDirectoryByItsConfig,
+//     TestSwapInRestore_ARefusedRenameLeavesTheOldOrTheNewAndSaysWhich and
+//     TestFinishRestore_RemovesTheOldDataOnlyWhenRestored.
 //   - ReadFileBeside reads at most 1 MiB, refusing a larger file (file-picker.md §9.2). Enforced by
 //     TestReadFileBeside_RefusesAFileLargerThanAMebibyte.
 //   - A backup copies folder, outside the instance, is named by an absolute path and never made; a

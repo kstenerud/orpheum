@@ -71,6 +71,20 @@
 //     TestBackups_SayWhenTheNewestBackupTheServerMadeWasMade.
 //   - A restore from a folder takes its newest backup by its name's time, and its plan names the file.
 //     Enforced by TestMakePlan_FromAFolderTakesTheNewestBackupAndNamesIt.
+//   - A restore runs through an order kept in the restore directory, written at each state (asked,
+//     making, swapping, swapped, done): it makes the restored data apart from the live data, with this
+//     machine's installation id, the database migrated and every sign-in ended, and only then swaps it
+//     in; a stop at any state is taken up by the next start, one while it was made ending it not
+//     restored rather than trying again, and the live data is all old or all new (file-picker.md §9.3).
+//     Enforced by TestRestore_SwapsTheBackupInAndKeepsThisMachinesInstallation and
+//     TestResumeRestore_TakesUpAnOrderStoppedAtEachState.
+//   - An order whose keys only the asking process held, stopped before they were installed, and one
+//     whose copy changed, end not restored, the live data untouched. Enforced by
+//     TestResumeRestore_EndsNotRestoredWhenTheKeysOrTheCopyAreGone.
+//   - Only an asked order can be cancelled; a restore is refused while one waits; an order stopped at
+//     its swap is finished by the next command reading the config, or refused while another holds the
+//     lock. Enforced by TestCancelRestore_TakesBackOnlyAnAskedOrder and
+//     TestRestore_RefusesWhileAnOrderWaits.
 //
 // # Read before changing
 //

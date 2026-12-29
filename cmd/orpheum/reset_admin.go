@@ -36,6 +36,9 @@ func commandResetAdmin(ctx context.Context, call invocation) int {
 		return call.fail(errors.New("--name is required: the person to make the admin"))
 	}
 	call.printConfigNotes(configReport)
+	if err = refuseWhileRestoreWaits(config); err != nil {
+		return call.fail(err)
+	}
 	password, err := call.newPassword(name)
 	if err != nil {
 		return call.fail(err)

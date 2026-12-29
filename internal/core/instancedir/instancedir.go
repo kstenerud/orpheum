@@ -48,6 +48,10 @@ type Paths struct {
 	Backups string
 	// Run holds what only a running server needs: its lock and the setup code.
 	Run string
+	// Restore is where a restore is made and its order kept, beside Persistent, as
+	// RestoreDirectoryBeside names it: on the same disk, seen by no node, in no backup
+	// (file-picker.md §9.3).
+	Restore string
 }
 
 // PathsIn are the directories an instance keeps inside its own directory, as `orpheum
@@ -56,6 +60,7 @@ func PathsIn(instanceDirectory string) Paths {
 	return Paths{
 		Persistent: filepath.Join(instanceDirectory, "persistent"), Cache: filepath.Join(instanceDirectory, "cache"),
 		Backups: filepath.Join(instanceDirectory, "backups"), Run: filepath.Join(instanceDirectory, "run"),
+		Restore: filepath.Join(instanceDirectory, RestoreDirectoryName),
 	}
 }
 
@@ -66,15 +71,20 @@ type Directories struct {
 	cacheDirectory      string
 	backupsDirectory    string
 	runDirectory        string
+	restoreDirectory    string
 	// freeRoom is how many bytes may still be written on the filesystem holding a directory, which
 	// bounds what unpacking a backup writes there (file-picker.md §10); a test sets its own.
 	freeRoom func(directory string) (int64, error)
+	// rename and removeAll are os.Rename and os.RemoveAll, through which a restore's swap moves and
+	// removes directories; a test refuses them as a disk would.
+	rename    func(from, to string) error
+	removeAll func(path string) error
 }
 
 // Open creates the instance's directories if they are missing and refuses a persistent directory on
 // a network filesystem, where SQLite's locking cannot be trusted (D31).
 func Open(paths Paths) (*Directories, error) {
-	for _, directory := range []string{paths.Persistent, paths.Cache, paths.Backups, paths.Run} {
+	for _, directory := range []string{paths.Persistent, paths.Cache, paths.Backups, paths.Run, paths.Restore} {
 		if !filepath.IsAbs(directory) {
 			return nil, fmt.Errorf("directory %q: want an absolute path", directory)
 		}
@@ -87,7 +97,8 @@ func Open(paths Paths) (*Directories, error) {
 	}
 	return &Directories{
 		persistentDirectory: paths.Persistent, cacheDirectory: paths.Cache, backupsDirectory: paths.Backups,
-		runDirectory: paths.Run, freeRoom: freeRoomOn,
+		runDirectory: paths.Run, restoreDirectory: paths.Restore, freeRoom: freeRoomOn,
+		rename: os.Rename, removeAll: os.RemoveAll,
 	}, nil
 }
 
