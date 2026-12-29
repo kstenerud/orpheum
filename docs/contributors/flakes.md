@@ -620,6 +620,15 @@ their say.
   `together-pages.ts:176`; the page's snapshot was the heading "Connecting to the server…", a step
   before the 12-21 snapshot's `Loading…`: the guest's connection through the discovery had not
   opened within 5 s. Third occurrence: the next step below is owed.
+- 2026-12-29 07:08 UTC, the lead's `make check-pr` on main, the D879/D880 batch; the same assertion at
+  `together-pages.ts:188` (`joinSignedIn`), called from `through-discovery.spec.ts:300`, 35 others
+  passing. The guest's screenshot was the loader's `Loading…` alone, as on 12-21. Fourth occurrence.
+
+**Read 2026-12-29 (the snapshots):** of four, three stood at `Loading…` and one at "Connecting to the
+server…". `Loading…` is what `main.tsx` and `screen-load.tsx` draw while a lazily loaded part's
+code arrives, before the page asks the discovery for anything: the wait is mostly the guest's page
+fetching its code through the discovery under the full tier's load, not the WebRTC connection. The
+timing below is still not taken; it goes to the owner with the release's open items.
 
 **Read 2026-12-21:** alone it passed three runs of three (`--repeat-each 3`), each about 25 s, so the
 join page is slow to draw through the discovery and has 5 s under the full tier's load.
