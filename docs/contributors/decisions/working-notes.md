@@ -45336,3 +45336,30 @@ could also benefit from it".
 5. **It applies** D107, D671, D822 §6 and D864. The plan's §11 is the build: slices 0 to 9.
 
 **Status:** decided; not built. Planned in [plans/file-picker.md](../design/plans/file-picker.md) §11.
+
+## D882 — A hidden file or folder is never shown or scanned, except as a library's own root; amends plans/file-picker.md §4 and §6
+
+**Decided by the owner** (2026-12-29), on the question of dotfiles and dotdirs: "we should never show
+hidden files/dirs, should never automatically scan into them, but if they are part of a library root,
+they behave normally. The user can enter it manually and the file browser will show it, but we won't
+offer any special help." The case it keeps open is a person who hid their media on purpose and still
+wants to reach it. A hidden name is one that starts with ".".
+
+1. **The file widgets never show a hidden entry.** Neither the picker nor Browse lists one, and the
+   folder search never goes into one (plans/file-picker.md §6).
+   - There is no "Show hidden" switch.
+   - Nothing says how many were left out. The listing's `hiddenCount` stays on the wire but is not shown;
+     the links' and unreadable names' counts still are.
+2. **A scan never goes into a hidden folder or reads a hidden file below a library's root.** Each is filed
+   as skipped by the rule `hidden`, as a system folder is.
+   - The rules before it keep their own names: the root's `.trash` is `trash`, a NAS's `.snapshots` is
+     `system` and an AppleDouble `._x` is `appledouble`.
+   - The folders' video counts skip what the scan skips (`videofile.IsSkippedFolder`), so they agree.
+   - Neither production nor staging held a read file below a hidden name when this was decided (counted
+     2026-12-29), so the change drops nothing.
+3. **A root that is hidden, or lies inside a hidden folder, works as any other.**
+   - A person reaches it by typing its path into the path field. Nothing refuses it and nothing offers it.
+   - Inside it, the picker shows its entries by the same rules: its own hidden entries stay hidden.
+   - Once it is a library's root, the scan reads it. The rules apply only to paths below the root.
+
+**Status:** decided; not built. §2 is the scan's rule; §1 and §3 come with the picker's slices.

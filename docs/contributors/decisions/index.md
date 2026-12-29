@@ -887,6 +887,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D879](working-notes.md#d879--a-session-ends-when-its-host-devices-sign-in-ends-by-any-route-amends-d877-2-and-3) A session ends when its host device's sign-in ends, by any route; amends D877 §2 and §3
 - [D880](working-notes.md#d880--this-devices-row-shows-the-film-the-bar-shows-it-last-played-idle-amends-planslocal-devicesmd-1) This device's row shows the film the bar shows it last played, Idle; amends plans/local-devices.md §1
 - [D881](working-notes.md#d881--the-file-picker-plansfile-pickermd-amends-d539-4-and-5-d863-3-and-the-one-machine-of-a-new-library) The file picker (plans/file-picker.md); amends D539 §4 and §5, D863 §3, and the one machine of a new library
+- [D882](working-notes.md#d882--a-hidden-file-or-folder-is-never-shown-or-scanned-except-as-a-librarys-own-root-amends-plansfile-pickermd-4-and-6) A hidden file or folder is never shown or scanned, except as a library's own root; amends plans/file-picker.md §4 and §6
 
 ## Archived
 

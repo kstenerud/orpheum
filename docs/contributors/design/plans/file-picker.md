@@ -255,7 +255,7 @@ so it isn't shown".
 | Added | Why |
 | --- | --- |
 | `files`, names in byte order, when the request says `includesFiles=true` | A person knows a folder by its files. Regular files alone: no link, no hidden file, no socket or device |
-| `hiddenCount`, `linkCount` | "2 linked folders aren't shown", which D359's rule makes a puzzle otherwise |
+| `hiddenCount`, `linkCount` | "2 linked folders aren't shown", which D359's rule makes a puzzle otherwise. `hiddenCount` is never shown (D882 §1) |
 | `ownVideoCount` | "No videos in here", within today's 300 ms budget, absent past it |
 | `unreadableNameCount` | §3.4 |
 | `failureKind`: `notAllowed` | A permission error is folded into `failed`. A new field: `state`'s enumeration stays closed to old clients |
@@ -381,7 +381,7 @@ where it is not `isWaiting`, the last one's among them.
   "a-b" sort otherwise). A given folder inside another is passed over in the outer one's walk, or its
   folders would come twice and a cursor in it would end the outer walk. The system folder and those not
   open are not walked. `models/walk` in the handover runs these rules against a plain walk.
-- It follows no link, passes over hidden folders, names that are not UTF-8 and
+- It follows no link, passes over hidden folders (D882: a hidden root is reached only by its typed path), names that are not UTF-8 and
   `videofile.IsSystemFolder`, and goes 32 levels deep at most. A folder it can't read is counted and
   passed over; a stalled disk ends that root's walk and is counted.
 - The client stops at 100,000 folders for a machine and says so: "Only the first 100,000 folders were
