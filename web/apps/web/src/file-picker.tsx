@@ -71,6 +71,7 @@ export function FilePicker(props: FilePickerProps): JSX.Element {
               <PickerButtons
                 state={state}
                 wants={props.wants}
+                isFieldBlank={path.text.trim() === ""}
                 onUse={picker.use}
                 onCancel={picker.close}
               />
@@ -543,18 +544,23 @@ function LeftOut(props: {
 }
 
 /**
- * Cancel, and the one main button, drawn disabled where there is no place to use (D883). It says
+ * Cancel, and the one main button, drawn disabled where there is no place to use or the field is
+ * blank (D883). It says
  * "Use" beside the path field, the place it uses written there; at a phone's foot, away from it,
  * "Use this path". Both words are drawn and the width shows one, so its name is what it shows.
  */
 function PickerButtons(props: {
   readonly state: PickerState;
   readonly wants: PickerWants;
+  /** The path field emptied by hand: it names no place, so there is none to use (D883 §3). */
+  readonly isFieldBlank: boolean;
   readonly onUse: (place: PickerPlace) => void;
   readonly onCancel: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const choice = pickerChoice(props.state, props.wants === "folder" ? "folder" : props.wants);
+  const choice = props.isFieldBlank
+    ? undefined
+    : pickerChoice(props.state, props.wants === "folder" ? "folder" : props.wants);
   return (
     <div className="file-picker__buttons">
       <button

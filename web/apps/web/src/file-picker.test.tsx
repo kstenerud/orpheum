@@ -295,6 +295,23 @@ describe("the main button and the guard (file-picker.md §3.1)", () => {
     mounted.unmount();
   });
 
+  // The owner, 2026-12-29: "the path box can only ever hold a valid path or be blank (in which case
+  // "Use" is disabled)" (D883 §3).
+  it("draws Use disabled while the path field is emptied by hand, and enabled again once it holds a path", async () => {
+    const nas = machine("nas", { "/tank/media": listing({ folders: ["Films"] }) });
+    const { mounted, dialog, onUse } = await picker({ hosts: [nas], startAt: media });
+    const use = dialog.querySelector(".file-picker__use");
+    const path = dialog.querySelector(".file-picker__path");
+    expect(use).toHaveProperty("disabled", false);
+    await enter(path, "");
+    expect(use).toHaveProperty("disabled", true);
+    await click(use);
+    expect(onUse).not.toHaveBeenCalled();
+    await enter(path, "/tank/media");
+    expect(use).toHaveProperty("disabled", false);
+    mounted.unmount();
+  });
+
   it("writes the marked file's path in the path field, where a file is wanted", async () => {
     const nas = machine("nas", { "/tank/media": listing({ files: ["a.mkv"] }) });
     const { mounted, dialog, onUse } = await picker({
