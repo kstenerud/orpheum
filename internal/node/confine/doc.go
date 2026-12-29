@@ -16,9 +16,12 @@
 //     link into another root is the scanner's decision, made with Resolve and RelativeIfInside (D206).
 //   - A library folder inside a root is opened as a media root of its own only when every element of
 //     its path is a directory and none a link, so it is named by its real path; Subfolders lists its
-//     real folders, no link and no hidden one; Holding finds the configured root that holds a clean
-//     path (D359 §1, §2). TestMediaRoot_AFolderIsARootOfItsOwnReachedWithoutALink,
+//     real folders, no link and no hidden one; Contents reads them and the regular files in one
+//     read, and counts each entry left out once, a name not UTF-8, a hidden one or a link; Holding
+//     finds the configured root that holds a clean path (D359 §1, §2, file-picker.md §4).
+//     TestMediaRoot_AFolderIsARootOfItsOwnReachedWithoutALink,
 //     TestMediaRoot_SubfoldersAreTheRealFoldersButTheHiddenOnes,
+//     TestMediaRoot_ContentsAreTheRealFoldersAndFilesAndCountWhatIsLeftOut,
 //     TestHolding_IsTheConfiguredRootAFolderIsAtOrUnderByAPathThatCannotClimbOut.
 //   - ReadFile refuses a file past its bound rather than cut it short.
 //     TestMediaRoot_ReadFileRefusesAFilePastItsBound.

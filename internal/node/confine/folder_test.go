@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/kstenerud/orpheum/internal/node/confine"
@@ -54,6 +56,70 @@ func TestMediaRoot_SubfoldersAreTheRealFoldersButTheHiddenOnes(t *testing.T) {
 	}
 	if _, err := media.Subfolders("films/gone"); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("a folder not there: %v, want os.ErrNotExist", err)
+	}
+}
+
+// A folder's contents are read once: its real folders and, asked for, its regular files, and each
+// entry left out counted once for why: a name not UTF-8, a hidden one, a link. A pipe is none of
+// them, and a file is counted only when files are asked for (file-picker.md §4).
+func TestMediaRoot_ContentsAreTheRealFoldersAndFilesAndCountWhatIsLeftOut(t *testing.T) {
+	t.Parallel()
+	media, _ := folderTree(t)
+	addOddEntries(t, filepath.Join(media.Path(), "films"))
+	contents, err := media.Contents("films", true)
+	want := shownContents{
+		folders: "Arkon", files: "a.mkv notes.txt",
+		hiddenCount: 2, linkCount: 3, unreadableNameCount: 3, entryCount: 12,
+	}
+	if got := shownOf(contents); err != nil || got != want {
+		t.Errorf("films' contents with its files: %+v, %v; want %+v: 2 hidden (.cache, .notes), 3 links, "+
+			"3 names not UTF-8, and all 12 entries", got, err, want)
+	}
+	contents, err = media.Contents("films", false)
+	want = shownContents{folders: "Arkon", hiddenCount: 1, linkCount: 3, unreadableNameCount: 2, entryCount: 12}
+	if got := shownOf(contents); err != nil || got != want || contents.Files != nil {
+		t.Errorf("films' contents without its files: %+v, files %v, %v; want %+v: no files, 1 hidden folder, "+
+			"3 links, 2 folder names not UTF-8", got, contents.Files, err, want)
+	}
+	if _, err := media.Contents("films/inside", true); !errors.Is(err, confine.ErrNotARealFolder) {
+		t.Errorf("the contents of a link: %v, want ErrNotARealFolder", err)
+	}
+}
+
+// addOddEntries adds to the folder at films a folder and a hidden folder whose names are not UTF-8, a
+// video, a hidden file, a file whose name is not UTF-8, a link to a file and a pipe.
+func addOddEntries(t *testing.T, films string) {
+	t.Helper()
+	for _, folder := range []string{"Bmore\xff", ".hidden\xfe"} {
+		if err := os.Mkdir(filepath.Join(films, folder), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, file := range []string{"a.mkv", ".notes", "odd\xff.mkv"} {
+		if err := os.WriteFile(filepath.Join(films, file), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink("notes.txt", filepath.Join(films, "linked.txt")); err != nil {
+		t.Fatal(err)
+	}
+	if err := syscall.Mkfifo(filepath.Join(films, "pipe"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// shownContents is a folder's contents as a test compares them: its folders and files each joined by
+// spaces, its counts, and how many entries it read.
+type shownContents struct {
+	folders, files                                          string
+	hiddenCount, linkCount, unreadableNameCount, entryCount int
+}
+
+func shownOf(contents confine.FolderContents) shownContents {
+	return shownContents{
+		folders: strings.Join(contents.Folders, " "), files: strings.Join(contents.Files, " "),
+		hiddenCount: contents.HiddenCount, linkCount: contents.LinkCount,
+		unreadableNameCount: contents.UnreadableNameCount, entryCount: len(contents.Entries),
 	}
 }
 

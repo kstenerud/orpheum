@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"syscall"
+	"unicode/utf8"
 
 	"github.com/kstenerud/orpheum/internal/platform/bounded"
 	"github.com/kstenerud/orpheum/internal/platform/pathtree"
@@ -101,20 +102,64 @@ func (media *MediaRoot) checkRealFolder(relativePath string) error {
 // directory, since a library folder is named by its real path, and a hidden folder, its name starting
 // with ".", is left out. The folder itself must be reached without a link (ErrNotARealFolder).
 func (media *MediaRoot) Subfolders(relativePath string) ([]string, error) {
-	if err := media.checkRealFolder(relativePath); err != nil {
-		return nil, err
-	}
-	entries, err := media.ReadDir(relativePath)
+	contents, err := media.Contents(relativePath, false)
 	if err != nil {
 		return nil, err
 	}
-	names := []string{}
+	return contents.Folders, nil
+}
+
+// FolderContents is what a folder holds as an admin choosing a folder or a file is shown it (D359
+// §2): its real folders and, when asked, its regular files, each in byte order, and how many entries
+// were left out and why. Each entry left out is counted once, for the first reason of: a name that is
+// not UTF-8, which no JSON answer can carry; a hidden name, starting with "."; a link, to whatever it
+// points. A socket, a device or a pipe is none of these and is not counted, nor a file when files
+// were not asked for.
+type FolderContents struct {
+	Folders []string
+	// Files is nil unless files were asked for.
+	Files               []string
+	HiddenCount         int
+	LinkCount           int
+	UnreadableNameCount int
+	// Entries is every entry the folder holds, in byte order, those left out among them: what the
+	// caller reads further, a count of its videos as a scan would read them, from.
+	Entries []fs.DirEntry
+}
+
+// Contents is what the folder at relativePath ("." for the root) holds, read once (FolderContents);
+// its regular files too when includesFiles. The folder itself must be reached without a link
+// (ErrNotARealFolder).
+func (media *MediaRoot) Contents(relativePath string, includesFiles bool) (FolderContents, error) {
+	if err := media.checkRealFolder(relativePath); err != nil {
+		return FolderContents{}, err
+	}
+	entries, err := media.ReadDir(relativePath)
+	if err != nil {
+		return FolderContents{}, err
+	}
+	contents := FolderContents{Folders: []string{}, Entries: entries}
+	if includesFiles {
+		contents.Files = []string{}
+	}
 	for _, entry := range entries {
-		if entry.IsDir() && !strings.HasPrefix(entry.Name(), ".") {
-			names = append(names, entry.Name())
+		kind := entry.Type()
+		isShown := kind.IsDir() || (includesFiles && kind.IsRegular())
+		switch {
+		case !isShown && kind&fs.ModeSymlink == 0:
+		case !utf8.ValidString(entry.Name()):
+			contents.UnreadableNameCount++
+		case strings.HasPrefix(entry.Name(), "."):
+			contents.HiddenCount++
+		case kind&fs.ModeSymlink != 0:
+			contents.LinkCount++
+		case kind.IsDir():
+			contents.Folders = append(contents.Folders, entry.Name())
+		default:
+			contents.Files = append(contents.Files, entry.Name())
 		}
 	}
-	return names, nil
+	return contents, nil
 }
 
 // Holding is the root of roots, the node's configured roots by path, that holds path, and path
