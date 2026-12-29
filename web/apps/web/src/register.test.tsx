@@ -83,9 +83,10 @@ it("asks an invitation's person for their own name, and sends it with the passwo
   };
   const mounted = await mount(withServices(<Register />, services));
   expect(mounted.container.textContent).toContain("Make your account");
-  // The owner, 2026-12-03: a friend bookmarked the invitation and came back by it.
+  // The owner, 2026-12-03: a friend bookmarked the invitation and came back by it; 2026-12-28: an
+  // invited person was told neither the household they joined nor that they type it to sign in.
   expect(mounted.container.textContent).toContain(
-    'This is your invitation link, which lets you make an account in the household "home".',
+    'This is your invitation link, which lets you make an account in the household "home". Keep that name: it\'s what you type to reach this server when you sign in.',
   );
   expect(mounted.container.textContent).toContain(
     "Please don't bookmark this page. Once you've created your account and see the main page, you can bookmark safely.",

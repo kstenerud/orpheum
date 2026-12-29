@@ -205,7 +205,7 @@ const enOwn = {
       "This link is {{name}}'s, and works once. Choose the password you will sign in with.",
     invitedHeading: "Make your account",
     invitedExplain:
-      'This is your invitation link, which lets you make an account in the household "{{household}}".',
+      'This is your invitation link, which lets you make an account in the household "{{household}}". Keep that name: it\'s what you type to reach this server when you sign in.',
     invitedExplainUnnamed:
       "This is your invitation link, which lets you make an account in this household.",
     invitedNoBookmark:

@@ -9616,6 +9616,12 @@ A person who creates an account from an invite link is not told which household 
 Nor are they told that they need its name to sign in. The sign-up should say both, for example on
 the page that confirms the account.
 
+**Built (2026-12-29):** "fix(web): an invitation's page says to keep the household's name, typed to
+sign in". The page already named the household where the server is found by one (since 2026-12-04);
+it now says to keep that name, typed to reach the server at sign-in. Said on the invitation's page,
+since registering signs in at once and no page confirms the account; a server found by no name is
+reached without one, and its page says nothing of it.
+
 ### Next batch: a Fire TV stick missing from the phone's Local devices after its screensaver (the torture walk, 2026-12-28)
 
 On staging, the Pixel cast to a Chromecast while a Fire TV stick sat in Silk on Home, both signed in
