@@ -69,6 +69,8 @@ type RepointPreviewOutput struct {
 		LookAlikeCount   int      `doc:"Places spelled like the folder in another Unicode form: another folder on disk, which stays" json:"lookAlikeCount"` //nolint:lll // one struct tag
 		// Refusals are each reason the move is refused; none, and it may go ahead.
 		Refusals []string `doc:"nothingToMove, sameFolder, targetNotReadable, targetHoldsKnown, libraryWouldNest, scanInProgress" json:"refusals"` //nolint:lll // one struct tag
+		// Likeness is the new folder's own listing's: no folder inside or above it is asked.
+		Likeness FolderLikenessBody `doc:"How far the new folder holds, by name, what the folder held (file-picker.md §5)" json:"likeness"` //nolint:lll // one struct tag
 	}
 }
 
@@ -183,5 +185,6 @@ func repointPreviewOutput(preview library.RepointPreview) *RepointPreviewOutput 
 	for _, refusal := range preview.Refusals {
 		body.Refusals = append(body.Refusals, string(refusal))
 	}
+	body.Likeness = likenessBodyOf(preview.Likeness)
 	return output
 }

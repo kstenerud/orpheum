@@ -84,6 +84,9 @@ type Admin struct {
 	// folderListingWait is how long a listing is waited on; zero is folderListingWait's, a test's
 	// shorter.
 	folderListingWait time.Duration
+	// likenessWait is how long a likeness lists folders in all; zero is likenessWait's, a test's
+	// shorter.
+	likenessWait time.Duration
 	// logger is where it logs (UseLogger); nil logs nothing.
 	logger *slog.Logger
 	// olderProbes is how far the files an older probe read have been asked read again

@@ -485,6 +485,8 @@ func weakSearchesAllowed() map[string]string {
 			"sends (D622 section 9)",
 		"ListOwnersOfFilesUnder": node + "a folder change's preview reads every place under the folder " +
 			"(D671 section 6)",
+		"ListLiveFirstNamesUnder": node + "a folder's likeness to one that moved reads every place below " +
+			"that folder, once per question an admin asks choosing where it went (file-picker.md section 5)",
 		"DeleteWorkPlaysOfUser": person + "a person's removal takes every play of theirs (D173 section 4.6)",
 		"GetTraktLibraryMark": library + "the mark of every film's, series' and episode's ids at TMDB, IMDb " +
 			"and TVDB, read at each linked person's hourly ask (D746)",

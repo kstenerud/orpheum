@@ -288,6 +288,7 @@ func (server *Server) registerLibraries() {
 	server.registerLibraryRetirements(tags)
 	server.registerRescans()
 	server.registerLibraryFolders()
+	server.registerFolderLikeness()
 	server.registerRepoints()
 	server.registerLibraryGive()
 	server.registerLibraryChangePreviews()

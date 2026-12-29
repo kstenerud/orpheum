@@ -353,6 +353,19 @@
 //     TestRepoint_RefusesANewFolderWhereFilesAreAlreadyKnown,
 //     TestRepoint_RefusesWhatTheDryRunSaysIsRefused.
 //
+//   - A folder's likeness to one that moved (file-picker.md §5) changes nothing. Its names known are
+//     the distinct first names below the folder that moved of its live places, or where there are
+//     none its removed ones, read by a query that returns each name once; they are compared in NFC,
+//     exactly otherwise, with the names of the folder, of each folder inside it and of the one above
+//     where its node gives it. A folder with no name known asks no node; past likenessInsideMost
+//     folders or likenessWait it answers what it has, incomplete; a caller gone ends it. A repoint's
+//     dry run carries the new folder's likeness from its own listing.
+//     TestLikeness_ComparesTheNamesKnownWithTheFolderAndTheFoldersNearIt,
+//     TestLikeness_KnowsTheRemovedNamesWhereNoneIsLiveAndAsksNothingWithoutAName,
+//     TestLikeness_AnswersWhatItHasPastItsLimitsAndStopsWhenTheCallerGoes,
+//     TestPreviewRepoint_SaysTheNewFoldersLikeness,
+//     TestLibraries_AFoldersLikenessToOneThatMovedIsAnAdminsAndTheDryRunSaysIt (internal/core/api).
+//
 //   - Before a change to the libraries' folders (a library made or removed, a folder added, retired
 //     or given) an admin is told, per library, how many videos leave and join it and whether a
 //     library people reach gains any, how many change kind, and whether the folder lies inside one
@@ -716,5 +729,5 @@
 //     rescan's scan reads again (D392 §2); derived.go: what is made from a probe, from which facts,
 //     and how a probe read again corrects it (D392 §3, §5).
 //     libraryfolders.go: which folders a library may have, adding one, and listing a node's folders
-//     (D359).
+//     (D359); likeness.go: how far a folder is one that moved, by name (file-picker.md §5).
 package library

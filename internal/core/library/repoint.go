@@ -118,6 +118,10 @@ type RepointPreview struct {
 	// on disk, which does not move.
 	LookAlikeCount int
 	Refusals       []RepointRefusal
+	// Likeness is how far the new folder holds what the folder held, by name (file-picker.md §5):
+	// its counts and the names it lacks, from the new folder's listing alone, the folders near it not
+	// asked.
+	Likeness Likeness
 }
 
 // Repointed is what a repoint moved.
@@ -157,9 +161,14 @@ func (admin *Admin) PreviewRepoint(ctx context.Context, move FolderMove) (Repoin
 	if err != nil {
 		return RepointPreview{}, err
 	}
-	if err := admin.refuseOutside(ctx, &plan, ends.target); err != nil {
+	if refused := admin.refuseOutside(ctx, &plan, ends.target); refused != nil {
+		return RepointPreview{}, refused
+	}
+	known, err := knownNamesUnder(ctx, admin.database.Read(), ends.fromNode, move.Path)
+	if err != nil {
 		return RepointPreview{}, err
 	}
+	plan.preview.Likeness = likenessOfListing(known, ends.target)
 	return plan.preview, nil
 }
 
@@ -238,7 +247,8 @@ func (admin *Admin) findRepointEnds(ctx context.Context, move FolderMove) (repoi
 	if err != nil {
 		return repointEnds{}, err
 	}
-	target, err := admin.Folders(ctx, move.NewNodeName, nodeproto.FoldersRequest{Path: move.NewPath})
+	target, err := admin.Folders(ctx, move.NewNodeName,
+		nodeproto.FoldersRequest{Path: move.NewPath, IncludesFiles: true, OmitsCounts: true})
 	if err != nil {
 		return repointEnds{}, err
 	}

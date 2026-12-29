@@ -3205,6 +3205,71 @@
         ],
         "type": "object"
       },
+      "FolderLikenessBody": {
+        "properties": {
+          "above": {
+            "$ref": "#/components/schemas/FolderMatchBody",
+            "description": "The folder it is in, where its node gives it and it holds a known name"
+          },
+          "extraCount": {
+            "description": "How many of the folder's names are not known",
+            "format": "int64",
+            "type": "integer"
+          },
+          "inside": {
+            "$ref": "#/components/schemas/FolderMatchBody",
+            "description": "The folder directly inside it holding the most known names, where one holds any"
+          },
+          "isComplete": {
+            "description": "Every folder was listed; false when a limit was reached or a folder did not answer, the counts being of what was",
+            "type": "boolean"
+          },
+          "knownCount": {
+            "description": "How many names are known directly below the folder that moved: of its live places, or where it has none its removed ones",
+            "format": "int64",
+            "type": "integer"
+          },
+          "matchCount": {
+            "description": "How many of them the folder holds, compared in NFC",
+            "format": "int64",
+            "type": "integer"
+          },
+          "missingNames": {
+            "description": "A few of the known names the folder lacks, in byte order",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "knownCount",
+          "matchCount",
+          "missingNames",
+          "extraCount",
+          "isComplete"
+        ],
+        "type": "object"
+      },
+      "FolderMatchBody": {
+        "properties": {
+          "matchCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "matchCount"
+        ],
+        "type": "object"
+      },
       "FolderOutputBody": {
         "properties": {
           "folder": {
@@ -8153,6 +8218,10 @@
               "null"
             ]
           },
+          "likeness": {
+            "$ref": "#/components/schemas/FolderLikenessBody",
+            "description": "How far the new folder holds, by name, what the folder held (file-picker.md §5)"
+          },
           "livePlaceCount": {
             "format": "int64",
             "type": "integer"
@@ -8223,7 +8292,8 @@
           "conflictCount",
           "conflictExamples",
           "lookAlikeCount",
-          "refusals"
+          "refusals",
+          "likeness"
         ],
         "type": "object"
       },
@@ -19933,6 +20003,91 @@
           }
         ],
         "summary": "The folders in a node's root or a folder inside it, to choose a library folder (D359)",
+        "tags": [
+          "Libraries"
+        ],
+        "x-orpheum-capability": "admin"
+      }
+    },
+    "/nodes/{name}/folders/likeness": {
+      "get": {
+        "operationId": "getFolderLikeness",
+        "parameters": [
+          {
+            "description": "The node the folder is on",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "The node the folder is on",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The folder: one of the node's configured roots, or a folder inside one, by a clean absolute path",
+            "explode": false,
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "description": "The folder: one of the node's configured roots, or a folder inside one, by a clean absolute path",
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "The node the folder that moved was on",
+            "explode": false,
+            "in": "query",
+            "name": "fromNodeName",
+            "required": true,
+            "schema": {
+              "description": "The node the folder that moved was on",
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "The folder that moved, clean and absolute",
+            "explode": false,
+            "in": "query",
+            "name": "fromPath",
+            "required": true,
+            "schema": {
+              "description": "The folder that moved, clean and absolute",
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FolderLikenessBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "How far a folder holds, by name, what a folder that moved held; changes nothing (file-picker.md §5)",
         "tags": [
           "Libraries"
         ],

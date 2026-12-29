@@ -1885,6 +1885,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/nodes/{name}/folders/likeness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How far a folder holds, by name, what a folder that moved held; changes nothing (file-picker.md §5) */
+        get: operations["getFolderLikeness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/nodes/{name}/reader-limit": {
         parameters: {
             query?: never;
@@ -4421,6 +4438,36 @@ export interface components {
             /** @enum {string} */
             verdict: "ok" | "warn" | "fail";
         };
+        FolderLikenessBody: {
+            /** @description The folder it is in, where its node gives it and it holds a known name */
+            above?: components["schemas"]["FolderMatchBody"];
+            /**
+             * Format: int64
+             * @description How many of the folder's names are not known
+             */
+            extraCount: number;
+            /** @description The folder directly inside it holding the most known names, where one holds any */
+            inside?: components["schemas"]["FolderMatchBody"];
+            /** @description Every folder was listed; false when a limit was reached or a folder did not answer, the counts being of what was */
+            isComplete: boolean;
+            /**
+             * Format: int64
+             * @description How many names are known directly below the folder that moved: of its live places, or where it has none its removed ones
+             */
+            knownCount: number;
+            /**
+             * Format: int64
+             * @description How many of them the folder holds, compared in NFC
+             */
+            matchCount: number;
+            /** @description A few of the known names the folder lacks, in byte order */
+            missingNames: string[] | null;
+        };
+        FolderMatchBody: {
+            /** Format: int64 */
+            matchCount: number;
+            path: string;
+        };
         FolderOutputBody: {
             /** @description Its path below the library's folders; empty at their top */
             folder: string;
@@ -6158,6 +6205,8 @@ export interface components {
             isCrossNode: boolean;
             /** @description Each library that would list files it does not now, or stop listing some */
             libraries: components["schemas"]["RepointLibraryBody"][] | null;
+            /** @description How far the new folder holds, by name, what the folder held (file-picker.md §5) */
+            likeness: components["schemas"]["FolderLikenessBody"];
             /** Format: int64 */
             livePlaceCount: number;
             /**
@@ -12151,6 +12200,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NodeFoldersOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getFolderLikeness: {
+        parameters: {
+            query: {
+                /** @description The node the folder that moved was on */
+                fromNodeName: string;
+                /** @description The folder that moved, clean and absolute */
+                fromPath: string;
+                /** @description The folder: one of the node's configured roots, or a folder inside one, by a clean absolute path */
+                path: string;
+            };
+            header?: never;
+            path: {
+                /** @description The node the folder is on */
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderLikenessBody"];
                 };
             };
             /** @description Error */

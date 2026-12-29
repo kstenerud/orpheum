@@ -1,6 +1,8 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 -- Repointing a folder (D429): "folder X on node A is now folder Y on node B" rewrites every stored
--- path under X in one transaction. Only internal/core/library's repoint.go runs these.
+-- path under X in one transaction, and the names a moved folder is known by, which the file picker
+-- looks for to say whether a folder is the one that moved (file-picker.md section 5). Only
+-- internal/core/library's repoint.go and likeness.go run these.
 
 -- name: ListPlacesUnder :many
 -- Every place on a node at or under a folder, live and removed (the folder's own, a folder a scan
@@ -19,6 +21,35 @@ WHERE gone.removed_at_ms IS NOT NULL AND gone.node_id = sqlc.arg(node_id)
   AND (gone.reported_path_raw = CAST(sqlc.arg(folder) AS BLOB)
     OR (gone.reported_path_raw > CAST(sqlc.arg(after) AS BLOB) AND gone.reported_path_raw < CAST(sqlc.arg(before) AS BLOB)))
 ORDER BY 4;
+
+-- name: ListLiveFirstNamesUnder :many
+-- The first name below a folder of each live place on a node under it, a folder's or a file's, each
+-- once: what the folder held, by name, that a folder said to be it now should hold too (file-picker.md
+-- section 5). ListPlacesUnder would return every row, and this is asked at each folder the picker
+-- opens. Read through place_live_path; after is the folder and a separator (PathRange).
+SELECT DISTINCT CAST(substr(rest, 1, CASE WHEN instr(rest, CAST('/' AS BLOB)) > 0
+    THEN instr(rest, CAST('/' AS BLOB)) - 1 ELSE length(rest) END) AS BLOB) AS name
+FROM (
+  SELECT substr(reported_path_raw, length(CAST(sqlc.arg(after) AS BLOB)) + 1) AS rest
+  FROM place
+  WHERE node_id = sqlc.arg(node_id) AND removed_at_ms IS NULL
+    AND reported_path_raw > CAST(sqlc.arg(after) AS BLOB) AND reported_path_raw < CAST(sqlc.arg(before) AS BLOB)
+)
+ORDER BY 1;
+
+-- name: ListRemovedFirstNamesUnder :many
+-- ListLiveFirstNamesUnder's names of the removed places, for a folder with no live place under it:
+-- one whose files a scan found gone, which a repoint moves too. Read through place_removed_at_ms, as
+-- ListPlacesUnder's removed half is.
+SELECT DISTINCT CAST(substr(rest, 1, CASE WHEN instr(rest, CAST('/' AS BLOB)) > 0
+    THEN instr(rest, CAST('/' AS BLOB)) - 1 ELSE length(rest) END) AS BLOB) AS name
+FROM (
+  SELECT substr(reported_path_raw, length(CAST(sqlc.arg(after) AS BLOB)) + 1) AS rest
+  FROM place
+  WHERE removed_at_ms IS NOT NULL AND node_id = sqlc.arg(node_id)
+    AND reported_path_raw > CAST(sqlc.arg(after) AS BLOB) AND reported_path_raw < CAST(sqlc.arg(before) AS BLOB)
+)
+ORDER BY 1;
 
 -- name: CountLookAlikePlacesUnder :one
 -- The places on a node whose text (NFC) is under a folder but whose bytes are not: a folder spelled

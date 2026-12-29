@@ -138,6 +138,51 @@ func (q *Queries) ForgetUnavailablePlacesAtOrUnder(ctx context.Context, arg Forg
 	return err
 }
 
+const listLiveFirstNamesUnder = `-- name: ListLiveFirstNamesUnder :many
+SELECT DISTINCT CAST(substr(rest, 1, CASE WHEN instr(rest, CAST('/' AS BLOB)) > 0
+    THEN instr(rest, CAST('/' AS BLOB)) - 1 ELSE length(rest) END) AS BLOB) AS name
+FROM (
+  SELECT substr(reported_path_raw, length(CAST(?1 AS BLOB)) + 1) AS rest
+  FROM place
+  WHERE node_id = ?2 AND removed_at_ms IS NULL
+    AND reported_path_raw > CAST(?1 AS BLOB) AND reported_path_raw < CAST(?3 AS BLOB)
+)
+ORDER BY 1
+`
+
+type ListLiveFirstNamesUnderParams struct {
+	After  []byte
+	NodeID int64
+	Before []byte
+}
+
+// The first name below a folder of each live place on a node under it, a folder's or a file's, each
+// once: what the folder held, by name, that a folder said to be it now should hold too (file-picker.md
+// section 5). ListPlacesUnder would return every row, and this is asked at each folder the picker
+// opens. Read through place_live_path; after is the folder and a separator (PathRange).
+func (q *Queries) ListLiveFirstNamesUnder(ctx context.Context, arg ListLiveFirstNamesUnderParams) ([][]byte, error) {
+	rows, err := q.db.QueryContext(ctx, listLiveFirstNamesUnder, arg.After, arg.NodeID, arg.Before)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := [][]byte{}
+	for rows.Next() {
+		var name []byte
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		items = append(items, name)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPlacesUnder = `-- name: ListPlacesUnder :many
 
 SELECT live.id, live.file_id, live.path, live.reported_path_raw, live.removed_at_ms
@@ -171,7 +216,9 @@ type ListPlacesUnderRow struct {
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Repointing a folder (D429): "folder X on node A is now folder Y on node B" rewrites every stored
-// path under X in one transaction. Only internal/core/library's repoint.go runs these.
+// path under X in one transaction, and the names a moved folder is known by, which the file picker
+// looks for to say whether a folder is the one that moved (file-picker.md section 5). Only
+// internal/core/library's repoint.go and likeness.go run these.
 // Every place on a node at or under a folder, live and removed (the folder's own, a folder a scan
 // found, and library.PathRange's range of bytes; D211): what a repoint of the folder moves, or what is
 // already known at its target. The live ones are read through place_live_path and the removed ones
@@ -200,6 +247,50 @@ func (q *Queries) ListPlacesUnder(ctx context.Context, arg ListPlacesUnderParams
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRemovedFirstNamesUnder = `-- name: ListRemovedFirstNamesUnder :many
+SELECT DISTINCT CAST(substr(rest, 1, CASE WHEN instr(rest, CAST('/' AS BLOB)) > 0
+    THEN instr(rest, CAST('/' AS BLOB)) - 1 ELSE length(rest) END) AS BLOB) AS name
+FROM (
+  SELECT substr(reported_path_raw, length(CAST(?1 AS BLOB)) + 1) AS rest
+  FROM place
+  WHERE removed_at_ms IS NOT NULL AND node_id = ?2
+    AND reported_path_raw > CAST(?1 AS BLOB) AND reported_path_raw < CAST(?3 AS BLOB)
+)
+ORDER BY 1
+`
+
+type ListRemovedFirstNamesUnderParams struct {
+	After  []byte
+	NodeID int64
+	Before []byte
+}
+
+// ListLiveFirstNamesUnder's names of the removed places, for a folder with no live place under it:
+// one whose files a scan found gone, which a repoint moves too. Read through place_removed_at_ms, as
+// ListPlacesUnder's removed half is.
+func (q *Queries) ListRemovedFirstNamesUnder(ctx context.Context, arg ListRemovedFirstNamesUnderParams) ([][]byte, error) {
+	rows, err := q.db.QueryContext(ctx, listRemovedFirstNamesUnder, arg.After, arg.NodeID, arg.Before)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := [][]byte{}
+	for rows.Next() {
+		var name []byte
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		items = append(items, name)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err
