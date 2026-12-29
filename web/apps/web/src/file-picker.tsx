@@ -18,6 +18,7 @@ import { useTranslation } from "react-i18next";
 
 import { BusyGroup } from "./busy-group.tsx";
 import { PickerButtons } from "./file-picker-buttons.tsx";
+import { FileRowButton, PathField } from "./file-picker-parts.tsx";
 import { PickerEvidence, pickerGridClassOf, pickerSizeOf } from "./file-picker-evidence-panel.tsx";
 
 import { actsAtOnceMark, usePathFocusAfterOk } from "./file-picker-focus.ts";
@@ -41,7 +42,6 @@ import {
   type PickerVolume,
 } from "./file-picker-state.ts";
 import type { PickerRows } from "./file-picker-rows.ts";
-import { arrivalMark } from "./focus-navigation.ts";
 import { IconButton } from "./icon-button.tsx";
 import { FolderIcon, MachineIcon, RowArrowIcon, VideoFileIcon } from "./icons.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
@@ -223,39 +223,6 @@ function PickerHead(props: {
         />
       </div>
     </div>
-  );
-}
-
-/** The path field: a typed path opened at Enter, Tab completing it (§3.1). */
-function PathField(props: {
-  readonly path: PathDraft;
-  readonly pathRef: RefObject<HTMLInputElement | null>;
-}): JSX.Element {
-  const { t } = useTranslation();
-  const { path, pathRef } = props;
-  return (
-    <input
-      ref={pathRef}
-      className="file-picker__path"
-      type="text"
-      aria-label={t("filePicker.path")}
-      spellCheck={false}
-      autoCapitalize="off"
-      autoComplete="off"
-      value={path.text}
-      onChange={(event) => {
-        path.edit(event.target.value);
-      }}
-      onKeyDown={(event) => {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          path.submit();
-        } else if (event.key === "Tab") {
-          path.tab();
-        }
-      }}
-      onBlur={path.leave}
-    />
   );
 }
 
@@ -640,34 +607,18 @@ function PickerRowButton(props: {
   const { t } = useTranslation();
   const { row } = props;
   const parts = rowParts(t, row);
-  const name = shownName(parts.name);
-  const isClosed = props.isInert || (row.kind === "machine" && !row.isAnswering);
   return (
-    <button
-      type="button"
-      className={`file-picker__row file-picker__row--${row.kind}`}
-      data-row-key={row.key}
-      aria-label={parts.aside === undefined ? name : `${name}, ${parts.aside}`}
-      aria-pressed={row.kind === "file" ? row.isMarked : undefined}
-      aria-disabled={isClosed ? true : undefined}
-      onClick={(event) => {
-        if (!isClosed) {
-          props.onPress(event);
-        }
-      }}
-      {...actsAtOnceMark}
-      {...(props.isArrival ? arrivalMark : {})}
-    >
-      <span className="file-picker__icon" aria-hidden="true">
-        {parts.icon}
-      </span>
-      <bdi className="file-picker__name">{name}</bdi>
-      {parts.aside === undefined ? null : (
-        <span className="file-picker__aside" aria-hidden="true">
-          {parts.aside}
-        </span>
-      )}
-    </button>
+    <FileRowButton
+      kind={row.kind}
+      rowKey={row.key}
+      name={parts.name}
+      icon={parts.icon}
+      aside={parts.aside}
+      isPressed={row.kind === "file" ? row.isMarked : undefined}
+      isClosed={props.isInert || (row.kind === "machine" && !row.isAnswering)}
+      isArrival={props.isArrival}
+      onPress={props.onPress}
+    />
   );
 }
 

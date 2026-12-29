@@ -15,7 +15,8 @@ import { useTranslation } from "react-i18next";
 
 import type { FolderSearch, HostFinding } from "./file-picker-finding.ts";
 import { actsAtOnceMark } from "./file-picker-focus.ts";
-import { placeText, shownName, type PickerPlace } from "./file-picker-path.ts";
+import { FileRowButton } from "./file-picker-parts.tsx";
+import { placeText, type PickerPlace } from "./file-picker-path.ts";
 import { IconButton } from "./icon-button.tsx";
 import { FolderIcon, SearchIcon } from "./icons.tsx";
 import { StatusNote, type StatusNoteTold } from "./status-note.tsx";
@@ -129,21 +130,16 @@ function ResultRow(props: {
   readonly onPress: () => void;
 }): JSX.Element {
   const { hostName, path } = props.place;
-  const name = shownName(placeText(hostName, path, props.isOneMachine));
   return (
-    <button
-      type="button"
-      className="file-picker__row file-picker__row--folder file-picker__row--found"
-      data-row-key={`${hostName}:${path}`}
-      aria-label={name}
-      onClick={props.onPress}
-      {...actsAtOnceMark}
-    >
-      <span className="file-picker__icon" aria-hidden="true">
-        <FolderIcon />
-      </span>
-      <bdi className="file-picker__name">{name}</bdi>
-    </button>
+    <FileRowButton
+      kind="folder"
+      isFound
+      rowKey={`${hostName}:${path}`}
+      name={placeText(hostName, path, props.isOneMachine)}
+      icon={<FolderIcon />}
+      isArrival={false}
+      onPress={props.onPress}
+    />
   );
 }
 
