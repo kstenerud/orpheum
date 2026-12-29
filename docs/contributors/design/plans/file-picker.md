@@ -6,8 +6,11 @@
 # A File Picker
 
 - **Status:** IN PROGRESS — slices 0 to 2 built (2026-12-29): the picker, used by "Add a folder"
-  and "This folder moved…", refined on staging by the owner's D883 to D886; slices 3 to 9 not
-  started. Planned 2026-12-26. Designed with the owner on a canvas; every rule under "Decided" is
+  and "This folder moved…", refined on staging by the owner's D883 to D886. Slice 4 built
+  (2026-12-29) but for the new library's folders: the likeness and its endpoint, the dry run's
+  likeness, the move's flow with its evidence and one question, and "Add a folder"'s refusals from
+  the libraries the page reads; the create form reads no libraries, so its picker says nothing yet,
+  and waits on slice 3's form. Slices 3 and 5 to 9 not started. Planned 2026-12-26. Designed with the owner on a canvas; every rule under "Decided" is
   the owner's. Audited against the code by agents that had no part in it, their findings folded in.
   Checked against the code again on 2026-12-29, and the owner's answers then recorded as
   [D881](../../decisions/working-notes.md): the swap's `swapping` state (§9.3), the walk's own window
@@ -367,8 +370,8 @@ Only for a folder that moved. The side panel says how many of the lost folder's 
   and its refusal is said in the picker's requestor (D884 §1).
 
 **The page's flow for a move**, all in the picker's place: picker, "Use movies", then the dry run's
-report as `ConfirmDialog`'s body with its red action (D822 §6), one question. Today's middle dialog
-with its "Check what moves" goes. The picker opens at once from "This folder moved…". If the dry run
+report as `ConfirmDialog`'s body with its red action (D822 §6), one question. The middle dialog that
+stood here, with its "Check what moves", is gone. The picker opens at once from "This folder moved…". If the dry run
 fails or refuses after the press, the picker's requestor says why and the picker stays.
 
 ## 6. Search
