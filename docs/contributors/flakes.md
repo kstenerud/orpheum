@@ -25,6 +25,24 @@ holds one, names the entry under the failure (`known_flakes.py`;
 
 ## Entries
 
+### F34 — `web/apps/web/src/file-picker.browser.test.tsx`, `the file picker at 360 px > starts on the first row, never the path field, and Enter opens a folder, focus on its first`
+
+**Seen as:** `expected 'Locked' to be 'Films'`
+
+In Firefox, the arrow walk `{ArrowDown}{ArrowUp}` from the first row left focus on the second
+(Locked, ringed in the failure's screenshot): the Down moved and the Up did not. The input layer
+skips only a held key's repeat (`isRepeatSkipped`), and this Up was ArrowUp's first press, so no rule
+of the layer explains it.
+
+- 2026-12-29, `make check-browser` at a turn's end (20:52 UTC), the turn's changes
+  `libraries-reached.ts` and `locales/en.ts`, nothing of the picker; beside it three agents' worktrees
+  (Go tests, vitest), the load average 12. The one failure of 913 tests; Chromium's run of it passed.
+  The file alone then passed, 76 of 76, in both browsers.
+
+**Next step:** run the file alone in Firefox under load (`stress`, or beside a Go test run) until it
+fails, logging each command the layer offers and `document.activeElement` at each focus event, to
+find whether the Up reached the layer, and where focus went after it.
+
 ### F33 — `scripts/tests/test_gate_lock.py`, `test_a_wrapper_asked_to_end_ends_its_whole_run_and_lets_the_lock_go`
 
 **Seen as:** `not less than 5.0 : its command ended when asked`
