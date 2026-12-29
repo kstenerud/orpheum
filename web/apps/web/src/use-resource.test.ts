@@ -14,6 +14,7 @@ import { testServices } from "./test-services.tsx";
 import {
   forgetEveryAnswer,
   handAnswer,
+  readAgain,
   readAhead,
   useHeldAnswer,
   useResource,
@@ -545,6 +546,37 @@ describe("useResource's answers, kept for the tab by key (D478)", () => {
     await readers.reload("b"); // a reload reads anew, and the other reader of its key hears it
     expect(reads()).toBe(4);
     expect(readers.seen.c?.at(-1)).toEqual({ state: "loaded", value: 4 });
+    mounted.unmount();
+  });
+
+  // A slow read begun while a Fire TV stick slept overwrote the newer answer listing it on the
+  // phone's open Local devices sheet (staging, 2026-12-28).
+  it("never has a read answering after a newer one overwrite its answer", async () => {
+    const answerOf: ((value: number) => void)[] = [];
+    const load = async (): Promise<number> =>
+      await new Promise<number>((resolve) => answerOf.push(resolve));
+    const readers = sharedReaders(load, {});
+    const mounted = await mount(readers.tree);
+    await readers.showOnly("a");
+    await act(async () => {
+      answerOf[0]?.(1);
+      await Promise.resolve();
+    });
+    await readers.reload("a"); // the older read, still under way
+    await act(async () => {
+      readAgain("shared", load); // a newer one, begun after a change
+      await Promise.resolve();
+    });
+    await act(async () => {
+      answerOf[2]?.(3);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    await act(async () => {
+      answerOf[1]?.(2);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(answerOf).toHaveLength(3);
+    expect(readers.seen.a?.at(-1)).toEqual({ state: "loaded", value: 3 });
     mounted.unmount();
   });
 

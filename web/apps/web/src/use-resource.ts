@@ -83,9 +83,35 @@ const readersOf = new Map<string, Set<Hear>>();
 /** Which sign-in the reads under way are of: one begun under an earlier one is kept by no one. */
 let readsOf = 0;
 
+/**
+ * How many reads of each key were begun, and which of them answered last: a read overtaken by one
+ * begun after it gives that one's answer, never its own older one. Reads answer in any order, and the
+ * last to land was kept, so a slow read begun while a Fire TV stick slept overwrote the newer answer
+ * listing it on the phone's open Local devices sheet (staging, 2026-12-28).
+ */
+const readsBegun = new Map<string, number>();
+const readsAnswered = new Map<string, number>();
+
 function forgetReadsUnderway(): void {
   readsUnderway.clear();
+  readsBegun.clear();
+  readsAnswered.clear();
   readsOf += 1;
+}
+
+/**
+ * The answer of read, a read of key begun now, or the one the tab holds for key where a read begun
+ * after it answered first: an older answer never overwrites a newer one.
+ */
+async function newestOf(key: string, read: Promise<unknown>): Promise<unknown> {
+  const begun = (readsBegun.get(key) ?? 0) + 1;
+  readsBegun.set(key, begun);
+  const value = await read;
+  if (begun < (readsAnswered.get(key) ?? 0)) {
+    return answers.get(key)?.value ?? value;
+  }
+  readsAnswered.set(key, begun);
+  return value;
 }
 
 resetOnEachTestMount(forgetReadsUnderway);
@@ -296,20 +322,26 @@ async function askedOf<T>(reader: Reader<T>, signal: AbortSignal | undefined): P
     : await askWhileUnanswered(() => load(signal), reportFailure);
 }
 
-/** A read of the reader's key, as how says; a poll's (signal) is its own, so its give-up aborts no one else's. */
+/**
+ * A read of the reader's key, as how says; a poll's (signal) is its own, so its give-up aborts no one
+ * else's. One shared or polled answers as the newest read of the key begun (newestOf).
+ */
 async function readOf<T>(
   reader: Reader<T>,
   asked: { readonly signal: AbortSignal | undefined; readonly how: ReadHow },
 ): Promise<unknown> {
   const { key } = reader;
-  if (asked.how === "own" || asked.signal !== undefined) {
+  if (asked.how === "own" || reader.isSingleUse) {
     return await askedOf(reader, asked.signal);
+  }
+  if (asked.signal !== undefined) {
+    return await newestOf(key, askedOf(reader, asked.signal));
   }
   const underway = readsUnderway.get(key);
   if (asked.how === "join" && underway !== undefined) {
     return await underway;
   }
-  const started = askedOf(reader, undefined);
+  const started = newestOf(key, askedOf(reader, undefined));
   readsUnderway.set(key, started);
   const settled = (): void => {
     if (readsUnderway.get(key) === started) {

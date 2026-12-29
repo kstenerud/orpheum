@@ -9655,6 +9655,13 @@ Candidates:
 A test that replaces a page's live socket while another device goes in front would tell. So would a
 read of Local devices whenever the live socket opens again.
 
+**Built (2026-12-29), the cause found in the web's reads:** a read of a key begun again while one was
+under way (`readAgain`, which each devices message starts, and a poll) did not join it, and whichever
+answer landed last was kept. As the Pixel's path flapped, a slow read begun while the stick dreamt
+could land after the newer one that listed it, and the open sheet kept the stale list. Now a read
+overtaken by one begun after it gives that one's answer (`use-resource.ts`'s `newestOf`), in
+"fix(web): a read of a list overtaken by a newer one no longer overwrites its answer".
+
 ### Next batch: a paused phone plays by itself when its person's shared session ends elsewhere (the torture walk, 2026-12-28)
 
 Seen twice on staging, the second time on purpose:
