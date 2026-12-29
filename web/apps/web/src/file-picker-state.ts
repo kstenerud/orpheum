@@ -53,13 +53,13 @@ export interface PickerHost extends HostFolders {
 export const stillWaitingMilliseconds = 30_000;
 
 /** The level the picker shows. */
-export type PickerView =
+type PickerView =
   | { readonly kind: "machines" }
   | { readonly kind: "roots"; readonly hostName: string }
   | { readonly kind: "folder"; readonly place: PickerPlace };
 
 /** What the open folder shows (§3.4). */
-export type PickerShown =
+type PickerShown =
   /** Its listing asked for since `since`; a disk waking says so after a second, with the seconds. */
   | { readonly kind: "asking"; readonly since: number }
   | { readonly kind: "listed"; readonly listing: PickerListing }
@@ -83,7 +83,7 @@ type AskPurpose =
   | "typed";
 
 /** The listing the dialog is to ask for: `place`, on the way to `wanted`. */
-export interface PickerAsking {
+interface PickerAsking {
   readonly seq: number;
   readonly place: PickerPlace;
   readonly wanted: PickerPlace;
@@ -92,7 +92,7 @@ export interface PickerAsking {
 }
 
 /** A sentence over the list after a typed path or a walk up from one. */
-export type PickerNote =
+type PickerNote =
   /** What a typed path answered that opens nothing: another machine offered, which asked, a refusal. */
   | {
       readonly kind: "typed";
@@ -516,7 +516,7 @@ function folderHostChanged(state: PickerState, place: PickerPlace, at: number): 
 }
 
 /** A row of the list (§3.2). */
-export type PickerRow =
+type PickerRow =
   | {
       readonly kind: "machine";
       readonly key: string;

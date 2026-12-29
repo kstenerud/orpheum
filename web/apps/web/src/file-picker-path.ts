@@ -63,7 +63,7 @@ interface HostGives {
 }
 
 /** Why a typed path opens nothing (§3.3), with what the person can type instead. */
-export type PathRefusal =
+type PathRefusal =
   /** `nas:films`: after a machine's name, or with none, a path starts with `/`. */
   | { readonly kind: "needsSlash"; readonly hostName: string | undefined }
   /** A machine the picker was not given. */

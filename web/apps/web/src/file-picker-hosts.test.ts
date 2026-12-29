@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: MPL-2.0
+
+import { afterEach, describe, expect, it } from "vitest";
+
+import { pickerHost, pickerHosts } from "./file-picker-hosts.ts";
+import type { LibraryNode } from "./nodes-read.ts";
+import { failOnUnexpectedRequests, servedBy, type Heard } from "./test-dom.tsx";
+
+afterEach(failOnUnexpectedRequests);
+
+// file-picker.md §3 and §4: the media machines as the picker's hosts.
+
+const nas: LibraryNode = {
+  name: "nas",
+  isConnected: true,
+  rootPaths: ["/tank/media", "/tank/system", "/tank/old"],
+  roots: [
+    { path: "/tank/media", isOpen: true, isSystem: false },
+    { path: "/tank/system", isOpen: true, isSystem: true },
+    { path: "/tank/old", isOpen: false, isSystem: false },
+  ],
+};
+const away: LibraryNode = { name: "attic", isConnected: false, rootPaths: [], roots: null };
+
+describe("the media machines as hosts", () => {
+  it("give their folders without the system folder, one not opened saying so", () => {
+    const { api } = servedBy({});
+    const hosts = pickerHosts(api, [nas, away], { isListingFiles: false });
+    expect(hosts.map(({ name, isAnswering, roots }) => ({ name, isAnswering, roots }))).toEqual([
+      {
+        name: "nas",
+        isAnswering: true,
+        roots: [{ path: "/tank/media" }, { path: "/tank/old", problem: "notOpened" }],
+      },
+      { name: "attic", isAnswering: false, roots: [] },
+    ]);
+  });
+
+  it("list a folder whole, in one ask, its files where the page wants them", async () => {
+    const heard: Heard[] = [];
+    const { api } = servedBy(
+      {
+        "GET /nodes/nas/folders": [
+          200,
+          {
+            path: "/tank/media",
+            state: "readable",
+            folders: ["a"],
+            files: ["b.bak"],
+            hiddenCount: 1,
+            linkCount: 2,
+            unreadableNameCount: 3,
+            isFilesCut: false,
+            isStillWaiting: false,
+            ownVideoCount: 4,
+          },
+        ],
+      },
+      heard,
+    );
+    const host = pickerHost(api, nas, { isListingFiles: true });
+    const listing = await host.list("/tank/media", new AbortController().signal);
+    expect(listing).toEqual({
+      state: "readable",
+      isStillWaiting: false,
+      folders: ["a"],
+      files: ["b.bak"],
+      hiddenCount: 1,
+      linkCount: 2,
+      unreadableNameCount: 3,
+      isFilesCut: false,
+      ownVideoCount: 4,
+    });
+    expect(heard.map((each) => `${each.methodAndPath}${each.query ?? ""}`)).toEqual([
+      "GET /nodes/nas/folders?path=%2Ftank%2Fmedia&includesFiles=true",
+    ]);
+  });
+
+  it("read a folder a node cannot, and no names, as empty lists", async () => {
+    const { api } = servedBy({
+      "GET /nodes/nas/folders": [
+        200,
+        {
+          path: "/tank/media/x",
+          state: "failed",
+          failureKind: "notAllowed",
+          failure: "permission denied",
+          folders: null,
+          hiddenCount: 0,
+          linkCount: 0,
+          unreadableNameCount: 0,
+          isFilesCut: false,
+          isStillWaiting: false,
+        },
+      ],
+    });
+    const host = pickerHost(api, nas, { isListingFiles: false });
+    expect(await host.list("/tank/media/x", new AbortController().signal)).toEqual({
+      state: "failed",
+      failureKind: "notAllowed",
+      failure: "permission denied",
+      isStillWaiting: false,
+      folders: [],
+      files: [],
+      hiddenCount: 0,
+      linkCount: 0,
+      unreadableNameCount: 0,
+      isFilesCut: false,
+    });
+  });
+});

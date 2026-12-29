@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: MPL-2.0
+
+/**
+ * The media machines as the file picker's hosts (file-picker.md §3, §4): each node `GET /nodes` lists,
+ * the folders it gives without its system folder, and a folder's listing through
+ * `GET /nodes/{name}/folders`, whole, in one answer. Asking again while a disk wakes is the picker
+ * state's (`isStillWaiting`), not this. No search yet: `folders` is absent.
+ */
+
+import type { Api } from "@orpheum/sdk/client";
+import type { components } from "@orpheum/sdk/gen/api";
+
+import type { PickerRoot } from "./file-picker-path.ts";
+import type { PickerHost, PickerListing } from "./file-picker-state.ts";
+import type { LibraryNode } from "./nodes-read.ts";
+import { dataOrThrow } from "./problem.ts";
+
+/** What a page using the picker asks of every listing. */
+export interface HostListingOptions {
+  /** Whether a folder's files are listed beside its folders, as a page choosing a file wants. */
+  readonly isListingFiles: boolean;
+}
+
+/** The media machines, as hosts, in the order the list names them. */
+export function pickerHosts(
+  api: Api,
+  nodes: readonly LibraryNode[],
+  options: HostListingOptions,
+): PickerHost[] {
+  return nodes.map((node) => pickerHost(api, node, options));
+}
+
+/**
+ * node, as a host: answering while connected; its folders as it named them, the system folder left
+ * out (§4), one it could not open at its start saying so.
+ */
+export function pickerHost(api: Api, node: LibraryNode, options: HostListingOptions): PickerHost {
+  return {
+    name: node.name,
+    isAnswering: node.isConnected,
+    roots: (node.roots ?? []).filter((root) => !root.isSystem).map(rootOf),
+    list: async (path, signal) =>
+      listingOf(await listWhole(api, { name: node.name, path, options }, signal)),
+  };
+}
+
+/** A folder a node names, as the picker reads it. */
+function rootOf(root: components["schemas"]["NodeRootBody"]): PickerRoot {
+  return root.isOpen ? { path: root.path } : { path: root.path, problem: "notOpened" };
+}
+
+/** The folder at path on the node named name, whole: no limit, so one answer gives everything (§4). */
+async function listWhole(
+  api: Api,
+  ask: { readonly name: string; readonly path: string; readonly options: HostListingOptions },
+  signal: AbortSignal,
+): Promise<components["schemas"]["NodeFoldersOutputBody"]> {
+  return dataOrThrow(
+    await api.GET("/nodes/{name}/folders", {
+      params: {
+        path: { name: ask.name },
+        query: { path: ask.path, includesFiles: ask.options.isListingFiles },
+      },
+      signal,
+    }),
+  );
+}
+
+/** The server's answer, as the picker reads a listing. */
+function listingOf(body: components["schemas"]["NodeFoldersOutputBody"]): PickerListing {
+  return {
+    state: body.state,
+    ...(body.failureKind === undefined ? {} : { failureKind: body.failureKind }),
+    ...(body.failure === undefined ? {} : { failure: body.failure }),
+    isStillWaiting: body.isStillWaiting,
+    folders: body.folders ?? [],
+    files: body.files ?? [],
+    hiddenCount: body.hiddenCount,
+    linkCount: body.linkCount,
+    unreadableNameCount: body.unreadableNameCount,
+    isFilesCut: body.isFilesCut,
+    ...(body.ownVideoCount === undefined ? {} : { ownVideoCount: body.ownVideoCount }),
+  };
+}
