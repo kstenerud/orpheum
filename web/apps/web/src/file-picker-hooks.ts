@@ -31,6 +31,7 @@ import {
   type PickerMoves,
   type Suggestion,
 } from "./file-picker-model.ts";
+import { useEvidence, type EvidenceOf, type EvidenceShown } from "./file-picker-evidence.ts";
 import { placeText, type PickerPlace } from "./file-picker-path.ts";
 import { useLatest } from "./latest.ts";
 import type { PickerFile, PickerHost, PickerState } from "./file-picker-state.ts";
@@ -63,6 +64,12 @@ export interface FilePickerProps {
   readonly refusal?: string | undefined;
   /** A folder opened: the page keeps it to open the picker there next time. */
   readonly onOpened?: ((place: PickerPlace) => void) | undefined;
+  /**
+   * Whether the folder open is the right one, where a folder is wanted (file-picker.md §3, §5): asked
+   * a moment after it is open, the signal ending the ask when the picker moves on. Given, the
+   * dialog is wider for its panel, and the main button follows its confidence.
+   */
+  readonly evidenceOf?: EvidenceOf | undefined;
 }
 
 /** A row of the list. */
@@ -79,6 +86,8 @@ export interface FilePickerShown {
   readonly suggestions: readonly Suggestion[];
   /** What the live region says. */
   readonly told: string;
+  /** The page's evidence on the folder open, none where it gives none. */
+  readonly evidence: EvidenceShown;
   /** How long a waking disk has been read, from one second on. */
   readonly waitingSeconds: number | undefined;
   readonly isBusy: boolean;
@@ -106,7 +115,6 @@ const everyFileAtFirst = (): boolean => true;
 
 /** The file picker's behaviour, for its view. */
 export function useFilePicker(props: FilePickerProps): FilePickerShown {
-  const { t } = useTranslation();
   const isBusy = props.isBusy === true;
   const { state, moves } = usePicker({
     hosts: props.hosts,
@@ -122,7 +130,7 @@ export function useFilePicker(props: FilePickerProps): FilePickerShown {
     props.wants === "folder" ? everyFileAtFirst : props.wants.isShownAtFirst,
   );
   const suggestions = useSuggestions(path.draft, state, props.hosts);
-  const told = useTold(openedWords(t, state), suggestedWords(t, path.draft, suggestions));
+  const { evidence, told } = useEvidenceTold(props, state, { draft: path.draft, suggestions });
   const waitingSeconds = useWaitingSeconds(state);
   usePickerArrival(rootRef, shownKey(state, rows), state.cameFrom);
   useFocusAfterBusy(rootRef, isBusy);
@@ -139,7 +147,7 @@ export function useFilePicker(props: FilePickerProps): FilePickerShown {
   };
   useUsedOnceOpen(state, props.wants, use);
   return {
-    ...{ state, moves, rootRef, pathRef, path, rows, suggestions, told, waitingSeconds },
+    ...{ state, moves, rootRef, pathRef, path, rows, suggestions, told, waitingSeconds, evidence },
     isBusy,
     close: () => {
       if (!isBusy) {
@@ -231,6 +239,33 @@ function openedWords(t: TFunction, state: PickerState): string | undefined {
 }
 
 /** The live region's words for the folders that fit what is typed. */
+/**
+ * The page's evidence on the folder open, and what the live region says: the folder opened, then a
+ * suggestion's count or else the evidence, at most every two seconds (file-picker.md §5).
+ */
+function useEvidenceTold(
+  props: FilePickerProps,
+  state: PickerState,
+  typed: { readonly draft: string | undefined; readonly suggestions: readonly Suggestion[] },
+): { readonly evidence: EvidenceShown; readonly told: string } {
+  const { t } = useTranslation();
+  const evidence = useEvidence(props.evidenceOf, state, props.wants === "folder");
+  const told = useTold(
+    openedWords(t, state),
+    suggestedWords(t, typed.draft, typed.suggestions) ?? evidenceWords(evidence),
+  );
+  return { evidence, told };
+}
+
+/** What the live region says of the evidence: its words and the nearer folder's, once told. */
+function evidenceWords(evidence: EvidenceShown): string | undefined {
+  if (evidence.kind !== "told" || evidence.evidence.confidence === "none") {
+    return undefined;
+  }
+  const { words, nearer } = evidence.evidence;
+  return nearer === undefined ? words : `${words} ${nearer.words}`;
+}
+
 function suggestedWords(
   t: TFunction,
   draft: string | undefined,

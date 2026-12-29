@@ -49,6 +49,11 @@ interface ModalDialogProps {
    */
   readonly isLarge?: boolean;
   /**
+   * Whether it is large with a panel at its right, 64rem wide where the screen has room, as large's
+   * height: the file picker with a page's evidence (file-picker.md §3).
+   */
+  readonly isLargeWithPanel?: boolean;
+  /**
    * Whether it is a sheet: on a computer, from the screen's right edge its full height; on a phone,
    * from its bottom as every dialog is there (D752 §4): the session sheet.
    */
@@ -150,6 +155,8 @@ function classesOf(props: ModalDialogProps, isGrown: boolean): string {
     props.isConfirm === true ? "modal-dialog--confirm" : "",
     props.isWide === true ? "modal-dialog--wide" : "",
     props.isLarge === true ? "modal-dialog--large" : "",
+    props.isLargeWithPanel === true ? "modal-dialog--large modal-dialog--panel" : "",
+
     props.isSheet === true ? "modal-dialog--sheet" : "",
     props.mark === "warning" ? "modal-dialog--warning" : "",
   ]

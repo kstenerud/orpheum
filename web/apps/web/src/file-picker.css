@@ -79,6 +79,55 @@
   }
 }
 
+/* With the page's evidence (file-picker.md §3.1): one line over the buttons, and at 680px or more a
+   panel at the right of the list. */
+.file-picker__grid--evidence {
+  grid-template-areas:
+    "head"
+    "suggestions"
+    "body"
+    "evidence"
+    "buttons";
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+}
+
+@container (width >= 680px) {
+  .file-picker__grid--evidence {
+    grid-template-areas:
+      "head buttons"
+      "suggestions suggestions"
+      "body evidence";
+    grid-template-columns: minmax(0, 1fr) 16rem;
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+
+  .file-picker__grid--evidence .file-picker__buttons {
+    justify-self: end;
+  }
+
+  .file-picker__evidence {
+    align-self: start;
+    border-inline-start: 1px solid var(--color-border);
+    padding-inline-start: var(--space-3);
+  }
+}
+
+.file-picker__evidence {
+  grid-area: evidence;
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.file-picker__evidence p {
+  margin: 0;
+}
+
+/* The folder can't be used: why, where the main button would be. */
+.file-picker__cannot {
+  font-weight: 600;
+}
+
 .file-picker__head {
   grid-area: head;
   display: grid;

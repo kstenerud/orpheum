@@ -17,6 +17,9 @@ import type { JSX, MouseEvent, RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { BusyGroup } from "./busy-group.tsx";
+import { confidenceOf, type EvidenceShown } from "./file-picker-evidence.ts";
+import { PickerEvidence, pickerGridClassOf, pickerSizeOf } from "./file-picker-evidence-panel.tsx";
+
 import { actsAtOnceMark, usePathFocusAfterOk } from "./file-picker-focus.ts";
 import {
   useFilePicker,
@@ -54,14 +57,14 @@ export function FilePicker(props: FilePickerProps): JSX.Element {
       <ModalDialog
         label={props.label}
         heading={props.label}
-        isLarge
+        {...pickerSizeOf(props.evidenceOf)}
         shouldFocusFirstField={false}
         onClose={picker.close}
         onBack={picker.isBackHeld}
       >
         <div className="file-picker" ref={rootRef}>
           <BusyGroup isBusy={picker.isBusy}>
-            <div className="file-picker__grid">
+            <div className={pickerGridClassOf(props.evidenceOf)}>
               <PickerHead
                 state={state}
                 path={path}
@@ -73,11 +76,13 @@ export function FilePicker(props: FilePickerProps): JSX.Element {
                 state={state}
                 wants={props.wants}
                 path={path}
+                evidence={picker.evidence}
                 onUse={picker.use}
                 onCancel={picker.close}
               />
               <Suggestions suggestions={picker.suggestions} path={path} moves={moves} />
               <PickerBody picker={picker} hosts={props.hosts} />
+              <PickerEvidence evidence={picker.evidence} moves={moves} />
             </div>
           </BusyGroup>
           <output className="file-picker__told" aria-live="polite">
@@ -689,6 +694,8 @@ function PickerButtons(props: {
   readonly wants: PickerWants;
   /** The path field: emptied by hand, it names no place, so there is none to use (D883 §3). */
   readonly path: PathDraft;
+  /** The page's evidence on the folder open: the main button's look follows it (file-picker.md §3.1). */
+  readonly evidence: EvidenceShown;
   readonly onUse: (place: PickerPlace) => void;
   readonly onCancel: () => void;
 }): JSX.Element {
@@ -699,25 +706,25 @@ function PickerButtons(props: {
     isFieldBlank || path.isOpening ? undefined : pickerChoice(props.state, props.wants);
   // A typed path not yet opened is opened first, and used once it is (D884 §4).
   const isUsable = path.toOpen !== undefined || choice !== undefined;
+  // The evidence is the open folder's: a typed path, not yet opened, has none yet.
+  const confidence = path.toOpen === undefined ? confidenceOf(props.evidence) : "checking";
   return (
     <div className="file-picker__buttons">
-      <button
-        type="button"
-        className="main file-picker__use"
-        disabled={!isUsable}
-        onClick={() => {
-          if (path.toOpen !== undefined) {
-            path.openToUse();
-          } else if (choice !== undefined) {
-            props.onUse(choice);
-          }
-        }}
-        // Pressed, it opens what is typed itself: the field's leaving must not open it first.
-        {...actsAtOnceMark}
-      >
-        <span className="file-picker__use-wide">{t("filePicker.use")}</span>
-        <span className="file-picker__use-narrow">{t("filePicker.useThisPath")}</span>
-      </button>
+      {confidence === "refused" ? (
+        <p className="file-picker__cannot">{t("filePicker.cannotUse")}</p>
+      ) : (
+        <UseButton
+          isMain={confidence === "good" || confidence === "none"}
+          isUsable={isUsable}
+          onUse={() => {
+            if (path.toOpen !== undefined) {
+              path.openToUse();
+            } else if (choice !== undefined) {
+              props.onUse(choice);
+            }
+          }}
+        />
+      )}
       <button
         type="button"
         className="file-picker__cancel"
@@ -727,5 +734,30 @@ function PickerButtons(props: {
         {t("filePicker.cancel")}
       </button>
     </div>
+  );
+}
+
+/**
+ * Use: coral where the evidence is good or none was asked, plain and working where it is unsure,
+ * doubtful or still checking (file-picker.md §3.1).
+ */
+function UseButton(props: {
+  readonly isMain: boolean;
+  readonly isUsable: boolean;
+  readonly onUse: () => void;
+}): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      className={props.isMain ? "main file-picker__use" : "file-picker__use"}
+      disabled={!props.isUsable}
+      onClick={props.onUse}
+      // Pressed, it opens what is typed itself: the field's leaving must not open it first.
+      {...actsAtOnceMark}
+    >
+      <span className="file-picker__use-wide">{t("filePicker.use")}</span>
+      <span className="file-picker__use-narrow">{t("filePicker.useThisPath")}</span>
+    </button>
   );
 }

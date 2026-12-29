@@ -31,6 +31,12 @@
   height: 85dvh;
 }
 
+/* As large, wider for a panel at the right of its list: the file picker's evidence (file-picker.md
+   §3.1). On a phone it is a sheet as large is. */
+.modal-dialog--panel {
+  width: min(64rem, 92vw);
+}
+
 /* A sheet, on a computer, from the screen's right edge its full height, sliding in as it opens; on
    a phone it is a sheet from the bottom as every dialog there (D752 §4). */
 @keyframes modal-dialog-slide-in {
@@ -132,6 +138,7 @@
 :where([data-form="phone"]) .modal-dialog,
 :where([data-form="phone"]) .modal-dialog--wide,
 :where([data-form="phone"]) .modal-dialog--large,
+:where([data-form="phone"]) .modal-dialog--panel,
 :where([data-form="phone"]) .modal-dialog--confirm {
   width: 100%;
   max-width: 100%;

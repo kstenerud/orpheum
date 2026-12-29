@@ -595,3 +595,100 @@ describe("the live region (file-picker.md §3.2)", () => {
     mounted.unmount();
   });
 });
+
+describe("the page's evidence on the folder open (file-picker.md §3.1, §5)", () => {
+  type EvidenceOfProperty = NonNullable<FilePickerProps["evidenceOf"]>;
+  const films = { hostName: "nas", path: "/tank/media/Films" };
+  const nas = (): ReturnType<typeof machine> =>
+    machine("nas", {
+      "/tank/media": listing({ folders: ["Films", "Series"] }),
+      "/tank/media/Films": listing({ folders: ["a"] }),
+    });
+  const theUseButtonIn = (dialog: HTMLElement): HTMLButtonElement | null =>
+    dialog.querySelector<HTMLButtonElement>(".file-picker__use");
+  const evidenceIn = (dialog: HTMLElement): string | null | undefined =>
+    dialog.querySelector(".file-picker__evidence")?.textContent;
+  const nearerWords = "Films, inside this one, has 2 of the 3 names.";
+
+  it("asks a moment after the folder opens, the main button coral only once it is good", async () => {
+    const evidenceOf = vi.fn<EvidenceOfProperty>((place) =>
+      Promise.resolve(
+        place.path === films.path
+          ? { confidence: "good" as const, words: "This looks like films." }
+          : {
+              confidence: "doubtful" as const,
+              words: "Probably not this one.",
+              nearer: { place: films, words: nearerWords },
+            },
+      ),
+    );
+    const { mounted, dialog } = await picker({ hosts: [nas()], startAt: media, evidenceOf });
+    expect(evidenceIn(dialog)).toBe("Checking this folder…");
+    expect(theUseButtonIn(dialog)?.classList.contains("main")).toBe(false);
+    expect(evidenceOf).not.toHaveBeenCalled();
+    await vi.waitFor(() => {
+      expect(evidenceIn(dialog)).toBe(`Probably not this one.${nearerWords}`);
+    });
+    expect(evidenceOf).toHaveBeenCalledTimes(1);
+    expect(evidenceOf.mock.calls[0]?.[0]).toEqual(media);
+    expect(theUseButtonIn(dialog)?.classList.contains("main")).toBe(false);
+    expect(theUseButtonIn(dialog)?.disabled).toBe(false);
+    await vi.waitFor(() => {
+      expect(dialog.querySelector("output.file-picker__told")?.textContent).toBe(
+        `Probably not this one. ${nearerWords}`,
+      );
+    });
+    await click(buttonNamed(dialog, nearerWords));
+    await vi.waitFor(() => {
+      expect(evidenceIn(dialog)).toBe("This looks like films.");
+    });
+    expect(evidenceOf.mock.calls[1]?.[0]).toEqual(films);
+    expect(theUseButtonIn(dialog)?.classList.contains("main")).toBe(true);
+    mounted.unmount();
+  });
+
+  it("draws no main button where the folder is refused, saying it can't be used and why", async () => {
+    const evidenceOf = vi.fn<EvidenceOfProperty>(() =>
+      Promise.resolve({ confidence: "refused" as const, words: "It's here again." }),
+    );
+    const { mounted, dialog } = await picker({ hosts: [nas()], startAt: media, evidenceOf });
+    await vi.waitFor(() => {
+      expect(evidenceIn(dialog)).toBe("It's here again.");
+    });
+    expect(theUseButtonIn(dialog)).toBeNull();
+    expect(dialog.querySelector(".file-picker__cannot")?.textContent).toBe("Can't be used");
+    expect(dialog.classList.contains("modal-dialog--panel")).toBe(true);
+    mounted.unmount();
+  });
+
+  it("ends the ask of a folder left, and asks nothing where the page gives no evidence", async () => {
+    const signals: AbortSignal[] = [];
+    const evidenceOf = vi.fn<EvidenceOfProperty>((place, signal) => {
+      signals.push(signal);
+      return place.path === films.path
+        ? new Promise(() => undefined)
+        : Promise.resolve({
+            confidence: "unsure" as const,
+            words: "This looks like part of films.",
+            nearer: { place: films, words: nearerWords },
+          });
+    });
+    const { mounted, dialog } = await picker({ hosts: [nas()], startAt: media, evidenceOf });
+    await vi.waitFor(() => {
+      expect(evidenceIn(dialog)).toContain("This looks like part of films.");
+    });
+    expect(theUseButtonIn(dialog)?.classList.contains("main")).toBe(false);
+    await click(buttonNamed(dialog, nearerWords));
+    await vi.waitFor(() => {
+      expect(signals).toHaveLength(2);
+    });
+    expect(signals[0]?.aborted).toBe(true);
+    mounted.unmount();
+    expect(signals[1]?.aborted).toBe(true);
+    const plain = await picker({ hosts: [nas()], startAt: media });
+    expect(plain.dialog.querySelector(".file-picker__evidence")).toBeNull();
+    expect(theUseButtonIn(plain.dialog)?.classList.contains("main")).toBe(true);
+    expect(plain.dialog.classList.contains("modal-dialog--panel")).toBe(false);
+    plain.mounted.unmount();
+  });
+});
