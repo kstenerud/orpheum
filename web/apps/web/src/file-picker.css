@@ -39,7 +39,9 @@
       "suggestions buttons"
       "note buttons"
       "body buttons";
-    grid-template-columns: minmax(0, 1fr) auto;
+    /* A width of its own: the action row is its own container (action-row.css), and a container
+       is no wider than nothing, so an auto column would leave the buttons none (idiosyncrasies.md). */
+    grid-template-columns: minmax(0, 1fr) 14rem;
     grid-template-rows: auto auto auto minmax(0, 1fr);
   }
 

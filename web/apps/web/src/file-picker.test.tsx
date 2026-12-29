@@ -69,6 +69,34 @@ describe("the file picker's rows (file-picker.md §3.1)", () => {
     mounted.unmount();
   });
 
+  it("lists a folder's files after its folders where a folder is wanted, each pressing to nothing", async () => {
+    const nas = machine("nas", {
+      "/tank/media": listing({ folders: ["Films"], files: ["b.nfo", "a.mkv"] }),
+    });
+    const { mounted, dialog } = await picker({ hosts: [nas], startAt: media });
+    expect(rowNames(dialog)).toEqual(["Films", "a.mkv", "b.nfo"]);
+    const file = dialog.querySelector('[data-row-key="a.mkv"]');
+    expect(file?.getAttribute("aria-disabled")).toBe("true");
+    await click(file);
+    expect(file?.getAttribute("aria-pressed")).toBe("false");
+    expect(buttonNamed(dialog, "Use /tank/media")).not.toBeNull();
+    mounted.unmount();
+  });
+
+  it("says nothing of an empty folder where its files are only hidden until all are shown", async () => {
+    const nas = machine("nas", { "/tank/media": listing({ files: ["a.nfo"] }) });
+    const { mounted, dialog } = await picker({
+      hosts: [nas],
+      startAt: media,
+      wants: { isChoosable: () => true, isShownAtFirst: () => false },
+    });
+    expect(dialog.querySelector(".file-picker__shown")?.textContent ?? "").not.toContain(
+      "Nothing in",
+    );
+    expect(dialog.textContent).toContain("Show all");
+    mounted.unmount();
+  });
+
   it("opens one level for a double click, its second click ignored", async () => {
     const nas = machine("nas", {
       "/tank/media": listing({ folders: ["Films"] }),

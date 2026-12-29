@@ -282,6 +282,19 @@ describe("the path field left by a press (file-picker.md §3.3)", () => {
     await page.viewport(1280, 800);
   });
 
+  it("draws Cancel and the main button wide enough to read, inside the picker", async () => {
+    await openPicker();
+    await expect.poll(focusedName).toBe("Films");
+    const picker = part("file-picker").getBoundingClientRect();
+    for (const button of [part("file-picker__cancel"), part("file-picker__use")]) {
+      const box = button.getBoundingClientRect();
+      expect(box.width).toBeGreaterThanOrEqual(96);
+      expect(box.height).toBeLessThanOrEqual(64);
+      expect(box.right).toBeLessThanOrEqual(picker.right + 1);
+      expect(box.bottom).toBeLessThanOrEqual(picker.bottom + 1);
+    }
+  });
+
   it("closes by Cancel, opening nothing typed", async () => {
     await openPicker();
     await expect.poll(focusedName).toBe("Films");

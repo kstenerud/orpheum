@@ -609,6 +609,39 @@ describe("the admin's Libraries pages (D361)", () => {
     expect(page.querySelector('.file-picker [role="alert"]')?.textContent).toContain("Not added");
   });
 
+  // A person knows a folder by its files (file-picker.md §4): Add a folder's picker asks for them,
+  // and a folder holding a video alone is not said to hold nothing.
+  it("shows a folder's files in Add a folder's picker, a folder of one video not called empty", async () => {
+    const heard: Heard[] = [];
+    const services = servedBy(
+      {
+        "GET /needs-attention": [200, { pages: {} }],
+        "GET /filing-reports": [200, { reports: [] }],
+        "GET /libraries": [200, { libraries: [films] }],
+        "GET /nodes": nodesOfOne,
+        "GET /nodes/nas/folders": [
+          [200, { path: "/tank", state: "readable", folders: ["media"] }],
+          [200, { path: "/tank/media", state: "readable", folders: [], files: ["a.mkv"] }],
+        ],
+      },
+      heard,
+    );
+    mounted = await mount(withServices(<LibraryPage libraryId={3} />, services));
+    const page = mounted.container;
+    await settleAnswers();
+    await click(buttonWithText(page, "Add a folder…"));
+    await settleAnswers();
+    await openInPicker(page, ["media"]);
+    const asked = heard.filter((each) => each.methodAndPath === "GET /nodes/nas/folders");
+    expect(asked.map((each) => each.query)).toEqual([
+      "?path=%2Ftank&includesFiles=true",
+      "?path=%2Ftank%2Fmedia&includesFiles=true",
+    ]);
+    expect(page.querySelector('.file-picker [data-row-key="a.mkv"]')).not.toBeNull();
+    expect(page.querySelector(".file-picker")?.textContent).not.toContain("Nothing in");
+    expect(buttonNamed(page, "Use /tank/media")).not.toBeNull();
+  });
+
   /** A library of shows, whose one folder is /tank/media/shows on nas. */
   const shows = {
     ...films,

@@ -474,9 +474,12 @@ function askingTold(t: TFunction, at: FolderAt): StatusNoteTold {
   return { kind: "loading", text };
 }
 
-/** A folder read: nothing over its rows, or that it has nothing to show. */
+/**
+ * A folder read: nothing over its rows, or that it has nothing to show; never where files are only
+ * hidden until all are shown, which LeftOut offers.
+ */
 function listedTold(t: TFunction, at: FolderAt): StatusNoteTold | undefined {
-  if (at.rows.rows.length > 0) {
+  if (at.rows.rows.length > 0 || at.rows.hiddenFileCount > 0) {
     return undefined;
   }
   const folder = at.place.path;
@@ -569,6 +572,7 @@ function PickerList(props: {
         <li key={row.key}>
           <PickerRowButton
             row={row}
+            isInert={row.kind === "file" && !state.isFileWanted}
             isArrival={row === arrival}
             onPress={(event) => {
               onPress(row, event);
@@ -603,9 +607,13 @@ function rowParts(
   }
 }
 
-/** One row: a button that opens what it names, or marks the file. */
+/**
+ * One row: a button that opens what it names, or marks the file. A file where a folder is wanted is
+ * there to say what the folder holds, and presses to nothing, as a machine not answering does.
+ */
 function PickerRowButton(props: {
   readonly row: PickerRow;
+  readonly isInert: boolean;
   readonly isArrival: boolean;
   readonly onPress: (event: MouseEvent) => void;
 }): JSX.Element {
@@ -613,7 +621,7 @@ function PickerRowButton(props: {
   const { row } = props;
   const parts = rowParts(t, row);
   const name = shownName(parts.name);
-  const isClosed = row.kind === "machine" && !row.isAnswering;
+  const isClosed = props.isInert || (row.kind === "machine" && !row.isAnswering);
   return (
     <button
       type="button"

@@ -40,6 +40,7 @@ User-Agent (D263; the User-Agent is logged only).
 
 | Symptom | Entry |
 |---|---|
+| Buttons in a grid column at the right were drawn 0 px wide, each word on its own line, the main one a tall coloured bar. | [A query container is no wider than nothing to the layout around it, so an `auto` grid column holding one gets none](#a-query-container-is-no-wider-than-nothing-to-the-layout-around-it-so-an-auto-grid-column-holding-one-gets-none) |
 | On an iPhone in Safari, a poster stayed blank, the core logging a 401 on the nearest size it redirected to. | [Safari on an iPhone met a 401 at the end of the core's same-origin 307 to an image's nearest size](#safari-on-an-iphone-met-a-401-at-the-end-of-the-cores-same-origin-307-to-an-images-nearest-size) |
 | Back from a film in Firefox, Home stood 14 px lower in its window than it was left; its page was 14 px shorter while the rows above the window were skipped. | [Firefox drops a skipped scroll container's own padding from its height](#firefox-drops-a-skipped-scroll-containers-own-padding-from-its-height) |
 | A copied H.264 picture played jittery, frames dropped, in Chrome or Firefox with plenty loaded ahead. | [A browser plays an H.264 picture coded as interlaced fields with frames dropped and judder, and never deinterlaces it](#a-browser-plays-an-h264-picture-coded-as-interlaced-fields-with-frames-dropped-and-judder-and-never-deinterlaces-it) |
@@ -2636,6 +2637,23 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   having begun its own handling of the touch.
 
 ## Web platform, all browsers
+
+### A query container is no wider than nothing to the layout around it, so an `auto` grid column holding one gets none
+
+- **Technology:** CSS containment as every browser follows it (seen in Chromium, 2026-12-29).
+- **Symptom:** the file picker's buttons, in their own grid column at the right (`minmax(0, 1fr) auto`),
+  were drawn as a sliver 0 px wide: each word of Cancel and Use on a line of its own, the main
+  button's colour a tall bar down the dialog's edge, neither readable nor seen as buttons.
+- **Cause:** `container-type: inline-size` applies inline-size containment: the element is sized as
+  if it held nothing, so its min-content and max-content widths are zero. The action row
+  (`action-row.css`) is such a container, so an `auto` or `max-content` track sized from it is zero.
+- **What we do:** a column holding a query container gets a width of its own, never one sized from its
+  content (`file-picker.css`, the wide layout's `14rem`).
+- **Evidence:** **[ours]** the picker measured in Chromium at 1000×700: the buttons' column 0 px, Use
+  34×1010 px. **[web]** [CSS Containment 3, §3.2](https://www.w3.org/TR/css-contain-3/#container-type):
+  "Applies layout containment, style containment, and inline-size containment"; and
+  [CSS Containment 2, §3.3](https://www.w3.org/TR/css-contain-2/#containment-inline-size): the
+  element's intrinsic inline size is computed "as if it had no content".
 
 ### A service worker's `Client.url` is the page's creation URL, so navigating a client to it can move only the fragment
 

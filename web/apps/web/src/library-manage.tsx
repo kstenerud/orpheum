@@ -651,8 +651,9 @@ export function LibraryPage(props: { readonly libraryId: number }): JSX.Element 
   // The one read of the nodes, the create-library page's too (useNodesRead).
   const nodes = useNodesRead();
   const placeList = nodes.state === "loaded" ? placesOf(nodes.value) : [];
+  // Its files too: a person knows a folder by them, though only a folder is chosen here.
   const hosts = usePickerHosts(nodes.state === "loaded" ? nodes.value : noNodes, {
-    isListingFiles: false,
+    isListingFiles: true,
   });
   const only = nodes.state === "loaded" ? onlyMachineName(nodes.value) : undefined;
   const rescanLines = useRescanGaveUpLines(props.libraryId);

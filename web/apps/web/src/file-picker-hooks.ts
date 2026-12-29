@@ -101,8 +101,11 @@ export interface FilePickerShown {
   readonly pressRow: (row: PickerRow, event: MouseEvent) => void;
 }
 
-/** A file is never shown at first where a folder is wanted: the slice's pages list none. */
-const noFileAtFirst = (): boolean => false;
+/**
+ * Where a folder is wanted, each of its files is shown at once: a person knows a folder by its files
+ * (file-picker.md §4), a folder holding one video among them.
+ */
+const everyFileAtFirst = (): boolean => true;
 
 /** The file picker's behaviour, for its view. */
 export function useFilePicker(props: FilePickerProps): FilePickerShown {
@@ -119,7 +122,7 @@ export function useFilePicker(props: FilePickerProps): FilePickerShown {
   const path = usePathDraft(state, moves, useLeavingJudged(rootRef));
   const rows = pickerRows(
     state,
-    props.wants === "folder" ? noFileAtFirst : props.wants.isShownAtFirst,
+    props.wants === "folder" ? everyFileAtFirst : props.wants.isShownAtFirst,
   );
   const suggestions = useSuggestions(path.draft, state, props.hosts);
   const told = useTold(openedWords(t, state), suggestedWords(t, path.draft, suggestions));
