@@ -10,7 +10,7 @@ import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
  */
 
 /** How long focus rests on a row before the side panel shows it (D539 §5). */
-export const sidePanelRestMs = 150;
+const sidePanelRestMs = 150;
 
 /**
  * Focuses a folder's arrival row once its rows are drawn, each time what is shown changes: the row

@@ -35,8 +35,11 @@ export interface FileRow {
   readonly more?: readonly MoreAction[] | undefined;
 }
 
-/** A group of rows: Choose's places of one machine, under its name; else the folder's rows alone. */
-export interface FileGroup {
+/**
+ * A group of rows: Browse's folder rows alone, one group. Several, each under a heading, were
+ * Choose's machines, gone with it (file-picker.md §11 row 3); slice 9 moves Browse to the picker's rows.
+ */
+interface FileGroup {
   readonly key: string;
   readonly heading?: string | undefined;
   readonly rows: readonly FileRow[];
