@@ -5,6 +5,7 @@ package api
 import (
 	"context"
 	"net/http"
+	"sync"
 
 	"github.com/danielgtaylor/huma/v2"
 )
@@ -53,4 +54,51 @@ func (server *Server) getHealth(context.Context, *struct{}) (*HealthOutput, erro
 	output.Body.Status, output.Body.Detail, output.Body.Reasons = status, detail, reasons
 	output.Body.Restore = server.currentRestore()
 	return output, nil
+}
+
+// health is the state /health reports. It is safe for concurrent use.
+type health struct {
+	mutex   sync.Mutex
+	status  Status   // guarded by mutex
+	detail  string   // guarded by mutex
+	reasons []string // guarded by mutex
+	// restore reads the last restore a request ordered; nil until SetRestoreStatus. Guarded by mutex.
+	restore func() (restoreID, status string, err error)
+}
+
+// SetStatus sets what /health reports.
+func (server *Server) SetStatus(status Status, detail string, reasons ...string) {
+	server.health.mutex.Lock()
+	defer server.health.mutex.Unlock()
+	server.health.status, server.health.detail, server.health.reasons = status, detail, reasons
+}
+
+// SetRestoreStatus has /health tell, from read, the restoreId of the last restore a request ordered
+// and whether it waits for a start or how it ended (file-picker.md §9.3): the page that asked cannot
+// ask as its admin, as a restore ends every sign-in.
+func (server *Server) SetRestoreStatus(read func() (restoreID, status string, err error)) {
+	server.health.mutex.Lock()
+	defer server.health.mutex.Unlock()
+	server.health.restore = read
+}
+
+// currentRestore is the restore /health tells of, nil for none or when it cannot be read.
+func (server *Server) currentRestore() *HealthRestore {
+	server.health.mutex.Lock()
+	read := server.health.restore
+	server.health.mutex.Unlock()
+	if read == nil {
+		return nil
+	}
+	restoreID, status, err := read()
+	if err != nil || restoreID == "" {
+		return nil
+	}
+	return &HealthRestore{RestoreID: restoreID, Status: status}
+}
+
+func (server *Server) currentHealth() (Status, string, []string) {
+	server.health.mutex.Lock()
+	defer server.health.mutex.Unlock()
+	return server.health.status, server.health.detail, append([]string{}, server.health.reasons...)
 }
