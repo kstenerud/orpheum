@@ -45394,18 +45394,10 @@ could cause display issues."
    is a real path and is told in the list, as before.
 
 **Proven by:**
-1. file-picker.browser.test.tsx, "draws Cancel and Use to the right of the path field at 1000 px, the
-   list the picker's width".
-2. file-picker.browser.test.tsx, "draws the buttons under the list at 390 px, the main one reading Use
-   this path".
-3. file-picker.test.tsx, "uses the open folder, its name the words it shows: Use, or on a phone Use
-   this path", "draws Use disabled where there is no place to use: at the machines" and "writes the
-   marked file's path in the path field, where a file is wanted".
-4. file-picker.browser.test.tsx, "says a typed path that misses in a requestor, focus on OK, and OK
-   gives focus back to the path field"; file-picker.test.tsx, "names the machines there for a machine
-   that isn't, each a way on beside OK" and "goes by OK, and by Escape, the last valid path put back in
-   the path field".
-5. file-picker-state.test.ts, "goes back to exactly where a missing path was typed, its marked file and
-   all shown (D883)" and "shows a typed folder that is there but can't be read as failed, where it is".
+- 1: `file-picker.browser.test.tsx`'s "draws Cancel and Use to the right of the path field at 1000 px, the list the picker's width"
+- 2: `file-picker.browser.test.tsx`'s "draws the buttons under the list at 390 px, the main one reading Use this path"
+- 3: `file-picker.test.tsx`'s "uses the open folder, its name the words it shows: Use, or on a phone Use this path", "draws Use disabled where there is no place to use: at the machines" and "writes the marked file's path in the path field, where a file is wanted"
+- 4: `file-picker.browser.test.tsx`'s "says a typed path that misses in a requestor, focus on OK, and OK gives focus back to the path field"; `file-picker.test.tsx`'s "names the machines there for a machine that isn't, each a way on beside OK" and "goes by OK, and by Escape, the last valid path put back in the path field"
+- 5: `file-picker-state.test.ts`'s "goes back to exactly where a missing path was typed, its marked file and all shown (D883)" and "shows a typed folder that is there but can't be read as failed, where it is"
 
 **Status:** decided; built (2026-12-29).
