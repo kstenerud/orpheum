@@ -31362,10 +31362,10 @@ panel (the server sends neither), and a file's size.
    point.
 
 **Proven by:**
-- 1: `web/apps/web/src/file-browser.test.tsx`, `web/apps/web/src/file-browser.browser.test.tsx`, `web/apps/web/src/file-browser-path.browser.test.tsx`
+- 1: `web/apps/web/src/file-browser.test.tsx`, `web/apps/web/src/file-browser-path.browser.test.tsx`
 - 2: `web/apps/web/src/file-browser.test.tsx`, `web/apps/web/src/form-rules.test.ts`
 - 3: `web/apps/web/src/library-browse.test.tsx`
-- 4: `web/apps/web/src/file-browser.test.tsx`, `web/apps/web/src/file-browser.browser.test.tsx`
+- 4: `web/apps/web/src/file-browser.test.tsx`, `web/apps/web/src/file-picker.browser.test.tsx`
 - 5: `web/apps/web/src/file-browser.test.tsx`
 - 6: `web/apps/web/src/file-browser.test.tsx`, `web/apps/web/src/ui-gallery.test.tsx`
 - 7: `TestServeFolders_CountsEachFoldersVideosAsAScanWouldReadThem`, `TestServeFolders_AFolderNotCountedWithinTheBudgetCarriesNoCount` (internal/node/byteserver), `TestKindOf_ReadsAsAVideoWhatVideofileCallsOne` (internal/core/library), `TestLibraries_ANodesFoldersCarryTheirVideoCounts`, `TestBrowse_EveryKindOfLibrarysFolderListsItsVideoFiles` (internal/core/api), `TestProtocolVersion_IsRaisedWithAnyChangeToTheWire` (internal/nodeproto)

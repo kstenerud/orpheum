@@ -38,6 +38,9 @@ of the layer explains it.
   `libraries-reached.ts` and `locales/en.ts`, nothing of the picker; beside it three agents' worktrees
   (Go tests, vitest), the load average 12. The one failure of 913 tests; Chromium's run of it passed.
   The file alone then passed, 76 of 76, in both browsers.
+- 2026-12-29, `make check` at a turn's end (21:48 UTC), the turn's change a new library's folder rows
+  (slice 3 of the picker plan); three agents' worktrees beside it, the load average about 10. Again the
+  one failure, in Firefox, focus on Locked.
 
 **Next step:** run the file alone in Firefox under load (`stress`, or beside a Go test run) until it
 fails, logging each command the layer offers and `document.activeElement` at each focus event, to
