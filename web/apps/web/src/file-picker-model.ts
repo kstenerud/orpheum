@@ -186,7 +186,7 @@ export function openHostName(state: PickerState): string | undefined {
 }
 
 /** Where the picker is, as the path field writes it when it is not being edited (§8). */
-export function shownPathText(state: PickerState): string {
+function shownPathText(state: PickerState): string {
   const isOneMachine = state.hosts.length === 1;
   const { view } = state;
   switch (view.kind) {
@@ -219,7 +219,7 @@ export function useWaitingSeconds(state: PickerState): number | undefined {
 }
 
 /** How long a typed folder waits before its listing is asked for suggestions (§3.3). */
-export const suggestDelayMilliseconds = 150;
+const suggestDelayMilliseconds = 150;
 
 /** A folder suggested for what is typed: its name, and the text that opens it. */
 export interface Suggestion {
@@ -350,7 +350,7 @@ export function usePathDraft(
 }
 
 /** How seldom the live region says a count (§3.2): no oftener than every two seconds. */
-export const toldEveryMilliseconds = 2000;
+const toldEveryMilliseconds = 2000;
 
 /**
  * What the picker's polite live region says: an opened folder at once, once; a count that changes

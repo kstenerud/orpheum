@@ -194,7 +194,7 @@ export function useListCommands(
 }
 
 /** How long the letters typed on the list count as one name begun (§3.2, "a name's first letters"). */
-export const typeAheadMilliseconds = 700;
+const typeAheadMilliseconds = 700;
 
 /** The row a key moves to from the row at index among rows, a page being perPage rows. */
 function rowAfter(

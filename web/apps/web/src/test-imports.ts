@@ -20,7 +20,7 @@ export const sources: Record<string, string> = import.meta.glob(
 );
 
 /** What a source imports as it loads: its static imports, never `import type` or `import()`. */
-export function staticImportsOf(source: string): string[] {
+function staticImportsOf(source: string): string[] {
   const imports = source.matchAll(/^import\s+(?!type\s)(?:[^;]*?\sfrom\s+)?"([^"]+)";/gmsu);
   return [...imports].map((each) => each[1] ?? "");
 }
