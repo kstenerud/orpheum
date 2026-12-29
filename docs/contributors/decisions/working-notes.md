@@ -45461,3 +45461,40 @@ file meta-types (video, later audio, etc) to filter on, and also filename extens
 
 **Status:** decided; built (2026-12-29).
 
+## D885 — A dialog opened from a dialog stacks over it, darkening it; the picker's Use comes before Cancel, a folder it can't enter is told only when entered, and a folder showing nothing of the kind wanted says "No video files"; amends D538 §5, D884 §5–§6 and D883
+
+**Decided by the owner** (2026-12-29), on D884 as built on staging: "When a sub-dialog opens, it
+shouldn't close the parent dialog. The parent dialog should be darkened like the rest of the UI to
+show that the sub-dialog is the modal one now." "In the library folder dialog, use should be next to
+the path box and cancel to its right." "Folders the process can't enter shouldn't get greyed out or
+have any static explanation beside them. When you try to enter one, then it shows the dialog."
+Asked whether hidden files count toward "empty": "Hidden files don't count when deciding the folder
+is empty, just like a folder with only non-video files is not considered empty. You could put "No
+<kind> files" in the case where there are things that are hidden (by dotfile or extension filter),
+and no visible directories to enter from there." Asked whether a subfolder's row tells of a volume:
+"Only when you enter a dir." Asked about more kinds: "Leave a mechanic in place so that they can be
+added later as we need them."
+
+1. **A dialog opened from a dialog stacks over it** (amends D538 §5, which had it replace the first
+   and said dialogs never stack). The first stays on the screen under the second, darkened with the
+   page by the second's backdrop, the same darkening as the page's; it can't be used while the
+   second is open. Closing the second leaves the first as it was, focus on what opened the second.
+   This holds for every dialog, the file picker's requestor among them.
+2. **The picker's Use sits next to the path field, Cancel to its right.** On a phone, where they are
+   the picker's foot, Use stays at the bottom, in the thumb's reach.
+3. **A folder the node can't enter is drawn as any folder**, with nothing beside it (amends D884
+   §5): pressing it, or typing it and opening it, says why in the requestor, and the picker stays
+   where it was. A file the node can't read, where a file is wanted, is drawn as D884 §5 has it; no
+   page asks for a file yet. A root the picker couldn't open says nothing beside it either; pressing
+   it tells why, as it did.
+4. **What a folder shows nothing of says what it lacks** (amends D884 §6). A folder holding nothing
+   at all is empty. One whose entries are all left out, hidden (D882), not of the kind asked for or
+   filtered out by the page until Show all, with no folder to enter, says "No video files in …" where the page asked for video, "No folders in
+   …" where it asked for folders alone, and "No files of the kind wanted in …" otherwise. A mount
+   point with nothing in it is still the warning of D884 §6.
+5. **What the node tells of a volume is said for the open folder only,** never on a subfolder's row:
+   as built.
+6. **The kinds stay a mechanism:** a listing names kinds and the node expands each through its own
+   rule (D884 §7); video is the only kind, and another is added when a page needs it.
+
+**Status:** decided (2026-12-29).
