@@ -613,9 +613,9 @@ describe("the admin's Libraries pages (D361)", () => {
     expect(page.querySelector('dialog[role="alertdialog"] h2')?.textContent).toContain("Not added");
   });
 
-  // A person knows a folder by its files (file-picker.md §4): Add a folder's picker asks for them,
-  // and a folder holding a video alone is not said to hold nothing.
-  it("shows a folder's files in Add a folder's picker, a folder of one video not called empty", async () => {
+  // A person knows a folder by its files (file-picker.md §4): Add a folder's picker asks for its
+  // videos (D884 §7), and a folder holding a video alone is not said to hold nothing.
+  it("shows a folder's videos in Add a folder's picker, a folder of one video not called empty", async () => {
     const heard: Heard[] = [];
     const services = servedBy(
       {
@@ -638,11 +638,11 @@ describe("the admin's Libraries pages (D361)", () => {
     await openInPicker(page, ["media"]);
     const asked = heard.filter((each) => each.methodAndPath === "GET /nodes/nas/folders");
     expect(asked.map((each) => each.query)).toEqual([
-      "?path=%2Ftank&includesFiles=true",
-      "?path=%2Ftank%2Fmedia&includesFiles=true",
+      "?path=%2Ftank&includesFiles=true&fileKind=video",
+      "?path=%2Ftank%2Fmedia&includesFiles=true&fileKind=video",
     ]);
     expect(page.querySelector('.file-picker [data-row-key="a.mkv"]')).not.toBeNull();
-    expect(page.querySelector(".file-picker")?.textContent).not.toContain("Nothing in");
+    expect(page.querySelector(".file-picker")?.textContent).not.toContain("is empty");
     expect(page.querySelector(".file-picker__path")).toHaveProperty("value", "/tank/media");
     expect(page.querySelector(".file-picker__use")).toHaveProperty("disabled", false);
   });

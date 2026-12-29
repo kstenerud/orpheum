@@ -375,6 +375,55 @@ describe("a typed path Use or Tab opens (D884)", () => {
   });
 });
 
+describe("what a folder shows nothing of, and what the node may not use (D884 §5–§6)", () => {
+  beforeEach(async () => {
+    await page.viewport(1280, 800);
+  });
+
+  it("says an empty folder inside the list's box, not as a row nor in the list", async () => {
+    await openPicker({ startAt: { hostName: "nas", path: "/tank/media/Spare" } });
+    await expect
+      .poll(() => part("file-picker__shown").textContent)
+      .toBe("/tank/media/Spare is empty.");
+    const note = part("file-picker__shown").querySelector(".status-line");
+    expect(note?.closest(".file-picker__row")).toBeNull();
+    expect(note?.closest(".file-picker__list")).toBeNull();
+    expect(rowNames()).toEqual([]);
+    const box = note?.getBoundingClientRect();
+    const body = part("file-picker__body").getBoundingClientRect();
+    expect(box?.width).toBeGreaterThan(0);
+    expect(box?.top).toBeGreaterThanOrEqual(body.top);
+    expect(box?.bottom).toBeLessThanOrEqual(body.bottom + 1);
+  });
+
+  it("draws an empty mounted volume's warning in the warning yellow, an empty folder's note not", async () => {
+    const host = machine("nas", {
+      "/tank/media": listing({ volume: { isMountPoint: true, fileSystem: "ext4" } }),
+      "/tank/media/Spare": listing(),
+    });
+    await openPicker({ hosts: [host] });
+    const words = (): HTMLElement => part("status-line__words");
+    await expect.poll(() => words().textContent).toContain("Nothing is in this mounted volume");
+    const warning = getComputedStyle(words()).color;
+    expect(warning).toBe("rgb(255, 204, 0)");
+    await typePath("/tank/media/Spare");
+    await userEvent.keyboard("{Enter}");
+    await expect
+      .poll(() => part("file-picker__shown").textContent)
+      .toBe("/tank/media/Spare is empty.");
+    expect(getComputedStyle(part("status-line__sentence")).color).not.toBe(warning);
+  });
+
+  it("draws a folder the node may not use subdued, as a file that cannot be chosen", async () => {
+    const host = machine("nas", {
+      "/tank/media": listing({ folders: ["Films", "Locked"], notAllowedFolders: ["Locked"] }),
+    });
+    await openPicker({ hosts: [host] });
+    await expect.poll(focusedName).toBe("Films");
+    expect(getComputedStyle(row("Locked")).color).not.toBe(getComputedStyle(row("Films")).color);
+  });
+});
+
 describe("the path field left by a press (file-picker.md §3.3)", () => {
   beforeEach(async () => {
     await page.viewport(1280, 800);

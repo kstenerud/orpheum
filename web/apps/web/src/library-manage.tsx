@@ -614,13 +614,19 @@ function LibraryButtons(props: {
   );
 }
 
+/** No media machines, while they are read: one array, so the picker's hosts stay the same. */
+const noNodes: readonly LibraryNode[] = [];
+
+/**
+ * The files the picker lists where a library folder is added or moved: its videos, the files a scan
+ * reads (D884 §7). One array, so the picker's hosts stay the same.
+ */
+const libraryFileKinds = ["video"] as const;
+
 /**
  * Every place a root can move to, or a folder be added from: each connected node's configured roots,
  * and the folders browsed to inside them (D359).
  */
-/** No media machines, while they are read: one array, so the picker's hosts stay the same. */
-const noNodes: readonly LibraryNode[] = [];
-
 function placesOf(nodes: readonly LibraryNode[]): Place[] {
   return nodes
     .filter((node) => node.isConnected)
@@ -651,9 +657,10 @@ export function LibraryPage(props: { readonly libraryId: number }): JSX.Element 
   // The one read of the nodes, the create-library page's too (useNodesRead).
   const nodes = useNodesRead();
   const placeList = nodes.state === "loaded" ? placesOf(nodes.value) : [];
-  // Its files too: a person knows a folder by them, though only a folder is chosen here.
+  // Its videos too: a person knows a folder by them, though only a folder is chosen here (D884 §7).
   const hosts = usePickerHosts(nodes.state === "loaded" ? nodes.value : noNodes, {
     isListingFiles: true,
+    fileKinds: libraryFileKinds,
   });
   const only = nodes.state === "loaded" ? onlyMachineName(nodes.value) : undefined;
   const rescanLines = useRescanGaveUpLines(props.libraryId);

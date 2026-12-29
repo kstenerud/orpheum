@@ -19,7 +19,6 @@ import {
   type PickerPlace,
 } from "./file-picker-path.ts";
 import { isAtOrInside } from "./folder-nesting.ts";
-import { inNaturalOrder } from "./natural-order.ts";
 import { folderAbove, folderInside, folderName } from "./node-folders.ts";
 
 /** A file in a folder's listing, as the page's choices about files read it. */
@@ -42,6 +41,25 @@ export interface PickerListing {
   readonly unreadableNameCount: number;
   readonly isFilesCut: boolean;
   readonly ownVideoCount?: number;
+  /** Those of folders and files the node's user may not open or read, as far as it can tell (D884 §5). */
+  readonly notAllowedFolders: readonly string[];
+  readonly notAllowedFiles: readonly string[];
+  /** The regular files left out: not of what was asked for, or past the cut (D884 §6, §7). */
+  readonly unlistedFileCount: number;
+  /** Which files were asked for: none, videos, or some by extension; absent, every file (D884 §7). */
+  readonly filesAskedFor?: "none" | "videos" | "some";
+  /** What the node can tell of a volume at the folder, where it can tell any (D884 §6). */
+  readonly volume?: PickerVolume;
+}
+
+/** What a node can tell of a volume at a folder (D884 §6). */
+export interface PickerVolume {
+  readonly isMountPoint: boolean;
+  /** With isMountPoint, the mounted file system's type. */
+  readonly fileSystem?: string;
+  /** The volume the system's mount table names for the folder when none is mounted there. */
+  readonly unmountedSource?: string;
+  readonly unmountedFileSystem?: string;
 }
 
 /** A machine the picker can use: what it gives, and its folders' listings. */
@@ -64,7 +82,8 @@ type PickerView =
 type PickerShown =
   /** Its listing asked for since `since`; a disk waking says so after a second, with the seconds. */
   | { readonly kind: "asking"; readonly since: number }
-  | { readonly kind: "listed"; readonly listing: PickerListing }
+  /** Read; isNotAllowed where the listing it was opened from named it one its user may not use (D884 §5). */
+  | { readonly kind: "listed"; readonly listing: PickerListing; readonly isNotAllowed?: true }
   /** Opened, but no longer there. */
   | { readonly kind: "gone" }
   /** The node's user may not read it. */
@@ -96,6 +115,8 @@ interface PickerAsking {
   /** Whether the place is opened to be used: Use pressed on a typed path (D884 §4). */
   readonly isToUse?: boolean;
   readonly below?: PickerBelow;
+  /** Whether the listing it was opened from names place one its user may not use (D884 §5). */
+  readonly isNotAllowed?: true;
 }
 
 /** What a typed path answered, which the requestor over the picker says (D883). */
@@ -307,6 +328,7 @@ interface Opening {
   readonly before?: PickerState | undefined;
   readonly isToUse?: boolean | undefined;
   readonly below?: PickerBelow | undefined;
+  readonly isNotAllowed?: boolean | undefined;
 }
 
 /** What keeps the folder at place from being asked for: its machine, or its root. */
@@ -329,7 +351,7 @@ function toFolder(state: PickerState, place: PickerPlace, opening: Opening): Pic
   const next = moved(state, { kind: "folder", place });
   const blocked = blockedAt(state, place);
   if (blocked === undefined) {
-    return asked(next, place, opening);
+    return asked(next, place, { ...opening, isNotAllowed: isNamedNotAllowed(state, place) });
   }
   return opening.before === undefined
     ? { ...next, shown: { kind: blocked } }
@@ -338,6 +360,23 @@ function toFolder(state: PickerState, place: PickerPlace, opening: Opening): Pic
         { kind: "unreadable", place, why: blocked },
         { ...opening, before: opening.before },
       );
+}
+
+/** Whether the folder state shows names place, inside it, as one its user may not open (D884 §5). */
+function isNamedNotAllowed(state: PickerState, place: PickerPlace): boolean {
+  const { view, shown } = state;
+  if (
+    view.kind !== "folder" ||
+    shown?.kind !== "listed" ||
+    view.place.hostName !== place.hostName
+  ) {
+    return false;
+  }
+  const name = folderName(place.path);
+  return (
+    folderInside(view.place.path, name) === place.path &&
+    shown.listing.notAllowedFolders.includes(name)
+  );
 }
 
 /** The picker back where it was before a move, saying why the move went nowhere. */
@@ -364,6 +403,7 @@ function asked(state: PickerState, place: PickerPlace, opening: Opening): Picker
       ...(opening.before === undefined ? {} : { before: opening.before }),
       ...(opening.isToUse === true ? { isToUse: true } : {}),
       ...(opening.below === undefined ? {} : { below: opening.below }),
+      ...(opening.isNotAllowed === true ? { isNotAllowed: true } : {}),
     },
   };
 }
@@ -536,32 +576,57 @@ function notThere(
  * for the person's move what kept it from going on is said.
  */
 function arrived(state: PickerState, asking: PickerAsking, listing: PickerListing): PickerState {
-  const done = settled(state, { kind: "listed", listing });
+  const done = settled(state, {
+    kind: "listed",
+    listing,
+    ...(asking.isNotAllowed === true ? { isNotAllowed: true } : {}),
+  });
   const { place, wanted } = asking;
   if (wanted.path === place.path) {
-    return readied(done, asking);
+    return readied(done, asking, asking.isNotAllowed === true ? place : undefined);
   }
   const rest = wanted.path.slice(place.path === "/" ? 1 : place.path.length + 1);
   const [name = rest] = rest.split("/");
   if (name === rest && listing.files.includes(name)) {
-    return fileArrived(done, asking, name);
+    return fileArrived(done, asking, {
+      name,
+      isNotAllowed: listing.notAllowedFiles.includes(name),
+    });
   }
   return asking.before === undefined ? done : { ...done, note: missedNote(asking, listing, name) };
 }
 
 /** The open folder holds the file a path names: marked where a file is wanted, else said. */
-function fileArrived(done: PickerState, asking: PickerAsking, name: string): PickerState {
+function fileArrived(
+  done: PickerState,
+  asking: PickerAsking,
+  file: { readonly name: string; readonly isNotAllowed: boolean },
+): PickerState {
+  const { name } = file;
   if (done.isFileWanted) {
-    return readied({ ...done, marked: name }, asking);
+    const at = { hostName: asking.place.hostName, path: folderInside(asking.place.path, name) };
+    return readied({ ...done, marked: name }, asking, file.isNotAllowed ? at : undefined);
   }
   return asking.before === undefined
     ? done
     : { ...done, note: { kind: "notFolder", name, in: asking.place } };
 }
 
-/** state, to be used where its place was opened to be (D884 §4). */
-function readied(state: PickerState, asking: PickerAsking): PickerState {
-  return asking.isToUse === true ? { ...state, readyToUse: state.seq } : state;
+/**
+ * state, to be used where its place was opened to be (D884 §4); where its user may not use what it
+ * opened, at notAllowedAt, said instead (D884 §1, §5).
+ */
+function readied(
+  state: PickerState,
+  asking: PickerAsking,
+  notAllowedAt?: PickerPlace,
+): PickerState {
+  if (asking.isToUse !== true) {
+    return state;
+  }
+  return notAllowedAt === undefined
+    ? { ...state, readyToUse: state.seq }
+    : { ...state, note: { kind: "unreadable", place: notAllowedAt, why: "notAllowed" } };
 }
 
 /** Why the path stops at the open folder: the next name there but unreadable, or not there. */
@@ -655,132 +720,4 @@ function folderHostChanged(state: PickerState, place: PickerPlace, at: number): 
   return state.shown?.kind === "notAnswering" && state.asking === undefined
     ? toFolder(state, place, { at })
     : state;
-}
-
-/** A row of the list (§3.2). */
-type PickerRow =
-  | {
-      readonly kind: "machine";
-      readonly key: string;
-      readonly hostName: string;
-      readonly isAnswering: boolean;
-    }
-  | {
-      readonly kind: "root";
-      readonly key: string;
-      readonly place: PickerPlace;
-      readonly problem: "notOpened" | undefined;
-    }
-  | { readonly kind: "folder"; readonly key: string; readonly place: PickerPlace }
-  | {
-      readonly kind: "file";
-      readonly key: string;
-      readonly name: string;
-      readonly isMarked: boolean;
-    };
-
-/** The list's rows, and how many files are hidden until all are shown. */
-export interface PickerRows {
-  readonly rows: readonly PickerRow[];
-  readonly hiddenFileCount: number;
-}
-
-/**
- * The rows of state's level: the machines, those answering first; a machine's folders; a folder's
- * folders, then its files, those isShownAtFirst refuses hidden until all are shown, the marked one
- * always shown. Each in natural order.
- */
-export function pickerRows(
-  state: PickerState,
-  isShownAtFirst: (file: PickerFile) => boolean,
-): PickerRows {
-  const { view } = state;
-  switch (view.kind) {
-    case "machines":
-      return { rows: machineRows(state.hosts), hiddenFileCount: 0 };
-    case "roots":
-      return { rows: rootRows(hostNamed(state, view.hostName)), hiddenFileCount: 0 };
-    case "folder":
-      return state.shown?.kind === "listed"
-        ? folderRows(state, { place: view.place, listing: state.shown.listing }, isShownAtFirst)
-        : { rows: [], hiddenFileCount: 0 };
-  }
-}
-
-/** The machines, those answering first. */
-function machineRows(hosts: readonly HostFolders[]): PickerRow[] {
-  return [true, false].flatMap((isAnswering) =>
-    inNaturalOrder(
-      hosts.filter((host) => host.isAnswering === isAnswering),
-      (host) => host.name,
-    ).map((host): PickerRow => ({
-      kind: "machine",
-      key: host.name,
-      hostName: host.name,
-      isAnswering,
-    })),
-  );
-}
-
-/** The folders host gives. */
-function rootRows(host: HostFolders | undefined): PickerRow[] {
-  if (host === undefined) {
-    return [];
-  }
-  return inNaturalOrder(host.roots, (root) => root.path).map((root) => ({
-    kind: "root",
-    key: root.path,
-    place: { hostName: host.name, path: root.path },
-    problem: root.problem,
-  }));
-}
-
-/** A listed folder's folders, then its files shown. */
-function folderRows(
-  state: PickerState,
-  folder: { readonly place: PickerPlace; readonly listing: PickerListing },
-  isShownAtFirst: (file: PickerFile) => boolean,
-): PickerRows {
-  const { place, listing } = folder;
-  const folders = inNaturalOrder(listing.folders, (name) => name).map((name): PickerRow => ({
-    kind: "folder",
-    key: name,
-    place: {
-      hostName: place.hostName,
-      path: folderInside(place.path, name),
-    },
-  }));
-  const shown = listing.files.filter(
-    (name) => state.isShowingAll || name === state.marked || isShownAtFirst({ name }),
-  );
-  const files = inNaturalOrder(shown, (name) => name).map((name): PickerRow => ({
-    kind: "file",
-    key: name,
-    name,
-    isMarked: name === state.marked,
-  }));
-  return { rows: [...folders, ...files], hiddenFileCount: listing.files.length - shown.length };
-}
-
-/**
- * What the main button would choose: the open folder, listed, where a folder is wanted; the marked
- * file isChoosable takes where a file is.
- */
-export function pickerChoice(
-  state: PickerState,
-  wants: "folder" | { readonly isChoosable: (file: PickerFile) => boolean },
-): PickerPlace | undefined {
-  const { view, marked } = state;
-  if (view.kind !== "folder" || state.shown?.kind !== "listed") {
-    return undefined;
-  }
-  if (wants === "folder") {
-    return view.place;
-  }
-  return marked !== undefined && wants.isChoosable({ name: marked })
-    ? {
-        hostName: view.place.hostName,
-        path: folderInside(view.place.path, marked),
-      }
-    : undefined;
 }

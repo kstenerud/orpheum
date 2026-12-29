@@ -254,7 +254,13 @@ Reading it is a pure function of the text, the hosts, and where the picker is. W
 
 Each is in the prototype, and each has its words in the locale file and its place in the gallery:
 listing; a disk waking (after one second: "Waiting for nas to read archive", with the seconds); empty,
-which may mean not mounted; not allowed, naming the user id the node runs as; gone; a folder the node
+or what kind of nothing it shows (no videos, no folders, no files of the kind wanted, only hidden
+items, nothing to show), with what the node knows of a volume there, said inside the list's box and
+not as a row (D884 §6); a mounted volume with nothing in it, a warning in the warning's look rather
+than an empty note, as it most likely means a volume mounted wrong (D884 §6); a volume the mount table
+names but that isn't mounted, said over a folder's rows too; a folder or file the node's user may not
+use, drawn subdued and inert, saying "Orpheum can't open it" or "Orpheum can't read it", Use disabled
+there (D884 §5); not allowed, naming the user id the node runs as; gone; a folder the node
 could not open at its start; a machine that stops answering while open, which heals by itself; no
 machine connected at all; a half-typed path; each of §3.3's refusals; search still looking, nothing
 found, and partly unsearchable; names still being compared; refused.

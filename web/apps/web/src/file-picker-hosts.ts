@@ -12,7 +12,7 @@ import type { components, operations } from "@orpheum/sdk/gen/api";
 import { useMemo } from "react";
 
 import type { PickerRoot } from "./file-picker-path.ts";
-import type { PickerHost, PickerListing } from "./file-picker-state.ts";
+import type { PickerHost, PickerListing, PickerVolume } from "./file-picker-state.ts";
 import type { LibraryNode } from "./nodes-read.ts";
 import { dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.ts";
@@ -76,8 +76,10 @@ export function pickerHost(api: Api, node: LibraryNode, options: HostListingOpti
     name: node.name,
     isAnswering: node.isConnected,
     roots: (node.roots ?? []).filter((root) => !root.isSystem).map(rootOf),
-    list: async (path, signal) =>
-      listingOf(await listWhole(api, { name: node.name, path, options }, signal)),
+    list: async (path, signal) => ({
+      ...listingOf(await listWhole(api, { name: node.name, path, options }, signal)),
+      ...filesAskedFor(options),
+    }),
     ...(node.uid === undefined ? {} : { userId: node.uid }),
   };
 }
@@ -111,8 +113,37 @@ async function listWhole(
   );
 }
 
+/** Which files options ask for, as a listing says it; nothing where they ask for every file. */
+function filesAskedFor(options: HostListingOptions): Pick<PickerListing, "filesAskedFor"> {
+  const { fileKinds = [], fileExtensions = [] } = options;
+  if (!options.isListingFiles) {
+    return { filesAskedFor: "none" };
+  }
+  if (fileKinds.length === 0 && fileExtensions.length === 0) {
+    return {};
+  }
+  const [onlyKind] = fileKinds;
+  return fileExtensions.length === 0 && fileKinds.length === 1 && onlyKind === "video"
+    ? { filesAskedFor: "videos" }
+    : { filesAskedFor: "some" };
+}
+
+/** What a node tells of a volume, as the picker reads it. */
+function volumeOf(body: components["schemas"]["FolderVolumeBody"]): PickerVolume {
+  return {
+    isMountPoint: body.isMountPoint,
+    ...(body.fileSystem === undefined ? {} : { fileSystem: body.fileSystem }),
+    ...(body.unmountedSource === undefined ? {} : { unmountedSource: body.unmountedSource }),
+    ...(body.unmountedFileSystem === undefined
+      ? {}
+      : { unmountedFileSystem: body.unmountedFileSystem }),
+  };
+}
+
 /** The server's answer, as the picker reads a listing. */
-function listingOf(body: components["schemas"]["NodeFoldersOutputBody"]): PickerListing {
+function listingOf(
+  body: components["schemas"]["NodeFoldersOutputBody"],
+): Omit<PickerListing, "filesAskedFor"> {
   return {
     state: body.state,
     ...(body.failureKind === undefined ? {} : { failureKind: body.failureKind }),
@@ -125,5 +156,9 @@ function listingOf(body: components["schemas"]["NodeFoldersOutputBody"]): Picker
     unreadableNameCount: body.unreadableNameCount,
     isFilesCut: body.isFilesCut,
     ...(body.ownVideoCount === undefined ? {} : { ownVideoCount: body.ownVideoCount }),
+    notAllowedFolders: body.notAllowedFolders ?? [],
+    notAllowedFiles: body.notAllowedFiles ?? [],
+    unlistedFileCount: body.unlistedFileCount,
+    ...(body.volume === undefined ? {} : { volume: volumeOf(body.volume) }),
   };
 }

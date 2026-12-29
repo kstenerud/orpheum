@@ -22,6 +22,9 @@ function readable(given: Partial<PickerListing> = {}): PickerListing {
     linkCount: 0,
     unreadableNameCount: 0,
     isFilesCut: false,
+    notAllowedFolders: [],
+    notAllowedFiles: [],
+    unlistedFileCount: 0,
     ...given,
   };
 }
@@ -52,7 +55,11 @@ function galleryMachine(
 
 /** The folders of nas the listing opens on, and below. */
 const nasFolders: Readonly<Record<string, PickerListing>> = {
-  "/tank/media": readable({ folders: ["Films", "Series", "Older"], linkCount: 2 }),
+  "/tank/media": readable({
+    folders: ["Films", "Series", "Older", "Locked"],
+    notAllowedFolders: ["Locked"],
+    linkCount: 2,
+  }),
   "/tank/media/Films": readable({ folders: ["Older"], unreadableNameCount: 1 }),
   "/tank/media/Films/Older": readable(),
   "/tank/media/Series": readable({ folders: ["a", "b"] }),
@@ -76,6 +83,15 @@ const pickerStates: readonly {
   {
     key: "gallery.filePickerEmpty",
     hosts: [galleryMachine("nas", { "/tank/media": readable() })],
+    startAt: media,
+  },
+  {
+    key: "gallery.filePickerEmptyMount",
+    hosts: [
+      galleryMachine("nas", {
+        "/tank/media": readable({ volume: { isMountPoint: true, fileSystem: "ext4" } }),
+      }),
+    ],
     startAt: media,
   },
   {
@@ -112,7 +128,8 @@ const pickerStates: readonly {
 /**
  * The file picker's states (file-picker.md §3.4), each behind an opener as Add a folder offers it,
  * over made-up machines: a folder listed, with linked folders and a name that can't be read left
- * out; a disk waking; an empty folder; one its user may not read; one gone; one not opened at the
+ * out and a folder its user may not open; a disk waking; an empty folder; a mounted volume with
+ * nothing in it; one its user may not read; one gone; one not opened at the
  * start; a machine that stopped answering; none connected; and three machines, one not answering,
  * where a half-typed path and each of §3.3's refusals are typed.
  */

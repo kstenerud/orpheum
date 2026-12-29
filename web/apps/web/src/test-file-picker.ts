@@ -13,6 +13,9 @@ export function listing(given: Partial<PickerListing> = {}): PickerListing {
     linkCount: 0,
     unreadableNameCount: 0,
     isFilesCut: false,
+    notAllowedFolders: [],
+    notAllowedFiles: [],
+    unlistedFileCount: 0,
     ...given,
   };
 }

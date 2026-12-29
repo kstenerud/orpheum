@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { FilePicker, type FilePickerProps } from "./file-picker.tsx";
 import type { PickerPlace } from "./file-picker-path.ts";
+import type { PickerListing, PickerVolume } from "./file-picker-state.ts";
 import { buttonNamed, click, enter, fire, keyEvent, mount, type Mounted } from "./test-dom.tsx";
 import { listing, machine, pending } from "./test-file-picker.ts";
 
@@ -88,9 +89,7 @@ describe("the file picker's rows (file-picker.md §3.1)", () => {
       startAt: media,
       wants: { isChoosable: () => true, isShownAtFirst: () => false },
     });
-    expect(dialog.querySelector(".file-picker__shown")?.textContent ?? "").not.toContain(
-      "Nothing in",
-    );
+    expect(dialog.querySelector(".file-picker__shown")?.textContent).toBe("");
     expect(dialog.textContent).toContain("Show all");
     mounted.unmount();
   });
@@ -174,12 +173,87 @@ describe("a folder's states (file-picker.md §3.4)", () => {
     mounted.unmount();
   });
 
-  it("says an empty folder may be a disk not mounted", async () => {
+  it("says an empty folder is empty, and no more where the node tells of no volume (D884 §6)", async () => {
     const nas = machine("nas", { "/tank/media": listing() });
     const { mounted, dialog } = await picker({ hosts: [nas], startAt: media });
-    const shown = dialog.querySelector(".file-picker__shown")?.textContent ?? "";
-    expect(shown).toContain("Nothing in /tank/media.");
-    expect(shown).toContain("it may not be mounted");
+    const shown = dialog.querySelector(".file-picker__shown");
+    expect(shown?.textContent).toBe("/tank/media is empty.");
+    expect(shown?.querySelector(".status-line__detail")).toBeNull();
+    mounted.unmount();
+  });
+
+  it("says what kind of nothing a folder shows where it leaves something out (D884 §6)", async () => {
+    const cases: readonly (readonly [Partial<PickerListing>, string])[] = [
+      [{ unlistedFileCount: 2, filesAskedFor: "videos" }, "No videos in /tank/media."],
+      [{ unlistedFileCount: 2, filesAskedFor: "none" }, "No folders in /tank/media."],
+      [
+        { unlistedFileCount: 2, filesAskedFor: "some" },
+        "No files of the kind wanted in /tank/media.",
+      ],
+      [{ linkCount: 1 }, "Nothing to show in /tank/media."],
+      [{ hiddenCount: 3 }, "Only hidden items in /tank/media."],
+    ];
+    for (const [given, words] of cases) {
+      const nas = machine("nas", { "/tank/media": listing(given) });
+      const { mounted, dialog } = await picker({ hosts: [nas], startAt: media });
+      expect(dialog.querySelector(".file-picker__shown .status-line__sentence")?.textContent).toBe(
+        words,
+      );
+      mounted.unmount();
+    }
+  });
+
+  it("tells what the node knows of a volume at a folder that shows nothing (D884 §6)", async () => {
+    const cases: readonly (readonly [PickerVolume, string])[] = [
+      [{ isMountPoint: false }, "No volume is mounted here."],
+      [{ isMountPoint: true, fileSystem: "ext4" }, "A volume is mounted here (ext4)."],
+      [
+        { isMountPoint: false, unmountedSource: "/dev/sdb1", unmountedFileSystem: "ext4" },
+        "The mount table names /dev/sdb1 (ext4) for this folder, but it isn't mounted.",
+      ],
+    ];
+    for (const [volume, words] of cases) {
+      const nas = machine("nas", { "/tank/media": listing({ hiddenCount: 1, volume }) });
+      const { mounted, dialog } = await picker({ hosts: [nas], startAt: media });
+      expect(dialog.querySelector(".file-picker__shown .status-line__detail")?.textContent).toBe(
+        words,
+      );
+      mounted.unmount();
+    }
+  });
+
+  // The owner, 2026-12-29: "If a container host mount is empty, thats usually cause for concern
+  // because it likely points to a misconfiguration" (D884 §6).
+  it("warns of a mounted volume with nothing in it, not calling it empty (D884 §6)", async () => {
+    const volume = { isMountPoint: true, fileSystem: "ext4" };
+    const nas = machine("nas", { "/tank/media": listing({ volume }) });
+    const { mounted, dialog } = await picker({ hosts: [nas], startAt: media });
+    const shown = dialog.querySelector(".file-picker__shown");
+    expect(shown?.querySelector(".status-line--problem .warning-icon")).not.toBeNull();
+    expect(shown?.querySelector(".status-line--problem")?.textContent).toBe(
+      "Nothing is in this mounted volume (ext4). Check that the volume is mounted where the server runs.",
+    );
+    expect(shown?.querySelector(".status-line--empty")).toBeNull();
+    mounted.unmount();
+  });
+
+  it("names an unmounted volume over a folder's rows, and no volume at an ordinary folder (D884 §6)", async () => {
+    const unmounted = { isMountPoint: false, unmountedSource: "/dev/sdb1" };
+    const nas = machine("nas", {
+      "/tank/media": listing({ folders: ["Films"], volume: unmounted }),
+      "/tank/media/Films": listing({ folders: ["Older"], volume: { isMountPoint: true } }),
+    });
+    const { mounted, dialog } = await picker({ hosts: [nas], startAt: media });
+    expect(dialog.querySelector(".file-picker__left-out")?.textContent).toBe(
+      "The mount table names /dev/sdb1 for this folder, but it isn't mounted.",
+    );
+    await enter(dialog.querySelector(".file-picker__path"), "/tank/media/Films");
+    await fire(
+      dialog.querySelector(".file-picker__path"),
+      keyEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+    expect(rowNames(dialog)).toEqual(["Older"]);
+    expect(dialog.textContent).not.toMatch(/volume|mount/iu);
     mounted.unmount();
   });
 
@@ -437,6 +511,69 @@ describe("every path the picker can't use, told in the requestor (D884)", () => 
     await click(dialog.querySelector(".file-picker__use"));
     expect(requestorIn(mounted)?.querySelector("h2")?.textContent).toBe(
       "a.mkv is a file, not a folder.",
+    );
+    expect(onUse).not.toHaveBeenCalled();
+    mounted.unmount();
+  });
+});
+
+describe("what the node's user may not use (D884 §5)", () => {
+  it("draws a folder the node may not use inert, saying why, a click not opening it", async () => {
+    const nas = machine("nas", {
+      "/tank/media": listing({ folders: ["Films", "Older"], notAllowedFolders: ["Films"] }),
+    });
+    const { mounted, dialog } = await picker({ hosts: [nas], startAt: media });
+    expect(rowNames(dialog)).toEqual(["Films, Orpheum can't open it", "Older"]);
+    const films = dialog.querySelector('[data-row-key="Films"]');
+    expect(films?.getAttribute("aria-disabled")).toBe("true");
+    expect(
+      dialog.querySelector('[data-row-key="Older"]')?.getAttribute("aria-disabled"),
+    ).toBeNull();
+    await click(films);
+    await fire(films, keyEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(dialog.querySelector(".file-picker__path")).toHaveProperty("value", "/tank/media");
+    mounted.unmount();
+  });
+
+  it("draws Use disabled at a folder its parent names not allowed, and tells a typed Use of it", async () => {
+    const nas = machine("nas", {
+      "/tank/media": listing({ folders: ["Films"], notAllowedFolders: ["Films"] }),
+      "/tank/media/Films": listing(),
+    });
+    const opened = await picker({ hosts: [nas], startAt: media });
+    const path = opened.dialog.querySelector(".file-picker__path");
+    await enter(path, "/tank/media/Films");
+    await fire(path, keyEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(path).toHaveProperty("value", "/tank/media/Films");
+    expect(opened.dialog.querySelector(".file-picker__use")).toHaveProperty("disabled", true);
+    opened.mounted.unmount();
+    const { mounted, dialog, onUse } = await picker({ hosts: [nas], startAt: media });
+    await enter(dialog.querySelector(".file-picker__path"), "/tank/media/Films");
+    await click(dialog.querySelector(".file-picker__use"));
+    expect(requestorIn(mounted)?.querySelector("h2")?.textContent).toContain(
+      "Orpheum can't read /tank/media/Films",
+    );
+    expect(onUse).not.toHaveBeenCalled();
+    mounted.unmount();
+  });
+
+  it("draws a file the node may not read inert where a file is wanted, and tells a typed Use of it", async () => {
+    const nas = machine("nas", {
+      "/tank/media": listing({ files: ["a.mkv", "b.mkv"], notAllowedFiles: ["a.mkv"] }),
+    });
+    const { mounted, dialog, onUse } = await picker({
+      hosts: [nas],
+      startAt: media,
+      wants: { isChoosable: () => true, isShownAtFirst: () => true },
+    });
+    expect(rowNames(dialog)).toEqual(["a.mkv, Orpheum can't read it", "b.mkv"]);
+    const path = dialog.querySelector(".file-picker__path");
+    await click(dialog.querySelector('[data-row-key="a.mkv"]'));
+    expect(path).toHaveProperty("value", "/tank/media");
+    await enter(path, "/tank/media/a.mkv");
+    await click(dialog.querySelector(".file-picker__use"));
+    expect(requestorIn(mounted)?.querySelector("h2")?.textContent).toContain(
+      "Orpheum can't read /tank/media/a.mkv",
     );
     expect(onUse).not.toHaveBeenCalled();
     mounted.unmount();

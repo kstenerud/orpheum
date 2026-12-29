@@ -33,14 +33,8 @@ import {
 } from "./file-picker-model.ts";
 import { placeText, type PickerPlace } from "./file-picker-path.ts";
 import { useLatest } from "./latest.ts";
-import {
-  pickerChoice,
-  pickerRows,
-  type PickerFile,
-  type PickerHost,
-  type PickerRows,
-  type PickerState,
-} from "./file-picker-state.ts";
+import type { PickerFile, PickerHost, PickerState } from "./file-picker-state.ts";
+import { pickerChoice, pickerRows, type PickerRows } from "./file-picker-rows.ts";
 
 /** What the picker gives: a folder, or a file of the kinds isChoosable takes. */
 export type PickerWants =

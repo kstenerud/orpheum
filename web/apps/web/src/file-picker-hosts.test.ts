@@ -45,7 +45,7 @@ describe("the media machines as hosts", () => {
     expect(unsaid?.userId).toBeUndefined();
   });
 
-  it("list a folder whole, in one ask, its files where the page wants them", async () => {
+  it("list a folder whole, in one ask, its files where the page wants them, with what the node may not use, leaves out and mounts there (D884 §5–§6)", async () => {
     const heard: Heard[] = [];
     const { api } = servedBy(
       {
@@ -62,6 +62,14 @@ describe("the media machines as hosts", () => {
             isFilesCut: false,
             isStillWaiting: false,
             ownVideoCount: 4,
+            notAllowedFolders: ["c"],
+            notAllowedFiles: ["b.bak"],
+            unlistedFileCount: 5,
+            volume: {
+              isMountPoint: false,
+              unmountedSource: "/dev/sdb1",
+              unmountedFileSystem: "ext4",
+            },
           },
         ],
       },
@@ -79,6 +87,10 @@ describe("the media machines as hosts", () => {
       unreadableNameCount: 3,
       isFilesCut: false,
       ownVideoCount: 4,
+      notAllowedFolders: ["c"],
+      notAllowedFiles: ["b.bak"],
+      unlistedFileCount: 5,
+      volume: { isMountPoint: false, unmountedSource: "/dev/sdb1", unmountedFileSystem: "ext4" },
     });
     expect(heard.map((each) => `${each.methodAndPath}${each.query ?? ""}`)).toEqual([
       "GET /nodes/nas/folders?path=%2Ftank%2Fmedia&includesFiles=true",
@@ -115,6 +127,30 @@ describe("the media machines as hosts", () => {
     ]);
   });
 
+  it("tell which files a listing asked for, so a folder showing none says what kind it lacks (D884 §6)", async () => {
+    const answer = {
+      path: "/tank/media",
+      state: "readable",
+      folders: [],
+      hiddenCount: 0,
+      linkCount: 0,
+      unreadableNameCount: 0,
+      unlistedFileCount: 1,
+      isFilesCut: false,
+      isStillWaiting: false,
+    };
+    const { api } = servedBy({ "GET /nodes/nas/folders": [200, answer] });
+    const signal = new AbortController().signal;
+    const asked = async (options: Parameters<typeof pickerHost>[2]): Promise<unknown> =>
+      (await pickerHost(api, nas, options).list("/tank/media", signal)).filesAskedFor;
+    expect(await asked({ isListingFiles: false })).toBe("none");
+    expect(await asked({ isListingFiles: true })).toBeUndefined();
+    expect(await asked({ isListingFiles: true, fileKinds: ["video"] })).toBe("videos");
+    expect(
+      await asked({ isListingFiles: true, fileKinds: ["video"], fileExtensions: ["nfo"] }),
+    ).toBe("some");
+  });
+
   it("read a folder a node cannot, and no names, as empty lists", async () => {
     const { api } = servedBy({
       "GET /nodes/nas/folders": [
@@ -144,6 +180,9 @@ describe("the media machines as hosts", () => {
       hiddenCount: 0,
       linkCount: 0,
       unreadableNameCount: 0,
+      notAllowedFolders: [],
+      notAllowedFiles: [],
+      filesAskedFor: "none",
       isFilesCut: false,
     });
   });

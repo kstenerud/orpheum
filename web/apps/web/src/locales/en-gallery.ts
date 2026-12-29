@@ -19,6 +19,7 @@ export const enGallery = {
     filePickerListing: "A folder, with linked folders and a name that can't be read left out",
     filePickerWaking: "A disk waking",
     filePickerEmpty: "An empty folder",
+    filePickerEmptyMount: "A mounted volume with nothing in it",
     filePickerNotAllowed: "A folder its user may not read",
     filePickerGone: "A folder gone",
     filePickerNotOpened: "A folder not opened at the start",

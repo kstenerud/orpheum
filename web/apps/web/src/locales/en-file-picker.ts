@@ -24,8 +24,24 @@ export const enFilePicker = {
     marked: "Marked",
     loading: "Reading the folder",
     waiting: "Waiting for {{machine}} to read {{folder}}, {{seconds}} s",
-    empty: "Nothing in {{folder}}.",
-    emptyDetail: "If a disk should be here, it may not be mounted.",
+    empty: "{{folder}} is empty.",
+    noVideos: "No videos in {{folder}}.",
+    noSubfolders: "No folders in {{folder}}.",
+    noFitting: "No files of the kind wanted in {{folder}}.",
+    onlyHidden: "Only hidden items in {{folder}}.",
+    nothingShown: "Nothing to show in {{folder}}.",
+    mounted: "A volume is mounted here ({{fileSystem}}).",
+    mountedBare: "A volume is mounted here.",
+    emptyMount:
+      "Nothing is in this mounted volume ({{fileSystem}}). Check that the volume is mounted where the server runs.",
+    emptyMountBare:
+      "Nothing is in this mounted volume. Check that the volume is mounted where the server runs.",
+    notMounted: "No volume is mounted here.",
+    unmounted:
+      "The mount table names {{source}} ({{fileSystem}}) for this folder, but it isn't mounted.",
+    unmountedBare: "The mount table names {{source}} for this folder, but it isn't mounted.",
+    notAllowedFolderRow: "Orpheum can't open it",
+    notAllowedFileRow: "Orpheum can't read it",
     notAllowed: "Orpheum can't read {{folder}}.",
     notAllowedAs:
       "Orpheum can't read {{folder}}. It runs as user {{user}} on {{machine}}, and that user can't read this folder. Give that user read access, then try again.",

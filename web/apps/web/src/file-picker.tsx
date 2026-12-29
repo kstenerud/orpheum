@@ -30,12 +30,12 @@ import { PickerRequestor } from "./file-picker-requestor.tsx";
 import {
   canGoUp,
   openHostName,
-  pickerChoice,
   type PickerHost,
   type PickerListing,
-  type PickerRows,
   type PickerState,
+  type PickerVolume,
 } from "./file-picker-state.ts";
+import { pickerChoice, type PickerRows } from "./file-picker-rows.ts";
 import { arrivalMark } from "./focus-navigation.ts";
 import { IconButton } from "./icon-button.tsx";
 import { FolderIcon, MachineIcon, RowArrowIcon, VideoFileIcon } from "./icons.tsx";
@@ -303,20 +303,95 @@ function askingTold(t: TFunction, at: FolderAt): StatusNoteTold {
   return { kind: "loading", text };
 }
 
+/** Whether a folder's rows show nothing, and nothing waits for Show all. */
+function isNothingShown(rows: PickerRows): boolean {
+  return rows.rows.length === 0 && rows.hiddenFileCount === 0;
+}
+
 /**
- * A folder read: nothing over its rows, or that it has nothing to show; never where files are only
- * hidden until all are shown, which LeftOut offers.
+ * A folder read: nothing over its rows, or, in the list's place and not as a row, that it is empty
+ * or what kind of nothing it shows, with what the node can tell of a volume there (D884 §6); never
+ * where files are only hidden until all are shown, which LeftOut offers.
  */
 function listedTold(t: TFunction, at: FolderAt): StatusNoteTold | undefined {
-  if (at.rows.rows.length > 0 || at.rows.hiddenFileCount > 0) {
+  const { shown } = at.state;
+  if (shown?.kind !== "listed" || !isNothingShown(at.rows)) {
     return undefined;
   }
-  const folder = at.place.path;
+  const { listing } = shown;
+  if (listing.volume?.isMountPoint === true && isTrulyEmpty(listing)) {
+    return emptyMountTold(t, listing.volume.fileSystem);
+  }
+  const detail = listing.volume === undefined ? undefined : volumeWords(t, listing.volume);
   return {
     kind: "empty",
-    text: t("filePicker.empty", { folder }),
-    detail: t("filePicker.emptyDetail"),
+    text: nothingWords(t, listing, at.place.path),
+    ...(detail === undefined ? {} : { detail }),
   };
+}
+
+/** Whether a folder holds nothing at all, nothing left out and nothing hidden. */
+function isTrulyEmpty(listing: PickerListing): boolean {
+  return (
+    listing.unlistedFileCount === 0 &&
+    listing.linkCount === 0 &&
+    listing.unreadableNameCount === 0 &&
+    listing.hiddenCount === 0
+  );
+}
+
+/**
+ * A mounted volume with nothing in it, a warning and not a plain empty note: in a container above
+ * all, it most likely points to a volume mounted wrong (the owner, D884 §6). A notice of how things
+ * stand, so told politely, in the warning's look.
+ */
+function emptyMountTold(t: TFunction, fileSystem: string | undefined): StatusNoteTold {
+  const text =
+    fileSystem === undefined
+      ? t("filePicker.emptyMountBare")
+      : t("filePicker.emptyMount", { fileSystem });
+  return { kind: "problem", text, isFromBefore: true };
+}
+
+/** What kind of nothing a folder that shows nothing holds: none at all, or only what is left out. */
+function nothingWords(t: TFunction, listing: PickerListing, folder: string): string {
+  if (listing.unlistedFileCount > 0) {
+    switch (listing.filesAskedFor) {
+      case "videos":
+        return t("filePicker.noVideos", { folder });
+      case "none":
+        return t("filePicker.noSubfolders", { folder });
+      case "some":
+      case undefined:
+        return t("filePicker.noFitting", { folder });
+    }
+  }
+  if (listing.linkCount > 0 || listing.unreadableNameCount > 0) {
+    return t("filePicker.nothingShown", { folder });
+  }
+  return listing.hiddenCount > 0
+    ? t("filePicker.onlyHidden", { folder })
+    : t("filePicker.empty", { folder });
+}
+
+/** What the node can tell of a volume at a folder that shows nothing (D884 §6). */
+function volumeWords(t: TFunction, volume: PickerVolume): string {
+  if (volume.unmountedSource !== undefined) {
+    return unmountedWords(t, volume.unmountedSource, volume.unmountedFileSystem);
+  }
+  if (!volume.isMountPoint) {
+    return t("filePicker.notMounted");
+  }
+  return volume.fileSystem === undefined
+    ? t("filePicker.mountedBare")
+    : t("filePicker.mounted", { fileSystem: volume.fileSystem });
+}
+
+/** A volume the system's mount table names for a folder, not mounted there (D884 §6). */
+function unmountedWords(t: TFunction, source: string, fileSystem: string | undefined): string {
+  return fileSystem === undefined
+    ? t("filePicker.unmountedBare", { source })
+    : t("filePicker.unmounted", { source, fileSystem });
 }
 
 /** Why a folder can't be listed: read refused, failed, not opened, its machine not answering. */
@@ -401,7 +476,7 @@ function PickerList(props: {
         <li key={row.key}>
           <PickerRowButton
             row={row}
-            isInert={row.kind === "file" && !state.isFileWanted}
+            isInert={isInert(state, row)}
             isArrival={row === arrival}
             onPress={(event) => {
               onPress(row, event);
@@ -413,7 +488,23 @@ function PickerList(props: {
   );
 }
 
-/** A row's name, its icon, and what it says beside its name. */
+/**
+ * Whether a row presses to nothing: a file where a folder is wanted, there to say what the folder
+ * holds; a folder or file its user may not use (D884 §5).
+ */
+function isInert(state: PickerState, row: PickerRow): boolean {
+  switch (row.kind) {
+    case "machine":
+    case "root":
+      return false;
+    case "folder":
+      return row.isNotAllowed;
+    case "file":
+      return row.isNotAllowed || !state.isFileWanted;
+  }
+}
+
+/** A row's name, its icon, and what it says beside its name: why it can't be used, where it can't. */
 function rowParts(
   t: TFunction,
   row: PickerRow,
@@ -428,12 +519,25 @@ function rowParts(
         ? { name: row.place.path, icon: <FolderIcon /> }
         : { name: row.place.path, icon: <FolderIcon />, aside: t("filePicker.cantOpenRow") };
     case "folder":
-      return { name: row.key, icon: <FolderIcon /> };
+      return row.isNotAllowed
+        ? { name: row.key, icon: <FolderIcon />, aside: t("filePicker.notAllowedFolderRow") }
+        : { name: row.key, icon: <FolderIcon /> };
     case "file":
-      return row.isMarked
-        ? { name: row.name, icon: <VideoFileIcon />, aside: t("filePicker.marked") }
-        : { name: row.name, icon: <VideoFileIcon /> };
+      return fileParts(t, row);
   }
+}
+
+/** A file row's name, its icon, and that its user may not read it, or that it is marked. */
+function fileParts(
+  t: TFunction,
+  row: Extract<PickerRow, { kind: "file" }>,
+): ReturnType<typeof rowParts> {
+  if (row.isNotAllowed) {
+    return { name: row.name, icon: <VideoFileIcon />, aside: t("filePicker.notAllowedFileRow") };
+  }
+  return row.isMarked
+    ? { name: row.name, icon: <VideoFileIcon />, aside: t("filePicker.marked") }
+    : { name: row.name, icon: <VideoFileIcon /> };
 }
 
 /**
@@ -493,8 +597,9 @@ function countedWords(
 }
 
 /**
- * What the list leaves out, each counted: links, names that can't be read, files of another type.
- * Never what is hidden: a hidden entry isn't the person's to see (D882).
+ * What the list leaves out, each counted: links, names that can't be read, files of another type;
+ * and over rows, a volume the mount table names that isn't mounted (D884 §6). Never what is hidden:
+ * a hidden entry isn't the person's to see (D882).
  */
 function LeftOut(props: {
   readonly state: PickerState;
@@ -514,6 +619,7 @@ function LeftOut(props: {
       many: "filePicker.unreadable",
     }),
     listing.isFilesCut ? t("filePicker.filesCut") : undefined,
+    unmountedOverRows(t, listing, props.rows),
   ].filter((line) => line !== undefined);
   const hidden = countedWords(t, props.rows.hiddenFileCount, {
     one: "filePicker.hiddenFilesOne",
@@ -537,6 +643,18 @@ function LeftOut(props: {
       )}
     </div>
   );
+}
+
+/** Over a folder's rows, a volume its mount table names that isn't mounted (D884 §6). */
+function unmountedOverRows(
+  t: TFunction,
+  listing: PickerListing,
+  rows: PickerRows,
+): string | undefined {
+  const source = listing.volume?.unmountedSource;
+  return source === undefined || isNothingShown(rows)
+    ? undefined
+    : unmountedWords(t, source, listing.volume?.unmountedFileSystem);
 }
 
 /**

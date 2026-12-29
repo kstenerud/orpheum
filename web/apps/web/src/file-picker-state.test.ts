@@ -5,15 +5,14 @@ import { describe, expect, it } from "vitest";
 import type { HostFolders } from "./file-picker-path.ts";
 import {
   canGoUp,
-  pickerChoice,
   pickerReducer,
-  pickerRows,
   startPicker,
   stillWaitingMilliseconds,
   type PickerAction,
   type PickerListing,
   type PickerState,
 } from "./file-picker-state.ts";
+import { pickerChoice, pickerRows } from "./file-picker-rows.ts";
 
 // file-picker.md §3, §3.2, §3.4 and §11's reducer tests: up and down with levels of one choice
 // skipped, a folder gone, a machine that goes away and comes back, a late answer to an older move.
@@ -36,6 +35,9 @@ function listing(change: Partial<PickerListing> = {}): PickerListing {
     linkCount: 0,
     unreadableNameCount: 0,
     isFilesCut: false,
+    notAllowedFolders: [],
+    notAllowedFiles: [],
+    unlistedFileCount: 0,
     ...change,
   };
 }
@@ -473,6 +475,7 @@ describe("a folder's rows", () => {
       key: "y.txt",
       name: "y.txt",
       isMarked: true,
+      isNotAllowed: false,
     });
   });
 });
