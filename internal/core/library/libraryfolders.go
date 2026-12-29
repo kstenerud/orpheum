@@ -283,9 +283,9 @@ func (admin *Admin) refuseTaken(ctx context.Context, nodeID int64, nodeName, pat
 }
 
 // newLibraryFolders are the folders of a new library on a node that it reads: each is refused where
-// another library has it (ErrFolderTaken, D671 §2), and one whose nearest folder above, of the others
-// asked for and the other libraries', is another of those asked for adds nothing and is left out
-// (D671 §1). Equal folders are one.
+// another library has it (ErrFolderTaken, D671 §2, a FolderRefusedError by its place in asked), and
+// one whose nearest folder above, of the others asked for and the other libraries', is another of
+// those asked for adds nothing and is left out (D671 §1). Equal folders are one.
 func (admin *Admin) newLibraryFolders(
 	ctx context.Context, nodeID int64, nodeName string, asked []string,
 ) ([]string, error) {
@@ -296,7 +296,10 @@ func (admin *Admin) newLibraryFolders(
 	others := make([]string, 0, len(roots))
 	for _, root := range roots {
 		if slices.Contains(asked, root.NodePath) {
-			return nil, admin.refuseTaken(ctx, nodeID, nodeName, root.NodePath, root.LibraryID)
+			return nil, &FolderRefusedError{
+				Index: slices.Index(asked, root.NodePath),
+				Err:   admin.refuseTaken(ctx, nodeID, nodeName, root.NodePath, root.LibraryID),
+			}
 		}
 		others = append(others, root.NodePath)
 	}

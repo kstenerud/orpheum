@@ -19,10 +19,10 @@ func TestScanSchedule_AnOutsideToolsPathsScanTheLibraryFoldersHoldingThem(t *tes
 	t.Parallel()
 	world := newHarnessAt(t, "/srv/films") // the harness's library has a folder elsewhere (D671 §2)
 	for _, made := range []NewLibrary{
-		{Name: "Kept", ChangeDetection: "manual", Roots: []string{"/media/films"}},
-		{Name: "Watched", ChangeDetection: "watch", Roots: []string{"/media/shows"}},
+		{Name: "Kept", ChangeDetection: "manual", Folders: onNode(world.nodeID, "/media/films")},
+		{Name: "Watched", ChangeDetection: "watch", Folders: onNode(world.nodeID, "/media/shows")},
 	} {
-		made.Kind, made.MetadataSource, made.NodeID = "movie", "nfo", world.nodeID
+		made.Kind, made.MetadataSource = "movie", "nfo"
 		if _, err := Create(t.Context(), world.database, world.clock, made); err != nil {
 			t.Fatal(err)
 		}

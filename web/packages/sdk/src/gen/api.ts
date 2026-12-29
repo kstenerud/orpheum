@@ -1121,7 +1121,7 @@ export interface paths {
         /** The libraries; an admin also sees their roots and files by filing */
         get: operations["listLibraries"];
         put?: never;
-        /** Create a library over a node's roots, and scan it */
+        /** Create a library over folders on its nodes, and scan them */
         post: operations["createLibrary"];
         delete?: never;
         options?: never;
@@ -3797,6 +3797,8 @@ export interface components {
              * @description Hours between checks, 1 to 168 (a week), kept whatever changeDetection is and used for interval; absent, newLibraryDefaultScanEveryHours (D541)
              */
             checkEveryHours?: number;
+            /** @description The library's folders, each on its node (file-picker.md §7); absent where nodeName and rootPaths are given */
+            folders?: components["schemas"]["NewLibraryFolderBody"][] | null;
             /** @description May the server write beside the media */
             isWritable: boolean;
             /** @enum {string} */
@@ -3804,10 +3806,10 @@ export interface components {
             /** @enum {string} */
             metadataSource?: "nfoThenTmdb" | "tmdb" | "nfo";
             name: string;
-            /** @description The node's configured name */
-            nodeName: string;
-            /** @description The node's configured roots, or folders inside them (D359) */
-            rootPaths: string[] | null;
+            /** @description The node's configured name, with rootPaths; absent where folders are given */
+            nodeName?: string;
+            /** @description The node's configured roots, or folders inside them (D359), with nodeName; absent where folders are given */
+            rootPaths?: string[] | null;
         };
         CreateRoleOutputBody: {
             /** Format: int64 */
@@ -5294,6 +5296,12 @@ export interface components {
             previousDeviceId?: number;
             /** @description The device secret a sign-in on that device gave: the proof it was this client */
             previousDeviceProof?: string;
+        };
+        NewLibraryFolderBody: {
+            /** @description The node's configured name */
+            nodeName: string;
+            /** @description A root the node configured, or a folder inside one (D359) */
+            path: string;
         };
         NextUpBody: {
             /**

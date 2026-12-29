@@ -92,7 +92,7 @@ export function onAConnectedNode(draft: NewLibrary, nodes: readonly LibraryNode[
   return {
     ...draft,
     nodeName: first.name,
-    rootPaths: draft.nodeName === "" ? draft.rootPaths : [],
+    rootPaths: draft.nodeName === "" ? (draft.rootPaths ?? []) : [],
   };
 }
 

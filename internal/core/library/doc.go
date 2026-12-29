@@ -691,7 +691,7 @@
 //     derives; segments.go: the media segments a probe's chapters name, and a file's as its player
 //     reads them (D82), and a detector's kept (ReplaceDetectedSegments); create.go: libraries;
 //     systemlibrary.go: the hidden system library internal/core/systemvideos makes (D435);
-//     admin.go: what an admin does with them (create over a node's roots, list, scan, the scanner
+//     admin.go: what an admin does with them (create over folders on its nodes, list, scan, the scanner
 //     view); browse.go and detail.go: lists, a title's detail, a
 //     series' episodes, and search; progress.go: how far a person is through a list's entries;
 //     lists.go, lists_other.go, lists_released.go: each list's reads, either way (D366);

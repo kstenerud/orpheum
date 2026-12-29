@@ -185,8 +185,8 @@ func seedLibraries(
 		var libraryID int64
 		libraryID, err = library.Create(ctx, database, clock.System{}, library.NewLibrary{
 			Name: wantedLibrary.Name, Kind: wantedLibrary.Kind, MetadataSource: wantedLibrary.MetadataSource,
-			ChangeDetection: wantedLibrary.ChangeDetection, IsWritable: wantedLibrary.IsWritable, NodeID: nodeID,
-			Roots: []string{root},
+			ChangeDetection: wantedLibrary.ChangeDetection, IsWritable: wantedLibrary.IsWritable,
+			Folders: []library.NodeFolder{{NodeID: nodeID, Path: root}},
 		})
 		switch {
 		case errors.Is(err, library.ErrNameTaken):

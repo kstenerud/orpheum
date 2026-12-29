@@ -31,12 +31,6 @@ type ChangePreview struct {
 // errPreviewed rolls a previewed change back once its difference is read.
 var errPreviewed = errors.New("previewed, not made")
 
-// nodeFolder is a folder on a node.
-type nodeFolder struct {
-	nodeID int64
-	path   string
-}
-
 // fileOwner is a library owning a file's place, by the view (D671 §3).
 type fileOwner struct {
 	libraryID         int64
@@ -45,15 +39,11 @@ type fileOwner struct {
 
 // PreviewCreate is what Create would do with the request, which it checks as Create does.
 func (admin *Admin) PreviewCreate(ctx context.Context, request CreateRequest) (ChangePreview, error) {
-	library, err := admin.libraryToCreate(ctx, request)
+	library, _, err := admin.libraryToCreate(ctx, request)
 	if err != nil {
 		return ChangePreview{}, err
 	}
-	folders := make([]nodeFolder, 0, len(library.Roots))
-	for _, root := range library.Roots {
-		folders = append(folders, nodeFolder{nodeID: library.NodeID, path: root})
-	}
-	return admin.previewChange(ctx, folders, folders, func(queries *sqlcgen.Queries) error {
+	return admin.previewChange(ctx, library.Folders, library.Folders, func(queries *sqlcgen.Queries) error {
 		_, createErr := create(ctx, queries, admin.clock, library)
 		return createErr
 	})
@@ -74,7 +64,7 @@ func (admin *Admin) PreviewAddRoot(
 	if err != nil {
 		return ChangePreview{}, err
 	}
-	folders := []nodeFolder{{nodeID: nodeID, path: folderPath}}
+	folders := []NodeFolder{{NodeID: nodeID, Path: folderPath}}
 	return admin.previewChange(ctx, folders, folders, func(queries *sqlcgen.Queries) error {
 		_, addErr := admin.writeAddedRoot(ctx, queries, libraryID, nodeID, folderPath, replaced)
 		return addErr
@@ -89,7 +79,7 @@ func (admin *Admin) PreviewGiveRoot(
 	if err != nil {
 		return ChangePreview{}, err
 	}
-	folders := []nodeFolder{{nodeID: give.nodeID, path: folderPath}}
+	folders := []NodeFolder{{NodeID: give.nodeID, Path: folderPath}}
 	return admin.previewChange(ctx, folders, folders, func(queries *sqlcgen.Queries) error {
 		return admin.writeGive(ctx, queries, give)
 	})
@@ -103,7 +93,7 @@ func (admin *Admin) PreviewRetireRoot(
 	if err != nil {
 		return ChangePreview{}, err
 	}
-	return admin.previewChange(ctx, []nodeFolder{{nodeID: root.NodeID, path: folderPath}}, nil,
+	return admin.previewChange(ctx, []NodeFolder{{NodeID: root.NodeID, Path: folderPath}}, nil,
 		admin.retiringChange(ctx, retiringRoot(ctx, libraryID, root.NodeID, folderPath)))
 }
 
@@ -113,9 +103,9 @@ func (admin *Admin) PreviewDelete(ctx context.Context, libraryID int64) (ChangeP
 	if err != nil {
 		return ChangePreview{}, err
 	}
-	folders := make([]nodeFolder, 0, len(roots))
+	folders := make([]NodeFolder, 0, len(roots))
 	for _, root := range roots {
-		folders = append(folders, nodeFolder{nodeID: root.NodeID, path: root.NodePath})
+		folders = append(folders, NodeFolder{NodeID: root.NodeID, Path: root.NodePath})
 	}
 	return admin.previewChange(ctx, folders, nil, admin.retiringChange(ctx, deleting(ctx, libraryID)))
 }
@@ -138,7 +128,7 @@ func (admin *Admin) retiringChange(
 // folders before it and after it, and rolls it back: the answer is the view's own, by the rule every
 // list reads (D671 §3), not a second reckoning of it. It asks insideOneTitle of titleFolders.
 func (admin *Admin) previewChange(
-	ctx context.Context, folders, titleFolders []nodeFolder, change func(queries *sqlcgen.Queries) error,
+	ctx context.Context, folders, titleFolders []NodeFolder, change func(queries *sqlcgen.Queries) error,
 ) (ChangePreview, error) {
 	var preview ChangePreview
 	err := admin.database.Write(ctx, func(queries *sqlcgen.Queries) error {
@@ -175,16 +165,16 @@ func (admin *Admin) previewChange(
 
 // ownersUnder is each library owning each file with a live place under the folders.
 func ownersUnder(
-	ctx context.Context, queries *sqlcgen.Queries, folders []nodeFolder,
+	ctx context.Context, queries *sqlcgen.Queries, folders []NodeFolder,
 ) (map[int64]map[int64]fileOwner, error) {
 	owners := map[int64]map[int64]fileOwner{}
 	for _, folder := range folders {
-		after, before := PathRange(folder.path)
+		after, before := PathRange(folder.Path)
 		rows, err := queries.ListOwnersOfFilesUnder(ctx, sqlcgen.ListOwnersOfFilesUnderParams{
-			NodeID: folder.nodeID, After: after, Before: before,
+			NodeID: folder.NodeID, After: after, Before: before,
 		})
 		if err != nil {
-			return nil, fmt.Errorf("list the libraries owning the files under %s: %w", folder.path, err)
+			return nil, fmt.Errorf("list the libraries owning the files under %s: %w", folder.Path, err)
 		}
 		for _, row := range rows {
 			if row.FileID == nil {
@@ -260,27 +250,27 @@ func countOwnersChanged(before, after map[int64]fileOwner, change func(owner fil
 // alone, an episode counted by its series, and holds it outside the folder too, so the folder is one
 // part of that title (a season, its extras), not the title's own folder in a parent holding nothing
 // else. What no library files says nothing, and a node's top folder has no parent to be inside.
-func insideOneTitle(ctx context.Context, queries *sqlcgen.Queries, folder nodeFolder) (bool, error) {
-	parent := path.Dir(path.Clean(folder.path))
-	if parent == path.Clean(folder.path) {
+func insideOneTitle(ctx context.Context, queries *sqlcgen.Queries, folder NodeFolder) (bool, error) {
+	parent := path.Dir(path.Clean(folder.Path))
+	if parent == path.Clean(folder.Path) {
 		return false, nil
 	}
 	after, before := PathRange(parent)
-	butAfter, butBefore := PathRange(folder.path)
+	butAfter, butBefore := PathRange(folder.Path)
 	outside, err := queries.ListTitlesFiledUnder(ctx, sqlcgen.ListTitlesFiledUnderParams{
-		NodeID: folder.nodeID, After: after, Before: before, ButAfter: butAfter, ButBefore: butBefore,
+		NodeID: folder.NodeID, After: after, Before: before, ButAfter: butAfter, ButBefore: butBefore,
 	})
 	if err != nil {
-		return false, fmt.Errorf("list the titles beside %s: %w", folder.path, err)
+		return false, fmt.Errorf("list the titles beside %s: %w", folder.Path, err)
 	}
 	if len(outside) != 1 {
 		return false, nil
 	}
 	inside, err := queries.ListTitlesFiledUnder(ctx, sqlcgen.ListTitlesFiledUnderParams{
-		NodeID: folder.nodeID, After: butAfter, Before: butBefore, ButAfter: butBefore, ButBefore: butBefore,
+		NodeID: folder.NodeID, After: butAfter, Before: butBefore, ButAfter: butBefore, ButBefore: butBefore,
 	})
 	if err != nil {
-		return false, fmt.Errorf("list the titles under %s: %w", folder.path, err)
+		return false, fmt.Errorf("list the titles under %s: %w", folder.Path, err)
 	}
 	for _, title := range inside {
 		if title != outside[0] {

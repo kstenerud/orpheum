@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/auth"
@@ -135,23 +136,50 @@ func (admin *Admin) NodeRoots(ctx context.Context) ([]NodeRoots, error) {
 	return listed, nil
 }
 
-// CreateRequest is a library an admin asks for: the three questions answered (D184), and the roots of
-// one node, by the node's name.
-type CreateRequest struct {
-	NewLibrary
+// AskedFolder is a folder a new library is asked to cover: its node's name, and its path there.
+type AskedFolder struct {
 	NodeName string
+	Path     string
 }
 
-// Create adds a library over folders of one node, each one of its configured roots or a folder inside
-// one (D107, D359 §1), then asks the node to scan them. Another library's folders may be above or
-// below them, never at one (D363 §1, D671 §1–2); one beneath another of its own adds nothing, and is
-// left out.
+// CreateRequest is a library an admin asks for: the three questions answered (D184), and the folders
+// asked, on one node or several (file-picker.md §7). Its NewLibrary's Folders are made from Asked.
+type CreateRequest struct {
+	NewLibrary
+	Asked []AskedFolder
+}
+
+// FolderRefusedError is the refusal of one folder a new library asked for, by its place among those asked
+// (file-picker.md §7), so the API can name it there; Err is why.
+type FolderRefusedError struct {
+	Index int
+	Err   error
+}
+
+func (refusal *FolderRefusedError) Error() string { return refusal.Err.Error() }
+
+func (refusal *FolderRefusedError) Unwrap() error { return refusal.Err }
+
+// askedOnNode is the folders a new library asked for on one node, each with its place among all those
+// asked, and those it keeps once newLibraryFolders has judged them.
+type askedOnNode struct {
+	nodeID   int64
+	nodeName string
+	paths    []string
+	indexes  []int
+	kept     []string
+}
+
+// Create adds a library over folders of one node or several, each one of its node's configured roots
+// or a folder inside one (D107, D359 §1, file-picker.md §7), in one write, then asks each node to scan
+// its folders. Every node must be connected, or nothing is made. Another library's folders may be
+// above or below them, never at one (D363 §1, D671 §1–2); one beneath another of its own on its node
+// adds nothing, and is left out.
 func (admin *Admin) Create(ctx context.Context, request CreateRequest) (int64, error) {
-	library, err := admin.libraryToCreate(ctx, request)
+	library, nodesAsked, err := admin.libraryToCreate(ctx, request)
 	if err != nil {
 		return 0, err
 	}
-	nodeID := library.NodeID
 	var id int64
 	var forgotten []jobs.Destination
 	err = admin.database.Write(ctx, func(queries *sqlcgen.Queries) error {
@@ -159,8 +187,8 @@ func (admin *Admin) Create(ctx context.Context, request CreateRequest) (int64, e
 		if id, createErr = create(ctx, queries, admin.clock, library); createErr != nil {
 			return createErr
 		}
-		for _, root := range library.Roots {
-			within, forgetErr := forgetRootsNowWithin(ctx, queries, nodeID, root)
+		for _, folder := range library.Folders {
+			within, forgetErr := forgetRootsNowWithin(ctx, queries, folder.NodeID, folder.Path)
 			if forgetErr != nil {
 				return forgetErr
 			}
@@ -171,7 +199,9 @@ func (admin *Admin) Create(ctx context.Context, request CreateRequest) (int64, e
 	if err != nil {
 		return 0, err
 	}
-	admin.nestedLeftOut(ctx, nodeID, request.NodeName, request.Roots, library.Roots)
+	for _, asked := range nodesAsked {
+		admin.nestedLeftOut(ctx, asked.nodeID, asked.nodeName, asked.paths, asked.kept)
+	}
 	admin.watchedFoldersChanged()
 	admin.unownedChanged(ctx)
 	if len(forgotten) > 0 {
@@ -179,51 +209,84 @@ func (admin *Admin) Create(ctx context.Context, request CreateRequest) (int64, e
 			return id, fmt.Errorf("forget the folders now within the library's: %w", err)
 		}
 	}
-	for _, root := range library.Roots {
-		if err := admin.scans.Request(ctx, nodeID, root, jobs.PriorityPersonsRequest); err != nil {
+	for _, folder := range library.Folders {
+		if err := admin.scans.Request(ctx, folder.NodeID, folder.Path, jobs.PriorityPersonsRequest); err != nil {
 			return id, err
 		}
 	}
 	return id, nil
 }
 
-// libraryToCreate is the library a request asks for, as Create writes it: on a connected node, its
-// name not taken, its folders those it reads, and its hours between checks.
-func (admin *Admin) libraryToCreate(ctx context.Context, request CreateRequest) (NewLibrary, error) {
-	nodeID, _, connected := admin.nodes.ConnectedNodeRoots(ctx, request.NodeName)
-	if !connected {
-		return NewLibrary{}, fmt.Errorf("node %q: %w", request.NodeName, ErrNodeNotConnected)
+// libraryToCreate is the library a request asks for, as Create writes it: every node of its folders
+// connected, its name not taken, its folders those it reads, and its hours between checks; with the
+// folders asked on each node, and those kept there.
+func (admin *Admin) libraryToCreate(ctx context.Context, request CreateRequest) (NewLibrary, []askedOnNode, error) {
+	nodesAsked, err := admin.askedByNode(ctx, request.Asked)
+	if err != nil {
+		return NewLibrary{}, nil, err
 	}
 	// A name taken is said before the folders are judged; Create asks again as it writes.
-	if err := refuseTakenName(ctx, admin.database.Read(), textindex.Line(request.Name)); err != nil {
-		return NewLibrary{}, err
+	if takenErr := refuseTakenName(ctx, admin.database.Read(), textindex.Line(request.Name)); takenErr != nil {
+		return NewLibrary{}, nil, takenErr
 	}
 	library := request.NewLibrary
-	library.NodeID = nodeID
-	roots, err := admin.foldersToCreate(ctx, nodeID, request.NodeName, request.Roots)
-	if err != nil {
-		return NewLibrary{}, err
-	}
-	library.Roots = roots
-	hours, err := hoursToStart(ctx, admin.settings, library.CheckEveryHours)
-	if err != nil {
-		return NewLibrary{}, err
-	}
-	library.CheckEveryHours = &hours
-	return library, nil
-}
-
-// foldersToCreate are the folders a new library over asked gets: each a folder the node may serve,
-// none another library's, and none beneath another asked (D359 §1, D671 §1–2).
-func (admin *Admin) foldersToCreate(
-	ctx context.Context, nodeID int64, nodeName string, asked []string,
-) ([]string, error) {
-	for _, root := range asked {
-		if _, err := admin.libraryFolderOn(ctx, nodeName, root); err != nil {
-			return nil, err
+	library.Folders = nil
+	for index := range nodesAsked {
+		asked := &nodesAsked[index]
+		if asked.kept, err = admin.foldersToCreate(ctx, *asked); err != nil {
+			return NewLibrary{}, nil, err
+		}
+		for _, path := range asked.kept {
+			library.Folders = append(library.Folders, NodeFolder{NodeID: asked.nodeID, Path: path})
 		}
 	}
-	return admin.newLibraryFolders(ctx, nodeID, nodeName, asked)
+	hours, err := hoursToStart(ctx, admin.settings, library.CheckEveryHours)
+	if err != nil {
+		return NewLibrary{}, nil, err
+	}
+	library.CheckEveryHours = &hours
+	return library, nodesAsked, nil
+}
+
+// askedByNode is the folders asked, by node in the order each node is first named, once every node
+// named is connected: one that is not refuses them all, as a FolderRefusedError of its first folder, naming
+// the node (file-picker.md §7).
+func (admin *Admin) askedByNode(ctx context.Context, folders []AskedFolder) ([]askedOnNode, error) {
+	var nodesAsked []askedOnNode
+	for index, folder := range folders {
+		onNode := slices.IndexFunc(nodesAsked, func(asked askedOnNode) bool {
+			return asked.nodeName == folder.NodeName
+		})
+		if onNode < 0 {
+			nodeID, _, connected := admin.nodes.ConnectedNodeRoots(ctx, folder.NodeName)
+			if !connected {
+				return nil, &FolderRefusedError{
+					Index: index, Err: fmt.Errorf("node %q: %w", folder.NodeName, ErrNodeNotConnected),
+				}
+			}
+			nodesAsked = append(nodesAsked, askedOnNode{nodeID: nodeID, nodeName: folder.NodeName})
+			onNode = len(nodesAsked) - 1
+		}
+		nodesAsked[onNode].paths = append(nodesAsked[onNode].paths, folder.Path)
+		nodesAsked[onNode].indexes = append(nodesAsked[onNode].indexes, index)
+	}
+	return nodesAsked, nil
+}
+
+// foldersToCreate are the folders a new library gets of those asked on one node: each a folder the
+// node may serve, none another library's, and none beneath another asked there (D359 §1, D671 §1–2);
+// folders on two nodes never nest. A folder refused is a FolderRefusedError by its place among all asked.
+func (admin *Admin) foldersToCreate(ctx context.Context, asked askedOnNode) ([]string, error) {
+	for at, path := range asked.paths {
+		if _, err := admin.libraryFolderOn(ctx, asked.nodeName, path); err != nil {
+			return nil, &FolderRefusedError{Index: asked.indexes[at], Err: err}
+		}
+	}
+	kept, err := admin.newLibraryFolders(ctx, asked.nodeID, asked.nodeName, asked.paths)
+	if refusal, isRefusal := errors.AsType[*FolderRefusedError](err); isRefusal {
+		refusal.Index = asked.indexes[refusal.Index]
+	}
+	return kept, err
 }
 
 // SetChangeDetection chooses again how a library notices changes: "watch", "interval" every

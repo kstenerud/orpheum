@@ -1558,6 +1558,17 @@
             "minimum": 1,
             "type": "integer"
           },
+          "folders": {
+            "description": "The library's folders, each on its node (file-picker.md §7); absent where nodeName and rootPaths are given",
+            "items": {
+              "$ref": "#/components/schemas/NewLibraryFolderBody"
+            },
+            "minItems": 1,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "isWritable": {
             "description": "May the server write beside the media",
             "type": "boolean"
@@ -1583,16 +1594,14 @@
             "type": "string"
           },
           "nodeName": {
-            "description": "The node's configured name",
-            "minLength": 1,
+            "description": "The node's configured name, with rootPaths; absent where folders are given",
             "type": "string"
           },
           "rootPaths": {
-            "description": "The node's configured roots, or folders inside them (D359)",
+            "description": "The node's configured roots, or folders inside them (D359), with nodeName; absent where folders are given",
             "items": {
               "type": "string"
             },
-            "minItems": 1,
             "type": [
               "array",
               "null"
@@ -1603,9 +1612,7 @@
           "name",
           "kind",
           "changeDetection",
-          "isWritable",
-          "nodeName",
-          "rootPaths"
+          "isWritable"
         ],
         "type": "object"
       },
@@ -5790,6 +5797,26 @@
         "required": [
           "name",
           "platform"
+        ],
+        "type": "object"
+      },
+      "NewLibraryFolderBody": {
+        "additionalProperties": false,
+        "properties": {
+          "nodeName": {
+            "description": "The node's configured name",
+            "minLength": 1,
+            "type": "string"
+          },
+          "path": {
+            "description": "A root the node configured, or a folder inside one (D359)",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeName",
+          "path"
         ],
         "type": "object"
       },
@@ -17453,7 +17480,7 @@
             "session": []
           }
         ],
-        "summary": "Create a library over a node's roots, and scan it",
+        "summary": "Create a library over folders on its nodes, and scan them",
         "tags": [
           "Libraries"
         ],

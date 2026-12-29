@@ -5,6 +5,7 @@ package api
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -104,8 +105,9 @@ type LibrariesOutput struct {
 	}
 }
 
-// CreateLibraryInput is a new library: the three questions answered (D184), and the roots of one
-// node, which the node configured (D107).
+// CreateLibraryInput is a new library: the three questions answered (D184), and its folders, each a
+// root its node configured or a folder inside one (D107, D359): as folders, on one node or several
+// (file-picker.md §7), or as the roots of one node by nodeName and rootPaths. One form, never both.
 type CreateLibraryInput struct {
 	AuthorizationHeader
 	Body struct {
@@ -115,13 +117,20 @@ type CreateLibraryInput struct {
 		Kind string `enum:"film,series,other" json:"kind"`
 		// MetadataSource: NFO files where present, TMDB for the rest; TMDB only; NFO files only. Asked
 		// of every kind but other, which takes NFO files only and is not asked (D184, D349).
-		MetadataSource  string   `enum:"nfoThenTmdb,tmdb,nfo" json:"metadataSource,omitempty" required:"false"`
-		ChangeDetection string   `enum:"watch,interval,manual" json:"changeDetection"`
-		CheckEveryHours *int64   `doc:"Hours between checks, 1 to 168 (a week), kept whatever changeDetection is and used for interval; absent, newLibraryDefaultScanEveryHours (D541)" json:"checkEveryHours,omitempty" maximum:"168" minimum:"1"` //nolint:lll // one struct tag
-		IsWritable      bool     `doc:"May the server write beside the media" json:"isWritable"`
-		NodeName        string   `doc:"The node's configured name" json:"nodeName" minLength:"1"`
-		RootPaths       []string `doc:"The node's configured roots, or folders inside them (D359)" json:"rootPaths" minItems:"1"` //nolint:lll // one struct tag
+		MetadataSource  string                 `enum:"nfoThenTmdb,tmdb,nfo" json:"metadataSource,omitempty" required:"false"` //nolint:lll // one struct tag
+		ChangeDetection string                 `enum:"watch,interval,manual" json:"changeDetection"`
+		CheckEveryHours *int64                 `doc:"Hours between checks, 1 to 168 (a week), kept whatever changeDetection is and used for interval; absent, newLibraryDefaultScanEveryHours (D541)" json:"checkEveryHours,omitempty" maximum:"168" minimum:"1"` //nolint:lll // one struct tag
+		IsWritable      bool                   `doc:"May the server write beside the media" json:"isWritable"`
+		Folders         []NewLibraryFolderBody `doc:"The library's folders, each on its node (file-picker.md §7); absent where nodeName and rootPaths are given" json:"folders,omitempty" minItems:"1" required:"false"` //nolint:lll // one struct tag
+		NodeName        string                 `doc:"The node's configured name, with rootPaths; absent where folders are given" json:"nodeName,omitempty" required:"false"`                                             //nolint:lll // one struct tag
+		RootPaths       []string               `doc:"The node's configured roots, or folders inside them (D359), with nodeName; absent where folders are given" json:"rootPaths,omitempty" required:"false"`             //nolint:lll // one struct tag
 	}
+}
+
+// NewLibraryFolderBody is one folder of a new library: its node's configured name and its path there.
+type NewLibraryFolderBody struct {
+	NodeName string `doc:"The node's configured name" json:"nodeName" minLength:"1"`
+	Path     string `doc:"A root the node configured, or a folder inside one (D359)" json:"path" minLength:"1"`
 }
 
 // CreatedOutput names what was created.
@@ -247,7 +256,7 @@ func (server *Server) registerLibraries() {
 	tags := []string{tagLibraries}
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "createLibrary", Method: http.MethodPost, Path: "/libraries", DefaultStatus: http.StatusCreated,
-		Summary: "Create a library over a node's roots, and scan it", Tags: tags,
+		Summary: "Create a library over folders on its nodes, and scan them", Tags: tags,
 		Extensions: callableBy(capabilityAdmin),
 	}, server.createLibrary)
 	huma.Register(server.humaAPI, huma.Operation{
@@ -331,7 +340,7 @@ func (server *Server) createLibrary(ctx context.Context, input *CreateLibraryInp
 	}
 	id, err := dependencies.Libraries.Create(ctx, request)
 	if err != nil {
-		return nil, server.libraryError(ctx, "create a library", err)
+		return nil, server.createLibraryError(ctx, input, "create a library", err)
 	}
 	output := &CreatedOutput{}
 	output.Body.ID = id
@@ -346,13 +355,68 @@ func createRequestOf(input *CreateLibraryInput) (library.CreateRequest, error) {
 	if err != nil {
 		return library.CreateRequest{}, err
 	}
+	asked, err := askedFoldersOf(input)
+	if err != nil {
+		return library.CreateRequest{}, err
+	}
 	return library.CreateRequest{
-		NodeName: body.NodeName, NewLibrary: library.NewLibrary{
+		Asked: asked, NewLibrary: library.NewLibrary{
 			Name: body.Name, Kind: body.Kind, MetadataSource: metadataSource,
 			ChangeDetection: body.ChangeDetection, CheckEveryHours: body.CheckEveryHours, IsWritable: body.IsWritable,
-			Roots: body.RootPaths,
 		},
 	}, nil
+}
+
+// askedFoldersOf are the folders a create asks for, in either of its forms: folders, or one node's
+// rootPaths. Both forms, or neither, are refused at body.folders (file-picker.md §7).
+func askedFoldersOf(input *CreateLibraryInput) ([]library.AskedFolder, error) {
+	body := input.Body
+	isOneNode := body.NodeName != "" || len(body.RootPaths) > 0
+	switch {
+	case isOneNode == (len(body.Folders) > 0):
+		return nil, invalidRequestAt(http.StatusUnprocessableEntity, "body.folders",
+			"give the library's folders, or one node's nodeName and rootPaths, not both")
+	case len(body.Folders) > 0:
+		asked := make([]library.AskedFolder, 0, len(body.Folders))
+		for _, folder := range body.Folders {
+			asked = append(asked, library.AskedFolder{NodeName: folder.NodeName, Path: folder.Path})
+		}
+		return asked, nil
+	case body.NodeName == "":
+		return nil, invalidRequestAt(http.StatusUnprocessableEntity, "body.nodeName",
+			"nodeName names the node whose rootPaths are given")
+	case len(body.RootPaths) == 0:
+		return nil, invalidRequestAt(http.StatusUnprocessableEntity, "body.rootPaths",
+			"rootPaths are the folders of the node nodeName names")
+	}
+	asked := make([]library.AskedFolder, 0, len(body.RootPaths))
+	for _, path := range body.RootPaths {
+		asked = append(asked, library.AskedFolder{NodeName: body.NodeName, Path: path})
+	}
+	return asked, nil
+}
+
+// createLibraryError is the refusal of a create, or of its preview: a folder refused is named by its
+// place in folders, body.folders[1].path, and a node not connected there by body.folders[1].nodeName,
+// naming it (file-picker.md §7); any other, and a refusal of the rootPaths form, is libraryError's.
+func (server *Server) createLibraryError(
+	ctx context.Context, input *CreateLibraryInput, action string, err error,
+) error {
+	refusal, isRefusal := errors.AsType[*library.FolderRefusedError](err)
+	if !isRefusal || len(input.Body.Folders) == 0 {
+		return server.libraryError(ctx, action, err)
+	}
+	// The folder's field, after body.folders: "[1].path".
+	field := func(name string) string { return fmt.Sprintf("[%d].%s", refusal.Index, name) }
+	if errors.Is(err, library.ErrNodeNotConnected) {
+		nodeName := input.Body.Folders[refusal.Index].NodeName
+		return invalidRequestAt(http.StatusUnprocessableEntity, "body.folders"+field("nodeName"),
+			fmt.Sprintf("the node %q is not connected, so its folders are not known", nodeName))
+	}
+	if errors.Is(err, library.ErrNotANodeRoot) || errors.Is(err, library.ErrFolderTaken) {
+		return invalidRequestAt(http.StatusUnprocessableEntity, "body.folders"+field("path"), err.Error())
+	}
+	return server.libraryError(ctx, action, err)
 }
 
 // metadataSourceOf is a new library's metadata source: the one asked of it (D184), or for an other

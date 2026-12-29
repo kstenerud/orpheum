@@ -138,8 +138,12 @@ func (nodes *fakeNodes) RequestDiscarding(
 }
 
 func showsRequest(node string, roots ...string) CreateRequest {
-	return CreateRequest{NodeName: node, NewLibrary: NewLibrary{
-		Name: "Shows", Kind: "series", MetadataSource: "tmdb", ChangeDetection: "manual", Roots: roots,
+	asked := make([]AskedFolder, 0, len(roots))
+	for _, root := range roots {
+		asked = append(asked, AskedFolder{NodeName: node, Path: root})
+	}
+	return CreateRequest{Asked: asked, NewLibrary: NewLibrary{
+		Name: "Shows", Kind: "series", MetadataSource: "tmdb", ChangeDetection: "manual",
 	}}
 }
 

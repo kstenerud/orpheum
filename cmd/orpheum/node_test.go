@@ -256,7 +256,7 @@ func enrolNodeWithLibrary(t *testing.T, config Config, root string, shape librar
 	}
 	_, err = library.Create(t.Context(), database, clock.System{}, library.NewLibrary{
 		Name: shape.name, Kind: shape.kind, MetadataSource: shape.metadataSource, ChangeDetection: "manual",
-		NodeID: nodeID, Roots: []string{resolved},
+		Folders: []library.NodeFolder{{NodeID: nodeID, Path: resolved}},
 	})
 	if err != nil {
 		t.Fatal(err)

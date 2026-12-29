@@ -125,12 +125,12 @@ func TestScanSchedule_AsksForTheDueScansOfLibrariesThatCheckByThemselves(t *test
 	for _, made := range []NewLibrary{
 		{
 			Name: "Checked", ChangeDetection: "interval", CheckEveryHours: new(int64(6)),
-			Roots: []string{"/media/checked"},
+			Folders: onNode(world.nodeID, "/media/checked"),
 		},
-		{Name: "Watched", ChangeDetection: "watch", Roots: []string{"/media/watched"}},
-		{Name: "Running", ChangeDetection: "watch", Roots: []string{"/media/running"}},
+		{Name: "Watched", ChangeDetection: "watch", Folders: onNode(world.nodeID, "/media/watched")},
+		{Name: "Running", ChangeDetection: "watch", Folders: onNode(world.nodeID, "/media/running")},
 	} {
-		made.Kind, made.MetadataSource, made.NodeID = "movie", "nfo", world.nodeID
+		made.Kind, made.MetadataSource = "movie", "nfo"
 		if _, err := Create(t.Context(), world.database, world.clock, made); err != nil {
 			t.Fatal(err)
 		}
@@ -156,13 +156,13 @@ func TestScanSchedule_AWatchersNoticeScansTheFolderOnlyForAWatchedLibrary(t *tes
 	t.Parallel()
 	world := newHarness(t)
 	for _, made := range []NewLibrary{
-		{Name: "Watched", ChangeDetection: "watch", Roots: []string{"/media/watched"}},
+		{Name: "Watched", ChangeDetection: "watch", Folders: onNode(world.nodeID, "/media/watched")},
 		{
 			Name: "Checked", ChangeDetection: "interval", CheckEveryHours: new(int64(6)),
-			Roots: []string{"/media/checked"},
+			Folders: onNode(world.nodeID, "/media/checked"),
 		},
 	} {
-		made.Kind, made.MetadataSource, made.NodeID = "movie", "nfo", world.nodeID
+		made.Kind, made.MetadataSource = "movie", "nfo"
 		if _, err := Create(t.Context(), world.database, world.clock, made); err != nil {
 			t.Fatal(err)
 		}
@@ -209,10 +209,10 @@ func TestScanSchedule_AWatchersNoticeUnderARootScansTheLibraryFoldersInsideItTha
 	t.Parallel()
 	world := newHarness(t)
 	for _, made := range []NewLibrary{
-		{Name: "Movies", ChangeDetection: "watch", Roots: []string{"/tank/video/movies"}},
-		{Name: "Shows", ChangeDetection: "watch", Roots: []string{"/tank/video/shows"}},
+		{Name: "Movies", ChangeDetection: "watch", Folders: onNode(world.nodeID, "/tank/video/movies")},
+		{Name: "Shows", ChangeDetection: "watch", Folders: onNode(world.nodeID, "/tank/video/shows")},
 	} {
-		made.Kind, made.MetadataSource, made.NodeID = "movie", "nfo", world.nodeID
+		made.Kind, made.MetadataSource = "movie", "nfo"
 		if _, err := Create(t.Context(), world.database, world.clock, made); err != nil {
 			t.Fatal(err)
 		}
@@ -256,14 +256,14 @@ func TestScanSchedule_AWatchersNoticeIsScannedOnlyWhereTheLibraryOwningTheChange
 	t.Parallel()
 	world := newHarness(t)
 	for _, made := range []NewLibrary{
-		{Name: "Everything", ChangeDetection: "watch", Roots: []string{"/media/all"}},
+		{Name: "Everything", ChangeDetection: "watch", Folders: onNode(world.nodeID, "/media/all")},
 		{
 			Name: "Checked inside", ChangeDetection: "interval", CheckEveryHours: new(int64(6)),
-			Roots: []string{"/media/all/checked"},
+			Folders: onNode(world.nodeID, "/media/all/checked"),
 		},
-		{Name: "Watched inside", ChangeDetection: "watch", Roots: []string{"/media/all/watched"}},
+		{Name: "Watched inside", ChangeDetection: "watch", Folders: onNode(world.nodeID, "/media/all/watched")},
 	} {
-		made.Kind, made.MetadataSource, made.NodeID = "movie", "nfo", world.nodeID
+		made.Kind, made.MetadataSource = "movie", "nfo"
 		if _, err := Create(t.Context(), world.database, world.clock, made); err != nil {
 			t.Fatal(err)
 		}
@@ -305,8 +305,8 @@ func TestScanSchedule_ScansAnUnavailableRootAgainUntilOneReadsIt(t *testing.T) {
 	t.Parallel()
 	world := newHarness(t)
 	made := NewLibrary{
-		Name: "Away", ChangeDetection: "manual", Kind: "movie", MetadataSource: "nfo", NodeID: world.nodeID,
-		Roots: []string{"/media/away", "/media/lately", "/media/running", "/media/fine"},
+		Name: "Away", ChangeDetection: "manual", Kind: "movie", MetadataSource: "nfo",
+		Folders: onNode(world.nodeID, "/media/away", "/media/lately", "/media/running", "/media/fine"),
 	}
 	if _, err := Create(t.Context(), world.database, world.clock, made); err != nil {
 		t.Fatal(err)
@@ -344,8 +344,8 @@ func TestScanSchedule_ProbesAnUnavailableRootBeforeScanningIt(t *testing.T) {
 	t.Parallel()
 	world := newHarness(t)
 	made := NewLibrary{
-		Name: "Away", ChangeDetection: "manual", Kind: "movie", MetadataSource: "nfo", NodeID: world.nodeID,
-		Roots: []string{"/media/dead", "/media/back", "/media/moved", "/media/running"},
+		Name: "Away", ChangeDetection: "manual", Kind: "movie", MetadataSource: "nfo",
+		Folders: onNode(world.nodeID, "/media/dead", "/media/back", "/media/moved", "/media/running"),
 	}
 	if _, err := Create(t.Context(), world.database, world.clock, made); err != nil {
 		t.Fatal(err)
@@ -393,8 +393,8 @@ func TestScanSchedule_AsksNoScanOfAFolderItsNodeWasNotGiven(t *testing.T) {
 	t.Parallel()
 	world := newHarness(t)
 	made := NewLibrary{
-		Name: "Partly", ChangeDetection: "watch", Kind: "movie", MetadataSource: "nfo", NodeID: world.nodeID,
-		Roots: []string{"/media/given", "/media/elsewhere", "/media/away"},
+		Name: "Partly", ChangeDetection: "watch", Kind: "movie", MetadataSource: "nfo",
+		Folders: onNode(world.nodeID, "/media/given", "/media/elsewhere", "/media/away"),
 	}
 	if _, err := Create(t.Context(), world.database, world.clock, made); err != nil {
 		t.Fatal(err)

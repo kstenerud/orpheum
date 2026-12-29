@@ -18,8 +18,15 @@ import (
 // ErrNameTaken is returned when a live library already has the name.
 var ErrNameTaken = errors.New("a library with that name already exists")
 
+// NodeFolder is a folder on a node, by the node's id.
+type NodeFolder struct {
+	NodeID int64
+	Path   string
+}
+
 // NewLibrary is a library to create: its name and kind, the three questions asked at creation
-// and never defaulted (D184), and the roots of one node it covers, as that node reports them.
+// and never defaulted (D184), and the folders it covers, each on its node, as that node names them;
+// they may be on several nodes (file-picker.md §7).
 type NewLibrary struct {
 	Name            string
 	Kind            string // movies, shows or other
@@ -27,8 +34,7 @@ type NewLibrary struct {
 	ChangeDetection string // watch, interval or manual
 	CheckEveryHours *int64 // kept whatever ChangeDetection is, used for interval; nil: newLibraryDefaultScanEveryHours
 	IsWritable      bool
-	NodeID          int64
-	Roots           []string
+	Folders         []NodeFolder
 }
 
 // Create adds a library and its roots. The schema's checks refuse a kind or an answer outside
@@ -88,12 +94,12 @@ func create(
 	if err != nil {
 		return 0, fmt.Errorf("create library %q: %w", newLibrary.Name, err)
 	}
-	for _, root := range newLibrary.Roots {
+	for _, folder := range newLibrary.Folders {
 		err = queries.InsertLibraryRoot(ctx, sqlcgen.InsertLibraryRootParams{
-			LibraryID: id, NodeID: newLibrary.NodeID, Path: root,
+			LibraryID: id, NodeID: folder.NodeID, Path: folder.Path,
 		})
 		if err != nil {
-			return 0, fmt.Errorf("add root %s to library %q: %w", root, newLibrary.Name, err)
+			return 0, fmt.Errorf("add root %s to library %q: %w", folder.Path, newLibrary.Name, err)
 		}
 	}
 	return id, nil

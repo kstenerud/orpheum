@@ -77,7 +77,7 @@ func (server *Server) previewCreateLibrary(
 	}
 	preview, err := dependencies.Libraries.PreviewCreate(ctx, request)
 	if err != nil {
-		return nil, server.libraryError(ctx, "preview creating a library", err)
+		return nil, server.createLibraryError(ctx, input, "preview creating a library", err)
 	}
 	return changePreviewOutput(preview), nil
 }

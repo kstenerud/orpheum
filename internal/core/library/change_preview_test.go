@@ -108,7 +108,7 @@ func TestPreview_EachFolderChangeSaysWhatItWouldDoAndDoesNothing(t *testing.T) {
 // owners is each library owning each file under the harness' root, by the view.
 func (world *shelf) owners(t *testing.T) map[int64]map[int64]fileOwner {
 	t.Helper()
-	owners, err := ownersUnder(t.Context(), world.database.Read(), []nodeFolder{{nodeID: world.nodeID, path: "/media"}})
+	owners, err := ownersUnder(t.Context(), world.database.Read(), []NodeFolder{{NodeID: world.nodeID, Path: "/media"}})
 	if err != nil {
 		t.Fatal(err)
 	}
