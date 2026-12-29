@@ -295,6 +295,17 @@ describe("the path field left by a press (file-picker.md §3.3)", () => {
     }
   });
 
+  it("draws a file that cannot be chosen in a subdued colour, a folder in the text's", async () => {
+    const host = machine("nas", {
+      "/tank/media": listing({ folders: ["Films"], files: ["a.mkv"] }),
+    });
+    await openPicker({ hosts: [host] });
+    await expect.poll(focusedName).toBe("Films");
+    const folder = getComputedStyle(row("Films")).color;
+    const file = getComputedStyle(row("a.mkv")).color;
+    expect(file).not.toBe(folder);
+  });
+
   it("closes by Cancel, opening nothing typed", async () => {
     await openPicker();
     await expect.poll(focusedName).toBe("Films");

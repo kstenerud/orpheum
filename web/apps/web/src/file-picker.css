@@ -58,7 +58,7 @@
 
 .file-picker__on {
   margin: 0;
-  color: var(--color-text-muted);
+  color: var(--color-muted);
 }
 
 .file-picker__bar {
@@ -95,7 +95,7 @@
 }
 
 .file-picker__detail {
-  color: var(--color-text-muted);
+  color: var(--color-muted);
 }
 
 .file-picker__choices {
@@ -144,15 +144,15 @@
 
 .file-picker__aside {
   flex: none;
-  color: var(--color-text-muted);
+  color: var(--color-muted);
 }
 
 .file-picker__row[aria-disabled="true"] {
-  color: var(--color-text-muted);
+  color: var(--color-muted);
 }
 
 .file-picker__left-out {
-  color: var(--color-text-muted);
+  color: var(--color-muted);
 }
 
 .file-picker__left-out p {
