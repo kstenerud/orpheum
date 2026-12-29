@@ -203,55 +203,6 @@ type Service struct {
 	sessionsEnded *events.Topic[events.SessionsEnded]
 }
 
-// TellsSessionsEndedTo has every change that ends sessions tell topic which, once it is committed:
-// a removed device, a sign-out here or elsewhere, a changed or reset password, a reset of the admin
-// and a removed person alike (D621). Set at assembly; without it, nothing is told.
-func (service *Service) TellsSessionsEndedTo(topic *events.Topic[events.SessionsEnded]) {
-	service.sessionsEnded = topic
-}
-
-// tellSessionsEnded tells the sessions-ended topic of userID's sessions whose grants' hashes are
-// ended, named by their keys, with the devices signed out (events.SessionsEnded.DevicesSignedOut):
-// removed, gone with them, and each device of the person's still listed that holds no live session
-// once they ended (D879). None ended and none removed tells nothing. The caller has committed, and
-// holds no lock; where the devices cannot be read, the sessions are told all the same, with the
-// removed devices alone, and the error is said.
-func (service *Service) tellSessionsEnded(ctx context.Context, userID int64, ended [][]byte, removed ...int64) error {
-	if len(ended) == 0 && len(removed) == 0 {
-		return nil
-	}
-	keys := make([]string, 0, len(ended))
-	for _, hash := range ended {
-		keys = append(keys, hex.EncodeToString(hash))
-	}
-	signedOut, err := service.listedDevices(ctx, service.database.Read(), userID, true)
-	service.sessionsEnded.Publish(ctx, events.SessionsEnded{
-		UserID: userID, SessionKeys: keys, DevicesSignedOut: append(removed, signedOut...),
-	})
-	return err
-}
-
-// listedDevices are userID's devices still listed, by id, as queries reads them; isSignedOutOnly, only
-// those holding no live session: signed out by a sign-out elsewhere, a changed password or a reset,
-// or never signed in again (D879).
-func (service *Service) listedDevices(
-	ctx context.Context, queries *sqlcgen.Queries, userID int64, isSignedOutOnly bool,
-) ([]int64, error) {
-	rows, err := queries.ListLiveDevicesOfUser(ctx, sqlcgen.ListLiveDevicesOfUserParams{
-		UserID: &userID, Now: new(service.clock.Now().UnixMilli()),
-	})
-	if err != nil {
-		return nil, fmt.Errorf("list user %d's devices: %w", userID, err)
-	}
-	var ids []int64
-	for _, row := range rows {
-		if !isSignedOutOnly || row.IsSignedIn == 0 {
-			ids = append(ids, row.ID)
-		}
-	}
-	return ids, nil
-}
-
 // OnSignInLimitFull has onFull told when the failed-sign-in limit holds all the keys it may and
 // refuses an attempt that needs another, at most once a minute: only an attack from thousands of
 // networks at once fills it (failureLimiter's maxLimiterKeys).
@@ -775,7 +726,7 @@ func whyNotLive(ctx context.Context, queries *sqlcgen.Queries, hash []byte) erro
 // told it ended (TellsSessionsEndedTo).
 func (service *Service) SignOut(ctx context.Context, token string) error {
 	hash, now := tokenHash(token), service.clock.Now().UnixMilli()
-	var endedOf *int64
+	var ended events.SessionsEnded
 	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		live, lookErr := store.OrNotFound(queries.GetLiveGrant(ctx, sqlcgen.GetLiveGrantParams{
 			SecretSha256: hash, Now: &now,
@@ -783,17 +734,18 @@ func (service *Service) SignOut(ctx context.Context, token string) error {
 		if lookErr != nil && !errors.Is(lookErr, store.ErrNotFound) {
 			return lookErr
 		}
-		if lookErr == nil && live.Kind == grantKindSession {
-			endedOf = live.UserID
+		revokeErr := queries.MarkGrantRevoked(ctx,
+			sqlcgen.MarkGrantRevokedParams{SecretSha256: hash, RevokedAtMs: &now})
+		if revokeErr != nil || lookErr != nil || live.Kind != grantKindSession || live.UserID == nil {
+			return revokeErr
 		}
-		return queries.MarkGrantRevoked(ctx, sqlcgen.MarkGrantRevokedParams{SecretSha256: hash, RevokedAtMs: &now})
+		ended, revokeErr = service.sessionsEndedOf(ctx, queries, *live.UserID, [][]byte{hash})
+		return revokeErr
 	})
 	if err != nil {
 		return err
 	}
-	if endedOf != nil {
-		return service.tellSessionsEnded(ctx, *endedOf, [][]byte{hash})
-	}
+	service.tellSessionsEnded(ctx, ended)
 	return nil
 }
 

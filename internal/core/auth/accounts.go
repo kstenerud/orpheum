@@ -11,6 +11,7 @@ import (
 
 	"github.com/kstenerud/orpheum/discovery/link"
 	"github.com/kstenerud/orpheum/discovery/proof"
+	"github.com/kstenerud/orpheum/internal/core/events"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/core/textindex"
 	"github.com/kstenerud/orpheum/internal/platform/ptr"
@@ -214,26 +215,27 @@ func (service *Service) Register(
 	}
 	// A new password from a registration link ends every session the person had: the link is how
 	// someone who lost their password, or had it taken, gets back in (the second audit's K1).
-	var ended [][]byte
+	var ended events.SessionsEnded
 	err = service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		if updateErr := queries.UpdateUserPasswordHash(ctx, sqlcgen.UpdateUserPasswordHashParams{
 			ID: userID, PasswordHash: hash,
 		}); updateErr != nil {
 			return updateErr
 		}
-		var revokeErr error
-		ended, revokeErr = queries.RevokeSessionsOfUserExceptSession(ctx,
+		revoked, revokeErr := queries.RevokeSessionsOfUserExceptSession(ctx,
 			sqlcgen.RevokeSessionsOfUserExceptSessionParams{
 				RevokedAtMs: new(service.clock.Now().UnixMilli()), UserID: &userID,
 			})
+		if revokeErr != nil {
+			return revokeErr
+		}
+		ended, revokeErr = service.sessionsEndedOf(ctx, queries, userID, revoked)
 		return revokeErr
 	})
 	if err != nil {
 		return Issued{}, fmt.Errorf("set the password: %w", err)
 	}
-	if tellErr := service.tellSessionsEnded(ctx, userID, ended); tellErr != nil {
-		return Issued{}, tellErr
-	}
+	service.tellSessionsEnded(ctx, ended)
 	if keepErr := service.keepRealmKeyOfUser(ctx, userID, password); keepErr != nil {
 		return Issued{}, keepErr
 	}
@@ -294,27 +296,28 @@ func (service *Service) ChangePassword(
 	if err != nil {
 		return err
 	}
-	var ended [][]byte
+	var ended events.SessionsEnded
 	err = service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		if updateErr := queries.UpdateUserPasswordHash(ctx, sqlcgen.UpdateUserPasswordHashParams{
 			ID: userID, PasswordHash: hash,
 		}); updateErr != nil {
 			return updateErr
 		}
-		var revokeErr error
-		ended, revokeErr = queries.RevokeSessionsOfUserExceptSession(ctx,
+		revoked, revokeErr := queries.RevokeSessionsOfUserExceptSession(ctx,
 			sqlcgen.RevokeSessionsOfUserExceptSessionParams{
 				RevokedAtMs: new(service.clock.Now().UnixMilli()), UserID: &userID,
 				KeepSecretSha256: tokenHash(keepToken),
 			})
+		if revokeErr != nil {
+			return revokeErr
+		}
+		ended, revokeErr = service.sessionsEndedOf(ctx, queries, userID, revoked)
 		return revokeErr
 	})
 	if err != nil {
 		return err
 	}
-	if tellErr := service.tellSessionsEnded(ctx, userID, ended); tellErr != nil {
-		return tellErr
-	}
+	service.tellSessionsEnded(ctx, ended)
 	return service.keepRealmKey(ctx, userID, user.Name, newPassword, true)
 }
 
@@ -490,7 +493,8 @@ func (service *Service) RemoveUser(ctx context.Context, byUserID, userID int64, 
 	if err != nil {
 		return err
 	}
-	return service.tellSessionsEnded(ctx, userID, ended, devices...)
+	service.tellSessionsEnded(ctx, sessionsEndedNaming(userID, ended, devices))
+	return nil
 }
 
 // deleteGrantsNotingSessionsEnded deletes a removed person's credentials, adding to ended the hash of

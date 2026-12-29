@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/kstenerud/orpheum/internal/core/events"
 	"github.com/kstenerud/orpheum/internal/core/textindex"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
@@ -32,8 +33,7 @@ func (service *Service) ResetAdmin(ctx context.Context, name, password string) (
 		return AdminReset{}, err
 	}
 	var reset AdminReset
-	var promoted int64
-	var ended [][]byte
+	var ended events.SessionsEnded
 	err = service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		demoted, demoteErr := queries.DemoteAdministrators(ctx)
 		if demoteErr != nil {
@@ -58,17 +58,17 @@ func (service *Service) ResetAdmin(ctx context.Context, name, password string) (
 		if lookErr != nil {
 			return fmt.Errorf("find %q: %w", name, lookErr)
 		}
-		promoted = user.ID
-		var promoteErr error
-		ended, promoteErr = promote(ctx, queries, user.ID, admin.ID, hash, service.clock.Now().UnixMilli())
+		revoked, promoteErr := promote(ctx, queries, user.ID, admin.ID, hash, service.clock.Now().UnixMilli())
+		if promoteErr != nil {
+			return promoteErr
+		}
+		ended, promoteErr = service.sessionsEndedOf(ctx, queries, user.ID, revoked)
 		return promoteErr
 	})
 	if err != nil {
 		return AdminReset{}, err
 	}
-	if tellErr := service.tellSessionsEnded(ctx, promoted, ended); tellErr != nil {
-		return AdminReset{}, tellErr
-	}
+	service.tellSessionsEnded(ctx, ended)
 	// The new password's away-from-home key, linked or not: an old password's key left standing would
 	// let the old password in from away once the core is linked (D527 §2.2).
 	user, err := service.database.Read().GetLiveUserByName(ctx, name)
