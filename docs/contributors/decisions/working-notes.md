@@ -45437,7 +45437,11 @@ file meta-types (video, later audio, etc) to filter on, and also filename extens
 6. **An empty folder says so inside the list**, in words that are not drawn as a row. **A folder
    where a volume should be mounted** says what the node can tell about it in the same place: that
    it is a mount point and its file system, or that the system's mount table names a volume for it
-   that is not mounted.
+   that is not mounted. **A mount point with nothing in it is a warning**, even where the node runs in
+   a container, whose mount table names each folder mapped in from its host but not whether the host
+   mounted anything there (the owner, the same day: "If a container host mount is empty, thats
+   usually cause for concern because it likely points to a misconfiguration. So we should print a
+   warning when we find a mount point that has nothing in it, even inside a container").
 7. **Files are filtered by name: a kind is the node's name for a set of extensions.** The owner asked
    the same day whether the two filters are one, by extension, or whether a node detects a wrong
    extension: it does not; a scan decides what is a video by its name alone (D360, videofile), so a
