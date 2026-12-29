@@ -658,6 +658,13 @@ its own code waits the whole second unanswered, then is fetched from the discove
 sight is committed (`test(e2e): the join page's first sight waits 30 s, as the bar's does`); the fix
 in the worker is proposed to the owner.
 
+**Fixed 2026-12-29 (the worker, the owner's go)** (`fix(web): the service worker takes a booting
+page's code from the discovery at once, never waiting on a path it cannot say`): a client's file
+goes through the page only when it has said it carries its path; one that has not is fetched from
+the discovery at once, and only a file the discovery has not waits on the patient question. Alone in
+Firefox, six of six joins showed "You'll join as" within a temporary 1.5 s limit (about 3 s before).
+Removed once it has not recurred in a week.
+
 **Read 2026-12-21:** alone it passed three runs of three (`--repeat-each 3`), each about 25 s, so the
 join page is slow to draw through the discovery and has 5 s under the full tier's load.
 

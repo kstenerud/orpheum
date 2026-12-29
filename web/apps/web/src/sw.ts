@@ -384,14 +384,12 @@ async function clientFilesOf(
 async function carryingPageFor(
   worker: WorkerScope,
   clientId: string,
-  waitMs?: number,
+  waitMs: number,
 ): Promise<ClientLike | undefined> {
   if (onWebrtc.has(clientId)) {
     return await worker.clients.get(clientId);
   }
-  const made = await worker.clients.get(clientId);
-  const page =
-    made?.type === "window" ? made : (await worker.clients.matchAll({ type: "window" }))[0];
+  const page = await windowFor(worker, clientId);
   if (page?.id === undefined || onHttp.has(page.id)) {
     return undefined;
   }
@@ -402,6 +400,29 @@ async function carryingPageFor(
     notePath(page.id, path);
   }
   return path === "webrtc" ? page : undefined;
+}
+
+/**
+ * The page that said it carries its path, for the load clientId made, as carryingPageFor finds it,
+ * asking none: a loader booting cannot answer yet, and each level of its lazily loaded code waited
+ * the whole question unanswered before the discovery was asked, a second a level and 3 s before a
+ * join page drew (flakes.md F15, 2026-12-29).
+ */
+async function saidCarryingPageFor(
+  worker: WorkerScope,
+  clientId: string,
+): Promise<ClientLike | undefined> {
+  if (onWebrtc.has(clientId)) {
+    return await worker.clients.get(clientId);
+  }
+  const page = await windowFor(worker, clientId);
+  return page?.id !== undefined && onWebrtc.has(page.id) ? page : undefined;
+}
+
+/** The window clientId made the load from: itself, or, for a worker of a page, a window of the origin. */
+async function windowFor(worker: WorkerScope, clientId: string): Promise<ClientLike | undefined> {
+  const made = await worker.clients.get(clientId);
+  return made?.type === "window" ? made : (await worker.clients.matchAll({ type: "window" }))[0];
 }
 
 /**
@@ -467,12 +488,13 @@ async function fetchedForClientAskedTwice(
 }
 
 /**
- * A file of the client's, as fetched: by the page that asked for it over its path, or, from a page
- * with no path yet, the loader starting, from the discovery, whose own file of the same name is
+ * A file of the client's, as fetched: by the page that asked for it over its path, when it has said
+ * it carries one, or, from a page that has not, the loader starting, from the discovery, never
+ * waiting on a page that cannot answer yet, whose own file of the same name is
  * answered, kept only when it is the very file the manifest names, as a name made of its content
  * says it is. A file the discovery has not is the core's client's, which only the core serves: the
- * page asking for it has reached its core and carries its path, though it did not say so in time,
- * and is asked again, more patiently. Answered with the discovery's 404, the client never ran and the
+ * page asking for it has reached its core and carries its path, though it has not said so yet,
+ * and is asked, patiently. Answered with the discovery's 404, the client never ran and the
  * page stayed black, saying nothing (the owner's Mac, staging, 2026-10-29); with no such page, the
  * answer says so. Its page is undefined where the discovery answered.
  */
@@ -480,7 +502,7 @@ async function fetchedForClient(
   worker: WorkerScope,
   event: FetchEventLike,
 ): Promise<{ readonly page: ClientLike | undefined; readonly fetched: Response }> {
-  const page = await carryingPageFor(worker, event.clientId);
+  const page = await saidCarryingPageFor(worker, event.clientId);
   if (page !== undefined) {
     return { page, fetched: await fetchedBy(page, event.request) };
   }

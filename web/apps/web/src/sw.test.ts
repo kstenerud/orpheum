@@ -133,22 +133,33 @@ describe("the service worker under a loader (D308 §6)", () => {
     expect(network).toHaveBeenCalledTimes(1);
   });
 
+  it("takes a booting page's own file from the discovery at once, never waiting on a path it cannot say yet (flakes.md F15, 2026-12-29)", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const page = pageOf("p", "unanswered", () => Promise.reject(new Error("no path yet")));
+    const network = vi.fn(() => Promise.resolve(answer(script)));
+    const worker = await startWorker(stores, [page], network);
+    expect(await nameFiles(worker, [{ path: "assets/client-main.js", sha256 }])).toBe("kept");
+
+    const answered = await settledOver(
+      load(worker, "/assets/client-main.js", { by: "p" }),
+      askWaitMs / 2,
+    );
+    expect(answered?.status).toBe(200);
+  });
+
   it("fetches a client's file the discovery has not through the page that asked for it, though it said its path late (the owner's Mac, 2026-10-29)", async () => {
-    let path: "http" | "webrtc" = "http";
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const send = vi.fn(() => Promise.resolve(answer(script)));
-    const page: FakePage = {
-      ...pageOf("p", "http", send),
-      postMessage(message, transfer) {
-        pageOf("p", path, send).postMessage(message, transfer);
-        // Asked once, the page is busy mounting the client; asked again, it says its path.
-        path = "webrtc";
-      },
-    };
+    // Past a load's ordinary question, inside the patient one: the page was busy mounting the client.
+    const page = answeringLate(pageOf("p", "unanswered", send), askWaitMs + 500);
     const network = vi.fn(() => Promise.resolve(answer("404 page not found", 404)));
     const worker = await startWorker(stores, [page], network);
     expect(await nameFiles(worker, [{ path: "assets/client-main.js", sha256 }])).toBe("kept");
 
-    const answered = await load(worker, "/assets/client-main.js?client", { by: "p" });
+    const answered = await settledOver(
+      load(worker, "/assets/client-main.js?client", { by: "p" }),
+      patientWaitMs,
+    );
     expect(answered?.status).toBe(200);
     expect(new Uint8Array(await (answered ?? Response.error()).arrayBuffer())).toEqual(script);
     expect(send).toHaveBeenCalledTimes(1);
