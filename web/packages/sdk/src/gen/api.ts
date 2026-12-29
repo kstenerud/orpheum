@@ -5965,7 +5965,7 @@ export interface components {
             message: string;
         } | {
             /** @enum {string} */
-            code: "setupRequired" | "forbidden" | "notFound" | "conflict" | "stale" | "nodeSilent" | "fileUnavailable" | "preparing" | "prepareFailed" | "cannotConvert" | "tooSlowToConvert" | "noRoomToMake" | "diskFull" | "playbackGone" | "migrating" | "placeElsewhere" | "ownSession" | "browsingMasked" | "castingHere" | "otherNetwork" | "linkUsed" | "internal" | "versionMismatch" | "unknownKey";
+            code: "setupRequired" | "forbidden" | "notFound" | "conflict" | "stale" | "nodeSilent" | "fileUnavailable" | "preparing" | "prepareFailed" | "cannotConvert" | "tooSlowToConvert" | "noRoomToMake" | "diskFull" | "playbackGone" | "migrating" | "waitingForAStart" | "placeElsewhere" | "ownSession" | "browsingMasked" | "castingHere" | "otherNetwork" | "linkUsed" | "internal" | "versionMismatch" | "unknownKey";
             /** @description For developers, in English */
             message: string;
         };

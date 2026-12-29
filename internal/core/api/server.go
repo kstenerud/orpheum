@@ -254,6 +254,9 @@ type Server struct {
 	togetherRefusals slogx.Failing
 	// deviceNetworks are the networks each device was last seen at (D850 §3).
 	deviceNetworks deviceNetworks
+	// haltedForRestore is whether the server answers only /health, halted for a restore
+	// (HaltForRestore).
+	haltedForRestore atomic.Bool
 }
 
 // documentConfig is the API's configuration as its document says it: its description and who may
@@ -395,9 +398,9 @@ func (server *Server) registerBrowsing() {
 // every answer naming the web client this server serves (ClientScriptHeader) and its request's ID
 // (RequestIDHeader).
 func (server *Server) Handler() http.Handler {
-	return identifyingRequests(server.forAPerson(server.markingHome(server.loggingSlow(
+	return identifyingRequests(server.haltingForRestore(server.forAPerson(server.markingHome(server.loggingSlow(
 		server.crossOrigin(server.namingClient(server.idempotent(server.pacedMedia(
-			server.loggingAirPlay(server.compressing(server.mux))))))))))
+			server.loggingAirPlay(server.compressing(server.mux)))))))))))
 }
 
 // forAPerson marks every request as one a person waits on: its writes take the database's writer

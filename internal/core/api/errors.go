@@ -54,6 +54,9 @@ const (
 	// which ends every playback, or the playback ended. The player starts it again from where it is.
 	CodePlaybackGone Code = "playbackGone"
 	CodeMigrating    Code = "migrating"
+	// CodeWaitingForAStart is any request but /health to a server halted for a restore, which waits for a
+	// person to start it again to finish it (Server.HaltForRestore, web-restore.md §4.4).
+	CodeWaitingForAStart Code = "waitingForAStart"
 	// CodeInAnotherSession is a join to a Watch Together session refused because its person is in
 	// another, which they have not said to leave; its detail says whose (D372 §8).
 	CodeInAnotherSession Code = "inAnotherSession"
@@ -100,7 +103,8 @@ func codes() []Code {
 		CodeStale, CodeRateLimited, CodeQuotaExhausted, CodeProviderError, CodeNodeSilent, CodeFileUnavailable,
 		CodeMediaUnreachable, CodePreparing, CodePrepareFailed, CodeCannotConvert, CodeTooSlowToConvert,
 		CodeNoRoomToMake, CodeDiskFull,
-		CodePlaybackGone, CodeMigrating, CodeInAnotherSession, CodePlaceElsewhere, CodeOwnSession, CodeBrowsingMasked,
+		CodePlaybackGone, CodeMigrating, CodeWaitingForAStart, CodeInAnotherSession, CodePlaceElsewhere, CodeOwnSession,
+		CodeBrowsingMasked,
 		CodeCastingHere, CodeOtherNetwork, CodeLinkUsed, CodeInternal, CodeVersionMismatch, CodeUnknownKey,
 	}
 }
