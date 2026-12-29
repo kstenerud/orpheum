@@ -8,8 +8,10 @@ import (
 	"fmt"
 	"io/fs"
 	"net/http"
+	"net/url"
 	pathpkg "path"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/node/confine"
@@ -27,7 +29,7 @@ import (
 // answered not answering, never waited on; and asks of the same folder and choices while a listing of
 // it runs share it, as probes do. A path no root holds is refused (D107).
 func (server *Server) serveFolders(writer http.ResponseWriter, request *http.Request) {
-	asked, err := nodeproto.FoldersRequestOf(request.URL.Query())
+	asked, err := foldersRequestOf(request.URL.Query())
 	if err != nil {
 		http.Error(writer, err.Error(), http.StatusBadRequest)
 		return
@@ -253,4 +255,32 @@ func countVideosIn(ctx context.Context, root *confine.MediaRoot, relative string
 		return 0, err
 	}
 	return count, nil
+}
+
+// foldersRequestOf is the request a listing's query says, nodeproto.FoldersRequest.Target's inverse:
+// files left out and counts made where the query does not say, as a core of an older protocol asks.
+func foldersRequestOf(query url.Values) (nodeproto.FoldersRequest, error) {
+	includesFiles, err := queryBool(query, nodeproto.QueryIncludesFiles, false)
+	if err != nil {
+		return nodeproto.FoldersRequest{}, err
+	}
+	includesCounts, err := queryBool(query, nodeproto.QueryIncludesCounts, true)
+	if err != nil {
+		return nodeproto.FoldersRequest{}, err
+	}
+	return nodeproto.FoldersRequest{
+		Path: query.Get(nodeproto.QueryPath), IncludesFiles: includesFiles, OmitsCounts: !includesCounts,
+	}, nil
+}
+
+// queryBool is the query's parameter name read as a bool, unsaid when it is absent.
+func queryBool(query url.Values, name string, unsaid bool) (bool, error) {
+	if !query.Has(name) {
+		return unsaid, nil
+	}
+	value, err := strconv.ParseBool(query.Get(name))
+	if err != nil {
+		return false, fmt.Errorf("the query's %s is not true or false: %w", name, err)
+	}
+	return value, nil
 }

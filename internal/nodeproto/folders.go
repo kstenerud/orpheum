@@ -3,7 +3,6 @@
 package nodeproto
 
 import (
-	"fmt"
 	"net/url"
 	"strconv"
 )
@@ -13,14 +12,15 @@ import (
 // queue, without a slot or a reader, as a probe is.
 const PathBytesFolders = "/bytes/v1/folders"
 
-// queryPath is the byte socket's query parameter naming a path: a file's, a place's or a folder's.
-const queryPath = "path"
+// QueryPath is the byte socket's query parameter naming a path: a file's, a place's or a folder's.
+const QueryPath = "path"
 
 // The listing's query parameters beside its path: whether it lists the folder's files too, and
-// whether it counts its folders' videos.
+// whether it counts its folders' videos. Either unsaid is a core of an older protocol's: no files,
+// and counts.
 const (
-	queryIncludesFiles  = "includesFiles"
-	queryIncludesCounts = "includesCounts"
+	QueryIncludesFiles  = "includesFiles"
+	QueryIncludesCounts = "includesCounts"
 )
 
 // FolderFilesMost is how many of a folder's files a listing names at most, the first in byte order,
@@ -40,37 +40,11 @@ type FoldersRequest struct {
 // Target is the listing's path and query on the byte socket.
 func (request FoldersRequest) Target() string {
 	query := url.Values{
-		queryPath:           {request.Path},
-		queryIncludesFiles:  {strconv.FormatBool(request.IncludesFiles)},
-		queryIncludesCounts: {strconv.FormatBool(!request.OmitsCounts)},
+		QueryPath:           {request.Path},
+		QueryIncludesFiles:  {strconv.FormatBool(request.IncludesFiles)},
+		QueryIncludesCounts: {strconv.FormatBool(!request.OmitsCounts)},
 	}
 	return PathBytesFolders + "?" + query.Encode()
-}
-
-// FoldersRequestOf is the request a listing's query says, Target's inverse: files left out and
-// counts made where the query does not say.
-func FoldersRequestOf(query url.Values) (FoldersRequest, error) {
-	includesFiles, err := boolOf(query, queryIncludesFiles, false)
-	if err != nil {
-		return FoldersRequest{}, err
-	}
-	includesCounts, err := boolOf(query, queryIncludesCounts, true)
-	if err != nil {
-		return FoldersRequest{}, err
-	}
-	return FoldersRequest{Path: query.Get(queryPath), IncludesFiles: includesFiles, OmitsCounts: !includesCounts}, nil
-}
-
-// boolOf is the query's parameter name read as a bool, unsaid when it is absent.
-func boolOf(query url.Values, name string, unsaid bool) (bool, error) {
-	if !query.Has(name) {
-		return unsaid, nil
-	}
-	value, err := strconv.ParseBool(query.Get(name))
-	if err != nil {
-		return false, fmt.Errorf("the query's %s is not true or false: %w", name, err)
-	}
-	return value, nil
 }
 
 // FolderFailureKind is the kind of failure a failed listing met, where it is one a person can act

@@ -162,7 +162,10 @@ func TestServeFolders_AsksShareARunningListingOnlyWhenTheyAskTheSame(t *testing.
 		ReadingContentsWith(func(_ *confine.MediaRoot, _ string, includesFiles bool) (confine.FolderContents, error) {
 			if !includesFiles {
 				started <- struct{}{}
-				<-release
+				select {
+				case <-release:
+				case <-t.Context().Done():
+				}
 				return confine.FolderContents{Folders: []string{"a"}}, nil
 			}
 			return confine.FolderContents{Folders: []string{"a"}, Files: []string{"b.mkv"}}, nil
