@@ -85,6 +85,16 @@ describe("the file picker's rows (file-picker.md §3.1)", () => {
     expect(dialog.querySelector(".file-picker__path")).toHaveProperty("value", "/tank/media/Films");
     mounted.unmount();
   });
+
+  it("names the machine it is on only where there are two (ui.md rule 16)", async () => {
+    const nas = machine("nas", { "/tank/media": listing({ folders: ["Films"] }) });
+    const alone = await picker({ hosts: [nas], startAt: media });
+    expect(alone.dialog.querySelector(".file-picker__on")).toBeNull();
+    alone.mounted.unmount();
+    const two = await picker({ hosts: [nas, machine("attic", {})], startAt: media });
+    expect(two.dialog.querySelector(".file-picker__on")?.textContent).toBe("On nas");
+    two.mounted.unmount();
+  });
 });
 
 describe("what a folder leaves out (D882)", () => {

@@ -108,7 +108,10 @@ function isOneMachine(state: PickerState): boolean {
   return state.hosts.length === 1;
 }
 
-/** ‹, the path field, and the line naming the machine. */
+/**
+ * ‹, the path field, and the line naming the machine where there are several (§3.1): one machine is
+ * never named (ui.md rule 16).
+ */
 function PickerHead(props: {
   readonly state: PickerState;
   readonly path: PathDraft;
@@ -118,7 +121,7 @@ function PickerHead(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const { state, path, moves, pathRef } = props;
-  const machine = openHostName(state);
+  const machine = isOneMachine(state) ? undefined : openHostName(state);
   return (
     <div className="file-picker__head">
       {machine === undefined ? null : (
