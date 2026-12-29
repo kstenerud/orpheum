@@ -45296,3 +45296,43 @@ can still show "Idle" if the video is not playing or paused on an actual screen 
    cannot disagree; a guest by link, whose bar shows none, shows none.
 3. **Shown, not offered.** The film is the row's alone: no press treats this device as having a
    film on (Move here and Take over cast ask nothing for it), as nothing would stop.
+
+## D881 — The file picker (plans/file-picker.md); amends D539 §4 and §5, D863 §3, and the one machine of a new library
+
+**Decided by the owner** (2026-12-26 and 2026-12-29): the file picker was designed with the owner
+on a canvas, and every rule in [plans/file-picker.md](../design/plans/file-picker.md) §2 is the
+owner's. It was checked against the code on 2026-12-29. These answers were given then: "Own short
+window", "Yes, path field", "Yes" to Browse's search, and "Browse keeps details". The owner also
+asked then for "a unified set of widgets for file management, such that the file view of a library
+could also benefit from it".
+
+1. **The restore's swap is judged by `persistent.new`, then `persistent.old`** (the plan's §9.3).
+   - `persistent.old` is removed only after a `restored` outcome.
+   - Whatever was written at `persistent` after the first rename is set aside as
+     `restore/persistent.stray` and never removed.
+   - Judged by `persistent.new` alone, a crash after the first rename with a `config.toml` written
+     meanwhile ended `notRestored` and removed the only old data.
+   - The handover's model gains that writer before the states are built.
+2. **The folder search's reads have a window of their own**, shorter than the 30 s for opening a file,
+   and they never mark a disk stuck (§6). A read past the disk gate's window marks the whole root
+   stuck today, which would stop a film playing from that disk.
+3. **One set of file widgets** draws the picker and Browse (§12). Both have:
+   - the bar: ‹, the editable path field and the magnifier, with no crumb bar;
+   - one row part;
+   - the states;
+   - the input;
+   - the side panel;
+   - search;
+   - a host as their source.
+
+   **Browse keeps its rows' details.** Its search matches the library's own folders, which the core's
+   database lists without reading a disk.
+4. **What it amends:**
+   - D539 §4: Choose's start at the places gives way to the picker's machines and their folders.
+   - D539 §5: inside the picker, only ‹ goes up. D539 §5 still holds for Browse.
+   - D863 §3: a backup is chosen with the picker, by a place and a plain name (§9.2).
+   - The rule that a new library's folders are one machine's (`library.NewLibrary`): a new library
+     takes folders from several (§7). D359 §3 already let an added folder be on any connected node.
+5. **It applies** D107, D671, D822 §6 and D864. The plan's §11 is the build: slices 0 to 9.
+
+**Status:** decided; not built. Planned in [plans/file-picker.md](../design/plans/file-picker.md) §11.

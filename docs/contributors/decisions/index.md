@@ -544,7 +544,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D536](working-notes.md#d536--each-thing-the-node-makes-carries-the-version-of-its-recipe-in-its-key-raised-with-any-change-to-its-ffmpeg-arguments) Each thing the node makes carries the version of its recipe in its key, raised with any change to its FFmpeg arguments — *revisited by D649*
 - [D537](working-notes.md#d537--a-file-has-a-sound-offset-for-every-person-an-admins-which-a-persons-own-overrides-for-them) A file has a sound offset for every person, an admin's, which a person's own overrides for them — *revisited by D666, D754*
 - [D538](working-notes.md#d538--the-interface-follows-one-standard-and-one-set-of-parts-amending-d408-d410-d421-d422-d423-and-d528) The interface follows one standard and one set of parts, amending D408, D410, D421, D422, D423 and D528 — *revisited by D539, D548, D643, D822, D831, D834, D836*
-- [D539](working-notes.md#d539--one-file-browser-chooses-a-folder-and-browses-every-library-by-its-folders) One file browser chooses a folder and browses every library by its folders
+- [D539](working-notes.md#d539--one-file-browser-chooses-a-folder-and-browses-every-library-by-its-folders) One file browser chooses a folder and browses every library by its folders — *revisited by D881*
 - [D540](working-notes.md#d540--a-claimed-job-is-never-left-running-a-record-that-wrote-nothing-is-a-cancel-and-any-failure-gives-the-job-back) A claimed job is never left running: a record that wrote nothing is a cancel, and any failure gives the job back
 - [D541](working-notes.md#d541--every-library-keeps-its-hours-between-checks-from-1-to-a-week-and-a-periodic-scan-due-while-its-roots-scan-runs-is-dropped) Every library keeps its hours between checks, from 1 to a week, and a periodic scan due while its root's scan runs is dropped
 - [D542](working-notes.md#d542--a-node-keeps-5-gib-of-its-prepared-directorys-disk-free-not-100-mib) A node keeps 5 GiB of its prepared directory's disk free, not 100 MiB
@@ -886,6 +886,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D878](working-notes.md#d878--a-guests-devices-offering-move-here-go-home-when-the-session-ends-amends-d867-14) A guest's devices offering Move here go home when the session ends; amends D867 §14
 - [D879](working-notes.md#d879--a-session-ends-when-its-host-devices-sign-in-ends-by-any-route-amends-d877-2-and-3) A session ends when its host device's sign-in ends, by any route; amends D877 §2 and §3
 - [D880](working-notes.md#d880--this-devices-row-shows-the-film-the-bar-shows-it-last-played-idle-amends-planslocal-devicesmd-1) This device's row shows the film the bar shows it last played, Idle; amends plans/local-devices.md §1
+- [D881](working-notes.md#d881--the-file-picker-plansfile-pickermd-amends-d539-4-and-5-d863-3-and-the-one-machine-of-a-new-library) The file picker (plans/file-picker.md); amends D539 §4 and §5, D863 §3, and the one machine of a new library
 
 ## Archived
 
