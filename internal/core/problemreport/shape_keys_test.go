@@ -107,6 +107,9 @@ var reviewedShapeValues = map[string]reviewedShape{
 		"internal/core/together/voice_relayed.go: account.Outcome",
 		// A scan's end: the outcome constants of complete.go (proposals-2026-12-02 E5).
 		"internal/core/library/scans_records.go: ended.Outcome",
+		// A restore's order carried to its end at the start: OutcomeRestored or OutcomeNotRestored,
+		// which backup.end alone writes into the order (2026-12-30).
+		"cmd/orpheum/main.go: restored.Outcome",
 	}},
 	"libraryIds": {why: "a scan's libraries, ids the code joins with commas (proposals-2026-12-02 E5)", sites: []string{
 		"internal/core/library/scans_records.go: libraryIDsAttribute(taken.LibraryIDs)",
