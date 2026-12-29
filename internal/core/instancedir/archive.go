@@ -5,6 +5,7 @@ package instancedir
 import (
 	"archive/tar"
 	"compress/gzip"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -14,6 +15,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/kstenerud/orpheum/internal/platform/diskspace"
 	"github.com/kstenerud/orpheum/internal/platform/errs"
 	"github.com/kstenerud/orpheum/pkg/atomics"
 )
@@ -172,10 +174,11 @@ func writeArchive(
 }
 
 // ListBackupArchive lists the files a backup archive holds, by their names in the persistent
-// directory, refusing an archive that is not a backup of one (ErrNotABackupArchive).
-func ListBackupArchive(archivePath string) ([]string, error) {
+// directory, refusing an archive that is not a backup of one (ErrNotABackupArchive). Cancelling ctx
+// ends the reading.
+func ListBackupArchive(ctx context.Context, archivePath string) ([]string, error) {
 	var names []string
-	err := readArchive(archivePath, func(name string, _ io.Reader) error {
+	err := readArchive(ctx, archivePath, func(name string, _ int64, _ io.Reader) error {
 		names = append(names, name)
 		return nil
 	})
@@ -190,14 +193,14 @@ func ListBackupArchive(archivePath string) ([]string, error) {
 
 // ExtractBackupDatabase writes the persistent.db a backup archive holds into the run directory as
 // target, for a restore to inspect before it changes anything, and returns its path.
-func (directories *Directories) ExtractBackupDatabase(archivePath, target string) (string, error) {
+func (directories *Directories) ExtractBackupDatabase(ctx context.Context, archivePath, target string) (string, error) {
 	if err := checkPlainFileName(target); err != nil {
 		return "", err
 	}
 	if err := removeFileIn(directories.runDirectory, target); err != nil {
 		return "", err
 	}
-	err := directories.extractInto(archivePath, directories.runDirectory, func(name string) (string, bool) {
+	err := directories.extractInto(ctx, archivePath, directories.runDirectory, func(name string) (string, bool) {
 		return target, name == persistentDatabaseName
 	})
 	if err != nil {
@@ -210,42 +213,59 @@ func (directories *Directories) ExtractBackupDatabase(archivePath, target string
 // directory, each atomically, and its persistent.db last, through restoredName and
 // ReplacePersistentDatabase. A file the persistent directory has and the archive does not, as
 // secret.key when the backup left it out, is kept.
-func (directories *Directories) RestorePersistentFromArchive(archivePath, restoredName string) error {
+func (directories *Directories) RestorePersistentFromArchive(
+	ctx context.Context, archivePath, restoredName string,
+) error {
 	if err := checkPlainFileName(restoredName); err != nil {
 		return err
 	}
 	if err := removeFileIn(directories.persistentDirectory, restoredName); err != nil {
 		return err
 	}
-	err := directories.extractInto(archivePath, directories.persistentDirectory, func(name string) (string, bool) {
-		if name == persistentDatabaseName {
-			return restoredName, true
-		}
-		return name, true
-	})
+	err := directories.extractInto(ctx, archivePath, directories.persistentDirectory,
+		func(name string) (string, bool) {
+			if name == persistentDatabaseName {
+				return restoredName, true
+			}
+			return name, true
+		})
 	if err != nil {
 		return err
 	}
 	return directories.ReplacePersistentDatabase(restoredName)
 }
 
+// ErrNoRoom is a backup that would unpack to more than its disk has room for.
+var ErrNoRoom = errors.New("the backup unpacks to more than the disk has room for")
+
 // extractInto writes each file of the archive that keep keeps into directory, under the name keep
-// gives it, atomically.
+// gives it, atomically. What it writes is bounded by the room free on directory's disk when it
+// starts: an entry larger than the room still left is refused, as ErrNoRoom, before any of it is
+// written, so each entry and the whole are bounded (file-picker.md §10).
 func (directories *Directories) extractInto(
-	archivePath, directory string, keep func(name string) (target string, isKept bool),
+	ctx context.Context, archivePath, directory string, keep func(name string) (target string, isKept bool),
 ) (err error) {
+	room, err := directories.freeRoom(directory)
+	if err != nil {
+		return err
+	}
 	root, err := openRoot(directory)
 	if err != nil {
 		return err
 	}
 	defer func() { err = errors.Join(err, errs.WrapIf("close "+directory, root.Close())) }()
-	return readArchive(archivePath, func(name string, contents io.Reader) error {
+	return readArchive(ctx, archivePath, func(name string, size int64, contents io.Reader) error {
 		target, isKept := keep(name)
 		if !isKept {
 			return nil
 		}
+		if size > room {
+			return fmt.Errorf("%s: %s is %d bytes and %d are left to write in %s: %w",
+				archivePath, name, size, room, directory, ErrNoRoom)
+		}
+		room -= size
 		return atomics.WriteStream(root, target, fileMode, func(output io.Writer) error {
-			if _, copyErr := io.Copy(output, contents); copyErr != nil {
+			if _, copyErr := io.Copy(output, io.LimitReader(contents, size)); copyErr != nil {
 				return fmt.Errorf("extract %s: %w", name, copyErr)
 			}
 			return nil
@@ -253,35 +273,90 @@ func (directories *Directories) extractInto(
 	})
 }
 
-// readArchive reads a gzipped tar, calling each with every file's name in the persistent directory
-// and its contents. It refuses, as ErrNotABackupArchive, an entry that is not a regular file, or
-// whose name is not a plain name under persistent/.
-func readArchive(archivePath string, each func(name string, contents io.Reader) error) (err error) {
+// freeRoomOn is how much may still be written on the filesystem holding directory: what is free,
+// less a reserve of a tenth of the filesystem or 1 GiB, whichever is smaller, so unpacking a backup
+// never leaves the disk full.
+func freeRoomOn(directory string) (int64, error) {
+	space, err := diskspace.Measure(directory)
+	if err != nil {
+		return 0, fmt.Errorf("measure the room on %s: %w", directory, err)
+	}
+	return max(space.AvailableBytes-min(space.TotalBytes/10, diskspace.BytesPerGiB), 0), nil
+}
+
+// isRefusedArchiveName says whether name is one no backup the server writes holds, which a restore must never
+// install (file-picker.md §10): the installation id, which a copy restored elsewhere must not carry
+// (D437 §5); the database's WAL, shared memory and journal, which SQLite would read into the
+// restored database; and the name a restore writes the database through before it is swapped in.
+func isRefusedArchiveName(name string) bool {
+	switch name {
+	case "installation-id",
+		persistentDatabaseName + "-wal", persistentDatabaseName + "-shm", persistentDatabaseName + "-journal",
+		persistentDatabaseName + ".restoring":
+		return true
+	}
+	return false
+}
+
+// readArchive reads a gzipped tar, calling each with every file's name in the persistent directory,
+// its size and its contents. It refuses, as ErrNotABackupArchive, an entry that is not a regular
+// file, whose name is not a plain name under persistent/, is one isRefusedArchiveName refuses, or is one an
+// entry before it had: with one name twice, the last would win, so a check of the first could
+// install the second. Cancelling ctx ends the reading with ctx's error.
+func readArchive(
+	ctx context.Context, archivePath string, each func(name string, size int64, contents io.Reader) error,
+) (err error) {
 	file, err := os.Open(archivePath) //nolint:gosec // G304: the operator names the archive to restore
 	if err != nil {
 		return fmt.Errorf("open the backup %s: %w", archivePath, err)
 	}
 	defer func() { err = errors.Join(err, errs.WrapIf("close "+archivePath, file.Close())) }()
-	zipped, err := gzip.NewReader(file)
+	zipped, err := gzip.NewReader(contextReader{ctx: ctx, reader: file})
 	if err != nil {
-		return fmt.Errorf("%s: %w: %w", archivePath, ErrNotABackupArchive, err)
+		return notABackup(ctx, archivePath, err)
 	}
 	archive := tar.NewReader(zipped)
+	seen := map[string]bool{}
 	for {
 		header, nextErr := archive.Next()
 		if errors.Is(nextErr, io.EOF) {
 			return nil
 		}
 		if nextErr != nil {
-			return fmt.Errorf("%s: %w: %w", archivePath, ErrNotABackupArchive, nextErr)
+			return notABackup(ctx, archivePath, nextErr)
 		}
 		name, isUnderFolder := strings.CutPrefix(header.Name, archiveFolder)
 		if header.Typeflag != tar.TypeReg || !isUnderFolder || checkPlainFileName(name) != nil ||
-			path.Clean(header.Name) != header.Name {
+			path.Clean(header.Name) != header.Name || isRefusedArchiveName(name) || seen[name] {
 			return fmt.Errorf("%s holds %q: %w", archivePath, header.Name, ErrNotABackupArchive)
 		}
-		if eachErr := each(name, archive); eachErr != nil {
+		seen[name] = true
+		if eachErr := each(name, header.Size, archive); eachErr != nil {
 			return eachErr
 		}
 	}
+}
+
+// notABackup is readArchive's error for err, met reading archivePath: ctx's own when it was
+// cancelled, which ended the reading, and otherwise an archive that is not a backup.
+func notABackup(ctx context.Context, archivePath string, err error) error {
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return fmt.Errorf("read the backup %s: %w", archivePath, ctxErr)
+	}
+	return fmt.Errorf("%s: %w: %w", archivePath, ErrNotABackupArchive, err)
+}
+
+// contextReader reads from reader until ctx is cancelled, and then fails with ctx's error.
+type contextReader struct {
+	ctx    context.Context //nolint:containedctx // it ends one read of one file, held for no longer
+	reader io.Reader
+}
+
+// Read reads from the reader, or fails once ctx is cancelled.
+func (reading contextReader) Read(buffer []byte) (int, error) {
+	if err := reading.ctx.Err(); err != nil {
+		return 0, fmt.Errorf("stopped: %w", err)
+	}
+	read, err := reading.reader.Read(buffer)
+	return read, err //nolint:wrapcheck // io.EOF must reach the reader's caller as it is
 }

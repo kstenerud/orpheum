@@ -28,6 +28,17 @@
 //     persistent/ with a database, and keeps a file the archive does not hold (D242 §5). Enforced
 //     by TestBackupArchive_HoldsThePersistentFilesAndRestoresThem and
 //     TestListBackupArchive_RefusesAnythingButPlainFilesUnderPersistent.
+//   - Reading an archive refuses a name given twice and the names no backup holds and a restore
+//     must never install: the installation id, the database's WAL, shared memory and journal, and
+//     persistent.db.restoring (file-picker.md §10). Enforced by
+//     TestListBackupArchive_RefusesANameTwiceAndNamesNoBackupHolds.
+//   - Unpacking an archive writes no more than the room free on its disk, less a reserve, each
+//     entry refused before any of it is written when it would pass what is left (ErrNoRoom); and
+//     the context given ends the reading. Enforced by
+//     TestRestorePersistentFromArchive_RefusesAnArchiveUnpackingPastTheRoom and
+//     TestListBackupArchive_EndsWhenItsContextIsCancelled.
+//   - ReadFileBeside reads at most 1 MiB, refusing a larger file (file-picker.md §9.2). Enforced by
+//     TestReadFileBeside_RefusesAFileLargerThanAMebibyte.
 //   - A backup copies folder, outside the instance, is named by an absolute path and never made; a
 //     copy is written whole into it, and its listing names its plain, visible files alone (D594).
 //     Enforced by TestBackupCopies_WritesACopyWholeAndListsOnlyPlainFiles.

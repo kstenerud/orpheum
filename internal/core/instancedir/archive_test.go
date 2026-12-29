@@ -5,10 +5,12 @@ package instancedir
 import (
 	"archive/tar"
 	"compress/gzip"
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -40,12 +42,12 @@ func TestBackupArchive_HoldsThePersistentFilesAndRestoresThem(t *testing.T) {
 	if err != nil || info.Mode().Perm() != fileMode {
 		t.Fatalf("the archive: %v, %v; want it written with mode 0600", info, err)
 	}
-	names, err := ListBackupArchive(archivePath)
+	names, err := ListBackupArchive(t.Context(), archivePath)
 	slices.Sort(names)
 	if err != nil || !slices.Equal(names, []string{"config.toml", "persistent.db"}) {
 		t.Errorf("the archive holds %v, %v; want the config and the database, not the WAL or the key", names, err)
 	}
-	extracted, err := source.ExtractBackupDatabase(archivePath, "restoring.db")
+	extracted, err := source.ExtractBackupDatabase(t.Context(), archivePath, "restoring.db")
 	if got, readErr := os.ReadFile(extracted); err != nil || readErr != nil || string(got) != "snapshot" {
 		t.Errorf("the extracted database is %q, %v, %v; want the snapshot", got, err, readErr)
 	}
@@ -53,7 +55,7 @@ func TestBackupArchive_HoldsThePersistentFilesAndRestoresThem(t *testing.T) {
 	writeFiles(t, target.persistentDirectory, map[string]string{
 		"persistent.db": "old", "persistent.db-wal": "old wal", "secret.key": "this machine's key",
 	})
-	if err = target.RestorePersistentFromArchive(archivePath, "persistent.db.restoring"); err != nil {
+	if err = target.RestorePersistentFromArchive(t.Context(), archivePath, "persistent.db.restoring"); err != nil {
 		t.Fatal(err)
 	}
 	for name, want := range map[string]string{
@@ -94,6 +96,123 @@ func writeTar(t *testing.T, path string, header *tar.Header, contents string) {
 	}
 }
 
+// archiveEntry is a plain file a test archive holds under persistent/.
+type archiveEntry struct{ name, contents string }
+
+// writeArchiveOf writes a gzipped tar of entries, in order, each a plain file under persistent/.
+func writeArchiveOf(t *testing.T, path string, entries ...archiveEntry) {
+	t.Helper()
+	file, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	zipped := gzip.NewWriter(file)
+	archive := tar.NewWriter(zipped)
+	for _, entry := range entries {
+		header := &tar.Header{
+			Typeflag: tar.TypeReg, Name: archiveFolder + entry.name, Mode: 0o600, Size: int64(len(entry.contents)),
+		}
+		if err = archive.WriteHeader(header); err != nil {
+			t.Fatal(err)
+		}
+		if _, err = archive.Write([]byte(entry.contents)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err = errors.Join(archive.Close(), zipped.Close(), file.Close()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// A name given twice is refused, as the last would win and a check of the first could install the
+// second; so is each name no backup the server writes holds and a restore must never install
+// (file-picker.md §10).
+func TestListBackupArchive_RefusesANameTwiceAndNamesNoBackupHolds(t *testing.T) {
+	t.Parallel()
+	directory := t.TempDir()
+	database := archiveEntry{"persistent.db", "database"}
+	cases := map[string][]archiveEntry{
+		"a second persistent.db": {database, {"persistent.db", "another database"}},
+		"a second config.toml":   {database, {"config.toml", "a"}, {"config.toml", "b"}},
+	}
+	for _, refused := range []string{
+		"installation-id", "persistent.db-wal", "persistent.db-shm", "persistent.db-journal", "persistent.db.restoring",
+	} {
+		cases[refused] = []archiveEntry{database, {refused, "x"}}
+	}
+	for name, entries := range cases {
+		path := filepath.Join(directory, name+".tar.gz")
+		writeArchiveOf(t, path, entries...)
+		if _, err := ListBackupArchive(t.Context(), path); !errors.Is(err, ErrNotABackupArchive) {
+			t.Errorf("%s: %v, want ErrNotABackupArchive", name, err)
+		}
+	}
+}
+
+// Unpacking is bounded by the room free on the disk it writes to: an archive whose files together
+// unpack past it is refused, as ErrNoRoom, and its database is not swapped in; one that fits is
+// restored (file-picker.md §10).
+func TestRestorePersistentFromArchive_RefusesAnArchiveUnpackingPastTheRoom(t *testing.T) {
+	t.Parallel()
+	archivePath := filepath.Join(t.TempDir(), "backup.tar.gz")
+	writeArchiveOf(t, archivePath, archiveEntry{"persistent.db", "123456"}, archiveEntry{"config.toml", "123456"})
+	for room, wantErr := range map[int64]error{11: ErrNoRoom, 5: ErrNoRoom, 12: nil} {
+		target := prepareTemporaryDirectories(t)
+		writeFiles(t, target.persistentDirectory, map[string]string{"persistent.db": "old"})
+		target.freeRoom = func(string) (int64, error) { return room, nil }
+		err := target.RestorePersistentFromArchive(t.Context(), archivePath, "persistent.db.restoring")
+		if !errors.Is(err, wantErr) || (wantErr == nil && err != nil) {
+			t.Errorf("with %d bytes of room: %v, want %v", room, err, wantErr)
+		}
+		want := "123456"
+		if wantErr != nil {
+			want = "old"
+		}
+		if got, readErr := os.ReadFile(filepath.Join(target.persistentDirectory, "persistent.db")); readErr != nil ||
+			string(got) != want {
+			t.Errorf("with %d bytes of room the database is %q, %v; want %q", room, got, readErr, want)
+		}
+	}
+}
+
+// Cancelling the context ends the reading of an archive, with the context's error, not a verdict on
+// the archive (file-picker.md §9.2).
+func TestListBackupArchive_EndsWhenItsContextIsCancelled(t *testing.T) {
+	t.Parallel()
+	archivePath := filepath.Join(t.TempDir(), "backup.tar.gz")
+	writeArchiveOf(t, archivePath, archiveEntry{"persistent.db", "database"})
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := ListBackupArchive(ctx, archivePath); !errors.Is(err, context.Canceled) ||
+		errors.Is(err, ErrNotABackupArchive) {
+		t.Errorf("a cancelled list: %v, want context.Canceled alone", err)
+	}
+	target := prepareTemporaryDirectories(t)
+	if _, err := target.ExtractBackupDatabase(ctx, archivePath, "inspecting.db"); !errors.Is(err, context.Canceled) {
+		t.Errorf("a cancelled extraction: %v, want context.Canceled", err)
+	}
+}
+
+// ReadFileBeside reads at most 1 MiB, refusing a larger file as ErrFileTooLarge: a keys' file is
+// a few keys, and the file outside the instance may be anyone's (file-picker.md §9.2).
+func TestReadFileBeside_RefusesAFileLargerThanAMebibyte(t *testing.T) {
+	t.Parallel()
+	directory := t.TempDir()
+	writeFiles(t, directory, map[string]string{
+		"largest": strings.Repeat("k", fileBesideCeiling), "larger": strings.Repeat("k", fileBesideCeiling+1),
+	})
+	if contents, err := ReadFileBeside(filepath.Join(directory, "largest")); err != nil ||
+		len(contents) != fileBesideCeiling {
+		t.Errorf("a file of 1 MiB: %d bytes, %v; want it read", len(contents), err)
+	}
+	if _, err := ReadFileBeside(filepath.Join(directory, "larger")); !errors.Is(err, ErrFileTooLarge) {
+		t.Errorf("a file past 1 MiB: %v, want ErrFileTooLarge", err)
+	}
+	if _, err := ReadFileBeside(filepath.Join(directory, "missing")); !errors.Is(err, ErrNotFound) {
+		t.Errorf("a file not there: %v, want ErrNotFound", err)
+	}
+}
+
 // An archive is restored only when it holds plain files under persistent/ and a database: a name
 // that climbs out, a folder, a link or a stray file is refused before anything is written.
 func TestListBackupArchive_RefusesAnythingButPlainFilesUnderPersistent(t *testing.T) {
@@ -109,13 +228,13 @@ func TestListBackupArchive_RefusesAnythingButPlainFilesUnderPersistent(t *testin
 	} {
 		path := filepath.Join(directory, name+".tar.gz")
 		writeTar(t, path, header, "x")
-		if _, err := ListBackupArchive(path); !errors.Is(err, ErrNotABackupArchive) {
+		if _, err := ListBackupArchive(t.Context(), path); !errors.Is(err, ErrNotABackupArchive) {
 			t.Errorf("%s: %v, want ErrNotABackupArchive", name, err)
 		}
 	}
 	notAnArchive := filepath.Join(directory, "plain")
 	writeFiles(t, directory, map[string]string{"plain": "not gzip"})
-	if _, err := ListBackupArchive(notAnArchive); !errors.Is(err, ErrNotABackupArchive) {
+	if _, err := ListBackupArchive(t.Context(), notAnArchive); !errors.Is(err, ErrNotABackupArchive) {
 		t.Errorf("a file that is no archive: %v, want ErrNotABackupArchive", err)
 	}
 }

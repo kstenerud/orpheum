@@ -82,7 +82,7 @@ func TestMake_ACopyHoldsNoKeysAndTheKeysFileBesideItOpensWithThePassword(t *test
 			written.IsKeysFileWritten)
 	}
 	for _, name := range serverKeys() {
-		if names, listErr := instancedir.ListBackupArchive(written.CopyPath); listErr != nil ||
+		if names, listErr := instancedir.ListBackupArchive(t.Context(), written.CopyPath); listErr != nil ||
 			slices.Contains(names, name) {
 			t.Fatalf("the copy holds %v (%v); want none of the server's keys", names, listErr)
 		}

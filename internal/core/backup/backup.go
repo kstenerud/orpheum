@@ -280,7 +280,7 @@ type inspectedSource struct {
 func inspectSource(
 	ctx context.Context, directories *instancedir.Directories, sourcePath string,
 ) (source inspectedSource, err error) {
-	names, archiveErr := instancedir.ListBackupArchive(sourcePath)
+	names, archiveErr := instancedir.ListBackupArchive(ctx, sourcePath)
 	if errors.Is(archiveErr, instancedir.ErrNotABackupArchive) {
 		inspected, inspectErr := store.InspectBackup(ctx, sourcePath)
 		if inspectErr != nil {
@@ -293,7 +293,7 @@ func inspectSource(
 	if archiveErr != nil {
 		return source, archiveErr
 	}
-	inspecting, err := directories.ExtractBackupDatabase(sourcePath, inspectingName)
+	inspecting, err := directories.ExtractBackupDatabase(ctx, sourcePath, inspectingName)
 	if err != nil {
 		return source, err
 	}
@@ -327,7 +327,7 @@ func Restore(
 		}
 	}
 	if !plan.IsDatabaseOnly {
-		err = directories.RestorePersistentFromArchive(plan.SourcePath, restoringName)
+		err = directories.RestorePersistentFromArchive(ctx, plan.SourcePath, restoringName)
 		if err != nil || plan.keys == nil {
 			return err
 		}

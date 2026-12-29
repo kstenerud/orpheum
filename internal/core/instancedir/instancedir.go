@@ -5,6 +5,7 @@ package instancedir
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -65,6 +66,9 @@ type Directories struct {
 	cacheDirectory      string
 	backupsDirectory    string
 	runDirectory        string
+	// freeRoom is how many bytes may still be written on the filesystem holding a directory, which
+	// bounds what unpacking a backup writes there (file-picker.md §10); a test sets its own.
+	freeRoom func(directory string) (int64, error)
 }
 
 // Open creates the instance's directories if they are missing and refuses a persistent directory on
@@ -83,7 +87,7 @@ func Open(paths Paths) (*Directories, error) {
 	}
 	return &Directories{
 		persistentDirectory: paths.Persistent, cacheDirectory: paths.Cache, backupsDirectory: paths.Backups,
-		runDirectory: paths.Run,
+		runDirectory: paths.Run, freeRoom: freeRoomOn,
 	}, nil
 }
 
@@ -179,10 +183,41 @@ func WriteFileBeside(path string, contents []byte) error {
 }
 
 // ReadFileBeside reads the file at path, outside the instance: the keys' file beside the backup a
-// restore takes (D861 §4). A file not there is ErrNotFound.
-func ReadFileBeside(path string) ([]byte, error) {
-	return readFileIn(filepath.Dir(path), filepath.Base(path))
+// restore takes (D861 §4). A file not there is ErrNotFound; one larger than fileBesideCeiling,
+// which no keys' file is, ErrFileTooLarge, read no further (file-picker.md §9.2).
+func ReadFileBeside(path string) (contents []byte, err error) {
+	directory, name := filepath.Dir(path), filepath.Base(path)
+	if nameErr := checkPlainFileName(name); nameErr != nil {
+		return nil, nameErr
+	}
+	root, err := openRoot(directory)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { err = errors.Join(err, errs.WrapIf("close "+directory, root.Close())) }()
+	file, err := root.Open(name)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, fmt.Errorf("%s: %w", path, ErrNotFound)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("open %s: %w", path, err)
+	}
+	defer func() { err = errors.Join(err, errs.WrapIf("close "+path, file.Close())) }()
+	contents, err = io.ReadAll(io.LimitReader(file, fileBesideCeiling+1))
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", path, err)
+	}
+	if len(contents) > fileBesideCeiling {
+		return nil, fmt.Errorf("%s: %w", path, ErrFileTooLarge)
+	}
+	return contents, nil
 }
+
+// fileBesideCeiling is the most ReadFileBeside reads: a keys' file holds a few keys and certificates.
+const fileBesideCeiling = 1 << 20
+
+// ErrFileTooLarge is a file outside the instance larger than any the core reads there.
+var ErrFileTooLarge = errors.New("the file is larger than any the server reads there")
 
 // RemoveFileBeside removes the file at path, which WriteFileBeside wrote; a file already gone is not
 // an error.

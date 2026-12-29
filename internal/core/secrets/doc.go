@@ -52,6 +52,9 @@
 //     other, and is refused when altered, its header too; the server keeps the key Argon2id made from
 //     the password, as the secret BackupKeysKey, never the password (D861 §4).
 //     TestBackupKeys_OpenOnlyWithThePasswordAndRefuseAFileAltered.
+//   - A keys' file asking Argon2id for more than 256 MiB, 4 passes or 4 threads is refused before
+//     the derivation runs, for every caller (file-picker.md §10).
+//     TestBackupKeys_AFileAskingTooMuchOfArgon2IsRefusedBeforeItRuns.
 //
 // # Read before changing
 //

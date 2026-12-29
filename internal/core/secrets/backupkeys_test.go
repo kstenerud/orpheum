@@ -4,6 +4,7 @@ package secrets
 
 import (
 	"bytes"
+	"encoding/binary"
 	"errors"
 	"strings"
 	"testing"
@@ -42,6 +43,45 @@ func TestBackupKeys_OpenOnlyWithThePasswordAndRefuseAFileAltered(t *testing.T) {
 	}
 	if _, err = OpenBackupKeys([]byte("orpheum-backup"), NewValue(password)); !errors.Is(err, ErrNotAKeysFile) {
 		t.Errorf("another file: %v; want ErrNotAKeysFile", err)
+	}
+}
+
+// A keys' file whose header asks Argon2id for more than the server would ever write, as one planted
+// beside a backup could, is refused before the derivation runs, whatever the password; one at the
+// ceilings is not refused for its cost (file-picker.md §10). The 4 GiB case comes last, so the test,
+// run against a release without the ceilings, fails on a cheaper one first.
+func TestBackupKeys_AFileAskingTooMuchOfArgon2IsRefusedBeforeItRuns(t *testing.T) {
+	t.Parallel()
+	const password = "a password of some length"
+	file := sealedAfterChoosing(t, password)
+	memoryAt := len(keysFileMagic) + 2 + keysSaltSize
+	passesAt, threadsAt := memoryAt+4, memoryAt+8
+	asking := func(memoryKiB, passes uint32, threads uint8) []byte {
+		altered := bytes.Clone(file)
+		binary.BigEndian.PutUint32(altered[memoryAt:], memoryKiB)
+		binary.BigEndian.PutUint32(altered[passesAt:], passes)
+		altered[threadsAt] = threads
+		return altered
+	}
+	for _, refused := range []struct {
+		name      string
+		memoryKiB uint32
+		passes    uint32
+		threads   uint8
+	}{
+		{"five passes", 8, 5, 1},
+		{"five threads", 8, 1, 5},
+		{"a KiB past 256 MiB", 256*1024 + 1, 1, 1},
+		{"4 GiB", 4 * 1024 * 1024, 1, 1},
+	} {
+		_, err := OpenBackupKeys(asking(refused.memoryKiB, refused.passes, refused.threads), NewValue(password))
+		if !errors.Is(err, ErrNotAKeysFile) {
+			t.Fatalf("a header asking for %s: %v; want ErrNotAKeysFile, unrun", refused.name, err)
+		}
+	}
+	// At the ceilings for passes and threads the derivation runs, and the header, altered, fails the seal.
+	if _, err := OpenBackupKeys(asking(8, 4, 4), NewValue(password)); !errors.Is(err, ErrWrongKeysPassword) {
+		t.Errorf("a header asking for 4 passes and 4 threads: %v; want it run, then ErrWrongKeysPassword", err)
 	}
 }
 

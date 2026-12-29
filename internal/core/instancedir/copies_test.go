@@ -39,7 +39,7 @@ func TestBackupCopies_WritesACopyWholeAndListsOnlyPlainFiles(t *testing.T) {
 	if info, statErr := os.Stat(copyPath); statErr != nil || info.Mode().Perm() != fileMode {
 		t.Fatalf("the copy: %v, %v; want it written with mode 0600", info, statErr)
 	}
-	names, err := ListBackupArchive(copyPath)
+	names, err := ListBackupArchive(t.Context(), copyPath)
 	slices.Sort(names)
 	if err != nil || !slices.Equal(names, []string{"persistent.db", "secret.key"}) {
 		t.Errorf("the copy holds %v, %v; want the database and the key, not the installation id", names, err)

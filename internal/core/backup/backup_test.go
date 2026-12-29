@@ -146,7 +146,7 @@ func archiveOf(t *testing.T, databasePath string) string {
 // databaseOf is the database a backup archive holds, written out where a test can change it.
 func databaseOf(t *testing.T, archivePath string) string {
 	t.Helper()
-	path, err := emptyInstance(t).ExtractBackupDatabase(archivePath, "persistent.db")
+	path, err := emptyInstance(t).ExtractBackupDatabase(t.Context(), archivePath, "persistent.db")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -381,7 +381,7 @@ func TestWrite_LeavesEveryPrivateKeyOutUnlessAskedForTheKeys(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	names, err := instancedir.ListBackupArchive(without.Path)
+	names, err := instancedir.ListBackupArchive(t.Context(), without.Path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -398,7 +398,7 @@ func TestWrite_LeavesEveryPrivateKeyOutUnlessAskedForTheKeys(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if names, err = instancedir.ListBackupArchive(with.Path); err != nil {
+	if names, err = instancedir.ListBackupArchive(t.Context(), with.Path); err != nil {
 		t.Fatal(err)
 	}
 	for _, key := range append(keys, secrets.KeyFileName) {
@@ -410,6 +410,38 @@ func TestWrite_LeavesEveryPrivateKeyOutUnlessAskedForTheKeys(t *testing.T) {
 		if slices.Contains(kept, identity.InstallationFileName) {
 			t.Errorf("a backup holds %s, so a copy restored elsewhere is the same installation (D437 §5): %v",
 				identity.InstallationFileName, kept)
+		}
+	}
+}
+
+// An archive holding the installation id or the name a restore writes the database through, as
+// one made by hand from a persistent directory that has them would, is not a backup: neither is ever
+// installed (file-picker.md §10, D437 §5). The package instancedir refuses them by name; this ties its
+// names to the ones identity and Restore use.
+func TestListBackupArchive_RefusesTheInstallationIDAndTheRestoringName(t *testing.T) {
+	t.Parallel()
+	for _, refused := range []string{identity.InstallationFileName, restoringName} {
+		directories := emptyInstance(t)
+		if err := directories.WritePersistentFile(refused, []byte("x")); err != nil {
+			t.Fatal(err)
+		}
+		snapshot, err := directories.BackupPath("snapshot.sqlite")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = os.WriteFile(snapshot, []byte("database"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err = directories.WriteBackupArchive("by-hand.tar.gz", "snapshot.sqlite", nil); err != nil {
+			t.Fatal(err)
+		}
+		path, err := directories.BackupPath("by-hand.tar.gz")
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = instancedir.ListBackupArchive(t.Context(), path)
+		if !errors.Is(err, instancedir.ErrNotABackupArchive) {
+			t.Errorf("an archive holding %s: %v, want ErrNotABackupArchive", refused, err)
 		}
 	}
 }
@@ -430,7 +462,7 @@ func TestWrite_KeepsTheKeySaltInEveryBackup(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		names, err := instancedir.ListBackupArchive(written.Path)
+		names, err := instancedir.ListBackupArchive(t.Context(), written.Path)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -456,7 +488,7 @@ func TestWrite_RefusesToIncludeAKeyThereIsNot(t *testing.T) {
 // database the secrets as ciphertext only.
 func checkHoldsNoKeyAndCiphertextOnly(t *testing.T, written Written) {
 	t.Helper()
-	names, err := instancedir.ListBackupArchive(written.Path)
+	names, err := instancedir.ListBackupArchive(t.Context(), written.Path)
 	if err != nil || written.IncludesKey || slices.Contains(names, secrets.KeyFileName) {
 		t.Errorf("a backup without --include-key holds %v (%v); want no key", names, err)
 	}

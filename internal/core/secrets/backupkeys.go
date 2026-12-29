@@ -35,6 +35,12 @@ const (
 	keysMemoryKiB = 64 * 1024
 	keysPasses    = 3
 	keysThreads   = 1
+	// The most a keys' file may ask of Argon2id, as its header says what to run: a run cannot be
+	// stopped, and a file planted beside a backup must not wear out the server that opens it
+	// (file-picker.md §10). Each is well above what keysMemoryKiB, keysPasses and keysThreads write.
+	keysMemoryKiBCeiling = 256 * 1024
+	keysPassesCeiling    = 4
+	keysThreadsCeiling   = 4
 	// The shortest password the keys' file takes, in bytes.
 	keysPasswordMinimum = 12
 )
@@ -164,9 +170,9 @@ func OpenBackupKeys(file []byte, password Value) (map[string][]byte, error) {
 	derivation.Passes = binary.BigEndian.Uint32(rest[4:])
 	derivation.Threads = rest[8]
 	rest = rest[parameterBytes:]
-	// A file altered to ask for an absurd derivation is refused before it runs.
-	if derivation.MemoryKiB < 8 || derivation.MemoryKiB > 4*1024*1024 || derivation.Passes < 1 ||
-		derivation.Passes > 64 || derivation.Threads < 1 {
+	// A file asking for more than the ceilings, or an absurd derivation, is refused before it runs.
+	if derivation.MemoryKiB < 8 || derivation.MemoryKiB > keysMemoryKiBCeiling || derivation.Passes < 1 ||
+		derivation.Passes > keysPassesCeiling || derivation.Threads < 1 || derivation.Threads > keysThreadsCeiling {
 		return nil, ErrNotAKeysFile
 	}
 	header := file[:len(file)-len(rest)]
