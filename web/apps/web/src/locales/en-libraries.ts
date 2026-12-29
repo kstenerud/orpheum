@@ -124,10 +124,8 @@ export const enLibraries = {
     retireRootConsequence:
       "What it holds leaves the library and it is never scanned again; what was watched is kept. If the folder only moved, say where it is now instead.",
     repoint: "This folder moved…",
-    repointTo: "It is now at",
     repointConsequence:
       "Its files move there with what was watched; the next scan reads each again to make sure it is the same.",
-    repointCheck: "Check what moves",
     repointMoves:
       "{{live}} files and folders move there, with the history of {{removed}} removed ones.",
     repointExample: "{{path}} becomes {{newPath}}",
@@ -140,7 +138,7 @@ export const enLibraries = {
       "{{count}} more are in a folder spelled alike in another way, which is another folder; they stay.",
     repointRefused: "It cannot move:",
     repointRefusedNothingToMove: "nothing is known in this folder.",
-    repointRefusedSameFolder: "it is already there.",
+    repointHereAgain: "It's here again, so there is nothing to move.",
     repointRefusedTargetNotReadable: "the new place cannot be read now.",
     repointRefusedTargetHoldsKnown:
       "files are already known at the new place, and a move never merges into them.",
@@ -151,7 +149,18 @@ export const enLibraries = {
     repointConflicts: "Already known at the new place, {{count}} in all, among them:",
     repointQuestion: "Move this folder to {{place}}?",
     repointConfirm: "Use the new place",
-    repointKeep: "Keep it where it is",
+    repointLooksLike:
+      "This looks like {{library}}. {{matched}} of the {{known}} names that were in {{folder}} are in here.",
+    repointLooksLikePart:
+      "This looks like part of {{library}}. {{matched}} of the {{known}} names that were in {{folder}} are in here. Use this folder now, then add the other one to {{library}}.",
+    repointProbablyNot:
+      "Probably not this one. None of the {{known}} names that were in {{folder}} are here.",
+    repointProbablyNotSome:
+      "Probably not this one. Only {{matched}} of the {{known}} names that were in {{folder}} are here.",
+    repointInside: "{{folder}}, inside this one, has {{matched}} of the {{known}} names.",
+    repointAbove: "{{folder}}, the folder above, has {{matched}} of the {{known}} names.",
+    repointNamesThere: "{{matched}} of the {{known}} names that were in the folder are there.",
+    repointNoNamesThere: "None of the {{known}} names that were in the folder are there.",
     repointed: "Now at the new place, with {{count}} files. A scan of it is under way.",
     retireRootConfirm: "Remove the folder",
     delete: "Delete the library…",

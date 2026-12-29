@@ -4,7 +4,7 @@
 import "./i18n.ts";
 
 import type { JSX } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { usePickerHosts } from "./file-picker-hosts.ts";
 import type { LibraryNode } from "./nodes-read.ts";
@@ -15,10 +15,12 @@ import {
   mount,
   servedBy,
   settleAnswers,
+  type Answer,
+  type Answers,
   type Heard,
   type Mounted,
 } from "./test-dom.tsx";
-import { testServices, withServices } from "./test-services.tsx";
+import { withServices } from "./test-services.tsx";
 import type { Place } from "./node-folders.ts";
 
 let mounted: Mounted | undefined;
@@ -27,6 +29,11 @@ afterEach(() => {
   mounted?.unmount();
   mounted = undefined;
 });
+
+/** A likeness: how many of the known names a folder holds, nothing inside or above it said. */
+function likeness(matchCount: number, knownCount = 4): Record<string, unknown> {
+  return { knownCount, matchCount, missingNames: [], extraCount: 0, isComplete: true };
+}
 
 /** A dry run of a repoint that would move two files and refuses nothing. */
 const cleanReport = {
@@ -41,14 +48,9 @@ const cleanReport = {
   conflictCount: 0,
   conflictExamples: [],
   lookAlikeCount: 0,
+  likeness: likeness(3),
   refusals: [],
 };
-
-const places = [
-  { nodeName: "devnas", path: "/media/films" },
-  { nodeName: "devnas", path: "/mnt/films" },
-  { nodeName: "attic", path: "/films" },
-];
 
 /** A connected node giving the folders at paths. */
 function node(name: string, paths: readonly string[]): LibraryNode {
@@ -63,221 +65,326 @@ function node(name: string, paths: readonly string[]): LibraryNode {
 const nodes = [node("devnas", ["/media/films", "/mnt/films"]), node("attic", ["/films"])];
 
 /** The dialog with the nodes as the picker's hosts, read through the page's api (usePickerHosts). */
-function HostedDialog(
-  props: Omit<Parameters<typeof RepointDialog>[0], "hosts" | "places">,
-): JSX.Element {
+function HostedDialog(props: Omit<Parameters<typeof RepointDialog>[0], "hosts">): JSX.Element {
   const hosts = usePickerHosts(nodes, { isListingFiles: false });
-  return <RepointDialog {...props} places={places} hosts={hosts} />;
+  return <RepointDialog {...props} hosts={hosts} />;
 }
+
+/** The folders the picker lists: /media/films holding classics, the others empty. */
+function devnasListing(query: URLSearchParams): Answer {
+  const path = query.get("path") ?? "";
+  return [200, { path, state: "readable", folders: path === "/media/films" ? ["classics"] : [] }];
+}
+
+const listings: Answers = {
+  "GET /nodes/devnas/folders": devnasListing,
+  "GET /nodes/attic/folders": [200, { path: "/films", state: "readable", folders: [] }],
+};
 
 /**
- * Chooses the folder of the machine named in the file picker: opened, at the folder's own place, up
- * to the machines, into the machine's one folder, and used.
+ * Mounts saying /media/films on devnas, of the library Cinema, moved: the server answering each
+ * likeness by the folder asked about and the dry runs from preview.
  */
-async function chooseAtTheMachines(container: HTMLElement, machine: string): Promise<void> {
-  await click(buttonWithText(container, "Choose a folder inside one…"));
-  await settleAnswers();
-  const picker = container.querySelector<HTMLElement>(".file-picker");
-  expect(picker?.querySelector(".file-picker__path")).toHaveProperty(
-    "value",
-    "devnas:/media/films",
-  );
-  await click(picker?.querySelector('.file-picker__up [role="button"]'));
-  await click(picker?.querySelector('.file-picker__up [role="button"]'));
-  await click(picker?.querySelector(`[data-row-key="${machine}"]`));
-  await settleAnswers();
-  // The path field says the place Use gives (D883).
-  expect(picker?.querySelector(".file-picker__path")).toHaveProperty("value", `${machine}:/films`);
-  await click(picker?.querySelector(".file-picker__use"));
-}
-
-/** Mounts the dialog for /media/films on devnas, the server answering each dry run in turn. */
-async function mountDialog(
-  reports: readonly unknown[],
-  moves: Place[],
-  heard: Heard[] = [],
-): Promise<Mounted> {
+async function mountDialog(given: {
+  readonly likenessOf: (path: string) => Record<string, unknown>;
+  readonly preview: Answers[string];
+  readonly moves?: Place[];
+  readonly heard?: Heard[];
+  readonly onClose?: () => void;
+}): Promise<Mounted> {
+  const likenessAnswer = (query: URLSearchParams): Answer => [
+    200,
+    given.likenessOf(query.get("path") ?? ""),
+  ];
   return await mount(
     withServices(
       <HostedDialog
         from={{ nodeName: "devnas", path: "/media/films" }}
-        onRepoint={(to) => moves.push(to)}
-        onClose={() => undefined}
+        libraryName="Cinema"
+        onRepoint={(to) => given.moves?.push(to)}
+        onClose={given.onClose ?? (() => undefined)}
       />,
       servedBy(
         {
-          "POST /repoints/preview": reports.map((report) => [200, report] as const),
-          "GET /nodes/devnas/folders": [
-            200,
-            { path: "/media/films", state: "readable", folders: [] },
-          ],
-          "GET /nodes/attic/folders": [200, { path: "/films", state: "readable", folders: [] }],
+          ...listings,
+          "GET /nodes/devnas/folders/likeness": likenessAnswer,
+          "GET /nodes/attic/folders/likeness": likenessAnswer,
+          "POST /repoints/preview": given.preview,
         },
-        heard,
+        given.heard,
       ),
     ),
   );
 }
 
-describe("saying a folder moved (D429 §2)", () => {
-  it("offers the other folders, checks the move with a dry run, and moves it only once checked and confirmed", async () => {
-    const moves: Place[] = [];
-    const heard: Heard[] = [];
-    mounted = await mountDialog([cleanReport], moves, heard);
-    // It starts at the first other folder; another is chosen in the picker, on another machine.
-    expect(mounted.container.querySelector("output")?.textContent).toBe("devnas:/mnt/films");
-    await chooseAtTheMachines(mounted.container, "attic");
-    expect(mounted.container.querySelector("output")?.textContent).toBe("attic:/films");
-    expect(mounted.container.textContent).not.toContain("Use the new place");
-    await click(buttonWithText(mounted.container, "Check what moves"));
-    await settleAnswers();
-    const previews = heard.filter((each) => each.methodAndPath === "POST /repoints/preview");
-    expect(previews.map((each) => each.body)).toEqual([
-      { nodeName: "devnas", path: "/media/films", newNodeName: "attic", newPath: "/films" },
-    ]);
-    expect(mounted.container.textContent).toContain("2 files and folders move there");
-    expect(moves).toEqual([]);
-    await click(buttonWithText(mounted.container, "Use the new place"));
-    expect(moves).toEqual([{ nodeName: "attic", path: "/films" }]);
-  });
+/** The picker, drawn at once, and what its evidence panel says once it is told. */
+function pickerIn(container: HTMLElement): HTMLElement | null {
+  return container.querySelector<HTMLElement>(".file-picker");
+}
 
-  it("says which of the library folders that move with it are removed from their library (D671)", async () => {
-    const withFolders = {
-      ...cleanReport,
-      roots: [
-        {
-          libraryId: 1,
-          libraryName: "Cinema",
-          path: "/media/films",
-          newPath: "/films",
-          isLive: true,
-        },
-        {
-          libraryId: 2,
-          libraryName: "Extra",
-          path: "/media/films/shorts",
-          newPath: "/films/shorts",
-          isLive: false,
-        },
-      ],
-    };
-    mounted = await mountDialog([withFolders], []);
-    await click(buttonWithText(mounted.container, "Check what moves"));
-    await settleAnswers();
-    const lines = [...mounted.container.querySelectorAll("output li")].map(
-      (line) => line.textContent,
+async function evidenceSaid(container: HTMLElement, words: string): Promise<void> {
+  await vi.waitFor(() => {
+    expect(container.querySelector(".file-picker__evidence")?.textContent).toBe(words);
+  });
+}
+
+/** The requestor over the picker (D884 §1). */
+function requestorIn(container: HTMLElement): HTMLElement | null {
+  return container.querySelector<HTMLElement>('dialog[role="alertdialog"]');
+}
+
+/** A dry run moving Cinema's folder and a removed one inside it, for the folder attic:/films. */
+const reportWithFolders = {
+  ...cleanReport,
+  likeness: likeness(0),
+  roots: [
+    { libraryId: 1, libraryName: "Cinema", path: "/media/films", newPath: "/films", isLive: true },
+    {
+      libraryId: 2,
+      libraryName: "Extra",
+      path: "/media/films/shorts",
+      newPath: "/films/shorts",
+      isLive: false,
+    },
+  ],
+};
+
+/** The dry run of the move to attic, its folders moving; any other folder is the one that moved. */
+function previewByTarget(_query: URLSearchParams, body: unknown): Answer {
+  const target = (body as { newNodeName?: string } | undefined)?.newNodeName;
+  return [
+    200,
+    target === "attic" ? reportWithFolders : { ...cleanReport, refusals: ["sameFolder"] },
+  ];
+}
+
+/** The move's one question to attic:/films: its likeness and report the body, Cancel then the red Use. */
+function expectTheOneQuestion(asked: HTMLElement): void {
+  expect(asked.getAttribute("aria-label")).toBe("Move this folder to attic:/films?");
+  expect(asked.textContent).toContain("None of the 4 names that were in the folder are there.");
+  expect(asked.textContent).toContain("2 files and folders move there");
+  const lines = [...asked.querySelectorAll("output li")].map((line) => line.textContent);
+  expect(lines).toEqual([
+    "Cinema's folder /media/films becomes /films",
+    "Extra's removed folder /media/films/shorts becomes /films/shorts, and stays removed",
+  ]);
+  const choices = [...asked.querySelectorAll("button")].map((button) => [
+    button.textContent,
+    button.className,
+  ]);
+  expect(choices).toEqual([
+    ["Cancel", ""],
+    ["Use the new place", "irreversible"],
+  ]);
+}
+
+describe("saying a folder moved (D429 §2, file-picker.md §5)", () => {
+  it("opens the file picker at once at the folder's own place, with no dialog before it", async () => {
+    mounted = await mountDialog({ likenessOf: () => likeness(4), preview: [200, cleanReport] });
+    const container = mounted.container;
+    await vi.waitFor(() => {
+      expect(pickerIn(container)?.querySelector(".file-picker__path")).toHaveProperty(
+        "value",
+        "devnas:/media/films",
+      );
+    });
+    expect(container.querySelectorAll("dialog")).toHaveLength(1);
+    expect(container.textContent).not.toContain("Check what moves");
+    await evidenceSaid(
+      container,
+      "This looks like Cinema. 4 of the 4 names that were in films are in here.",
     );
-    expect(lines).toEqual([
-      "Cinema's folder /media/films becomes /films",
-      "Extra's removed folder /media/films/shorts becomes /films/shorts, and stays removed",
-    ]);
   });
 
-  it("offers no move when the dry run refuses it, and shows what is in the way", async () => {
-    const moves: Place[] = [];
-    const refused = {
-      ...cleanReport,
-      refusals: ["targetHoldsKnown"],
-      conflictCount: 7,
-      conflictExamples: ["/mnt/films/Arkon.mkv"],
-    };
-    mounted = await mountDialog([refused], moves);
-    await click(buttonWithText(mounted.container, "Check what moves"));
-    await settleAnswers();
-    const text = mounted.container.textContent;
-    expect(mounted.container.querySelector(".status-line--problem")?.textContent).toContain(
+  it("says a folder the dry run refuses on sight can't be used, in the refusal's own words", async () => {
+    mounted = await mountDialog({
+      likenessOf: () => likeness(3),
+      preview: [200, { ...cleanReport, refusals: ["targetHoldsKnown"] }],
+    });
+    // A dry run refusing on sight is said in its own words, with no button to use the folder.
+    await evidenceSaid(
+      mounted.container,
       "It cannot move: files are already known at the new place, and a move never merges into them.",
     );
-    expect(text).toContain("a move never merges into them");
-    expect(text).toContain("7 in all");
-    expect(text).toContain("/mnt/films/Arkon.mkv");
-    expect(text).not.toContain("Use the new place");
+    expect(mounted.container.querySelector(".file-picker__cannot")?.textContent).toBe(
+      "Can't be used",
+    );
   });
 
-  it("forgets the check when another place is chosen", async () => {
+  it("calls a folder holding a quarter of the names part of the library, fewer probably not, and offers the folder inside that holds more", async () => {
+    const counts: Readonly<Record<string, number>> = {
+      "/media/films": 0,
+      "/media/films/classics": 1,
+      "/mnt/films": 2,
+    };
+    mounted = await mountDialog({
+      likenessOf: (path) =>
+        path === "/media/films"
+          ? { ...likeness(0), inside: { path: "/media/films/classics", matchCount: 1 } }
+          : likeness(counts[path] ?? 0),
+      preview: [200, cleanReport],
+    });
+    const container = mounted.container;
+    await evidenceSaid(
+      container,
+      "Probably not this one. None of the 4 names that were in films are here." +
+        "classics, inside this one, has 1 of the 4 names.",
+    );
+    expect(container.querySelector(".file-picker__use")?.classList.contains("main")).toBe(false);
+    await click(buttonWithText(container, "classics, inside this one, has 1 of the 4 names."));
+    await evidenceSaid(
+      container,
+      "This looks like part of Cinema. 1 of the 4 names that were in films are in here. Use this folder now, then add the other one to Cinema.",
+    );
+    expect(container.querySelector(".file-picker__use")?.classList.contains("main")).toBe(false);
+  });
+
+  it("calls a folder holding half the names the library, its Use the main one", async () => {
+    mounted = await mountDialog({
+      likenessOf: () => likeness(2),
+      preview: [200, cleanReport],
+    });
+    await evidenceSaid(
+      mounted.container,
+      "This looks like Cinema. 2 of the 4 names that were in films are in here.",
+    );
+    expect(mounted.container.querySelector(".file-picker__use")?.classList.contains("main")).toBe(
+      true,
+    );
+  });
+
+  it("says the folder that moved is here again, and that a scan under way stops the move, keeping the button", async () => {
+    mounted = await mountDialog({
+      likenessOf: () => likeness(4),
+      preview: [[200, { ...cleanReport, refusals: ["sameFolder", "scanInProgress"] }]],
+    });
+    await evidenceSaid(mounted.container, "It's here again, so there is nothing to move.");
+    expect(mounted.container.querySelector(".file-picker__use")).toBeNull();
+    mounted.unmount();
+    mounted = await mountDialog({
+      likenessOf: () => likeness(0, 0),
+      preview: [[200, { ...cleanReport, refusals: ["scanInProgress"] }]],
+    });
+    await evidenceSaid(
+      mounted.container,
+      "It cannot move: a scan of one of the folders is under way; try when it ends.",
+    );
+    expect(mounted.container.querySelector(".file-picker__use")?.classList.contains("main")).toBe(
+      true,
+    );
+  });
+
+  it("asks the dry run on Use, telling its refusal or its failure in the picker's requestor, the picker staying open", async () => {
     const moves: Place[] = [];
-    const refused = { ...cleanReport, refusals: ["targetHoldsKnown"], conflictCount: 1 };
-    mounted = await mountDialog([refused], moves);
-    await click(buttonWithText(mounted.container, "Check what moves"));
+    let closed = 0;
+    const refused = {
+      ...cleanReport,
+      refusals: ["targetNotReadable"],
+      conflictCount: 7,
+      conflictExamples: ["/media/films/Arkon.mkv"],
+    };
+    mounted = await mountDialog({
+      likenessOf: () => likeness(4),
+      preview: [
+        [200, cleanReport],
+        [200, refused],
+        [500, { title: "Internal Server Error", status: 500 }],
+      ],
+      moves,
+      onClose: () => {
+        closed += 1;
+      },
+    });
+    const container = mounted.container;
+    await evidenceSaid(
+      container,
+      "This looks like Cinema. 4 of the 4 names that were in films are in here.",
+    );
+    await click(container.querySelector(".file-picker__use"));
     await settleAnswers();
-    expect(mounted.container.textContent).toContain("It cannot move");
-    await chooseAtTheMachines(mounted.container, "attic");
-    expect(mounted.container.textContent).not.toContain("It cannot move");
-    expect(mounted.container.textContent).not.toContain("Use the new place");
+    const requestor = requestorIn(container);
+    expect(requestor?.textContent).toContain(
+      "It cannot move: the new place cannot be read now. Already known at the new place, 7 in all, among them: /media/films/Arkon.mkv",
+    );
+    await click(requestor?.querySelector(".file-picker__ok"));
+    expect(requestorIn(container)).toBeNull();
+    await click(container.querySelector(".file-picker__use"));
+    await settleAnswers();
+    expect(requestorIn(container)?.textContent).not.toContain("It cannot move");
+    expect(requestorIn(container)?.querySelector("h2")?.textContent).not.toBe("");
+    expect(pickerIn(container)).not.toBeNull();
+    expect(moves).toEqual([]);
+    expect(closed).toBe(0);
   });
 
   // The owner, 2026-12-24: moving a folder's records is destructive, so its Move is red, and the
   // confirm is the one confirm, with the dry run's report as its body (D822 §6).
-  it("asks in the one confirm once the dry run refuses nothing, in the dialog's place, its report the body, Keep it where it is plain and first, Use the new place red (D822 §6)", async () => {
+  it("asks the one question over the picker once the dry run refuses nothing, the likeness and report its body, Cancel back to the picker, Use the new place red", async () => {
     const moves: Place[] = [];
+    const heard: Heard[] = [];
     let closed = 0;
-    mounted = await mount(
-      withServices(
-        <RepointDialog
-          from={{ nodeName: "devnas", path: "/media/films" }}
-          places={places}
-          hosts={[]}
-          onRepoint={(to) => moves.push(to)}
-          onClose={() => {
-            closed += 1;
-          }}
-        />,
-        servedBy({ "POST /repoints/preview": [[200, cleanReport]] }),
-      ),
-    );
-    await click(buttonWithText(mounted.container, "Check what moves"));
+    mounted = await mountDialog({
+      likenessOf: () => likeness(0),
+      preview: previewByTarget,
+      moves,
+      heard,
+      onClose: () => {
+        closed += 1;
+      },
+    });
+    const container = mounted.container;
+    const picker = pickerIn(container);
+    await click(picker?.querySelector('.file-picker__up [role="button"]'));
+    await click(picker?.querySelector('.file-picker__up [role="button"]'));
+    await click(picker?.querySelector('[data-row-key="attic"]'));
     await settleAnswers();
-    const dialogs = mounted.container.querySelectorAll("dialog");
-    expect(dialogs).toHaveLength(1);
-    const asked = mounted.container.querySelector<HTMLElement>('dialog[role="alertdialog"]');
-    expect(asked?.getAttribute("aria-label")).toBe("Move this folder to devnas:/mnt/films?");
-    expect(asked?.textContent).toContain("2 files and folders move there");
-    const choices = [...(asked?.querySelectorAll("button") ?? [])].map((button) => [
-      button.textContent,
-      button.className,
-    ]);
-    expect(choices).toEqual([
-      ["Keep it where it is", ""],
-      ["Use the new place", "irreversible"],
-    ]);
-    await click(buttonWithText(asked ?? mounted.container, "Keep it where it is"));
+    await evidenceSaid(
+      container,
+      "Probably not this one. None of the 4 names that were in films are here.",
+    );
+    await click(container.querySelector(".file-picker__use"));
+    await settleAnswers();
+    const asked = requestorIn(container) ?? container;
+    expectTheOneQuestion(asked);
+    // Stacked over the picker, which stays (D885 §1).
+    expect(pickerIn(container)).not.toBeNull();
+    await click(buttonWithText(asked, "Cancel"));
+    expect(requestorIn(container)).toBeNull();
+    expect(pickerIn(container)).not.toBeNull();
+    expect(closed).toBe(0);
+    await click(container.querySelector(".file-picker__use"));
+    await settleAnswers();
     expect(moves).toEqual([]);
+    await click(buttonWithText(requestorIn(container) ?? container, "Use the new place"));
+    expect(moves).toEqual([{ nodeName: "attic", path: "/films" }]);
     expect(closed).toBe(1);
+    const previews = heard.filter((each) => each.methodAndPath === "POST /repoints/preview");
+    expect(previews.at(-1)?.body).toEqual({
+      nodeName: "devnas",
+      path: "/media/films",
+      newNodeName: "attic",
+      newPath: "/films",
+    });
   });
 
-  it("keeps the latest check's answer when an earlier one comes back after it", async () => {
-    const refused = { ...cleanReport, refusals: ["targetHoldsKnown"], conflictCount: 1 };
-    const answered = (report: unknown): Response =>
-      new Response(JSON.stringify(report), { headers: { "Content-Type": "application/json" } });
-    let answerTheFirst: (response: Response) => void = () => undefined;
-    let previews = 0;
-    const services = testServices(undefined, "/browse?library=1", async (request) => {
-      await request.text();
-      previews += 1;
-      return previews === 1
-        ? await new Promise<Response>((resolve) => (answerTheFirst = resolve))
-        : answered(refused);
-    });
+  it("calls the folder that moved by its last name where its library's is not given", async () => {
     mounted = await mount(
       withServices(
-        <RepointDialog
+        <HostedDialog
           from={{ nodeName: "devnas", path: "/media/films" }}
-          places={places}
-          hosts={[]}
           onRepoint={() => undefined}
           onClose={() => undefined}
         />,
-        services,
+        servedBy({
+          ...listings,
+          "GET /nodes/devnas/folders/likeness": [200, likeness(4)],
+          "POST /repoints/preview": [200, cleanReport],
+        }),
       ),
     );
-    await click(buttonWithText(mounted.container, "Check what moves"));
-    await click(buttonWithText(mounted.container, "Check what moves"));
-    await settleAnswers();
-    expect(mounted.container.textContent).toContain("It cannot move");
-    answerTheFirst(answered(cleanReport));
-    await settleAnswers();
-    expect(previews).toBe(2);
-    expect(mounted.container.textContent).toContain("It cannot move");
-    expect(mounted.container.textContent).not.toContain("Use the new place");
+    await evidenceSaid(
+      mounted.container,
+      "This looks like films. 4 of the 4 names that were in films are in here.",
+    );
   });
 });

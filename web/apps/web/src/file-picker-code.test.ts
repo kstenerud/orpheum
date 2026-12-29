@@ -9,9 +9,15 @@ import { chainTo, loadedAtStart, sources } from "./test-imports.ts";
 // opened, or pointed at, as the session sheet does (file-picker-code.tsx).
 describe("what a library's pages load before they draw", () => {
   it("is not the file picker, which loads as it first opens", () => {
-    for (const page of ["./library-manage.tsx", "./repoint-root.tsx", "./add-root.tsx"]) {
+    // Saying a folder moved opens the picker at once (file-picker.md §5), so it draws the picker's
+    // shell itself, not its opener.
+    for (const [page, shell] of [
+      ["./library-manage.tsx", "./file-picker-opener.tsx"],
+      ["./repoint-root.tsx", "./file-picker-code.tsx"],
+      ["./add-root.tsx", "./file-picker-opener.tsx"],
+    ] as const) {
       const loadedBy = loadedAtStart(page);
-      expect(loadedBy.has("./file-picker-opener.tsx")).toBe(true);
+      expect(loadedBy.has(shell)).toBe(true);
       expect(loadedBy.has("./file-picker.tsx") ? chainTo(loadedBy, "./file-picker.tsx") : "").toBe(
         "",
       );

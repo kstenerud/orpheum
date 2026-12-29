@@ -51,10 +51,9 @@ const cleanReport = {
   conflictCount: 0,
   conflictExamples: [],
   lookAlikeCount: 0,
+  likeness: { knownCount: 0, matchCount: 0, missingNames: [], extraCount: 0, isComplete: true },
   refusals: [],
 };
-
-const places: readonly Place[] = [{ nodeName: "nas", path: "/tank/media" }];
 
 /** The node nas, giving the folders at paths, as the file picker's hosts (usePickerHosts). */
 function WithHosts(props: {
@@ -134,7 +133,7 @@ describe("choosing a folder inside a root (D539 §1, §2)", () => {
     expect(mounted.container.querySelector(".file-picker")).toBeNull();
   });
 
-  it("moves a folder to one chosen inside a root, once checked and confirmed (D429 §2, D359 §3)", async () => {
+  it("moves a folder to one chosen inside a root, the picker open at once, once the dry run is asked and confirmed (D429 §2, D359 §3)", async () => {
     const moves: Place[] = [];
     const services = servedBy({
       "GET /nodes/nas/folders": [
@@ -142,7 +141,11 @@ describe("choosing a folder inside a root (D539 §1, §2)", () => {
         readable("/tank/media", ["films"]),
         readable("/tank/media/films", []),
       ],
-      "POST /repoints/preview": [[200, cleanReport]],
+      "GET /nodes/nas/folders/likeness": [
+        200,
+        { knownCount: 0, matchCount: 0, missingNames: [], extraCount: 0, isComplete: true },
+      ],
+      "POST /repoints/preview": [200, cleanReport],
     });
     mounted = await mount(
       withServices(
@@ -150,7 +153,6 @@ describe("choosing a folder inside a root (D539 §1, §2)", () => {
           {(hosts) => (
             <RepointDialog
               from={{ nodeName: "nas", path: "/tank/movies" }}
-              places={[...places, { nodeName: "nas", path: "/tank/movies" }]}
               hosts={hosts}
               onRepoint={(to) => moves.push(to)}
               onClose={() => undefined}
@@ -160,12 +162,9 @@ describe("choosing a folder inside a root (D539 §1, §2)", () => {
         services,
       ),
     );
-    expect(mounted.container.querySelector("select")).toBeNull();
-    expect(mounted.container.textContent).toContain("nas:/tank/media");
-    await click(buttonWithText(mounted.container, "Choose a folder inside one…"));
     await settleAnswers();
-    // Since the file picker (file-picker.md §3): it opens at the folder's own place, which has gone,
-    // and says so; up is the machine's folders.
+    // Since the file picker (file-picker.md §3, §5): it opens at once at the folder's own place,
+    // which has gone, and says so; up is the machine's folders.
     expect(mounted.container.querySelector(".file-picker")?.textContent).toContain(
       "movies isn't there any more",
     );
@@ -179,10 +178,8 @@ describe("choosing a folder inside a root (D539 §1, §2)", () => {
       "/tank/media/films",
     );
     await click(mounted.container.querySelector(".file-picker__use"));
-    expect(mounted.container.textContent).toContain("nas:/tank/media/films");
-    expect(moves).toEqual([]);
-    await click(buttonWithText(mounted.container, "Check what moves"));
     await settleAnswers();
+    expect(moves).toEqual([]);
     await click(buttonWithText(mounted.container, "Use the new place"));
     expect(moves).toEqual([{ nodeName: "nas", path: "/tank/media/films" }]);
   });

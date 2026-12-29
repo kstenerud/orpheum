@@ -9,14 +9,17 @@ import "./tokens.css";
 import "./base.css";
 import "./i18n.ts";
 
-import type { JSX } from "react";
+import { useState, type JSX } from "react";
 import { describe, expect, it } from "vitest";
+import { userEvent } from "vitest/browser";
 
 import { ConfirmDialog } from "./confirm-button.tsx";
+import { usePickerHosts } from "./file-picker-hosts.ts";
+import type { PickerHost } from "./file-picker-state.ts";
 import { beforeArrivalMark, dangerousMark, pageOwnArrivalIn } from "./focus-navigation.ts";
 import { RepointDialog } from "./repoint-root.tsx";
 import { ListedPageRow } from "./listed-page.tsx";
-import { buttonWithText, click, mount, servedBy, settleAnswers } from "./test-dom.tsx";
+import { buttonWithText, mount, servedBy } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 
 /** A dry run of a repoint that would move two files and refuses nothing. */
@@ -32,8 +35,24 @@ const cleanReport = {
   conflictCount: 0,
   conflictExamples: [],
   lookAlikeCount: 0,
+  likeness: { knownCount: 0, matchCount: 0, missingNames: [], extraCount: 0, isComplete: true },
   refusals: [],
 };
+
+/** The node attic, holding /films, as the file picker's hosts (usePickerHosts). */
+function AtticHosted(props: {
+  readonly children: (hosts: readonly PickerHost[]) => JSX.Element;
+}): JSX.Element {
+  const [nodes] = useState(() => [
+    {
+      name: "attic",
+      isConnected: true,
+      rootPaths: ["/films"],
+      roots: [{ path: "/films", isOpen: true, isSystem: false }],
+    },
+  ]);
+  return props.children(usePickerHosts(nodes, { isListingFiles: false }));
+}
 
 /** The choices of the open dialog's row, by what they say, its Close apart. */
 function choicesShown(): (string | null)[] {
@@ -69,29 +88,47 @@ describe("a dialog asking before a dangerous action (D421)", () => {
     mounted.unmount();
   });
 
-  it("asks where a folder moved with Keep it where it is before the move, and focused", async () => {
+  it("asks where a folder moved over the picker with Cancel before the move, and focused", async () => {
     const mounted = await mount(
       withServices(
-        <RepointDialog
-          from={{ nodeName: "devnas", path: "/media/films" }}
-          hosts={[]}
-          places={[{ nodeName: "attic", path: "/films" }]}
-          onRepoint={() => undefined}
-          onClose={() => undefined}
-        />,
-        servedBy({ "POST /repoints/preview": [[200, cleanReport]] }),
+        <AtticHosted>
+          {(hosts) => (
+            <RepointDialog
+              from={{ nodeName: "attic", path: "/films/old" }}
+              hosts={hosts}
+              onRepoint={() => undefined}
+              onClose={() => undefined}
+            />
+          )}
+        </AtticHosted>,
+        servedBy({
+          "GET /nodes/attic/folders": [200, { path: "/films/old", state: "readable", folders: [] }],
+          "GET /nodes/attic/folders/likeness": [200, cleanReport.likeness],
+          "POST /repoints/preview": [200, cleanReport],
+        }),
       ),
     );
-    await expect.poll(() => document.activeElement?.textContent).toBe("Keep it where it is");
-    await aFrame();
-    expect(document.activeElement?.textContent).toBe("Keep it where it is");
+    // The picker opens at once (file-picker.md §5): no question before the folder is chosen.
+    await expect.poll(() => document.querySelector(".file-picker__use")).not.toBeNull();
     expect(choicesShown()).not.toContain("Use the new place");
-    await click(buttonWithText(document.body, "Check what moves"));
-    await settleAnswers();
-    // The dry run refusing nothing, the dialog is the confirm (D822 §6): its abort, then its action.
-    expect(document.querySelector("dialog[open]")?.getAttribute("role")).toBe("alertdialog");
-    expect(choicesShown()).toEqual(["Keep it where it is", "Use the new place"]);
-    await expect.poll(() => document.activeElement?.textContent).toBe("Keep it where it is");
+    const use = document.querySelector(".file-picker__use");
+    if (!(use instanceof HTMLElement)) {
+      throw new Error("no Use");
+    }
+    await userEvent.click(use);
+    // The dry run refusing nothing, the one question stacks over the picker (D822 §6, D885 §1): its
+    // abort, then its action.
+    await expect
+      .poll(() => document.querySelector('dialog[open][role="alertdialog"]'))
+      .not.toBeNull();
+    expect(document.querySelectorAll("dialog[open]")).toHaveLength(2);
+    const asked = [...document.querySelectorAll('dialog[open][role="alertdialog"] button')]
+      .filter((button) => button.closest("[data-dialog-close]") === null)
+      .map((button) => button.textContent);
+    expect(asked).toEqual(["Cancel", "Use the new place"]);
+    await expect.poll(() => document.activeElement?.textContent).toBe("Cancel");
+    await aFrame();
+    expect(document.activeElement?.textContent).toBe("Cancel");
     mounted.unmount();
   });
 });

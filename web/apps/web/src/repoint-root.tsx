@@ -3,47 +3,39 @@
 import "./libraries-words.ts";
 import "./file-picker-words.ts";
 
-import { useState, type JSX } from "react";
+import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ConfirmDialog } from "./confirm-button.tsx";
-import { arrivalMark } from "./focus-navigation.ts";
-import { FilePickerOpener } from "./file-picker-opener.tsx";
+import { FilePicker } from "./file-picker-code.tsx";
 import { placeText } from "./file-picker-path.ts";
 import type { PickerHost } from "./file-picker-state.ts";
-import { ModalDialog } from "./modal-dialog.tsx";
-import { isSamePlace, useRepointCheck, type RepointReport } from "./repoint-preview.ts";
-import { StatusNote } from "./status-note.tsx";
 import type { Place } from "./node-folders.ts";
-
-/**
- * The words for each reason the dry run gives that a repoint is refused (repoint-library.md, "The
- * spec"); a reason this client does not know gets general words.
- */
-const refusalKeys: ReadonlyMap<string, string> = new Map([
-  ["nothingToMove", "libraries.repointRefusedNothingToMove"],
-  ["sameFolder", "libraries.repointRefusedSameFolder"],
-  ["targetNotReadable", "libraries.repointRefusedTargetNotReadable"],
-  ["targetHoldsKnown", "libraries.repointRefusedTargetHoldsKnown"],
-  ["libraryWouldNest", "libraries.repointRefusedLibraryWouldNest"],
-  ["scanInProgress", "libraries.repointRefusedScanInProgress"],
-]);
+import {
+  likenessSentence,
+  useRepointDryRun,
+  useRepointEvidence,
+  type RepointAsked,
+  type RepointReport,
+} from "./repoint-evidence.ts";
+import { LaterScreen } from "./screen-load.tsx";
 
 /**
  * Saying a folder moved (D429 §2), its "This folder moved…" under its "…" (ui-audit-2026-11-04.md §3,
- * A library): a dialog where the admin chooses where it is now in the file picker (file-picker.md §3),
- * which opens at the folder's own place, or the nearest folder above it that is there, then checks what
- * the move would do, a dry run that changes nothing. The folder's own place is not offered. "Keep it
- * where it is", the least harmful choice, comes before the check and is focused as it opens (D421):
- * marked the arrival by hand. It starts at the first other place offered. A check that refuses the
- * move says why in the dialog; one that refuses nothing makes the dialog the confirm (ConfirmDialog,
- * ui.md rule 8), in its place and not over it: the dry run's report its body, Keep it where it is its
- * abort and Use the new place its red action (D822 §6), which alone moves everything known under the
- * folder to the new path with its history; the next scan confirms each file.
+ * A library), all in the file picker's place (file-picker.md §5): the picker opens at once, at the
+ * folder's own place or the nearest folder above it that is there, and shows on each folder opened
+ * how much it holds of what the folder held, and whether the move there would be refused
+ * (repoint-evidence.ts). Use asks the dry run, which changes nothing: a refusal, or a dry run that
+ * fails, is said in the picker's requestor and the picker stays (D884 §1); otherwise the one question
+ * stacks over the picker (D885 §1): ConfirmDialog (ui.md rule 8), the dry run's report and how many
+ * of the names are there its body, Use the new place its red action (D822 §6), which alone moves
+ * everything known under the folder to the new path with its history; the next scan confirms each
+ * file. Its Cancel goes back to the picker.
  */
 export function RepointDialog(props: {
   readonly from: Place;
-  readonly places: readonly Place[];
+  /** The name of the library whose folder moved, which the picker's words call it by. */
+  readonly libraryName?: string | undefined;
   /** The media machines, which the file picker walks to choose where the folder is now. */
   readonly hosts: readonly PickerHost[];
   readonly onRepoint: (to: Place) => void;
@@ -52,117 +44,75 @@ export function RepointDialog(props: {
   readonly onlyMachineName?: string;
 }): JSX.Element {
   const { t } = useTranslation();
-  const written = (place: Place): string =>
-    placeText(place.nodeName, place.path, place.nodeName === props.onlyMachineName);
-  const [chosen, setChosen] = useState<Place | undefined>(() =>
-    props.places.find((place) => !isSamePlace(place, props.from)),
-  );
-  const { report, check, forget } = useRepointCheck(props.from, chosen);
-  const checked = report?.report;
-  if (chosen !== undefined && checked !== undefined && (checked.refusals ?? []).length === 0) {
-    return (
-      <ConfirmDialog
-        question={t("libraries.repointQuestion", {
-          place: written(chosen),
-        })}
-        consequence={t("libraries.repointConsequence")}
-        confirmLabel={t("libraries.repointConfirm")}
-        cancelLabel={t("libraries.repointKeep")}
-        onConfirm={() => {
-          props.onRepoint(chosen);
-        }}
-        onClose={props.onClose}
-      >
-        <RepointReportView report={checked} />
-      </ConfirmDialog>
-    );
-  }
-  const heading = t("libraries.repointHeading");
-  return (
-    // Its check, preview and apply become a page, "A library folder moved", in the pages batch
-    // (dialogs-spec, ui.md rule 6); until then it keeps today's behaviour.
-    <ModalDialog label={heading} heading={heading} onClose={props.onClose}>
-      <RepointChoice
-        chosen={chosen === undefined ? undefined : written(chosen)}
-        onCheck={check}
-        onKeep={props.onClose}
-      />{" "}
-      <RepointPicker
-        from={props.from}
-        hosts={props.hosts}
-        onChoose={(place) => {
-          setChosen(place);
-          forget();
-        }}
-      />
-      {report?.failure === undefined ? null : (
-        <StatusNote told={{ kind: "problem", text: report.failure }} />
-      )}
-      {checked === undefined ? null : <RepointReportView report={checked} />}
-    </ModalDialog>
-  );
-}
-
-/**
- * Choosing where the folder is now in the file picker, opened at its own place: a place other than
- * its own is chosen, and the picker closes either way.
- */
-function RepointPicker(props: {
-  readonly from: Place;
-  readonly hosts: readonly PickerHost[];
-  readonly onChoose: (place: Place) => void;
-}): JSX.Element {
-  const { t } = useTranslation();
   const { from } = props;
+  const evidenceOf = useRepointEvidence(from, props.libraryName);
+  const { isBusy, refusal, asked, askDryRun, forget } = useRepointDryRun(from);
   return (
-    <FilePickerOpener
-      opener={t("libraries.browseInside")}
-      label={t("libraries.repointHeading")}
-      hosts={props.hosts}
-      wants="folder"
-      startAt={{ hostName: from.nodeName, path: from.path }}
-      onUse={(picked, close) => {
-        const place = { nodeName: picked.hostName, path: picked.path };
-        if (!isSamePlace(place, from)) {
-          props.onChoose(place);
-        }
-        close();
-      }}
-    />
+    <>
+      <LaterScreen resetKey="file-picker">
+        <FilePicker
+          label={t("libraries.repointHeading")}
+          hosts={props.hosts}
+          wants="folder"
+          startAt={{ hostName: from.nodeName, path: from.path }}
+          evidenceOf={evidenceOf}
+          isBusy={isBusy}
+          refusal={refusal}
+          onUse={askDryRun}
+          onClose={props.onClose}
+        />
+      </LaterScreen>
+      {asked === undefined ? null : (
+        <RepointConfirm
+          asked={asked}
+          written={placeText(
+            asked.to.nodeName,
+            asked.to.path,
+            asked.to.nodeName === props.onlyMachineName,
+          )}
+          onConfirm={() => {
+            props.onRepoint(asked.to);
+            props.onClose();
+          }}
+          onCancel={forget}
+        />
+      )}
+    </>
   );
 }
 
 /**
- * Where the folder is now, the first other place offered until another is chosen in the picker, and
- * keeping it where it is or checking the move.
+ * The move's one question (D822 §6), over the picker: the dry run's report and how many of the names
+ * known are at the new folder its body, Cancel back to the picker, Use the new place red.
  */
-function RepointChoice(props: {
-  /** The place chosen, written (placeText). */
-  readonly chosen: string | undefined;
-  readonly onCheck: () => void;
-  readonly onKeep: () => void;
+function RepointConfirm(props: {
+  readonly asked: RepointAsked;
+  /** The folder chosen, written (placeText). */
+  readonly written: string;
+  readonly onConfirm: () => void;
+  readonly onCancel: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
+  const { report } = props.asked;
+  const likeness = likenessSentence(t, report);
   return (
-    <span>
-      {t("libraries.repointTo")}{" "}
-      <output className="repoint-root__chosen">{props.chosen ?? null}</output>{" "}
-      {t("libraries.repointConsequence")}{" "}
-      <button type="button" {...arrivalMark} onClick={props.onKeep}>
-        {t("libraries.repointKeep")}
-      </button>{" "}
-      <button type="button" onClick={props.onCheck}>
-        {t("libraries.repointCheck")}
-      </button>
-    </span>
+    <ConfirmDialog
+      question={t("libraries.repointQuestion", { place: props.written })}
+      consequence={t("libraries.repointConsequence")}
+      confirmLabel={t("libraries.repointConfirm")}
+      onConfirm={props.onConfirm}
+      onClose={props.onCancel}
+    >
+      {likeness === undefined ? null : <p>{likeness}</p>}
+      <RepointReportView report={report} />
+    </ConfirmDialog>
   );
 }
 
 /**
  * What the move would do, from its dry run: how many places move, a few of them, the library folders
- * that go with it (a folder removed from its library moves too, as removed, and says so), what each
- * library gains and loses, and each reason it is refused, with what is in
- * the way at the new folder.
+ * that go with it (a folder removed from its library moves too, as removed, and says so) and what each
+ * library gains and loses.
  */
 function RepointReportView(props: { readonly report: RepointReport }): JSX.Element {
   const { t } = useTranslation();
@@ -204,42 +154,6 @@ function RepointReportView(props: { readonly report: RepointReport }): JSX.Eleme
       {report.lookAlikeCount === 0 ? null : (
         <p>{t("libraries.repointLookAlikes", { count: report.lookAlikeCount })}</p>
       )}
-      <RepointRefusals report={report} />
     </output>
-  );
-}
-
-/** Each reason the move is refused, and what is already known at the new folder. */
-function RepointRefusals(props: { readonly report: RepointReport }): JSX.Element | null {
-  const { t } = useTranslation();
-  const { report } = props;
-  const refusals = report.refusals ?? [];
-  if (refusals.length === 0) {
-    return null;
-  }
-  return (
-    <>
-      {refusals.map((refusal) => (
-        <StatusNote
-          key={refusal}
-          told={{
-            kind: "problem",
-            text: `${t("libraries.repointRefused")} ${t(refusalKeys.get(refusal) ?? "libraries.repointRefusedOther")}`,
-          }}
-        />
-      ))}
-      {report.conflictCount === 0 ? null : (
-        <>
-          <p>{t("libraries.repointConflicts", { count: report.conflictCount })}</p>
-          <ul>
-            {(report.conflictExamples ?? []).map((path) => (
-              <li key={path}>
-                <code>{path}</code>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </>
   );
 }

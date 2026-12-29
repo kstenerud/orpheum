@@ -71,6 +71,8 @@ const watchCauseKeys = {
  */
 export function RootLine(props: {
   readonly root: Root;
+  /** The name of its library, which saying it moved calls it by. */
+  readonly libraryName?: string;
   /** Whether its library is watched, so whether its node's watching it is worth saying. */
   readonly isWatched?: boolean;
   readonly onAnswer: (root: Root, answer: RootAnswer) => void;
@@ -104,6 +106,7 @@ export function RootLine(props: {
       <RootAnswers root={root} onAnswer={props.onAnswer} />
       <RootRepairs
         root={root}
+        libraryName={props.libraryName}
         places={props.places ?? []}
         hosts={props.hosts ?? []}
         onRetire={() => {
@@ -182,11 +185,12 @@ function HeldConfirm(props: {
 /**
  * A folder's two actions, rarely used, under its own "…" (ui-audit-2026-11-04.md §3, A library):
  * removing it from the library (retiring it, D231 §7), and moving it where it now is, where there is
- * a place to move it to. Each opens a dialog whose least harmful choice, keeping it, is focused as it
- * opens: removing it, once its preview has answered (RetireConfirm).
+ * a place to move it to. Removing it asks its preview first, whose confirm focuses keeping it
+ * (RetireConfirm); moving it opens the file picker at once (RepointDialog, file-picker.md §5).
  */
 function RootRepairs(props: {
   readonly root: Root;
+  readonly libraryName: string | undefined;
   readonly places: readonly Place[];
   readonly hosts: readonly PickerHost[];
   readonly onRetire: () => void;
@@ -210,7 +214,7 @@ function RootRepairs(props: {
     dialog: (close) => (
       <RepointDialog
         from={from}
-        places={props.places}
+        libraryName={props.libraryName}
         hosts={props.hosts}
         onRepoint={props.onRepoint}
         onClose={close}
@@ -477,6 +481,7 @@ function LibraryFolders(props: {
         <RootLine
           key={`${root.nodeName}:${root.rootPath}`}
           root={root}
+          libraryName={library.name}
           isWatched={library.changeDetection === "watch"}
           onAnswer={props.onAnswer}
           places={props.places ?? []}
