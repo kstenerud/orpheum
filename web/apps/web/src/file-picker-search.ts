@@ -22,7 +22,7 @@ export interface SearchText {
  * Capitals and accents dropped and `\` read as `/`, so that "Écran\Vid" and "ecran/vid" are one
  * text (§6). Applied to the text and to each path alike.
  */
-export function foldedForSearch(written: string): string {
+function foldedForSearch(written: string): string {
   return written.normalize("NFD").replaceAll(/\p{M}/gu, "").toLowerCase().replaceAll("\\", "/");
 }
 
