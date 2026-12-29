@@ -42,9 +42,16 @@ of the layer explains it.
   (slice 3 of the picker plan); three agents' worktrees beside it, the load average about 10. Again the
   one failure, in Firefox, focus on Locked.
 
-**Next step:** run the file alone in Firefox under load (`stress`, or beside a Go test run) until it
-fails, logging each command the layer offers and `document.activeElement` at each focus event, to
-find whether the Up reached the layer, and where focus went after it.
+**Looked at (2026-12-29):** the test alone in Firefox, logging each key, command and focus move, passed
+12 runs of 12 at load averages from 14 down to 8. Each logged the same walk: the picker focuses its
+path field, then Cancel, then Films; Down is offered as `down start` and moves to Locked; Up is offered
+as `up start` and moves to Films, all within 15 ms. With the phone sheet's rise slowed to 8 s, so the
+walk ran with both rows below the window, it passed too: the rise does not lose the Up. The input
+layer's repeat skip needs a `continue` hold, and each test starts its own layer, so its key holds are
+fresh.
+
+**Next step:** the test now carries that log as its assertion's message (`traceFocus`). At the next
+occurrence, read it: whether the Up reached the layer, as what hold, and what took focus after it.
 
 ### F33 — `scripts/tests/test_gate_lock.py`, `test_a_wrapper_asked_to_end_ends_its_whole_run_and_lets_the_lock_go`
 

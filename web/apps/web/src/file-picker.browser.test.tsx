@@ -57,6 +57,48 @@ function onBusyChanged(listener: () => void): () => void {
   };
 }
 
+/**
+ * Records each key, each command the input layer offers and each focus move from now, with its time
+ * in ms, for a failing walk's message: flakes.md F34, an Up lost in Firefox under load. Returns the
+ * lines so far, and its stop.
+ */
+function traceFocus(): { readonly lines: () => string; readonly stop: () => void } {
+  const lines: string[] = [];
+  const startMs = performance.now();
+  const note = (what: string): void => {
+    lines.push(`${(performance.now() - startMs).toFixed(0)} ms ${what}`);
+  };
+  const named = (target: EventTarget | null): string =>
+    target instanceof Element ? (target.getAttribute("aria-label") ?? target.tagName) : "nothing";
+  const onFocus = (event: FocusEvent): void => {
+    note(`focus on ${named(event.target)}`);
+  };
+  const onKey = (event: KeyboardEvent): void => {
+    note(`${event.type} ${event.key}${event.repeat ? " repeat" : ""} on ${named(event.target)}`);
+  };
+  const onCommand = (event: Event): void => {
+    const { command, hold } = (event as CustomEvent<{ command: string; hold?: string }>).detail;
+    note(`command ${command} ${hold ?? ""} at ${named(event.target)}`);
+  };
+  const listened = [
+    ["focusin", onFocus],
+    ["keydown", onKey],
+    ["keyup", onKey],
+    [commandEventName, onCommand],
+  ] as const;
+  for (const [type, listener] of listened) {
+    document.addEventListener(type, listener as EventListener, true);
+  }
+  return {
+    lines: () => lines.join("\n"),
+    stop: () => {
+      for (const [type, listener] of listened) {
+        document.removeEventListener(type, listener as EventListener, true);
+      }
+    },
+  };
+}
+
 const onUse = vi.fn<(place: PickerPlace) => void>();
 const onClose = vi.fn<() => void>();
 const onOpened = vi.fn<(place: PickerPlace) => void>();
@@ -200,12 +242,14 @@ describe.each([360, 1280])("the file picker at %i px", (width) => {
   });
 
   it("starts on the first row, never the path field, and Enter opens a folder, focus on its first", async () => {
+    const trace = traceFocus();
     await openPicker();
     await expect.poll(focusedName).toBe("Films");
     // A keyboard's walk, its ring shown: Firefox shows a script's focus as a key's only where the
     // focus it leaves was shown (idiosyncrasies.md), and the picker's opening was a script's.
     await userEvent.keyboard("{ArrowDown}{ArrowUp}");
-    expect(focusedName()).toBe("Films");
+    trace.stop();
+    expect(focusedName(), trace.lines()).toBe("Films");
     await userEvent.keyboard("{Enter}");
     await expect.poll(rowNames).toEqual(["Older"]);
     await expect.poll(focusedName).toBe("Older");
