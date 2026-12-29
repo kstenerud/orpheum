@@ -554,8 +554,14 @@ swapped in**. The old and the new never mix, and a power cut leaves one or the o
   - Found at the check of 2026-12-29: judged by `persistent.new` alone, a crash after the first rename
     and a `config.toml` written into a new `persistent` meanwhile ended in `notRestored`, and `done`
     then removed `persistent.old`, the only old data. `models/swap` passed it because nothing in it
-    writes between two starts. **The model gains that writer** (and a `persistent` neither empty nor
-    holding a `config.toml`) before slice 6 builds the states, and must pass with these rules.
+    writes between two starts. **The model gained that writer** (2026-12-29): between any two starts
+    a `config.toml` is written where none is, or a file that is not one. With these rules it passes
+    (84,360 runs, 0 bad); with the old ones, judged by `persistent.new` alone and `done` removing
+    `persistent.old` whatever the outcome, 3,276 runs lose the old data.
+  - Moving a stray `persistent` aside refused, under `swapping` or before a rename back: the server
+    halts with words, as when the rename back is refused. `persistent.old` is then the only old data,
+    and nothing may start over it. The model needs this rule: without it, a refused move fails the
+    start with nothing told.
   - Both parent folders are synced after each rename.
   - `done` holds no keys, and stays until the next order takes its place.
 - **Prove it as `models/swap` in the handover does**: a real folder, stopped before every step, twice
