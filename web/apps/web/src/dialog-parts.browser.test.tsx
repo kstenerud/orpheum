@@ -21,6 +21,7 @@ import { arrivalMark } from "./focus-navigation.ts";
 import { ModalDialog } from "./modal-dialog.tsx";
 import { mount as mountTree, type Mounted } from "./test-dom.tsx";
 import { withInputLayer } from "./test-input-layer.tsx";
+import { animationsSettled } from "./test-at-rest";
 
 /** What this file's tests mounted, taken down after each, a failed one's open dialog with it. */
 const mounts: Mounted[] = [];
@@ -193,7 +194,7 @@ async function risenParts(): Promise<{
   if (dialog === null) {
     throw new Error("no dialog is open");
   }
-  await Promise.all(dialog.getAnimations().map((animation) => animation.finished));
+  await animationsSettled(dialog);
   const head = dialog.querySelector("header");
   const foot = dialog.querySelector("footer");
   const body = dialog.querySelector<HTMLElement>(".modal-dialog__body");

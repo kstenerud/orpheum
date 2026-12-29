@@ -17,6 +17,7 @@ import { PosterCard } from "./poster-card.tsx";
 import { BackgroundChangesContext, type Poller } from "./polling.ts";
 import { mount, servedBy, settleAnswers, settleUntil, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
+import { animationsSettled } from "./test-at-rest";
 
 /** A poller that never asks: the page's only reads are the ones the test answers. */
 const neverAsks: Poller = { start: () => () => undefined };
@@ -139,9 +140,7 @@ async function pointerOffTheGrid(mounted: Mounted): Promise<void> {
   document.body.append(elsewhere);
   await userEvent.hover(elsewhere);
   elsewhere.remove();
-  await Promise.all(
-    mounted.container.getAnimations({ subtree: true }).map((each) => each.finished),
-  );
+  await animationsSettled(mounted.container, { isSubtreeToo: true });
 }
 
 /** The box of the selector's first match within the card at place, by its place in the grid. */

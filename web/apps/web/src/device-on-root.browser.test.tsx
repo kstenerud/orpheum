@@ -11,6 +11,7 @@ import { page, userEvent } from "vitest/browser";
 import { formAttribute, inputAttribute, keepDeviceOnRoot } from "./device-on-root.ts";
 import { inputModeNow } from "./input-mode.ts";
 import { computedAs } from "./test-parts.ts";
+import { animationsSettled } from "./test-at-rest";
 
 /** What the root says of the device now. */
 function onRoot(): { readonly input: string | null; readonly form: string | null } {
@@ -75,7 +76,7 @@ describe("the device on the document's root (D734)", () => {
       button.focus({ focusVisible: true });
       await expect.poll(() => button.matches(":focus-visible")).toBe(true);
       // The fill eases in (base.css's transition): read it once it has.
-      await Promise.all(button.getAnimations().map(async (easing) => await easing.finished));
+      await animationsSettled(button);
       return fillOf(button);
     };
     try {

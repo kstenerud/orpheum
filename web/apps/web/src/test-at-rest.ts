@@ -66,3 +66,24 @@ export async function measuredAtRest<Measures>(
   }
   return seen.last.measures;
 }
+
+/**
+ * Waits until no animation or transition of element (and, with `isSubtreeToo`, of what it holds) is
+ * running. One cancelled before it finished rejects its `finished` with an AbortError, as a dialog's
+ * rise does when a new window width's media query reaches it after it has opened and swaps the rise
+ * for the width's own (flakes.md F36): its successor, if any, is then read again and waited on.
+ */
+export async function animationsSettled(
+  element: Element,
+  options: { readonly isSubtreeToo?: boolean } = {},
+): Promise<void> {
+  for (;;) {
+    const running = element
+      .getAnimations({ subtree: options.isSubtreeToo ?? false })
+      .filter((animation) => animation.playState === "running");
+    if (running.length === 0) {
+      return;
+    }
+    await Promise.allSettled(running.map(async (animation) => await animation.finished));
+  }
+}

@@ -22,6 +22,7 @@ import { mount, servedBy, settleAnswers, type Mounted } from "./test-dom.tsx";
 import { focusedName, isRingShown, partWidths, tapOn } from "./test-parts.ts";
 import { withInputLayer } from "./test-input-layer.tsx";
 import { UpdateBackups } from "./update-backups.tsx";
+import { animationsSettled } from "./test-at-rest";
 
 let input: Input | undefined;
 let mounted: Mounted | undefined;
@@ -127,11 +128,10 @@ describe("People's Invite someone", () => {
       await userEvent.keyboard("{Enter}");
       // Measured once it has risen: mid-rise, a fractional translate leaves the button's box a
       // float's error short of its height (43.99994 px under load).
-      await Promise.all(
-        dialog()
-          ?.getAnimations()
-          .map((animation) => animation.finished) ?? [],
-      );
+      const opened = dialog();
+      if (opened !== null) {
+        await animationsSettled(opened);
+      }
       const box = dialog()?.getBoundingClientRect();
       expect(box?.left, `${String(width)} px`).toBeGreaterThanOrEqual(0);
       expect(box?.right, `${String(width)} px`).toBeLessThanOrEqual(width);
@@ -208,11 +208,10 @@ describe("Updates and backups' Move to another machine", () => {
       await userEvent.keyboard("{Enter}");
       // Below 36rem the sheet rises as it opens; measured mid-rise, a 44 px button's top and bottom
       // are fractions apart by a rounding error, so the sizes are read once it has risen.
-      await Promise.all(
-        dialog()
-          ?.getAnimations()
-          .map((rise) => rise.finished) ?? [],
-      );
+      const opened = dialog();
+      if (opened !== null) {
+        await animationsSettled(opened);
+      }
       const box = dialog()?.getBoundingClientRect();
       expect(box?.left, `${String(width)} px`).toBeGreaterThanOrEqual(0);
       expect(box?.right, `${String(width)} px`).toBeLessThanOrEqual(width);

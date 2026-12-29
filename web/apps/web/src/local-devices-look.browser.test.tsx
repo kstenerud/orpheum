@@ -15,6 +15,7 @@ import { page, userEvent } from "vitest/browser";
 
 import { formAttribute, keepDeviceOnRoot } from "./device-on-root.ts";
 import { computedAs } from "./test-parts.ts";
+import { animationsSettled } from "./test-at-rest";
 
 const drawn: HTMLElement[] = [];
 
@@ -87,7 +88,7 @@ const partOf = (row: Element, part: string): Element =>
 
 /** The row's fill once its easing (base.css's transition) has finished. */
 async function settledFill(row: HTMLElement): Promise<string> {
-  await Promise.all(row.getAnimations().map(async (easing) => await easing.finished));
+  await animationsSettled(row);
   return fillOf(row);
 }
 

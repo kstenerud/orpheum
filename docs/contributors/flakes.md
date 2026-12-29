@@ -25,6 +25,40 @@ holds one, names the entry under the failure (`known_flakes.py`;
 
 ## Entries
 
+### F36 — `web/apps/web/src/together-dialogs.browser.test.tsx`, "Watch Together's Invite someone, by every way of pressing it > stays inside the screen at each width, its choices a fingertip tall", in Firefox
+
+**Seen as:** `AbortError: The operation was aborted.`
+
+- 2026-12-29, `make check-browser` at a turn's end (22:46 UTC), the turn's changes backup and
+  restore Go code cherry-picked from an agent, nothing of the web; beside it three agents' worktrees,
+  the load average falling from about 19 to 10. Failed together with F35, in the same Firefox run;
+  Chromium's run of all 81 files passed.
+
+- 2026-12-29 22:55 UTC, the two files alone in Firefox, load near 10: this one failed again the same
+  way, F35's passed.
+
+**Cause (read, 2026-12-29):** the test awaited each of the dialog's animations' `finished`, which
+rejects with an AbortError when the animation is cancelled. The loop changes the window's width and
+opens the dialog at once; logged, the dialog runs `modal-dialog-rise` at 360 px and
+`modal-dialog-slide-in` at 1280 px, so a width's media query that reaches the dialog after it
+opened swaps one for the other and cancels the first. **Fixed** by `animationsSettled`
+(`test-at-rest.ts`), which waits on every running animation settled, cancelled or not, and reads
+them again until none runs; the six browser tests that awaited `finished` take it. The test then
+passed 5 runs of 5 alone in Firefox.
+
+### F35 — `web/apps/web/src/now-playing.browser.test.tsx`, "the bar of what plays elsewhere, laid out (D722 §6) > holds its buttons, its line of how far and the film's poster whole, none past its edges (D740's slice 7)", in Firefox
+
+**Seen as:** `Error: no Watch Together socket was opened` at `test-together.ts:97`, from `castingBar`
+(`now-playing.browser.test.tsx:69`)
+
+- 2026-12-29, the same run as F36 (22:46 UTC, load near 19 falling to 10). `castingBar` accepted the
+  socket before the page had opened it. F9's 2026-12-26 occurrence met the same message under a load
+  near 57, in jsdom.
+
+**Next step:** `accept` already waits for a socket (`aSocketOf`: 200 waits of 10 ms, 2 s in all), so
+the page took more than 2 s to open one. Find what the page waits on before it opens it, and whether
+the fake's 2 s should be the test timeout's instead.
+
 ### F34 — `web/apps/web/src/file-picker.browser.test.tsx`, `the file picker at 360 px > starts on the first row, never the path field, and Enter opens a folder, focus on its first`
 
 **Seen as:** `expected 'Locked' to be 'Films'`

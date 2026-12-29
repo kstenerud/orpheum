@@ -23,6 +23,7 @@ import { withInputLayer } from "./test-input-layer.tsx";
 import { onTelevision } from "./test-television.ts";
 import { theSheetsDevices } from "./test-together.ts";
 import { SessionSheet } from "./session-sheet.tsx";
+import { animationsSettled } from "./test-at-rest";
 
 const karl = { id: 1, name: "Karl", isHost: true };
 
@@ -134,7 +135,9 @@ describe("Watch Together's Invite someone, by every way of pressing it", () => {
       const dialog = document.querySelector("dialog[open]:not([data-covered])");
       // Measured once it has risen: mid-rise, a fractional translate leaves the button's box a
       // float's error short of its height (43.99994 px under load), as admin-dialogs' invite met.
-      await Promise.all(dialog?.getAnimations().map((animation) => animation.finished) ?? []);
+      if (dialog !== null) {
+        await animationsSettled(dialog);
+      }
       const box = dialog?.getBoundingClientRect();
       expect(box?.left, `${String(width)} px`).toBeGreaterThanOrEqual(0);
       expect(box?.right, `${String(width)} px`).toBeLessThanOrEqual(width);
