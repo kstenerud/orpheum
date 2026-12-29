@@ -25,6 +25,28 @@ holds one, names the entry under the failure (`known_flakes.py`;
 
 ## Entries
 
+### F38 — `cmd/orpheum/stall_test.go`, `TestPlayback_AGPUNodesFilmIsCutAtTheHardwareLadderAndItsStartNamesItsPictures`
+
+**Seen as:** the test could not remove its temporary folder (as the agent reported it; its exact
+words were not kept).
+
+- 2026-12-29, an agent's run in its worktree for slice 6 of the file picker plan, three agents'
+  worktrees busy beside it. It passed when re-run; the failing run's output was not kept.
+
+**Next step:** at the next failure, keep the output and read which file under the temporary folder
+was still open or still being written, and by what (a child process or goroutine still running at
+the test's end).
+
+### F37 — `internal/core/api/me_playing_network_test.go`, `TestMyPlaying_AFilmOnAnotherNetworkIsNeitherListedNorTakenOver`
+
+**Seen as:** the test timed out (as the agent reported it; its exact words were not kept).
+
+- 2026-12-29, the same agent's run as F38, the machine busy. It passed when re-run; the failing
+  run's output was not kept.
+
+**Next step:** at the next failure, keep the output and read what the test was waiting on when its
+deadline passed (the goroutine dump `go test` prints at a timeout).
+
 ### F36 — `web/apps/web/src/together-dialogs.browser.test.tsx`, "Watch Together's Invite someone, by every way of pressing it > stays inside the screen at each width, its choices a fingertip tall", in Firefox
 
 **Seen as:** `AbortError: The operation was aborted.`
