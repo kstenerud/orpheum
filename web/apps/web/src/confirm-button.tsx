@@ -24,8 +24,8 @@ interface ConfirmWords {
 /**
  * A button for what cannot be undone, or is disruptive (ui.md rule 8, D538 §4): pressed, it sends
  * nothing and opens the confirm, ConfirmDialog, whose action alone acts. Outlined in the irreversible
- * red (D278 §4) unless the action is harmless. The confirm opened from a dialog replaces that dialog,
- * which comes back as it closes (D538 §5), focus on this button.
+ * red (D278 §4) unless the action is harmless. The confirm opened from a dialog stacks over that dialog,
+ * darkening it, and as it closes focus comes back to this button (D885 §1).
  */
 export function ConfirmButton(
   props: ConfirmWords & {

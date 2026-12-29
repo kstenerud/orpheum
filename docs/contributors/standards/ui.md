@@ -113,8 +113,9 @@ These are two different things (D408), and each behaves its own way.
   under a phone's browser bar or notch.
 - **A dialog starts on its main action, except a confirm, which starts on Cancel** (D538 §4,
   amending D421): every dangerous action asks first, and the question defaults to not doing it.
-- **A dialog opened from a dialog replaces it,** and going back brings the first one back with
-  focus on what opened the second (D538 §5). Dialogs never stack.
+- **A dialog opened from a dialog stacks over it,** the first darkened with the page under the
+  second's backdrop; closing the second leaves the first, focus on what opened the second (D885 §1,
+  amending D538 §5).
 - A main action that fails keeps the dialog open and says why, next to the cause.
 - A dialog whose task becomes a result is replaced by the next dialog, not changed in place.
 - A choice of one from a list is a pop-up at its opener. A task of several steps is a page.

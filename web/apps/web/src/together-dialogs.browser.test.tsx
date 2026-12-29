@@ -59,7 +59,7 @@ afterEach(() => {
 /** The button named text in the dialog shown. */
 function button(text: string): HTMLElement {
   const found = [
-    ...document.querySelectorAll<HTMLElement>("dialog[open]:not([data-replaced]) button"),
+    ...document.querySelectorAll<HTMLElement>("dialog[open]:not([data-covered]) button"),
   ].find((each) => each.textContent.trim() === text);
   if (found === undefined) {
     throw new Error(`no button ${text}`);
@@ -69,7 +69,7 @@ function button(text: string): HTMLElement {
 
 /** The heading shown: the invite's where it is drawn, else the sheet's name. */
 function shownHeading(): string | undefined {
-  const shown = document.querySelector("dialog[open]:not([data-replaced])");
+  const shown = document.querySelector("dialog[open]:not([data-covered])");
   return (
     shown?.querySelector(".watch-together__invite > h3")?.textContent ??
     shown?.getAttribute("aria-label") ??
@@ -86,7 +86,7 @@ describe("Watch Together's Invite someone, by every way of pressing it", () => {
   it("is drawn inside Watch Together at a click, starting on its field, and Cancel gives focus back to Invite someone", async () => {
     await userEvent.click(button("Invite someone"));
     expect(shownHeading()).toBe("Invite someone to watch with you");
-    expect(document.querySelectorAll("dialog[open]:not([data-replaced])")).toHaveLength(1);
+    expect(document.querySelectorAll("dialog[open]:not([data-covered])")).toHaveLength(1);
     expect(isOnTheField()).toBe(true);
     await userEvent.click(button("Cancel"));
     expect(shownHeading()).toBe("Playing on and watching with");
@@ -131,7 +131,7 @@ describe("Watch Together's Invite someone, by every way of pressing it", () => {
       await page.viewport(width, 800);
       button("Invite someone").focus();
       await userEvent.keyboard("{Enter}");
-      const dialog = document.querySelector("dialog[open]:not([data-replaced])");
+      const dialog = document.querySelector("dialog[open]:not([data-covered])");
       // Measured once it has risen: mid-rise, a fractional translate leaves the button's box a
       // float's error short of its height (43.99994 px under load), as admin-dialogs' invite met.
       await Promise.all(dialog?.getAnimations().map((animation) => animation.finished) ?? []);
@@ -167,7 +167,7 @@ describe("Watch Together's invite on a television (D740's slice 12, board 46)", 
    * box, whose height is a fraction, may end less than a pixel past the body's.
    */
   function isShownWhole(): boolean {
-    const shown = document.querySelector("dialog[open]:not([data-replaced])");
+    const shown = document.querySelector("dialog[open]:not([data-covered])");
     const body = shown?.querySelector(".modal-dialog__body")?.getBoundingClientRect();
     const invite = shown?.querySelector(".watch-together__invite")?.getBoundingClientRect();
     return (
@@ -210,7 +210,7 @@ describe("Watch Together's invite on a television (D740's slice 12, board 46)", 
     expect(isOnScreen(button("Copy link")), "Copy").toBe(true);
     expect(isOnScreen(button("Invite someone else")), "Invite someone else").toBe(true);
     const foot = document.querySelector(
-      "dialog[open]:not([data-replaced]) .watch-together__invite > .cluster",
+      "dialog[open]:not([data-covered]) .watch-together__invite > .cluster",
     );
     expect(isOnScreen(foot), "its foot, Done").toBe(true);
   });

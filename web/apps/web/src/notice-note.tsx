@@ -21,8 +21,8 @@ import { useIsSaidBySeat } from "./seat-elsewhere.ts";
  * and Back. It goes too once the screen it was first shown on changes. A notice of a session its host
  * ended is that session's own pop-up (SessionEndedDialog), told to a guest signed in, whom the shell
  * holds. A notice that offers Report a problem (D761 §8) has it beside its OK, focus on the OK:
- * chosen, the report's dialog replaces the notice, the player's state read as it opens, and closing
- * it brings the notice back (D538 §5). A notice of a film to play again has Play beside its OK, which
+ * chosen, the report's dialog stacks over the notice, the player's state read as it opens, and closing
+ * it leaves the notice (D885 §1). A notice of a film to play again has Play beside its OK, which
  * opens the film's Play page where it was left (D875 §15). A notice of a guest's place moved away from this device is
  * the session's ended pop-up too, with Take back beside its Close (MovedAwayDialog, D870), but where
  * the seat's screen says it in its place, Take back and all (together-seat.tsx, D871 §10), it goes: a

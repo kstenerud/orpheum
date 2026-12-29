@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 
 import { ButtonByRole } from "./button-by-role.tsx";
 import { ActionRowFrame } from "./action-row.tsx";
-import { confirmArrivalIn, useReplacesTheOneUnder } from "./dialog-replacing.ts";
+import { confirmArrivalIn, useCoversTheOneUnder } from "./dialog-stacking.ts";
 import { focusContainerAttribute } from "./focus-engine.ts";
 import { useLatest } from "./latest.ts";
 import { useModalLayer } from "./modal-layer.ts";
@@ -75,8 +75,8 @@ interface ModalDialogProps {
  * Back, a press outside, focus given back) in the middle of a darkened screen, a sheet from the
  * screen's bottom on a phone, the arrows moving among its own controls alone (focus-navigation.ts).
  * It has no cross (D538 §2): Escape, Back, a press outside and its own buttons close it. Given a
- * heading and a footer, those stay in view while its body scrolls. One opened from it replaces it
- * (D538 §5). It takes no class from where it is drawn: its looks are named options (plans/toolkit.md).
+ * heading and a footer, those stay in view while its body scrolls. One opened from it stacks over it
+ * (D885 §1). It takes no class from where it is drawn: its looks are named options (plans/toolkit.md).
  * Focus arrives, as it opens, on its first field to type in, unless told not to (shouldFocusFirstField); else on its marked arrival, its main
  * action; else its first choice not marked a dangerous action (dangerousMark), or, where every choice
  * is, on none: on the dialog itself (D421, D538 §4). A pop-up is not one (popover.tsx, D408 §2).
@@ -92,7 +92,7 @@ export function ModalDialog(props: ModalDialogProps): JSX.Element {
     arrivalOf: props.isConfirm === true ? confirmArrivalIn : undefined,
     onBack: props.onBack,
   });
-  useReplacesTheOneUnder(ref);
+  useCoversTheOneUnder(ref);
   useModalLayer(ref, toldRef);
   const grownFrom = use(GrownFromContext);
   useGrownOutOf(ref, grownFrom, props.onClose);

@@ -4,7 +4,7 @@
  * The one confirm (ui.md rule 8, D538 §4) as a real browser draws it: ConfirmButton opens it, focus
  * on Cancel with its ring showing for a keyboard and a remote; Cancel, a press outside, Escape and the
  * remote's Back send nothing and give focus back to the button; only the action acts; and one opened
- * from a dialog replaces that dialog, which comes back as it closes (D538 §5). By a mouse, a finger, a
+ * from a dialog stacks over that dialog, darkening it with the page (D885 §1). By a mouse, a finger, a
  * keyboard and a remote, at a phone's, a laptop's and a television's width.
  */
 
@@ -59,7 +59,7 @@ function isFocusOnSomething(): boolean {
   return at !== null && at !== document.body && at !== document.documentElement;
 }
 
-/** The dialogs a person sees: open, and not hidden under another (D538 §5). */
+/** The dialogs a person sees: open, and not hidden. */
 function seenDialogs(): (string | null)[] {
   return [...document.querySelectorAll<HTMLDialogElement>("dialog[open]")]
     .filter((dialog) => dialog.checkVisibility({ visibilityProperty: true }))
@@ -233,9 +233,18 @@ describe("the confirm, by every way of pressing, at each width", () => {
   }
 });
 
-describe("a confirm opened from a dialog replaces it (D538 §5)", () => {
+/** The dialogs darkening what is under them: one, the top one, so a covered one is no darker. */
+function darkeningDialogs(): (string | null)[] {
+  return [...document.querySelectorAll<HTMLDialogElement>("dialog[open]")]
+    .filter(
+      (dialog) => getComputedStyle(dialog, "::backdrop").backgroundColor !== "rgba(0, 0, 0, 0)",
+    )
+    .map((dialog) => dialog.ariaLabel);
+}
+
+describe("a confirm opened from a dialog stacks over it (D885 §1)", () => {
   for (const way of ways) {
-    it(`shows the confirm alone, and brings the dialog back on Cancel, its focus on the button, by ${way}`, async () => {
+    it(`shows the confirm over the dialog, darkening it, and leaves the dialog on Cancel, its focus on the button, by ${way}`, async () => {
       await page.viewport(1280, 720);
       let confirmed = 0;
       await mount(
@@ -251,10 +260,12 @@ describe("a confirm opened from a dialog replaces it (D538 §5)", () => {
       await expect.poll(seenDialogs).toEqual(["A role"]);
       const remove = buttonSaying("Delete the role");
       await press(remove, way);
-      await expect.poll(seenDialogs).toEqual(["Delete this role?"]);
+      await expect.poll(seenDialogs).toEqual(["A role", "Delete this role?"]);
+      expect(darkeningDialogs()).toEqual(["Delete this role?"]);
       await expect.poll(() => document.activeElement?.textContent).toBe("Cancel");
       await press(buttonSaying("Cancel"), way);
       await expect.poll(seenDialogs).toEqual(["A role"]);
+      expect(darkeningDialogs()).toEqual(["A role"]);
       await expect.poll(() => document.activeElement).toBe(remove);
       expect(confirmed).toBe(0);
     });

@@ -66,13 +66,9 @@
   background: var(--color-backdrop);
 }
 
-/* A dialog another has replaced (D538 §5): still open under it, so what the new one holds can be
-   drawn inside it, but not shown, nor its darkening, so the screen shows one dialog at a time. */
-.modal-dialog[data-replaced] {
-  visibility: hidden;
-}
-
-.modal-dialog[data-replaced]::backdrop {
+/* A dialog another covers (D885 §1): shown under it, darkened with the page by the top one's
+   backdrop alone, so it is no darker than the page and the page no darker than with one dialog. */
+.modal-dialog[data-covered]::backdrop {
   background: transparent;
 }
 

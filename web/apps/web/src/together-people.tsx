@@ -35,7 +35,7 @@ type SessionLink = NonNullable<SessionDetails["links"]>[number];
  * A dialog over the session's controls (D281 §5): what is done to one person, a link made or one to
  * pass on, opened from the list and gone once done, or on a press outside it. Its heading stays at
  * its top and its foot at its bottom while its body scrolls (D538 §2): Done, where it is not told
- * another foot, and no cross. One opened from the session's dialog replaces it (D538 §5). A guest's
+ * another foot, and no cross. One opened from the session's dialog stacks over it (D885 §1). A guest's
  * ⋮ on another's row opens one too (together-guest-panel.tsx).
  */
 export function ActionDialog(props: {

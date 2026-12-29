@@ -3,8 +3,8 @@
 /**
  * The Dialog's parts as a real browser lays them out (D538 §2–§5): its heading and its foot kept in
  * view while its body scrolls, a sheet from the screen's bottom on a phone, focus arriving on its main
- * action or, for a confirm, on its least harmful choice, one dialog opened from another replacing it,
- * and a press outside closing it, by a mouse, a finger, a keyboard and a remote, at a phone's, a
+ * action or, for a confirm, on its least harmful choice, one dialog opened from another stacking over
+ * it (D885 §1), and a press outside closing it, by a mouse, a finger, a keyboard and a remote, at a phone's, a
  * laptop's and a television's width.
  */
 
@@ -57,7 +57,7 @@ function isFocusOnSomething(): boolean {
   return at !== null && at !== document.body && at !== document.documentElement;
 }
 
-/** The dialogs a person sees: open, and not hidden under another (D538 §5). */
+/** The dialogs a person sees: open, and not hidden. */
 function seenDialogs(): HTMLDialogElement[] {
   return [...document.querySelectorAll<HTMLDialogElement>("dialog[open]")].filter((dialog) =>
     dialog.checkVisibility({ visibilityProperty: true }),
@@ -67,7 +67,7 @@ function seenDialogs(): HTMLDialogElement[] {
 /** A press outside the dialog, on its backdrop, as a mouse's or a finger's lands. */
 function pressOutside(pointerType: "mouse" | "touch"): void {
   document
-    .querySelector("dialog[open]:not([data-replaced])")
+    .querySelector("dialog[open]:not([data-covered])")
     ?.dispatchEvent(
       new PointerEvent("click", { bubbles: true, clientX: 2, clientY: 2, pointerType }),
     );
@@ -245,9 +245,18 @@ describe("a dialog of parts, at each width", () => {
   }
 });
 
-describe("a dialog opened from a dialog replaces it (D538 §5)", () => {
+/** The dialogs darkening what is under them: one, the top one, so a covered one is no darker. */
+function darkeningDialogs(): (string | null)[] {
+  return [...document.querySelectorAll<HTMLDialogElement>("dialog[open]")]
+    .filter(
+      (dialog) => getComputedStyle(dialog, "::backdrop").backgroundColor !== "rgba(0, 0, 0, 0)",
+    )
+    .map((dialog) => dialog.ariaLabel);
+}
+
+describe("a dialog opened from a dialog stacks over it (D885 §1)", () => {
   for (const way of ["mouse", "touch", "keyboard", "remote"] as const) {
-    it(`shows one dialog at a time, and brings the first back with focus on Deeper, by ${way}`, async () => {
+    it(`shows the first under the second, darkened with the page, and leaves it with focus on Deeper, by ${way}`, async () => {
       await page.viewport(1280, 720);
       await mount(withInputLayer(<PageWithParts />));
       await openFirst(way);
@@ -269,8 +278,10 @@ describe("a dialog opened from a dialog replaces it (D538 §5)", () => {
       } else {
         deeper.click();
       }
-      await expect.poll(() => seenDialogs().map((dialog) => dialog.ariaLabel)).toEqual(["Second"]);
-      expect(document.querySelectorAll("dialog[open]")).toHaveLength(2);
+      await expect
+        .poll(() => seenDialogs().map((dialog) => dialog.ariaLabel))
+        .toEqual(["First", "Second"]);
+      expect(darkeningDialogs()).toEqual(["Second"]);
       expect(document.activeElement?.textContent).toBe("Done");
       if (way === "mouse" || way === "touch") {
         pressOutside(way);
@@ -280,6 +291,7 @@ describe("a dialog opened from a dialog replaces it (D538 §5)", () => {
         await userEvent.keyboard("{Backspace}");
       }
       await expect.poll(() => seenDialogs().map((dialog) => dialog.ariaLabel)).toEqual(["First"]);
+      expect(darkeningDialogs()).toEqual(["First"]);
       await expect.poll(() => document.activeElement).toBe(deeper);
     });
   }

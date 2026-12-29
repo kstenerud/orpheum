@@ -78,7 +78,7 @@ function GalleryDialogFoot(props: { readonly onLeave: () => void }): JSX.Element
   );
 }
 
-/** A dialog of parts that opens another in its place (D538 §5). */
+/** A dialog of parts that opens another over it (D885 §1). */
 function GalleryDialog(): JSX.Element {
   const { t } = useTranslation();
   const [depth, setDepth] = useState(0);
