@@ -36,6 +36,15 @@ describe("the media machines as hosts", () => {
     ]);
   });
 
+  it("say the user a machine reads its folders as, where it says (§3.4)", () => {
+    const { api } = servedBy({});
+    const [said, unsaid] = pickerHosts(api, [{ ...nas, uid: 1000 }, away], {
+      isListingFiles: false,
+    });
+    expect(said?.userId).toBe(1000);
+    expect(unsaid?.userId).toBeUndefined();
+  });
+
   it("list a folder whole, in one ask, its files where the page wants them", async () => {
     const heard: Heard[] = [];
     const { api } = servedBy(

@@ -47,6 +47,8 @@ export interface PickerListing {
 /** A machine the picker can use: what it gives, and its folders' listings. */
 export interface PickerHost extends HostFolders {
   readonly list: (path: string, signal: AbortSignal) => Promise<PickerListing>;
+  /** The user id the machine reads its folders as, where it says, for a folder it may not read (§3.4). */
+  readonly userId?: number;
 }
 
 /** How long a waking disk is asked again for, the node's own window (§4). */

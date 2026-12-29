@@ -32,7 +32,7 @@ export function pickerHosts(
 
 /**
  * node, as a host: answering while connected; its folders as it named them, the system folder left
- * out (§4), one it could not open at its start saying so.
+ * out (§4), one it could not open at its start saying so; the user it reads them as, where it says.
  */
 export function pickerHost(api: Api, node: LibraryNode, options: HostListingOptions): PickerHost {
   return {
@@ -41,6 +41,7 @@ export function pickerHost(api: Api, node: LibraryNode, options: HostListingOpti
     roots: (node.roots ?? []).filter((root) => !root.isSystem).map(rootOf),
     list: async (path, signal) =>
       listingOf(await listWhole(api, { name: node.name, path, options }, signal)),
+    ...(node.uid === undefined ? {} : { userId: node.uid }),
   };
 }
 
