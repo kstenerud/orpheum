@@ -162,6 +162,24 @@ func (socketClient *ByteSocketClient) ListFolders(
 	return listing, nil
 }
 
+// FolderNames asks a node for a page of its folders' paths, the folder search's, on its byte socket,
+// outside every queue (file-picker.md §6). The caller bounds its wait by ctx; the node's reads go on,
+// shared by the next page that asks.
+func (socketClient *ByteSocketClient) FolderNames(
+	ctx context.Context, nodeID int64, request nodeproto.FolderNamesRequest,
+) (nodeproto.FolderNamesPage, error) {
+	page, err := askAnswer[nodeproto.FolderNamesPage](ctx, socketClient, nodeID, request.Target(),
+		maxFolderNamesBytes)
+	if err != nil {
+		return nodeproto.FolderNamesPage{}, fmt.Errorf("ask node %d for a page of its folders: %w", nodeID, err)
+	}
+	return page, nil
+}
+
+// maxFolderNamesBytes bounds a page of the folder search: nodeproto.FolderNamesMost paths, each of
+// 4 KiB at most as Linux bounds one, and its cursor.
+const maxFolderNamesBytes = (nodeproto.FolderNamesMost + 1) * 4 << 10
+
 // RecentLog asks a node for its recent log, every line it kept in memory whatever level it writes,
 // the oldest first, for a problem report (D524 §3). It reads outside every queue and touches no disk;
 // the caller bounds its wait by ctx, and a node that does not answer, or of protocol 64, which answers

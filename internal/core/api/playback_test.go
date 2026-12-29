@@ -58,6 +58,9 @@ type fakeNodeBytes struct {
 	// toldOfFolders, when set, adds to each readable listing what a test has the node tell of it.
 	// Guarded by mutex.
 	toldOfFolders func(listing *nodeproto.FolderListing)
+	// folderNamesAsked are the pages of the folder search asked for, in order; isSilent fails each.
+	// Guarded by mutex.
+	folderNamesAsked []nodeproto.FolderNamesRequest
 }
 
 // toldReader is a reader that tells told before each read.

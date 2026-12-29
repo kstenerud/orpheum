@@ -573,6 +573,14 @@
 //     whose node is gone (file-picker.md §4).
 //     TestAdmin_ListsANodesFoldersInsideItsRootsWithinTheWait.
 //
+//   - A page of the folder search is asked of a connected node from the start or from a cursor one
+//     of its roots holds by a clean path, the node checking it again; one page runs at a time on a
+//     node, another waiting its turn folderNamesTurnWait and then saying it is waiting with the
+//     cursor it was asked; a node not answering within folderNamesWait, or failing, is not answering
+//     (file-picker.md §6). TestAdmin_AsksForTheFolderSearchOnlyFromACursorInsideTheNodesRoots,
+//     TestAdmin_RunsOnePageOfTheFolderSearchAtATimeOnANode,
+//     TestAdmin_ANodeThatDoesNotAnswerAPageOfTheFolderSearchIsNotAnswering.
+//
 //   - Continue Watching shows each film or episode once, ordered by its latest watching, at its
 //     most recent position partway through by the resume thresholds, naming the file when more
 //     than one is partway; an extra never, and a work hidden since its last watching not at all
@@ -730,4 +738,5 @@
 //     and how a probe read again corrects it (D392 §3, §5).
 //     libraryfolders.go: which folders a library may have, adding one, and listing a node's folders
 //     (D359); likeness.go: how far a folder is one that moved, by name (file-picker.md §5).
+//     foldernames.go: the folder search's pages of a node's folders' paths (file-picker.md §6).
 package library

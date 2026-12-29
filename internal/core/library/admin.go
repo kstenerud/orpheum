@@ -87,6 +87,14 @@ type Admin struct {
 	// likenessWait is how long a likeness lists folders in all; zero is likenessWait's, a test's
 	// shorter.
 	likenessWait time.Duration
+	// folderNamer asks for a page of a node's folders' paths, the folder search's (NameFoldersThrough);
+	// nil answers every node not answering (file-picker.md §6).
+	folderNamer FolderNamer
+	// folderNamesWait is how long a page of the folder search is waited on; zero is folderNamesWait's,
+	// a test's shorter.
+	folderNamesWait time.Duration
+	// folderNamesTurns are the nodes' turns at the folder search, a page at a time on each.
+	folderNamesTurns folderNamesTurns
 	// logger is where it logs (UseLogger); nil logs nothing.
 	logger *slog.Logger
 	// olderProbes is how far the files an older probe read have been asked read again

@@ -425,7 +425,9 @@
 //     no count (file-picker.md §4). TestLibraries_ANodesFolderListsItsFilesWholeOrInPagesOfAnySize,
 //     TestLibraries_ANodesFolderReadWholeHasEveryFileAndCountsOnlyWhenAsked. Each node lists its roots,
 //     those it opened and those it could not, its system folder marked, and the user it reads them as.
-//     TestNodes_AnAdminSeesEachNodeAndTheRootsItConfigured.
+//     TestNodes_AnAdminSeesEachNodeAndTheRootsItConfigured. An admin, and no one else, walks a
+//     node's folders' paths a page at a time for the file picker's search, from a cursor inside its
+//     roots alone (file-picker.md §6). TestLibraries_AnAdminWalksANodesFoldersAPageAtATime.
 //
 //   - Any signed-in user browses films and series, a title's detail, a series and search; a
 //     file's path is shown to an admin only. Enforced by TestBrowse_ListsDetailsSeriesAndSearch.

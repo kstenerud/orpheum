@@ -1868,6 +1868,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/nodes/{name}/folder-names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A page of a node's folders' paths, for the file picker's search (file-picker.md §6) */
+        get: operations["getNodeFolderNames"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/nodes/{name}/folders": {
         parameters: {
             query?: never;
@@ -5416,6 +5433,21 @@ export interface components {
             mountPaths: string[] | null;
             /** Format: int64 */
             readerLimit: number;
+        };
+        NodeFolderNamesOutputBody: {
+            /** @description The walk has given every folder */
+            isDone: boolean;
+            /** @description The page got no further, a folder's read still running on the node or another page running there; ask again at once with nextCursor */
+            isWaiting: boolean;
+            /** @description The cursor of the next page: the last path given, or the cursor asked when waiting; absent once done */
+            nextCursor?: string;
+            /** @description Folders' paths on the node: each of its roots, in byte order of their names one by one, then its folders depth first, names in byte order; no link, no hidden folder, no folder a scan skips, none past 32 levels below its root */
+            paths: string[] | null;
+            /**
+             * Format: int64
+             * @description How many folders on this page's stretch of the walk could not be read, a folder whose disk stalled among them, which ends its root's walk
+             */
+            unreadCount: number;
         };
         NodeFoldersOutputBody: {
             /** @description Why it could not be listed, in the node's words */
@@ -12154,6 +12186,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getNodeFolderNames: {
+        parameters: {
+            query?: {
+                /** @description The last path the page before gave, as it gave it; empty for the first page */
+                cursor?: string;
+                /** @description The most paths a page gives */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description The node's configured name */
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeFolderNamesOutputBody"];
+                };
             };
             /** @description Error */
             default: {

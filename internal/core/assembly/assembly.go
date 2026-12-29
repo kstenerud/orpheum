@@ -283,10 +283,7 @@ func Build(ctx context.Context, parts Parts) (*Services, error) {
 	}
 	dependencies.NodeBytes = nodeBytes
 	dependencies.ProblemReports = services.problemReports(parts, nodeBytes)
-	// The node's folders, for an admin choosing a library folder, are listed on its byte socket (D359 §2).
-	if lister, isLister := nodeBytes.(library.FolderLister); isLister {
-		dependencies.Libraries.ListFoldersThrough(lister)
-	}
+	foldersThrough(dependencies.Libraries, nodeBytes)
 	services.beforeAnyRunner(ctx, parts.Logger, parts.Raises)
 	// Every listener is subscribed: none may be added once the server runs (D621 §3).
 	services.events.Seal()
@@ -770,4 +767,16 @@ func (services *Services) newInterestRaiser(parts Parts) (*interest.Raiser, erro
 		return nil, fmt.Errorf("order the work by interest: %w", err)
 	}
 	return raiser, nil
+}
+
+// foldersThrough has libraries list a node's folders, for an admin choosing a library folder, on
+// its byte socket (D359 §2), and walk its folders' paths there for the file picker's search
+// (file-picker.md §6), where nodeBytes is that socket's client.
+func foldersThrough(libraries *library.Admin, nodeBytes any) {
+	if lister, isLister := nodeBytes.(library.FolderLister); isLister {
+		libraries.ListFoldersThrough(lister)
+	}
+	if namer, isNamer := nodeBytes.(library.FolderNamer); isNamer {
+		libraries.NameFoldersThrough(namer)
+	}
 }
