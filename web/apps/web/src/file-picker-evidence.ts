@@ -37,7 +37,7 @@ export type EvidenceShown =
   | { readonly kind: "told"; readonly place: PickerPlace; readonly evidence: Evidence };
 
 /** How long a folder is open before its evidence is asked: a walk through it asks nothing (§5). */
-export const evidenceWaitMilliseconds = 300;
+const evidenceWaitMilliseconds = 300;
 
 /** The confidence the main button follows: checking while asked, none where none is asked. */
 export function confidenceOf(shown: EvidenceShown): Confidence | "checking" {
