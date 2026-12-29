@@ -23,15 +23,11 @@ import {
   type PickerRow,
   type PickerWants,
 } from "./file-picker-hooks.ts";
-import {
-  openHostName,
-  type PathDraft,
-  type PickerMoves,
-  type Suggestion,
-} from "./file-picker-model.ts";
+import type { PathDraft, PickerMoves, Suggestion } from "./file-picker-model.ts";
 import { middleShortened, placeText, shownName, type PickerPlace } from "./file-picker-path.ts";
 import {
   canGoUp,
+  openHostName,
   pickerChoice,
   type PickerHost,
   type PickerListing,
@@ -121,7 +117,7 @@ function PickerHead(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const { state, path, moves, pathRef } = props;
-  const machine = isOneMachine(state) ? undefined : openHostName(state);
+  const machine = isOneMachine(state) ? undefined : openHostName(state.view);
   return (
     <div className="file-picker__head">
       {machine === undefined ? null : (
@@ -535,7 +531,10 @@ function levelTold(t: TFunction, state: PickerState, rows: PickerRows): StatusNo
   }
   return state.view.kind === "machines"
     ? { kind: "empty", text: t("filePicker.noMachine"), detail: t("filePicker.noMachineDetail") }
-    : { kind: "empty", text: t("filePicker.noFolders", { machine: openHostName(state) ?? "" }) };
+    : {
+        kind: "empty",
+        text: t("filePicker.noFolders", { machine: openHostName(state.view) ?? "" }),
+      };
 }
 
 /** The list's name: the machines, or the folders in the place open. */

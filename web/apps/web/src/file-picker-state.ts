@@ -352,8 +352,8 @@ export function canGoUp(state: PickerState): boolean {
   return up(state, 0).seq !== state.seq;
 }
 
-/** The machine the picker is on, for a path typed without one. */
-function openHostName(view: PickerView): string | undefined {
+/** The machine the picker is on, none at the list of machines: a path typed without one is on it. */
+export function openHostName(view: PickerView): string | undefined {
   switch (view.kind) {
     case "machines":
       return undefined;

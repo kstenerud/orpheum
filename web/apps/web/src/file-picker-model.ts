@@ -25,6 +25,7 @@ import {
   type PickerAction,
   type PickerHost,
   type PickerState,
+  openHostName,
 } from "./file-picker-state.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { useLatest } from "./latest.ts";
@@ -172,19 +173,6 @@ function useOpenedTold(
   }, [place, isListed, onOpenedRef]);
 }
 
-/** The machine the picker is on, none at the list of machines. */
-export function openHostName(state: PickerState): string | undefined {
-  const { view } = state;
-  switch (view.kind) {
-    case "machines":
-      return undefined;
-    case "roots":
-      return view.hostName;
-    case "folder":
-      return view.place.hostName;
-  }
-}
-
 /** Where the picker is, as the path field writes it when it is not being edited (§8). */
 function shownPathText(state: PickerState): string {
   const isOneMachine = state.hosts.length === 1;
@@ -240,7 +228,7 @@ export function useSuggestions(
   const typed =
     draft === undefined || isOnTelevision()
       ? ({ kind: "none" } as const)
-      : typedFolder(draft, state.hosts, openHostName(state));
+      : typedFolder(draft, state.hosts, openHostName(state.view));
   const place = typed.kind === "list" ? typed.place : undefined;
   const listed = useFolderNames(place, hosts);
   if (draft === undefined || typed.kind === "none") {
