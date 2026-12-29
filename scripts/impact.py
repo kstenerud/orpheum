@@ -44,6 +44,7 @@ import sys
 from pathlib import Path, PurePosixPath
 
 import browser_map
+from branch_base import applied_as
 from browser_tier_needed import NOT_IN_THE_TIER
 from emitted_js import emits_the_same
 from gate_audit import decided
@@ -279,7 +280,9 @@ def browser_scope(map_dir: Path = browser_map.BROWSER_MAP, paths: list[str] | No
         return None, "no complete browser map"
     commit = stamp.read_text().strip()
     behind = subprocess.run(["git", "merge-base", "--is-ancestor", commit, "HEAD"], capture_output=True, check=False)
-    if behind.returncode != 0:
+    # A commit yoloai apply copied onto main under a new hash is found by its change (branch_base.applied_as).
+    at = commit if behind.returncode == 0 else applied_as(commit, "HEAD")
+    if at is None:
         return None, f"the browser map's commit {commit[:12]} is not behind HEAD"
     loaded = browser_map.load_scripts(map_dir)
     recorded = browser_map.load(map_dir, commit)
@@ -288,9 +291,9 @@ def browser_scope(map_dir: Path = browser_map.BROWSER_MAP, paths: list[str] | No
     chunks: set[str] = set()
     sheets: list[tuple[str, str]] = []
     specs: list[str] = []
-    before_at = since or commit
+    before_at = since or at
     loaders: dict[str, set[str]] = {}
-    for path in changed(commit) if paths is None else paths:
+    for path in changed(at) if paths is None else paths:
         if _matches(path, NOT_IN_THE_TIER) or path in (BROWSER_ACCEPTANCE, PLACED_BY_ITS_CLIENT):
             continue
         if BROWSER_SPEC.match(path):

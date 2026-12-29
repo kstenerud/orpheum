@@ -237,6 +237,18 @@ class Browser(unittest.TestCase):
         finally:
             os.chdir(cwd)
 
+    def test_a_map_whose_commit_yoloai_apply_copied_narrows_from_the_copy(self):
+        # The gate audit, 2026-12-29: yoloai apply gave the map's commit a new hash, and every
+        # end-to-end test ran because the old one was not behind HEAD.
+        main = self.repo.git("rev-parse", "--abbrev-ref", "HEAD")
+        self.repo.git("checkout", "-q", "-b", "sandbox")
+        mapped = self.repo.commit("fix: b in the sandbox", {OTHER: "2\n"})
+        (self.map / browser_map.COMPLETE).write_text(mapped + "\n")
+        self.repo.git("checkout", "-q", main)
+        # -x words the copy's message apart, so its hash differs as yoloai apply's does.
+        self.repo.git("-c", "user.name=t", "-c", "user.email=t@t", "cherry-pick", "-x", mapped)
+        self.assertEqual(self.scope({CLIENT: "2\n"}), ["chromium a", "firefox unvouched"])
+
     def test_a_client_source_runs_the_tests_that_loaded_it(self):
         self.assertEqual(self.scope({CLIENT: "2\n", "docs/a.md": "x\n"}), ["chromium a", "firefox unvouched"])
 

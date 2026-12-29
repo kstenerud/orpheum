@@ -790,3 +790,28 @@ leaves none and does not spend the day's mark.
   changed only in Go comments keeps its verdicts (`revert_red_known.same_code`), save where the runs
   compiled `internal/archtest`, which reads the source as text; the spec is skipped by the browser map
   (`impact.PLACED_BY_ITS_CLIENT`).
+
+### 2026-12-29: make check
+
+- **Runs:** 17 in the day, median 226 s, 10 failed. The slowest, 909 s against a budget of 90 s
+  (2026-12-28 12:22, an agent's worktree, failed), at a load of 16.5 to 5.7: `browser-tier` 454 s,
+  failed; `check-turn-steps` 262 s (`web-lint` 261 s, `go-test` 164 s, `web-test` 160 s,
+  `web-format-check` 155 s, `go-vet` 141 s, side by side).
+- **Needed, or tossed?** Needed. The generated SQL and API, `go-fmt` and the type check were kept
+  as passed, and `web-test` and the related browser tests ran only what the changes reached.
+  `test-e2e-reached` ran every end-to-end test because `web/apps/web/src/local-device-details.tsx`
+  was new and in no chunk of the build map; it ships in the client, so no narrowing was due. The
+  steps run side by side stretched under the load. The failure was the work's own. No proposal.
+
+### 2026-12-29: make check-browser
+
+- **Runs:** 14 in the day, median 306 s, 4 failed. The slowest, 435 s (2026-12-28 17:05, main
+  checkout, failed), at a load of 18.1 to 10.9: `test-e2e-reached` 435 s.
+- **Needed, or tossed?** Tossed. `test-e2e-reached` ran every end-to-end test because "the browser
+  map's commit is not behind HEAD": the map's commit, the style(together) episode-test commit,
+  still exists, but `yoloai apply` had copied it onto main under a new hash. That is the same loss
+  check-pr's checked mark had, which `branch_base.applied_as` mends by patch id.
+- **Proposal, under the owner's go-ahead for gate changes (2026-12-28):** `impact.browser_scope`
+  finds the map's commit by its `yoloai apply` copy (`branch_base.applied_as`), and narrows from
+  there. It saves a whole end-to-end run, about 7 minutes under load, on each check-browser after
+  an apply. **Built:** "build(gates): the browser map narrows from its commit's yoloai apply copy".
