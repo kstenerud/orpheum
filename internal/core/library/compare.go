@@ -419,7 +419,7 @@ func (listing *listingComparison) concludeInodeMoves(ctx context.Context) error 
 
 // directoryRule is the rule a directory, relative to the root, is skipped by: the root's .trash,
 // where an export keeps the files it replaced (D144), a release's sample/ (D162), a folder a NAS
-// keeps for itself, or a disc's folder (D306 §5).
+// keeps for itself, a disc's folder (D306 §5), or a hidden folder below the root (D882 §2).
 func directoryRule(relative string) (nodeproto.SkipRule, bool) {
 	name := path.Base(relative)
 	switch {
@@ -431,6 +431,8 @@ func directoryRule(relative string) (nodeproto.SkipRule, bool) {
 		return nodeproto.SkipSystem, true
 	case videofile.IsDiscFolder(name):
 		return nodeproto.SkipDiscFolder, true
+	case videofile.IsHidden(name):
+		return nodeproto.SkipHidden, true
 	}
 	return "", false
 }
@@ -440,6 +442,9 @@ func directoryRule(relative string) (nodeproto.SkipRule, bool) {
 func (rules ScanRules) kindOf(name string) (nodeproto.ExamineKind, nodeproto.SkipRule) {
 	if videofile.IsAppleDouble(name) {
 		return "", nodeproto.SkipAppleDouble
+	}
+	if videofile.IsHidden(name) {
+		return "", nodeproto.SkipHidden
 	}
 	extension := videofile.ExtensionOf(name)
 	switch {

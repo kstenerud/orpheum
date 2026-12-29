@@ -249,7 +249,7 @@ func TestTakeListing_FilesEachEntryByTheLibrarysRules(t *testing.T) {
 	}, false)
 	want := []string{
 		"subtitle Arkon (1979)/Arkon (1979).en.srt", "video Arkon (1979)/Arkon (1979).mkv",
-		"nfo Arkon (1979)/Arkon (1979).nfo", "video Metropolis (1927)/Metropolis.mkv", "video Shows/.trash/kept.mkv",
+		"nfo Arkon (1979)/Arkon (1979).nfo", "video Metropolis (1927)/Metropolis.mkv",
 	}
 	if got := examined(taken); !slices.Equal(got, want) {
 		t.Errorf("to read:\n  %s\nwant:\n  %s", strings.Join(got, "\n  "), strings.Join(want, "\n  "))
@@ -265,14 +265,50 @@ func TestTakeListing_FilesEachEntryByTheLibrarysRules(t *testing.T) {
 		"Metropolis (1927)/Sample": "sample", "Metropolis (1927)/metropolis-SAMPLE.mp4": "sample",
 		"Metropolis (1927)/notes.txt": "extension",
 		"pipe.mkv":                    "notRegular",
+		"Shows/.trash":                "hidden",
 	}
 	if !mapsEqual(skipped, wantSkipped) {
 		t.Errorf("skipped %v, want %v", skipped, wantSkipped)
 	}
-	if taken.ListedCount != 9 || taken.Complete.IsStoppedByErrors {
-		t.Errorf("taken %d listed, its end %+v; want the 9 files outside the skipped directories and a "+
+	if taken.ListedCount != 8 || taken.Complete.IsStoppedByErrors {
+		t.Errorf("taken %d listed, its end %+v; want the 8 files outside the skipped directories and a "+
 			"complete listing", taken.ListedCount,
 			taken.Complete)
+	}
+}
+
+// A hidden folder or file below the root is never read, whatever is inside it, and is filed skipped as
+// hidden; a name with a dot inside it is not hidden (D882 §2).
+func TestTakeListing_ReadsNothingHiddenBelowTheRoot(t *testing.T) {
+	t.Parallel()
+	world := newHarness(t)
+	taken := world.takeListing([]nodeproto.ScanRecord{
+		listedDirectory(".private"),
+		listedFile(".private/Arkon (1979).mkv", 3, 1),
+		listedDirectory(".private/Metropolis (1927)"),
+		listedFile(".private/Metropolis (1927)/Metropolis.mkv", 4, 1),
+		listedDirectory("Arkon (1979)"),
+		listedFile("Arkon (1979)/.Arkon (1979).mkv", 5, 1),
+		listedFile("Arkon (1979)/.Arkon (1979).nfo", 2, 1),
+		listedFile("Arkon (1979)/Arkon.(1979).mkv", 6, 1),
+		listedDirectory("Arkon (1979)/.extras"),
+		listedFile("Arkon (1979)/.extras/clip.mkv", 7, 1),
+	}, false)
+	if got, want := examined(taken), []string{"video Arkon (1979)/Arkon.(1979).mkv"}; !slices.Equal(got, want) {
+		t.Errorf("to read %v, want %v", got, want)
+	}
+	skipped := map[string]string{}
+	for path, file := range world.liveFilesByPath() {
+		if file.Filing == FilingSkipped {
+			skipped[strings.TrimPrefix(path, root+"/")] = *file.FilingReason
+		}
+	}
+	wantSkipped := map[string]string{
+		".private": "hidden", "Arkon (1979)/.Arkon (1979).mkv": "hidden", "Arkon (1979)/.Arkon (1979).nfo": "hidden",
+		"Arkon (1979)/.extras": "hidden",
+	}
+	if !mapsEqual(skipped, wantSkipped) {
+		t.Errorf("skipped %v, want %v", skipped, wantSkipped)
 	}
 }
 

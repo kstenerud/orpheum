@@ -273,6 +273,9 @@ const (
 	// SkipDiscFolder is a disc's folder, VIDEO_TS or BDMV, which the beta does not read (D306 §5;
 	// a disc's image is read, D350): listed as skipped, so a film is not missing in silence.
 	SkipDiscFolder SkipRule = "discFolderNotSupportedYet"
+	// SkipHidden is a file or folder below the root whose name starts with ".", which a scan never
+	// reads (D882 §2); a hidden root is read as any other.
+	SkipHidden SkipRule = "hidden"
 	// SkipSymlinkOutsideRoots is a symlink whose target is outside every media root (D206).
 	SkipSymlinkOutsideRoots SkipRule = "symlinkOutsideRoots"
 	// SkipNotRegular is something that is neither a file, a directory nor a symlink: a device,

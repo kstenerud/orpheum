@@ -17,7 +17,7 @@ func TestKindOf_ReadsAsAVideoWhatVideofileCallsOne(t *testing.T) {
 	for _, name := range []string{
 		"Arkon (1979).mkv", "Arkon (1979).MP4", "old.rmvb", "a.iso", "Arkon (1979).nfo", "Arkon (1979).srt",
 		"poster.jpg", "notes.txt", "._Arkon (1979).mkv", "sample.mkv", "x.sample.mkv", "x-sample.avi",
-		"a.ogg", "noextension",
+		"a.ogg", "noextension", ".Arkon (1979).mkv", ".a.iso",
 	} {
 		kind, _ := rules.kindOf(name)
 		if isVideo := kind == nodeproto.ExamineVideo; isVideo != videofile.IsVideo(name) {
@@ -26,7 +26,7 @@ func TestKindOf_ReadsAsAVideoWhatVideofileCallsOne(t *testing.T) {
 	}
 	for _, relative := range []string{
 		".trash", "films/.trash", "Arkon/sample", "@eaDir", "films/#recycle", "Arkon/VIDEO_TS", "Arkon/BDMV",
-		"films", ".hidden",
+		"films", ".hidden", "films/.private", ".",
 	} {
 		if _, isSkipped := directoryRule(relative); isSkipped != videofile.IsSkippedFolder(relative) {
 			t.Errorf("%q: a scan skips it %v, videofile says %v", relative, isSkipped,

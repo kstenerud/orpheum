@@ -22,7 +22,7 @@ import (
 
 // Each folder listed carries how many videos it holds, in it and below it, as a scan of it would read
 // them: no sample, AppleDouble file, sidecar or image, nothing in a sample, system or disc's folder,
-// and no link followed; a hidden folder's videos are read, as a scan reads them (D539 §7).
+// and no link followed; nothing in a hidden folder, which a scan never reads (D539 §7, D882 §2).
 func TestServeFolders_CountsEachFoldersVideosAsAScanWouldReadThem(t *testing.T) {
 	t.Parallel()
 	directory, outside := t.TempDir(), t.TempDir()
@@ -54,11 +54,11 @@ func TestServeFolders_CountsEachFoldersVideosAsAScanWouldReadThem(t *testing.T) 
 	root := nodetest.OpenMediaRoot(t, directory)
 	handler := byteserver.New([]*confine.MediaRoot{root}).Handler()
 	_, answer := folders(t, handler, root.Path())
-	if want := map[string]int64{"films": 4, "shows": 0}; !maps.Equal(answer.VideoCounts, want) {
+	if want := map[string]int64{"films": 3, "shows": 0}; !maps.Equal(answer.VideoCounts, want) {
 		t.Errorf("the root's folders' counts: %v, want %v", answer.VideoCounts, want)
 	}
-	if answer.OwnVideoCount == nil || *answer.OwnVideoCount != 4 {
-		t.Errorf("the root's own count: %v, want 4, its folders' together", answer.OwnVideoCount)
+	if answer.OwnVideoCount == nil || *answer.OwnVideoCount != 3 {
+		t.Errorf("the root's own count: %v, want 3, its folders' together", answer.OwnVideoCount)
 	}
 	_, answer = folders(t, handler, root.Path()+"/films")
 	// @eaDir is listed, and counted as a scan of it, chosen as a library's folder, would read it.
@@ -66,10 +66,10 @@ func TestServeFolders_CountsEachFoldersVideosAsAScanWouldReadThem(t *testing.T) 
 	if !maps.Equal(answer.VideoCounts, want) {
 		t.Errorf("films' folders' counts: %v, want %v: none for a hidden folder or a link", answer.VideoCounts, want)
 	}
-	// Its own count is the root's count of it: its image and its hidden folder's video, but not the
-	// system folder's, which a scan of films skips.
-	if answer.OwnVideoCount == nil || *answer.OwnVideoCount != 4 {
-		t.Errorf("films' own count: %v, want 4, as the root's listing counts films", answer.OwnVideoCount)
+	// Its own count is the root's count of it: its image, but not the hidden or the system folder's
+	// videos, which a scan of films skips.
+	if answer.OwnVideoCount == nil || *answer.OwnVideoCount != 3 {
+		t.Errorf("films' own count: %v, want 3, as the root's listing counts films", answer.OwnVideoCount)
 	}
 }
 

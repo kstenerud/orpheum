@@ -45,11 +45,15 @@ func ExtensionOf(name string) string {
 }
 
 // IsVideo is whether a scan reads the file named name as a video: its extension a video one or a
-// disc's image, and it neither an AppleDouble file nor a sample.
+// disc's image, and it neither hidden (an AppleDouble file among them) nor a sample.
 func IsVideo(name string) bool {
 	extension := ExtensionOf(name)
-	return !IsAppleDouble(name) && (extensions[extension] || extension == DiscImageExtension) && !IsSample(name)
+	return !IsHidden(name) && (extensions[extension] || extension == DiscImageExtension) && !IsSample(name)
 }
+
+// IsHidden is a name that starts with ".", which a scan never reads below its root (D882 §2). The
+// root's own "." is not one.
+func IsHidden(name string) bool { return strings.HasPrefix(name, ".") && name != "." && name != ".." }
 
 // IsAppleDouble is a macOS resource file beside the one it describes: "._" and its name.
 func IsAppleDouble(name string) bool { return strings.HasPrefix(name, "._") }
@@ -61,10 +65,10 @@ func IsSample(name string) bool {
 }
 
 // IsSkippedFolder is whether a scan skips the folder at relative, its path below the scan's root:
-// the root's .trash, a sample folder, a system folder or a disc's folder.
+// the root's .trash, a sample folder, a system folder, a disc's folder or a hidden folder (D882 §2).
 func IsSkippedFolder(relative string) bool {
 	name := path.Base(relative)
-	return IsTrash(relative) || IsSampleFolder(name) || IsSystemFolder(name) || IsDiscFolder(name)
+	return IsTrash(relative) || IsSampleFolder(name) || IsSystemFolder(name) || IsDiscFolder(name) || IsHidden(name)
 }
 
 // IsTrash is the root's .trash, where an export keeps the files it replaced (D144), by its path below
