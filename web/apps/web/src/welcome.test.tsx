@@ -104,6 +104,38 @@ describe("the offer of a library for each folder (D527 §3)", () => {
     mounted.unmount();
   });
 
+  it("names each media folder as it is typed: its path alone on one machine, with it among several (file-picker.md §8)", async () => {
+    const one = await mount(
+      withServices(<LibraryOffer onMade={ignore} />, servedBy(houseServing(["Movies"]))),
+    );
+    expect([...one.container.querySelectorAll("code")].map((code) => code.textContent)).toEqual([
+      "/media",
+    ]);
+    one.unmount();
+    const several = await mount(
+      withServices(
+        <LibraryOffer onMade={ignore} />,
+        servedBy({
+          ...houseServing(["Movies"]),
+          "GET /nodes": [
+            200,
+            {
+              nodes: [
+                { name: "local", isConnected: true, rootPaths: ["/media"] },
+                { name: "attic", isConnected: true, rootPaths: ["/old"] },
+              ],
+            },
+          ],
+          "GET /nodes/attic/folders": [200, { path: "/old", state: "readable", folders: ["TV"] }],
+        }),
+      ),
+    );
+    expect([...several.container.querySelectorAll("code")].map((code) => code.textContent)).toEqual(
+      ["local:/media", "attic:/old"],
+    );
+    several.unmount();
+  });
+
   it("makes a library that watches for changes, the form's question not being asked", async () => {
     const heard: Heard[] = [];
     const mounted = await mount(

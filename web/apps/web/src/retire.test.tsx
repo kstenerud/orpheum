@@ -102,7 +102,7 @@ it("retires a root only once the admin confirms its preview, asked once, and Can
   // Under the folder's own "…" (ui-audit-2026-11-04.md §3), its dialog's action marked dangerous, so
   // focus arrives on Cancel (D421, D538 §4; dangerous-choices.browser.test.tsx).
   const repairs = (): HTMLElement | undefined =>
-    buttonNamed(container, "More for local: /media/films");
+    buttonNamed(container, "More for local:/media/films");
   const retires = (): Heard[] =>
     heard.filter((each) => each.methodAndPath === "POST /libraries/3/roots/retire");
   await click(repairs());
@@ -143,7 +143,7 @@ it("retires a root only once the admin confirms its preview, asked once, and Can
       body: { nodeName: "local", path: "/media/films" },
     },
   ]);
-  expect(container.textContent).not.toContain("local: /media/films");
+  expect(container.textContent).not.toContain("local:/media/films");
 });
 
 // ui-audit-2026-11-04.md §3, A library: what is done most is first, and the folders' repairs wait
@@ -163,7 +163,7 @@ it("puts Scan now first on a library's page, focus arriving on it, its folders' 
   expect(firstControl?.textContent).toBe("Scan now");
   expect(firstControl?.getAttribute("data-focus-start")).toBe("arrival");
   expect(page?.textContent).not.toContain("Remove this folder from the library…");
-  expect(buttonNamed(mounted.container, "More for local: /media/films")).toBeDefined();
+  expect(buttonNamed(mounted.container, "More for local:/media/films")).toBeDefined();
 });
 
 it("deletes a library only once the admin confirms (D231 §7)", async () => {
@@ -227,7 +227,7 @@ it("retiring a folder whose videos would go to another library says so in its on
   mounted = await mount(withServices(<LibraryPage libraryId={3} />, services));
   const container = mounted.container;
   const retire = async (): Promise<void> => {
-    await click(buttonNamed(container, "More for local: /media/films"));
+    await click(buttonNamed(container, "More for local:/media/films"));
     await click(buttonWithText(container, "Remove this folder from the library…"));
     await settleAnswers();
   };

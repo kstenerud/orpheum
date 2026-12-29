@@ -337,13 +337,29 @@ describe("the admin's Libraries pages (D361)", () => {
     const signs = mounted.container.querySelectorAll(".library__folder .warning-sign");
     expect(signs).toHaveLength(1);
     const folder = signs[0]?.closest("li");
-    expect(folder?.textContent).toContain("nas: /srv/elsewhere");
+    expect(folder?.textContent).toContain("nas:/srv/elsewhere");
     const button = signs[0]?.querySelector('[role="button"]');
     expect(button?.getAttribute("aria-label")).toBe(
       "What is wrong: This folder is not available to the media node",
     );
     await click(button);
     expect(signs[0]?.textContent).toContain("This folder is not available to the media node");
+  });
+
+  it("names a folder by its path alone, and its repairs' button too, where there is one machine (file-picker.md §8)", async () => {
+    const services = servedBy({
+      "GET /needs-attention": [200, { pages: {} }],
+      "GET /filing-reports": [200, { reports: [] }],
+      "GET /libraries": [200, { libraries: [films] }],
+      "GET /nodes": [200, { nodes: [{ name: "nas", isConnected: true, rootPaths: ["/tank"] }] }],
+    });
+    mounted = await mount(withServices(<LibraryPage libraryId={3} />, services));
+    await settleAnswers();
+    const folder = mounted.container.querySelector(".library__folder code");
+    expect(folder?.textContent).toBe("/tank/media/films");
+    expect(
+      mounted.container.querySelector('[aria-label="More for /tank/media/films"]'),
+    ).not.toBeNull();
   });
 
   it("says after Scan now which folders it did not scan, not available to the media node", async () => {
@@ -629,7 +645,7 @@ describe("the admin's Libraries pages (D361)", () => {
     mounted = await mount(withServices(<LibraryPage libraryId={3} />, services));
     const page = mounted.container;
     await settleAnswers();
-    await click(buttonNamed(page, "More for nas: /tank/media/more-films"));
+    await click(buttonNamed(page, "More for nas:/tank/media/more-films"));
     // The submenu's opener names the library the folder is of now (D538 §3).
     await click(page.querySelector(".list-box__submenu-entry"));
     expect(page.querySelector(".list-box__submenu-entry")?.textContent).toContain(

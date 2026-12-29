@@ -73,7 +73,6 @@ export const enLibraries = {
     rescanMatching: "Rescanning… {{matched}} of {{count}} films and series matched again.",
     files: "What the scanner saw",
     filing: "{{filing}}: {{count}}",
-    root: "{{node}}: {{path}}",
     outcomeComplete: "scanned",
     // A scan that could not read somewhere, held removals back or left files for later: a
     // follow-up reads the rest without anyone asking (D669 §4).
@@ -119,7 +118,7 @@ export const enLibraries = {
     diskGoneQuestion: "Is the disk gone for good?",
     diskGoneConsequence: "Every file that was under {{path}} leaves the library.",
     diskGoneConfirm: "Remove its files",
-    folderMore: "More for {{node}}: {{path}}",
+    folderMore: "More for {{place}}",
     retireRoot: "Remove this folder from the library…",
     retireRootHeading: "Remove this folder from the library?",
     retireRootConsequence:

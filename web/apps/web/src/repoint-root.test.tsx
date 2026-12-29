@@ -98,9 +98,9 @@ describe("saying a folder moved (D429 §2)", () => {
     const heard: Heard[] = [];
     mounted = await mountDialog([cleanReport], moves, heard);
     // It starts at the first other folder; another is chosen in Choose, at the places.
-    expect(mounted.container.querySelector("output")?.textContent).toBe("devnas: /mnt/films");
+    expect(mounted.container.querySelector("output")?.textContent).toBe("devnas:/mnt/films");
     await chooseAtThePlaces(mounted.container, "attic");
-    expect(mounted.container.querySelector("output")?.textContent).toBe("attic: /films");
+    expect(mounted.container.querySelector("output")?.textContent).toBe("attic:/films");
     expect(mounted.container.textContent).not.toContain("Use the new place");
     await click(buttonWithText(mounted.container, "Check what moves"));
     await settleAnswers();
@@ -202,7 +202,7 @@ describe("saying a folder moved (D429 §2)", () => {
     const dialogs = mounted.container.querySelectorAll("dialog");
     expect(dialogs).toHaveLength(1);
     const asked = mounted.container.querySelector<HTMLElement>('dialog[role="alertdialog"]');
-    expect(asked?.getAttribute("aria-label")).toBe("Move this folder to devnas: /mnt/films?");
+    expect(asked?.getAttribute("aria-label")).toBe("Move this folder to devnas:/mnt/films?");
     expect(asked?.textContent).toContain("2 files and folders move there");
     const choices = [...(asked?.querySelectorAll("button") ?? [])].map((button) => [
       button.textContent,

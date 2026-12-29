@@ -59,7 +59,7 @@ describe("libraries", () => {
         />,
       ),
     );
-    expect(markup).toContain("local: /media/films");
+    expect(markup).toContain("local:/media/films");
     expect(markup).toContain("removals wait for you");
     expect(markup).toContain("Remove these 3 files");
     expect(markup).toContain(

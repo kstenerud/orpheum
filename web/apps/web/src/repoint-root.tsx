@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { ConfirmDialog } from "./confirm-button.tsx";
 import { arrivalMark } from "./focus-navigation.ts";
 import { ChooseOpener } from "./file-browser-choose.tsx";
+import { placeText } from "./file-picker-path.ts";
 import { ModalDialog } from "./modal-dialog.tsx";
 import { isSamePlace, useRepointCheck, type RepointReport } from "./repoint-preview.ts";
 import { StatusNote } from "./status-note.tsx";
@@ -43,8 +44,12 @@ export function RepointDialog(props: {
   readonly places: readonly Place[];
   readonly onRepoint: (to: Place) => void;
   readonly onClose: () => void;
+  /** The one machine there is, whose folders are written as their paths alone (placeText). */
+  readonly onlyMachineName?: string;
 }): JSX.Element {
   const { t } = useTranslation();
+  const written = (place: Place): string =>
+    placeText(place.nodeName, place.path, place.nodeName === props.onlyMachineName);
   const [chosen, setChosen] = useState<Place | undefined>(() =>
     props.places.find((place) => !isSamePlace(place, props.from)),
   );
@@ -54,7 +59,7 @@ export function RepointDialog(props: {
     return (
       <ConfirmDialog
         question={t("libraries.repointQuestion", {
-          place: t("libraries.root", { node: chosen.nodeName, path: chosen.path }),
+          place: written(chosen),
         })}
         consequence={t("libraries.repointConsequence")}
         confirmLabel={t("libraries.repointConfirm")}
@@ -73,7 +78,11 @@ export function RepointDialog(props: {
     // Its check, preview and apply become a page, "A library folder moved", in the pages batch
     // (dialogs-spec, ui.md rule 6); until then it keeps today's behaviour.
     <ModalDialog label={heading} heading={heading} onClose={props.onClose}>
-      <RepointChoice chosen={chosen} onCheck={check} onKeep={props.onClose} />{" "}
+      <RepointChoice
+        chosen={chosen === undefined ? undefined : written(chosen)}
+        onCheck={check}
+        onKeep={props.onClose}
+      />{" "}
       <ChooseOpener
         opener={t("libraries.browseInside")}
         heading={t("libraries.repointHeading")}
@@ -99,7 +108,8 @@ export function RepointDialog(props: {
  * keeping it where it is or checking the move.
  */
 function RepointChoice(props: {
-  readonly chosen: Place | undefined;
+  /** The place chosen, written (placeText). */
+  readonly chosen: string | undefined;
   readonly onCheck: () => void;
   readonly onKeep: () => void;
 }): JSX.Element {
@@ -107,11 +117,7 @@ function RepointChoice(props: {
   return (
     <span>
       {t("libraries.repointTo")}{" "}
-      <output className="repoint-root__chosen">
-        {props.chosen === undefined
-          ? null
-          : t("libraries.root", { node: props.chosen.nodeName, path: props.chosen.path })}
-      </output>{" "}
+      <output className="repoint-root__chosen">{props.chosen ?? null}</output>{" "}
       {t("libraries.repointConsequence")}{" "}
       <button type="button" {...arrivalMark} onClick={props.onKeep}>
         {t("libraries.repointKeep")}

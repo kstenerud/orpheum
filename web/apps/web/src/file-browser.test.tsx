@@ -484,7 +484,7 @@ describe("the file browser's Choose (D539 §1, §2)", () => {
       ),
     );
     expect(mounted.container.querySelector("select")).toBeNull();
-    expect(mounted.container.textContent).toContain("nas: /tank/media");
+    expect(mounted.container.textContent).toContain("nas:/tank/media");
     await click(buttonWithText(mounted.container, "Choose a folder inside one…"));
     await settleAnswers();
     // It opens at the folder's own place, which has gone and has nothing above it: so to the places.
@@ -495,7 +495,7 @@ describe("the file browser's Choose (D539 §1, §2)", () => {
     await click(buttonNamed(mounted.container, "films"));
     await settleAnswers();
     await click(buttonWithText(mounted.container, "Use films"));
-    expect(mounted.container.textContent).toContain("nas: /tank/media/films");
+    expect(mounted.container.textContent).toContain("nas:/tank/media/films");
     expect(moves).toEqual([]);
     await click(buttonWithText(mounted.container, "Check what moves"));
     await settleAnswers();

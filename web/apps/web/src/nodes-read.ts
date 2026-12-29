@@ -16,6 +16,15 @@ import { useResource, type Resource } from "./use-resource.ts";
 /** A node, and the roots it configured when it is connected. */
 export type LibraryNode = components["schemas"]["NodeBody"];
 
+/**
+ * The one machine's name where GET /nodes lists exactly one, so a folder on it is written as its path
+ * alone (placeText, file-picker.md §8); none where it lists several, or none.
+ */
+export function onlyMachineName(nodes: readonly LibraryNode[]): string | undefined {
+  const [only] = nodes;
+  return nodes.length === 1 ? only?.name : undefined;
+}
+
 /** The nodes, as GET /nodes lists them: one read, under one key. */
 export function useNodesRead(): Resource<readonly LibraryNode[]> {
   const { api } = useServices();

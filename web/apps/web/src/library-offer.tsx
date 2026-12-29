@@ -10,7 +10,8 @@ import { libraryWords } from "./library-draft.ts";
 import { useFolderOffers, useOfferedLibrariesMade, type Offer } from "./library-create.ts";
 import { holdsTwoKinds, offerRows, type OfferKind, type OfferRow } from "./library-offer-kinds.ts";
 import { Loaded } from "./loaded.tsx";
-import { useNodesRead, type LibraryNode } from "./nodes-read.ts";
+import { placeText } from "./file-picker-path.ts";
+import { onlyMachineName, useNodesRead, type LibraryNode } from "./nodes-read.ts";
 import { fieldProblemText } from "./problem.ts";
 import { StatusNote } from "./status-note.tsx";
 import { ValueChooser } from "./route-chooser.tsx";
@@ -57,7 +58,13 @@ function FolderOffers(props: {
   return (
     <Loaded
       resource={offers}
-      render={(found) => <OfferView offers={found} onMade={props.onMade} />}
+      render={(found) => (
+        <OfferView
+          offers={found}
+          onMade={props.onMade}
+          onlyMachineName={onlyMachineName(props.nodes)}
+        />
+      )}
     />
   );
 }
@@ -66,6 +73,8 @@ function FolderOffers(props: {
 function OfferView(props: {
   readonly offers: readonly Offer[];
   readonly onMade: () => void;
+  /** The one machine there is, whose folders are written as their paths alone (placeText). */
+  readonly onlyMachineName: string | undefined;
 }): JSX.Element | null {
   const { t } = useTranslation();
   const [rows, setRows] = useState<readonly OfferRow[]>(() =>
@@ -94,6 +103,7 @@ function OfferView(props: {
           made={made}
           problems={problems}
           onChange={change}
+          isOneMachine={offer.nodeName === props.onlyMachineName}
         />
       ))}
       <button type="button" disabled={ticked.length === 0 || isBusy} onClick={make}>
@@ -111,13 +121,15 @@ function OfferGroup(props: {
   readonly made: ReadonlySet<string>;
   readonly problems: ReadonlyMap<string, string>;
   readonly onChange: (path: string, changed: Partial<OfferRow>) => void;
+  /** Whether its node is the one machine there is, so its folder is written as its path alone. */
+  readonly isOneMachine: boolean;
 }): JSX.Element {
   const { t } = useTranslation();
   const { offer } = props;
   return (
     <div>
       <p>
-        <code>{t("libraries.root", { node: offer.nodeName, path: offer.root })}</code>
+        <code>{placeText(offer.nodeName, offer.root, props.isOneMachine)}</code>
       </p>
       <ul>
         {props.rows.map((row) => (
