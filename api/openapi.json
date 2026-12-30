@@ -218,57 +218,6 @@
         ],
         "type": "object"
       },
-      "AnswerV1": {
-        "properties": {
-          "compat": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "name": {
-            "type": "string"
-          },
-          "recover": {
-            "type": "string"
-          },
-          "release": {
-            "type": "string"
-          },
-          "role": {
-            "type": "string"
-          },
-          "speaks": {
-            "additionalProperties": {
-              "items": {
-                "format": "int64",
-                "type": "integer"
-              },
-              "maxItems": 2,
-              "minItems": 2,
-              "type": [
-                "array",
-                "null"
-              ]
-            },
-            "type": "object"
-          },
-          "verdict": {
-            "type": "string"
-          },
-          "words": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "compat",
-          "role",
-          "release",
-          "speaks",
-          "verdict",
-          "words",
-          "recover"
-        ],
-        "type": "object"
-      },
       "AnswerV2": {
         "properties": {
           "answerVersion": {
@@ -10826,9 +10775,6 @@
           "clientPage": {
             "type": "string"
           },
-          "compat": {
-            "$ref": "#/components/schemas/AnswerV1"
-          },
           "compatibilityAnswer": {
             "$ref": "#/components/schemas/AnswerV2"
           },
@@ -10841,6 +10787,9 @@
             "type": "string"
           }
         },
+        "required": [
+          "compatibilityAnswer"
+        ],
         "type": "object"
       },
       "StartCastInputBody": {

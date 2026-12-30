@@ -18,7 +18,7 @@ import (
 
 // startQuestion is a loader's compatibility question as a start's query carries it, of a protocol
 // too old for the core, so its verdict is no default.
-const startQuestion = "compat=1&role=loader&name=orpheum-loader&release=v0.0.1&speaks=protocol:1-1"
+const startQuestion = "answerVersion=2&role=loader&name=orpheum-loader&release=v0.0.1&speaks=protocol:1-1"
 
 // started is GET /start at address with the question startQuestion, as token, and its answer.
 func (harness testHarness) started(t *testing.T, token, address string) (response, api.StartBody) {
@@ -96,11 +96,10 @@ func TestStart_AnswersTheCompatibilityManifestAndPageAsTheirOwnEndpointsDo(t *te
 	harness.server.SetClientManifest([]byte(`{"version":"test","script":"index-x.js","files":[]}`))
 	harness.server.SetClientPage(page)
 	answered, body := harness.started(t, "", "/")
-	if body.Compat.Verdict == compat.VerdictOK {
-		t.Errorf("a question of protocol 1 was answered %q; want the question the query asked", body.Compat.Verdict)
+	if body.CompatibilityAnswer.Verdict == compat.VerdictOK {
+		t.Errorf("a question of protocol 1 was answered %q; want the question the query asked",
+			body.CompatibilityAnswer.Verdict)
 	}
-	compatAnswer := harness.compatAnswered(t, startQuestion)
-	wantSameJSON(t, "compatibility answer", body.Compat, compatAnswer)
 	wantSameJSON(t, "manifest", body.ClientManifest, harness.do(t, http.MethodGet, "/client-manifest", "", nil))
 	decoded, err := base64.RawURLEncoding.DecodeString(body.ClientPage)
 	if err != nil || string(decoded) != string(page) {
@@ -126,17 +125,16 @@ func TestStart_NamesTheSuggestionsSiteForEveryDeadEnd(t *testing.T) {
 	}
 }
 
-// A start answers its question in the version it asks, under that version's key alone: compat for
-// version 1, as a loader of v0.8.44 reads it, and compatibilityAnswer for version 2, for one naming
-// none and for one naming a version the core does not know, each as GET /compat answers it but for
-// the grease key, which the start's schema would otherwise name (D785 §2, §4).
+// A start answers its question in version 2 under compatibilityAnswer alone, whatever version it
+// asks: version 1's compat is GET /compat's alone (D891 §3), each as GET /compat answers version 2
+// but for the grease key, which the start's schema would otherwise name (D785 §2, §4).
 func TestStart_AnswersTheCompatibilityQuestionInTheVersionItAsks(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	harness.server.ServeCompat("v1.2.3", compat.Speaks{"loader": compat.RangeOf(1, 1)})
 	asking := "role=loader&name=orpheum-loader&release=v0.0.1&speaks=protocol:1-1"
 	for query, version := range map[string]int{
-		"compat=1&" + asking: 1, "answerVersion=1&" + asking: 1, "answerVersion=2&" + asking: 2, asking: 2,
+		"compat=1&" + asking: 2, "answerVersion=1&" + asking: 2, "answerVersion=2&" + asking: 2, asking: 2,
 		"compat=999&" + asking: 2,
 	} {
 		answered := harness.do(t, http.MethodGet, "/start?"+query+"&address=/", "", nil)
@@ -152,11 +150,9 @@ func TestStart_AnswersTheCompatibilityQuestionInTheVersionItAsks(t *testing.T) {
 				version)
 			continue
 		}
-		if version != 2 {
-			continue
-		}
 		var endpoint map[string]any
-		if err := json.Unmarshal([]byte(harness.compatAnswered(t, query).body), &endpoint); err != nil {
+		if err := json.Unmarshal([]byte(harness.compatAnswered(t, "answerVersion=2&"+asking).body),
+			&endpoint); err != nil {
 			t.Fatal(err)
 		}
 		delete(endpoint, compat.GreaseKey)

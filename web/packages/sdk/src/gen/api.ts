@@ -3524,19 +3524,6 @@ export interface components {
             /** Format: int64 */
             remainingDownloads: number;
         };
-        AnswerV1: {
-            /** Format: int64 */
-            compat: number;
-            name?: string;
-            recover: string;
-            release: string;
-            role: string;
-            speaks: {
-                [key: string]: number[] | null;
-            };
-            verdict: string;
-            words: string;
-        };
         AnswerV2: {
             /** Format: int64 */
             answerVersion: number;
@@ -7242,8 +7229,7 @@ export interface components {
         StartBody: {
             clientManifest?: components["schemas"]["ClientManifestBody"];
             clientPage?: string;
-            compat?: components["schemas"]["AnswerV1"];
-            compatibilityAnswer?: components["schemas"]["AnswerV2"];
+            compatibilityAnswer: components["schemas"]["AnswerV2"];
             /** @description Where a page with nowhere else to go sends its person, which the loader hands on to the client (D807); absent where this build suggests none */
             deadEndSite?: string;
             /** @description A StartFirstReadBody's JSON, which the loader hands on unread to the client (D723 §2); absent for no session the core knows */
