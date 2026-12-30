@@ -29,7 +29,7 @@ func TestPreview_EachFolderChangeSaysWhatItWouldDoAndDoesNothing(t *testing.T) {
 	admin := NewAdmin(world.database, world.clock, nodes, nodes, retirementOf(work))
 	kidsRequest := showsRequest("local", "/media/kids")
 	kidsRequest.Name = "Kids"
-	kids, err := admin.Create(t.Context(), kidsRequest) // a library of the same kind, to give to
+	kids, err := admin.Create(t.Context(), kidsRequest) // a library of the same kind, which a role reaches
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,15 +77,7 @@ func TestPreview_EachFolderChangeSaysWhatItWouldDoAndDoesNothing(t *testing.T) {
 		return admin.AddRoot(t.Context(), 1, "local", root+"/Arkon/Extras/Deep")
 	})
 
-	// Giving the new library's folder to Kids, of its own kind, whom a role reaches, moves its one
-	// video there, of no other kind.
 	before := world.owners(t)
-	given, err := admin.PreviewGiveRoot(t.Context(), shows, "local", root+"/Arkon/Extras", kids)
-	want = ChangePreview{Libraries: []FolderChange{
-		{LibraryID: kids, LibraryName: "Kids", GainsCount: 1, GainsReach: true},
-		{LibraryID: shows, LibraryName: "Shows", LosesCount: 1},
-	}, GainsReach: true, IsInsideOneTitle: true}
-	requirePreview(t, "PreviewGiveRoot = %+v, %v; want %+v", given, err, want)
 	// Retiring it and removing the library both return the video to Films, which a role reaches.
 	want = ChangePreview{Libraries: []FolderChange{
 		{LibraryID: 1, LibraryName: "Films", GainsCount: 1, GainsReach: true},

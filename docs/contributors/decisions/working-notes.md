@@ -45552,7 +45552,16 @@ added later as we need them."
    library" goes). A person who wants it in another library removes it here and adds it there; what
    was known is kept, so the add is a quick scan.
 
-**Status:** decided; building (2026-12-30).
+**Proven by:** §1 `file-picker.test.tsx` "says an empty folder is empty, of this folder and muted…"
+and `file-picker.browser.test.tsx` "draws a folder lacking the kind wanted, and an empty one…"; §2–§4
+`repoint-root.test.tsx` "says a folder above the one that moved is a parent of it, its Use kept"; §5
+`repoint-root.test.tsx` "closes the picker with nothing changed on Use at the folder that moved…",
+`TestRepoint_AFolderAboveALibraryFolderBecomesItsFolderAndNoFileMoves`,
+`TestRepoint_AFolderAboveALibraryFolderHoldingAnotherLibrarysFilesIsRefused` and `repoint-root.test.tsx`
+"asks to make a folder above the one that moved the library's folder"; §6 the give endpoints, their
+preview and the "…" entry removed.
+
+**Status:** built (2026-12-30).
 
 ## D888 — The restore's picker browses everything the server can read, Use takes a backup by its name's ending, and a restore asks once more before it starts; amends plans/file-picker.md §9.1
 

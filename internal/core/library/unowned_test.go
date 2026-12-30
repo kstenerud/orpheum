@@ -86,15 +86,14 @@ func newUnownedWorld(t *testing.T) *unownedWorld {
 }
 
 // D671 §9: a file one library leaves stays some library's when another, or an outer one, owns it:
-// neither a folder given away nor an inner library removed cancels any work or records any file.
+// an inner library removed cancels no work and records no file.
 func TestUnowned_AFileAnotherLibraryOwnsIsNotUnowned(t *testing.T) {
 	t.Parallel()
 	world := newUnownedWorld(t)
-	requireDone(t, world.admin.GiveRoot(t.Context(), world.shows, "local", root+"/In", world.kids))
-	_, err := world.admin.Delete(t.Context(), world.kids)
+	_, err := world.admin.Delete(t.Context(), world.shows)
 	requireDone(t, err)
 	if cancelled := world.work.cancelledFiles(); len(cancelled) != 0 {
-		t.Errorf("cancelled %v as a folder was given and an inner library removed; want none", cancelled)
+		t.Errorf("cancelled %v as an inner library was removed; want none", cancelled)
 	}
 	requireUnownedRecord(t, world.cache, world.clock.Now(), nil, nil)
 }

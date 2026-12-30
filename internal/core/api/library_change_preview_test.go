@@ -42,9 +42,6 @@ func TestLibraries_AnAdminAsksWhatAFolderChangeWouldDoBeforeMakingIt(t *testing.
 				ask.method, ask.path, answer.status, answer.body)
 		}
 	}
-	wantInvalidAt(t, harness.do(t, http.MethodPost, "/libraries/1/roots/give/preview", admin,
-		map[string]any{"nodeName": "local", "path": "/media/video/shows", "toLibraryId": 1}),
-		http.StatusUnprocessableEntity, "body.path")
 	if after := harness.do(t, http.MethodGet, "/libraries", admin, nil).body; after != listed {
 		t.Errorf("GET /libraries after the previews = %s; want it unchanged, %s", after, listed)
 	}

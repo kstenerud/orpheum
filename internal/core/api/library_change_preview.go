@@ -52,12 +52,6 @@ func (server *Server) registerLibraryChangePreviews() {
 		Extensions: callableBy(capabilityAdmin),
 	}, server.previewRetireLibraryRoot)
 	huma.Register(server.humaAPI, huma.Operation{
-		OperationID: "previewGiveLibraryRoot", Method: http.MethodPost, Path: "/libraries/{id}/roots/give/preview",
-		Tags:       []string{tagLibraries},
-		Summary:    "What giving a library's folder to another would do, changing nothing (D671 §6)",
-		Extensions: callableBy(capabilityAdmin),
-	}, server.previewGiveLibraryRoot)
-	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "previewRemoveLibrary", Method: http.MethodPost, Path: "/libraries/{id}/removal/preview",
 		Tags: []string{tagLibraries}, Summary: "What removing a library would do, changing nothing (D671 §6)",
 		Extensions: callableBy(capabilityAdmin),
@@ -105,18 +99,6 @@ func (server *Server) previewRetireLibraryRoot(
 		return nil, server.libraryError(ctx, "preview retiring a root", err)
 	}
 	return changePreviewOutput(preview), nil
-}
-
-func (server *Server) previewGiveLibraryRoot(
-	ctx context.Context, input *GiveLibraryRootInput,
-) (*ChangePreviewOutput, error) {
-	dependencies, _, err := server.requireAdmin(ctx, input.Authorization)
-	if err != nil {
-		return nil, err
-	}
-	preview, err := dependencies.Libraries.PreviewGiveRoot(ctx, input.ID, input.Body.NodeName, input.Body.Path,
-		input.Body.ToLibraryID)
-	return server.folderChangePreview(ctx, "preview giving a library's folder to another", preview, err)
 }
 
 func (server *Server) previewRemoveLibrary(ctx context.Context, input *LibraryInput) (*ChangePreviewOutput, error) {

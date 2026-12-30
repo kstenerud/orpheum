@@ -352,15 +352,19 @@ Only for a folder that moved. The side panel says how many of the lost folder's 
 | A quarter to a half | "This looks like part of Films. … Use this folder now, then add the other one to Films." | `unsure` |
 | Fewer | "Probably not this one. None of the 24 names … are here." | `doubtful` |
 | No name known | No evidence, and a plain button | none |
-| A folder inside or above has more | Added: "movies, inside this one, has 23 of the 24 names." Pressing it goes there | unchanged |
-| The move would be refused | "Can't be used", and why | `refused` |
+| The folder that moved | (i) "This is the original folder. Choosing this would have no effect." | `unsure` |
+| A folder above it | (i) "This is a parent folder of films. Choosing this would expand the library's reach." | `unsure` |
+| The folder above has more | (i) "The parent folder has 23 of the 24 things that were in films." No button goes there | unchanged |
 
-- **What would be refused is the dry run's to say** (`POST /repoints/preview`), never worked out again
-  in the client: ask it for the folder that is open, after 300 ms there. `targetHoldsKnown`,
-  `libraryWouldNest`, `sameFolder` and `nothingToMove` mean `refused`, each in its own words.
-  `scanInProgress` passes: say it, and leave the button. `targetNotReadable` is already the list's
-  state. The picker often opens at the lost folder itself, back again: `sameFolder` then says "It's here
-  again, so there is nothing to move."
+- **Nothing is refused on sight** (D887 §2): Use is never disabled in the folder-moved picker. The
+  dry run (`POST /repoints/preview`) is asked for the folder that is open, after 300 ms there, only for
+  `scanInProgress`, which it says, leaving the button. What the server refuses is said on the press,
+  in the requestor (D884 §1). Each note is a line with an information icon (D887 §4).
+- **Use on the folder that moved closes the picker**, nothing changed (D887 §5). **Use on a folder above
+  it** asks "Make {folder} this library's folder?": the library's folder at the one that moved becomes
+  the chosen one, every place keeping its id and path, folders inside staying, and a scan of the new
+  folder reads the rest; anything another library knows there is still refused (`targetHoldsKnown`).
+  `TestRepoint_AFolderAboveALibraryFolderBecomesItsFolderAndNoFileMoves`.
 - The dry run doesn't count what the new folder holds, so an empty folder passes it. Its report gains
   the likeness, and the question says it: "None of the 24 names are there."
 - For a new or an added folder there is no likeness. `refused` there is D671's rule, from the

@@ -17,12 +17,7 @@ import { usePickerHosts } from "./file-picker-hosts.ts";
 import { placeText } from "./file-picker-path.ts";
 import type { PickerHost } from "./file-picker-state.ts";
 import { folderNesting, type FolderNesting } from "./folder-nesting.ts";
-import {
-  useLibraryActions,
-  type FolderGive,
-  type RootAnswer,
-  type Settled,
-} from "./library-actions.ts";
+import { useLibraryActions, type RootAnswer, type Settled } from "./library-actions.ts";
 import { ConfirmButton, ConfirmDialog } from "./confirm-button.tsx";
 import { arrivalMark } from "./focus-navigation.ts";
 import { FilingCounts, LibrarySummary, RescanProgress, type Library } from "./libraries.tsx";
@@ -86,8 +81,6 @@ export function RootLine(props: {
   readonly onRepoint?: (root: Root, to: Place) => void;
   /** Where it sits among the other libraries' folders (D671 §11). */
   readonly nesting?: FolderNesting;
-  /** Giving it to another library (D671 §8): the libraries it can go to, and its library now. */
-  readonly give?: FolderGive;
   /** The one machine there is, whose folders are written as their paths alone (placeText). */
   readonly onlyMachineName?: string;
 }): JSX.Element {
@@ -116,7 +109,6 @@ export function RootLine(props: {
           props.onAnswer(root, { kind: "retire" });
         }}
         onRepoint={(to) => props.onRepoint?.(root, to)}
-        {...(props.give === undefined ? {} : { give: props.give })}
         {...(only === undefined ? {} : { onlyMachineName: only })}
       />
     </li>
@@ -198,12 +190,11 @@ function RootRepairs(props: {
   readonly hosts: readonly PickerHost[];
   readonly onRetire: () => void;
   readonly onRepoint: (to: Place) => void;
-  readonly give?: FolderGive;
   /** The one machine there is, whose folders are written as their paths alone (placeText). */
   readonly onlyMachineName?: string;
 }): JSX.Element | null {
   const { t } = useTranslation();
-  const { root, give, onlyMachineName: only } = props;
+  const { root, onlyMachineName: only } = props;
   const from = { nodeName: root.nodeName, path: root.rootPath };
   // Its preview is asked first and is its confirm (RetireConfirm), the one question asked.
   const retire: MoreAction = {
@@ -230,36 +221,9 @@ function RootRepairs(props: {
       label={t("libraries.folderMore", {
         place: placeText(from.nodeName, from.path, from.nodeName === only),
       })}
-      actions={[
-        retire,
-        ...(props.places.length === 0 ? [] : [repoint]),
-        ...(give === undefined || give.to.length === 0
-          ? []
-          : [giveAction(t("libraries.giveRoot"), root, give)]),
-      ]}
+      actions={[retire, ...(props.places.length === 0 ? [] : [repoint])]}
     />
   );
-}
-
-/**
- * Giving a folder to another library (D671 §8): a choice among the other libraries, listed in the
- * "…"'s place (D538 §3), its value the library it is a folder of now.
- */
-function giveAction(label: string, root: Root, give: FolderGive): MoreAction {
-  return {
-    key: "give",
-    label,
-    submenu: {
-      value: give.libraryName,
-      choices: give.to.map((library) => ({
-        key: String(library.id),
-        label: library.name,
-        onChoose: () => {
-          give.onGive(root, library);
-        },
-      })),
-    },
-  };
 }
 
 /**
@@ -487,20 +451,11 @@ function LibraryFolders(props: {
   readonly hosts?: readonly PickerHost[];
   readonly onRepoint?: (root: Root, to: Place) => void;
   readonly libraries?: readonly Library[];
-  readonly onGive?: FolderGive["onGive"];
   /** The one machine there is, whose folders are written as their paths alone (placeText). */
   readonly onlyMachineName?: string;
 }): JSX.Element {
-  const { library, onGive, onlyMachineName: only } = props;
+  const { library, onlyMachineName: only } = props;
   const libraries = props.libraries ?? [];
-  const give: FolderGive | undefined =
-    onGive === undefined
-      ? undefined
-      : {
-          libraryName: library.name,
-          to: libraries.filter((other) => other.id !== library.id),
-          onGive,
-        };
   return (
     <ul className="library__folders">
       {(library.roots ?? []).map((root) => (
@@ -514,7 +469,6 @@ function LibraryFolders(props: {
           hosts={props.hosts ?? []}
           {...(props.onRepoint === undefined ? {} : { onRepoint: props.onRepoint })}
           nesting={folderNesting(root, library.id, libraries)}
-          {...(give === undefined ? {} : { give })}
           {...(only === undefined ? {} : { onlyMachineName: only })}
         />
       ))}
@@ -547,8 +501,6 @@ export function LibraryManagement(props: {
   readonly onChangeDetection?: (choice: ChangeDetection) => Promise<void>;
   /** Every library, its own among them: whose folders its folders lie in or hold (D671 §11). */
   readonly libraries?: readonly Library[];
-  /** Giving one of its folders to another library (D671 §8). */
-  readonly onGive?: FolderGive["onGive"];
   /** What needs the admin of its rescans, each line's words: one that gave up (D832 §1). */
   readonly rescanLines?: readonly string[];
   /** The one machine there is, whose folders are written as their paths alone (placeText). */
@@ -704,7 +656,6 @@ export function LibraryPage(props: { readonly libraryId: number }): JSX.Element 
       }}
       onChangeDetection={actions.setChangeDetection}
       libraries={libraries.state === "loaded" ? libraries.value : [library]}
-      onGive={actions.giveRoot}
       rescanLines={rescanLines}
       {...(only === undefined ? {} : { onlyMachineName: only })}
     />

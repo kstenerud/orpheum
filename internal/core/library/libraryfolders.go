@@ -226,7 +226,7 @@ func (admin *Admin) libraryFolderOn(ctx context.Context, nodeName, path string) 
 // library's is allowed, at any depth: what is under it is the library's from then on (D671 §1). It
 // returns the library's folders below path whose place path takes: those whose nearest folder above
 // would be path, and not another library's between them. The live folder at except, the one a repoint
-// moves away from or a give moves to the library, does not count, whichever library's it is; empty for
+// moves away from, does not count, whichever library's it is; empty for
 // none. A refusal is logged at warn.
 func (admin *Admin) refuseCovered(
 	ctx context.Context, libraryID, nodeID int64, nodeName, path, except string,

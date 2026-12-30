@@ -669,7 +669,6 @@ func (services *Services) libraryAdmin(parts Parts) *library.Admin {
 	admin.UseLogger(parts.Logger)
 	admin.UseRaises(parts.Raises)
 	admin.UseProbeReads(services.Queue)
-	admin.OwePassesBy(func(libraryID int64) { services.pass.OwePass(libraryID) })
 	admin.UseCache(parts.Cache)
 	return admin
 }

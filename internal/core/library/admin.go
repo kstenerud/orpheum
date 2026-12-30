@@ -106,8 +106,6 @@ type Admin struct {
 	// probeReads queues the reads of a probe from its output alone (UseProbeReads); nil reads every
 	// file a probe raise concerns again by a scan.
 	probeReads LookQueue
-	// owePass asks for a library's identification pass (OwePassesBy); nil asks for none.
-	owePass func(libraryID int64)
 	// cache is where it records when a file no library owns may lose its cached data (UseCache); nil
 	// records nothing.
 	cache *store.Cache

@@ -81,13 +81,6 @@ export function rootAnswerRequest(
   }
 }
 
-/** Giving a folder to another library (D671 §8): its library now, and those it can go to. */
-export interface FolderGive {
-  readonly libraryName: string;
-  readonly to: readonly { readonly id: number; readonly name: string }[];
-  readonly onGive: (root: Root, to: { readonly id: number; readonly name: string }) => void;
-}
-
 /** What an admin does with a library on its page, one request at a time (D244 §4), and its note. */
 export interface LibraryActions {
   readonly note: string;
@@ -102,8 +95,6 @@ export interface LibraryActions {
    * hears how the ask ended: made, or held for the admin's answer, or refused, in the refusal's words.
    */
   readonly addRoot: (to: Place, libraries: readonly Library[], settled?: Settled) => void;
-  /** Gives one of its folders to another library (D671 §8). */
-  readonly giveRoot: FolderGive["onGive"];
   readonly setChangeDetection: (choice: ChangeDetection) => Promise<void>;
   /** A change whose preview warned of something, held for the admin's answer (D671 §6). */
   readonly held: WarnedChange | undefined;
@@ -240,7 +231,7 @@ type Noted = Pick<ReturnType<typeof useLibraryNote>, "act" | "warned" | "setNote
  */
 function useFolderActions(
   noted: Noted & { readonly libraryId: number },
-): Pick<LibraryActions, "answerAboutRoot" | "repoint" | "addRoot" | "giveRoot"> {
+): Pick<LibraryActions, "answerAboutRoot" | "repoint" | "addRoot"> {
   const { t } = useTranslation();
   const { act, warned, setNote, reload, requests, libraryId } = noted;
   return {
@@ -280,24 +271,6 @@ function useFolderActions(
               ? addRefusal(t, { to, libraryId, libraries })
               : undefined,
           settled,
-        },
-      );
-    },
-    giveRoot: (root, to) => {
-      const give = { root, toLibraryId: to.id };
-      warned(
-        () => requests.previewGive(give),
-        async (idempotencyKey) => {
-          await requests.giveRoot(give, idempotencyKey);
-          setNote(t("libraries.given", { path: root.rootPath, library: to.name }));
-          reload();
-        },
-        // Refused where the other library reads the folder already, or one above it.
-        {
-          refused: (cause) =>
-            isRefusedAt(cause, "body.path")
-              ? t("libraries.giveRefused", { path: root.rootPath, library: to.name })
-              : undefined,
         },
       );
     },

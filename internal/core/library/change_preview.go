@@ -71,20 +71,6 @@ func (admin *Admin) PreviewAddRoot(
 	})
 }
 
-// PreviewGiveRoot is what GiveRoot would do, which it checks as GiveRoot does.
-func (admin *Admin) PreviewGiveRoot(
-	ctx context.Context, libraryID int64, nodeName, folderPath string, toLibraryID int64,
-) (ChangePreview, error) {
-	give, err := admin.planGive(ctx, libraryID, nodeName, folderPath, toLibraryID)
-	if err != nil {
-		return ChangePreview{}, err
-	}
-	folders := []NodeFolder{{NodeID: give.nodeID, Path: folderPath}}
-	return admin.previewChange(ctx, folders, folders, func(queries *sqlcgen.Queries) error {
-		return admin.writeGive(ctx, queries, give)
-	})
-}
-
 // PreviewRetireRoot is what RetireRoot would do.
 func (admin *Admin) PreviewRetireRoot(
 	ctx context.Context, libraryID int64, nodeName, folderPath string,

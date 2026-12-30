@@ -18,7 +18,6 @@ import { Libraries } from "./libraries.tsx";
 import { useServerSettings } from "./server-config.ts";
 import {
   bodyField,
-  buttonNamed,
   buttonWithText,
   click,
   enter,
@@ -715,38 +714,6 @@ describe("the admin's Libraries pages (D361)", () => {
     expect(page.textContent).toContain(
       "Not added: /tank/media/shows is already a folder of Shows.",
     );
-  });
-
-  it('gives a folder to another library from its "…", through its preview (D671 §8)', async () => {
-    const heard: Heard[] = [];
-    const services = servedBy(
-      {
-        "GET /needs-attention": [200, { pages: {} }],
-        "GET /filing-reports": [200, { reports: [] }],
-        "GET /libraries": [200, { libraries: [films, shows] }],
-        "GET /nodes": [200, { nodes: [] }],
-        "POST /libraries/3/roots/give/preview": [200, nothingMoves],
-        "POST /libraries/3/roots/give": [204, undefined],
-      },
-      heard,
-    );
-    mounted = await mount(withServices(<LibraryPage libraryId={3} />, services));
-    const page = mounted.container;
-    await settleAnswers();
-    await click(buttonNamed(page, "More for nas:/tank/media/more-films"));
-    // The submenu's opener names the library the folder is of now (D538 §3).
-    await click(page.querySelector(".list-box__submenu-entry"));
-    expect(page.querySelector(".list-box__submenu-entry")?.textContent).toContain(
-      "Give this folder to another library: Films",
-    );
-    await click(buttonWithText(page, "Shows"));
-    await settleAnswers();
-    const given = { nodeName: "nas", path: "/tank/media/more-films", toLibraryId: 5 };
-    expect(heard.filter((each) => each.methodAndPath.startsWith("POST"))).toEqual([
-      { methodAndPath: "POST /libraries/3/roots/give/preview", body: given },
-      { methodAndPath: "POST /libraries/3/roots/give", body: given },
-    ]);
-    expect(page.textContent).toContain("Gave /tank/media/more-films to Shows.");
   });
 
   it("says of a folder inside another library's folder, and of the outer one, which lists what (D671 §11)", async () => {

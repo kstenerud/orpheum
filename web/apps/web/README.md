@@ -1047,8 +1047,8 @@ The web client: the browser and phone interface, served embedded by the core. MP
   moves, a line on people gaining reach, videos changing kind or a folder inside one title's folder
   in the irreversible red, and only Go ahead sends it. Retiring a folder, which cannot be undone, is
   asked once, by its preview always: its own confirm says what it loses and lists what moves, and
-  its Remove the folder retires it (the owner, 2026-12-11). A folder is given from its "…" to a library
-  chosen among the others (D671 §8); a folder another library has is refused at its field, naming
+  its Remove the folder retires it (the owner, 2026-12-11). A folder another library has is refused
+  at its field, naming
   that library (D671 §2); and each folder says whose folder it is inside, or which libraries' folders
   inside it list what is under them (D671 §11, `folder-nesting.ts`), and on the Libraries list, by
   the same reckoning, each folder inside another library's names that library. `src/retire.test.tsx`,

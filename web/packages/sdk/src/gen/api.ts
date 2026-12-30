@@ -1316,40 +1316,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/libraries/{id}/roots/give": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Give a library's folder to another library, nothing retired and nothing scanned again (D671 §8) */
-        post: operations["giveLibraryRoot"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/libraries/{id}/roots/give/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** What giving a library's folder to another would do, changing nothing (D671 §6) */
-        post: operations["previewGiveLibraryRoot"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/libraries/{id}/roots/mount-gone": {
         parameters: {
             query?: never;
@@ -4748,17 +4714,6 @@ export interface components {
             genres: components["schemas"]["GenreBody"][] | null;
             /** @description The next page's cursor; absent on the last */
             nextCursor?: string;
-        };
-        GiveLibraryRootInputBody: {
-            /** @description The node's configured name */
-            nodeName: string;
-            /** @description One of the library's live folders */
-            path: string;
-            /**
-             * Format: int64
-             * @description The library it is given to
-             */
-            toLibraryId: number;
         };
         GPUBody: {
             devicePath: string;
@@ -11266,74 +11221,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    giveLibraryRoot: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GiveLibraryRootInputBody"];
-            };
-        };
-        responses: {
-            /** @description Accepted */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    previewGiveLibraryRoot: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GiveLibraryRootInputBody"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ChangePreviewOutputBody"];
-                };
             };
             /** @description Error */
             default: {
