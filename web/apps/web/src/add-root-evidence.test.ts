@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import { addedFolderEvidence } from "./add-root-evidence.ts";
+import type { Confidence } from "./file-picker-evidence.ts";
 import type { LibraryFolders } from "./folder-nesting.ts";
 import { i18n } from "./i18n.ts";
 
@@ -47,6 +48,13 @@ describe("what the picker says of a folder added to a library (file-picker.md §
       words: "",
       notes: ["This is already a folder of Series."],
     });
+  });
+
+  it("has no word for a folder refused on sight, the server refusing on Use (D890 §4)", () => {
+    // @ts-expect-error no page refuses a folder before Use, so no evidence is "refused" (D887 §2)
+    const refused: Confidence = "refused";
+    const doubted: Confidence = "doubtful";
+    expect([refused, doubted]).toEqual(["refused", said("/tank/films").confidence]);
   });
 
   it("says another library keeps the videos of its folder inside the one open", () => {
