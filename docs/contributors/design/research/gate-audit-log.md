@@ -843,3 +843,14 @@ leaves none and does not spend the day's mark.
   just passed in the same worktree; the pre-commit run does not trust the earlier pass. That is a
   verdict tossed (about 109 s a day), and trusting it would need the pass recorded against the
   index's tree. Proposal for the owner: the pre-commit spot keeps a pass for the same staged tree.
+
+### 2026-12-30: make check-turn
+
+- **Runs:** 20 in the day, median 124 s, 8 failed. The slowest, 201 s against a budget of 90 s
+  (2026-12-29 22:40, main checkout, passed), at a load of 24.7 to 40.7 with three agents' runs
+  beside it: its parallel steps all ran 90 to 195 s, `go-fmt` 62 s and `generate-sql` 159 s among them,
+  which on an idle machine take a few seconds; the wall time is the load's.
+- **Needed, or tossed?** Needed. The turn had cherry-picked the slice 6 follow-up's Go and wire
+  changes, so `go-test`, `go-vet`, `go-lint` and the generated checks had what they read changed.
+  `web-typecheck` trusted its pass, and `web-test` ran only the tests the changes reach. No proposal:
+  the cost is agents' runs sharing the machine, which the lead's limit of three agents already bounds.
