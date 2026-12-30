@@ -11,6 +11,7 @@ import {
   type RefObject,
 } from "react";
 
+import { isFreshSince, neverFresh, readBegunNow, type ReadBegun } from "./answer-freshness.ts";
 import type { AskOutcome, Poller } from "./polling.ts";
 import { rememberedInTheSession } from "./remembered.ts";
 import { forgottenWithTheSession } from "./session-forgetting.ts";
@@ -51,10 +52,28 @@ export interface ResourceOptions<T> {
   readonly isKeptThroughFailure?: boolean | undefined;
 }
 
-/** An answer the tab holds for a key: read, or handed by the write that answered it (handAnswer). */
+/**
+ * An answer the tab holds for a key: read, or handed by the write that answered it (handAnswer); and
+ * when its read began, for whether it is fresh (isFresh).
+ */
 interface HeldAnswer {
   readonly value: unknown;
   readonly isHanded: boolean;
+  readonly begun: ReadBegun;
+}
+
+/**
+ * Whether held is a fresh answer read (answer-freshness.ts), which a reader starting now shows and
+ * asks nothing for, as of one a write handed (D891 §3).
+ */
+function isFresh(held: HeldAnswer | undefined): boolean {
+  return held !== undefined && !held.isHanded && isFreshSince(held.begun);
+}
+
+/** A read's answer, and when the read began. */
+interface Read {
+  readonly value: unknown;
+  readonly begun: ReadBegun;
 }
 
 /** How a mounted reader of a key hears an answer another reader of it had: its value, as JSON. */
@@ -75,7 +94,7 @@ const answerCharactersAtMost = 4_000_000;
 const answers = rememberedInTheSession<HeldAnswer>(answersAtMost, answerCharactersAtMost);
 
 /** The read of each key under way, which a reader of the key starting now joins, asking nothing. */
-const readsUnderway = new Map<string, Promise<unknown>>();
+const readsUnderway = new Map<string, Promise<Read>>();
 
 /** The mounted readers of each key, each told what any of them reads. */
 const readersOf = new Map<string, Set<Hear>>();
@@ -103,15 +122,18 @@ function forgetReadsUnderway(): void {
  * The answer of read, a read of key begun now, or the one the tab holds for key where a read begun
  * after it answered first: an older answer never overwrites a newer one.
  */
-async function newestOf(key: string, read: Promise<unknown>): Promise<unknown> {
+async function newestOf(key: string, read: Promise<unknown>, begunAt: ReadBegun): Promise<Read> {
   const begun = (readsBegun.get(key) ?? 0) + 1;
   readsBegun.set(key, begun);
   const value = await read;
   if (begun < (readsAnswered.get(key) ?? 0)) {
-    return answers.get(key)?.value ?? value;
+    const held = answers.get(key);
+    return held === undefined
+      ? { value, begun: begunAt }
+      : { value: held.value, begun: held.begun };
   }
   readsAnswered.set(key, begun);
-  return value;
+  return { value, begun: begunAt };
 }
 
 resetOnEachTestMount(forgetReadsUnderway);
@@ -129,12 +151,12 @@ export function forgetEveryAnswer(): void {
  * readers after it take it as any answer read (D478).
  */
 export function handAnswer(key: string, value: unknown): void {
-  keep(key, value, false);
+  keep(key, value, { isRead: false });
 }
 
 /** Keeps value as key's answer, read apart from any reader of key, as a tray reads ahead for a page. */
 export function rememberAnswer(key: string, value: unknown): void {
-  keep(key, value, true);
+  keep(key, value, { isRead: true });
 }
 
 /**
@@ -147,10 +169,48 @@ export function rememberAnswer(key: string, value: unknown): void {
  * owner, 2026-11-28).
  */
 export function readAhead(key: string, load: () => Promise<unknown>): void {
-  if (readsUnderway.has(key)) {
+  if (readsUnderway.has(key) || isFresh(answers.get(key))) {
     return;
   }
   readForTheTab(key, load, "join");
+}
+
+/**
+ * Key's answer for code that is no reader, as Watch Together has back the person's sessions: the
+ * tab's, where it is fresh (isFresh), asking nothing; else read by load, joining a read of key under
+ * way, and kept for the tab and every reader of key. isAnew reads anew, as what the server said
+ * changed (readAgain). GET /me/together was asked twice as the page opened (D891 §3).
+ */
+export async function readUnlessFresh<T>(
+  key: string,
+  load: () => Promise<T>,
+  isAnew = false,
+): Promise<T> {
+  const held = answers.get(key);
+  if (!isAnew && held !== undefined && isFresh(held)) {
+    return asRead<T>(held.value);
+  }
+  const startedUnder = readsOf;
+  const { value, begun } = await readOf(tabReader(key, load), {
+    signal: undefined,
+    how: isAnew ? "anew" : "join",
+  });
+  if (startedUnder === readsOf) {
+    keep(key, value, { isRead: true, begun });
+  }
+  return asRead<T>(value);
+}
+
+/** A reader of key by load for the tab, which shows nothing: the tab keeps what it reads. */
+function tabReader(key: string, load: () => Promise<unknown>): Reader<unknown> {
+  return {
+    key,
+    load,
+    show: () => undefined,
+    willAskAgain: false,
+    isSingleUse: false,
+    isKeptThroughFailure: { current: false },
+  };
 }
 
 /**
@@ -169,18 +229,10 @@ export function readAgain(key: string, load: () => Promise<unknown>): void {
 /** A read of key by load for the tab, as how says, kept for the tab and every reader of the key. */
 function readForTheTab(key: string, load: () => Promise<unknown>, how: ReadHow): void {
   const startedUnder = readsOf;
-  const reader = {
-    key,
-    load,
-    show: () => undefined,
-    willAskAgain: false,
-    isSingleUse: false,
-    isKeptThroughFailure: { current: false },
-  };
-  readOf(reader, { signal: undefined, how }).then(
-    (value) => {
+  readOf(tabReader(key, load), { signal: undefined, how }).then(
+    ({ value, begun }) => {
       if (startedUnder === readsOf) {
-        keep(key, value, readersOf.has(key));
+        keep(key, value, { isRead: readersOf.has(key), begun });
       }
     },
     () => undefined, // its readers read for themselves
@@ -218,10 +270,17 @@ function failedWith(cause: unknown, willAskAgain: boolean): Resource<never> {
   return { state: "failed", cause, ...(willAskAgain ? { willAskAgain: true } : {}) };
 }
 
-/** Keeps value as key's answer for the tab, read or handed, and tells every reader of key it. */
-function keep(key: string, value: unknown, isRead: boolean): void {
+/**
+ * Keeps value as key's answer for the tab, read or handed, its read begun as begun says (now where
+ * it says nothing), and tells every reader of key it.
+ */
+function keep(
+  key: string,
+  value: unknown,
+  { isRead, begun = readBegunNow() }: { isRead: boolean; begun?: ReadBegun },
+): void {
   const answer = answerOf(value);
-  answers.set(key, { value, isHanded: !isRead }, answer?.length ?? 0);
+  answers.set(key, { value, isHanded: !isRead, begun }, answer?.length ?? 0);
   for (const hear of readersOf.get(key) ?? []) {
     hear(value, answer);
   }
@@ -329,19 +388,20 @@ async function askedOf<T>(reader: Reader<T>, signal: AbortSignal | undefined): P
 async function readOf<T>(
   reader: Reader<T>,
   asked: { readonly signal: AbortSignal | undefined; readonly how: ReadHow },
-): Promise<unknown> {
+): Promise<Read> {
   const { key } = reader;
+  const begun = readBegunNow();
   if (asked.how === "own" || reader.isSingleUse) {
-    return await askedOf(reader, asked.signal);
+    return { value: await askedOf(reader, asked.signal), begun };
   }
   if (asked.signal !== undefined) {
-    return await newestOf(key, askedOf(reader, asked.signal));
+    return await newestOf(key, askedOf(reader, asked.signal), begun);
   }
   const underway = readsUnderway.get(key);
   if (asked.how === "join" && underway !== undefined) {
     return await underway;
   }
-  const started = newestOf(key, askedOf(reader, undefined));
+  const started = newestOf(key, askedOf(reader, undefined), begun);
   readsUnderway.set(key, started);
   const settled = (): void => {
     if (readsUnderway.get(key) === started) {
@@ -404,7 +464,7 @@ function keyReads<T>(reader: Reader<T>): KeyReads<T> {
   const read = (answered?: (outcome: AskOutcome) => void, signal?: AbortSignal, how?: ReadHow) => {
     const startedUnder = readsOf;
     readOf(reader, { signal, how: isSingleUse ? "own" : (how ?? "anew") }).then(
-      (value) => {
+      ({ value, begun }) => {
         if (signal?.aborted === true) {
           return;
         }
@@ -413,7 +473,7 @@ function keyReads<T>(reader: Reader<T>): KeyReads<T> {
         if (isSingleUse || startedUnder !== readsOf) {
           hear(value, answer);
         } else {
-          keep(key, value, true); // this reader hears it with the rest
+          keep(key, value, { isRead: true, begun }); // this reader hears it with the rest
         }
         answered?.(isChanged ? "changed" : "unchanged");
       },
@@ -435,7 +495,7 @@ function keyReads<T>(reader: Reader<T>): KeyReads<T> {
     showGiven: (value) => {
       showAnswer(value);
       if (!isSingleUse) {
-        keep(key, value, true);
+        keep(key, value, { isRead: true });
       }
     },
     showHeld: showAnswer,
@@ -510,7 +570,8 @@ function isGivenFor(last: ReadFor | undefined, key: string, attempt: number): bo
 
 /**
  * A reader's first read of its key, given nothing: the tab's answer shown at once, if it holds one;
- * one a write handed asks nothing, taken, so the reader after reads; else loading, unless a poller
+ * one a write handed asks nothing, taken, so the reader after reads; one fresh (isFresh) asks
+ * nothing either, nor does any reader starting while it stays fresh; else loading, unless a poller
  * keeps what shows, and a read, joining one under way, or anew for a reload.
  */
 function readFirst<T>(
@@ -521,7 +582,11 @@ function readFirst<T>(
   const tabs = how.isReload || how.isSingleUse ? undefined : answers.get(key);
   if (tabs?.isHanded === true) {
     reads.showHeld(tabs.value);
-    keep(key, tabs.value, true);
+    keep(key, tabs.value, { isRead: true, begun: neverFresh }); // taken: the reader after reads
+    return;
+  }
+  if (tabs !== undefined && isFresh(tabs)) {
+    reads.showHeld(tabs.value); // read a moment ago: asked nothing (D891 §3)
     return;
   }
   if (tabs === undefined) {

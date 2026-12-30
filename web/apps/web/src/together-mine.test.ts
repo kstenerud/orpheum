@@ -17,11 +17,28 @@ import {
   noteGuestPlaceTakenFrom,
 } from "./together-mine.ts";
 import { noteHostedElsewhere, readHostedElsewhere } from "./session-store.ts";
+import { forgetEveryAnswer } from "./use-resource.ts";
 
 beforeEach(() => {
   window.sessionStorage.clear();
   window.localStorage.clear();
   noteHostedElsewhere(undefined);
+  forgetEveryAnswer(); // each test's server answers its own GET /me/together
+});
+
+// GET /me/together was asked twice as the page opened (D891 §3).
+describe("the person's sessions, read a moment ago", () => {
+  it("are had back with nothing asked again, and asked anew where the server said they changed", async () => {
+    const heard: Heard[] = [];
+    const { api } = servedBy({ "GET /me/together": [200, { sessions: [] }] }, heard, "token");
+    const asks = (): number =>
+      heard.filter((each) => each.methodAndPath === "GET /me/together").length;
+    await haveBackMySessions(api);
+    await haveBackMySessions(api);
+    expect(asks()).toBe(1);
+    await haveBackMySessions(api, true);
+    expect(asks()).toBe(2);
+  });
 });
 
 // This file never mounts, so it owns the check unmount() would otherwise do for it (finding 2,
@@ -320,7 +337,7 @@ describe("Take back, for a signed-in guest whose place moved away from this devi
     );
     await haveBackMySessions(api);
     expect(readHostedElsewhere()).toMatchObject({ sessionId: 3, isTakenFrom: true });
-    await haveBackMySessions(api);
+    await haveBackMySessions(api, true); // the server said the sessions changed: read anew
     expect(readHostedElsewhere()).toBeUndefined();
   });
 });

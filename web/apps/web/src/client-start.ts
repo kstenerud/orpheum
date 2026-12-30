@@ -17,6 +17,7 @@ import { browserVoiceDevices, reportPathNotes, sayMediaGoesOverHttp } from "@orp
 import type { JSX } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
+import { endingFreshnessAtWrites } from "./answer-freshness.ts";
 import { ownScriptOf, pageUpdateWatch } from "./app-update.ts";
 import { signOutHere } from "./sign-out.ts";
 import { askWhoIsSignedIn } from "./signed-in-me.ts";
@@ -167,7 +168,7 @@ function mountApp(parts: PageParts, sessionGiven: Session, given: Reaches): Api 
   // A sign-out waits for what is held over the page to go, so its leaving is never cancelled.
   const session = signingOutWithNoneHeld(sessionGiven, navigation);
   const reaches = linkDebug.shape(given);
-  const api = createApi({ getToken: session.token, fetch: reaches.fetch });
+  const api = endingFreshnessAtWrites(createApi({ getToken: session.token, fetch: reaches.fetch }));
   api.use(watchForSignOut(session, navigation));
   // A device removed elsewhere goes to sign in as soon as its page is looked at, not at its next click;
   // while the live connection is open, it says so itself, and the minute's check rests.

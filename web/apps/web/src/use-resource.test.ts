@@ -5,6 +5,7 @@ import { ChannelClosedError } from "@orpheum/sdk/rtc-request";
 import { act, createElement, Fragment, useState, type JSX } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import { answerFreshForMs } from "./answer-freshness.ts";
 import { i18n } from "./i18n.ts";
 import type { Ask, AskOutcome, Poller } from "./polling.ts";
 import { ApiProblem, dataOrThrow, problemText } from "./problem.ts";
@@ -532,21 +533,58 @@ describe("useResource's answers, kept for the tab by key (D478)", () => {
   });
 
   it("shows a later reader the key's last answer from its first draw, reads again behind it, and tells every reader the newer one", async () => {
-    const { load, reads } = counted();
-    const readers = sharedReaders(load, {});
-    const mounted = await mount(readers.tree);
-    await readers.showOnly("a");
-    await readers.showOnly();
-    await readers.showOnly("b");
-    expect(readers.seen.b?.[0]).toEqual({ state: "loaded", value: 1 }); // never loading
-    expect(reads()).toBe(2);
-    expect(readers.seen.b?.at(-1)).toEqual({ state: "loaded", value: 2 });
-    await readers.showOnly("b", "c");
-    expect(reads()).toBe(3);
-    await readers.reload("b"); // a reload reads anew, and the other reader of its key hears it
-    expect(reads()).toBe(4);
-    expect(readers.seen.c?.at(-1)).toEqual({ state: "loaded", value: 4 });
-    mounted.unmount();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const { load, reads } = counted();
+      const readers = sharedReaders(load, {});
+      const mounted = await mount(readers.tree);
+      await readers.showOnly("a");
+      await readers.showOnly();
+      vi.setSystemTime(Date.now() + answerFreshForMs); // its answer no longer fresh (D891 §3)
+      await readers.showOnly("b");
+      expect(readers.seen.b?.[0]).toEqual({ state: "loaded", value: 1 }); // never loading
+      expect(reads()).toBe(2);
+      expect(readers.seen.b?.at(-1)).toEqual({ state: "loaded", value: 2 });
+      vi.setSystemTime(Date.now() + answerFreshForMs);
+      await readers.showOnly("b", "c");
+      expect(reads()).toBe(3);
+      await readers.reload("b"); // a reload reads anew, and the other reader of its key hears it
+      expect(reads()).toBe(4);
+      expect(readers.seen.c?.at(-1)).toEqual({ state: "loaded", value: 4 });
+      mounted.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // Play read its film again a moment after the film's page had (D891 §3).
+  it("shows a later reader an answer read a moment ago and asks nothing, until a write is sent", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const { load, reads } = counted();
+      const readers = sharedReaders(load, {});
+      const mounted = await mount(readers.tree);
+      await readers.showOnly("a");
+      await readers.showOnly();
+      vi.setSystemTime(Date.now() + answerFreshForMs - 1);
+      await readers.showOnly("b");
+      expect(reads()).toBe(1);
+      expect(new Set(readers.seen.b?.map((each) => JSON.stringify(each)))).toEqual(
+        new Set([JSON.stringify({ state: "loaded", value: 1 })]),
+      ); // never loading, nothing newer
+      await readers.showOnly();
+      const sent = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
+      await testServices(undefined, undefined, sent).api.DELETE("/invitations/{id}", {
+        params: { path: { id: 1 } },
+      });
+      expect(sent).toHaveBeenCalledOnce();
+      await readers.showOnly("c");
+      expect(reads()).toBe(2);
+      expect(readers.seen.c?.at(-1)).toEqual({ state: "loaded", value: 2 });
+      mounted.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   // A slow read begun while a Fire TV stick slept overwrote the newer answer listing it on the

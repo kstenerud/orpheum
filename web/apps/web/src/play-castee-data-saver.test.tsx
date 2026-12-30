@@ -5,6 +5,7 @@ import "./i18n.ts";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { answerFreshForMs } from "./answer-freshness.ts";
 import { CasteePlay } from "./play-castee.tsx";
 import { castingRemote, noRungs, openedMenu, receiverSays } from "./test-castee.tsx";
 import {
@@ -89,9 +90,11 @@ describe("Data saver on the cast's remote", () => {
     mounted?.unmount();
     mounted = undefined;
     window.sessionStorage.clear();
+    vi.useRealTimers();
   });
 
   it("is ⚙'s first row, and a quality chosen in it is the receiver's, read again after", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], shouldAdvanceTime: true });
     const heard: Heard[] = [];
     const chosen = { ...onTheLadder, limitedNetworkCapKbps: 2096 };
     mounted = await remoteWithSettings(
@@ -105,6 +108,8 @@ describe("Data saver on the cast's remote", () => {
     const page = mounted.container;
     await settleUntil(() => buttonWithText(page, "Data saver: Off") !== undefined);
     expect(places(page)[0]).toBe("Data saver: Off");
+    // Opened once the row's answer is no longer fresh, so the dialog reads it again (D891 §3).
+    vi.setSystemTime(Date.now() + answerFreshForMs);
     await click(buttonWithText(page, "Data saver: Off"));
     expect(choices().map((each) => each.words)).toEqual([
       "Automatic",

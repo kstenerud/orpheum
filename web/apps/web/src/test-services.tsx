@@ -3,6 +3,7 @@
 import { createApi } from "@orpheum/sdk/client";
 import type { JSX, ReactNode } from "react";
 
+import { endingFreshnessAtWrites } from "./answer-freshness.ts";
 import { createNavigation } from "./navigation.ts";
 import type { Place } from "./navigation-held-entries.ts";
 import { createSession } from "./session.ts";
@@ -184,11 +185,13 @@ export function testServices(
   }
   const navigation = createNavigation(fakePlace(path));
   return {
-    api: createApi({
-      origin: testOrigin,
-      getToken: session.token,
-      fetch: send ?? noNetwork,
-    }),
+    api: endingFreshnessAtWrites(
+      createApi({
+        origin: testOrigin,
+        getToken: session.token,
+        fetch: send ?? noNetwork,
+      }),
+    ),
     session,
     navigation,
     playableFormats: () => ({

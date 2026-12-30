@@ -10,6 +10,7 @@ import { ApiProblem, dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.ts";
 import { offerCastAgain } from "./together-cast-back.ts";
 import { useMembership } from "./together-membership.ts";
+import { readUnlessFresh, rememberAnswer } from "./use-resource.ts";
 import {
   noteHostedElsewhere,
   readHostedElsewhere,
@@ -163,8 +164,7 @@ function movedHere(sessionId: number): void {
  * cannot join as a guest (D867 §12). Nothing where they host none any longer.
  */
 export async function hostOwnSessionHere(api: Api, idempotencyKey: string): Promise<void> {
-  const { sessions } = dataOrThrow(await api.GET("/me/together"));
-  const hosted = (sessions ?? []).find((each) => each.isHost);
+  const hosted = (await mySessions(api)).find((each) => each.isHost);
   if (hosted !== undefined) {
     await moveHostingHere(
       api,
@@ -242,18 +242,36 @@ function forgetHostedIfGone(
  * hosts that the server no longer has, ended or lost with a restart, is forgotten: its sign stayed in
  * the status tray, a session gone (the owner's Android, 2026-10-11).
  */
-export async function haveBackMySessions(api: Api): Promise<void> {
+export async function haveBackMySessions(api: Api, isAnew = false): Promise<void> {
   // The session hosted as the server was asked: one started while it answered is not forgotten.
   const asked = readMembership(tabStorage(), "host");
-  const { sessions } = dataOrThrow(await api.GET("/me/together"));
-  haveBackListed(sessions ?? [], asked?.sessionId);
+  haveBackListed(await mySessions(api, isAnew), asked?.sessionId);
+}
+
+/** The tab's key for the person's sessions, GET /me/together's answer (useResource, D478). */
+const mySessionsKey = "me/together";
+
+/**
+ * The sessions the person is in (GET /me/together): the tab's answer where it was read a moment ago
+ * (readUnlessFresh, D891 §3), as the page's start and then Watch Together asked for them; read anew
+ * where isAnew, as the server said they changed.
+ */
+async function mySessions(api: Api, isAnew = false): Promise<readonly MyTogether[]> {
+  const { sessions } = await readUnlessFresh(
+    mySessionsKey,
+    async () => dataOrThrow(await api.GET("/me/together")),
+    isAnew,
+  );
+  return sessions ?? [];
 }
 
 /**
  * Has back the sessions the person is in as the page's start listed them (D723 §6), as
- * haveBackMySessions does with GET /me/together's answer, asking nothing.
+ * haveBackMySessions does with GET /me/together's answer, asking nothing, and keeps them for the tab
+ * as that answer.
  */
 export function haveBackSessionsListed(listed: readonly MyTogether[] | null): void {
+  rememberAnswer(mySessionsKey, { sessions: listed });
   haveBackListed(listed ?? [], readMembership(tabStorage(), "host")?.sessionId);
 }
 
@@ -387,7 +405,7 @@ export function useHasBackMySessionsAsTheyChange(changes: number): void {
   const { api } = useServices();
   useEffect(() => {
     if (changes > 0) {
-      void haveBackMySessions(api).catch(() => undefined); // the next change's, or the next load's
+      void haveBackMySessions(api, true).catch(() => undefined); // the next change's, or the next load's
     }
   }, [changes, api]);
 }

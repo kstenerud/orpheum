@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Screen } from "./app.tsx";
 import { WithKeptPage } from "./kept-page.tsx";
 import { LibrariesReachedContext } from "./libraries-reached.ts";
+import { answerFreshForMs } from "./answer-freshness.ts";
 import { BackgroundChangesContext, type Poller } from "./polling.ts";
 import { resumes, type Route } from "./router.ts";
 import { useRoute } from "./services.ts";
@@ -48,9 +49,11 @@ describe("the page under Play (D637)", () => {
   afterEach(() => {
     mounted?.unmount();
     mounted = undefined;
+    vi.useRealTimers();
   });
 
   it("keeps Home, its poll stopped and nothing read while Play shows, and reads it again as it shows", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], shouldAdvanceTime: true });
     const heard: Heard[] = [];
     const services = servedBy(
       {
@@ -102,6 +105,8 @@ describe("the page under Play (D637)", () => {
     const readsOfHome = (): number =>
       heard.filter((each) => each.methodAndPath === "GET /home").length;
     expect(readsOfHome()).toBe(1);
+    // Play shown longer than Home's answer stays fresh, so Home showing again reads (D891 §3).
+    vi.setSystemTime(Date.now() + answerFreshForMs);
     await act(async () => {
       services.navigation.back();
       await Promise.resolve();

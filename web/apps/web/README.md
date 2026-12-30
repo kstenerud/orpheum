@@ -1162,8 +1162,10 @@ The web client: the browser and phone interface, served embedded by the core. MP
   nothing the client holds: the shell's person (`MeContext`) and libraries, the page's roles, the
   navigation's count of what needs an admin, and what a write answered (`handAnswer`). The
   admin's Libraries pages alone read the libraries again, with their title counts, which the
-  shell's read does not carry (`useLibrariesManagedRead`, D723 §5).
-  `src/use-resource.test.ts`, `src/remembered.test.ts`, `src/account.test.tsx`,
+  shell's read does not carry (`useLibrariesManagedRead`, D723 §5). An answer whose read began
+  less than `answerFreshForMs` ago, with no write sent since, is shown and not asked again
+  (`answer-freshness.ts`, `readUnlessFresh`; D891 §3); a reload or `readAgain` reads anew.
+  `src/use-resource.test.ts`, `src/together-mine.test.ts`, `src/remembered.test.ts`, `src/account.test.tsx`,
   `src/library-pages.test.tsx`, `src/roles-section.test.tsx`, `src/cast-start-sign.test.tsx`,
   `src/play-castee-controls.test.tsx`, `src/watch-together.test.tsx`.
 - **A cast's page keeps the credential it was handed, and sends it back** (the owner, 2026-12-03):
