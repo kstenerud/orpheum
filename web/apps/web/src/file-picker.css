@@ -158,11 +158,6 @@
   color: var(--color-muted);
 }
 
-/* The folder can't be used: why, where the main button would be. */
-.file-picker__cannot {
-  font-weight: 600;
-}
-
 .file-picker__head {
   grid-area: head;
   display: grid;

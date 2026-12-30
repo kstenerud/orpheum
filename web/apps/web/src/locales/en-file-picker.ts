@@ -16,7 +16,6 @@ export const enFilePicker = {
     useThisPath: "Use this path",
     evidence: "Is this the right folder?",
     checking: "Checking this folder…",
-    cannotUse: "Can't be used",
     ok: "OK",
     opened: "{{place}}, {{count}} folders",
     openedOne: "{{place}}, 1 folder",

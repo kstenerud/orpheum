@@ -3,9 +3,10 @@
 /**
  * What the file picker says of a folder open while one is added to a library (file-picker.md §5,
  * D671), from the libraries the page has read, asking the server nothing: a folder already the
- * library's, inside one of its folders or another library's folder is refused on sight, as the add
- * would be; one holding another library's folder says that library keeps the videos there (D671
- * §1). The add itself still decides, and says any refusal in the picker's requestor (D884 §1).
+ * library's, inside one of its folders or another library's folder is doubtful, a note saying why the
+ * add would be refused, and never refused on sight (D890 §4); one holding another library's folder
+ * says that library keeps the videos there (D671 §1). The add itself decides, and says any refusal in
+ * the picker's requestor (D884 §1).
  */
 
 import "./libraries-words.ts";
@@ -34,10 +35,15 @@ function foldersOn(nodeName: string, libraries: readonly LibraryFolders[]): Fold
   );
 }
 
+/** Doubtful, a note saying why: a folder the add would refuse, its Use plain and working (D890 §4). */
+function wouldBeRefused(why: string): Evidence {
+  return { confidence: "doubtful", words: "", notes: [why] };
+}
+
 /**
- * The evidence for adding the folder at place to the library libraryId: refused where it is one of
- * its folders, inside one, or another library's folder; else the libraries with a folder inside it
- * named, whose videos stay theirs; else nothing to say.
+ * The evidence for adding the folder at place to the library libraryId: wouldBeRefused where it is
+ * one of its folders, inside one, or another library's folder; else the libraries with a folder
+ * inside it named, whose videos stay theirs; else nothing to say.
  */
 export function addedFolderEvidence(
   t: TFunction,
@@ -48,21 +54,15 @@ export function addedFolderEvidence(
   const own = folders.filter((folder) => folder.libraryId === library.id);
   const others = folders.filter((folder) => folder.libraryId !== library.id);
   if (own.some((folder) => folder.path === place.path)) {
-    return { confidence: "refused", words: t("libraries.addRootAlready") };
+    return wouldBeRefused(t("libraries.addRootAlready"));
   }
   const covering = own.find((folder) => isAtOrInside(place.path, folder.path));
   if (covering !== undefined) {
-    return {
-      confidence: "refused",
-      words: t("libraries.addRootInside", { covering: covering.path }),
-    };
+    return wouldBeRefused(t("libraries.addRootInside", { covering: covering.path }));
   }
   const taken = others.find((folder) => folder.path === place.path);
   if (taken !== undefined) {
-    return {
-      confidence: "refused",
-      words: t("libraries.addRootTaken", { library: taken.library }),
-    };
+    return wouldBeRefused(t("libraries.addRootTaken", { library: taken.library }));
   }
   const holding = new Set(
     others

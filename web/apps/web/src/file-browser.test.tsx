@@ -155,7 +155,7 @@ describe("choosing a folder inside a root (D539 §1, §2)", () => {
     expect(mounted.container.querySelector(".file-picker")).toBeNull();
   });
 
-  it("says on the folder open whether the add would be refused, and which library keeps a folder inside it (D671)", async () => {
+  it("says on the folder open whether the add would be refused, in a note beside a plain Use, and which library keeps a folder inside it (D671, D890 §4)", async () => {
     const services = servedBy({
       "GET /nodes/nas/folders": [
         readable("/tank/media", ["series"]),
@@ -186,11 +186,16 @@ describe("choosing a folder inside a root (D539 §1, §2)", () => {
     });
     await click(container.querySelector('[data-row-key="series"]'));
     await vi.waitFor(() => {
-      expect(container.querySelector(".file-picker__evidence")?.textContent).toContain(
-        "This is already a folder of Series.",
-      );
+      expect(
+        container.querySelector(".file-picker__evidence .file-picker__note")?.textContent,
+      ).toBe("This is already a folder of Series.");
     });
-    expect(container.querySelector(".file-picker__use")).toBeNull();
+    // No folder is refused on sight (D890 §4): Use stays, plain and working; the server refuses on it.
+    const use = container.querySelector(".file-picker__use");
+    expect(use).toBeInstanceOf(HTMLButtonElement);
+    expect((use as HTMLButtonElement).disabled).toBe(false);
+    expect(use?.classList.contains("main")).toBe(false);
+    expect(container.textContent).not.toContain("Can't be used");
   });
 
   it("moves a folder to one chosen inside a root, the picker open at once, once the dry run is asked and confirmed (D429 §2, D359 §3)", async () => {

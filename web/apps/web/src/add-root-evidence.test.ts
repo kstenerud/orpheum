@@ -18,33 +18,34 @@ const libraries: readonly LibraryFolders[] = [
 ];
 
 /** What the picker says of the folder at path on hostName while one is added to Films. */
-function said(path: string, hostName = "nas"): { confidence: string; words: string } {
-  const { confidence, words } = addedFolderEvidence(
-    i18n.t,
-    { hostName, path },
-    { id: 1, libraries },
-  );
-  return { confidence, words };
+function said(
+  path: string,
+  hostName = "nas",
+): { confidence: string; words: string; notes?: readonly string[] | undefined } {
+  return addedFolderEvidence(i18n.t, { hostName, path }, { id: 1, libraries });
 }
 
 const seriesKeeps = "Series has a folder inside this one. Its videos stay in Series.";
 
 describe("what the picker says of a folder added to a library (file-picker.md §5, D671)", () => {
-  it("refuses one of the library's own folders, and one inside it", () => {
+  it("doubts one of the library's own folders, and one inside it, in a note saying why (D890 §4)", () => {
     expect(said("/tank/films")).toEqual({
-      confidence: "refused",
-      words: "This is already one of this library's folders.",
+      confidence: "doubtful",
+      words: "",
+      notes: ["This is already one of this library's folders."],
     });
     expect(said("/tank/films/new")).toEqual({
-      confidence: "refused",
-      words: "This is inside /tank/films, which this library already reads.",
+      confidence: "doubtful",
+      words: "",
+      notes: ["This is inside /tank/films, which this library already reads."],
     });
   });
 
-  it("refuses another library's folder", () => {
+  it("doubts another library's folder, in a note saying why (D890 §4)", () => {
     expect(said("/tank/media/series")).toEqual({
-      confidence: "refused",
-      words: "This is already a folder of Series.",
+      confidence: "doubtful",
+      words: "",
+      notes: ["This is already a folder of Series."],
     });
   });
 

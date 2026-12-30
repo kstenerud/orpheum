@@ -71,8 +71,9 @@ app's parts and tokens.
 - Pressing a file marks it. The button then uses it.
 - **Only ‹ goes up.** Back and Escape close the innermost layer, as everywhere else: the search, or
   what is being typed; then the question; then the picker.
-- One button chooses, and says what: "Use movies". Where the folder would be refused there is no
-  button, and the reason shows instead.
+- One button chooses, and says what: "Use movies". No folder is refused on sight: where the page knows
+  the folder would be refused, a note says why and the button stays, plain and working; the server
+  refuses on the press (D887 §2, D890 §4).
 - After it is pressed, the page asks its question and the picker waits under it. Cancel returns to
   the picker as it was. The picker closes only when the page accepts.
 - Opened again from the same page, it starts where it was.
@@ -179,7 +180,7 @@ The width asked is the picker's own (`@container`), not the window's.
   several machines on a narrow picker the machine can then be scrolled out of sight, so **the heading's
   line or the evidence always names the machine there** ("On nas").
 - Coral (the main button's look) follows confidence: evidence `good`, or no evidence asked for. For
-  `unsure`, `doubtful` and `checking` the button is plain and works. For `refused` there is none.
+  `unsure`, `doubtful` and `checking` the button is plain and works. There is no `refused` (D890 §4).
 
 ### 3.2 Input
 
@@ -367,9 +368,10 @@ Only for a folder that moved. The side panel says how many of the lost folder's 
   `TestRepoint_AFolderAboveALibraryFolderBecomesItsFolderAndNoFileMoves`.
 - The dry run doesn't count what the new folder holds, so an empty folder passes it. Its report gains
   the likeness, and the question says it: "None of the 24 names are there."
-- For a new or an added folder there is no likeness. `refused` there is D671's rule, from the
-  libraries the page already reads: the same folder as another library's, or for an added folder one
-  its own library already reads. A folder of another library's inside is allowed, and said ("Series
+- For a new or an added folder there is no likeness. What the add would refuse, by D671's rule from
+  the libraries the page already reads, is `doubtful` with a note saying why, the button kept (D890
+  §4): the same folder as another library's, or for an added folder one its own library already
+  reads. A folder of another library's inside is allowed, and said ("Series
   has a folder inside this one. Its videos stay in Series."). The server still judges on the press,
   and its refusal is said in the picker's requestor (D884 §1).
 

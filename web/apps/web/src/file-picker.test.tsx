@@ -653,16 +653,17 @@ describe("the page's evidence on the folder open (file-picker.md §3.1, §5)", (
     mounted.unmount();
   });
 
-  it("draws no main button where the folder is refused, saying it can't be used and why", async () => {
+  it("keeps Use, plain and working, where the page's note says the folder would be refused (D890 §4)", async () => {
     const evidenceOf = vi.fn<EvidenceOfProperty>(() =>
-      Promise.resolve({ confidence: "refused" as const, words: "It's here again." }),
+      Promise.resolve({ confidence: "doubtful" as const, words: "", notes: ["It's here again."] }),
     );
     const { mounted, dialog } = await picker({ hosts: [nas()], startAt: media, evidenceOf });
     await vi.waitFor(() => {
       expect(evidenceIn(dialog)).toBe("It's here again.");
     });
-    expect(theUseButtonIn(dialog)).toBeNull();
-    expect(dialog.querySelector(".file-picker__cannot")?.textContent).toBe("Can't be used");
+    expect(theUseButtonIn(dialog)?.disabled).toBe(false);
+    expect(theUseButtonIn(dialog)?.classList.contains("main")).toBe(false);
+    expect(dialog.textContent).not.toContain("Can't be used");
     expect(dialog.classList.contains("modal-dialog--panel")).toBe(true);
     mounted.unmount();
   });

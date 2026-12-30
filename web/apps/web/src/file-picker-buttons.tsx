@@ -51,23 +51,19 @@ export function PickerButtons(props: {
   const confidence = path.toOpen === undefined ? confidenceOf(props.evidence) : "checking";
   return (
     <div className="file-picker__buttons">
-      {confidence === "refused" ? (
-        <p className="file-picker__cannot">{t("filePicker.cannotUse")}</p>
-      ) : (
-        <UseButton
-          isMain={confidence === "good" || confidence === "none"}
-          isUsable={isUsable}
-          label={props.wants === "folder" ? undefined : props.wants.useLabel}
-          busyLabel={props.busyUseLabel}
-          onUse={() => {
-            if (path.toOpen !== undefined) {
-              path.openToUse();
-            } else if (choice !== undefined) {
-              props.onUse(choice);
-            }
-          }}
-        />
-      )}
+      <UseButton
+        isMain={confidence === "good" || confidence === "none"}
+        isUsable={isUsable}
+        label={props.wants === "folder" ? undefined : props.wants.useLabel}
+        busyLabel={props.busyUseLabel}
+        onUse={() => {
+          if (path.toOpen !== undefined) {
+            path.openToUse();
+          } else if (choice !== undefined) {
+            props.onUse(choice);
+          }
+        }}
+      />
       {props.canCancelWhileBusy ? (
         <ButtonByRole className="file-picker__cancel" onClick={props.onCancel} {...actsAtOnceMark}>
           {t("filePicker.cancel")}

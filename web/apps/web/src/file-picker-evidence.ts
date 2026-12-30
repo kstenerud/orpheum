@@ -14,14 +14,15 @@ import type { PickerState } from "./file-picker-state.ts";
 
 /**
  * How sure the page is that the folder is the one: good, the main button coral; unsure and doubtful,
- * plain; refused, no button; none, no evidence and a plain button (file-picker.md §3.1, §5).
+ * plain; none, no evidence and a plain button (file-picker.md §3.1, §5). No folder is refused on
+ * sight: the server refuses on Use (D887 §2, D890 §4).
  */
-export type Confidence = "good" | "unsure" | "doubtful" | "refused" | "none";
+export type Confidence = "good" | "unsure" | "doubtful" | "none";
 
 /** A page's evidence on a folder, in its own words. */
 export interface Evidence {
   readonly confidence: Confidence;
-  /** What the panel says; with refused, why it can't be used. Empty with none. */
+  /** What the panel says. Empty with none. */
   readonly words: string;
   /** What choosing it would do, each a line beside an information icon (D887 §4). */
   readonly notes?: readonly string[] | undefined;

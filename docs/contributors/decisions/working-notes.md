@@ -45652,6 +45652,7 @@ socket's own limit). §3's first change: `test_a_web_files_browser_verdict_outli
    tier's runs never execute (a CLI subcommand such as `bugreport.go`) reaches no spec. Every other
    Go file still widens the tier to the whole of it.
 4. **The "Add a folder" picker says no "Can't be used" either**, as D887 §2 ruled for "This folder
-   moved…": a folder the node may not use is drawn like any other, and its (i) note tells why.
+   moved…": where the add would refuse a folder (D671), an (i) note says why and Use stays, plain
+   and working; the server refuses on the press, in the picker's requestor (D884 §1).
 
 **Status:** decided; building (2026-12-30).
