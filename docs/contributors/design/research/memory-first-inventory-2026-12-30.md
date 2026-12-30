@@ -5,7 +5,8 @@
 > it is to change. An inventory; nothing here is built.
 
 D891 §2 holds a private server's small, hot state in memory, written through one owner and read
-again after each write. Who is asking is the first so held (the auth service's principals). The
+again after each write. Who is asking is the first to be so held (the auth service's principals), built and held back
+until the owner chooses how a write from another process, `orpheum reset-admin`, reaches it. The
 reads below are the rest found on hot paths, read from the code on 2026-12-30. Line numbers are of
 that day.
 
