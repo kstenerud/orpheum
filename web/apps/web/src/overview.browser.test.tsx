@@ -74,6 +74,7 @@ const report: SystemReport = {
   findings: [],
   nodes: [machine],
   providers: [],
+  refusedNodes: [],
 };
 
 /** A server with nothing that needs the admin: no problem, no notice. */

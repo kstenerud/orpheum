@@ -124,6 +124,7 @@ function report(node: SystemNode): SystemReport {
     ],
     nodes: [node],
     providers: [],
+    refusedNodes: [],
   };
 }
 

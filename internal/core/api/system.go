@@ -102,6 +102,9 @@ type SystemOutput struct {
 		Nodes    []SystemNodeBody `json:"nodes"`
 		// Providers are each outside host's provider service (D231 §5).
 		Providers []ProviderBody `json:"providers"`
+		// RefusedNodes are the node requests refused for a secret or code the core does not know, latest
+		// first (D894 §1).
+		RefusedNodes []RefusedNodeBody `json:"refusedNodes"`
 	}
 }
 
@@ -370,6 +373,7 @@ func (server *Server) registerSystem() {
 	server.registerResourceUse()
 	server.registerDiagnostics()
 	server.registerUnconfined()
+	server.registerNodeEnrolment()
 }
 
 // DeviceReaderLimitInput sets one of a node's devices' reader limit.
@@ -454,6 +458,7 @@ func (server *Server) getSystem(ctx context.Context, input *SystemInput) (*Syste
 		output.Body.Nodes = append(output.Body.Nodes, body)
 	}
 	joinMachineDisks(&output.Body.Server, output.Body.Nodes)
+	output.Body.RefusedNodes = refusedNodes(dependencies.NodeEnrolment)
 	return output, nil
 }
 

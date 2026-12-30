@@ -277,6 +277,9 @@ func Build(ctx context.Context, parts Parts) (*Services, error) {
 		return nil, err
 	}
 	dependencies.NodeReports, dependencies.NodeWork = services.nodes, services.Exchanges
+	if enrolment, isEnrolling := services.nodes.(api.NodeEnrolment); isEnrolling {
+		dependencies.NodeEnrolment = enrolment
+	}
 	nodeBytes, err := services.nodeBytes(parts)
 	if err != nil {
 		return nil, err

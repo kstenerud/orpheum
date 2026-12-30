@@ -114,6 +114,7 @@ function reportOf(nodes: readonly SystemNode[]): SystemReport {
     findings: [],
     nodes: [...nodes],
     providers: [],
+    refusedNodes: [],
   };
 }
 

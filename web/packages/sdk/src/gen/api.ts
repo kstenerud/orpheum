@@ -1987,6 +1987,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/nodes/{name}/pairing-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make the one-time code a node of this name trades for its secret at its first hello; a new one replaces the last (D894) */
+        post: operations["makeNodePairingCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/nodes/{name}/reader-limit": {
         parameters: {
             query?: never;
@@ -5826,6 +5843,11 @@ export interface components {
              */
             item: number;
         };
+        PairingCodeOutputBody: {
+            code: string;
+            /** Format: int64 */
+            expiresAtMs: number;
+        };
         PairingOutputBody: {
             code: string;
             /**
@@ -6370,6 +6392,17 @@ export interface components {
             /** @description False when a fetch for it was already waiting */
             isQueued: boolean;
             waitingFor?: components["schemas"]["DestinationBody"];
+        };
+        RefusedNodeBody: {
+            /** Format: int64 */
+            count: number;
+            /** Format: int64 */
+            firstAtMs: number;
+            /** Format: int64 */
+            lastAtMs: number;
+            nodeName: string;
+            path: string;
+            why: string;
         };
         RegisterInputBody: {
             device: components["schemas"]["NewDeviceBody"];
@@ -7564,6 +7597,7 @@ export interface components {
             findings: components["schemas"]["FindingBody"][] | null;
             nodes: components["schemas"]["SystemNodeBody"][] | null;
             providers: components["schemas"]["ProviderBody"][] | null;
+            refusedNodes: components["schemas"]["RefusedNodeBody"][] | null;
             server: components["schemas"]["ServerBody"];
         };
         SystemVideoBody: {
@@ -12703,6 +12737,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FolderLikenessBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    makeNodePairingCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The name the node is configured with */
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PairingCodeOutputBody"];
                 };
             };
             /** @description Error */

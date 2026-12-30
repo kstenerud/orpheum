@@ -39,6 +39,10 @@ type fakeNodes struct {
 	// unopened are the configured roots node 1's hello named as not opened.
 	unopened []string
 	queued   []nodeproto.Command
+	// pairingCodesFor are the node names a pairing code was made for, and refused the refusals
+	// This machine shows (D894 §1).
+	pairingCodesFor []string
+	refused         []corenodes.RefusedAttempt
 	// scanned are the roots whose scan was asked for.
 	scanned []string
 	// readAgain are what the scans asked for read again, as root:path.

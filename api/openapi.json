@@ -6614,6 +6614,22 @@
         ],
         "type": "object"
       },
+      "PairingCodeOutputBody": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "expiresAtMs": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "expiresAtMs"
+        ],
+        "type": "object"
+      },
       "PairingOutputBody": {
         "properties": {
           "code": {
@@ -8195,6 +8211,40 @@
         },
         "required": [
           "isQueued"
+        ],
+        "type": "object"
+      },
+      "RefusedNodeBody": {
+        "properties": {
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "firstAtMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "lastAtMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "nodeName": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeName",
+          "why",
+          "path",
+          "count",
+          "firstAtMs",
+          "lastAtMs"
         ],
         "type": "object"
       },
@@ -11697,6 +11747,15 @@
               "null"
             ]
           },
+          "refusedNodes": {
+            "items": {
+              "$ref": "#/components/schemas/RefusedNodeBody"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "server": {
             "$ref": "#/components/schemas/ServerBody"
           }
@@ -11705,7 +11764,8 @@
           "server",
           "findings",
           "nodes",
-          "providers"
+          "providers",
+          "refusedNodes"
         ],
         "type": "object"
       },
@@ -20747,6 +20807,56 @@
         "summary": "How far a folder holds, by name, what a folder that moved held; changes nothing (file-picker.md §5)",
         "tags": [
           "Libraries"
+        ],
+        "x-orpheum-capability": "admin"
+      }
+    },
+    "/nodes/{name}/pairing-code": {
+      "post": {
+        "operationId": "makeNodePairingCode",
+        "parameters": [
+          {
+            "description": "The name the node is configured with",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "The name the node is configured with",
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairingCodeOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Make the one-time code a node of this name trades for its secret at its first hello; a new one replaces the last (D894)",
+        "tags": [
+          "Running it"
         ],
         "x-orpheum-capability": "admin"
       }

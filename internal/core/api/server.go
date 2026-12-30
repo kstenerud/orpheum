@@ -164,6 +164,9 @@ type Dependencies struct {
 	Providers []*providers.Service
 	// NodeReports is what each connected node said about itself, for the admin to see.
 	NodeReports NodeReports
+	// NodeEnrolment makes a node's pairing code and says which node requests were refused (D894 §1);
+	// nil where no node channel is wired.
+	NodeEnrolment NodeEnrolment
 	// NodeWork is what the core saw of the work it gave each node, for This machine.
 	NodeWork NodeWork
 	// System is what This machine shows of the server itself (D225).

@@ -78,6 +78,7 @@ const report: SystemReport = {
     },
   ],
   providers: [],
+  refusedNodes: [],
 };
 
 it("retires a root only once the admin confirms its preview, asked once, and Cancel sends nothing (D231 §7)", async () => {
