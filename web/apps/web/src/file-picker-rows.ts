@@ -38,6 +38,14 @@ type PickerRow =
       readonly isNotAllowed: boolean;
     };
 
+/** Which of a folder's files are listed before Show all, and in what order. */
+export interface FilesShown {
+  /** The files listed before Show all: those of the kind asked for. */
+  readonly isShownAtFirst: (file: PickerFile) => boolean;
+  /** Whether they keep the host's order, a restore's backups newest first, not natural order. */
+  readonly isHostOrderKept?: boolean;
+}
+
 /** The list's rows, and how many files are hidden until all are shown. */
 export interface PickerRows {
   readonly rows: readonly PickerRow[];
@@ -47,12 +55,9 @@ export interface PickerRows {
 /**
  * The rows of state's level: the machines, those answering first; a machine's folders; a folder's
  * folders, then its files, those isShownAtFirst refuses hidden until all are shown, the marked one
- * always shown. Each in natural order.
+ * always shown. Each in natural order, but files where isHostOrderKept: in the host's order.
  */
-export function pickerRows(
-  state: PickerState,
-  isShownAtFirst: (file: PickerFile) => boolean,
-): PickerRows {
+export function pickerRows(state: PickerState, files: FilesShown): PickerRows {
   const { view } = state;
   switch (view.kind) {
     case "machines":
@@ -64,7 +69,7 @@ export function pickerRows(
       };
     case "folder":
       return state.shown?.kind === "listed"
-        ? folderRows(state, { place: view.place, listing: state.shown.listing }, isShownAtFirst)
+        ? folderRows(state, { place: view.place, listing: state.shown.listing }, files)
         : { rows: [], hiddenFileCount: 0 };
   }
 }
@@ -101,9 +106,10 @@ function rootRows(host: HostFolders | undefined): PickerRow[] {
 function folderRows(
   state: PickerState,
   folder: { readonly place: PickerPlace; readonly listing: PickerListing },
-  isShownAtFirst: (file: PickerFile) => boolean,
+  filesShown: FilesShown,
 ): PickerRows {
   const { place, listing } = folder;
+  const { isShownAtFirst } = filesShown;
   const folders = inNaturalOrder(listing.folders, (name) => name).map((name): PickerRow => ({
     kind: "folder",
     key: name,
@@ -115,7 +121,9 @@ function folderRows(
   const shown = listing.files.filter(
     (name) => state.isShowingAll || name === state.marked || isShownAtFirst({ name }),
   );
-  const files = inNaturalOrder(shown, (name) => name).map((name): PickerRow => ({
+  const ordered =
+    filesShown.isHostOrderKept === true ? shown : inNaturalOrder(shown, (name) => name);
+  const files = ordered.map((name): PickerRow => ({
     kind: "file",
     key: name,
     name,

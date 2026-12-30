@@ -46,6 +46,13 @@ export type PickerWants =
       readonly isChoosable: (file: PickerFile) => boolean;
       /** The files listed before Show all: those of the kind asked for. */
       readonly isShownAtFirst: (file: PickerFile) => boolean;
+      /**
+       * Whether its files are listed in the order the host gives them, not in natural order: a
+       * restore's backups, newest first (file-picker.md §9.1).
+       */
+      readonly isHostOrderKept?: boolean;
+      /** What Use says where "Use" is not the word: "Use this backup" (file-picker.md §9.1). */
+      readonly useLabel?: string;
     };
 
 /** What a page gives the picker, and what the picker tells it. */
@@ -62,8 +69,20 @@ export interface FilePickerProps {
   readonly onClose: () => void;
   /** The page is asking about the place chosen: every control waits, and nothing closes it. */
   readonly isBusy?: boolean | undefined;
+  /**
+   * Given, what Use says, with a spinner, while busy: "Reading the backup…" (file-picker.md §9.1),
+   * where what the page asks takes long enough to be seen.
+   */
+  readonly busyUseLabel?: string | undefined;
+  /**
+   * Given, Cancel stays pressable while busy and stops what the page asks, the picker kept open
+   * (file-picker.md §9.1: "Cancel stops it"). Without it, Cancel waits with the rest.
+   */
+  readonly onCancelBusy?: (() => void) | undefined;
   /** The page's words on the place last chosen, where it would not take it. */
   readonly refusal?: string | undefined;
+  /** A sentence of the page's over the picker: a restore's, where to put a backup from elsewhere. */
+  readonly note?: string | undefined;
   /** A folder opened: the page keeps it to open the picker there next time. */
   readonly onOpened?: ((place: PickerPlace) => void) | undefined;
   /**
@@ -93,7 +112,7 @@ export interface FilePickerShown {
   /** How long a waking disk has been read, from one second on. */
   readonly waitingSeconds: number | undefined;
   readonly isBusy: boolean;
-  /** Cancel, Escape, Back, a press outside: nothing while busy. */
+  /** Cancel, Escape, a press outside: nothing while busy, unless the page can stop what it asks. */
   readonly close: () => void;
   /** The main button: nothing while busy, the page already asking about the last place. */
   readonly use: (place: PickerPlace) => void;
@@ -129,10 +148,7 @@ export function useFilePicker(props: FilePickerProps): FilePickerShown {
   const rootRef = useRef<HTMLDivElement>(null);
   const pathRef = useRef<HTMLInputElement>(null);
   const path = usePathDraft(state, moves, useLeavingJudged(rootRef));
-  const rows = pickerRows(
-    state,
-    props.wants === "folder" ? everyFileAtFirst : props.wants.isShownAtFirst,
-  );
+  const rows = pickerRows(state, filesShown(props.wants));
   const suggestions = useSuggestions(path.draft, state, props.hosts);
   const search = usePickerSearch(rootRef, { hosts: props.hosts, path, moves });
   const { evidence, told } = useEvidenceTold(props, state, {
@@ -161,18 +177,39 @@ export function useFilePicker(props: FilePickerProps): FilePickerShown {
     close: () => {
       if (!isBusy) {
         props.onClose();
+      } else {
+        props.onCancelBusy?.();
       }
     },
     use,
     refusal: refusalTold.refusal,
     dismissRefusal: refusalTold.dismissRefusal,
-    isBackHeld: () => isBackHeld({ isBusy, search, path }),
+    isBackHeld: () => isBackHeldOrStops(props.onCancelBusy, { isBusy, search, path }),
     pressRow: (row, event) => {
       path.clear();
       rowPressed(row, event);
     },
     search,
   };
+}
+
+/** Which files the list shows at first, and whether it keeps the host's order, for what is wanted. */
+function filesShown(wants: FilePickerProps["wants"]): Parameters<typeof pickerRows>[1] {
+  return wants === "folder"
+    ? { isShownAtFirst: everyFileAtFirst }
+    : { isShownAtFirst: wants.isShownAtFirst, isHostOrderKept: wants.isHostOrderKept === true };
+}
+
+/** Back while the page asks stops what it asks, where it can, as Cancel does; else isBackHeld. */
+function isBackHeldOrStops(
+  onCancelBusy: (() => void) | undefined,
+  at: { readonly isBusy: boolean; readonly search: FolderSearch; readonly path: PathDraft },
+): boolean {
+  if (at.isBusy && onCancelBusy !== undefined) {
+    onCancelBusy();
+    return true;
+  }
+  return isBackHeld(at);
 }
 
 /**

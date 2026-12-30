@@ -125,6 +125,9 @@ export const enUpdate = {
       backup: "{{name}}, {{size}}, made {{at}}",
       move: "Move to another machine",
       moveWhat: "Makes a backup with the server's keys in it, to restore on the new machine.",
+      restore: "Restore a backup…",
+      restoreWhat:
+        "Puts a backup back in place of what is here now. A backup of what is here is kept first.",
       keysWarning:
         "Whoever has a backup with the keys can read the passwords kept on the server and pass for the server itself. Keep it somewhere safe.",
       create: "Create backup",

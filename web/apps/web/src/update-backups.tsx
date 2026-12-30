@@ -22,6 +22,8 @@ import { problemText } from "./problem.ts";
 import { Loaded } from "./loaded.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
 import { PasswordField } from "./password-field.tsx";
+import { preloadRestore, RestoreBackup } from "./restore-code.tsx";
+import { LaterScreen } from "./screen-load.tsx";
 import { Section } from "./section.tsx";
 import { SettingRowsView } from "./server-settings.tsx";
 import { useServerSettings, useSettingChanges } from "./server-config.ts";
@@ -62,6 +64,7 @@ export function UpdateBackups(props: { readonly isArrival: boolean }): JSX.Eleme
   const isOld = usePageAttention("update").some((item) => item.kind === "backupOld");
   const [isAsked, setIsAsked] = useState(false);
   const [isMoving, setIsMoving] = useState(false);
+  const [isRestoring, setIsRestoring] = useState(false);
   const { isBusy, problem, makeBackup } = useBackupMaking((cause) => problemText(t, cause));
   const onAsked = (): void => {
     setIsAsked(true);
@@ -83,6 +86,9 @@ export function UpdateBackups(props: { readonly isArrival: boolean }): JSX.Eleme
             onMove={() => {
               setIsMoving(true);
             }}
+            onRestore={() => {
+              setIsRestoring(true);
+            }}
             settings={<BackupSettings />}
             keysPassword={<KeysPassword isSet={value.isKeysPasswordSet} onChosen={reload} />}
           />
@@ -99,8 +105,22 @@ export function UpdateBackups(props: { readonly isArrival: boolean }): JSX.Eleme
           }}
         />
       ) : null}
+      {isRestoring ? (
+        <LaterScreen resetKey="restore">
+          <RestoreBackup
+            onClose={() => {
+              setIsRestoring(false);
+            }}
+          />
+        </LaterScreen>
+      ) : null}
     </>
   );
+}
+
+/** Loads the restore's code as its button is pointed at or focused. */
+function preloadRestoreAhead(): void {
+  void preloadRestore();
 }
 
 /** The backup settings as loaded, one to a row, each saved as it changes. */
@@ -135,6 +155,8 @@ export function BackupsView(props: {
   readonly request: BackupRequest;
   readonly onBackUp: () => void;
   readonly onMove: () => void;
+  /** Restore a backup… (file-picker.md §9.1). */
+  readonly onRestore: () => void;
   /** The backup settings' rows. */
   readonly settings: ReactNode;
   /** The form choosing the keys' password, shown where the backups are also copied (D861 §4). */
@@ -173,6 +195,17 @@ export function BackupsView(props: {
         </button>
       </p>
       <p>{t("update.backups.moveWhat")}</p>
+      <p>
+        <button
+          type="button"
+          onPointerEnter={preloadRestoreAhead}
+          onFocus={preloadRestoreAhead}
+          onClick={props.onRestore}
+        >
+          {t("update.backups.restore")}
+        </button>
+      </p>
+      <p>{t("update.backups.restoreWhat")}</p>
     </Section>
   );
 }

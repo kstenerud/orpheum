@@ -2,7 +2,7 @@
 
 import "./password-field.css";
 
-import { useRef, type JSX } from "react";
+import { useRef, type JSX, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Field, type FieldWords } from "./field.tsx";
@@ -25,8 +25,11 @@ export function PasswordField(
   props: FieldWords & {
     readonly value: string;
     readonly onChange: (value: string) => void;
-    readonly autoComplete: "current-password" | "new-password";
+    /** "off" for a password no manager holds for this site: a restore's backups password (§9.1). */
+    readonly autoComplete: "current-password" | "new-password" | "off";
     readonly name?: string | undefined;
+    /** A key in the input: a restore's Enter, which moves to the next empty password (§9.1). */
+    readonly onKeyDown?: ((event: KeyboardEvent<HTMLInputElement>) => void) | undefined;
   },
 ): JSX.Element {
   const { t } = useTranslation();
@@ -50,6 +53,7 @@ export function PasswordField(
             onChange={(event) => {
               props.onChange(event.target.value);
             }}
+            onKeyDown={props.onKeyDown}
           />
           <IconButton
             label={t("field.showPassword")}

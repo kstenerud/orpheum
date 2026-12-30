@@ -7,6 +7,7 @@ import "./file-picker-words.ts";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
+import { ButtonByRole } from "./button-by-role.tsx";
 import { confidenceOf, type EvidenceShown } from "./file-picker-evidence.ts";
 import { actsAtOnceMark } from "./file-picker-focus.ts";
 import type { PickerWants } from "./file-picker-hooks.ts";
@@ -14,6 +15,7 @@ import type { PathDraft } from "./file-picker-model.ts";
 import type { PickerPlace } from "./file-picker-path.ts";
 import { pickerChoice } from "./file-picker-rows.ts";
 import type { PickerState } from "./file-picker-state.ts";
+import { Spinner } from "./spinner.tsx";
 
 /**
  * The one main button, drawn disabled where there is no place to use or the field is blank (D883),
@@ -30,6 +32,13 @@ export function PickerButtons(props: {
   readonly evidence: EvidenceShown;
   readonly onUse: (place: PickerPlace) => void;
   readonly onCancel: () => void;
+  /** What Use says, with a spinner, while the page asks about the place chosen: "Reading the backup…". */
+  readonly busyUseLabel: string | undefined;
+  /**
+   * Whether Cancel stays pressable while the page asks, and stops it: a button by role, which the
+   * busy fieldset does not disable (file-picker.md §9.1).
+   */
+  readonly canCancelWhileBusy: boolean;
 }): JSX.Element {
   const { t } = useTranslation();
   const { path } = props;
@@ -48,6 +57,8 @@ export function PickerButtons(props: {
         <UseButton
           isMain={confidence === "good" || confidence === "none"}
           isUsable={isUsable}
+          label={props.wants === "folder" ? undefined : props.wants.useLabel}
+          busyLabel={props.busyUseLabel}
           onUse={() => {
             if (path.toOpen !== undefined) {
               path.openToUse();
@@ -57,39 +68,57 @@ export function PickerButtons(props: {
           }}
         />
       )}
-      <button
-        type="button"
-        className="file-picker__cancel"
-        onClick={props.onCancel}
-        {...actsAtOnceMark}
-      >
-        {t("filePicker.cancel")}
-      </button>
+      {props.canCancelWhileBusy ? (
+        <ButtonByRole className="file-picker__cancel" onClick={props.onCancel} {...actsAtOnceMark}>
+          {t("filePicker.cancel")}
+        </ButtonByRole>
+      ) : (
+        <button
+          type="button"
+          className="file-picker__cancel"
+          onClick={props.onCancel}
+          {...actsAtOnceMark}
+        >
+          {t("filePicker.cancel")}
+        </button>
+      )}
     </div>
   );
 }
 
 /**
  * Use: coral where the evidence is good or none was asked, plain and working where it is unsure,
- * doubtful or still checking (file-picker.md §3.1).
+ * doubtful or still checking (file-picker.md §3.1). Its words are the page's where it gives them; while
+ * the page asks, given its busy words, those, with a spinner (aria-busy).
  */
 function UseButton(props: {
   readonly isMain: boolean;
   readonly isUsable: boolean;
   readonly onUse: () => void;
+  readonly label: string | undefined;
+  /** Given only while the page asks: the busy fieldset disables the button then. */
+  readonly busyLabel: string | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
+  const isBusy = props.busyLabel !== undefined;
+  const label = props.busyLabel ?? props.label;
   return (
     <button
       type="button"
       className={props.isMain ? "main file-picker__use" : "file-picker__use"}
       disabled={!props.isUsable}
+      aria-busy={isBusy ? "true" : undefined}
       onClick={props.onUse}
       // Pressed, it opens what is typed itself: the field's leaving must not open it first.
       {...actsAtOnceMark}
     >
-      <span className="file-picker__use-wide">{t("filePicker.use")}</span>
-      <span className="file-picker__use-narrow">{t("filePicker.useThisPath")}</span>
+      {isBusy ? <Spinner className="file-picker__use-spinner" /> : null}
+      {label ?? (
+        <>
+          <span className="file-picker__use-wide">{t("filePicker.use")}</span>
+          <span className="file-picker__use-narrow">{t("filePicker.useThisPath")}</span>
+        </>
+      )}
     </button>
   );
 }

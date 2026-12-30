@@ -17,6 +17,7 @@ import { enLibraries } from "./en-libraries.ts";
 import { enNowPlaying } from "./en-now-playing.ts";
 import { enPeople } from "./en-people.ts";
 import { enPlay } from "./en-play.ts";
+import { enRestore } from "./en-restore.ts";
 import { enSystem } from "./en-system.ts";
 
 /** Every source file of the app, as text, tests left out. */
@@ -53,6 +54,7 @@ const laterWords: Record<string, object> = {
   "./now-playing-words.ts": enNowPlaying,
   "./take-over-words.ts": enTakeOver,
   "./file-picker-words.ts": enFilePicker,
+  "./restore-words.ts": enRestore,
 };
 
 /** The catalogue a source file's keys are read from: the first page's, and the words it brings. */

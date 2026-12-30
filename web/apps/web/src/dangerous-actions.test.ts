@@ -46,6 +46,7 @@ const dangerousActions: readonly (readonly [file: string, confirmKey: string])[]
   ["./own-relay.tsx", "system.ownRelay.unpairConfirm"],
   ["./repoint-root.tsx", "libraries.repointConfirm"],
   ["./rescan-action.tsx", "libraries.rescanConfirm"],
+  ["./restore-question.tsx", "restore.restore"],
   ["./roles-section.tsx", "roles.deleteConfirm"],
   ["./server-settings.tsx", "settings.useDefault"],
   ["./settings-advanced.tsx", "settings.wallConfirm"],

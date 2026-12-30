@@ -1,0 +1,38 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* "Restore this backup?" (restore-question.tsx): its lines, a label beside its words where wide. */
+.restore-question__lines {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+}
+
+.restore-question__lines > div {
+  display: grid;
+  grid-template-columns: minmax(8rem, auto) 1fr;
+  gap: var(--space-3);
+}
+
+.restore-question__lines dt {
+  font-weight: 600;
+}
+
+.restore-question__lines dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.restore-question__fields {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* The admin's name beside their password, for a password manager alone. */
+.restore-question__username {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  opacity: 0;
+}

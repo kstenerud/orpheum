@@ -50,6 +50,7 @@ export function GalleryBackups(): JSX.Element {
         request={idle}
         onBackUp={ignore}
         onMove={ignore}
+        onRestore={ignore}
         settings={null}
         keysPassword={null}
       />
@@ -61,6 +62,7 @@ export function GalleryBackups(): JSX.Element {
         request={{ ...idle, isAsked: true }}
         onBackUp={ignore}
         onMove={ignore}
+        onRestore={ignore}
         settings={null}
         keysPassword={null}
       />
@@ -72,6 +74,7 @@ export function GalleryBackups(): JSX.Element {
         request={{ ...idle, problem: t("gallery.backups.refusal") }}
         onBackUp={ignore}
         onMove={ignore}
+        onRestore={ignore}
         settings={null}
         keysPassword={null}
       />

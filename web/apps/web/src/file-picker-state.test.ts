@@ -84,7 +84,7 @@ describe("a level of one choice skipped going down", () => {
     const state = top([nas]);
     expect(state.view).toEqual({ kind: "roots", hostName: "nas" });
     expect(state.asking).toBeUndefined();
-    expect(pickerRows(state, () => true).rows.map((row) => row.key)).toEqual([
+    expect(pickerRows(state, { isShownAtFirst: () => true }).rows.map((row) => row.key)).toEqual([
       "/tank/backups",
       "/tank/media",
     ]);
@@ -93,7 +93,7 @@ describe("a level of one choice skipped going down", () => {
   it("lists several machines, those answering first, and opens a machine's one folder", () => {
     const state = top([nas2, attic, nas]);
     expect(state.view).toEqual({ kind: "machines" });
-    expect(pickerRows(state, () => true).rows.map((row) => row.key)).toEqual([
+    expect(pickerRows(state, { isShownAtFirst: () => true }).rows.map((row) => row.key)).toEqual([
       "nas",
       "nas2",
       "attic",
@@ -457,19 +457,38 @@ describe("a typed path", () => {
 });
 
 describe("a folder's rows", () => {
+  it("keeps the host's order of its files where asked, a restore's backups newest first", () => {
+    const state = answer(
+      startPicker({ hosts: [nas2], isFileWanted: true, at: 0 }),
+      listing({ folders: ["b"], files: ["c.bak", "a.bak", "b.bak"] }),
+    );
+    const files = { isShownAtFirst: () => true };
+    expect(pickerRows(state, files).rows.map((row) => row.key)).toEqual([
+      "b",
+      "a.bak",
+      "b.bak",
+      "c.bak",
+    ]);
+    expect(
+      pickerRows(state, { ...files, isHostOrderKept: true }).rows.map((row) => row.key),
+    ).toEqual(["b", "c.bak", "a.bak", "b.bak"]);
+  });
+
   it("lists folders, then the files shown at first, the rest counted until all are shown", () => {
     const state = answer(
       startPicker({ hosts: [nas2], isFileWanted: true, at: 0 }),
       listing({ folders: ["b 10", "b 2"], files: ["x.bak", "y.txt", "a.bak"] }),
     );
     const isBackup = (file: { readonly name: string }): boolean => file.name.endsWith(".bak");
-    const first = pickerRows(state, isBackup);
+    const first = pickerRows(state, { isShownAtFirst: isBackup });
     expect(first.rows.map((row) => row.key)).toEqual(["b 2", "b 10", "a.bak", "x.bak"]);
     expect(first.hiddenFileCount).toBe(1);
-    const all = pickerRows(after(state, { kind: "showAll" }), isBackup);
+    const all = pickerRows(after(state, { kind: "showAll" }), { isShownAtFirst: isBackup });
     expect(all.rows.map((row) => row.key)).toEqual(["b 2", "b 10", "a.bak", "x.bak", "y.txt"]);
     expect(all.hiddenFileCount).toBe(0);
-    const marked = pickerRows(after(state, { kind: "mark", name: "y.txt" }), isBackup);
+    const marked = pickerRows(after(state, { kind: "mark", name: "y.txt" }), {
+      isShownAtFirst: isBackup,
+    });
     expect(marked.rows.at(-1)).toEqual({
       kind: "file",
       key: "y.txt",

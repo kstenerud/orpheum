@@ -19,6 +19,21 @@
   block-size: 100%;
 }
 
+/* The page's sentence over the picker (file-picker.md §9.1): the grid takes the height left. */
+.file-picker__note {
+  margin: 0 0 var(--space-3);
+}
+
+.file-picker:has(> .file-picker__note) {
+  display: flex;
+  flex-direction: column;
+}
+
+.file-picker:has(> .file-picker__note) .file-picker__grid {
+  flex: 1 1 auto;
+  block-size: auto;
+}
+
 .file-picker__grid {
   display: grid;
   grid-template-areas:
@@ -45,6 +60,11 @@
 
 .file-picker__use-wide {
   display: none;
+}
+
+/* Use's spinner while the page asks about the place chosen (file-picker.md §9.1), before its words. */
+.file-picker__use-spinner {
+  margin-inline-end: var(--space-2);
 }
 
 @container (width >= 680px) {

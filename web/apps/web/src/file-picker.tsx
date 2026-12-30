@@ -65,6 +65,7 @@ export function FilePicker(props: FilePickerProps): JSX.Element {
         onBack={picker.isBackHeld}
       >
         <div className="file-picker" ref={rootRef}>
+          {props.note === undefined ? null : <p className="file-picker__note">{props.note}</p>}
           <BusyGroup isBusy={picker.isBusy}>
             <PickerGrid
               picker={picker}
@@ -72,6 +73,8 @@ export function FilePicker(props: FilePickerProps): JSX.Element {
               hosts={props.hosts}
               wants={props.wants}
               evidenceOf={props.evidenceOf}
+              busyUseLabel={picker.isBusy ? props.busyUseLabel : undefined}
+              canCancelWhileBusy={props.onCancelBusy !== undefined}
             />
           </BusyGroup>
           <output className="file-picker__told" aria-live="polite">
@@ -108,6 +111,8 @@ function PickerGrid(props: {
   readonly hosts: readonly PickerHost[];
   readonly wants: PickerWants;
   readonly evidenceOf: FilePickerProps["evidenceOf"];
+  readonly busyUseLabel: string | undefined;
+  readonly canCancelWhileBusy: boolean;
 }): JSX.Element {
   const { picker, pathRef } = props;
   const { state, moves, path } = picker;
@@ -128,6 +133,8 @@ function PickerGrid(props: {
         evidence={picker.evidence}
         onUse={picker.use}
         onCancel={picker.close}
+        busyUseLabel={props.busyUseLabel}
+        canCancelWhileBusy={props.canCancelWhileBusy}
       />
       {picker.search.isOn ? (
         <SearchBody
