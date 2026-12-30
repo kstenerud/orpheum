@@ -183,6 +183,60 @@ func TestRepoint_RefusesANewFolderWhereFilesAreAlreadyKnown(t *testing.T) {
 	}
 }
 
+// A library folder said to be now the folder above it widens: the folder above becomes the library's
+// folder, every place keeps its id and its path, nothing is shown moving, and a scan of the new folder
+// follows (D887 §5).
+func TestRepoint_AFolderAboveALibraryFolderBecomesItsFolderAndNoFileMoves(t *testing.T) {
+	t.Parallel()
+	world, nodes, admin := repointWorld(t)
+	path := world.database.Path()
+	const places = "SELECT id || ':' || path FROM place ORDER BY id"
+	before := storetest.QueryRaw(t, path, places)
+	preview, err := admin.PreviewRepoint(t.Context(), localMove(root, "/media"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantRoot := MovedRoot{LibraryID: world.libraryID, LibraryName: "Films", Path: root, NewPath: "/media", IsLive: true}
+	if len(preview.Refusals) != 0 || !slices.Equal(preview.Roots, []MovedRoot{wantRoot}) ||
+		preview.LivePlaceCount != 0 || preview.RemovedPlaceCount != 0 || len(preview.Examples) != 0 ||
+		len(preview.Libraries) != 0 {
+		t.Errorf("the dry run = %+v; want Films' folder alone becoming /media, nothing moved or refused", preview)
+	}
+	if _, err := admin.Repoint(t.Context(), localMove(root, "/media"), 1); err != nil {
+		t.Fatal(err)
+	}
+	if got := storetest.QueryRaw(t, path, places); !slices.Equal(got, before) || len(got) == 0 {
+		t.Errorf("the places after = %v; want them as before, %v", got, before)
+	}
+	got := storetest.QueryRaw(t, path, "SELECT node_path FROM library_root")
+	if !slices.Equal(got, []string{"/media"}) {
+		t.Errorf("Films' folder = %v; want /media", got)
+	}
+	if !slices.Equal(nodes.scanned, []string{"/media"}) {
+		t.Errorf("asked to scan %v; want the new folder", nodes.scanned)
+	}
+}
+
+// A library folder widening to a folder above it is still refused where another library's files are
+// known under the new folder: it never merges into them (D887 §5).
+func TestRepoint_AFolderAboveALibraryFolderHoldingAnotherLibrarysFilesIsRefused(t *testing.T) {
+	t.Parallel()
+	world, _, admin := repointWorld(t)
+	if _, err := admin.Create(t.Context(), showsRequest("local", "/media/shows")); err != nil {
+		t.Fatal(err)
+	}
+	shows := []nodeproto.ScanRecord{observedRecord("s.mkv", "s")}
+	world.scanOn(nodeproto.ScanBegin{RootPath: "/media/shows"}, shows, true)
+	_, err := admin.Repoint(t.Context(), localMove(root, "/media"), 1)
+	if !slices.Contains(refusalsOf(err), RefusedTargetHoldsKnown) {
+		t.Errorf("the repoint: %v; want it refused, Shows' files known under /media", err)
+	}
+	got := storetest.QueryRaw(t, world.database.Path(), "SELECT node_path FROM library_root ORDER BY node_path")
+	if !slices.Equal(got, []string{root, "/media/shows"}) {
+		t.Errorf("the library folders after = %v; want them as they were", got)
+	}
+}
+
 // A repoint is refused, and its dry run says why, for a folder under which nothing is known, a folder
 // said to be where it is, a new folder its node cannot read, and a scan in progress at, under or
 // above either folder (repoint-library.md, "The spec").

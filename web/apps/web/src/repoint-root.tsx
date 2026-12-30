@@ -12,6 +12,7 @@ import { placeText } from "./file-picker-path.ts";
 import type { PickerHost } from "./file-picker-state.ts";
 import type { Place } from "./node-folders.ts";
 import {
+  isAbove,
   isSameFolder,
   likenessSentence,
   useRepointDryRun,
@@ -73,6 +74,7 @@ export function RepointDialog(props: {
       {asked === undefined ? null : (
         <RepointConfirm
           asked={asked}
+          isWidening={isAbove(from, asked.to)}
           written={placeText(
             asked.to.nodeName,
             asked.to.path,
@@ -91,10 +93,14 @@ export function RepointDialog(props: {
 
 /**
  * The move's one question (D822 §6), over the picker: the dry run's report and how many of the names
- * known are at the new folder its body, Cancel back to the picker, Use the new place red.
+ * known are at the new folder its body, Cancel back to the picker, Use the new place red. A folder
+ * above the one that moved becomes the library's folder, its files staying where they are, and the
+ * question says so (D887 §5).
  */
 function RepointConfirm(props: {
   readonly asked: RepointAsked;
+  /** The folder chosen is above the one that moved, which it replaces as the library's folder. */
+  readonly isWidening: boolean;
   /** The folder chosen, written (placeText). */
   readonly written: string;
   readonly onConfirm: () => void;
@@ -105,14 +111,21 @@ function RepointConfirm(props: {
   const likeness = likenessSentence(t, report);
   return (
     <ConfirmDialog
-      question={t("libraries.repointQuestion", { place: props.written })}
-      consequence={t("libraries.repointConsequence")}
+      question={t(
+        props.isWidening ? "libraries.repointWidenQuestion" : "libraries.repointQuestion",
+        {
+          place: props.written,
+        },
+      )}
+      consequence={t(
+        props.isWidening ? "libraries.repointWidenConsequence" : "libraries.repointConsequence",
+      )}
       confirmLabel={t("libraries.repointConfirm")}
       onConfirm={props.onConfirm}
       onClose={props.onCancel}
     >
-      {likeness === undefined ? null : <p>{likeness}</p>}
-      <RepointReportView report={report} />
+      {likeness === undefined || props.isWidening ? null : <p>{likeness}</p>}
+      <RepointReportView report={report} isWidening={props.isWidening} />
     </ConfirmDialog>
   );
 }
@@ -120,19 +133,24 @@ function RepointConfirm(props: {
 /**
  * What the move would do, from its dry run: how many places move, a few of them, the library folders
  * that go with it (a folder removed from its library moves too, as removed, and says so) and what each
- * library gains and loses.
+ * library gains and loses. A folder widened moves no place, and says none.
  */
-function RepointReportView(props: { readonly report: RepointReport }): JSX.Element {
+function RepointReportView(props: {
+  readonly report: RepointReport;
+  readonly isWidening: boolean;
+}): JSX.Element {
   const { t } = useTranslation();
   const { report } = props;
   return (
     <output>
-      <p>
-        {t("libraries.repointMoves", {
-          live: report.livePlaceCount,
-          removed: report.removedPlaceCount,
-        })}
-      </p>
+      {props.isWidening ? null : (
+        <p>
+          {t("libraries.repointMoves", {
+            live: report.livePlaceCount,
+            removed: report.removedPlaceCount,
+          })}
+        </p>
+      )}
       <ul>
         {(report.examples ?? []).map((example) => (
           <li key={example.path}>

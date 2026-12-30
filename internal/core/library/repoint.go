@@ -139,16 +139,37 @@ type repointPlan struct {
 	from, to  string
 	places    []sqlcgen.ListPlacesUnderRow
 	movedRoot []MovedRoot
+	// widens is a library folder said to be now the folder above it (D887 §5): the library folder
+	// becomes the new folder, and every place keeps its path, the files being where they were.
+	widens bool
 }
 
-// newRaw is a place's bytes under the new folder: the new folder's, then what followed the old one.
+// newRaw is a place's bytes under the new folder: the new folder's, then what followed the old one;
+// when the move widens a library folder, the place's own.
 func (plan *repointPlan) newRaw(raw []byte) []byte {
+	if plan.widens {
+		return raw
+	}
 	return slices.Concat([]byte(plan.to), raw[len(plan.from):])
 }
 
-// newRootPath is a library folder's path at or under the new folder.
+// newRootPath is a library folder's path at or under the new folder; when the move widens a library
+// folder, the new folder for the one at the old, and its own for one inside it, which stays.
 func (plan *repointPlan) newRootPath(rootPath string) string {
+	if plan.widens && rootPath != plan.from {
+		return rootPath
+	}
 	return plan.to + rootPath[len(plan.from):]
+}
+
+// isWidening is whether a move says a library folder is now a folder above it on its node (D887 §5).
+func isWidening(move FolderMove, fromNode, toNode int64, fromRoots []sqlcgen.ListRootsOfNodeWithRetiredRow) bool {
+	if fromNode != toNode || move.Path == move.NewPath || !pathtree.IsAtOrUnder(move.Path, move.NewPath) {
+		return false
+	}
+	return slices.ContainsFunc(fromRoots, func(root sqlcgen.ListRootsOfNodeWithRetiredRow) bool {
+		return root.NodePath == move.Path
+	})
 }
 
 // PreviewRepoint is a repoint's dry run (repoint-library.md, "The spec"): it changes nothing.
@@ -298,6 +319,11 @@ func (admin *Admin) planRepoint(
 	if err != nil {
 		return repointPlan{}, fmt.Errorf("list the places under %s: %w", plan.from, err)
 	}
+	fromRoots, err := queries.ListRootsOfNodeWithRetired(ctx, fromNode)
+	if err != nil {
+		return repointPlan{}, fmt.Errorf("list node %d's library folders: %w", fromNode, err)
+	}
+	plan.widens = isWidening(move, fromNode, toNode, fromRoots)
 	plan.takePlaces(places)
 	lookAlikes, err := queries.CountLookAlikePlacesUnder(ctx, sqlcgen.CountLookAlikePlacesUnderParams{
 		NodeID: fromNode, TextAfter: PathText(after), TextBefore: PathText(before), After: after, Before: before,
@@ -306,10 +332,6 @@ func (admin *Admin) planRepoint(
 		return repointPlan{}, fmt.Errorf("count the places spelled like %s: %w", plan.from, err)
 	}
 	plan.preview.LookAlikeCount = int(lookAlikes)
-	fromRoots, err := queries.ListRootsOfNodeWithRetired(ctx, fromNode)
-	if err != nil {
-		return repointPlan{}, fmt.Errorf("list node %d's library folders: %w", fromNode, err)
-	}
 	toRoots := fromRoots
 	if toNode != fromNode {
 		if toRoots, err = queries.ListRootsOfNodeWithRetired(ctx, toNode); err != nil {
@@ -328,9 +350,12 @@ func (admin *Admin) planRepoint(
 }
 
 // takePlaces takes the places that move, counting the live and the removed and keeping a few as
-// examples.
+// examples. A move widening a library folder moves none, and counts none (D887 §5).
 func (plan *repointPlan) takePlaces(places []sqlcgen.ListPlacesUnderRow) {
 	plan.places = places
+	if plan.widens {
+		return
+	}
 	for _, place := range places {
 		if place.RemovedAtMs == nil {
 			plan.preview.LivePlaceCount++
@@ -345,10 +370,11 @@ func (plan *repointPlan) takePlaces(places []sqlcgen.ListPlacesUnderRow) {
 	}
 }
 
-// takeRoots takes the library folders, live and retired, at or under the folder that moves.
+// takeRoots takes the library folders, live and retired, at or under the folder that moves; when the
+// move widens a library folder, those at it alone.
 func (plan *repointPlan) takeRoots(fromRoots []sqlcgen.ListRootsOfNodeWithRetiredRow) {
 	for _, root := range fromRoots {
-		if pathtree.IsAtOrUnder(root.NodePath, plan.from) {
+		if root.NodePath == plan.from || (!plan.widens && pathtree.IsAtOrUnder(root.NodePath, plan.from)) {
 			plan.movedRoot = append(plan.movedRoot, MovedRoot{
 				LibraryID: root.LibraryID, LibraryName: root.LibraryName, Path: root.NodePath,
 				NewPath: plan.newRootPath(root.NodePath), IsLive: root.IsLive == 1,
@@ -511,9 +537,14 @@ const repointAside = "\x00"
 
 // writeRepoint writes a planned repoint: the paths identification read follow their places, every
 // place and library folder goes aside and then to its new place, and the old folders' scan state is
-// forgotten. It returns the disks that were mounted under the old folder.
+// forgotten. It returns the disks that were mounted under the old folder. A move widening a library
+// folder moves its folder alone, its places staying where they are (D887 §5).
 func writeRepoint(ctx context.Context, queries *sqlcgen.Queries, plan *repointPlan) ([]string, error) {
-	for _, place := range plan.places {
+	places := plan.places
+	if plan.widens {
+		places = nil
+	}
+	for _, place := range places {
 		newPath := PathText(plan.newRaw(place.ReportedPathRaw))
 		// Read from the place before it moves (D208 §1).
 		err := queries.RepointFileFilings(ctx, sqlcgen.RepointFileFilingsParams{Path: &newPath, ID: place.ID})
@@ -540,7 +571,7 @@ func writeRepoint(ctx context.Context, queries *sqlcgen.Queries, plan *repointPl
 	if plan.toNode != plan.fromNode {
 		forgetDisk = 1
 	}
-	for _, place := range plan.places {
+	for _, place := range places {
 		newRaw := plan.newRaw(place.ReportedPathRaw)
 		err := queries.MovePlace(ctx, sqlcgen.MovePlaceParams{
 			NodeID: plan.toNode, Path: PathText(newRaw), ReportedPathRaw: newRaw, IsFinal: 1, ForgetDisk: forgetDisk,

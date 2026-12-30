@@ -248,7 +248,11 @@ the dry run counts them and shows up to five. Nothing is merged; `MakeFileACopy`
   and move too (to `/nest/sub/sub/…`), as the disk says; the temporary prefix keeps the UNIQUE checks
   from tripping.
 - **X under Y on one node** (`/nest/sub` to `/nest`): allowed when nothing else is known under Y;
-  otherwise a conflict.
+  otherwise a conflict. Where a library folder is at X, the move **widens** it (D887 §5): the
+  library folders at X become Y, every place keeps its id and its path (the files are where they
+  were), a library folder inside X stays where it is (refused as nesting when it is the same
+  library's), and a scan of Y follows. The dry run shows the library folders that become Y and no
+  place moving.
 - **Libraries over X** (a root above X) keep their root and lose the files, unless Y is also under
   them. **Libraries under X** move with it. **Within one library**, a moved root that lands at, under
   or above another of its live roots on node B is refused (`ErrRootCovered`, D363 §1).

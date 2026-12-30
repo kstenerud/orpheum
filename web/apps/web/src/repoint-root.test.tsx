@@ -267,6 +267,28 @@ describe("saying a folder moved (D429 §2, file-picker.md §5)", () => {
 
   // The owner, 2026-12-30: the picker never refuses a folder on sight; the server's refusal is told
   // on Use (D887 §2).
+  it("asks to make a folder above the one that moved the library's folder, its files staying, saying no file moves (D887 §5)", async () => {
+    const moves: Place[] = [];
+    mounted = await mountDialog({
+      from: { nodeName: "devnas", path: "/media/films/classics" },
+      likenessOf: () => likeness(4),
+      preview: [200, { ...cleanReport, livePlaceCount: 0 }],
+      moves,
+    });
+    const container = mounted.container;
+    await click(pickerIn(container)?.querySelector('.file-picker__up [role="button"]'));
+    await settleAnswers();
+    await click(theUseButtonIn(container));
+    await settleAnswers();
+    const asked = requestorIn(container) ?? container;
+    expect(asked.textContent).toContain("this library's folder?");
+    expect(asked.textContent).toContain("Its files stay where they are");
+    expect(asked.textContent).not.toContain("Move this folder");
+    expect(asked.textContent).not.toContain("files and folders move there");
+    await click(buttonWithText(asked, "Use the new place"));
+    expect(moves).toEqual([{ nodeName: "devnas", path: "/media/films" }]);
+  });
+
   it("keeps Use on a folder the dry run would refuse, telling the refusal only once it is pressed", async () => {
     mounted = await mountDialog({
       likenessOf: () => likeness(3),

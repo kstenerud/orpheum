@@ -126,6 +126,8 @@ export const enLibraries = {
     repoint: "This folder moved…",
     repointConsequence:
       "Its files move there with what was watched; the next scan reads each again to make sure it is the same.",
+    repointWidenConsequence:
+      "Its files stay where they are; the next scan reads the new folder and adds what else it holds.",
     repointMoves:
       "{{live}} files and folders move there, with the history of {{removed}} removed ones.",
     repointExample: "{{path}} becomes {{newPath}}",
@@ -148,6 +150,7 @@ export const enLibraries = {
     repointRefusedOther: "the server refused it.",
     repointConflicts: "Already known at the new place, {{count}} in all, among them:",
     repointQuestion: "Move this folder to {{place}}?",
+    repointWidenQuestion: "Make {{place}} this library's folder?",
     repointConfirm: "Use the new place",
     repointLooksLike:
       "This looks like {{library}}. {{matched}} of the {{known}} names that were in {{folder}} are in here.",

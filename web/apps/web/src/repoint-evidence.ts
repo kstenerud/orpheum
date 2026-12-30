@@ -96,7 +96,7 @@ export function isSameFolder(from: Place, to: Place): boolean {
 }
 
 /** Whether to is a folder above the one that moved, on its machine (D887 §5). */
-function isAbove(from: Place, to: Place): boolean {
+export function isAbove(from: Place, to: Place): boolean {
   return from.nodeName === to.nodeName && from.path !== to.path && isAtOrInside(from.path, to.path);
 }
 
