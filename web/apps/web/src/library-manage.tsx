@@ -11,6 +11,7 @@ import { AddRoot } from "./add-root.tsx";
 import { attentionLine } from "./attention-lines.ts";
 import { usePageAttention } from "./attention-list.tsx";
 import { BusyGroup } from "./busy-group.tsx";
+import { Card } from "./card.tsx";
 import { ChangeConfirm } from "./change-confirm.tsx";
 import type { WarnedChange } from "./change-preview.ts";
 import { usePickerHosts } from "./file-picker-hosts.ts";
@@ -88,7 +89,7 @@ export function RootLine(props: {
   const { root, onlyMachineName: only } = props;
   const nesting = props.nesting ?? { holds: [] };
   return (
-    <li className="library__folder">
+    <Card element="li" padding="compact">
       <div className="library__folder-line">
         <RootWarning root={root} />
         <code>{placeText(root.nodeName, root.rootPath, root.nodeName === only)}</code>{" "}
@@ -111,7 +112,7 @@ export function RootLine(props: {
         onRepoint={(to) => props.onRepoint?.(root, to)}
         {...(only === undefined ? {} : { onlyMachineName: only })}
       />
-    </li>
+    </Card>
   );
 }
 

@@ -88,8 +88,15 @@ export function Stack(props: {
   readonly children: ReactNode;
 }): JSX.Element {
   const Element = props.element ?? "div";
-  const align = stackAlignClass[props.align ?? "stretch"];
-  return <Element className={`stack ${spaceClass[props.space]}${align}`}>{props.children}</Element>;
+  return <Element className={stackClassName(props.space, props.align)}>{props.children}</Element>;
+}
+
+/**
+ * A Stack's classes, for a part that is a Stack on its own element (a Card of lines): its children in
+ * a column, the gap between them space, lined up across it by align (stretched by default).
+ */
+export function stackClassName(space: SpaceStep, align: StackAlign = "stretch"): string {
+  return `stack ${spaceClass[space]}${stackAlignClass[align]}`;
 }
 
 /**

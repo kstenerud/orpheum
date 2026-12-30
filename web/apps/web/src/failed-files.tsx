@@ -7,6 +7,7 @@ import { Page } from "./page.tsx";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
+import { Card } from "./card.tsx";
 import { camelKey } from "./catalogue-key.ts";
 import { CopyButton } from "./copy-button.tsx";
 import { dateTimeText } from "./date-time-text.ts";
@@ -127,7 +128,7 @@ function FailedFileRow(props: { readonly file: FailedFile }): JSX.Element {
   const { file } = props;
   const isWhole = isWholeInRow(file.error);
   return (
-    <li className="failed-files__file">
+    <Card element="li" padding="normal" space="1">
       <strong dir="auto">
         {fileName(file.path)}
         {file.isUnseen ? ` ${t("failedFiles.new")}` : null}
@@ -174,7 +175,7 @@ function FailedFileRow(props: { readonly file: FailedFile }): JSX.Element {
           }}
         />
       ) : null}
-    </li>
+    </Card>
   );
 }
 

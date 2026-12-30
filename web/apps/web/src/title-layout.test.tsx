@@ -132,7 +132,7 @@ describe("a film's and an episode's page", () => {
     );
     expect(markup).not.toContain("title-head__more");
     expect(markup).not.toContain("<details");
-    expect(markup).not.toContain("title__file");
+    expect(markup).not.toContain("title__version");
   });
 
   // D795: beside the picture, the year then the genres, the length said by the timing line alone.

@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { AttentionList, usePageAttention } from "./attention-list.tsx";
 import { Section } from "./section.tsx";
 import { BusyGroup } from "./busy-group.tsx";
+import { Card } from "./card.tsx";
 import { camelKey } from "./catalogue-key.ts";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { dateText, dateTimeText } from "./date-time-text.ts";
@@ -318,7 +319,7 @@ export function JobList(props: {
       {props.jobs.map((job) => {
         const jobText = jobName(t, job);
         return (
-          <li key={job.id} className="jobs__job">
+          <Card key={job.id} element="li" padding="normal" space="1">
             <strong>{jobText}</strong> <span>{t(`jobs.state.${job.state}`)}</span>{" "}
             {job.progressFraction === undefined ? null : (
               <progress
@@ -355,7 +356,7 @@ export function JobList(props: {
                 }}
               />
             ) : null}
-          </li>
+          </Card>
         );
       })}
     </ul>

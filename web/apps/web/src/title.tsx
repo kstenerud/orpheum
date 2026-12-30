@@ -12,6 +12,7 @@ import { use, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 
+import { Card } from "./card.tsx";
 import { camelKey } from "./catalogue-key.ts";
 import { TitleCast } from "./credits.tsx";
 import { channelsText } from "./tracks-note.tsx";
@@ -470,10 +471,10 @@ function FileInformation(props: {
     >
       {sound === undefined ? null : <p className="title__sound">{sound}</p>}
       {versions.map((version, index) => (
-        <div key={version.id}>
+        <div key={version.id} className="title__version">
           {versions.length === 1 ? null : <h3>{t("title.version", { index: index + 1 })}</h3>}
           {(version.files ?? []).map((file) => (
-            <div key={file.id} className="title__file">
+            <Card key={file.id} padding="roomy" space="2" align="start">
               {file.path === undefined ? null : <code>{file.path}</code>}
               <ul>
                 {(file.streams ?? []).map((stream) => (
@@ -492,7 +493,7 @@ function FileInformation(props: {
                   }}
                 />
               )}
-            </div>
+            </Card>
           ))}
         </div>
       ))}

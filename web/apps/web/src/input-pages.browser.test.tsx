@@ -470,7 +470,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     // The page opens on its first line, its arrival.
     await expect.poll(focusedName).toBe(line);
     await press("{Enter}");
-    await drawn(".failed-files__file");
+    await drawn(".failed-files > li");
     // The list was looked at, and what needs the admin read again without its line.
     await expect.poll(() => readsAfterTheLook).toBeGreaterThan(0);
     await press("{Escape}");

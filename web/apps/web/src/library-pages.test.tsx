@@ -318,7 +318,7 @@ describe("the admin's Libraries pages (D361)", () => {
     });
     mounted = await mount(withServices(<LibraryPage libraryId={3} />, services));
     await settleAnswers();
-    const signs = mounted.container.querySelectorAll(".library__folder .warning-sign");
+    const signs = mounted.container.querySelectorAll(".library__folders > li .warning-sign");
     expect(signs).toHaveLength(1);
     const folder = signs[0]?.closest("li");
     expect(folder?.textContent).toContain("nas:/srv/elsewhere");
@@ -339,7 +339,7 @@ describe("the admin's Libraries pages (D361)", () => {
     });
     mounted = await mount(withServices(<LibraryPage libraryId={3} />, services));
     await settleAnswers();
-    const folder = mounted.container.querySelector(".library__folder code");
+    const folder = mounted.container.querySelector(".library__folders > li code");
     expect(folder?.textContent).toBe("/tank/media/films");
     expect(
       mounted.container.querySelector('[aria-label="More for /tank/media/films"]'),

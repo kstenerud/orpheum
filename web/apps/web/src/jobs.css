@@ -7,27 +7,18 @@
   list-style: none;
 }
 
-/* A job is a card of lines: what it is and its state, its progress, then why and when. */
-.jobs__job {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
-  overflow-wrap: anywhere;
-}
-
-.jobs__job > span {
+/* A job is a card of lines (card.tsx): what it is and its state, its progress, then why and when. */
+.jobs > li > span {
   color: var(--color-muted);
   font-size: var(--font-size-small);
 }
 
-.jobs__job progress {
+.jobs > li progress {
   width: 100%;
 }
 
 /* A job that failed: the warning yellow (D278 §4). */
-.jobs__job .jobs__failure {
+.jobs .jobs__failure {
   color: var(--color-warning);
 }
 

@@ -131,6 +131,10 @@ export const enGallery = {
     statusSuccess: "Your password is changed.",
     stack: "A stack: its parts in a column",
     cluster: "A cluster: its parts in a row that wraps",
+    cards: "Cards: a record on the surface, compact, normal and roomy",
+    cardCompact: "A compact card, as a library's folder",
+    cardNormal: "A normal card, as a job",
+    cardRoomy: "A roomy card, as a file of a title",
     people: {
       title: "People",
       lead: "A person's chip in the colour of the order they joined in, ringed while they talk, dashed while invited and not here yet, marked while their connection is poor; and the rows a list of people draws them in.",

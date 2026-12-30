@@ -75,7 +75,7 @@ async function mountList(files: readonly FailedFile[], heard: Heard[] = []): Pro
 }
 
 function rows(page: Mounted): string[] {
-  return [...page.container.querySelectorAll(".failed-files__file")].map((row) => row.textContent);
+  return [...page.container.querySelectorAll(".failed-files > li")].map((row) => row.textContent);
 }
 
 function asked(heard: readonly Heard[], methodAndPath: string): number {
@@ -225,7 +225,7 @@ describe("a file's error, summed up in its row and whole in a dialog", () => {
 
   it("shows a short one-line error whole in its row, with no button for a dialog of the same line", async () => {
     mounted = await mountList([played, { ...played, fileId: 9, error: "x".repeat(201) }]);
-    const rows = [...mounted.container.querySelectorAll<HTMLElement>(".failed-files__file")];
+    const rows = [...mounted.container.querySelectorAll<HTMLElement>(".failed-files > li")];
     const [short, long] = rows;
     if (short === undefined || long === undefined) {
       throw new Error("two rows expected");

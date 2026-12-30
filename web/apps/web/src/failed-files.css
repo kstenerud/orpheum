@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
-/* Files with problems (D583, D832 §3): one card of lines for each, as the jobs are (jobs.css). */
+/* Files with problems (D583, D832 §3): one card of lines for each (card.tsx), as the jobs are (jobs.css). */
 .failed-files {
   display: grid;
   gap: var(--space-2);
@@ -8,16 +8,7 @@
   list-style: none;
 }
 
-.failed-files__file {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
-  overflow-wrap: anywhere;
-}
-
-.failed-files__file > span {
+.failed-files > li > span {
   color: var(--color-muted);
   font-size: var(--font-size-small);
 }

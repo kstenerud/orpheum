@@ -360,6 +360,7 @@ named yet.
 | A television's margins | `display-calibration.ts`, `calibrate-display.tsx` | Anything that stands at a screen's edge on a television: at the larger of its own room and `var(--display-margin-left/right/top/bottom, 0px)`, which the person sets on Calibrate display and which are unset elsewhere; its background still runs to the edge (D814) |
 | Icon | `icons.tsx`, `player-icons.tsx` | Every drawing, one library each for the client and the player |
 | Stack, Cluster | `layout.tsx` | A column, or a row that wraps, its gap a step of the space scale |
+| Card | `card.tsx` | A record on the surface (a job, a file with a problem, a library's folder): its padding `compact`, `normal` or `roomy`, its lines a column where given a space |
 | GridList | `grid-list.tsx` | A list of rows whose columns line up, each row one target |
 | The trail | `up-trail.tsx` | Where a page sits and the way up; Page draws it |
 | PersonChip, PersonRow | `person-chip.tsx` | Every drawing of a person of a Watch Together session: the chip of their letters in the colour of their join order, ringed while they talk, dashed while invited and not here yet; the row of chip, name and what more is said (D740 §2) |

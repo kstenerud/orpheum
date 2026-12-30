@@ -159,6 +159,19 @@ it("shows the parts the widgets are built from, a pop-up at its button and the l
   );
 });
 
+it("shows a card of each padding, drawn by the card itself (D895)", () => {
+  const markup = renderToStaticMarkup(withServices(<UiGallery />));
+  const parts = markup.slice(
+    markup.indexOf('id="gallery-pop-ups"'),
+    markup.indexOf('id="gallery-player"'),
+  );
+  expect(parts).toContain(
+    '<div class="card card--compact">A compact card, as a library&#x27;s folder</div>',
+  );
+  expect(parts).toContain('<div class="card card--normal">A normal card, as a job</div>');
+  expect(parts).toContain('<div class="card card--roomy">A roomy card, as a file of a title</div>');
+});
+
 it("draws a film waiting for data with the player's own spinner and its bar, the real thing once its look is final (the owner, 2026-11-17)", () => {
   const markup = renderToStaticMarkup(withServices(<UiGallery />));
   const player = markup.slice(markup.indexOf('id="gallery-player"'));

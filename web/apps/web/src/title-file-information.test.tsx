@@ -120,7 +120,7 @@ describe("a title's File information", () => {
       ],
     };
     const forViewer = await mount(withServices(<TitleView title={twoVersions} />));
-    expect(forViewer.container.querySelector(".title__file")).toBeNull();
+    expect(forViewer.container.querySelector(".title__version")).toBeNull();
     await click(buttonNamed(forViewer.container, "More actions"));
     expect(forViewer.container.querySelector(".list-box__submenu-entry")?.textContent).toContain(
       "Versions",
@@ -128,7 +128,7 @@ describe("a title's File information", () => {
     expect(buttonWithText(forViewer.container, "File information")).toBeUndefined();
     forViewer.unmount();
     const shown = await fileInformationOf(twoVersions);
-    expect(shown.dialog?.querySelectorAll(".title__file")).toHaveLength(2);
+    expect(shown.dialog?.querySelectorAll(".title__version > .card")).toHaveLength(2);
     expect([...(shown.dialog?.querySelectorAll("h3") ?? [])].map((h) => h.textContent)).toEqual([
       "Version 1",
       "Version 2",

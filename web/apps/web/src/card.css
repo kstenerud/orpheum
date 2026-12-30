@@ -1,0 +1,21 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* A card (card.tsx): a record on the surface, its words never running out of it. Its column, where
+   it has one, is a Stack's (layout.css). */
+.card {
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+
+.card--compact {
+  padding: var(--space-2) var(--space-3);
+}
+
+.card--normal {
+  padding: var(--space-3) var(--space-4);
+}
+
+.card--roomy {
+  padding: var(--space-4);
+}
