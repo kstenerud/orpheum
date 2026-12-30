@@ -17,7 +17,8 @@ import { page, userEvent } from "vitest/browser";
 
 import type { UpNext } from "./around-file.ts";
 import type { OfferPiece } from "./convenience-area.tsx";
-import { CornerNotes, type CornerNote } from "./corner-notes.tsx";
+import { CornerNotes } from "./corner-notes.tsx";
+import type { CornerNote } from "./corner-notes-hooks.ts";
 import { commandEventName, startInput } from "./input-commands.ts";
 import { OfferCard } from "./offer-card.tsx";
 import { PlayerOverlay } from "./player-overlay.tsx";

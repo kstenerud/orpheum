@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { resumes } from "./router.ts";
 import { tabStorage } from "./browser-storage.ts";
-import { useReceiving } from "./cast-receiver.tsx";
+import { useReceiving } from "./cast-receiver-hooks.ts";
 import { receivingKey } from "./cast-receiving-mark.ts";
 import { LiveProvider } from "./live.tsx";
 import { PlayerOverlay } from "./player-overlay.tsx";

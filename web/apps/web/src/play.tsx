@@ -65,7 +65,8 @@ import {
   useSubtitleFetchedByARemote,
 } from "./picture-panel.ts";
 import { newSoundPanel, SoundPanelContext } from "./sound-panel.ts";
-import { PlaysAlong, useReceiving } from "./cast-receiver.tsx";
+import { PlaysAlong } from "./cast-receiver.tsx";
+import { useReceiving } from "./cast-receiver-hooks.ts";
 import type { Receiving } from "./cast-receiver-moves.ts";
 import { PlayOrSendOn } from "./play-or-send-on.tsx";
 import { PlayerHandOver } from "./player-hand-over-code.tsx";
@@ -83,15 +84,8 @@ import {
   type DecideAgain,
   type PlayedHereFrom,
 } from "./play-opened.ts";
-import {
-  ControlsUnderTheFilm,
-  LeavesAtTheEnd,
-  overTheFilm,
-  PlaysOffered,
-  useIsNothingNext,
-  useSequenceCommands,
-  useUpNextOffered,
-} from "./up-next.tsx";
+import { ControlsUnderTheFilm, LeavesAtTheEnd, overTheFilm, PlaysOffered } from "./up-next.tsx";
+import { useIsNothingNext, useSequenceCommands, useUpNextOffered } from "./up-next-hooks.ts";
 import { playsOwnFile, type PlaybackDecision } from "./watching.ts";
 import { useScrubPictures } from "./scrub-pictures-read.ts";
 import { Loaded } from "./loaded.tsx";

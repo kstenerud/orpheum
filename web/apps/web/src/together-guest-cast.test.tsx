@@ -10,7 +10,7 @@ import { currentNotice } from "./notice.ts";
 import { buttonWithText, click, mount, servedBy, type Mounted } from "./test-dom.tsx";
 import { chromeHints, givenCastSdk, givenHints, grant } from "./test-google-cast.ts";
 import { withServices } from "./test-services.tsx";
-import { useGuestsCast } from "./together-guest-cast.tsx";
+import { useGuestsCast } from "./together-guest-cast-hooks.ts";
 import { keepCastSoundRangeMode } from "./together-sound.ts";
 
 let mounted: Mounted | undefined;

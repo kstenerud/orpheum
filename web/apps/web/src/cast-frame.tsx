@@ -4,9 +4,8 @@ import "./cast-frame.css";
 
 import { useState, type CSSProperties, type JSX, type ReactNode } from "react";
 
-import { useSheetWidth } from "./cast-frame-sheets.ts";
-import { scrubCellAt, type ScrubCell } from "./scrub-pictures.tsx";
 import type { ScrubPictures } from "@orpheum/sdk/trickplay";
+import { useDrawable, type Drawn } from "./cast-frame-hooks.ts";
 
 /** What a cast's remote shows where the video would be. */
 export interface CastFrameProps {
@@ -17,14 +16,6 @@ export interface CastFrameProps {
   className?: string;
   /** What shows until the first picture's sheet has loaded: the film's still. */
   fallback: ReactNode;
-}
-
-/** One picture drawn: its cell, its sheet's width and the pictures' own size. */
-interface Drawn {
-  readonly cell: ScrubCell;
-  readonly sheetWidth: number;
-  readonly pictureWidth: number;
-  readonly pictureHeight: number;
 }
 
 const isSameDrawn = (a: Drawn, b: Drawn | null): boolean =>
@@ -75,20 +66,6 @@ export function CastFrame({
       )}
     </div>
   );
-}
-
-/** The picture at positionMs (scrubCellAt, the timeline's), once its sheet has loaded; else null. */
-function useDrawable(pictures: ScrubPictures | undefined, positionMs: number): Drawn | null {
-  const cell = pictures === undefined ? undefined : scrubCellAt(pictures, positionMs);
-  const sheetWidth = useSheetWidth(cell?.url);
-  return pictures === undefined || cell === undefined || sheetWidth === undefined
-    ? null
-    : {
-        cell,
-        sheetWidth,
-        pictureWidth: pictures.pictureWidth,
-        pictureHeight: pictures.pictureHeight,
-      };
 }
 
 /**

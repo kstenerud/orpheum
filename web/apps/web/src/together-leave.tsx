@@ -16,22 +16,7 @@ import { ConfirmButton, ConfirmDialog } from "./confirm-button.tsx";
 import { problemText } from "./problem.ts";
 import { StatusNote } from "./status-note.tsx";
 import { useTogetherLeaving, type GuestLeaving } from "./together-leaving.ts";
-
-/** The question's words, the pop-up's and the ‹'s alike (P18). */
-function useLeaveWords(): {
-  readonly question: string;
-  readonly consequence: string;
-  readonly confirmLabel: string;
-  readonly cancelLabel: string;
-} {
-  const { t } = useTranslation();
-  return {
-    question: t("together.leaveQuestion"),
-    consequence: t("together.leaveConsequence"),
-    confirmLabel: t("together.leave"),
-    cancelLabel: t("nowPlaying.keepWatching"),
-  };
-}
+import { useLeaveWords } from "./together-leave-hooks.ts";
 
 /** A guest's Leave (P18, P19): red, pressed it asks first; confirmed, the membership ends. */
 export function LeaveButton(props: GuestLeaving): JSX.Element {

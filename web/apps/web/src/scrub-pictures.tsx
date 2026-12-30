@@ -13,6 +13,7 @@
 
 import type { ScrubPictures } from "@orpheum/sdk/trickplay";
 import { createContext, type Context, type CSSProperties, type JSX } from "react";
+import type { ScrubCell } from "./scrub-pictures-model.ts";
 
 /**
  * The scrub-bar pictures of the film the timelines under it play: the Play page's and the cast
@@ -21,37 +22,6 @@ import { createContext, type Context, type CSSProperties, type JSX } from "react
 export const ScrubPicturesContext: Context<ScrubPictures | undefined> = createContext<
   ScrubPictures | undefined
 >(undefined);
-
-/** Where a timeline's picture of one place is: its sheet's address and the cell's top left. */
-export interface ScrubCell {
-  readonly url: string;
-  readonly leftPx: number;
-  readonly topPx: number;
-}
-
-/**
- * The picture of positionMs: the one at or before it, n·intervalMs, the last for a place past the last
- * one, in its sheet's cell, row by row; undefined where that sheet is not made yet.
- */
-export function scrubCellAt(pictures: ScrubPictures, positionMs: number): ScrubCell | undefined {
-  const { intervalMs, pictureCount, columns, rows } = pictures;
-  if (intervalMs <= 0 || pictureCount <= 0 || columns <= 0 || rows <= 0) {
-    return undefined;
-  }
-  const index = Math.min(Math.max(Math.floor(positionMs / intervalMs), 0), pictureCount - 1);
-  const perSheet = columns * rows;
-  const sheetIndex = Math.floor(index / perSheet);
-  const sheet = pictures.sheets.find((made) => made.index === sheetIndex);
-  if (sheet === undefined) {
-    return undefined;
-  }
-  const inSheet = index % perSheet;
-  return {
-    url: sheet.url,
-    leftPx: (inSheet % columns) * pictures.pictureWidth,
-    topPx: Math.floor(inSheet / columns) * pictures.pictureHeight,
-  };
-}
 
 /** The narrowest a scrub-bar picture is shown, and the widest, in CSS pixels (the owner, 2026-11-28). */
 const shownPictureWidthLeastPx = 160;

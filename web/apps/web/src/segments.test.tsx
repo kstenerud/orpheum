@@ -11,7 +11,8 @@ import { seekAskedEvent } from "./seek-ahead.ts";
 import { SegmentsContext, SkipOffer, SkipsCommercials } from "./segments.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
-import { PlayersOffers, UpNextContext, type UpNextOffered } from "./up-next.tsx";
+import { PlayersOffers, UpNextContext } from "./up-next.tsx";
+import type { UpNextOffered } from "./up-next-hooks.ts";
 import { creditsStartOf } from "@orpheum/sdk/up-next-lead";
 import { skipShownAloneMs, type MediaSegment } from "./segments-skip.ts";
 

@@ -7,7 +7,7 @@ import {
   PlayUpwardContext,
   PlayWayBackFilmContext,
 } from "./play-upward.ts";
-import { useGuestsLeaving } from "./together-guest-held.tsx";
+import { useGuestsLeaving } from "./together-guest-held-hooks.ts";
 import { useViewerMembership } from "./together-membership.ts";
 import type { Membership } from "./together-storage.ts";
 import "./together-viewer.css";
@@ -43,12 +43,8 @@ import {
   useToldThePlayersLink,
   type GroupFilmShown,
 } from "./together-film-session.ts";
-import {
-  GuestsCommands,
-  GuestsUpNext,
-  useGuestsKeys,
-  useGuestsMoves,
-} from "./together-guest-controls.tsx";
+import { GuestsCommands, GuestsUpNext } from "./together-guest-controls.tsx";
+import { useGuestsKeys, useGuestsMoves } from "./together-guest-controls-hooks.ts";
 import { GuestTracksProvider } from "./together-guest-tracks.tsx";
 import { useGuestSound } from "./together-sound.ts";
 import { viewersStartOf, viewersStartPlace } from "./together-start.ts";

@@ -16,6 +16,7 @@ import { StatusNote } from "./status-note.tsx";
 import { useTitleReadIfAny } from "./title-read.ts";
 import type { EndedSession } from "./together-ended-session.ts";
 import type { TakeBack } from "./together-joining.ts";
+import { useEndedHeading } from "./together-ended-hooks.ts";
 
 /**
  * The pop-up that tells a guest their session ended: their host ending it (board 38), the host's chip
@@ -109,12 +110,6 @@ function TakeBackButton(props: { readonly takeBack: TakeBack | undefined }): JSX
 function TakeBackProblem(props: { readonly takeBack: TakeBack | undefined }): JSX.Element | null {
   const problem = props.takeBack?.problem;
   return problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />;
-}
-
-/** What the pop-up is headed: who ended the session, else, no host known, why it is over (told). */
-function useEndedHeading(ended: EndedSession | undefined, told: string | undefined): string {
-  const { t } = useTranslation();
-  return ended === undefined ? (told ?? "") : t("together.ended.heading", { host: ended.hostName });
 }
 
 /** The pop-up's heading, after the chip of the host who ended the session where one is known. */

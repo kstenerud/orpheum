@@ -2,7 +2,7 @@
 
 import "./watch-together.css";
 
-import { useState, type JSX, type RefObject } from "react";
+import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { tabStorage } from "./browser-storage.ts";
@@ -10,9 +10,8 @@ import { BusyGroup } from "./busy-group.tsx";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { ApiProblem, fieldProblemText } from "./problem.ts";
-import { useServices, useToken } from "./services.ts";
+import { useServices } from "./services.ts";
 import { Loaded } from "./loaded.tsx";
-import { useFocusBackOnInvite } from "./together-invite-focus.ts";
 import { useMembership } from "./together-membership.ts";
 import { InviteInline } from "./together-invite.tsx";
 import { hostingWords } from "./together-inviting.ts";
@@ -22,18 +21,22 @@ import { useSessionState } from "./session-store.ts";
 import { useHostRequests } from "./together-hosting.ts";
 import { noteEndingHere, useHostsSessionOver } from "./together-session-end.ts";
 import type { Membership } from "./together-storage.ts";
-import { HostVoiceControls, useHostVoice } from "./together-voice.tsx";
+import { HostVoiceControls } from "./together-voice.tsx";
+import { useHostVoice } from "./together-voice-hooks.ts";
 import { useRequest } from "./use-request.ts";
-import { useTogether } from "./use-together.ts";
 import { VoicesBalanceSlider } from "./voices-balance-slider.tsx";
 import {
-  useClosedOnJoining,
   useHostedDetailsRead,
   useHostedSessionOver,
   type SessionDetails,
 } from "./hosted-details.ts";
 import { TogetherDebug } from "./together-debug.tsx";
 import { StatusNote } from "./status-note.tsx";
+import {
+  usePanelConnection,
+  useSessionDialog,
+  type SessionDialog,
+} from "./watch-together-hooks.ts";
 
 /**
  * What the host does with their session, in the session sheet's Watching with
@@ -137,24 +140,6 @@ function HostedSession(props: {
   );
 }
 
-/** Whether someone has joined by the link whose secret is secret. */
-function isUsed(details: SessionDetails, secret: string): boolean {
-  return (details.links ?? []).some(
-    (link) => link.secret === secret && link.usedByMemberId !== undefined,
-  );
-}
-
-/** Whether someone has joined by the link dialog shows, unused as it was shown (useClosedOnJoining). */
-function isJoinedBy(dialog: SessionDialog, details: SessionDetails): boolean {
-  return dialog?.kind === "issued" && !dialog.wasUsed && isUsed(details, dialog.secret);
-}
-
-/** What stands in the place of the session's controls: inviting, or a link to pass on (D752 §4). */
-type SessionDialog =
-  | { readonly kind: "makeLink" }
-  | ({ readonly kind: "issued"; readonly wasUsed: boolean } & Issued)
-  | undefined;
-
 /** Ending the session, apart from the people above it, so it is never pressed for theirs. */
 function EndSession(props: {
   readonly sessionId: number;
@@ -188,12 +173,6 @@ function EndSession(props: {
       }}
     />
   );
-}
-
-/** The session page's own connection to its session, a panel: it plays nothing. */
-function usePanelConnection(membership: Membership): ReturnType<typeof useTogether> {
-  const token = useToken();
-  return useTogether({ credential: membership.credential, sessionToken: token, role: "panel" });
 }
 
 /**
@@ -236,36 +215,6 @@ function HostsInvite(props: {
       }}
     />
   );
-}
-
-/**
- * What stands in the place of the host's session's controls, the invite or a link to pass on, gone as
- * the link's person joins (useClosedOnJoining).
- */
-function useSessionDialog(details: SessionDetails): {
-  readonly dialog: SessionDialog;
-  readonly invite: () => void;
-  readonly showIssued: (issued: Issued) => void;
-  readonly close: () => void;
-  /** The controls, given back the focus as what stood in their place goes. */
-  readonly controlsRef: RefObject<HTMLDivElement | null>;
-} {
-  const [dialog, setDialog] = useState<SessionDialog>(undefined);
-  useClosedOnJoining(isJoinedBy(dialog, details), setDialog);
-  const controlsRef = useFocusBackOnInvite(dialog !== undefined);
-  return {
-    dialog,
-    controlsRef,
-    invite: () => {
-      setDialog({ kind: "makeLink" });
-    },
-    showIssued: (issued) => {
-      setDialog({ kind: "issued", ...issued, wasUsed: isUsed(details, issued.secret) });
-    },
-    close: () => {
-      setDialog(undefined);
-    },
-  };
 }
 
 /**

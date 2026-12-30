@@ -34,12 +34,8 @@ import { HostPlaysTogether } from "./together-host.tsx";
 import { noteHostedElsewhere, readHostedElsewhere } from "./session-store.ts";
 import { linkGuestsFrame } from "./app-shell.tsx";
 import { GuestsWayIn } from "./play-join.tsx";
-import {
-  HostVoiceControls,
-  SessionVoiceProvider,
-  useHostVoice,
-  VoiceControls,
-} from "./together-voice.tsx";
+import { HostVoiceControls, SessionVoiceProvider, VoiceControls } from "./together-voice.tsx";
+import { useHostVoice } from "./together-voice-hooks.ts";
 import { movesSoundToTheEarpiece, talkRingEveryMs, talkRingOf } from "./together-talk.ts";
 import { useVoice } from "./use-voice.ts";
 import { setVoicesBalance } from "./voices-balance.ts";

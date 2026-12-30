@@ -9,21 +9,20 @@ import { PageCanClose, useDeadEnd } from "./dead-end.tsx";
 import { TextField } from "./field.tsx";
 import { TogetherIcon } from "./icons.tsx";
 import { missingText, useFormFields, type FormFields } from "./form-fields.ts";
-import { ApiProblem, failedFields, fieldProblemText, type FormWords } from "./problem.ts";
+import { failedFields } from "./problem.ts";
 import { useServices } from "./services.ts";
-import { useWhoIsHere } from "./who-is-here.ts";
-import { useMe } from "./signed-in-me.ts";
 import { SubmitButton } from "./submit-button.tsx";
-import {
-  membershipOf,
-  useHostOwnSessionHere,
-  useJoinRequests,
-  useLinkState,
-  type LinkState,
-} from "./together-joining.ts";
+import { useHostOwnSessionHere, useLinkState, type LinkState } from "./together-joining.ts";
 import type { Membership } from "./together-storage.ts";
-import { useRequest } from "./use-request.ts";
 import { StatusNote } from "./status-note.tsx";
+import {
+  useJoin,
+  type OtherSession,
+  joinWords,
+  type JoinBy,
+  useJoinAs,
+  type JoinAs,
+} from "./together-join-hooks.ts";
 
 /** An address with no link in it, and no session this tab is in: only what to do instead. */
 export function NoLink(): JSX.Element {
@@ -33,34 +32,6 @@ export function NoLink(): JSX.Element {
       <p>{t("together.noLink")}</p>
     </CredentialsNotice>
   );
-}
-
-/**
- * How a refused join is told: its name field, and a link that does not work (notFound), in the words
- * every such link is told in (D778 §3).
- */
-function joinWords(t: (key: string) => string): FormWords {
-  return {
-    fields: { "body.name": t("together.name") },
-    overrides: { notFound: t("discovery.notFound.text") },
-  };
-}
-
-/**
- * Whom a join is for: a new place, by the name the others will see, or the link's place, on another
- * device already, moved here, which keeps its own name (D867 §5, §12).
- */
-type JoinBy = { readonly name: string } | { readonly shouldMoveHere: true };
-
-/** The session a person joining is in already: whose, and whether their own (D372 §8). */
-interface OtherSession {
-  readonly hostName: string;
-  readonly isHost: boolean;
-}
-
-/** The other session a join was refused for, from its refusal; undefined for any other failure. */
-function otherSessionOf(cause: unknown): OtherSession | undefined {
-  return cause instanceof ApiProblem ? cause.withCode("inAnotherSession")?.detail : undefined;
 }
 
 /**
@@ -289,66 +260,6 @@ function OwnSessionLink(): JSX.Element {
 }
 
 /**
- * Joining by props.secret as a name: the join's request, refused while its person is in another
- * session, which is then the question asked (other); sent again from the question's Leave and join,
- * it says to leave it (D372 §8).
- */
-function useJoin(props: {
-  readonly secret: string;
-  readonly heldCredential?: string | undefined;
-  readonly onJoined: (membership: Membership) => void;
-}): {
-  readonly other: OtherSession | undefined;
-  readonly isBusy: boolean;
-  readonly problem: string | undefined;
-  /** What the last join failed with, which marks the name when it is about it. */
-  readonly failure: unknown;
-  /** Sends the join, for whom by says, saying to leave the other session where shouldLeaveOther. */
-  readonly send: (by: JoinBy, shouldLeaveOther: boolean) => void;
-  readonly stay: () => void;
-} {
-  const { t } = useTranslation();
-  const { join } = useJoinRequests();
-  const [other, setOther] = useState<OtherSession | undefined>(undefined);
-  const { isBusy, problem, failure, runRequest } = useRequest((cause) =>
-    fieldProblemText(t, cause, joinWords(t)),
-  );
-  const { secret, heldCredential, onJoined } = props;
-  const send = (by: JoinBy, shouldLeaveOther: boolean): void => {
-    runRequest(async (idempotencyKey) => {
-      const answer = join(
-        {
-          secret,
-          ...by,
-          ...(heldCredential === undefined ? {} : { heldCredential }),
-          ...(shouldLeaveOther ? { shouldLeaveOther } : {}),
-        },
-        idempotencyKey,
-      );
-      try {
-        onJoined(membershipOf(await answer));
-      } catch (cause) {
-        const asked = otherSessionOf(cause);
-        if (asked === undefined) {
-          throw cause;
-        }
-        setOther(asked);
-      }
-    });
-  };
-  return {
-    other,
-    isBusy,
-    problem,
-    failure,
-    send,
-    stay: () => {
-      setOther(undefined);
-    },
-  };
-}
-
-/**
  * The question a person in another session is asked before joining this one, "Leave ‹session› to
  * join this one?", their own ending for everyone in it (D372 §8): the confirm (ConfirmDialog, ui.md
  * rule 8, D822 §7), Don't join its abort, which asks nothing more, and Leave and join its red action,
@@ -398,24 +309,4 @@ function JoinNameField(props: {
       onChange={fields.editing("body.name", setTypedName)}
     />
   );
-}
-
-/**
- * Who a person joins as: asked, by the name's field, when signed out (or when who is signed in could
- * not be read); known, their account's name, unasked, when signed in; waiting while that is read.
- */
-type JoinAs =
-  | { readonly kind: "asked" }
-  | { readonly kind: "waiting" }
-  | { readonly kind: "known"; readonly name: string };
-
-/** Who the person joining joins as (JoinAs), from who the shell read is signed in. */
-function useJoinAs(): JoinAs {
-  const isSignedIn = useWhoIsHere() === "signedIn";
-  // Signed out, no one is asked about; signed in, the shell has read who (D478).
-  const { me } = useMe(isSignedIn);
-  if (!isSignedIn || me.state === "failed") {
-    return { kind: "asked" };
-  }
-  return me.state === "loaded" ? { kind: "known", name: me.value.name } : { kind: "waiting" };
 }

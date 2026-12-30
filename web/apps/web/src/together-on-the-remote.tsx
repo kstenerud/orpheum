@@ -10,9 +10,11 @@ import { useTranslation } from "react-i18next";
 
 import type { CastEnded } from "./cast-page.tsx";
 import { useRangeKeeping } from "./cast-remote-keep.ts";
-import { GuestsCastPage, type GuestsRemote, type KeepsRange } from "./guest-cast-page.tsx";
+import { GuestsCastPage } from "./guest-cast-page.tsx";
+import type { GuestsRemote, KeepsRange } from "./guest-cast-page-hooks.ts";
 import { keepCastSoundRangeMode } from "./together-sound.ts";
 import { useCastSent } from "./session-store.ts";
+import { useIsCastingTheGroupsFilm } from "./together-on-the-remote-hooks.ts";
 
 /** A range a device signed in as the person keeps itself, as its own press would (D469). */
 const keptByTheDevice: KeepsRange = () => Promise.resolve();
@@ -113,18 +115,4 @@ export function TogetherBehindTheRemote(): JSX.Element | null {
       {t("together.voice.tapToHear")}
     </button>
   ) : null;
-}
-
-/**
- * Whether this device casts while its session plays a film: the device it casts to plays the film
- * in its place (play-group.tsx's ViewingArea), and the page is the cast's controls. A guest by
- * link casts with no cast made (isTheGuestsPartCast): a Chromecast takes their part (D518).
- */
-function useIsCastingTheGroupsFilm(
-  snapshot: TogetherSnapshot | undefined,
-  isTheGuestsPartCast = false,
-): boolean {
-  const sending = useCastSent();
-  const isCasting = isTheGuestsPartCast || sending?.isAccepted === true;
-  return isCasting && (snapshot?.group?.fileId ?? 0) !== 0;
 }

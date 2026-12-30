@@ -20,44 +20,12 @@ import { useTranslation } from "react-i18next";
 import { FullScreenButton } from "./full-screen-button.tsx";
 import { IconButton, type IconButtonSize } from "./icon-button.tsx";
 import { useHeldRepeats } from "./held-repeats.ts";
-import type { PlayerSound, PlayerSource } from "./playback-target.ts";
+import type { PlayerSource } from "./playback-target.ts";
 import { MutedIcon, VolumeDownIcon, VolumeUpIcon } from "./player-icons.tsx";
 import type { Control } from "./control-set.ts";
 import { isSeekable, TargetTimeline } from "./target-timeline.tsx";
 import { MoveButton, PlayPauseButton, StepButton } from "./transport-buttons.tsx";
-import { stepSound } from "./volume-step.ts";
-
-/** What the pad's volume does: a step down or up, and Mute; each shows the volume's Pill. */
-export interface RemoteSoundMoves {
-  readonly isMuted: boolean;
-  readonly step: (direction: -1 | 1) => void;
-  readonly toggleMute: () => void;
-}
-
-/**
- * The pad's volume over a film's level, sound (D548 §6): a step down or up (stepSound, D562);
- * Mute turning it off or on. Each tells onShown, which shows the volume's Pill. Undefined where the
- * target says no level.
- */
-export function remoteSoundMovesOf(
-  sound: PlayerSound | undefined,
-  onShown: () => void,
-): RemoteSoundMoves | undefined {
-  if (sound === undefined) {
-    return undefined;
-  }
-  return {
-    isMuted: sound.isMuted,
-    step: (direction) => {
-      stepSound(sound, direction);
-      onShown();
-    },
-    toggleMute: () => {
-      sound.setMuted(!sound.isMuted);
-      onShown();
-    },
-  };
-}
+import type { RemoteSoundMoves } from "./remote-pad-model.ts";
 
 /** The volume's moves while the target is yet to say its level (RemotePad's "awaited"): none. */
 const noSound: RemoteSoundMoves = {

@@ -28,49 +28,17 @@ import { RemoteOffers, RemotePicture } from "./cast-remote-offer.tsx";
 import { RemoteButtons } from "./castee-session.tsx";
 import type { CasteeStart } from "./castee-starting.ts";
 import type { CasteeTarget } from "./castee-target.ts";
-import type { Control } from "./control-set.ts";
-import { useControlSet } from "./control-set-here.ts";
 import type { FilmParts } from "./film-parts.ts";
-import { isOnTelevision } from "./input-mode.ts";
-import { useStageNow } from "./overlay-stage.ts";
 import { PhonePlayer, UprightOverThePicture } from "./phone-player.tsx";
 import { PlayUpwardContext } from "./play-upward.ts";
 import type { PlaybackTarget } from "./playback-target.ts";
 import type { SequenceMoves } from "./player-control.ts";
-import { usePlayersControls, useStageCommands } from "./player-commands.ts";
+import { usePlayersControls } from "./player-commands.ts";
 import { TargetOverlay } from "./player-overlay.tsx";
-import { remoteSoundMovesOf, type RemoteSoundMoves } from "./remote-pad.tsx";
 import { ScrubPicturesContext } from "./scrub-pictures.tsx";
 import { useScrubPictures } from "./scrub-pictures-read.ts";
 import { TargetMenus } from "./target-menus.tsx";
-
-/**
- * The castee's stage holds no video: its presses, keys and commands go to the castee, its target.
- */
-const noVideo: RefObject<HTMLVideoElement | null> = { current: null };
-
-/**
- * Works the Play page's keys and commands on the castee as on the video (D555 §8), the stage the
- * returned ref holds its picture: nothing taken while it is not heard (D555 §6).
- */
-export function useCasteeCommands(target: PlaybackTarget): RefObject<HTMLDivElement | null> {
-  const stageRef = useRef<HTMLDivElement>(null);
-  useStageCommands(useStageNow({ videoRef: noVideo, pictureRef: stageRef }, target));
-  return stageRef;
-}
-
-/**
- * The pad's volume over the castee's level: "awaited" while the castee has said no sound at all,
- * the row drawn waiting (RemotePad), then its moves, or none where it says it has no level.
- */
-function casteeSoundMovesOf(
-  target: CasteeTarget,
-  onShown: () => void,
-): RemoteSoundMoves | "awaited" | undefined {
-  return target.sound === undefined && target.choices.playback?.sound === undefined
-    ? "awaited"
-    : remoteSoundMovesOf(target.sound, onShown);
-}
+import { noVideo } from "./cast-page-hooks.ts";
 
 /**
  * Off a phone held upright, the castee's stage in the window with the player's own overlay over it
@@ -202,29 +170,6 @@ export const CasteeOfferContext: Context<ComponentProps<typeof RemoteOffers> | u
 function CasteeOffer(): JSX.Element | null {
   const told = use(CasteeOfferContext);
   return told === undefined ? null : <RemoteOffers {...told} />;
-}
-
-/**
- * The castee's pad (R43): its controls, its volume where the TV reports a level, the volume shown
- * a moment as the pad sets it (onShown).
- */
-export function useCasteePad(
-  target: CasteeTarget,
-  moves: SequenceMoves | undefined,
-  onShown: () => void,
-): {
-  readonly moves: SequenceMoves | undefined;
-  readonly shown: readonly Control[];
-  readonly sound: RemoteSoundMoves | "awaited" | undefined;
-} {
-  const shown = useControlSet({
-    source: target,
-    isTv: isOnTelevision(),
-    moves,
-    form: "pad",
-    hasLevel: target.sound !== undefined,
-  });
-  return { moves, shown, sound: casteeSoundMovesOf(target, onShown) };
 }
 
 /**

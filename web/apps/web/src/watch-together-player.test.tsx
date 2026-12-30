@@ -20,7 +20,7 @@ import { withServices } from "./test-services.tsx";
 import { currentNotice, dismissNotice } from "./notice.ts";
 import { fakeTogetherServer } from "./test-together.ts";
 import { HostPlaysTogether } from "./together-host.tsx";
-import { useSequenceCommands } from "./up-next.tsx";
+import { useSequenceCommands } from "./up-next-hooks.ts";
 
 const karl = { id: 1, name: "Karl", isHost: true };
 

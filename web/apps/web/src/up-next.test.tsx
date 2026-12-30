@@ -26,14 +26,8 @@ import type { Services } from "./services.ts";
 import { SegmentsContext } from "./segments.tsx";
 import { forgetAutoplays, stillWatchingAfterAutoplays } from "./still-watching-run.ts";
 import { testServices, withServices } from "./test-services.tsx";
-import {
-  UpNextContext,
-  UpNextOffer,
-  UpNextOver,
-  useSequenceCommands,
-  useUpNextOffered,
-  type UpNextOffered,
-} from "./up-next.tsx";
+import { UpNextContext, UpNextOffer, UpNextOver } from "./up-next.tsx";
+import { useSequenceCommands, useUpNextOffered, type UpNextOffered } from "./up-next-hooks.ts";
 import { rememberAnswer } from "./use-resource.ts";
 import { titleKey } from "./item-detail.ts";
 import { watchingOf } from "./watching.ts";

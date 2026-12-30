@@ -41,7 +41,7 @@ import { usePlayWayBack } from "./play-way-back.ts";
 import { BackArrow } from "./player-back.tsx";
 import { PlayerControls } from "./player-controls.tsx";
 import { resumes, startAtOrResume, type Route } from "./router.ts";
-import { useGuestsLeaving } from "./together-guest-held.tsx";
+import { useGuestsLeaving } from "./together-guest-held-hooks.ts";
 import type { GuestLeaving } from "./together-leaving.ts";
 import { useMembership, useViewerMembership } from "./together-membership.ts";
 import type { Membership } from "./together-storage.ts";

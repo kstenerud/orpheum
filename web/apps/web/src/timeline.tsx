@@ -8,7 +8,8 @@ import { useTranslation } from "react-i18next";
 import { clockText } from "./date-time-text.ts"; // the one way a film's clock is written
 import { useShownPlace, type Place } from "./timeline-shown-place.ts";
 import { useSteppedElsewhere } from "./timeline-stepped.ts";
-import { ScrubPicture, scrubCellAt, shownPictureWidthPx } from "./scrub-pictures.tsx";
+import { ScrubPicture, shownPictureWidthPx } from "./scrub-pictures.tsx";
+import { scrubCellAt } from "./scrub-pictures-model.ts";
 import type { ScrubPictures } from "@orpheum/sdk/trickplay";
 import { useTouchSeeks, dragStepMs } from "./timeline-hooks.ts";
 

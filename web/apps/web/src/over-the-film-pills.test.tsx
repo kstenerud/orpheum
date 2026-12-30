@@ -7,7 +7,8 @@ import { act, useState, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { cornerNoteShownMs } from "./corner-note-shown.ts";
-import { CornerNotes, useCornerNotes } from "./corner-notes.tsx";
+import { CornerNotes } from "./corner-notes.tsx";
+import { useCornerNotes } from "./corner-notes-hooks.ts";
 import { dangerousActionAttribute } from "./focus-navigation.ts";
 import { ActionPill } from "./pill.tsx";
 import { ReopeningNote } from "./reopening-note.tsx";

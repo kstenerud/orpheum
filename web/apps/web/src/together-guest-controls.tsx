@@ -1,18 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { TogetherConnection } from "@orpheum/sdk/together-connection";
-import { createContext, use, useMemo, useSyncExternalStore, type JSX, type ReactNode } from "react";
+import { use, useMemo, useSyncExternalStore, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { SequenceMoves } from "./player-control.ts";
-import type { UpNext } from "./around-file.ts";
 import { CommandRightsContext, useVideoTarget } from "./video-target.ts";
-import { usePlayerCommands } from "./player-commands.ts";
 import { useToldControlGiven } from "./together-control-given.ts";
 import { sessionMovesOf, useTogetherAroundRead } from "./together-playback.ts";
-import { TargetUpNext, useMovesCommands } from "./up-next.tsx";
+import { TargetUpNext } from "./up-next.tsx";
 import type { OfferPlace } from "./offer-place.ts";
 import type { FilmParts } from "./film-parts.ts";
+import { GuestMovesContext, type GuestsMoves } from "./together-guest-controls-hooks.ts";
 
 /**
  * A guest's page heading, said and not shown, a guest by link's as a signed-in guest's: the bar is
@@ -26,16 +24,6 @@ export function GuestTopBar(): JSX.Element {
     </h1>
   );
 }
-
-/** What a guest may put on from their film: the episode before or after it, and Up next's. */
-interface GuestsMoves {
-  readonly moves: SequenceMoves;
-  readonly upNext: UpNext | undefined;
-  /** Where the film's credits start, which Up next is offered from (D139). */
-  readonly creditsStartMs: number | undefined;
-}
-
-const GuestMovesContext = createContext<GuestsMoves | undefined>(undefined);
 
 /** What the guest's player may do, by the membership's rights. */
 interface GuestsCommandsProps {
@@ -88,11 +76,6 @@ function ReadsGuestsMoves(props: GuestsCommandsProps): JSX.Element {
   return <GuestMovesContext value={moves}>{props.children}</GuestMovesContext>;
 }
 
-/** The guest's ⏮ and ⏭, none where its link puts on nothing (GuestsCommands). */
-export function useGuestsMoves(): SequenceMoves | undefined {
-  return use(GuestMovesContext)?.moves;
-}
-
 /**
  * The episode after offered near the film's end as the host's own player offers it, where the Play
  * page draws its own; it puts it on for everyone. It does not count down: only the host's player
@@ -116,19 +99,4 @@ export function GuestsUpNext(props: FilmParts & OfferPlace): JSX.Element | null 
       onPlay={guestsMoves.moves.next}
     />
   );
-}
-
-/** A guest's moves where its link puts on no episode before or after: none. */
-const noMoves: SequenceMoves = {};
-
-/**
- * The guest's keys, the Play page's own (usePlayerCommands, useMovesCommands), each doing what its
- * button does for the guest (D557 §6): play and pause, and the steps, only where the link gives them,
- * as only then are their buttons drawn; ⏮ and ⏭ where it puts on the episode before or after; the
- * volume, mute and full screen always, as the guest's 🔊 and full screen are always drawn.
- */
-export function useGuestsKeys(video: HTMLVideoElement, moves: SequenceMoves | undefined): void {
-  const rights = use(CommandRightsContext);
-  const tracks = useMovesCommands(moves ?? noMoves);
-  usePlayerCommands(video, tracks, rights);
 }

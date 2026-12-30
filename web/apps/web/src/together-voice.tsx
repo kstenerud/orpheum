@@ -40,20 +40,10 @@ import type { Membership } from "./together-storage.ts";
 import { useVoice, type VoiceInUse } from "./use-voice.ts";
 import { useReloadsForProtocolVersion, useTogether } from "./use-together.ts";
 import { VolumeRange } from "./volume-range.tsx";
-
-/**
- * The host's voice in the session this tab hosts, one for the whole tab, so the status tray's
- * pop-up and the player share it (D281 §5); undefined while the tab hosts none.
- */
-const HostVoiceContext = createContext<VoiceInUse | undefined>(undefined);
+import { useHostVoice, HostVoiceContext } from "./together-voice-hooks.ts";
 
 /** Whether this tab hosts a session (SessionVoiceProvider's membership), its voice handed up or not. */
 const TabHostsContext = createContext(false);
-
-/** The host's voice, from SessionVoiceProvider; undefined while this tab hosts no session. */
-export function useHostVoice(): VoiceInUse | undefined {
-  return use(HostVoiceContext);
-}
 
 /**
  * Keeps this tab's voice in its session, for every screen under it: the host's while the tab hosts

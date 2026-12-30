@@ -10,17 +10,15 @@
  * Back), the host's end or removal, a sign-in ended elsewhere (app.tsx), a membership gone stale.
  */
 
-import { useMemo, type JSX, type ReactNode } from "react";
+import type { JSX, ReactNode } from "react";
 
 import { useBrowserBackAnswered } from "./navigation-behaviour.ts";
-import { useLinkGuest } from "./play-guest.ts";
 import { routeHref } from "./router.ts";
 import { useHeldToTheGuestsPage } from "./together-guest-hold.ts";
 import { useLeaveQuestion } from "./together-leave.tsx";
-import type { GuestLeaving } from "./together-leaving.ts";
 import { useViewerMembership } from "./together-membership.ts";
-import { useSessionEnd } from "./together-session-end.ts";
 import type { Membership } from "./together-storage.ts";
+import { useGuestsLeaving } from "./together-guest-held-hooks.ts";
 
 /**
  * The app's pages, held to the guest's own while this browser keeps a guest's membership; drawn as
@@ -50,16 +48,4 @@ function HeldOnTheirPage(props: {
       {question}
     </>
   );
-}
-
-/**
- * A guest's leaving, by the bar's ‹, the browser's Back or the pop-up's Leave (P17, P18): ended where
- * the pop-up's Leave ends it, a guest by link's page told (useLinkGuest's onOver), a signed-in guest
- * told in the shell.
- */
-export function useGuestsLeaving(membership: Membership): GuestLeaving {
-  const linkGuest = useLinkGuest();
-  const { over } = useSessionEnd(true, undefined);
-  const onLeft = linkGuest?.onOver ?? over.end;
-  return useMemo(() => ({ membership, onLeft }), [membership, onLeft]);
 }
