@@ -139,14 +139,16 @@ button[type="submit"] {
 }
 
 /* The page's one main action, set apart from its other buttons (ui.md, rule 9; D833): a submit's
-   look, on a button that is not a form's. */
-button.main {
+   look, on a button that is not a form's; a button by role's too (button.tsx). */
+button.main,
+[role="button"].main {
   border-color: var(--color-accent);
   background: var(--color-accent);
   color: var(--color-on-accent);
 }
 
-:where(:root:not([data-input="touch"])) button.main:hover:not(:disabled) {
+:where(:root:not([data-input="touch"])) button.main:hover:not(:disabled),
+:where(:root:not([data-input="touch"])) [role="button"].main:hover {
   background: var(--color-accent-hover);
 }
 

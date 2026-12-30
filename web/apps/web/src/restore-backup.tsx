@@ -21,6 +21,7 @@ import {
 } from "./restore-flow.ts";
 import { RestoreQuestion } from "./restore-question.tsx";
 import { useUpdate } from "./update.tsx";
+import { Button } from "./button.tsx";
 
 /** Where the install keeps the backups folder, said by its route (file-picker.md §9.1). */
 function fromElsewhereKey(route: string | undefined): string {
@@ -147,9 +148,9 @@ export function RestoreWait(props: {
       onClose={() => undefined}
       footer={
         isOver ? (
-          <button type="button" className="main" onClick={waited.goOn}>
+          <Button variant="main" onClick={waited.goOn}>
             {t("restore.wait.signIn")}
-          </button>
+          </Button>
         ) : null
       }
     >

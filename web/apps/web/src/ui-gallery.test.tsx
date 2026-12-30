@@ -172,6 +172,16 @@ it("shows a card of each padding, drawn by the card itself (D895)", () => {
   expect(parts).toContain('<div class="card card--roomy">A roomy card, as a file of a title</div>');
 });
 
+it("shows a button of each variant, drawn by the button itself (D895)", () => {
+  const markup = renderToStaticMarkup(withServices(<UiGallery />));
+  const buttons = markup.slice(
+    markup.indexOf('id="gallery-buttons"'),
+    markup.indexOf('id="gallery-pop-ups"'),
+  );
+  expect(buttons).toContain('<button type="button" class="main">Main</button>');
+  expect(buttons).toContain('<button type="button" class="quiet">Quiet</button>');
+});
+
 it("shows a record's row of each look, drawn by the row itself (D895)", () => {
   const markup = renderToStaticMarkup(withServices(<UiGallery />));
   const parts = markup.slice(

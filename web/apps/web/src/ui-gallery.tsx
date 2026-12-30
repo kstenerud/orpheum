@@ -64,6 +64,7 @@ import {
 } from "./icons.tsx";
 import { FilmWaitsLook } from "./film-waits.tsx";
 import { linkWaitBarAfterMs, linkWaitShare } from "./link-wait-bar.ts";
+import { Button } from "./button.tsx";
 import { Card } from "./card.tsx";
 import { Cluster, Stack } from "./layout.tsx";
 import { RecordRow } from "./record-row.tsx";
@@ -350,7 +351,10 @@ function PlacesAndToolsIcons(): JSX.Element {
   );
 }
 
-/** The buttons: plain, disabled, one that asks first, and a chooser; and a stepper. */
+/**
+ * The buttons: plain, disabled, each variant of a Button, one that asks first, and a chooser; and a
+ * stepper.
+ */
 function Buttons(): JSX.Element {
   const { t } = useTranslation();
   return (
@@ -361,6 +365,10 @@ function Buttons(): JSX.Element {
         <button type="button" disabled>
           {t("gallery.buttonDisabled")}
         </button>
+      </Cluster>
+      <Cluster element="p" space="3">
+        <Button variant="main">{t("gallery.buttonMain")}</Button>
+        <Button variant="quiet">{t("gallery.buttonQuiet")}</Button>
       </Cluster>
       <ConfirmButton
         label={t("gallery.confirm")}

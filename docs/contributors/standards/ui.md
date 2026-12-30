@@ -360,6 +360,7 @@ named yet.
 | A television's margins | `display-calibration.ts`, `calibrate-display.tsx` | Anything that stands at a screen's edge on a television: at the larger of its own room and `var(--display-margin-left/right/top/bottom, 0px)`, which the person sets on Calibrate display and which are unset elsewhere; its background still runs to the edge (D814) |
 | Icon | `icons.tsx`, `player-icons.tsx` | Every drawing, one library each for the client and the player |
 | Stack, Cluster | `layout.tsx` | A column, or a row that wraps, its gap a step of the space scale |
+| Button | `button.tsx` | A button with a named look: `plain`, `main` or `quiet` (the red is the confirm's alone); by role where a key moves onto it on a long list's page |
 | Card | `card.tsx` | A record on the surface (a job, a file with a problem, a library's folder): its padding `compact`, `normal` or `roomy`, its lines a column where given a space |
 | RecordRow | `record-row.tsx` | A record in a list, one row: its title, details and actions, wrapping where narrow; `card` (a library) or `plain` (a device) |
 | GridList | `grid-list.tsx` | A list of rows whose columns line up, each row one target |

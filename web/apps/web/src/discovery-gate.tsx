@@ -18,6 +18,7 @@ import { i18n } from "./i18n.ts";
 import { StatusNote } from "./status-note.tsx";
 import { SubmitButton } from "./submit-button.tsx";
 import type { OneReach, Phase } from "./discovery-reach.ts";
+import { Button } from "./button.tsx";
 import {
   type GateParts,
   deadEndOf,
@@ -250,9 +251,9 @@ function ServerChanged(props: {
       />
       <p>{t("discovery.changed.ifNot")}</p>
       <SubmitButton label={t("discovery.changed.continue")} isBusy={props.isSending} />
-      <button type="button" className="quiet" disabled={props.isSending} onClick={props.onCancel}>
+      <Button variant="quiet" disabled={props.isSending} onClick={props.onCancel}>
         {t("discovery.changed.cancel")}
-      </button>
+      </Button>
     </CredentialsForm>
   );
 }

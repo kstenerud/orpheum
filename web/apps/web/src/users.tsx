@@ -25,6 +25,7 @@ import { useServices } from "./services.ts";
 import { Section } from "./section.tsx";
 import { Share } from "./share.tsx";
 import type { Resource } from "./use-resource.ts";
+import { Button } from "./button.tsx";
 
 /** What the admin last issued, to pass on: a person's link or a device's code. */
 export interface IssuedInvitation {
@@ -59,15 +60,14 @@ function AccountsSection(props: {
       heading={t("people.accounts")}
       actions={
         <>
-          <button
-            type="button"
-            className="main"
+          <Button
+            variant="main"
             onClick={() => {
               props.onOpen({ kind: "inviting" });
             }}
           >
             {t("people.inviteSomeone")}
-          </button>
+          </Button>
           <button
             type="button"
             onClick={() => {
