@@ -135,6 +135,10 @@ export const enGallery = {
     cardCompact: "A compact card, as a library's folder",
     cardNormal: "A normal card, as a job",
     cardRoomy: "A roomy card, as a file of a title",
+    recordRows: "Record rows: a record in a list, on the surface or on the page",
+    recordRowTitle: "Living room",
+    recordRowDetail: "Seen today",
+    recordRowAction: "Rename",
     people: {
       title: "People",
       lead: "A person's chip in the colour of the order they joined in, ringed while they talk, dashed while invited and not here yet, marked while their connection is poor; and the rows a list of people draws them in.",

@@ -172,6 +172,20 @@ it("shows a card of each padding, drawn by the card itself (D895)", () => {
   expect(parts).toContain('<div class="card card--roomy">A roomy card, as a file of a title</div>');
 });
 
+it("shows a record's row of each look, drawn by the row itself (D895)", () => {
+  const markup = renderToStaticMarkup(withServices(<UiGallery />));
+  const parts = markup.slice(
+    markup.indexOf('id="gallery-pop-ups"'),
+    markup.indexOf('id="gallery-player"'),
+  );
+  expect(parts).toContain(
+    '<li class="record-row record-row--card record-row--align-baseline"><strong>Living room</strong><span>Seen today</span></li>',
+  );
+  expect(parts).toContain(
+    '<li class="record-row record-row--align-center"><span>Living room</span><span>Seen today</span><button type="button">Rename</button></li>',
+  );
+});
+
 it("draws a film waiting for data with the player's own spinner and its bar, the real thing once its look is final (the owner, 2026-11-17)", () => {
   const markup = renderToStaticMarkup(withServices(<UiGallery />));
   const player = markup.slice(markup.indexOf('id="gallery-player"'));

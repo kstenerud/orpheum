@@ -66,6 +66,7 @@ import { FilmWaitsLook } from "./film-waits.tsx";
 import { linkWaitBarAfterMs, linkWaitShare } from "./link-wait-bar.ts";
 import { Card } from "./card.tsx";
 import { Cluster, Stack } from "./layout.tsx";
+import { RecordRow } from "./record-row.tsx";
 import { ListBox, ListNote, ListOption } from "./list-box.tsx";
 import { OverlayParts } from "./ui-gallery-overlays.tsx";
 import type { PlayerSource } from "./playback-target.ts";
@@ -417,7 +418,7 @@ function GalleryStepper(): JSX.Element {
 /**
  * The parts the widgets are built from (D408): a pop-up at its button holding a list that opens on
  * its current choice, with a line that only informs and wraps (§7), the layout primitives,
- * `Stack` and `Cluster`, each laying out three buttons, and a `Card` of each padding.
+ * `Stack` and `Cluster`, each laying out three buttons, and the records' parts.
  */
 function PopUpsAndLayouts(): JSX.Element {
   const { t } = useTranslation();
@@ -457,13 +458,41 @@ function PopUpsAndLayouts(): JSX.Element {
           </button>
         ))}
       </Cluster>
+      <Records />
+    </section>
+  );
+}
+
+/** The records' parts (D895): a `Card` of each padding and a `RecordRow` of each look. */
+function Records(): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <>
       <h3>{t("gallery.cards")}</h3>
       <Stack space="2">
         <Card padding="compact">{t("gallery.cardCompact")}</Card>
         <Card padding="normal">{t("gallery.cardNormal")}</Card>
         <Card padding="roomy">{t("gallery.cardRoomy")}</Card>
       </Stack>
-    </section>
+      <h3>{t("gallery.recordRows")}</h3>
+      <ul className="ui-gallery__rows">
+        <RecordRow
+          look="card"
+          align="baseline"
+          title={<strong>{t("gallery.recordRowTitle")}</strong>}
+        >
+          <span>{t("gallery.recordRowDetail")}</span>
+        </RecordRow>
+        <RecordRow
+          look="plain"
+          align="center"
+          title={<span>{t("gallery.recordRowTitle")}</span>}
+          actions={<button type="button">{t("gallery.recordRowAction")}</button>}
+        >
+          <span>{t("gallery.recordRowDetail")}</span>
+        </RecordRow>
+      </ul>
+    </>
   );
 }
 

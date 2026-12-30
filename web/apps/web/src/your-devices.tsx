@@ -17,6 +17,7 @@ import { useFocusedAsDrawn } from "./focused-as-drawn.ts";
 import { ModalDialog } from "./modal-dialog.tsx";
 import { MoreActions, type MoreAction } from "./more-actions.tsx";
 import { useMyDeviceChanges } from "./my-devices.ts";
+import { RecordRow } from "./record-row.tsx";
 import { fieldProblemText } from "./problem.ts";
 import { useServices } from "./services.ts";
 import { Loaded } from "./loaded.tsx";
@@ -189,34 +190,41 @@ function DeviceRow(props: DeviceDoings & { readonly device: Device }): JSX.Eleme
   // Whether focus goes back to the "…" as the field closes: after Enter, not after leaving it.
   const refocusesAsItCloses = useRenameRefocused(isRenaming, moreRef);
   return (
-    <li className="your-devices__device">
-      {isRenaming && onRename !== undefined ? (
-        <NameField
-          name={device.name}
-          onClose={(name, isByEnter) => {
-            refocusesAsItCloses(isByEnter);
-            if (name !== "" && name !== device.name) {
-              onRename(device, name);
-            }
-            setIsRenaming(false);
-          }}
-        />
-      ) : (
-        <span className="your-devices__name">{device.name}</span>
-      )}
+    <RecordRow
+      look="plain"
+      align="center"
+      title={
+        isRenaming && onRename !== undefined ? (
+          <NameField
+            name={device.name}
+            onClose={(name, isByEnter) => {
+              refocusesAsItCloses(isByEnter);
+              if (name !== "" && name !== device.name) {
+                onRename(device, name);
+              }
+              setIsRenaming(false);
+            }}
+          />
+        ) : (
+          <span className="your-devices__name">{device.name}</span>
+        )
+      }
+      actions={
+        <span ref={moreRef}>
+          <MoreActions
+            label={t("devices.more", { name: device.name })}
+            actions={deviceActions(t, props, () => {
+              setIsRenaming(true);
+            })}
+          />
+        </span>
+      }
+    >
       <span>{t(`devices.${deviceState(device)}`)}</span>
       {device.isByCode ? (
         <span className="your-devices__by-code">{t("devices.byCode")}</span>
       ) : null}
-      <span ref={moreRef}>
-        <MoreActions
-          label={t("devices.more", { name: device.name })}
-          actions={deviceActions(t, props, () => {
-            setIsRenaming(true);
-          })}
-        />
-      </span>
-    </li>
+    </RecordRow>
   );
 }
 

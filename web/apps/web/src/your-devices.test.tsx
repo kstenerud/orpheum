@@ -64,7 +64,7 @@ function devicesUsed(count: number): ReturnType<typeof television>[] {
 
 /** The names of the devices listed in container, in its order. */
 function listedNames(container: HTMLElement): string[] {
-  return [...container.querySelectorAll(".your-devices__device .your-devices__name")].map(
+  return [...container.querySelectorAll(".your-devices__list > li .your-devices__name")].map(
     (name) => name.firstChild?.textContent ?? "",
   );
 }

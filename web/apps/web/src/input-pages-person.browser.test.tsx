@@ -113,7 +113,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
       await press("{ArrowLeft}{ArrowDown}");
     }
     expect(focusedName()).toBe("Activate");
-    expect(document.querySelectorAll(".your-devices__device")).toHaveLength(5);
+    expect(document.querySelectorAll(".your-devices__list > li")).toHaveLength(5);
     expect(await pressUntil("{ArrowDown}", () => focusedName() === "All devices (7)", 30)).toBe(
       true,
     );

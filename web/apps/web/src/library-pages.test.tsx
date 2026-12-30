@@ -233,7 +233,7 @@ describe("the admin's Libraries pages (D361)", () => {
     );
     mounted = await mount(withServices(<UnderTheShellsReading />, services));
     await settleAnswers();
-    const row = mounted.container.querySelector("li.libraries__library");
+    const row = mounted.container.querySelector(".libraries__list > li");
     expect(row?.querySelector(".libraries__name")?.textContent).toBe("Films");
     expect(row?.textContent).toContain("Titles: 7");
     expect(
@@ -283,7 +283,7 @@ describe("the admin's Libraries pages (D361)", () => {
     });
     mounted = await mount(withServices(<Libraries />, services));
     const page = mounted.container;
-    const row = page.querySelector("li.libraries__library");
+    const row = page.querySelector(".libraries__list > li");
     expect(row?.querySelector(".libraries__name")?.textContent).toBe("Films");
     expect(row?.textContent).toContain("checked every 6 hours");
     expect(row?.textContent).not.toContain("/tank/media/films");

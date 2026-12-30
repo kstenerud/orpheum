@@ -2,24 +2,13 @@
 
 /* The admin's Libraries pages (D361): the list, one library's page, and creating one. */
 
-/* Each library a row (D832 §1): its name, which leads to its page, its titles, how it notices
+/* Each library a row (D832 §1), a RecordRow on the surface (record-row.tsx): its name, which leads to its page, its titles, how it notices
    changes; wrapping onto lines of their own where the row is narrow. */
 .libraries__list {
   display: grid;
   gap: var(--space-1);
   padding: 0;
   list-style: none;
-}
-
-.libraries__library {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-4);
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
-  overflow-wrap: anywhere;
 }
 
 .libraries__name {

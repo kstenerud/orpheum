@@ -19,6 +19,7 @@ import { Cluster } from "./layout.tsx";
 import { LibrariesToFix } from "./libraries-to-fix.tsx";
 import { Link } from "./link.tsx";
 import { Loaded } from "./loaded.tsx";
+import { RecordRow } from "./record-row.tsx";
 import { useLibrariesManagedRead } from "./libraries-reached.ts";
 
 /** A library, as an admin sees it. */
@@ -107,16 +108,21 @@ function LibraryRow(props: { readonly library: Library }): JSX.Element {
   const { t } = useTranslation();
   const { library } = props;
   return (
-    <li className="libraries__library">
-      <Link to={{ screen: "library", libraryId: library.id }} className="libraries__name">
-        {library.name}
-      </Link>
+    <RecordRow
+      look="card"
+      align="baseline"
+      title={
+        <Link to={{ screen: "library", libraryId: library.id }} className="libraries__name">
+          {library.name}
+        </Link>
+      }
+    >
       {library.titleCount === undefined ? null : (
         <span>{t("libraries.summaryTitles", { count: library.titleCount })}</span>
       )}
       <span className="libraries__summary">{changeDetectionText(t, library)}</span>
       {library.rescan === undefined ? null : <RescanProgress rescan={library.rescan} />}
-    </li>
+    </RecordRow>
   );
 }
 

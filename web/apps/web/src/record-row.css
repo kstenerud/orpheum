@@ -1,0 +1,23 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* A record's row (record-row.tsx): its title, details and actions in a row that wraps. */
+.record-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+.record-row--card {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+
+.record-row--align-baseline {
+  align-items: baseline;
+}
+
+.record-row--align-center {
+  align-items: center;
+}
