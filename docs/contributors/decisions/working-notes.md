@@ -45709,4 +45709,15 @@ server is put to the owner (design/research/memory-first-inventory-2026-12-30.md
 - 3: `TestETag_AnUnchangedAnswerIsNotSentAgain`, `TestETag_APlaylistIsTaggedAndAChunkPassesThrough`, `TestList_TheFirstPageAloneHoldsTheWholeListsTotal`, `TestList_PagesTheReportsNewestFirst`, `TestHandler_APanickingRequestsPathIsSaidAsTheServerSaysIt`, `TestLoggingSlow_SaysAPathWithoutTheTokenItCarries`; client-answers.test.ts, answer-freshness.test.ts, use-pages.test.ts, poster.test.tsx, polling.test.ts, together-connection-reconnect.test.ts, system-problem-reports.test.tsx
 - 4: `TestProtocol_AClientOfTheOldestVersionLosesNothingItReliesOn`, `TestProtocol_TheWindowsJudgeTellsABreakFromAnAddition`
 
-**Status:** built in part (2026-12-30): §1 and §5 are not built, one a premise and the other a plan (plans/separate-nodes-2026-12-30.md); nor are the two POSTs and §2's principal, above.
+**Status:** built in part (2026-12-30): §1 and §5 are not built, one a premise and the other a plan (plans/separate-nodes-2026-12-30.md); nor is §2's principal, above; the two POSTs stay POSTs by D892.
+
+## D892 — `POST /pairings/state` and `POST /together/join/check` stay POSTs; amends D891 §3
+
+**Decided by the owner** (2026-12-30), answering the lead: "Agreed on #1".
+
+1. **A request whose body carries a secret stays a POST.** `POST /pairings/state` carries the pairing
+   secret and `POST /together/join/check` the link's secret; as GETs, each secret would ride in the
+   URL, and so into access logs, proxies and the browser's history. D891 §3's change of the two to
+   GETs is withdrawn; the rest of §3 stands.
+
+**Status:** decided (2026-12-30); nothing to build.
