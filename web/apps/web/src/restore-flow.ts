@@ -31,7 +31,7 @@ export type RestorePlace = components["schemas"]["RestorePlaceBody"];
 /** What the check found in the backup chosen: the question's facts. */
 export type RestoreCheck = components["schemas"]["CheckRestoreOutputBody"];
 /** What /health says of the last restore. */
-export type RestoreOutcome = components["schemas"]["HealthRestore"]["status"];
+type RestoreOutcome = components["schemas"]["HealthRestore"]["status"];
 
 /** The API, as the services give it. */
 type Api = ReturnType<typeof useServices>["api"];
@@ -51,7 +51,7 @@ export interface RestoreRefused {
 }
 
 /** The question, about the backup checked; isSending while Restore is asked. */
-export interface RestoreAsking {
+interface RestoreAsking {
   readonly kind: "asking";
   readonly backup: ChosenBackup;
   readonly check: RestoreCheck;
@@ -84,7 +84,7 @@ const backupNames = [
 ];
 
 /** Whether a file's name is one a backup may have. */
-export function isBackupName(name: string): boolean {
+function isBackupName(name: string): boolean {
   return backupNames.some((pattern) => pattern.test(name));
 }
 
@@ -144,7 +144,7 @@ export function restoreHost(
 }
 
 /** The backup a place chosen in the picker names, with when the listing said it was made. */
-export function chosenBackup(
+function chosenBackup(
   chosen: PickerPlace,
   places: readonly RestorePlace[],
 ): ChosenBackup | undefined {
@@ -401,7 +401,7 @@ export function useRestoreFields(
 /** How often the wait asks /health. */
 const askEveryMs = 2000;
 /** How long the wait goes on before it says to look at the server (file-picker.md §9.3). */
-export const lookAfterMs: number = 10 * 60 * 1000;
+const lookAfterMs: number = 10 * 60 * 1000;
 
 /** What the wait knows: the restore's outcome as /health said it, and whether ten minutes passed. */
 export interface RestoreWaited {
