@@ -16,8 +16,13 @@ type Bounds struct {
 	PerSource       int
 	Channels        int
 	RequestDeadline time.Duration
+	IdleClosesAfter time.Duration
 	AnswerLingers   time.Duration
 }
+
+// IdleClosesAfter is how long a held connection may go with no request in flight before the core
+// closes it.
+const IdleClosesAfter = idleClosesAfter
 
 // SetBounds sets server's bounds; a zero field keeps the core's.
 func SetBounds(server *Server, set Bounds) {
@@ -34,6 +39,9 @@ func SetBounds(server *Server, set Bounds) {
 	}
 	if set.RequestDeadline > 0 {
 		server.bounds.requestDeadline = set.RequestDeadline
+	}
+	if set.IdleClosesAfter > 0 {
+		server.bounds.idleClosesAfter = set.IdleClosesAfter
 	}
 	if set.AnswerLingers > 0 {
 		server.bounds.answerLingers = set.AnswerLingers
@@ -63,6 +71,17 @@ func ConnectionCount(server *Server) int {
 	server.mutex.Lock()
 	defer server.mutex.Unlock()
 	return len(server.connections)
+}
+
+// RequestsInFlight is how many requests server's connections are serving.
+func RequestsInFlight(server *Server) int {
+	server.mutex.Lock()
+	defer server.mutex.Unlock()
+	count := 0
+	for _, held := range server.held {
+		count += held.inFlight.howMany()
+	}
+	return count
 }
 
 // CheckRelayedOffer is checkRelayedOffer as a release takes an offer: only addresses from outside.

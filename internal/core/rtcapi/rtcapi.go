@@ -96,12 +96,23 @@ const gatherAfterReflexive = 300 * time.Millisecond
 //   - channelLimit: the requests in flight on one connection, each a channel, its body bounded by
 //     MaxRequestBodyBytes;
 //   - requestDeadline: how long a request's head and body may take to arrive whole;
+//   - idleClosesAfter: a held connection with no request in flight for this long is closed, so no one
+//     holds the core's slots by connecting and sending nothing (audit-remote-access-2026-12-31.md §1);
 //   - sctpReceiveBytes: the most SCTP buffers of what a client sends, which is requests' small bodies.
+//
+// idleClosesAfter is minutes, not seconds: a page keeps its last connection and closes its others
+// after 30 s with nothing in flight (web/packages/sdk's idleClosesAfterMs), so the core's bound is ten
+// times that and never races the page's own; a signed-in page's presence socket, the together socket
+// and a film's response in flight are requests in flight, so a page in use is never idle; and a page
+// that sat five minutes with nothing asked loses only its connection, and opens another, as after any
+// loss. Shorter frees a held slot sooner, at a re-offer that often from every idle page; this is the
+// audit's "some minutes".
 const (
 	connectWithin    = 10 * time.Second
 	perSourceLimit   = 64
 	channelLimit     = 16
 	requestDeadline  = 30 * time.Second
+	idleClosesAfter  = 5 * time.Minute
 	sctpReceiveBytes = 1 << 20
 	sourceIPv6Prefix = 56
 )
@@ -191,6 +202,7 @@ type bounds struct {
 	perSource       int
 	channels        int
 	requestDeadline time.Duration
+	idleClosesAfter time.Duration
 	// answerLingers is how long a response's channel may stay open after the core's last byte for it
 	// before its close is logged (answerWatch).
 	answerLingers time.Duration
@@ -258,7 +270,7 @@ func New(ctx context.Context, handler http.Handler, logger *slog.Logger) *Server
 		bounds: bounds{
 			connections:   DefaultMaxConnections,
 			connectWithin: connectWithin, perSource: perSourceLimit, channels: channelLimit,
-			requestDeadline: requestDeadline, answerLingers: answerLingersAfter,
+			requestDeadline: requestDeadline, idleClosesAfter: idleClosesAfter, answerLingers: answerLingersAfter,
 		},
 		connections: map[*webrtc.PeerConnection]bool{}, paths: map[Path]int{},
 		sources: map[*webrtc.PeerConnection]netip.Prefix{},
@@ -493,7 +505,8 @@ func (server *Server) makeConnection(
 // open makes a peer connection of engine's settings, whose requests carry pageOrigin, unless the
 // core holds its most connections, its
 // loggers counting what its SCTP association counts for its end line. One that has not
-// connected within its bound is closed, and so is one past its network's share once it connects. Once
+// connected within its bound is closed, and so is one past its network's share once it connects, and
+// one held once it has had no request in flight for its idle bound (closeWhenIdle). Once
 // it connects, onProvenAtHome, unless nil, is told when it proved itself from home (D356 §1). It asks
 // a relay for an address only when mayRelay (D559 §2), and never one marked failed (D567 §3); asked
 // names the relays it asks.
@@ -514,8 +527,10 @@ func (server *Server) open(
 	var isConnected atomic.Bool
 	own := &heldNetworks{}
 	verdict := &verdictTeller{ctx: server.ctx, logger: server.logger}
+	idleBound := server.bounds.idleClosesAfter
 	unconnected := guard.AfterFunc(server.ctx, server.logger, "rtcUnconnected", server.bounds.connectWithin, func() {
 		if !isConnected.Load() {
+			held.inFlight.connectionEnded()
 			server.logFailed(held, failedInTime, server.clock.Now().Sub(openedAt), connection.GetStats())
 			server.forget(connection)
 			_ = connection.Close() //nolint:errcheck // never connected
@@ -529,19 +544,21 @@ func (server *Server) open(
 			pair := selectedPair(connection)
 			server.noteConnected(connection, pair, held, server.clock.Now().Sub(openedAt), report)
 			server.tellIfProvenAtHome(pair, own.held(), onProvenAtHome)
-			server.holdWithinItsSourcesShare(connection, verdict)
+			if server.holdWithinItsSourcesShare(connection, verdict) {
+				server.closeWhenIdle(connection, held, idleBound)
+			}
 		}
 		if state == webrtc.PeerConnectionStateFailed && !isConnected.Load() {
 			server.recordPath(held, PathFailed, nil, server.clock.Now().Sub(openedAt), connection.GetStats())
 		}
 		if state == webrtc.PeerConnectionStateFailed || state == webrtc.PeerConnectionStateClosed {
+			held.inFlight.connectionEnded()
 			server.logEnded(connection, held, endOfState(state))
 			server.forget(connection)
 			_ = connection.Close() //nolint:errcheck // a failed or closed connection, gone either way
 		}
 	}))
 	server.endWithItsSCTP(connection, held)
-	inFlight := &atomic.Int32{}
 	turns := newSendTurns(connection)
 	connection.OnDataChannel(onEach(server, "rtcDataChannel", func(channel *webrtc.DataChannel) {
 		if channel.Label() == NegotiationLabel {
@@ -552,26 +569,37 @@ func (server *Server) open(
 			_ = channel.Close() //nolint:errcheck // a connection turned away carries no request
 			return
 		}
-		if inFlight.Add(1) > int32(server.bounds.channels) { //nolint:gosec // a small constant
-			inFlight.Add(-1)
+		server.serveRequest(channel, connection, held, own, turns, pageOrigin)
+	}))
+	return connection, asked, nil
+}
+
+// serveRequest serves the request channel carries over connection, at pageOrigin, unless the
+// connection has its most requests in flight or was closed idle.
+func (server *Server) serveRequest(
+	channel *webrtc.DataChannel, connection *webrtc.PeerConnection, held *heldConnection,
+	own *heldNetworks, turns *sendTurns, pageOrigin string,
+) {
+	requests := held.inFlight
+	if !requests.begin(server.bounds.channels) {
+		if !requests.wasClosedIdle() {
 			server.logger.Warn("rtcapi: refused a request past a connection's limit",
 				append([]any{slogx.EventKey, "rtcRequestOverLimit"}, append(held.fields(), "limit",
 					server.bounds.channels)...)...)
-			_ = channel.Close() //nolint:errcheck // refused
-			return
 		}
-		remote := func() string { return remoteAddress(connection) }
-		serveChannel(server.ctx, server.handler, channel, remote, server.logger, servedChannel{
-			deadline: server.bounds.requestDeadline, ended: func() { inFlight.Add(-1) },
-			fromHome:   func() bool { return server.isDirectlyFromHome(selectedPair(connection), own.held()) },
-			held:       held,
-			pageOrigin: pageOrigin,
-			paced:      connectionPace{pacer: server.pacer, held: held},
-			turns:      turns,
-			now:        server.clock.Now, answerLingers: server.bounds.answerLingers,
-		})
-	}))
-	return connection, asked, nil
+		_ = channel.Close() //nolint:errcheck // refused, or its connection is closing idle
+		return
+	}
+	remote := func() string { return remoteAddress(connection) }
+	serveChannel(server.ctx, server.handler, channel, remote, server.logger, servedChannel{
+		deadline: server.bounds.requestDeadline, ended: func() { requests.end(server.clock.Now()) },
+		fromHome:   func() bool { return server.isDirectlyFromHome(selectedPair(connection), own.held()) },
+		held:       held,
+		pageOrigin: pageOrigin,
+		paced:      connectionPace{pacer: server.pacer, held: held},
+		turns:      turns,
+		now:        server.clock.Now, answerLingers: server.bounds.answerLingers,
+	})
 }
 
 // keepOwnIPv6Networks keeps the core's own IPv6 networks a connection that just connected found, in
@@ -651,8 +679,8 @@ func (server *Server) answer(
 // serves it nothing, and closes it once the client has had turnedAwayClosesWithin to read that and
 // close it itself. A connection within the share is told it is held. Either way it logs the network's
 // connections by number and whose each is, so a network turned away says whose connections filled
-// its share.
-func (server *Server) holdWithinItsSourcesShare(connection *webrtc.PeerConnection, verdict *verdictTeller) {
+// its share. It says whether it held the connection.
+func (server *Server) holdWithinItsSourcesShare(connection *webrtc.PeerConnection, verdict *verdictTeller) bool {
 	source := sourceOf(remoteAddress(connection))
 	server.mutex.Lock()
 	server.sources[connection] = source
@@ -685,12 +713,13 @@ func (server *Server) holdWithinItsSourcesShare(connection *webrtc.PeerConnectio
 			}
 			server.logEnded(connection, own, endCoreTurnedAway)
 		})
-		return
+		return false
 	}
 	verdict.decide(Verdict{IsHeld: true})
 	server.logger.Info("rtcapi: a connection is held",
 		append(own.fields(), slogx.EventKey, "connectionHeld", "network", source.String(),
 			"networkHeld", len(ofSource), "networkHolds", namesOf(ofSource))...)
+	return true
 }
 
 // sourceOf is the network a client's address is counted under: an IPv4 address, or an IPv6 /56.

@@ -44,6 +44,8 @@ type heldConnection struct {
 	// reflexive are the public addresses the client's server-reflexive candidates named, as its
 	// connection connected (noteReflexive).
 	reflexive atomic.Pointer[[]netip.Addr]
+	// inFlight counts its requests being served, which its idle bound is timed by (closeWhenIdle).
+	inFlight *requestsInFlight
 }
 
 // ClientReflexive are the public addresses the client of the connection a request over WebRTC came
@@ -143,7 +145,7 @@ func relayOf(local, remote *webrtc.ICECandidate) (netip.Addr, bool) {
 
 // newHeldConnection is the record of the connection numbered number, opened at at.
 func newHeldConnection(number int64, at time.Time) *heldConnection {
-	return &heldConnection{number: number, openedAt: at}
+	return &heldConnection{number: number, openedAt: at, inFlight: newRequestsInFlight(at)}
 }
 
 // signedIn is whose a connection is: the user and the device of its first signed-in request.

@@ -165,6 +165,11 @@
 //     bounded; its requests in flight limited, each arriving whole by a deadline.
 //     TestAnswerRelayed_ConnectsNoClientOnTheCoresOwnNetwork, TestAnswer_HoldsEachClientWithinItsBounds,
 //     TestChannel_ARequestThatDoesNotArriveInTimeIsCutOff.
+//   - A held connection with no request in flight for idleClosesAfter is closed, its end line saying
+//     the core closed it idle, so no one holds the core's slots by connecting and sending nothing
+//     (audit-remote-access-2026-12-31.md §1); a request in flight, a response or a socket open, keeps
+//     it, and its end starts the bound again. TestIdle_AConnectionThatMakesNoRequestIsClosedAfterItsBound,
+//     TestIdle_ARequestInFlightKeepsItsConnectionAndItsEndStartsTheBound.
 //   - A connection is told its Verdict on its negotiation channel once it connects: held, or why it is
 //     turned away (RefusedNetworkFull), which it then serves no request for, so the page can say why
 //     rather than blame the device's network. TestAnswer_TellsAConnectionPastItsNetworksShareWhy.
@@ -209,7 +214,7 @@
 //   - rtcapi.go: offers, connections and their bounds; relayed.go: the core's own check of an offer
 //     a discovery passed on; relay_asked.go: when a relay is asked; relay_failed.go: a relay that
 //     gives nothing, left out until it announces again (D567); path.go: the paths connections take;
-//     local_path.go: the hairpin warning;
+//     local_path.go: the hairpin warning; idle.go: the idle bound;
 //     proven_home.go: a connection proven at home (D356);
 //     channel.go: reading a request;
 //     writer.go: sending a response; message.go: a request that became a WebSocket; ended.go: the

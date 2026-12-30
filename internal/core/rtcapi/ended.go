@@ -26,6 +26,7 @@ const (
 	endCoreClosed     = "the core closed it"
 	endCoreStopped    = "the core stopped"
 	endCoreTurnedAway = "the core turned it away"
+	endCoreIdle       = "the core closed it idle"
 )
 
 // endOfState is why a connection ended as its state ended it: failed is ICE's consent lapsing, the
