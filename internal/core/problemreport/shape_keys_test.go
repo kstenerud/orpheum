@@ -51,6 +51,8 @@ var reviewedShapeValues = map[string]reviewedShape{
 	}},
 	"action": {why: "a together or node event's action (2026-11-19 survey)", sites: []string{
 		"internal/core/api/server.go: action",
+		// A refused sign-in's action: each handler's own literal, passed to authError (2026-12-30).
+		"internal/core/api/callers.go: action",
 		"internal/core/nodes/service.go: action",
 		// A scrobble's action, one of the three ScrobbleAction constants (2026-12-04).
 		"internal/core/providers/trakt/scrobble.go: string(next.action)",
@@ -99,7 +101,7 @@ var reviewedShapeValues = map[string]reviewedShape{
 		"internal/core/identify/rescan.go: string(result.outcome)",
 		"internal/core/playback/ended.go: playback.outcome",
 		// A refused session's or sign-in's outcome: the outcome constants beside it (2026-12-01).
-		"internal/core/api/server.go: outcome",
+		"internal/core/api/callers.go: outcome",
 		// A realm sign-in's outcome: the realmOutcome constants beside it (2026-12-01).
 		"internal/core/discovery/realm.go: outcome",
 		// A relayed voice call's outcome, "connected" or "failed": isKnownRelayed refuses a note

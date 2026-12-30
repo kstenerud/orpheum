@@ -33,6 +33,9 @@ holds one, names the entry under the failure (`known_flakes.py`;
 - 2026-12-30 about 18:55 UTC, a whole `npm --prefix web test` run beside three runs of F29's file
   (F29's next step), load average about 15; 1 of 6347 tests failed. Nothing in the web had changed
   since the last passing run.
+- 2026-12-30 about 19:00 UTC, the same kind of run beside `go test ./...`, in its sibling "fetches a
+  client's file the discovery has not through the page that asked for it…", also through
+  `settledOver`: `expected undefined to be 200`. Twice, in two tests sharing the helper.
 
 **Likely cause, not yet shown:** the worker checks the kept file's hash with `sha256Of`
 (`crypto.subtle.digest`), which Node answers from its thread pool in real time. `settledOver`
@@ -215,9 +218,14 @@ under `make check` with Go's tests beside it. Likely the lazily loaded Play scre
 `later-screens.tsx`), whose first transform under vitest is large; the play tests that pass
 import `play.tsx` up front, and this file does not.
 
-**Next step:** run the file three times beside `go test ./...` as well as the web run; if it fails,
-see that `stillWaitingOn`'s screen is Play, and import `./play.tsx` up front in the file, as the play
-tests do.
+- 2026-12-30 about 19:05 UTC, the next `make check` after recording it: the same message. Three
+  times now, each under `make check`.
+
+**Taken (2026-12-30):** the file imports `./play.tsx` up front, as the play tests do; four runs beside
+`go test ./...` and a whole web run passed (12 to 21 s, transform about 60% of it).
+
+**Next step:** if it comes again, make `isScreenCodeLoading`'s set name each screen it waits on, so
+`stillWaitingOn` says which one.
 
 ### F2 — `play-castee-overlay.test.tsx`: a `settleUntil` timed out under load
 

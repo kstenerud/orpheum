@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import "./i18n.ts";
+// The Play screen's code, loaded before the page asks for it: its first lazy load under make check,
+// beside Go's tests, outlasted settleAnswers's 12 s (flakes.md F29).
+import "./play.tsx";
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
