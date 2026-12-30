@@ -25,6 +25,22 @@ holds one, names the entry under the failure (`known_flakes.py`;
 
 ## Entries
 
+### F42 — `web/apps/web/src/page-walk.browser.test.tsx`, in a revert-red probe's browser run
+
+**Seen as:** `Not taken as <file>'s red: apps/web/src/page-walk.browser.test.tsx failed with it
+reverted and did not fail when run again, still reverted, on their own.` in
+`make check-revert-red-browser`'s output.
+
+**Occurrences:**
+- 2026-12-30 23:17–23:21 UTC, `make check-pr`'s `check-revert-red-browser` step at the tokens
+  stylesheet commit, probing `watch-together.css` reverted (a change page-walk does not draw);
+  nothing else ran beside it, ffmpeg idle on staging. The probe keeps no output of the failed run,
+  so which test and assertion failed is not known.
+
+**Next step:** at the next occurrence, take the failed test and its assertion from the probe tree's
+vitest run (run the file there, still reverted, three times in `gate_lock.py`) and write them here,
+with a **Seen as** naming the assertion.
+
 ### F41 — `web/apps/web/src/sw.test.ts`, "takes a booting page's own file from the discovery at once, never waiting on a path it cannot say yet"
 
 **Seen as:** `expected undefined to be 200` at `sw.test.ts:147`, the answer `settledOver` returned.
