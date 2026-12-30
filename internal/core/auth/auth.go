@@ -11,6 +11,7 @@ import (
 	"io"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -87,6 +88,8 @@ var (
 	// ErrTooManyPasswordChecks is a signed-in person's own password, asked again before something that
 	// matters, given wrong too often recently: CheckPassword's own limit, apart from signing in's.
 	ErrTooManyPasswordChecks = errors.New("too many wrong passwords; wait a few minutes and try again")
+	// ErrTooManySetupCodes is the setup code given wrong too often recently: CheckSetupCode's own limit.
+	ErrTooManySetupCodes = errors.New("too many wrong setup codes; wait a few minutes and try again")
 	// ErrNotAuthenticated is returned for a missing, unknown, revoked or expired session.
 	ErrNotAuthenticated = errors.New("not signed in")
 	// ErrSessionEnded is a session that was ended: signed out, its device removed, or signed out
@@ -169,6 +172,13 @@ type Service struct {
 	// from limiter, so a flood of failed sign-ins filling that one's keys blocks no check, and failures
 	// here never lock a person out of signing in (file-picker.md §10).
 	passwordChecks *failureLimiter
+	// setupCodeChecks counts the wrong setup codes CheckSetupCode is given, for the server as a whole:
+	// an instance apart from limiter and passwordChecks, as before the first admin there is no person
+	// to key by (file-picker.md §9.4).
+	setupCodeChecks *failureLimiter
+	// setupMutex is held while the first admin is made (CompleteSetup) and while WithNoAccount runs, so
+	// a restore ordered on a server with no account and the first admin's making never both happen.
+	setupMutex sync.Mutex
 	// linkFailures are the wrong secrets given for links, which make their addresses wait (D778 §1).
 	linkFailures *LinkFailures
 	// pairings are the devices being activated by a code (D288).
@@ -226,12 +236,13 @@ func NewService(database *store.Database, clockSource clock.Clock, random io.Rea
 	return &Service{
 		database: database, clock: clockSource, random: random, settings: settings,
 		limiter: newFailureLimiter(clockSource), passwordChecks: newFailureLimiter(clockSource),
-		pairings:      &pairings{bySecret: map[string]*pairing{}},
-		linkFailures:  NewLinkFailures(clockSource),
-		handOffs:      &handOffs{byCode: map[string]handOff{}},
-		guestGrants:   &guestGrants{byHash: map[string]guestGrant{}},
-		airPlayGrants: &airPlayGrants{byHash: map[string]airPlayGrant{}},
-		hashing:       newHashSlots(),
+		setupCodeChecks: newFailureLimiter(clockSource),
+		pairings:        &pairings{bySecret: map[string]*pairing{}},
+		linkFailures:    NewLinkFailures(clockSource),
+		handOffs:        &handOffs{byCode: map[string]handOff{}},
+		guestGrants:     &guestGrants{byHash: map[string]guestGrant{}},
+		airPlayGrants:   &airPlayGrants{byHash: map[string]airPlayGrant{}},
+		hashing:         newHashSlots(),
 	}
 }
 

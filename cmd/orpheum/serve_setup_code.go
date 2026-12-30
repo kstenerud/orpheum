@@ -12,7 +12,8 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/instancedir"
 )
 
-// runSetupCodes keeps the setup code in the instance's run directory, mode 0600 (D242 §3), and, when
+// runSetupCodes keeps the setup code in the instance's restore directory, mode 0600, which no node is
+// given (instancedir.SetupCodeFileName, file-picker.md §9.4), and, when
 // shown names a file, shows it there too while no admin exists, for a person who looks in the data
 // folder rather than the log (D449 §3). Its reach makes the links that carry the code (D527 §1.2),
 // and command is the setup-code command that prints them again (Instance.setupCodeCommand).
@@ -49,7 +50,7 @@ func (codes runSetupCodes) knowing(keeper *home.AddressAtHome) runSetupCodes {
 }
 
 func (codes runSetupCodes) Read() (string, error) {
-	contents, err := codes.directories.ReadRunFile(auth.SetupCodeFileName)
+	contents, err := codes.directories.ReadSetupCode()
 	if errors.Is(err, instancedir.ErrNotFound) {
 		return "", auth.ErrNoSetupCode
 	}
@@ -57,12 +58,12 @@ func (codes runSetupCodes) Read() (string, error) {
 }
 
 func (codes runSetupCodes) Write(code string) error {
-	return codes.directories.WriteRunFile(auth.SetupCodeFileName, []byte(code))
+	return codes.directories.WriteSetupCode([]byte(code))
 }
 
 // Remove removes the code, and the file showing it, once the first admin is made.
 func (codes runSetupCodes) Remove() error {
-	if err := codes.directories.RemoveRunFile(auth.SetupCodeFileName); err != nil {
+	if err := codes.directories.RemoveSetupCode(); err != nil {
 		return err
 	}
 	if codes.shown.file == "" {
@@ -71,7 +72,7 @@ func (codes runSetupCodes) Remove() error {
 	return instancedir.RemoveFileBeside(codes.shown.file)
 }
 
-// show writes code to the shown file, readable by the server's user alone, as its run-directory copy
+// show writes code to the shown file, readable by the server's user alone, as its kept copy
 // is: the code first, then the links that open the setup page with it filled in (D527 §1.2) and where
 // else it is entered; with no file it writes nothing.
 func (codes runSetupCodes) show(code string) error {

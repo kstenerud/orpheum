@@ -88,3 +88,69 @@ func TestSetup_TheCodeFromTheLogCreatesTheFirstAdminOnce(t *testing.T) {
 		t.Errorf("after setup, EnsureSetupCode = %q, %v; want no code", code, err)
 	}
 }
+
+func TestSetup_CheckSetupCodeIsLimitedOnItsOwnAndEndsWithTheFirstAccount(t *testing.T) {
+	t.Parallel()
+	service := newSetupService(t)
+	ctx := t.Context()
+	codes := &authtest.SetupCodes{}
+	code, err := service.EnsureSetupCode(ctx, codes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A right code withdraws its attempt, so any number of them never reaches the limit.
+	for range 50 {
+		if err = service.CheckSetupCode(ctx, codes, code); err != nil {
+			t.Fatalf("the right code: %v", err)
+		}
+	}
+	wrongs := 0
+	for err = nil; !errors.Is(err, auth.ErrTooManySetupCodes); wrongs++ {
+		if wrongs > 50 {
+			t.Fatal("50 wrong setup codes and the limiter never refused")
+		}
+		err = service.CheckSetupCode(ctx, codes, "AAAA-AAAA-AAAA")
+		if err != nil && !errors.Is(err, auth.ErrWrongSetupCode) && !errors.Is(err, auth.ErrTooManySetupCodes) {
+			t.Fatalf("a wrong code: %v", err)
+		}
+	}
+	if err = service.CheckSetupCode(ctx, codes, code); !errors.Is(err, auth.ErrTooManySetupCodes) {
+		t.Errorf("the right code past the limit: %v, want auth.ErrTooManySetupCodes, unchecked", err)
+	}
+	// Its limiter is its own: a sign-in is not refused for the setup code's guesses.
+	if _, err = service.CompleteSetup(ctx, codes, code, auth.NewUser{Name: "owner", Password: "right"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = service.SignIn(ctx, "owner", "right", "192.0.2.1", laptop); err != nil {
+		t.Errorf("sign in after the setup code's guesses: %v", err)
+	}
+	if err = service.CheckSetupCode(ctx, codes, code); !errors.Is(err, auth.ErrSetupComplete) {
+		t.Errorf("the setup code once an account exists: %v, want auth.ErrSetupComplete", err)
+	}
+}
+
+func TestSetup_WithNoAccountRefusesOnceAnAccountExists(t *testing.T) {
+	t.Parallel()
+	service := newSetupService(t)
+	ctx := t.Context()
+	codes := &authtest.SetupCodes{}
+	code, err := service.EnsureSetupCode(ctx, codes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ran := 0
+	if err = service.WithNoAccount(ctx, func() error { ran++; return nil }); err != nil || ran != 1 {
+		t.Fatalf("with no account: ran %d times, %v; want once", ran, err)
+	}
+	// The race a restore's order meets: the code was checked, then the first admin was made.
+	if err = service.CheckSetupCode(ctx, codes, code); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = service.CompleteSetup(ctx, codes, code, auth.NewUser{Name: "owner", Password: "right"}); err != nil {
+		t.Fatal(err)
+	}
+	err = service.WithNoAccount(ctx, func() error { ran++; return nil })
+	if !errors.Is(err, auth.ErrSetupComplete) || ran != 1 {
+		t.Errorf("once an account exists: ran %d times, %v; want auth.ErrSetupComplete, not run", ran, err)
+	}
+}

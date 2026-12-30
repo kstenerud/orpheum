@@ -4,8 +4,9 @@
 // directories, as its top-level config names them (D242 §3). The persistent directory holds what a
 // backup keeps (persistent.db, secret.key, the full config); the cache directory what can be
 // rebuilt (cache.db, art/, trickplay/); the backups directory the backups and pre-migration snapshots; and the
-// run directory what only a running server needs (its lock and the setup code). It never opens a
-// path under a media root; media bytes come from the node.
+// run directory what only a running server needs (its lock); and the restore directory, beside the
+// persistent one, a restore's order and copies, and the setup code. It never opens a path under a media
+// root; media bytes come from the node.
 //
 // # Invariants
 //
@@ -21,6 +22,10 @@
 //   - Every persistent and run file is reached through os.Root, by a plain name, written
 //     atomically with mode 0600. Enforced by TestPersistentAndRunFiles_RefuseAnythingButAPlainName
 //     and TestWritePersistentFile_ReplacesAtomicallyWithMode0600.
+//   - The setup code is kept in the restore directory, which no compose file gives a node, never in the
+//     run directory, which every one does: a node taken over can neither make the first admin nor
+//     order a restore onto a new server (file-picker.md §9.4). Enforced by
+//     TestSetupCode_IsKeptWhereNoNodeIsGiven.
 //   - A running server holds the instance's lock, so restore cannot replace its database.
 //     Enforced by TestLockInstance_RefusesASecondHolder.
 //   - A backup is a gzipped tar of the persistent directory's files, its database a snapshot rather

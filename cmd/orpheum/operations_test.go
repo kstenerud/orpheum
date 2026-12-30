@@ -4,6 +4,7 @@ package main
 
 import (
 	"errors"
+	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -44,10 +45,16 @@ func TestSetupCode_PrintsTheCodeUntilSetupIsDone(t *testing.T) {
 	if code.status != exitSuccess || len(strings.TrimSpace(code.stdout)) != len("AAAA-BBBB-CCCC") {
 		t.Fatalf("setup-code = %+v", code)
 	}
-	// It is the running server's, so it is kept in the run directory, which no backup holds (D242 §3).
-	if kept := readFile(t, filepath.Join(config.Instance.RunDir, "setup-code")); string(kept) !=
+	// It is kept in the restore directory beside persistent, which no backup holds and no node is given,
+	// never in the run directory, which the node is given (file-picker.md §9.4).
+	restoreDirectory := instancedir.RestoreDirectoryBeside(config.Instance.PersistentDir)
+	if kept := readFile(t, filepath.Join(restoreDirectory, instancedir.SetupCodeFileName)); string(kept) !=
 		strings.TrimSpace(code.stdout) {
-		t.Errorf("the run directory keeps %q as the setup code; want %q", kept, code.stdout)
+		t.Errorf("the restore directory keeps %q as the setup code; want %q", kept, code.stdout)
+	}
+	if _, err := os.Stat(filepath.Join(config.Instance.RunDir, instancedir.SetupCodeFileName)); !errors.Is(err,
+		fs.ErrNotExist) {
+		t.Errorf("the run directory, which the node is given, holds the setup code: %v", err)
 	}
 	setUpOwner(t, server, path, "owner")
 	after := runCommand(t, "setup-code", "--instance", path)

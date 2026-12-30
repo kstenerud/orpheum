@@ -93,6 +93,13 @@
 //     TestSetup_TheCodeFromTheLogCreatesTheFirstAdminOnce and
 //     TestSetup_ACodeAnEarlierReleaseStoredInAnotherAlphabetIsReplaced.
 //
+//   - The setup code also lets through a restore onto a new server (file-picker.md §9.4), only while
+//     no account exists: CheckSetupCode counts wrong codes in a limiter of its own, under one key,
+//     and WithNoAccount runs the order's writing under the lock CompleteSetup takes, so an admin made
+//     after the check refuses the order. Enforced by
+//     TestSetup_CheckSetupCodeIsLimitedOnItsOwnAndEndsWithTheFirstAccount and
+//     TestSetup_WithNoAccountRefusesOnceAnAccountExists.
+//
 //   - An account is set up in full by the admin, or made from an invitation: 256 bits, for
 //     registrationInvitationLifeDays (seven to start), once, under a role and with the admin's
 //     note, which the account keeps; its person fills in their own name and password, and a name

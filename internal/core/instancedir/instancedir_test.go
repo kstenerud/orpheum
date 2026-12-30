@@ -4,6 +4,7 @@ package instancedir
 
 import (
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -106,6 +107,35 @@ func TestPersistentAndRunFiles_RefuseAnythingButAPlainName(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(directories.runDirectory, "setup-code")); err != nil {
 		t.Errorf("a run file is not in the run directory: %v", err)
+	}
+}
+
+// The setup code is kept in the restore directory, which no node is given, never in the run directory,
+// which a node is; one an earlier release left there goes as the code is written (file-picker.md §9.4).
+func TestSetupCode_IsKeptWhereNoNodeIsGiven(t *testing.T) {
+	t.Parallel()
+	directories := prepareTemporaryDirectories(t)
+	if err := directories.WriteRunFile(SetupCodeFileName, []byte("old")); err != nil {
+		t.Fatal(err)
+	}
+	if err := directories.WriteSetupCode([]byte("code")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(directories.runDirectory, SetupCodeFileName)); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("the run directory holds a setup code after it is written: %v; want none", err)
+	}
+	info, err := os.Stat(filepath.Join(directories.restoreDirectory, SetupCodeFileName))
+	if err != nil || info.Mode().Perm() != fileMode {
+		t.Fatalf("the restore directory's setup code: %v, %v; want it, mode 0600", info, err)
+	}
+	if got, readErr := directories.ReadSetupCode(); readErr != nil || string(got) != "code" {
+		t.Errorf("ReadSetupCode = %q, %v; want the code written", got, readErr)
+	}
+	if err = directories.RemoveSetupCode(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = directories.ReadSetupCode(); !errors.Is(err, ErrNotFound) {
+		t.Errorf("ReadSetupCode after RemoveSetupCode: %v; want ErrNotFound", err)
 	}
 }
 

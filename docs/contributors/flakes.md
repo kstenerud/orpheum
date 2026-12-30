@@ -25,6 +25,20 @@ holds one, names the entry under the failure (`known_flakes.py`;
 
 ## Entries
 
+### F39 — `cmd/orpheum/restore_web_test.go`, `TestServe_ARestoreAskedOverTheWebHaltsAServerNothingStartsAgain`
+
+**Seen as:** `.snapshot.sqlite-journal is neither a backup nor a database snapshot`
+
+- 2026-12-30, `make spot` at a commit for slice 8 of the file picker plan, in an agent's worktree,
+  other worktrees' runs beside it. `awaitBackupMade` took the newest file `GET /backups` listed, and
+  that was the journal of the hourly backup's snapshot, still being written: the check then refused
+  it as not a backup. It passed five times when re-run alone.
+
+**Next step:** the cause is known: `instancedir.ListBackups` lists every regular file in the backups
+directory, a backup still being made included, so a person could see and pick one too. Propose to the
+owner that the list leave out a backup being written (its `.snapshot.sqlite` and its journal), with a
+test that lists while a snapshot is made; the test's wait then needs no change.
+
 ### F38 — `cmd/orpheum/stall_test.go`, `TestPlayback_AGPUNodesFilmIsCutAtTheHardwareLadderAndItsStartNamesItsPictures`
 
 **Seen as:** the test could not remove its temporary folder (as the agent reported it; its exact

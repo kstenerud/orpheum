@@ -171,7 +171,8 @@ The standard install runs Orpheum in Docker containers set up to give it as litt
 - There is no "create an account" button. Only an admin adds people, or sends an invitation. An
   invitation works once, expires in 7 days and can be withdrawn.
 - A brand-new install prints a one-time setup code in the server's log. Only someone who can read
-  that log, normally you at the machine, can create the first admin.
+  that log, normally you at the machine, can create the first admin. The server keeps the code
+  where its media node cannot read it, and forgets it once any account exists.
 - There is no "forgot password" e-mail, and so no e-mail account an attacker could use to take
   yours over. An admin issues a reset link instead. Only one is live at a time, it expires in an
   hour, and it can be cancelled.

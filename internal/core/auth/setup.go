@@ -15,10 +15,6 @@ import (
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 )
 
-// SetupCodeFileName is the setup code's file in the instance's run directory, mode 0600, which
-// `orpheum setup-code` prints. It exists only until the first admin is created.
-const SetupCodeFileName = "setup-code"
-
 // setupCodeChars is a setup code's length in safe32, as a device code is written (D223 §2): 60
 // bits, like 7kqm-2xhp-9rtw, read however a person types it from the log.
 const setupCodeChars = 12
@@ -77,15 +73,13 @@ func (service *Service) EnsureSetupCode(ctx context.Context, codes SetupCodes) (
 func (service *Service) CompleteSetup(
 	ctx context.Context, codes SetupCodes, code string, admin NewUser,
 ) (int64, error) {
-	stored, err := codes.Read()
-	if errors.Is(err, ErrNoSetupCode) {
-		return 0, ErrSetupComplete
-	}
+	service.setupMutex.Lock()
+	defer service.setupMutex.Unlock()
+	stored, err := storedSetupCode(codes)
 	if err != nil {
-		return 0, fmt.Errorf("read the setup code: %w", err)
+		return 0, err
 	}
-	given, err := safe32code.Read(code, setupCodeChars)
-	if err != nil || subtle.ConstantTimeCompare([]byte(given), []byte(stored)) != 1 {
+	if !isSetupCode(code, stored) {
 		return 0, ErrWrongSetupCode
 	}
 	admin.Role = RoleAdmin
@@ -109,6 +103,77 @@ func (service *Service) CompleteSetup(
 		return 0, keepErr
 	}
 	return id, codes.Remove()
+}
+
+// setupCodeLimitKey is CheckSetupCode's one limiter key: before the first admin there is no person to
+// count by, and a key for each network would let guesses from many addresses each have their own.
+const setupCodeLimitKey = "setup-code"
+
+// CheckSetupCode lets through a caller that knows the setup code while no account exists, for what the
+// setup code grants beside making the first admin: a restore onto a new server (file-picker.md §9.4).
+// ErrSetupComplete once any account exists; a wrong code is ErrWrongSetupCode, and counts in a limiter
+// of its own, past which every code is ErrTooManySetupCodes, unchecked.
+func (service *Service) CheckSetupCode(ctx context.Context, codes SetupCodes, code string) error {
+	count, err := service.CountUsers(ctx)
+	if err != nil {
+		return err
+	}
+	if count > 0 {
+		return ErrSetupComplete
+	}
+	stored, err := storedSetupCode(codes)
+	if err != nil {
+		return err
+	}
+	maxFailures, window, err := service.failurePolicy(ctx)
+	if err != nil {
+		return err
+	}
+	attemptedAt, isAllowed, _ := service.setupCodeChecks.attempt(window,
+		map[string]int64{setupCodeLimitKey: maxFailures}, nil)
+	if !isAllowed {
+		return ErrTooManySetupCodes
+	}
+	if !isSetupCode(code, stored) {
+		return ErrWrongSetupCode
+	}
+	service.setupCodeChecks.withdraw(attemptedAt, setupCodeLimitKey)
+	return nil
+}
+
+// WithNoAccount runs write while no account exists, and while the first admin cannot be made: a restore's
+// order is written by it, so an account made since its caller's CheckSetupCode refuses the order, and
+// one asked for while it runs waits for it (file-picker.md §9.4). ErrSetupComplete, without running write,
+// once any account exists.
+func (service *Service) WithNoAccount(ctx context.Context, write func() error) error {
+	service.setupMutex.Lock()
+	defer service.setupMutex.Unlock()
+	count, err := service.CountUsers(ctx)
+	if err != nil {
+		return err
+	}
+	if count > 0 {
+		return ErrSetupComplete
+	}
+	return write()
+}
+
+// storedSetupCode is the setup code codes keeps; ErrSetupComplete when it keeps none.
+func storedSetupCode(codes SetupCodes) (string, error) {
+	stored, err := codes.Read()
+	if errors.Is(err, ErrNoSetupCode) {
+		return "", ErrSetupComplete
+	}
+	if err != nil {
+		return "", fmt.Errorf("read the setup code: %w", err)
+	}
+	return stored, nil
+}
+
+// isSetupCode is whether typed, read however a person types it, is the stored code.
+func isSetupCode(typed, stored string) bool {
+	given, err := safe32code.Read(typed, setupCodeChars)
+	return err == nil && subtle.ConstantTimeCompare([]byte(given), []byte(stored)) == 1
 }
 
 // newSetupCode is a new setup code: 60 random bits in safe32.

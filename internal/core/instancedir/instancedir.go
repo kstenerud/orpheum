@@ -45,11 +45,11 @@ type Paths struct {
 	Cache string
 	// Backups is where backups and pre-migration snapshots go, outside Persistent.
 	Backups string
-	// Run holds what only a running server needs: its lock and the setup code.
+	// Run holds what only a running server needs: its lock and the sockets the node reaches it by.
 	Run string
 	// Restore is where a restore is made and its order kept, beside Persistent, as
 	// RestoreDirectoryBeside names it: on the same disk, seen by no node, in no backup
-	// (file-picker.md §9.3).
+	// (file-picker.md §9.3). The setup code is kept there too (SetupCodeFileName).
 	Restore string
 }
 
@@ -184,6 +184,33 @@ func (directories *Directories) WriteRunFile(name string, contents []byte) error
 // RemoveRunFile removes a run file; a file already gone is not an error.
 func (directories *Directories) RemoveRunFile(name string) error {
 	return removeFileIn(directories.runDirectory, name)
+}
+
+// SetupCodeFileName is the setup code's file, mode 0600, which `orpheum setup-code` prints until the
+// first admin is made. It is in the restore directory, which no node is given, not the run directory,
+// which every compose file gives the node: a node taken over can neither make the first admin nor
+// order a restore onto a new server with it (file-picker.md §9.4).
+const SetupCodeFileName = "setup-code"
+
+// ReadSetupCode reads the setup code's file; ErrNotFound when there is none.
+func (directories *Directories) ReadSetupCode() ([]byte, error) {
+	return readFileIn(directories.restoreDirectory, SetupCodeFileName)
+}
+
+// WriteSetupCode replaces the setup code's file atomically, mode 0600, and removes the one an earlier
+// release kept in the run directory, which no longer holds the code.
+func (directories *Directories) WriteSetupCode(code []byte) error {
+	if err := writeFileIn(directories.restoreDirectory, SetupCodeFileName, code); err != nil {
+		return err
+	}
+	return removeFileIn(directories.runDirectory, SetupCodeFileName)
+}
+
+// RemoveSetupCode removes the setup code's file, and the one an earlier release kept in the run
+// directory; a file already gone is not an error.
+func (directories *Directories) RemoveSetupCode() error {
+	return errors.Join(removeFileIn(directories.restoreDirectory, SetupCodeFileName),
+		removeFileIn(directories.runDirectory, SetupCodeFileName))
 }
 
 // WriteFileBeside replaces the file at path atomically, mode 0600, as WriteRunFile does: for a file the
