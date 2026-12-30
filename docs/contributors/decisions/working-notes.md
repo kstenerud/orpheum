@@ -45655,4 +45655,10 @@ socket's own limit). §3's first change: `test_a_web_files_browser_verdict_outli
    moved…": where the add would refuse a folder (D671), an (i) note says why and Use stays, plain
    and working; the server refuses on the press, in the picker's requestor (D884 §1).
 
-**Status:** decided; building (2026-12-30).
+**Proven by:**
+- 1: `TestEndSignInsAfterRestore_EndsTheSignInsAndKeepsOwnLinksInvitationsNodesAndRelays` (internal/core/auth)
+- 2: `local-devices-look.browser.test.tsx`'s "edges each pressable row in the control's edge colour, its only boundary (D890 §2)"
+- 3: `test_a_change_to_a_subcommand_only_a_person_runs_is_outside_the_tier_and_the_server_is_not` in scripts/tests/test_browser_tier_needed.py; `test_nothing_the_tier_runs_calls_into_them_but_main_gos_subcommand_table` in scripts/tests/test_browser_tier_needed.py
+- 4: `file-browser.test.tsx`'s "says on the folder open whether the add would be refused, in a note beside a plain Use, and which library keeps a folder inside it (D671, D890 §4)"; `add-root-evidence.test.ts`'s "doubts another library's folder, in a note saying why (D890 §4)"
+
+**Status:** decided; built (2026-12-30).

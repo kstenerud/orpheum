@@ -26,6 +26,15 @@ import fnmatch
 import subprocess
 import sys
 
+# The files of the subcommands only a person runs (doctor, bugreport, reset-admin): the tier builds them
+# into the binary but never runs them, and nothing it runs calls into them, main.go's subcommand table
+# apart (D890 §3; test_browser_tier_needed's RunByAPersonAlone holds both).
+RUN_BY_A_PERSON_ALONE = (
+    "cmd/orpheum/bugreport.go",
+    "cmd/orpheum/doctor.go",
+    "cmd/orpheum/reset_admin.go",
+)
+
 # What the tier never builds or runs: changed alone, these cannot change what it sees.
 NOT_IN_THE_TIER = (
     "docs/*",
@@ -37,6 +46,7 @@ NOT_IN_THE_TIER = (
     "*_test.go",
     "*.test.ts",
     "*.test.tsx",
+    *RUN_BY_A_PERSON_ALONE,
 )
 
 
