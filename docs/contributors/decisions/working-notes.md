@@ -45721,3 +45721,25 @@ server is put to the owner (design/research/memory-first-inventory-2026-12-30.md
    GETs is withdrawn; the rest of §3 stands.
 
 **Status:** decided (2026-12-30); nothing to build.
+
+## D893 — Who is asking is held in memory, read again within a second of any write from outside the server; an administrator's request reads the database; amends D891 §2
+
+**Decided by the owner** (2026-12-30), on the lead's three ways for `orpheum reset-admin` to reach a
+server holding who is asking in memory: "Option 1 sounds good so that we can boot out bad actors,
+but also I think that considering activities requiring admin are so rare, there's not much need to
+cache that role information. So why not make every call requiring admin access check the db
+immediately?"
+
+1. **A write from outside the server reaches memory within a second.** The server reads SQLite's
+   `data_version` on its own writer connection about once a second; it moves only when another
+   connection commits, so the server's own writes never trip it. When it moves, the server reads who
+   is asking again from the database. `orpheum reset-admin`, a person at `sqlite3` and any command
+   added later are covered alike, none of them told to say so.
+2. **Every request that needs an administrator reads the database** (`requireAdmin`): the session,
+   the person and their role as they stand, not memory's copy, so a demoted administrator or an
+   ended sign-in is refused at once. Such requests are rare, so the read costs nothing worth
+   keeping.
+3. **Every other request reads memory** (D891 §2), written through by the one owner of the state
+   (internal/core/auth) and corrected within a second of a write from outside by §1.
+
+**Status:** decided (2026-12-30).
