@@ -127,6 +127,27 @@ func TestLocked_AReportInAnotherProtocolIsRefused(t *testing.T) {
 	}
 }
 
+// A locked node proves itself as its hello would: a report with a code no one made is refused and
+// recorded, and one with the local code is answered with the secret it traded it for (D894 §1).
+func TestLocked_AReportProvesItselfAndTradesItsCodeForASecret(t *testing.T) {
+	t.Parallel()
+	harness := newFixture(t, time.Hour)
+	lacking := []nodeproto.Confinement{{Mechanism: "landlock", CauseCode: "disabledAtBoot"}}
+	if _, status := harness.postLocked(t, nodeproto.LockedReport{
+		Name: "nas", Confinement: lacking, PairingCode: "abcd-efgh",
+	}); status != http.StatusUnauthorized {
+		t.Errorf("a report with a code no one made answered %d; want 401", status)
+	}
+	if refused := harness.service.RefusedAttempts(); len(refused) != 1 || refused[0].Why != RefusedUnknownCode {
+		t.Errorf("refused attempts = %+v; want the report's unknown code", refused)
+	}
+	reply, status := harness.postLocked(t, nodeproto.LockedReport{Name: "nas", Confinement: lacking})
+	if status != http.StatusOK || reply.Secret == "" {
+		t.Errorf("a report with the local code answered %d, a secret %t; want 200 and its secret",
+			status, reply.Secret != "")
+	}
+}
+
 // A retired node's locked report goes with it, so nothing shows it locked afterwards (D450 §1).
 func TestLocked_ARetiredNodeIsNoLongerLocked(t *testing.T) {
 	t.Parallel()

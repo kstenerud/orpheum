@@ -18,6 +18,25 @@ import (
 // route's and an activation for someone else alike, with no wait for the server to look again.
 func TestRequireAdmin_RefusesAnAdministratorDemotedOutsideTheServerAtOnce(t *testing.T) {
 	t.Parallel()
+	harness, second, partnerID := demotedOutsideTheServer(t)
+	wantError(t, harness.do(t, http.MethodGet, "/users?limit=50", second, nil), http.StatusForbidden, api.CodeForbidden)
+	wantActivationForAnotherRefused(t, harness, second, partnerID)
+}
+
+// D893 §2: an activation for someone else, the demoted administrator's first request after the write
+// from outside, is refused by the database's role. No request before it has read the database, so
+// memory's copy still names them an administrator.
+func TestEnterPairingCode_RefusesAnAdministratorDemotedOutsideTheServerAtOnce(t *testing.T) {
+	t.Parallel()
+	harness, second, partnerID := demotedOutsideTheServer(t)
+	wantActivationForAnotherRefused(t, harness, second, partnerID)
+}
+
+// demotedOutsideTheServer is a server with a second administrator, signed in and seen as one, whom a
+// write from outside the server has since made a user, and a partner to activate a device for. It
+// returns the harness, the second administrator's session and the partner's id.
+func demotedOutsideTheServer(t *testing.T) (testHarness, string, int64) {
+	t.Helper()
 	harness := newHarness(t)
 	harness.createAdminAndSignIn(t)
 	secondID, err := harness.authService.CreateUser(t.Context(),
@@ -36,13 +55,19 @@ func TestRequireAdmin_RefusesAnAdministratorDemotedOutsideTheServerAtOnce(t *tes
 	}
 	storetest.ExecRaw(t, harness.databasePath, fmt.Sprintf(
 		`UPDATE user SET role_id = (SELECT id FROM role WHERE name = 'user') WHERE id = %d`, secondID))
-	wantError(t, harness.do(t, http.MethodGet, "/users?limit=50", second, nil), http.StatusForbidden, api.CodeForbidden)
+	return harness, second, partnerID
+}
+
+// wantActivationForAnotherRefused checks the session may not enter a device's pairing code for the
+// partner, as only an administrator may.
+func wantActivationForAnotherRefused(t *testing.T, harness testHarness, session string, partnerID int64) {
+	t.Helper()
 	asked := harness.do(t, http.MethodPost, "/pairings", "", map[string]any{"platform": "web"})
 	var pairing api.PairingOutput
-	if err = json.Unmarshal([]byte(asked.body), &pairing.Body); err != nil {
+	if err := json.Unmarshal([]byte(asked.body), &pairing.Body); err != nil {
 		t.Fatal(err)
 	}
-	wantError(t, harness.do(t, http.MethodPost, "/pairings/code", second,
+	wantError(t, harness.do(t, http.MethodPost, "/pairings/code", session,
 		map[string]any{"code": pairing.Body.Code, "deviceName": "TV", "userId": partnerID}),
 		http.StatusForbidden, api.CodeForbidden)
 }
