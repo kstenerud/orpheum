@@ -133,6 +133,18 @@ func TestTogether_ALinkMadeSaysTheJoinOrderItsPersonTakes(t *testing.T) {
 	}
 }
 
+// failTheDatabase closes the database and has a write fail on it, which leaves memory holding no one
+// (D891 §2): who is asking then cannot be checked, as when the server cannot read it at all.
+func (harness testHarness) failTheDatabase(t *testing.T) {
+	t.Helper()
+	if err := harness.database.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := harness.authService.SignOut(t.Context(), "a-token"); err == nil {
+		t.Fatal("a sign-out on a closed database succeeded; want it failed")
+	}
+}
+
 // A join whose sign-in cannot be checked, the database failing, is the server's failure, not a join
 // as nobody, after which the session would not follow its person; a lapsed sign-in joins as nobody
 // (D267 §2; the M4 closing audit, 2026-10-08).
@@ -157,9 +169,7 @@ func TestTogether_AJoinWhoseSignInCannotBeCheckedFails(t *testing.T) {
 	if err := json.Unmarshal([]byte(second.body), &link.Body); err != nil {
 		t.Fatal(err)
 	}
-	if err := harness.database.Close(); err != nil {
-		t.Fatal(err)
-	}
+	harness.failTheDatabase(t)
 	failed := harness.do(t, http.MethodPost, "/together/join", admin,
 		map[string]any{"secret": link.Body.Secret, "name": "Sam"})
 	if failed.status != http.StatusInternalServerError {
@@ -174,9 +184,7 @@ func TestTogether_ADeviceWhoseSignInCannotBeCheckedIsClosed(t *testing.T) {
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
 	opened := harness.openTogether(t, admin)
-	if err := harness.database.Close(); err != nil {
-		t.Fatal(err)
-	}
+	harness.failTheDatabase(t)
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 	address := "ws" + strings.TrimPrefix(harness.httpServer.URL, "http") + api.SocketPath

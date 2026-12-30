@@ -390,6 +390,24 @@ func (database *Database) transactHolding(ctx context.Context, change func(trans
 	return nil
 }
 
+// DataVersion is SQLite's data_version read on the writer: it moves when a connection other than the
+// writer commits, a command beside the running server or a person at sqlite3, and never at the
+// writer's own commits (D893 §1). It is read on the writer, through the gate as a background write,
+// because the count is the connection's own: read on any other, the server's own writes would move
+// it. The writer is one connection kept open, so each read compares with the last; were it ever
+// replaced, the new one's count moves once, which only reads again what needed no reading.
+func (database *Database) DataVersion(ctx context.Context) (int64, error) {
+	if err := database.gate.acquire(ctx, false, "dataVersion"); err != nil {
+		return 0, err
+	}
+	defer database.gate.release()
+	var version int64
+	if err := database.writer.QueryRowContext(ctx, "PRAGMA data_version").Scan(&version); err != nil {
+		return 0, fmt.Errorf("read data_version: %w", err)
+	}
+	return version, nil
+}
+
 // Commits is how many write transactions have committed since the database opened. Read inside a
 // write, which holds the one writer, it is exact: a work that read the database and writes in
 // batches knows by it, in each batch, whether anyone else wrote since (D303, M1; D304 §2).

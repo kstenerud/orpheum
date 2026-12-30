@@ -140,6 +140,7 @@ func (harness testHarness) shelveFilms(t *testing.T) {
 		`{"streamIndex":3,"kind":"subtitle","codec":"hdmv_pgs_subtitle"}]}`
 	nodeID, libraryID := librarytest.NodeWithLibrary(t, harness.database,
 		librarytest.Library{Name: "Films", Kind: "movie", MetadataSource: "nfo", Root: "/media"})
+	harness.authService.LibrariesChanged(t.Context())
 	librarytest.File(t, harness.database, librarytest.FileSpec{
 		ID: 1, LibraryID: libraryID, NodeID: nodeID, Path: "/media/Film (2001).mp4", SizeBytes: 10,
 		PayloadHash: []byte{0x0a, 0x0b}, Filing: "listed",

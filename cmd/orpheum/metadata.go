@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/artwork"
+	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/core/resourceuse"
@@ -112,7 +113,8 @@ func everyTick(every time.Duration, loop func(context.Context, <-chan time.Time)
 }
 
 // startUpkeep starts, on loops, the loops that keep things tidy until ctx ends: the artwork
-// cache's ceiling, the sessions' remembered uses written in batches (D303 §4), the players' share of
+// cache's ceiling, the sessions' remembered uses written in batches (D303 §4), who is asking read
+// again within a second of a write from outside the server (D893 §1), the players' share of
 // the server's upload (D286 §5), Watch Together's links and sessions past their lifetimes (D346),
 // the casts whose castee is silent for together.CastSilentAfter (D555 §3), the
 // record of what the core and each node use of their machines, each minute (internal/core/resourceuse;
@@ -126,6 +128,9 @@ func startUpkeep(opened openedServices, loops *neededLoops, logger *slog.Logger)
 	loops.start("sessionUses", func(ctx context.Context) {
 		writeSessionUses(ctx, dependencies.Auth, opened.settings, logger)
 	})
+	loops.start("outsideWrites", everyTick(auth.OutsideWritesEvery, func(ctx context.Context, tick <-chan time.Time) {
+		dependencies.Auth.FollowOutsideWrites(ctx, tick, logger)
+	}))
 	loops.start("uploadLog", everyTick(uploadLogEvery, func(ctx context.Context, tick <-chan time.Time) {
 		dependencies.Playback.WatchUpload(ctx, tick, logger)
 	}))

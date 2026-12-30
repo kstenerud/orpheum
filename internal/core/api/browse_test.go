@@ -32,6 +32,7 @@ func (harness testHarness) shelve(t *testing.T) {
 	key := func(name string) string { return "X'" + hex.EncodeToString(sorter.Key(name)) + "'" }
 	librarytest.NodeWithLibrary(t, harness.database,
 		librarytest.Library{Name: "Films", Kind: "movie", MetadataSource: "nfo", Root: "/m"})
+	harness.authService.LibrariesChanged(t.Context())
 	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 10, Library: 1, Year: 1995, AddedAtMs: 1})
 	librarytest.Item(t, harness.database, librarytest.ItemSpec{
 		ID: 20, Kind: "series", LibraryID: 1, AddedAtMs: 2, IdentificationState: "identified",

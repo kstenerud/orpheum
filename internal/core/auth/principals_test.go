@@ -4,6 +4,8 @@ package auth
 
 import (
 	"errors"
+	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -273,7 +275,7 @@ func TestAuthenticate_LeavesOutADeletedLibraryOnceTold(t *testing.T) {
 	if !reaches() {
 		t.Error("before the service is told, the reach is not what it holds")
 	}
-	fixture.service.LibraryDeleted(t.Context())
+	fixture.service.LibrariesChanged(t.Context())
 	if reaches() {
 		t.Error("told the library was deleted, the partner still reaches it")
 	}
@@ -301,5 +303,94 @@ func TestService_WritesOnlyThroughWrite(t *testing.T) {
 		if count != want {
 			t.Errorf("%s calls database.Write %d times, want %d: write through service.write", source, count, want)
 		}
+	}
+}
+
+// outsideWrite promotes the partner to an administrator and ends their phone's session, on a
+// connection of its own: a write from outside the server, as orpheum reset-admin or sqlite3 makes,
+// which the service is never told of.
+func (world heldWorld) outsideWrite(t *testing.T) {
+	t.Helper()
+	storetest.ExecRaw(t, world.database.Path(),
+		fmt.Sprintf(`UPDATE user SET role_id = (SELECT id FROM role WHERE name = 'admin') WHERE id = %d`,
+			world.partnerID),
+		fmt.Sprintf(`UPDATE "grant" SET revoked_at_ms = 1 WHERE secret_sha256 = X'%x'`, tokenHash(world.phoneToken)))
+}
+
+// followOutsideWrites starts the service's look for outside writes, and returns look, which has it
+// look once and returns when the look is done: the loop is one goroutine, so the second tick is
+// taken only once the first's look has ended.
+func (world heldWorld) followOutsideWrites(t *testing.T) (look func()) {
+	t.Helper()
+	tick := make(chan time.Time)
+	go world.service.FollowOutsideWrites(t.Context(), tick, slog.New(slog.DiscardHandler))
+	look = func() {
+		tick <- world.clock.Now()
+		tick <- world.clock.Now()
+	}
+	look() // the loop has read the count it compares with
+	return look
+}
+
+// heldNowPointer is what the service holds, as a pointer to compare.
+func (world heldWorld) heldNowPointer() *held {
+	world.service.principals.mutex.RLock()
+	defer world.service.principals.mutex.RUnlock()
+	return world.service.principals.held
+}
+
+// D893 §1: a write from outside the server reaches what is held at the next look, and not before: the
+// partner promoted is an administrator and their phone's ended session is refused.
+func TestFollowOutsideWrites_ReadsAgainAtTheLookAfterAnOutsideWrite(t *testing.T) {
+	t.Parallel()
+	world := newHeldWorld(t)
+	if _, err := world.service.Authenticate(t.Context(), world.phoneToken); err != nil {
+		t.Fatal(err)
+	}
+	look := world.followOutsideWrites(t)
+	world.outsideWrite(t)
+	if principal, err := world.service.Authenticate(t.Context(), world.token); err != nil || principal.IsAdmin() {
+		t.Fatalf("before a look: %+v, %v; want the partner as held, no administrator", principal, err)
+	}
+	world.clock.Advance(OutsideWritesEvery)
+	look()
+	if principal, err := world.service.Authenticate(t.Context(), world.token); err != nil || !principal.IsAdmin() {
+		t.Errorf("after a look: %+v, %v; want the partner an administrator", principal, err)
+	}
+	if _, err := world.service.Authenticate(t.Context(), world.phoneToken); !errors.Is(err, ErrSessionEnded) {
+		t.Errorf("the phone's session after a look: %v, want ErrSessionEnded", err)
+	}
+}
+
+// D893 §1: a look that finds no write from outside reads nothing again, the server's own writes
+// included: write has read them already.
+func TestFollowOutsideWrites_ReadsNothingAgainAfterTheServersOwnWrite(t *testing.T) {
+	t.Parallel()
+	world := newHeldWorld(t)
+	look := world.followOutsideWrites(t)
+	if err := world.service.SignOut(t.Context(), world.phoneToken); err != nil {
+		t.Fatal(err)
+	}
+	held := world.heldNowPointer()
+	world.clock.Advance(OutsideWritesEvery)
+	look()
+	if world.heldNowPointer() != held {
+		t.Error("a look after the server's own write read what is held again")
+	}
+}
+
+// D893 §2: AuthenticateFromDatabase reads the database as it stands, so a write from outside the
+// server is what it answers before any look of FollowOutsideWrites.
+func TestAuthenticateFromDatabase_SeesAnOutsideWriteAtOnce(t *testing.T) {
+	t.Parallel()
+	world := newHeldWorld(t)
+	world.outsideWrite(t)
+	if principal, err := world.service.AuthenticateFromDatabase(t.Context(), world.token); err != nil ||
+		!principal.IsAdmin() {
+		t.Errorf("read from the database: %+v, %v; want the partner an administrator", principal, err)
+	}
+	if _, err := world.service.AuthenticateFromDatabase(t.Context(), world.phoneToken); !errors.Is(err,
+		ErrSessionEnded) {
+		t.Errorf("the phone's session read from the database: %v, want ErrSessionEnded", err)
 	}
 }

@@ -220,7 +220,7 @@ type reachHolder struct {
 	toldCount int
 }
 
-func (holder *reachHolder) LibraryDeleted(context.Context) { holder.toldCount++ }
+func (holder *reachHolder) LibrariesChanged(context.Context) { holder.toldCount++ }
 
 // D891 §2: the roles' reaches are held in memory, so a deleted library, which every role's reach
 // leaves out, tells their holder once committed; a folder retired, which no reach names, does not.

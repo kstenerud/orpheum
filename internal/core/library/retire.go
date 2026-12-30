@@ -27,10 +27,10 @@ type RetiredWorkCanceller interface {
 	CancelRetired(ctx context.Context, work jobs.RetiredWork) (int, error)
 }
 
-// ReachHolder holds each role's reach in memory, and reads it again once a library is deleted: a
+// ReachHolder holds each role's reach in memory, and reads it again once the libraries change: a
 // deleted library leaves every role's reach at its members' next request (D891 §2). The auth service.
 type ReachHolder interface {
-	LibraryDeleted(ctx context.Context)
+	LibrariesChanged(ctx context.Context)
 }
 
 // Retirement is what a retire asks of the packages that own what it does not: the job queue, which
@@ -187,7 +187,7 @@ func (admin *Admin) retire(ctx context.Context, change func(retire *retiring) er
 	admin.watchedFoldersChanged() // a retired folder is watched no more
 	admin.unownedChanged(ctx)
 	if done.isLibraryDeleted && admin.retirement.Reaches != nil {
-		admin.retirement.Reaches.LibraryDeleted(ctx)
+		admin.retirement.Reaches.LibrariesChanged(ctx)
 	}
 	cancelled, err := admin.retirement.Work.CancelRetired(ctx, work)
 	if err != nil {

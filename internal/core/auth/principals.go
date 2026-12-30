@@ -7,20 +7,25 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/platform/ptr"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
+	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
 // held is what the service answers who is asking from (D891 §2): every session, live or ended and not
 // yet deleted, every live person with their role, and every role's live libraries. A server has at
 // most a hundred people (D891 §1), so it is held whole: read at the first request, and read again
-// after each write the service makes (write) and each write of another package's that changes it
-// (LibraryDeleted). No request reads the database to learn its principal.
+// after each write the service makes (write), each write of another package's that changes it
+// (LibrariesChanged), each write from outside the server (FollowOutsideWrites) and each request that
+// needs an administrator (AuthenticateFromDatabase, D893). No other request reads the database to
+// learn its principal.
 type held struct {
 	sessions map[[sha256.Size]byte]heldSession
 	people   map[int64]heldPerson
@@ -152,12 +157,83 @@ func (service *Service) write(ctx context.Context, change func(queries *sqlcgen.
 	return service.database.Write(ctx, change)
 }
 
-// LibraryDeleted reads what is held again after a library was deleted: a role's reach leaves out a
-// deleted library, whose rows the role keeps (ListRoleLibraries). The library package's deletion
-// calls it once committed (library.Retirement's Reaches), the one write outside this package that
-// changes a principal.
-func (service *Service) LibraryDeleted(ctx context.Context) {
+// LibrariesChanged reads what is held again after a write outside this package changed what a role
+// reaches: a role's reach leaves out a deleted library, whose rows the role keeps
+// (ListRoleLibraries). The library package's deletion calls it once committed (library.Retirement's
+// Reaches), the one such write the server makes; a test that gives a role a library straight in the
+// database calls it too.
+func (service *Service) LibrariesChanged(ctx context.Context) {
 	service.readHeldAgain(ctx)
+}
+
+// OutsideWritesEvery is how often FollowOutsideWrites looks for a write from outside the server: a bound
+// on how long a command beside it, orpheum reset-admin among them, waits to be seen (D893 §1).
+const OutsideWritesEvery = time.Second
+
+// FollowOutsideWrites looks at each tick for a commit to the database from a connection other than the
+// server's writer (store.Database.DataVersion), and at one reads what is held again, until ctx ends
+// (D893 §1). The server's own writes never move the count: write reads them already. A tick that
+// panics is logged and the next goes on; a look that fails is said once a minute while it lasts, and
+// what is held stays as it was.
+func (service *Service) FollowOutsideWrites(ctx context.Context, tick <-chan time.Time, logger *slog.Logger) {
+	var seen int64
+	isSeen := false
+	var failing slogx.Failing
+	if version, err := service.database.DataVersion(ctx); err == nil {
+		seen, isSeen = version, true
+	}
+	for {
+		var tickedAt time.Time
+		select {
+		case <-ctx.Done():
+			return
+		case tickedAt = <-tick:
+		}
+		guard.Run(ctx, logger, "outsideWrites", func() {
+			version, err := service.database.DataVersion(ctx)
+			if err != nil {
+				if isSaid, lasting := failing.Fail(tickedAt); isSaid {
+					logger.WarnContext(ctx, "could not look for a write from outside the server; who is asking "+
+						"stays as last read until a look succeeds",
+						append([]any{slogx.EventKey, "outsideWritesLookFailed", "err", err}, lasting...)...)
+				}
+				return
+			}
+			if isEnded, lasted := failing.Succeed(tickedAt); isEnded {
+				logger.InfoContext(ctx, "writes from outside the server are looked for again",
+					append([]any{slogx.EventKey, "outsideWritesLookRecovered"}, lasted...)...)
+			}
+			if isSeen && version == seen {
+				return
+			}
+			seen, isSeen = version, true
+			service.readHeldAgain(ctx)
+		})
+	}
+}
+
+// AuthenticateFromDatabase is Authenticate read from the database as it stands, not from memory: the
+// session, the person and their role (D893 §2). A request that needs an administrator asks it, so a
+// demoted administrator or an ended sign-in is refused at once, whoever wrote the change. What it
+// reads becomes what is held, so memory is corrected by it too. It notes no use: the request's
+// Authenticate has.
+func (service *Service) AuthenticateFromDatabase(ctx context.Context, token string) (Principal, error) {
+	if token == "" {
+		return Principal{}, ErrNotAuthenticated
+	}
+	now := service.clock.Now()
+	idleExpiry, err := service.sessionIdleExpiry(ctx)
+	if err != nil {
+		return Principal{}, err
+	}
+	service.principals.mutex.Lock()
+	err = service.readHeldLocked(ctx)
+	memory := service.principals.held
+	service.principals.mutex.Unlock()
+	if err != nil {
+		return Principal{}, fmt.Errorf("look up the session: %w", err)
+	}
+	return service.heldPrincipal(memory, tokenHash(token), now, idleExpiry)
 }
 
 // heldPrincipal is who the session hash belongs to, from memory, or why there is no one: not a

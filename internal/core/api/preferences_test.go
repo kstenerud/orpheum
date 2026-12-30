@@ -172,6 +172,7 @@ func TestMyPreferences_TheLibraryOrderIsEveryLibraryThePersonReaches(t *testing.
 
 	madeSince := librarytest.LibraryOn(t, harness.database, 1,
 		librarytest.Library{Name: "Concerts", Kind: "other", MetadataSource: "nfo", Root: "/c"})
+	harness.authService.LibrariesChanged(t.Context())
 	want := fmt.Sprintf("[2 %d 1], 2 favourites", madeSince)
 	if got := harness.libraryOrderOf(t, partner); got != want {
 		t.Errorf("with a library made since: %s; want %s, it at the foot of the favourites", got, want)

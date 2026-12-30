@@ -85,12 +85,23 @@
 //     the database. Every write of the service goes through write, which reads what is held again
 //     once its transaction ends, so a session ended, a person removed or a role changed is what the
 //     very next request sees; a deleted library, written by the library package, is told by
-//     LibraryDeleted. Whether a session has expired is judged against the clock at each request.
-//     A write of the database from outside the server (`orpheum reset-admin`) is seen at the
-//     service's next write or the next start. Enforced by TestAuthenticate_ReadsNoDatabaseOnceHeld,
+//     LibrariesChanged. Whether a session has expired is judged against the clock at each request.
+//     Enforced by TestAuthenticate_ReadsNoDatabaseOnceHeld,
 //     TestAuthenticate_SeesEachChangeAtTheNextRequest, TestAuthenticate_SeesARoleChangeAtTheNextRequest,
 //     TestAuthenticate_SeesAPurgeAtTheNextRequest, TestAuthenticate_RefusesASessionARestoreEnded,
 //     TestAuthenticate_LeavesOutADeletedLibraryOnceTold and TestService_WritesOnlyThroughWrite.
+//
+//   - A write of the database from outside the server (`orpheum reset-admin`, a person at sqlite3)
+//     reaches what is held within a second (D893 §1): FollowOutsideWrites reads SQLite's
+//     data_version on the writer each OutsideWritesEvery, which only another connection's commit
+//     moves, and at a move reads what is held again; the server's own writes read nothing again.
+//     Enforced by TestFollowOutsideWrites_ReadsAgainAtTheLookAfterAnOutsideWrite,
+//     TestFollowOutsideWrites_ReadsNothingAgainAfterTheServersOwnWrite and, in internal/store,
+//     TestDataVersion_MovesAtAnotherConnectionsCommitAlone.
+//
+//   - AuthenticateFromDatabase is who is asking as the database has it now, the one way a request
+//     that needs an administrator learns whether it has one (D893 §2). Enforced by
+//     TestAuthenticateFromDatabase_SeesAnOutsideWriteAtOnce.
 //
 //   - A session a device code activated carries the device scope: the role without administering
 //     and without changing the account's security (CanManageAccount); a password sign-in carries the
