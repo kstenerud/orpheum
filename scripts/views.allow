@@ -1,3 +1,18 @@
 # The web components that reach for what a view may not (scripts/check_views.py), each with the
 # kinds of reach it had when the rule came: <path from web/> | <kinds>. The list only shrinks:
 # move the reach into a behaviour hook, then run `python3 scripts/check_views.py --write`.
+apps/web/src/account-menu.tsx | hook
+apps/web/src/app-shell.tsx | hook
+apps/web/src/cast-remote-data-saver.tsx | hook
+apps/web/src/cast-remote-rename.tsx | hook
+apps/web/src/cast-remote-report.tsx | hook
+apps/web/src/cast-remote-testers.tsx | hook
+apps/web/src/later-screens.tsx | hook
+apps/web/src/play-castee.tsx | hook
+apps/web/src/play-group-film.tsx | hook
+apps/web/src/security-update-note.tsx | hook
+apps/web/src/series.tsx | hook
+apps/web/src/together-leave.tsx | hook
+apps/web/src/together-on-the-remote.tsx | hook
+apps/web/src/watched-mark.tsx | hook
+apps/web/src/withdrawn-note.tsx | hook

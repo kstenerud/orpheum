@@ -7,12 +7,12 @@
     check_views.py [--write]
 
 A view draws from props, its own state and named behaviour hooks, and its actions trigger
-behaviours. It holds no effect, timer or listener, touches no page or storage, writes no ref and
-calls no server: a behaviour (a `*.ts` hook or model) does (docs/contributors/design/research/
+behaviours. It holds no effect, timer or listener, touches no page or storage, writes no ref,
+calls no server and declares no hook: a behaviour (a `*.ts` hook or model) does (docs/contributors/design/research/
 components-as-views-2026-12-08.md and its expert-opinion note, §7).
 
 `web/eslint.views.config.js` finds each reach in the apps' `*.tsx` files and names its kind
-(`effect`, `listener`, `page`, `ref`, `server`, `storage`, `timer`) before its message's colon.
+(`effect`, `hook`, `listener`, `page`, `ref`, `server`, `storage`, `timer`) before its message's colon.
 `scripts/views.allow` lists the files that reached when the rule came, each `<path> | <kinds>`.
 This check fails on:
 
@@ -35,7 +35,7 @@ from pathlib import Path
 
 ALLOW = Path("scripts") / "views.allow"
 WEB = Path("web")
-KIND = re.compile(r"\b(effect|listener|page|ref|server|storage|timer): ")
+KIND = re.compile(r"\b(effect|hook|listener|page|ref|server|storage|timer): ")
 HEADER = """\
 # The web components that reach for what a view may not (scripts/check_views.py), each with the
 # kinds of reach it had when the rule came: <path from web/> | <kinds>. The list only shrinks:

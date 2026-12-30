@@ -27,12 +27,13 @@ class Views(unittest.TestCase):
                     "effect: a view holds no effect; …",
                     "effect: a view holds no effect; …",
                 ),
+                report("apps/web/src/b.tsx", "hook: a view declares no hook; …"),
                 report("apps/web/src/clean.tsx"),
                 report("apps/web/src/other.tsx", "Parsing error: something else"),
             ],
             "/repo/web",
         )
-        self.assertEqual(found, {"apps/web/src/a.tsx": {"page", "effect"}})
+        self.assertEqual(found, {"apps/web/src/a.tsx": {"page", "effect"}, "apps/web/src/b.tsx": {"hook"}})
 
     def test_the_list_round_trips_through_its_file(self) -> None:
         found = {"apps/web/src/b.tsx": {"timer", "effect"}, "apps/web/src/a.tsx": {"server"}}

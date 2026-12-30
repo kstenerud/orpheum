@@ -3,7 +3,7 @@
 // What a view may not do (docs/contributors/design/research/components-as-views-2026-12-08.md and
 // its expert-opinion note, §7): a component draws from props, its own state and named behaviour
 // hooks, and its actions trigger behaviours; it holds no effect, timer or listener, touches no page,
-// reads and writes no ref, measures no element and calls no server. Those belong to a behaviour (a `*.ts` hook or model).
+// reads and writes no ref, measures no element, calls no server and declares no hook. Those belong to a behaviour (a `*.ts` hook or model).
 //
 // Not part of `npm run lint`: scripts/check_views.py runs this configuration alone, reads each
 // finding's kind from the word before its message's colon, and holds the files that break the rule
@@ -64,6 +64,17 @@ export default tseslint.config(built, {
         selector: `CallExpression[callee.name=${effectHooks}], CallExpression[callee.property.name=${effectHooks}]`,
         message:
           "effect: a view holds no effect; the outside system it follows gets a named hook in a behaviour file.",
+      },
+      {
+        // A hook is a behaviour: it lives in a sibling *.ts file (the client audit's wave 2 (e)).
+        selector: [
+          "Program > FunctionDeclaration[id.name=/^use[A-Z]/]",
+          "Program > ExportNamedDeclaration > FunctionDeclaration[id.name=/^use[A-Z]/]",
+          "Program > VariableDeclaration > VariableDeclarator[id.name=/^use[A-Z]/]",
+          "Program > ExportNamedDeclaration > VariableDeclaration > VariableDeclarator[id.name=/^use[A-Z]/]",
+        ].join(", "),
+        message:
+          "hook: a view declares no hook; its behaviour is a hook in a sibling *.ts file, which the view calls.",
       },
       {
         selector: "CallExpression[callee.property.name='addEventListener']",
