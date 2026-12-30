@@ -478,6 +478,10 @@ type Service struct {
 	// keys seals the keys' file written beside each copy, once an admin chose its password; nil for none
 	// (SealKeysWith, D861 §4).
 	keys KeysSealer
+	// checkMutex makes one check of a backup for a restore at a time, and guards check, the one the
+	// server holds, nil for none (CheckBackup).
+	checkMutex sync.Mutex
+	check      *heldCheck
 }
 
 // NewService returns the backup service of the server whose database and directories these are.

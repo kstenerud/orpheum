@@ -8,7 +8,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"time"
 
@@ -312,22 +311,10 @@ type BackupFile struct {
 
 // ListBackups lists the backup directory, newest first.
 func (directories *Directories) ListBackups() ([]BackupFile, error) {
-	entries, err := os.ReadDir(directories.BackupDirectory())
+	files, err := listRegularFiles(directories.BackupDirectory(), func(string) bool { return true })
 	if err != nil {
 		return nil, fmt.Errorf("list the backup directory: %w", err)
 	}
-	files := []BackupFile{}
-	for _, entry := range entries {
-		if !entry.Type().IsRegular() {
-			continue
-		}
-		info, infoErr := entry.Info()
-		if infoErr != nil {
-			return nil, fmt.Errorf("read %s: %w", entry.Name(), infoErr)
-		}
-		files = append(files, BackupFile{Name: entry.Name(), SizeBytes: info.Size(), ModifiedAt: info.ModTime()})
-	}
-	slices.SortFunc(files, func(first, second BackupFile) int { return second.ModifiedAt.Compare(first.ModifiedAt) })
 	return files, nil
 }
 
@@ -392,11 +379,14 @@ func (directories *Directories) PersistentPath(name string) (string, error) {
 	return filepath.Join(directories.persistentDirectory, name), nil
 }
 
+// ErrNotAPlainName is a file's name that is not a plain one: empty, a path, or hidden.
+var ErrNotAPlainName = errors.New("want a plain file name")
+
 // checkPlainFileName refuses a name that is not a plain file name. An os.Root already keeps every
 // operation inside its directory; this also keeps out hidden and temporary names.
 func checkPlainFileName(name string) error {
 	if name == "" || name != filepath.Base(name) || strings.HasPrefix(name, ".") {
-		return fmt.Errorf("file %q: want a plain file name", name)
+		return fmt.Errorf("file %q: %w", name, ErrNotAPlainName)
 	}
 	return nil
 }

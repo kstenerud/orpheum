@@ -2,9 +2,11 @@
 
 // Package backup writes and restores backups of an instance's persistent directory (D242 §5): a
 // tarball in the backups directory of its files, its database a VACUUM INTO snapshot. A backup is
-// made by orpheum backup, or by an admin from the admin interface (Service); orpheum restore is a
-// command-line operation with the server stopped, never an endpoint, and first keeps a backup of
-// what it replaces. The pre-migration snapshots are the store's migration runner's, not this
+// made by orpheum backup, or by an admin from the admin interface (Service). A restore is asked by
+// orpheum restore with the server stopped, or by an admin over the web, which checks a private copy of
+// the backup (CheckBackup) and writes an order the next start carries out (AskRestore, file-picker.md
+// §9.2); either way a start does it, never a running server, and first keeps a backup of what it
+// replaces. The pre-migration snapshots are the store's migration runner's, not this
 // package's. A backup holds the server's keys only when asked for: secret.key, the identity key, and
 // the certificates' and ACME account's private keys (D289 §2); restoring without them marks sealed
 // secrets as needing re-entry, and the core is issued a new certificate.
@@ -97,6 +99,12 @@
 //     TestRestore_TheKeysInsideABackupOpenOnlyForItsOwnDatabase,
 //     TestRestore_ABackupChangedAfterItsKeysOpenedIsRefused and the secrets package's
 //     TestBackupKeysFor_OpenOnlyForTheDatabaseTheyWereSealedFor.
+//   - A restore asked over the web reads a private copy of the backup, opened through its folder as a
+//     plain file, never the file again; the server holds one check at a time, removes its copy after
+//     CheckKeptFor by its clock, and a restore names only the check it holds (file-picker.md §9.2).
+//     Enforced by TestCheckBackup_ReadsACopyAndRemovesItPastItsTime,
+//     TestAskRestore_AsksOnlyTheCheckTheServerHoldsAndEndsIt and
+//     TestCheckBackup_RefusesALinkAPathOutAndAPlaceThereIsNot.
 //
 // # Read before changing
 //
@@ -124,4 +132,6 @@
 //     (archive.go), the only core package that touches files.
 //   - jobs.go: a backup as a job (D243 §11): a person's request, the scheduled one the sweep asks
 //     for, the handler, which thins the backups, and how two requests merge.
+//   - check.go: a backup checked for a restore over the web, and the restore asked of the check
+//     (file-picker.md §9.2); the endpoints are internal/core/api's restore.go.
 package backup

@@ -102,6 +102,14 @@ func splitName(name string) (nameParts, bool) {
 	return nameParts{stamp: rest[:len(nameTimeLayout)], kind: kind}, true
 }
 
+// KindOf is the kind name says a backup is, which a person choosing one is shown (file-picker.md §9.2):
+// empty for an old name of the server's own, whose kind it does not say, and for a file whose name no
+// backup of the server's has.
+func KindOf(name string) string {
+	_, kind, _ := madeAtOf(name, localtime.UTC())
+	return kind
+}
+
 // isMadeByTheServer says whether name is a backup the server made of its running: hourly or an
 // admin's, by an old name or a new one, but never what a restore kept, which is not a backup of the
 // server's running and is never pruned. Whether a name reads as a time is the same in every zone.
