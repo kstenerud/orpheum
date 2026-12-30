@@ -8,6 +8,14 @@ import { CasteePlay } from "./play-castee.tsx";
 import { castingRemote, heldUpright, signOf } from "./test-castee.tsx";
 import { buttonNamed, click, settleUntil, type Mounted } from "./test-dom.tsx";
 
+/**
+ * The seek the session heard: its own, not the last message, which the connection's ping, every
+ * 15 s, can follow on a loaded machine (flakes.md F2).
+ */
+function seekHeard(heard: readonly Record<string, unknown>[]): Record<string, unknown> | undefined {
+  return heard.findLast((message) => message["command"] === "seek");
+}
+
 // The rework plan's phase 4 items 1–2 over the castee: the one Play page whatever the target.
 describe("the Play page's controls over the castee, the remote's pad in every layout (the owner, 2026-11-26)", () => {
   let mounted: Mounted | undefined;
@@ -42,8 +50,8 @@ describe("the Play page's controls over the castee, the remote's pad in every la
     await click(buttonNamed(pad!, "Play"));
     expect(sockets.session.heard.at(-1)).toMatchObject({ type: "command", command: "play" });
     await click(buttonNamed(pad!, "Forward 10 s"));
-    await settleUntil(() => sockets.session.heard.at(-1)?.["command"] === "seek");
-    expect(sockets.session.heard.at(-1)).toMatchObject({ command: "seek", positionMs: 71_000 });
+    await settleUntil(() => seekHeard(sockets.session.heard) !== undefined);
+    expect(seekHeard(sockets.session.heard)).toMatchObject({ command: "seek", positionMs: 71_000 });
   });
 
   it("on a computer or a device on its side, draws the player's own overlay over the castee's key frame, shown from the start, working the castee, with no pad and no full screen (P20)", async () => {
@@ -59,8 +67,8 @@ describe("the Play page's controls over the castee, the remote's pad in every la
     await click(buttonNamed(overlay!, "Play"));
     expect(sockets.session.heard.at(-1)).toMatchObject({ type: "command", command: "play" });
     await click(buttonNamed(overlay!, "Forward 10 s"));
-    await settleUntil(() => sockets.session.heard.at(-1)?.["command"] === "seek");
-    expect(sockets.session.heard.at(-1)).toMatchObject({ command: "seek", positionMs: 71_000 });
+    await settleUntil(() => seekHeard(sockets.session.heard) !== undefined);
+    expect(seekHeard(sockets.session.heard)).toMatchObject({ command: "seek", positionMs: 71_000 });
     expect(overlay!.dataset["shown"]).toBe("full");
   });
 });
