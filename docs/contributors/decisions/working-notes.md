@@ -37316,10 +37316,8 @@ the same day.
 - 7: `TestPass_AVideoMovedBetweenLibrariesOfOneKindIsTheSameItem`,
   `TestPass_AVideoMovedToALibraryOfAnotherKindCarriesWhatWasWatched` (internal/core/identify),
   `TestMetadataJobs_ThePassCarriesWhatWasWatchedToAVideoFiledAsAnotherKind` (internal/core/assembly)
-- 8: `TestLibraries_AnAdminGivesALibrarysFolderToAnother` (internal/core/api),
-  `TestLibraryAdmin_AGiveOwesBothLibrariesTheirPasses`,
-  `TestLibraryAdmin_AGiveBetweenLibrariesOfOneKindKeepsTheSameItem` (internal/core/assembly),
-  library-pages.test.tsx (web/apps/web)
+- 8: withdrawn by D887 §6, the give removed: `TestProtocol_TheWireChangesOnlyWithTheVersion`
+  (internal/core/api), whose recorded surface holds no give endpoint
 - 9: `TestUnowned_AFileNoLibraryOwnsHasItsWorkCancelledAndADayRecorded` (internal/core/library),
   `TestSweep_AnUnownedFilesImagesAreKeptUntilItsTimeThenEvictable` (internal/core/artwork)
 - 10: `TestMigrate_AFolderTwoLibrariesShareStaysWithTheOlderAfterStep0117` (internal/store)
@@ -45552,14 +45550,18 @@ added later as we need them."
    library" goes). A person who wants it in another library removes it here and adds it there; what
    was known is kept, so the add is a quick scan.
 
-**Proven by:** §1 `file-picker.test.tsx` "says an empty folder is empty, of this folder and muted…"
-and `file-picker.browser.test.tsx` "draws a folder lacking the kind wanted, and an empty one…"; §2–§4
-`repoint-root.test.tsx` "says a folder above the one that moved is a parent of it, its Use kept"; §5
-`repoint-root.test.tsx` "closes the picker with nothing changed on Use at the folder that moved…",
-`TestRepoint_AFolderAboveALibraryFolderBecomesItsFolderAndNoFileMoves`,
-`TestRepoint_AFolderAboveALibraryFolderHoldingAnotherLibrarysFilesIsRefused` and `repoint-root.test.tsx`
-"asks to make a folder above the one that moved the library's folder"; §6 the give endpoints, their
-preview and the "…" entry removed.
+**Proven by:**
+- 1: `file-picker.test.tsx` "says an empty folder is empty, of this folder and muted…" and
+  `file-picker.browser.test.tsx` "draws a folder lacking the kind wanted, and an empty one…"
+- 2: `repoint-root.test.tsx` "says a folder above the one that moved is a parent of it, its Use kept"
+- 3: `repoint-root.test.tsx` "says a folder above the one that moved is a parent of it, its Use kept"
+- 4: `repoint-root.test.tsx` "says a folder above the one that moved is a parent of it, its Use kept"
+- 5: `repoint-root.test.tsx` "closes the picker with nothing changed on Use at the folder that moved…",
+  `TestRepoint_AFolderAboveALibraryFolderBecomesItsFolderAndNoFileMoves`,
+  `TestRepoint_AFolderAboveALibraryFolderHoldingAnotherLibrarysFilesIsRefused` and `repoint-root.test.tsx`
+  "asks to make a folder above the one that moved the library's folder"
+- 6: `TestProtocol_TheWireChangesOnlyWithTheVersion` (internal/core/api), whose recorded surface holds no
+  give endpoint nor its preview; the web's "…" entry removed with them
 
 **Status:** built (2026-12-30).
 
