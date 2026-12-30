@@ -7,9 +7,12 @@ import {
   createTogetherConnection,
   deadAfterUnansweredPings,
   longestReconnectWaitMs,
+  nextReconnect,
   pingEveryMs,
+  reconnectJitter,
   reconnectWaitMs,
 } from "./together-connection.ts";
+import { unreachedRetryMs } from "./rtc-reopen.ts";
 import type { TogetherSocketListeners } from "./together.ts";
 
 /** A stand-in for the server's end of each socket the connection opens. */
@@ -69,6 +72,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe("a device's connection to its session (cut-a §5.1)", () => {
@@ -152,6 +156,7 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
   });
 
   it("connects again after a drop, waiting longer each time, and says hello again", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0); // each wait its longest (reconnectJitter)
     const sockets = fakeSockets();
     const connection = createTogetherConnection({
       credential: "c",
@@ -174,6 +179,33 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
     sockets.opened[2]!.onOpen();
     expect(sockets.sent.at(-1)).toMatchObject({ type: "hello", credential: "c" });
     expect(reconnectWaitMs(30)).toBe(longestReconnectWaitMs);
+  });
+
+  it("waits a share of each wait less at random, so a core's devices do not all connect again at once (D891 §3)", () => {
+    const sockets = fakeSockets();
+    const connection = createTogetherConnection({
+      credential: "c",
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.open();
+    sockets.opened[0]!.onOpen();
+    sockets.opened[0]!.onMessage(JSON.stringify(welcome));
+    const random = vi.spyOn(Math, "random").mockReturnValue(0.5);
+    sockets.opened[0]!.onClose(1006);
+    const shortenedMs = reconnectWaitMs(0) * (1 - reconnectJitter * 0.5);
+    vi.advanceTimersByTime(shortenedMs - 1);
+    expect(sockets.opened).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(sockets.opened).toHaveLength(2);
+    expect(random).toHaveBeenCalled();
+    expect(nextReconnect(4, false, () => 0.999).waitMs).toBeGreaterThanOrEqual(
+      reconnectWaitMs(4) * (1 - reconnectJitter),
+    );
+    expect(nextReconnect(4, false, () => 0).waitMs).toBe(reconnectWaitMs(4));
+    expect(nextReconnect(0, true, () => 0.5).waitMs).toBe(
+      unreachedRetryMs * (1 - reconnectJitter * 0.5),
+    );
   });
 
   it("takes a socket nothing is heard on for two pings for dead, and connects again", () => {

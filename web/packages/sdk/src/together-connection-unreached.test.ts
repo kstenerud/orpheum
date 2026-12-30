@@ -30,10 +30,13 @@ const monotonicMs = (): number => 1000;
 
 beforeEach(() => {
   vi.useFakeTimers();
+  // Each wait at its longest, none shortened at random (reconnectJitter), to say when a try comes.
+  vi.spyOn(Math, "random").mockReturnValue(0);
 });
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe("a session connection whose tries fail to connect, as with no network", () => {

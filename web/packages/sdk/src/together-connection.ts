@@ -2,7 +2,7 @@
 
 import { wirePictureChoice, type PictureChoice } from "./playback-picture.ts";
 import type { SoundChoice } from "./playback-sound.ts";
-import { unreachedRetryMs } from "./rtc-reopen.ts";
+import { nextReconnect } from "./reconnect-waits.ts";
 import { ShownCheck } from "./shown-check.ts";
 import { whenPageChanges } from "./shown-page.ts";
 import { expectedPositionMs } from "./together-drift.ts";
@@ -109,35 +109,16 @@ export const youngPingEveryMs = 1000;
  */
 export const deadAfterUnansweredPings = 2;
 
-/** The first wait before connecting again after a drop, doubled on each failure up to the last. */
-export const firstReconnectWaitMs = 500;
-
-/** The longest wait between attempts to connect again: a drop is a state, not an ending. */
-export const longestReconnectWaitMs = 30_000;
-
 /** The WebSocket close code the server sends when it refuses a hello: no such membership. */
 const policyViolationCode = 1008;
 
-/** How long to wait before the attempt'th try to connect again (0 is the first). */
-export function reconnectWaitMs(attempt: number): number {
-  return Math.min(firstReconnectWaitMs * 2 ** attempt, longestReconnectWaitMs);
-}
-
-/**
- * The wait before the next try to connect after one failed, and the attempt count the wait after
- * that grows from. A try whose socket never opened reached no server: the network is away, and the
- * next try, after unreachedRetryMs, is how the page hears it back where the browser says nothing
- * (Firefox on the desktop fires no `online` event), the growing wait starting over. Any other failure
- * grows the wait.
- */
-export function nextReconnect(
-  attempt: number,
-  wasUnreached: boolean,
-): { readonly waitMs: number; readonly attempt: number } {
-  return wasUnreached
-    ? { waitMs: unreachedRetryMs, attempt: 0 }
-    : { waitMs: reconnectWaitMs(attempt), attempt: attempt + 1 };
-}
+export {
+  firstReconnectWaitMs,
+  longestReconnectWaitMs,
+  nextReconnect,
+  reconnectJitter,
+  reconnectWaitMs,
+} from "./reconnect-waits.ts";
 
 export type { PlayerNote, PlayerState, Press, VoiceCallStep } from "./together-notes.ts";
 

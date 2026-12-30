@@ -323,7 +323,10 @@ events, streams and `WebSocket`.
   `src/live-connection-shown.test.ts`.
 - **The session connection sends whole numbers, the credential only in its hello, and connects
   again with a growing wait after a drop**, but not after the server ended the session or refused
-  the hello. `src/together-connection.test.ts`. A castee handed its cast again by a newer credential
+  the hello. `src/together-connection.test.ts`. Each wait, the growing one and `unreachedRetryMs`
+  alike, is shortened at random by up to `reconnectJitter` of it, so the devices of a core that
+  restarts do not connect again in lockstep (D891 §3); the live connection waits the same
+  (`nextReconnect`). `src/together-connection-reconnect.test.ts`. A castee handed its cast again by a newer credential
   (`sayHelloBy`) says its next hello by it, the socket open going on: the hub keeps only a cast's
   newest few. `src/together-connection-hello.test.ts`. **Its page shown again, it pings at once and drops
   the socket as dead, the one way its pings drop one, unless answered within `shownAnswerWithinMs`**,
