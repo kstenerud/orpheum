@@ -109,6 +109,16 @@ it("draws each row darker than the sheet, and this device's darker still with it
   expect(weightOf(other)).not.toBe(weightOf(mine));
 });
 
+it("edges each pressable row in the control's edge colour, its only boundary (D890 §2)", async () => {
+  await page.viewport(1024, 768);
+  keepDeviceOnRoot();
+  const edgeOf = (row: Element): string => getComputedStyle(row).borderTopColor;
+  expect([edgeOf(pressableRow(false)), edgeOf(pressableRow(true))]).toEqual([
+    colourOf("--color-control-edge"),
+    colourOf("--color-control-edge"),
+  ]);
+});
+
 it("shows a pointer's hover on this device's row as on any", async () => {
   await page.viewport(1024, 768);
   keepDeviceOnRoot();

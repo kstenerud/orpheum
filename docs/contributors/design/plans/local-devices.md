@@ -348,8 +348,9 @@ The three that take a film over then say `{{own}} stops here. Its place is kept.
 
 ## 10. Look
 
-The mockups use `tokens.css`'s values. A row and a button have a 1px `--color-border` edge and
-`--radius-control`. A poster is 40 by 60 px and an icon 20 px, in a row and in details. State is `--font-size-small` in `--color-muted`, with ` on` and ` from` in
+The mockups use `tokens.css`'s values. A row and a button have a 1px edge and `--radius-control`:
+`--color-control-edge` on a row that can be pressed, its only boundary at 3:1 (D890 §2), and
+`--color-border` on one that cannot. A poster is 40 by 60 px and an icon 20 px, in a row and in details. State is `--font-size-small` in `--color-muted`, with ` on` and ` from` in
 `--color-status`. Everything in ui.md holds, the remote and the 44 px targets included.
 
 The rows stand out from the sheet, and this device's row from the others (the owner, 2026-12-28). On

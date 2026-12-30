@@ -29,6 +29,12 @@
   text-align: start;
 }
 
+/* A pressable row's edge is its only boundary, so it is a control's, 3:1 against the sheet (ui.md
+   rule 10, D890 §2); a row with nothing to press keeps the quieter one. */
+button.local-devices__row {
+  border-color: var(--color-control-edge);
+}
+
 /* This device's row: darker still, its name strong (§10). */
 .local-devices__row--this-device {
   background: var(--color-background);
