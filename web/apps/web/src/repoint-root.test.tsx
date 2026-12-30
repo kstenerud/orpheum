@@ -4,7 +4,7 @@
 import "./i18n.ts";
 
 import type { JSX } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { usePickerHosts } from "./file-picker-hosts.ts";
 import type { LibraryNode } from "./nodes-read.ts";
@@ -24,6 +24,12 @@ import { withServices } from "./test-services.tsx";
 import type { Place } from "./node-folders.ts";
 
 let mounted: Mounted | undefined;
+
+// The picker is its own chunk, loaded as it opens: loaded here once, so no test's wait holds the
+// module's first load under a full run's load (flakes.md F40).
+beforeAll(async () => {
+  await import("./file-picker.tsx");
+});
 
 afterEach(() => {
   mounted?.unmount();

@@ -25,6 +25,18 @@ holds one, names the entry under the failure (`known_flakes.py`;
 
 ## Entries
 
+### F40 — `web/apps/web/src/repoint-root.test.tsx`, "saying a folder moved > opens the file picker at once at the folder's own place, with no dialog before it"
+
+**Seen as:** `.toHaveProperty() expects to receive a valid object, but got undefined`, the picker's
+path field absent when the wait's second ran out.
+
+- 2026-12-30, `make check` in the main checkout, at the D891 batch. The file's first test, it waits
+  on the picker, a chunk loaded as it opens (file-picker-code.tsx): under the full run its first load
+  took longer than `vi.waitFor`'s second. It passed twice when run alone.
+
+**Fixed** (2026-12-30): the file loads the picker's module once before its tests, so a wait holds the
+picker's drawing alone; the wait and its assertion are unchanged.
+
 ### F39 — `cmd/orpheum/restore_web_test.go`, `TestServe_ARestoreAskedOverTheWebHaltsAServerNothingStartsAgain`
 
 **Seen as:** `.snapshot.sqlite-journal is neither a backup nor a database snapshot`
