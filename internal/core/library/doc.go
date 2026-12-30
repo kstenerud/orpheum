@@ -431,7 +431,10 @@
 //     place handing it to a live copy elsewhere, and the node is forgotten, so its name enrols a new
 //     node. TestRetireRoot_LeavesItsFilesToNoLibraryCancelsTheirWorkForgetsItsDisksAndScansItNoMore,
 //     TestRetireNode_RetiresItsRootsCancelsItsWorkAndForgetsIt,
-//     TestDelete_RemovesTheLibraryAndItsRootsKeepsItsFilesAndCancelsTheirWork.
+//     TestDelete_RemovesTheLibraryAndItsRootsKeepsItsFilesAndCancelsTheirWork. A library deleted,
+//     once committed, tells the holder of the roles' reaches (Retirement's Reaches, the auth
+//     service), which holds them in memory (D891 §2).
+//     TestDelete_TellsTheReachHolderAndRetiringAFolderDoesNot.
 //
 //   - A file is found at one or more places, a node and a path (D363 §2): a video read at a second
 //     place whose payload a live video found before it has is a candidate, both are read whole (D116),

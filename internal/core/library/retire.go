@@ -27,10 +27,17 @@ type RetiredWorkCanceller interface {
 	CancelRetired(ctx context.Context, work jobs.RetiredWork) (int, error)
 }
 
+// ReachHolder holds each role's reach in memory, and reads it again once a library is deleted: a
+// deleted library leaves every role's reach at its members' next request (D891 §2). The auth service.
+type ReachHolder interface {
+	LibraryDeleted(ctx context.Context)
+}
+
 // Retirement is what a retire asks of the packages that own what it does not: the job queue, which
-// cancels the work.
+// cancels the work, and the holder of the roles' reaches, told of a library deleted; nil tells no one.
 type Retirement struct {
-	Work RetiredWorkCanceller
+	Work    RetiredWorkCanceller
+	Reaches ReachHolder
 }
 
 // Retired is what a retire action did: how many live places became tombstones, how many no library
@@ -55,6 +62,8 @@ type retiring struct {
 	// libraryIDs are the libraries whose titles may be listed by no library any more.
 	libraryIDs   []int64
 	destinations []jobs.Destination
+	// isLibraryDeleted is whether a library was deleted, which every role's reach leaves out.
+	isLibraryDeleted bool
 }
 
 // RetireRoot is the admin taking a folder out of a library, one that is gone for good among them (D231
@@ -153,6 +162,7 @@ func deleting(ctx context.Context, libraryID int64) func(retire *retiring) error
 			}
 		}
 		retire.libraryIDs = append(retire.libraryIDs, libraryID)
+		retire.isLibraryDeleted = true
 		return retire.titlesNoLibraryLists(ctx)
 	}
 }
@@ -176,6 +186,9 @@ func (admin *Admin) retire(ctx context.Context, change func(retire *retiring) er
 	}
 	admin.watchedFoldersChanged() // a retired folder is watched no more
 	admin.unownedChanged(ctx)
+	if done.isLibraryDeleted && admin.retirement.Reaches != nil {
+		admin.retirement.Reaches.LibraryDeleted(ctx)
+	}
 	cancelled, err := admin.retirement.Work.CancelRetired(ctx, work)
 	if err != nil {
 		return Retired{}, fmt.Errorf("cancel the retired work: %w", err)

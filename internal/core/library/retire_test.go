@@ -3,6 +3,7 @@
 package library
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -211,5 +212,42 @@ func TestOffline_IsSinceTheFirstScanThatFoundARootOrDiskMissingUntilOneFindsIt(t
 	world.scan(withDisk(true), true)
 	if offline, err := admin.Offline(t.Context()); err != nil || len(offline) != 0 {
 		t.Errorf("Offline after a scan found both = %+v, %v; want none", offline, err)
+	}
+}
+
+// reachHolder is the auth service as a retire sees it, counting the libraries deleted it is told of.
+type reachHolder struct {
+	toldCount int
+}
+
+func (holder *reachHolder) LibraryDeleted(context.Context) { holder.toldCount++ }
+
+// D891 §2: the roles' reaches are held in memory, so a deleted library, which every role's reach
+// leaves out, tells their holder once committed; a folder retired, which no reach names, does not.
+func TestDelete_TellsTheReachHolderAndRetiringAFolderDoesNot(t *testing.T) {
+	t.Parallel()
+	world := newHarness(t)
+	holder := &reachHolder{}
+	nodes := &fakeNodes{id: world.nodeID, roots: []string{root}, database: world.database, clock: world.clock}
+	admin := NewAdmin(world.database, world.clock, nodes, nodes, Retirement{Work: &fakeWork{}, Reaches: holder})
+	libraries, err := admin.List(t.Context(), auth.EveryLibrary())
+	if err != nil || len(libraries) != 1 {
+		t.Fatalf("List = %+v, %v", libraries, err)
+	}
+	world.scan(filmRecords(1), true)
+	if _, err := admin.RetireRoot(t.Context(), libraries[0].ID, "local", root); err != nil {
+		t.Fatal(err)
+	}
+	if holder.toldCount != 0 {
+		t.Errorf("a folder retired told the reach holder %d times, want none", holder.toldCount)
+	}
+	if _, err := admin.Delete(t.Context(), libraries[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	if holder.toldCount != 1 {
+		t.Errorf("a library deleted told the reach holder %d times, want once", holder.toldCount)
+	}
+	if _, err := admin.Delete(t.Context(), libraries[0].ID); !errors.Is(err, ErrNoLibrary) || holder.toldCount != 1 {
+		t.Errorf("a delete refused: %v, told %d times; want ErrNoLibrary and no telling", err, holder.toldCount)
 	}
 }

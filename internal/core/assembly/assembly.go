@@ -663,8 +663,11 @@ func (services *Services) libraryAdmin(parts Parts) *library.Admin {
 	if scans == nil {
 		scans = services.Scans
 	}
-	admin := library.NewAdmin(parts.Database, parts.Clock, services.nodes, scans,
-		library.Retirement{Work: services.Queue})
+	retirement := library.Retirement{Work: services.Queue}
+	if services.API.Auth != nil {
+		retirement.Reaches = services.API.Auth // a deleted library leaves the roles' reaches (D891 §2)
+	}
+	admin := library.NewAdmin(parts.Database, parts.Clock, services.nodes, scans, retirement)
 	admin.UseSettings(parts.Settings)
 	admin.UseLogger(parts.Logger)
 	admin.UseRaises(parts.Raises)
