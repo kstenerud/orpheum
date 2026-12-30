@@ -5002,6 +5002,33 @@
         ],
         "type": "object"
       },
+      "LibraryFolderNamesOutputBody": {
+        "properties": {
+          "isDone": {
+            "description": "Every folder has been given",
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "description": "The cursor of the next page: the last path given; absent once done",
+            "type": "string"
+          },
+          "paths": {
+            "description": "The library's folders' paths, as GET /libraries/{id}/folders takes its folder: every folder its folders list, at any depth, depth first, names in byte order one by one; read from the server's database, no disk",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "paths",
+          "isDone"
+        ],
+        "type": "object"
+      },
       "LibraryNameBody": {
         "properties": {
           "id": {
@@ -17848,6 +17875,79 @@
           "Libraries"
         ],
         "x-orpheum-capability": "admin"
+      }
+    },
+    "/libraries/{id}/folder-names": {
+      "get": {
+        "operationId": "getLibraryFolderNames",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The last path the page before gave, as it gave it; empty for the first page",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "The last path the page before gave, as it gave it; empty for the first page",
+              "maxLength": 4096,
+              "type": "string"
+            }
+          },
+          {
+            "description": "The most paths a page gives",
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 2000,
+              "description": "The most paths a page gives",
+              "format": "int64",
+              "maximum": 2000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryFolderNamesOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "A page of a library's folders' paths, for Browse's search (file-picker.md §12)",
+        "tags": [
+          "Browse"
+        ],
+        "x-orpheum-capability": "browse"
       }
     },
     "/libraries/{id}/folders": {

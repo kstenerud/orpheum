@@ -1163,6 +1163,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/libraries/{id}/folder-names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A page of a library's folders' paths, for Browse's search (file-picker.md §12) */
+        get: operations["getLibraryFolderNames"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/libraries/{id}/folders": {
         parameters: {
             query?: never;
@@ -5059,6 +5076,14 @@ export interface components {
             libraryName: string;
             /** Format: int64 */
             losesCount: number;
+        };
+        LibraryFolderNamesOutputBody: {
+            /** @description Every folder has been given */
+            isDone: boolean;
+            /** @description The cursor of the next page: the last path given; absent once done */
+            nextCursor?: string;
+            /** @description The library's folders' paths, as GET /libraries/{id}/folders takes its folder: every folder its folders list, at any depth, depth first, names in byte order one by one; read from the server's database, no disk */
+            paths: string[] | null;
         };
         LibraryNameBody: {
             /** Format: int64 */
@@ -10717,6 +10742,42 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getLibraryFolderNames: {
+        parameters: {
+            query?: {
+                /** @description The last path the page before gave, as it gave it; empty for the first page */
+                cursor?: string;
+                /** @description The most paths a page gives */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryFolderNamesOutputBody"];
+                };
             };
             /** @description Error */
             default: {

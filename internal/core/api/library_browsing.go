@@ -25,6 +25,25 @@ type FolderInput struct {
 	Order string `doc:"The way the sort runs, as GET /titles takes it" enum:"ascending,descending" query:"order"`
 }
 
+// LibraryFolderNamesInput asks for a page of Browse's search in a library: its folders' paths after
+// the cursor, the last path the page before gave (file-picker.md §12). Its limit is its own, as
+// NodeFolderNamesInput's is.
+type LibraryFolderNamesInput struct {
+	AuthorizationHeader
+	ID     int64  `path:"id"`
+	Cursor string `doc:"The last path the page before gave, as it gave it; empty for the first page" maxLength:"4096" query:"cursor"` //nolint:lll // one struct tag
+	Limit  int    `default:"2000" doc:"The most paths a page gives" maximum:"2000" minimum:"1" query:"limit"`                         //nolint:lll // one struct tag
+}
+
+// LibraryFolderNamesOutput is a page of Browse's search in a library.
+type LibraryFolderNamesOutput struct {
+	Body struct {
+		Paths      []string `doc:"The library's folders' paths, as GET /libraries/{id}/folders takes its folder: every folder its folders list, at any depth, depth first, names in byte order one by one; read from the server's database, no disk" json:"paths"` //nolint:lll // one struct tag
+		NextCursor string   `doc:"The cursor of the next page: the last path given; absent once done" json:"nextCursor,omitempty"`                                                                                                                                 //nolint:lll // one struct tag
+		IsDone     bool     `doc:"Every folder has been given" json:"isDone"`
+	}
+}
+
 // SubfolderBody is a folder in a folder.
 type SubfolderBody struct {
 	Name       string `json:"name"`
@@ -75,6 +94,12 @@ func (server *Server) registerLibraryBrowsing() {
 		Tags:       tags,
 		Extensions: callableBy(capabilityBrowse),
 	}, server.getLibraryFolder)
+	huma.Register(server.humaAPI, huma.Operation{
+		OperationID: "getLibraryFolderNames", Method: http.MethodGet, Path: "/libraries/{id}/folder-names",
+		Summary:    "A page of a library's folders' paths, for Browse's search (file-picker.md §12)",
+		Tags:       tags,
+		Extensions: callableBy(capabilityBrowse),
+	}, server.getLibraryFolderNames)
 }
 
 // listReach is the libraries a list holds: the one libraryID names, which the person must reach;
@@ -166,6 +191,26 @@ func (server *Server) getLibraryFolder(ctx context.Context, input *FolderInput) 
 	output.Body.NextCursor = nextCursorOf(given, input.Limit, func() string {
 		return library.EncodeCursor(nil, offset+int64(given))
 	})
+	return output, nil
+}
+
+// getLibraryFolderNames reaches and refuses as getLibraryFolder does: a library the person does not
+// reach is one that does not exist.
+func (server *Server) getLibraryFolderNames(
+	ctx context.Context, input *LibraryFolderNamesInput,
+) (*LibraryFolderNamesOutput, error) {
+	dependencies, principal, err := server.requireBrowsing(ctx, input.Authorization)
+	if err != nil {
+		return nil, err
+	}
+	page, err := dependencies.Browser.FolderPaths(ctx, library.FolderPathsQuery{
+		LibraryID: input.ID, Reach: principal.Reach, Cursor: input.Cursor, Limit: input.Limit,
+	})
+	if err != nil {
+		return nil, server.libraryError(ctx, "read a library's folders' paths", err)
+	}
+	output := &LibraryFolderNamesOutput{}
+	output.Body.Paths, output.Body.NextCursor, output.Body.IsDone = page.Paths, page.NextCursor, page.IsDone
 	return output, nil
 }
 

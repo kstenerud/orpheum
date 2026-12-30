@@ -210,6 +210,9 @@ func TestReach_EveryOperationChecksReachIsAnAdminsOrHoldsNoLibraryContent(t *tes
 		"getFileTrickplay", "getFileTrickplaySheet",
 		// An other library's folders (TestBrowse_OneLibrarysListAndALibraryNotReached).
 		"getLibraryFolder",
+		// A library's folders' paths, reached as its folders are
+		// (TestLibraryFolderNames_ReachAndRefuseAsTheLibrarysFoldersDo).
+		"getLibraryFolderNames",
 		// A viewer's playback is reach-checked against the host's libraries
 		// (TestTogether_AViewerPlaysOnlyTheFilmOnInTheHostsLibraries).
 		"playTogether",
