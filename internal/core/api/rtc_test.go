@@ -68,6 +68,34 @@ func TestRTCOffer_ASignedInClientReachesTheAPIOverDataChannels(t *testing.T) {
 	}
 }
 
+// An offer the core cannot answer tells the client a fixed reason, never pion's parsing's words,
+// which the log keeps (audit-remote-access-2026-12-31.md §9).
+func TestRTCOffer_AnOfferNotAnsweredTellsTheClientAFixedReason(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	rtc := rtcapi.New(t.Context(), harness.server.Handler(), slog.New(slog.DiscardHandler))
+	t.Cleanup(func() { _ = rtc.Close() }) //nolint:errcheck // the test is over
+	harness.server.SetRTC(rtc)
+	token := harness.createAdminAndSignIn(t)
+	answered := harness.do(t, http.MethodPost, "/rtc/offer", token, map[string]any{"type": "offer", "sdp": "v=0"})
+	if answered.status != http.StatusUnprocessableEntity {
+		t.Fatalf("POST /rtc/offer with no media = %d %s; want 422", answered.status, answered.body)
+	}
+	if !strings.Contains(answered.body, "the server could not answer this WebRTC offer") {
+		t.Errorf("the client was told %s; want the fixed reason", answered.body)
+	}
+	var logged struct {
+		Err string `json:"err"`
+	}
+	if err := json.Unmarshal([]byte(harness.logs.AwaitEvent(t, "rtcOfferNotAnswered")), &logged); err != nil {
+		t.Fatal(err)
+	}
+	if logged.Err == "" || strings.Contains(answered.body, logged.Err) {
+		t.Errorf("the client was told %s; want none of pion's words %q, which only the log keeps",
+			answered.body, logged.Err)
+	}
+}
+
 // connectedOverRTC is a WebRTC connection to harness's core, its offer sent with token's sign-in.
 func connectedOverRTC(t *testing.T, harness testHarness, token string) *rtcapitest.Client {
 	t.Helper()

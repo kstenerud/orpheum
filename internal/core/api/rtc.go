@@ -10,6 +10,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/kstenerud/orpheum/internal/core/rtcapi"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // SetRTC names what answers WebRTC offers, after which a client sends its requests over data
@@ -38,6 +39,9 @@ type RTCOfferInput struct {
 	Body SessionDescriptionBody
 }
 
+// offerNotAnswered is all a client is told of an offer the core could not answer.
+const offerNotAnswered = "the server could not answer this WebRTC offer"
+
 // RTCAnswerOutput is the core's answer, with every candidate it gathered.
 type RTCAnswerOutput struct {
 	Body SessionDescriptionBody
@@ -65,7 +69,11 @@ func (server *Server) answerRTCOffer(ctx context.Context, input *RTCOfferInput) 
 	case errors.Is(err, rtcapi.ErrTooManyConnections):
 		return nil, newError(http.StatusTooManyRequests, CodeRateLimited, err.Error())
 	case err != nil:
-		return nil, invalidRequestAt(http.StatusUnprocessableEntity, "body.sdp", err.Error())
+		// pion's words are its parsing's detail, which the log keeps and the client is not told
+		// (audit-remote-access-2026-12-31.md §9).
+		server.logger.WarnContext(ctx, "a WebRTC offer was not answered",
+			slogx.EventKey, "rtcOfferNotAnswered", "err", err)
+		return nil, invalidRequestAt(http.StatusUnprocessableEntity, "body.sdp", offerNotAnswered)
 	}
 	output := &RTCAnswerOutput{}
 	output.Body.Type, output.Body.SDP = answer.Type, answer.SDP
