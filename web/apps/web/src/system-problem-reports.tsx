@@ -8,6 +8,7 @@ import type { TFunction } from "i18next";
 import { useRef, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
+import { Checkbox } from "./checkbox.tsx";
 import { selectToCopy } from "./clipboard.ts";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { CopyButton } from "./copy-button.tsx";
@@ -194,16 +195,11 @@ function ReportDownload(props: { readonly reportId: number }): JSX.Element {
     <div className="system-problem-reports__download">
       <p>{t("system.problemReports.choose")}</p>
       <FormButtons isBusy={isBusy} onChoose={download} />
-      <label>
-        <input
-          type="checkbox"
-          checked={shouldIncludeOther}
-          onChange={(event) => {
-            setShouldIncludeOther(event.target.checked);
-          }}
-        />{" "}
-        {t("system.problemReports.includeOther")}
-      </label>
+      <Checkbox
+        label={t("system.problemReports.includeOther")}
+        isChecked={shouldIncludeOther}
+        onChange={setShouldIncludeOther}
+      />
       {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
       {downloaded === undefined ? null : (
         <DownloadedReport reportId={props.reportId} downloaded={downloaded} />

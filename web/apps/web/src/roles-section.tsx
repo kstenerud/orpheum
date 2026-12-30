@@ -6,6 +6,7 @@ import type { JSX } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
+import { Checkbox } from "./checkbox.tsx";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { GridList } from "./grid-list.tsx";
 import type { FormWords } from "./problem.ts";
@@ -138,16 +139,14 @@ export function Checklist<T extends string | number>(props: {
     <fieldset disabled={props.isDisabled}>
       <legend>{props.legend}</legend>
       {props.choices.map((choice) => (
-        <label key={choice.value}>
-          <input
-            type="checkbox"
-            checked={props.chosen.includes(choice.value)}
-            onChange={() => {
-              toggle(choice.value);
-            }}
-          />{" "}
-          {choice.label}
-        </label>
+        <Checkbox
+          key={choice.value}
+          label={choice.label}
+          isChecked={props.chosen.includes(choice.value)}
+          onChange={() => {
+            toggle(choice.value);
+          }}
+        />
       ))}
     </fieldset>
   );

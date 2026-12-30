@@ -5,6 +5,7 @@ import "./confirm-button.css";
 import { useId, useState, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { Checkbox } from "./checkbox.tsx";
 import { dangerousMark } from "./focus-navigation.ts";
 import { ModalDialog } from "./modal-dialog.tsx";
 import { Spinner } from "./spinner.tsx";
@@ -262,18 +263,5 @@ function ConfirmOption(props: {
   readonly isTicked: boolean;
   readonly onTicked: (isTicked: boolean) => void;
 }): JSX.Element {
-  return (
-    <p>
-      <label>
-        <input
-          type="checkbox"
-          checked={props.isTicked}
-          onChange={(event) => {
-            props.onTicked(event.target.checked);
-          }}
-        />{" "}
-        {props.option}
-      </label>
-    </p>
-  );
+  return <Checkbox label={props.option} isChecked={props.isTicked} onChange={props.onTicked} />;
 }

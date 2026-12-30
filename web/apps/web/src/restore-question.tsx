@@ -6,6 +6,7 @@ import "./restore-question.css";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
+import { Checkbox } from "./checkbox.tsx";
 import { ConfirmDialog } from "./confirm-button.tsx";
 import { i18n } from "./i18n.ts";
 import { PasswordField } from "./password-field.tsx";
@@ -95,18 +96,11 @@ function KeysPassword(props: {
         onChange={fields.setKeysPassword}
         onKeyDown={fields.onKeyDown}
       />
-      <p>
-        <label>
-          <input
-            type="checkbox"
-            checked={fields.isWithoutKeys}
-            onChange={(event) => {
-              fields.setIsWithoutKeys(event.target.checked);
-            }}
-          />{" "}
-          {t("restore.withoutKeys")}
-        </label>
-      </p>
+      <Checkbox
+        label={t("restore.withoutKeys")}
+        isChecked={fields.isWithoutKeys}
+        onChange={fields.setIsWithoutKeys}
+      />
       {fields.isWithoutKeys ? <p>{t("restore.withoutKeysCost")}</p> : null}
     </>
   );

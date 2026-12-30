@@ -5,6 +5,8 @@ import "./libraries-words.ts";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
+import { Cluster } from "./layout.tsx";
+import { Checkbox } from "./checkbox.tsx";
 import { ChangeConfirm } from "./change-confirm.tsx";
 import { libraryWords } from "./library-draft.ts";
 import { useFolderOffers, useOfferedLibrariesMade, type Offer } from "./library-create.ts";
@@ -160,31 +162,30 @@ function OfferRowView(props: {
   const { row } = props;
   return (
     <li>
-      <label>
-        <input
-          type="checkbox"
-          checked={row.isTicked || props.isMade}
-          disabled={props.isMade}
-          onChange={(event) => {
-            props.onChange(row.path, { isTicked: event.target.checked });
+      <Cluster space="3">
+        <Checkbox
+          label={row.name}
+          isChecked={row.isTicked || props.isMade}
+          isDisabled={props.isMade}
+          onChange={(isTicked) => {
+            props.onChange(row.path, { isTicked });
           }}
         />
-        {row.name}
-      </label>{" "}
-      {props.isMade ? (
-        <span>{offerKinds(t).find((kind) => kind.value === row.kind)?.label}</span>
-      ) : (
-        <ValueChooser
-          fieldLabel={t("libraries.offerKindOf", { name: row.name })}
-          isFieldLabelShown={false}
-          choices={offerKinds(t)}
-          current={row.kind}
-          onChoose={(kind) => {
-            props.onChange(row.path, { kind });
-          }}
-        />
-      )}
-      {props.isMade ? <output> {t("libraries.offerMade")}</output> : null}
+        {props.isMade ? (
+          <span>{offerKinds(t).find((kind) => kind.value === row.kind)?.label}</span>
+        ) : (
+          <ValueChooser
+            fieldLabel={t("libraries.offerKindOf", { name: row.name })}
+            isFieldLabelShown={false}
+            choices={offerKinds(t)}
+            current={row.kind}
+            onChoose={(kind) => {
+              props.onChange(row.path, { kind });
+            }}
+          />
+        )}
+        {props.isMade ? <output>{t("libraries.offerMade")}</output> : null}
+      </Cluster>
       {props.problem === undefined ? null : (
         <StatusNote
           told={{

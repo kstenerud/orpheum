@@ -7,6 +7,7 @@ import { useState, type JSX, type ReactNode } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
+import { Checkbox } from "./checkbox.tsx";
 import { ChangeConfirm } from "./change-confirm.tsx";
 import { FilePickerOpener } from "./file-picker-opener.tsx";
 import { placeText } from "./file-picker-path.ts";
@@ -383,19 +384,14 @@ function WritableChoice(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   return (
-    <>
-      <label>
-        <input
-          type="checkbox"
-          checked={props.draft.isWritable}
-          onChange={(event) => {
-            props.setAnswer("isWritable", event.target.checked);
-          }}
-        />
-        {t("libraries.writable")}
-      </label>
-      <p>{t("libraries.writableHelp")}</p>
-    </>
+    <Checkbox
+      label={t("libraries.writable")}
+      hint={t("libraries.writableHelp")}
+      isChecked={props.draft.isWritable}
+      onChange={(isWritable) => {
+        props.setAnswer("isWritable", isWritable);
+      }}
+    />
   );
 }
 
