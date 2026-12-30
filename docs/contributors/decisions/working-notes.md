@@ -45524,3 +45524,68 @@ added later as we need them."
 - 2: `file-picker.browser.test.tsx`'s "draws a folder lacking the kind wanted smaller than an empty one's note, in a yellow softer than the warning (D886)"
 
 **Status:** decided; built (2026-12-29).
+
+## D887 — The folder-moved picker never refuses a folder on sight: it tells what choosing it would do in (i) notes, offers no quick-choose buttons, and a folder is no longer given to another library; amends D886 §1, D671 §8 and plans/file-picker.md §5
+
+**Decided by the owner** (2026-12-30), on the file picker as built on staging.
+
+1. **An empty folder says "This folder is empty."**, not its path, smaller and in the muted yellow
+   (`--color-warning-muted`), as D886 says a folder lacking the kind wanted.
+2. **No "Can't be used".** The picker never disables Use for what the move's dry run would refuse
+   on sight. Choosing the folder that moved changes nothing, so no harm is done; choosing a folder
+   above it may mend an earlier choice one level too deep. What the server still refuses when Use
+   is pressed is told then, in the requestor (D884 §1).
+3. **No quick-choose buttons:** no "Open {name}" offered beside the evidence.
+4. **(i) notes instead,** each a line with an information icon beside it, saying what choosing the
+   folder open would do:
+   - the folder that moved: "This is the original folder. Choosing this would have no effect."
+   - a folder above it: "This is a parent folder of {name}. Choosing this would expand the
+     library's reach."
+   - a folder the likeness finds unlike it: "This is probably not the right folder. {X} of the {Y}
+     things that were in {name} are available from here."
+   - and, where it holds: "The parent folder has {X} of the {Y} things that were in {name}."
+5. **Choosing a folder above the one that moved** makes that folder the library's: what was known
+   keeps its place, and the scan reads the rest. Choosing the folder that moved closes the picker
+   with nothing changed. (The owner's words say "no harm done" and "expand the library's reach";
+   how the server does it is the lead's reading, told to the owner.)
+6. **A folder is no longer given to another library** (D671 §8's "Give this folder to another
+   library" goes). A person who wants it in another library removes it here and adds it there; what
+   was known is kept, so the add is a quick scan.
+
+**Status:** decided; building (2026-12-30).
+
+## D888 — The restore's picker browses everything the server can read, Use takes a backup by its name's ending, and a restore asks once more before it starts; amends plans/file-picker.md §9.1
+
+**Decided by the owner** (2026-12-30): "Don't prevent users from going above
+/var/lib/orpheum/core/backups. Whatever is accessible to the process should be browsable. We of
+course check that what they select is a valid backup, first by extension to enable "Use this
+backup", and then a check of the file to make sure it really is a backup. Restoring a backup should
+request a confirmation first."
+
+1. **The picker opens in the backups folder and goes anywhere the core's process can read,** as the
+   folder picker does on a node (D884).
+2. **Use this backup is enabled by the file's name alone:** a backup's ending. The check then reads
+   the file and says whether it really is one (§9.2).
+3. **The restore asks for a confirmation** before it is asked of the server: a requestor saying
+   what is replaced (ui.md rule 8).
+
+**Status:** decided; building (2026-12-30).
+
+## D889 — A web restore restarts a compose or install-script server by itself; a device's live socket waits 75 s of silence; the day's gate-audit proposals are accepted
+
+**Decided by the owner** (2026-12-30), on the morning report of 2026-12-30.
+
+1. **The install script's server restarts by itself after a web restore.** The compose file the
+   install script writes runs the core with `restart: unless-stopped`, as every compose route does
+   (`internal/deployment/templates/`), so the exit after the order is written starts it again. A
+   server nothing starts again (a bare `orpheum core`) halts and tells the admin to restart it, as
+   built (file-picker.md §9.3).
+2. **A device's live (presence) socket is taken for gone after more than a minute of silence:**
+   75 s, five of the client's 15 s pings. A hidden tab's timers run about once a minute in Chrome
+   (idiosyncrasies.md), so its pings come late, and 45 s dropped it every few minutes. The session
+   socket keeps three pings, 45 s.
+3. **The two gate changes of the 2026-12-30 check-pr gate audit are accepted:** a web file's
+   revert-red verdict goes stale only for a change under `web/`, and a Go file outside what the web
+   client is served by does not widen the browser tier (gate-audit-log.md, 2026-12-30).
+
+**Status:** decided; building (2026-12-30).
