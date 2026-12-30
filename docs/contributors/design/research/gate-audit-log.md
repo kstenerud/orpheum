@@ -830,3 +830,16 @@ leaves none and does not spend the day's mark.
   changed and the map cannot place a server file: every browser test runs that core. Integration
   ran 2 of 14 packages and web-lint 17 files. The failures were the work's own (the file limit,
   revert-red's two files) and F15. No proposal.
+
+### 2026-12-30: make spot
+
+- **Runs:** 138 in the day, median 32 s, 48 failed; 15 ran on a tree an earlier run had passed
+  (109 s), 3 again on one that had failed (39 s). The slowest, 646 s (2026-12-29 21:52, the slice 6
+  agent's worktree, failed), at a load of 9.6 to 9.4: `go test` over 7 packages 641 s, vitest 259
+  files 89 s.
+- **Needed, or tossed?** Needed: the 7 packages were the ones the slice 6 commit changed or
+  imported. The 641 s is F37's timeout (flakes.md), a test waiting out its deadline under three
+  agents' load, not a scope widened. The 15 re-runs on a passed tree are commits of a tree spot had
+  just passed in the same worktree; the pre-commit run does not trust the earlier pass. That is a
+  verdict tossed (about 109 s a day), and trusting it would need the pass recorded against the
+  index's tree. Proposal for the owner: the pre-commit spot keeps a pass for the same staged tree.
