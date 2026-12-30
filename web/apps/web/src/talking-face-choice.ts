@@ -9,6 +9,7 @@
 
 import { useSyncExternalStore } from "react";
 
+import { isFlagOn, keepFlag } from "./browser-flags.ts";
 import { browserStorage, type StringStorage } from "./browser-storage.ts";
 
 /** The storage key kept while the face is not shown (client-keys.ts); none kept is shown. */
@@ -22,7 +23,7 @@ const listeners = new Set<() => void>();
 
 /** Whether this browser shows who talks. */
 function isTalkingFaceShown(storage: () => StringStorage = browserStorage): boolean {
-  isKnownShown ??= storage().getItem(isTalkingFaceHiddenKey) !== "1";
+  isKnownShown ??= !isFlagOn(isTalkingFaceHiddenKey, storage());
   return isKnownShown;
 }
 
@@ -31,11 +32,7 @@ export function showTalkingFace(
   isShown: boolean,
   storage: () => StringStorage = browserStorage,
 ): void {
-  if (isShown) {
-    storage().removeItem(isTalkingFaceHiddenKey);
-  } else {
-    storage().setItem(isTalkingFaceHiddenKey, "1");
-  }
+  keepFlag(isTalkingFaceHiddenKey, !isShown, storage());
   isKnownShown = isShown;
   for (const listener of listeners) {
     listener();

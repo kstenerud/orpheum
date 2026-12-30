@@ -23,7 +23,8 @@ import {
 } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { HowToUpdateView, UpdateChecking } from "./update-page.tsx";
-import { snoozedKey, snoozeLastsMs } from "./update.tsx";
+import { snoozeLastsMs } from "./browser-flags.ts";
+import { snoozedKey } from "./update.tsx";
 import type { Update } from "./update-read.ts";
 
 let mounted: Mounted | undefined;

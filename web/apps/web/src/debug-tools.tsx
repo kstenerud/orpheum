@@ -16,27 +16,16 @@ import {
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
-import { browserStorage, type StringStorage } from "./browser-storage.ts";
+import { isFlagOn, useFlag } from "./browser-flags.ts";
 import { useKeepsThePanelAtHome, useShowsThePanelHere } from "./for-testers-panel.ts";
 import { ControllersSeen, KeysHeard } from "./keys-heard.tsx";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 
-/** Where this browser keeps whether an admin's debug switch is on (Server › Developer, R72). */
+/**
+ * Where this browser keeps whether an admin's debug switch is on (Server › Developer, R72): off until
+ * turned on, kept by this browser (D755 §4).
+ */
 export const isToolsShownKey = "orpheum.debug.isToolsShown";
-
-/** Whether the debug switch is on in this browser: off until turned on, kept by this browser (D755 §4). */
-function isDebugSwitchOn(storage: StringStorage = browserStorage()): boolean {
-  return storage.getItem(isToolsShownKey) === "1";
-}
-
-/** Keeps whether the debug switch is on in this browser. */
-function keepDebugSwitch(isOn: boolean, storage: StringStorage = browserStorage()): void {
-  if (isOn) {
-    storage.setItem(isToolsShownKey, "1");
-  } else {
-    storage.removeItem(isToolsShownKey);
-  }
-}
 
 /** Where this browser keeps whether the Debug drawer's Show cast log is ticked. */
 export const isCastLogTickedKey = "orpheum.debug.isCastLogTicked";
@@ -45,17 +34,8 @@ export const isCastLogTickedKey = "orpheum.debug.isCastLogTicked";
  * Whether Show cast log is ticked in this browser: off until ticked, kept per browser
  * (the owner, 2026-11-12), and of effect only while debug tools are shown (ChromecastEntry).
  */
-export function isCastLogTicked(storage: StringStorage = browserStorage()): boolean {
-  return storage.getItem(isCastLogTickedKey) === "1";
-}
-
-/** Keeps whether Show cast log is ticked in this browser. */
-function keepCastLogTicked(isTicked: boolean, storage: StringStorage = browserStorage()): void {
-  if (isTicked) {
-    storage.setItem(isCastLogTickedKey, "1");
-  } else {
-    storage.removeItem(isCastLogTickedKey);
-  }
+export function isCastLogTicked(): boolean {
+  return isFlagOn(isCastLogTickedKey);
 }
 
 /** The debug switch of this browser, as Server › Developer shows and turns it. */
@@ -72,11 +52,7 @@ export const DebugSwitchContext: Context<DebugSwitch> = createContext<DebugSwitc
 
 /** This device's debug switch, read from browser storage once and kept there at each turn. */
 export function useDebugSwitch(): DebugSwitch {
-  const [isOn, setIsOn] = useState(() => isDebugSwitchOn());
-  const turn = useCallback((isNowOn: boolean) => {
-    keepDebugSwitch(isNowOn);
-    setIsOn(isNowOn);
-  }, []);
+  const [isOn, turn] = useFlag(isToolsShownKey);
   return useMemo(() => ({ isOn, turn }), [isOn, turn]);
 }
 
@@ -161,15 +137,14 @@ export function DebugDrawer(props: { readonly panel: HTMLElement }): JSX.Element
  */
 function CastLogSetting(): JSX.Element {
   const { t } = useTranslation();
-  const [isTicked, setIsTicked] = useState(() => isCastLogTicked());
+  const [isTicked, tick] = useFlag(isCastLogTickedKey);
   return (
     <label className="debug-drawer__cast-log">
       <input
         type="checkbox"
         checked={isTicked}
         onChange={(event) => {
-          keepCastLogTicked(event.target.checked);
-          setIsTicked(event.target.checked);
+          tick(event.target.checked);
         }}
       />{" "}
       {t("debugTools.castLog")}

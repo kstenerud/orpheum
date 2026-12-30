@@ -2,7 +2,6 @@
 
 import { createContext, use, useMemo, type JSX, type ReactNode } from "react";
 
-import type { StringStorage } from "./browser-storage.ts";
 import { useKeptUpdateRead, useOwnUpdateRead, type UpdateRead } from "./update-read.ts";
 import type { Resource } from "./use-resource.ts";
 import type { Update } from "./update-read.ts";
@@ -32,29 +31,6 @@ export const snoozedKey = "orpheum.securityUpdate.snoozed";
  * The same for the banner of a withdrawn release (D852 §2): "<until, Unix ms> <the version withdrawn>".
  */
 export const withdrawnSnoozedKey = "orpheum.update.withdrawnSnoozed";
-
-/** How long a snooze hides a banner: a day (security-updates.md Part B, D852 §2). */
-export const snoozeLastsMs: number = 24 * 60 * 60 * 1000;
-
-/** A banner that can be snoozed: the storage key it is kept at, and what it names, a fix or a version. */
-export interface SnoozedBanner {
-  readonly key: string;
-  readonly what: string;
-}
-
-/**
- * Whether this browser's admin snoozed banner for what it names, and the day has not passed at
- * nowMs. A snooze of another hides nothing: a new one is shown at once.
- */
-export function isSnoozed(storage: StringStorage, banner: SnoozedBanner, nowMs: number): boolean {
-  const [until = "", snoozedWhat] = (storage.getItem(banner.key) ?? "").split(" ");
-  return snoozedWhat === banner.what && nowMs < Number(until);
-}
-
-/** Snoozes banner for what it names, in this browser, for a day from nowMs. */
-export function snooze(storage: StringStorage, banner: SnoozedBanner, nowMs: number): void {
-  storage.setItem(banner.key, `${String(nowMs + snoozeLastsMs)} ${banner.what}`);
-}
 
 /** The update state the shell reads for an admin and keeps current, and how to read it again now. */
 const SharedUpdateContext = createContext<UpdateRead | undefined>(undefined);

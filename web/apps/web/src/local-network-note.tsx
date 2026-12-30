@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { browserStorage } from "./browser-storage.ts";
+import { useDismissed } from "./browser-flags.ts";
 import { useServices } from "./services.ts";
 import { isFireTv } from "./input-mode.ts";
 import { useIsLocalNetworkAsking } from "./local-network.ts";
@@ -27,9 +26,7 @@ export function useLocalNetworkNotice(): BannerNotice | undefined {
   const { t } = useTranslation();
   const { onLocalNetworkAsking } = useServices();
   const isAsking = useIsLocalNetworkAsking(onLocalNetworkAsking);
-  const [isDismissed, setIsDismissed] = useState(
-    () => browserStorage().getItem(isNoteDismissedKey) === "1",
-  );
+  const [isDismissed, dismiss] = useDismissed(isNoteDismissedKey);
   if (!isAsking || isDismissed || isFireTv(globalThis.navigator.userAgent)) {
     return undefined;
   }
@@ -39,10 +36,7 @@ export function useLocalNetworkNotice(): BannerNotice | undefined {
     text: t("discovery.localNetwork.asking"),
     putAway: {
       kind: "dismiss",
-      onDismiss: () => {
-        browserStorage().setItem(isNoteDismissedKey, "1");
-        setIsDismissed(true);
-      },
+      onDismiss: dismiss,
     },
   };
 }

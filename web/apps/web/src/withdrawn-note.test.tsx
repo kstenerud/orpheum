@@ -18,7 +18,8 @@ import {
 } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { HowToUpdateView } from "./update-page.tsx";
-import { snoozeLastsMs, withdrawnSnoozedKey } from "./update.tsx";
+import { snoozeLastsMs } from "./browser-flags.ts";
+import { withdrawnSnoozedKey } from "./update.tsx";
 import { useWithdrawnNotice } from "./withdrawn-note.tsx";
 import type { Update } from "./update-read.ts";
 

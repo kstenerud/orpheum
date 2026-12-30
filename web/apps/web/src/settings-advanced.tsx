@@ -7,7 +7,7 @@ import type { TFunction } from "i18next";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { browserStorage } from "./browser-storage.ts";
+import { useFlag } from "./browser-flags.ts";
 import { camelKey } from "./catalogue-key.ts";
 import { ConfirmDialog } from "./confirm-button.tsx";
 import { Field } from "./field.tsx";
@@ -37,18 +37,11 @@ export const isAdvancedWarningSkippedKey = "orpheum.settings.isAdvancedWarningSk
 
 /** Whether this browser shouldAsk before showing Advanced settings, and what changes that. */
 function useAsksEachTime(): readonly [boolean, (shouldAsk: boolean) => void] {
-  const [shouldAsk, setShouldAsk] = useState(
-    () => browserStorage().getItem(isAdvancedWarningSkippedKey) !== "1",
-  );
+  const [isSkipped, skip] = useFlag(isAdvancedWarningSkippedKey);
   return [
-    shouldAsk,
+    !isSkipped,
     (shouldAsk: boolean): void => {
-      if (shouldAsk) {
-        browserStorage().removeItem(isAdvancedWarningSkippedKey);
-      } else {
-        browserStorage().setItem(isAdvancedWarningSkippedKey, "1");
-      }
-      setShouldAsk(shouldAsk);
+      skip(!shouldAsk);
     },
   ];
 }

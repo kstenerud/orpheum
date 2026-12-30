@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { browserStorage } from "./browser-storage.ts";
+import { useSnoozed } from "./browser-flags.ts";
 import { Link } from "./link.tsx";
-import { isSnoozed, snooze, snoozedKey, useUpdate } from "./update.tsx";
+import { snoozedKey, useUpdate } from "./update.tsx";
 import type { BannerNotice } from "./banner-notice.ts";
 
 /**
@@ -20,18 +19,9 @@ import type { BannerNotice } from "./banner-notice.ts";
 export function useSecurityUpdateNotice(isAdmin: boolean): BannerNotice | undefined {
   const { t } = useTranslation();
   const update = useUpdate(isAdmin);
-  const [snoozedFix, setSnoozedFix] = useState<string | undefined>(undefined);
-  // The page's time when drawn first: a snooze that ends while the page stays open shows again at
-  // its next load.
-  const [shownAtMs] = useState(() => Date.now());
   const fix = update.state === "loaded" ? update.value?.security : undefined;
-  if (
-    !isAdmin ||
-    update.state !== "loaded" ||
-    fix === undefined ||
-    snoozedFix === fix.fixedIn ||
-    isSnoozed(browserStorage(), { key: snoozedKey, what: fix.fixedIn }, shownAtMs)
-  ) {
+  const [isSnoozed, snooze] = useSnoozed(snoozedKey, fix?.fixedIn);
+  if (!isAdmin || update.state !== "loaded" || fix === undefined || isSnoozed) {
     return undefined;
   }
   return {
@@ -41,10 +31,7 @@ export function useSecurityUpdateNotice(isAdmin: boolean): BannerNotice | undefi
     actions: <Link to={{ screen: "update" }}>{t("update.updateNow")}</Link>,
     putAway: {
       kind: "remind tomorrow",
-      onRemind: () => {
-        snooze(browserStorage(), { key: snoozedKey, what: fix.fixedIn }, Date.now());
-        setSnoozedFix(fix.fixedIn);
-      },
+      onRemind: snooze,
     },
   };
 }
