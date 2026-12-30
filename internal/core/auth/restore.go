@@ -13,10 +13,12 @@ import (
 
 // EndSignInsAfterRestore ends, in one write, every sign-in a restored backup kept: a backup holds the
 // sessions of its day, those ended since among them (file-picker.md §10). It revokes every grant of
-// the kinds session, link, cast, join, api_key, adapter and issued_secret (invitations, reset links
-// and device secrets) not revoked already, after deleting their locators; a node's and a relay's
-// grants stay, so the node still connects. A restore calls it on the database it makes, before any
-// server runs on it, so no Service is open on that database to be told.
+// the kinds session, cast, join, api_key, adapter and issued_secret (registration and reset links,
+// and device secrets) not revoked already, after deleting their locators. A node's and a relay's
+// grants stay, so the node still connects, and so do a person's own link (kind link) and an
+// invitation, which a guest comes in by and an admin revokes again as easily (D890 §1). A restore
+// calls it on the database it makes, before any server runs on it, so no Service is open on that
+// database to be told.
 func EndSignInsAfterRestore(ctx context.Context, database *store.Database, now time.Time) error {
 	revokedAt := now.UnixMilli()
 	err := database.Write(ctx, func(queries *sqlcgen.Queries) error {

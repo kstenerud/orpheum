@@ -79,12 +79,14 @@ func (q *Queries) DeleteLocatorsOfEndedGrants(ctx context.Context, endedBefore *
 const deleteLocatorsOfSignIns = `-- name: DeleteLocatorsOfSignIns :exec
 DELETE FROM locator WHERE session_secret_sha256 IN (
   SELECT secret_sha256 FROM "grant"
-  WHERE kind IN ('session', 'link', 'cast', 'join', 'api_key', 'adapter', 'issued_secret'))
+  WHERE kind IN ('session', 'cast', 'join', 'api_key', 'adapter', 'issued_secret')
+    AND NOT (kind = 'issued_secret' AND scope = 'invitation'))
 `
 
 // A restore ends every sign-in the backup kept, file-picker.md section 10: the locators of the
 // grants it revokes go first, as a locator restricts the deletion of its session. The store test of
-// EndSignInsAfterRestore rules on every kind, and node and relay stay.
+// EndSignInsAfterRestore rules on every kind; node and relay stay, and so do a person's own link and
+// an invitation (D890 section 1).
 func (q *Queries) DeleteLocatorsOfSignIns(ctx context.Context) error {
 	_, err := q.db.ExecContext(ctx, deleteLocatorsOfSignIns)
 	return err
@@ -459,7 +461,8 @@ func (q *Queries) RevokeSessionsOfUserExceptSession(ctx context.Context, arg Rev
 
 const revokeSignIns = `-- name: RevokeSignIns :exec
 UPDATE "grant" SET revoked_at_ms = ?1
-WHERE kind IN ('session', 'link', 'cast', 'join', 'api_key', 'adapter', 'issued_secret')
+WHERE kind IN ('session', 'cast', 'join', 'api_key', 'adapter', 'issued_secret')
+  AND NOT (kind = 'issued_secret' AND scope = 'invitation')
   AND revoked_at_ms IS NULL
 `
 

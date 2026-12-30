@@ -30,15 +30,15 @@ func grantKinds(t *testing.T, path string) []string {
 	return kinds
 }
 
-// A restore ends every sign-in its backup kept, each ended since the backup was made among them, and
-// a node's and a relay's grants stay (file-picker.md §10). Every kind the schema allows is ruled on:
-// a new kind fails here until it is.
-func TestEndSignInsAfterRestore_RevokesEveryKindButANodesAndARelays(t *testing.T) {
+// A restore ends every sign-in its backup kept, each ended since the backup was made among them; a
+// node's and a relay's grants stay, and so do a person's own link and an invitation (file-picker.md
+// §10, D890 §1). Every kind the schema allows is ruled on: a new kind fails here until it is.
+func TestEndSignInsAfterRestore_EndsTheSignInsAndKeepsOwnLinksInvitationsNodesAndRelays(t *testing.T) {
 	t.Parallel()
 	database := storetest.OpenMigrated(t)
 	path := database.Path()
 	isEnded := map[string]bool{
-		"session": true, "link": true, "cast": true, "join": true, "api_key": true, "adapter": true,
+		"session": true, "link": false, "cast": true, "join": true, "api_key": true, "adapter": true,
 		"issued_secret": true, "node": false, "relay": false,
 	}
 	kinds := grantKinds(t, path)
@@ -53,7 +53,9 @@ func TestEndSignInsAfterRestore_RevokesEveryKindButANodesAndARelays(t *testing.T
 				index, index+100))
 	}
 	storetest.ExecRaw(t, path, `INSERT INTO "grant" (secret_sha256, kind, scope, issued_at_ms, revoked_at_ms) `+
-		`VALUES (X'ff', 'session', 's', 1, 7)`)
+		`VALUES (X'ff', 'session', 's', 1, 7)`,
+		`INSERT INTO "grant" (secret_sha256, kind, scope, issued_at_ms) `+
+			`VALUES (X'fe', 'issued_secret', 'invitation', 1)`)
 	if err := EndSignInsAfterRestore(t.Context(), database, time.UnixMilli(5000)); err != nil {
 		t.Fatal(err)
 	}
@@ -74,5 +76,10 @@ func TestEndSignInsAfterRestore_RevokesEveryKindButANodesAndARelays(t *testing.T
 	kept := storetest.QueryRaw(t, path, `SELECT revoked_at_ms FROM "grant" WHERE secret_sha256 = X'ff'`)
 	if kept[0] != "7" {
 		t.Errorf("a session revoked before the restore is revoked at %s, want 7 still", kept[0])
+	}
+	invitation := storetest.QueryRaw(t, path,
+		`SELECT coalesce(revoked_at_ms, 0) FROM "grant" WHERE secret_sha256 = X'fe'`)
+	if invitation[0] != "0" {
+		t.Errorf("an invitation is revoked at %s by the restore, want it kept", invitation[0])
 	}
 }

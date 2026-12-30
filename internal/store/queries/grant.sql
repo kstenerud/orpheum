@@ -133,13 +133,16 @@ WHERE secret_sha256 = sqlc.arg(secret_sha256) AND link_sealed IS NOT sqlc.arg(li
 -- name: DeleteLocatorsOfSignIns :exec
 -- A restore ends every sign-in the backup kept, file-picker.md section 10: the locators of the
 -- grants it revokes go first, as a locator restricts the deletion of its session. The store test of
--- EndSignInsAfterRestore rules on every kind, and node and relay stay.
+-- EndSignInsAfterRestore rules on every kind; node and relay stay, and so do a person's own link and
+-- an invitation (D890 section 1).
 DELETE FROM locator WHERE session_secret_sha256 IN (
   SELECT secret_sha256 FROM "grant"
-  WHERE kind IN ('session', 'link', 'cast', 'join', 'api_key', 'adapter', 'issued_secret'));
+  WHERE kind IN ('session', 'cast', 'join', 'api_key', 'adapter', 'issued_secret')
+    AND NOT (kind = 'issued_secret' AND scope = 'invitation'));
 
 -- name: RevokeSignIns :exec
 -- Every grant of a kind a restore ends that is not revoked already, revoked at revoked_at_ms.
 UPDATE "grant" SET revoked_at_ms = sqlc.arg(revoked_at_ms)
-WHERE kind IN ('session', 'link', 'cast', 'join', 'api_key', 'adapter', 'issued_secret')
+WHERE kind IN ('session', 'cast', 'join', 'api_key', 'adapter', 'issued_secret')
+  AND NOT (kind = 'issued_secret' AND scope = 'invitation')
   AND revoked_at_ms IS NULL;

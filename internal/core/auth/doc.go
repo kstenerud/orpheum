@@ -348,9 +348,10 @@
 //     TestAirPlayGrant_AWatchTogetherGuestsStandsForTheirMembershipsPlayback and
 //     TestAirPlayGrant_NoneIsMadeForNoMembership.
 //
-//   - A restore ends every sign-in its backup kept, every grant kind but a node's and a relay's, in
-//     one write, and every grant kind the schema allows is ruled on (file-picker.md §10). Enforced by
-//     TestEndSignInsAfterRestore_RevokesEveryKindButANodesAndARelays.
+//   - A restore ends every sign-in its backup kept, in one write; a node's and a relay's grants, a
+//     person's own link and an invitation stay, and every grant kind the schema allows is ruled on
+//     (file-picker.md §10, D890 §1). Enforced by
+//     TestEndSignInsAfterRestore_EndsTheSignInsAndKeepsOwnLinksInvitationsNodesAndRelays.
 //
 // # Read before changing
 //

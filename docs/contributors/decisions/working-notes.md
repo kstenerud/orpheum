@@ -45636,3 +45636,22 @@ execute reaches no spec.
 socket's own limit). §3's first change: `test_a_web_files_browser_verdict_outlives_a_server_change_and_not_a_web_one`.
 
 **Status:** decided; building (2026-12-30).
+
+## D890 — A restore keeps own links and invitations; Local devices rows take the control edge; a CLI subcommand's file reaches no browser spec; "Add a folder" says no "Can't be used"; amends plans/file-picker.md §10, D889 §3 and D887 §2
+
+**Decided by the owner** (2026-12-30), answering the lead's four questions of the 2026-12-30 report.
+
+1. **A restore keeps the links guests come in by.** A person's own link (`grant.kind` `link`) and an
+   invitation (`issued_secret` of scope `invitation`) stay as the backup has them; one revoked after
+   the backup comes back, and an admin revokes it again as easily. Sessions, registration and reset
+   links, and device secrets still end (file-picker.md §10). Watch Together guest links live in
+   memory and end with the restart any restore makes.
+2. **A Local devices row's edge is the control-edge colour**, 3:1 against the sheet (ui.md rule 10),
+   in place of the 1px border at 1.3–1.7:1 that was its only boundary.
+3. **D889 §3's held second change is built narrower:** a file under `cmd/orpheum/` that the browser
+   tier's runs never execute (a CLI subcommand such as `bugreport.go`) reaches no spec. Every other
+   Go file still widens the tier to the whole of it.
+4. **The "Add a folder" picker says no "Can't be used" either**, as D887 §2 ruled for "This folder
+   moved…": a folder the node may not use is drawn like any other, and its (i) note tells why.
+
+**Status:** decided; building (2026-12-30).
