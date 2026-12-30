@@ -49,6 +49,30 @@ func TestLoggingSlow_NamesEveryAPIRequestThatTookOverASecond(t *testing.T) {
 	}
 }
 
+// A slow or large request whose path carries a playback token, a bearer credential, is logged
+// without it (D891 §3): its path is said as rtcapi.LoggedPath says it.
+func TestLoggingSlow_SaysAPathWithoutTheTokenItCarries(t *testing.T) {
+	t.Parallel()
+	logs := &testutil.Log{}
+	server := NewServer(slog.New(slog.NewJSONHandler(logs, nil)))
+	now := clocktest.NewFake(time.Date(2026, time.December, 30, 12, 0, 0, 0, time.UTC))
+	server.dependencies.Store(&Dependencies{Clock: now})
+	const token = "Zx9SecretThatAdmitsAFilm"
+	slowAndLarge := server.loggingSlow(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+		now.Advance(2 * time.Second)
+		_, _ = writer.Write(make([]byte, largeResponseAfter+1)) //nolint:errcheck // a recorder
+	}))
+	slowAndLarge.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), http.MethodGet,
+		Prefix+"/playback/"+token+"/position", nil))
+	logged := logs.String()
+	if strings.Count(logged, "/api/v1/playback/(token)/position") != 2 {
+		t.Errorf("the slow and large lines do not both say the path with its token put out:\n%s", logged)
+	}
+	if strings.Contains(logged, token) {
+		t.Errorf("a slow request's line holds its playback token:\n%s", logged)
+	}
+}
+
 // The server's own handler times its requests: a slow one through it is logged.
 func TestHandler_LogsASlowRequest(t *testing.T) {
 	t.Parallel()

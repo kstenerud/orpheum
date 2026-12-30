@@ -72,7 +72,7 @@ func commandDevDiscovery(ctx context.Context, call invocation) int {
 	if err != nil {
 		return call.fail(errors.Join(err, listener.Close()))
 	}
-	server := guard.HTTPServer(logger, "devDiscovery",
+	server := guard.HTTPServer(logger, "devDiscovery", guard.PathAsSent,
 		&http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second}, nil)
 	stop := guard.AfterContext(ctx, logger, "devDiscoveryClose", func() {
 		_ = server.Close() //nolint:errcheck // stopping

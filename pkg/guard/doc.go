@@ -38,9 +38,11 @@
 //     which a run of a minute without a panic starts over; it ends with its context.
 //     TestLoop_APanickingLoopRunsAgainAfterGrowingWaitsEachTimeAfresh,
 //     TestLoop_EndsWhenItsContextEndsWhileItWaits.
-//   - A request that panics is logged with its path, answered by the server's answer, and the next
-//     is served; net/http's own abort is let through.
+//   - A request that panics is logged with its path as the server's LoggedPath says it, so a
+//     credential in a path stays out (D891 §3), answered by the server's answer, and the next is
+//     served; net/http's own abort is let through.
 //     TestHandler_ARequestThatPanicsIsAnsweredAndTheNextIsServed,
+//     TestHandler_APanickingRequestsPathIsSaidAsTheServerSaysIt,
 //     TestHandler_LetsNetHTTPsOwnAbortThrough.
 //   - No goroutine of the program's starts anywhere else: no go statement, and no bare function
 //     given to a pion callback, outside this package, tests and test support (D678).

@@ -479,7 +479,7 @@ func serveBytes(
 	if err != nil {
 		return nil, "", errors.Join(err, listener.Close())
 	}
-	httpServer := guard.HTTPServer(logger, "byteSocket", &http.Server{
+	httpServer := guard.HTTPServer(logger, "byteSocket", guard.PathAsSent, &http.Server{
 		Handler: handler, ReadHeaderTimeout: time.Duration(config.Node.ReadHeaderTimeoutSeconds) * time.Second,
 	}, nil)
 	logger.InfoContext(ctx, "serving the byte socket", slogx.EventKey, "byteSocketServing",

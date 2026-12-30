@@ -27,7 +27,7 @@ func runNodeChannel(
 	if err != nil {
 		return nil, errors.Join(err, listener.Close())
 	}
-	server := guard.HTTPServer(logger, "nodeChannel",
+	server := guard.HTTPServer(logger, "nodeChannel", guard.PathAsSent,
 		&http.Server{Handler: handler, ReadHeaderTimeout: config.readHeaderTimeout()}, nil)
 	var running guard.Group
 	running.Go(ctx, logger, "nodeChannelServe", func() {

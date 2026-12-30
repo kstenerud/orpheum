@@ -17,6 +17,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/certificate"
 	"github.com/kstenerud/orpheum/internal/core/identity"
 	"github.com/kstenerud/orpheum/internal/core/providers/cloudflare"
+	"github.com/kstenerud/orpheum/internal/core/rtcapi"
 	"github.com/kstenerud/orpheum/internal/core/secrets"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
@@ -210,7 +211,7 @@ func serveHTTPS(
 	ctx context.Context, config Config, listener net.Listener, certificates certificateSource,
 	handler http.Handler, logger *slog.Logger,
 ) func() error {
-	server := guard.HTTPServer(logger, "https", withFrontDoorErrorLog(&http.Server{
+	server := guard.HTTPServer(logger, "https", rtcapi.LoggedPath, withFrontDoorErrorLog(&http.Server{
 		Handler: handler, ReadHeaderTimeout: config.readHeaderTimeout(), ConnContext: pacing.ConnContext,
 		TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12, GetCertificate: certificates.GetCertificate},
 	}, logger), api.AnswerPanicked)

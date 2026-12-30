@@ -29,6 +29,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/portmap"
 	"github.com/kstenerud/orpheum/internal/core/providers/trakt"
 	"github.com/kstenerud/orpheum/internal/core/reachability"
+	"github.com/kstenerud/orpheum/internal/core/rtcapi"
 	"github.com/kstenerud/orpheum/internal/core/secrets"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/core/together"
@@ -102,7 +103,7 @@ func serveRun(
 	// Requests over WebRTC data channels reach the same handler as those over TCP (D273 §8).
 	rtc := webRTCOf(ctx, server, config, homeRule, logger)
 	defer func() { err = errors.Join(err, rtc.Close()) }()
-	httpServer := guard.HTTPServer(logger, "http", withFrontDoorErrorLog(&http.Server{
+	httpServer := guard.HTTPServer(logger, "http", rtcapi.LoggedPath, withFrontDoorErrorLog(&http.Server{
 		Handler:           server.LANHandler(lanHostNames(config)),
 		ReadHeaderTimeout: config.readHeaderTimeout(), ConnContext: pacing.ConnContext,
 	}, logger), api.AnswerPanicked)

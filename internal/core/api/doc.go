@@ -148,8 +148,10 @@
 //
 //   - A request's path reaches a log line only through rtcapi.LoggedPath, over HTTP as over WebRTC,
 //     which puts out a playback token and an AirPlay grant, bearer credentials (D194), wherever the
-//     route table carries one in a path. Enforced by
-//     TestLoggedPath_HidesTheSecretOfEveryRouteThatCarriesOne.
+//     route table carries one in a path: the slow-request and large-answer lines, an error answer's
+//     and, outside the package, a front door's panicking request (guard.HTTPServer's LoggedPath;
+//     D891 §3). Enforced by TestLoggedPath_HidesTheSecretOfEveryRouteThatCarriesOne and
+//     TestLoggingSlow_SaysAPathWithoutTheTokenItCarries.
 //
 //   - A read of a node's bytes the node refused, for its status or for its root's disk that does not
 //     answer, is said at warn with the node's answer, the node, the file and the playback; one that

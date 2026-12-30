@@ -201,7 +201,7 @@ func TestHandler_ARequestThatPanicsIsAnsweredAndTheNextIsServed(t *testing.T) {
 		writer.WriteHeader(http.StatusNoContent)
 	}
 	answer := func(writer http.ResponseWriter, _ *http.Request) { writer.WriteHeader(http.StatusTeapot) }
-	handler := guard.Handler(logger, "theServer", http.HandlerFunc(served), answer)
+	handler := guard.Handler(logger, "theServer", guard.PathAsSent, http.HandlerFunc(served), answer)
 	panicked := httptest.NewRecorder()
 	handler.ServeHTTP(panicked, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/panics", nil))
 	if panicked.Code != http.StatusTeapot {
@@ -218,12 +218,30 @@ func TestHandler_ARequestThatPanicsIsAnsweredAndTheNextIsServed(t *testing.T) {
 	}
 }
 
+// TestHandler_APanickingRequestsPathIsSaidAsTheServerSaysIt checks that a panicking request's path
+// reaches its log line only as the server's LoggedPath says it, so a credential in it stays out
+// (D891 §3).
+func TestHandler_APanickingRequestsPathIsSaidAsTheServerSaysIt(t *testing.T) {
+	t.Parallel()
+	var logged bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&logged, nil))
+	hiding := func(path string) string { return strings.ReplaceAll(path, "theSecret", "(token)") }
+	handler := guard.Handler(logger, "theServer", hiding, http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		panic("the value")
+	}), nil)
+	handler.ServeHTTP(httptest.NewRecorder(),
+		httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/g/theSecret/a", nil))
+	line := testutil.LineWith(t, logged.String(), "requestPanicked")
+	if strings.Contains(line, "theSecret") || !strings.Contains(line, "path=/g/(token)/a") {
+		t.Errorf("the request's panic line %q says its path otherwise than the server's LoggedPath", line)
+	}
+}
+
 func TestHandler_LetsNetHTTPsOwnAbortThrough(t *testing.T) {
 	t.Parallel()
 	logger := slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil))
-	handler := guard.Handler(logger, "theServer", http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
-		panic(http.ErrAbortHandler)
-	}), nil)
+	aborting := http.HandlerFunc(func(http.ResponseWriter, *http.Request) { panic(http.ErrAbortHandler) })
+	handler := guard.Handler(logger, "theServer", guard.PathAsSent, aborting, nil)
 	defer func() {
 		//nolint:errorlint // net/http's own sentinel, as it panics
 		if value := recover(); value != http.ErrAbortHandler {

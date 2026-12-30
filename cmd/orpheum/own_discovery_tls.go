@@ -48,7 +48,7 @@ type discoveryServing struct {
 func serveOwnDiscovery(
 	ctx context.Context, config discoveryConfig, listener net.Listener, handler http.Handler, serving discoveryServing,
 ) error {
-	server := guard.HTTPServer(serving.logger, "ownDiscovery", &http.Server{
+	server := guard.HTTPServer(serving.logger, "ownDiscovery", guard.PathAsSent, &http.Server{
 		Handler: handler, ReadHeaderTimeout: 10 * time.Second,
 		TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12},
 		ErrorLog:  slog.NewLogLogger(serving.logger.Handler(), slog.LevelDebug),
