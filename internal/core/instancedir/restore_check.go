@@ -171,9 +171,14 @@ func ListFilesIn(folder string) ([]BackupFile, error) {
 // which no list shows (isBeingMade).
 const SnapshotSuffix = ".snapshot.sqlite"
 
-// isBeingMade says whether name is a backup's snapshot still being written, or one of SQLite's side
-// files beside it: a list that showed it let a person, or a test, take a half-written backup (F39).
+// isBeingMade says whether name is a backup's snapshot still being written, one of SQLite's side
+// files beside it, or a hidden file, as the whole-file writer's archive is until it is renamed into
+// place (atomics.WriteStream; hidden is never shown, D882): a list that showed it let a person, or a
+// test, take a half-written backup (F39).
 func isBeingMade(name string) bool {
+	if strings.HasPrefix(name, ".") {
+		return true
+	}
 	for _, side := range []string{"", "-journal", "-wal", "-shm"} {
 		if strings.HasSuffix(name, SnapshotSuffix+side) {
 			return true

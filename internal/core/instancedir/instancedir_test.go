@@ -267,7 +267,8 @@ func TestListBackups_LeavesOutABackupBeingMade(t *testing.T) {
 	directories := prepareTemporaryDirectories(t)
 	made := "orpheum-backup-2026-12-30-0100-hourly.tar.gz"
 	stem := "orpheum-backup-2026-12-30-0200-hourly" + SnapshotSuffix
-	for _, name := range []string{made, stem, stem + "-journal", stem + "-wal", stem + "-shm"} {
+	writing := "." + made + ".RJDZSO6ILBFQQVAKAIPLKUFKMI"
+	for _, name := range []string{made, stem, stem + "-journal", stem + "-wal", stem + "-shm", writing} {
 		if err := os.WriteFile(filepath.Join(directories.BackupDirectory(), name), []byte("x"), 0o600); err != nil {
 			t.Fatal(err)
 		}

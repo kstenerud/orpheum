@@ -38,6 +38,12 @@ holds one, names the entry under the failure (`known_flakes.py`;
 (`SnapshotSuffix`) and SQLite's side files beside it, so neither the picker nor `GET /backups` shows
 one; `TestListBackups_LeavesOutABackupBeingMade` holds it. The test's wait needed no change.
 
+- 2026-12-30, again, `make spot` at a commit in the main checkout: **seen as** `POST
+  /backups/restore/check = 422 … want a plain file name`, for `.orpheum-backup-…-hourly.tar.gz.<random>`,
+  the hourly backup's archive while the whole-file writer still wrote it under a hidden name. The fix
+  above had left out the snapshot but not the archive. **Fixed again**: the lists leave out every
+  hidden name (D882), and the same test holds it.
+
 ### F38 — `cmd/orpheum/stall_test.go`, `TestPlayback_AGPUNodesFilmIsCutAtTheHardwareLadderAndItsStartNamesItsPictures`
 
 **Seen as:** the test could not remove its temporary folder (as the agent reported it; its exact
