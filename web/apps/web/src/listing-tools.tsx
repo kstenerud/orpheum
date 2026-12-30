@@ -22,7 +22,7 @@ import {
   sortFieldLabel,
   type SortChoice,
 } from "./sort-choices.ts";
-import { useSummary } from "./listing-tools-hooks.ts";
+import { useIsOpenerNamed, useSummary } from "./listing-tools-hooks.ts";
 
 /**
  * A listing page's tools, at the right of its top line beside its name (the owner, 2026-10-30): its
@@ -54,13 +54,14 @@ export function ListCriteriaButton(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const summary = useSummary(props.criteria);
+  const isNamed = useIsOpenerNamed();
   return (
     <PopoverButton
       label={t("criteria.open")}
       opener={
         <>
           <SortIcon />
-          <span className="list-criteria__open">{t("criteria.open")}</span>
+          {isNamed ? <span className="list-criteria__open">{t("criteria.open")}</span> : null}
           <span className="list-criteria__summary">{summary}</span>
         </>
       }

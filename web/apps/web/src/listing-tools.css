@@ -5,8 +5,9 @@
   margin-inline-start: auto;
 }
 
-/* A list's Sort and filter (D417): its icon, its name and, after them, what the list is narrowed to
-   and sorted by, on one line, the summary cut short where the bar has no room for it. */
+/* A list's Sort and filter (D417): its icon, its name (not on a phone: useIsOpenerNamed) and, after
+   them, what the list is narrowed to and sorted by, on one line, the summary cut short where the bar
+   has no room for it. */
 .list-criteria__button {
   display: inline-flex;
   align-items: center;
@@ -63,9 +64,4 @@
 
 .list-criteria__clear {
   align-self: flex-end;
-}
-
-/* On a phone the button is its icon and its summary alone: the summary says what it sets. */
-:where([data-form="phone"]) .list-criteria__open {
-  display: none;
 }
