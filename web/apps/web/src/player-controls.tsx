@@ -8,22 +8,13 @@ import { useTranslation } from "react-i18next";
 
 import { FullScreenButton } from "./full-screen-button.tsx";
 import { IconButton } from "./icon-button.tsx";
-import {
-  MutedIcon,
-  NextIcon,
-  PauseIcon,
-  PlayIcon,
-  PreviousIcon,
-  SeekBackIcon,
-  SeekForwardIcon,
-  SoundIcon,
-} from "./player-icons.tsx";
+import type { Control } from "./control-set.ts";
+import { MutedIcon, SoundIcon } from "./player-icons.tsx";
 import type { PlayerSound, PlayerSource } from "./playback-target.ts";
-import type { PlayerControl, SequenceMoves } from "./player-control.ts";
-import { seekStepMs } from "./seek-ahead.ts";
+import type { SequenceMoves } from "./player-control.ts";
 import { TargetTimeline } from "./target-timeline.tsx";
+import { MoveButton, PlayPauseButton, StepButton } from "./transport-buttons.tsx";
 import { VolumeRange } from "./volume-range.tsx";
-import { useSideTapsOf } from "./side-taps.ts";
 
 /**
  * The player's bar (D369 §1), one for every device and every source: over a film on this page, a
@@ -35,10 +26,19 @@ import { useSideTapsOf } from "./side-taps.ts";
  * leading group, and its menus, full screen and the sound in a trailing one, the aside between.
  * Where there is no full screen, as casting, what the page gives in its place stands there
  * (inFullScreensPlace: the castee page's end of the cast, D803).
+ *
+ * Its buttons are the control set's (controlSet, control-set.ts), in its words: previous, seekBack,
+ * play, seekForward, next and fullScreen; the set's volume and menus are the menus' (menus), not the
+ * bar's. Its own mute and volume (hasMuteAndVolume) and its timeline (hasTimeline) are no control of
+ * the set: the overlay draws its timeline in a row of its own and its sound in 🔊.
  */
 export function PlayerControls(props: {
   readonly source: PlayerSource;
-  readonly controls: readonly PlayerControl[];
+  readonly controls: readonly Control[];
+  /** Whether the bar ends with its timeline. */
+  readonly hasTimeline?: boolean | undefined;
+  /** Whether the bar has the sound's mute, and its volume where the page can set it. */
+  readonly hasMuteAndVolume?: boolean | undefined;
   /** Whether the bar is drawn over a film, its buttons on the film's control ground. */
   readonly isOverVideo?: boolean | undefined;
   /** Play or pause's button, which a television's overlay moves focus to as it opens. */
@@ -89,8 +89,9 @@ export function PlayerControls(props: {
         start={props.start ?? undefined}
         videoRef={props.videoRef}
         inFullScreensPlace={props.inFullScreensPlace}
+        hasMuteAndVolume={props.hasMuteAndVolume === true}
       />
-      {controls.includes("timeline") ? (
+      {props.hasTimeline === true ? (
         <TargetTimeline
           target={source}
           inputRef={props.timelineRef}
@@ -104,7 +105,8 @@ export function PlayerControls(props: {
 /** What the bar's buttons are drawn from (ControlButtons): PlayerControls' props but the timeline's. */
 interface ButtonsParts {
   readonly source: PlayerSource;
-  readonly controls: readonly PlayerControl[];
+  readonly controls: readonly Control[];
+  readonly hasMuteAndVolume: boolean;
   readonly isOverVideo: boolean | undefined;
   readonly playRef: RefObject<HTMLDivElement | null> | undefined;
   readonly aside: ReactNode;
@@ -133,7 +135,7 @@ function MoveOrPlace(props: {
 }): JSX.Element | null {
   if (props.go !== undefined) {
     return (
-      <SequenceMoveButton
+      <MoveButton
         isOverVideo={props.isOverVideo}
         isForward={props.isForward}
         isDisabled={!props.source.isReady}
@@ -161,7 +163,7 @@ function rowClassOf(start: ButtonsParts["start"]): string {
  */
 function ControlButtons(props: ButtonsParts): JSX.Element {
   const { source, controls, isOverVideo, aside, isOverlayRow, moves } = props;
-  const has = (control: PlayerControl): boolean => controls.includes(control);
+  const has = (control: Control): boolean => controls.includes(control);
   const move = (isForward: boolean): JSX.Element | null => {
     const go = isForward ? moves?.next : moves?.previous;
     return (
@@ -174,10 +176,18 @@ function ControlButtons(props: ButtonsParts): JSX.Element {
       />
     );
   };
-  const play = has("play") ? <PlayButton {...props} /> : null;
+  // The bar's transport waits, out of the focus order, while its source is not ready.
+  const look = { source, isOverVideo, isDisabled: !source.isReady };
+  const play = has("play") ? (
+    <PlayPauseButton
+      {...look}
+      buttonRef={props.playRef}
+      size={props.isPlayLarger === true ? "largerPlay" : undefined}
+    />
+  ) : null;
   const step = (isForward: boolean): JSX.Element | null =>
-    has("steps") ? (
-      <StepButton source={source} isOverVideo={isOverVideo} isForward={isForward} />
+    has(isForward ? "seekForward" : "seekBack") ? (
+      <StepButton {...look} isForward={isForward} />
     ) : null;
   const ending = <RowEnd {...props} />;
   const asideSpan = <span className="player-controls__aside">{aside}</span>;
@@ -217,7 +227,7 @@ function ControlButtons(props: ButtonsParts): JSX.Element {
 function RowEnd(
   props: Pick<
     ButtonsParts,
-    "source" | "controls" | "isOverVideo" | "videoRef" | "inFullScreensPlace"
+    "source" | "controls" | "hasMuteAndVolume" | "isOverVideo" | "videoRef" | "inFullScreensPlace"
   >,
 ): JSX.Element {
   const { source, controls } = props;
@@ -228,7 +238,7 @@ function RowEnd(
       ) : (
         props.inFullScreensPlace
       )}
-      {controls.includes("sound") && source.sound !== undefined ? (
+      {props.hasMuteAndVolume && source.sound !== undefined ? (
         <SoundControls sound={source.sound} isOverVideo={props.isOverVideo} />
       ) : null}
     </>
@@ -255,85 +265,6 @@ function TrailingGroups(
       {props.places}
       {props.children}
     </span>
-  );
-}
-
-/** Play or pause, larger than the other buttons where isPlayLarger, the overlay's (D555 §8). */
-function PlayButton({
-  source,
-  isOverVideo,
-  playRef,
-  isPlayLarger,
-}: Pick<ButtonsParts, "source" | "isOverVideo" | "playRef" | "isPlayLarger">): JSX.Element {
-  const { t } = useTranslation();
-  return (
-    <IconButton
-      ref={playRef}
-      isOverVideo={isOverVideo}
-      label={source.isPaused ? t("playerControls.play") : t("playerControls.pause")}
-      icon={source.isPaused ? <PlayIcon /> : <PauseIcon />}
-      isDisabled={!source.isReady}
-      size={isPlayLarger === true ? "largerPlay" : undefined}
-      onClick={source.playOrPause}
-    />
-  );
-}
-
-/**
- * A step back or forward, seekStepMs from where the film shows, never before the start nor past the
- * end: presses in a row add up, as the source shows each one's place at once.
- */
-function StepButton(props: {
-  readonly source: PlayerSource;
-  readonly isOverVideo: boolean | undefined;
-  readonly isForward: boolean;
-}): JSX.Element {
-  const { t } = useTranslation();
-  const { source, isForward } = props;
-  const byMs = isForward ? seekStepMs : -seekStepMs;
-  return (
-    <IconButton
-      isOverVideo={props.isOverVideo}
-      label={isForward ? t("playerControls.forward") : t("playerControls.back")}
-      icon={isForward ? <SeekForwardIcon /> : <SeekBackIcon />}
-      isDisabled={!source.isReady}
-      onClick={() => {
-        seekStepped(source, byMs);
-      }}
-    />
-  );
-}
-
-/**
- * Seeks source byMs from where it stands, kept within the film: the bar's ⟲ and ⟳, over the video
- * and over the castee (play-castee.tsx).
- */
-export function seekStepped(source: PlayerSource, byMs: number): void {
-  const mostMs = source.durationMs > 0 ? source.durationMs : Number.POSITIVE_INFINITY;
-  source.seekTo(Math.min(Math.max(0, source.positionMs + byMs), mostMs));
-}
-
-/**
- * Previous or next in the sequence, which plays that video (SequenceMoves): the bar's (D471).
- */
-function SequenceMoveButton(props: {
-  readonly isOverVideo: boolean | undefined;
-  readonly isForward: boolean;
-  /** Whether it takes no press now, its source not ready (PlayerSource's isReady). */
-  readonly isDisabled: boolean;
-  readonly onMove: () => void;
-}): JSX.Element {
-  const { t } = useTranslation();
-  const { buttonRef, onClick } = useSideTapsOf(props.isForward, props.onMove);
-  return (
-    <IconButton
-      ref={buttonRef}
-      isOverVideo={props.isOverVideo}
-      isDisabled={props.isDisabled}
-      label={props.isForward ? t("playerControls.next") : t("playerControls.previous")}
-      icon={props.isForward ? <NextIcon /> : <PreviousIcon />}
-      onClick={onClick}
-    />
   );
 }
 

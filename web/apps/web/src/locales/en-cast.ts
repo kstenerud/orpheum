@@ -127,11 +127,6 @@ export const enCast = {
     serverLost: "Can't reach the server",
     /** The castee's Up next put away on this device (D548 §3). */
     dismissUpNext: "Dismiss",
-    /** The remote pad's volume steps (D548 §6), on the castee's Play page (remote-pad.tsx). */
-    pad: {
-      volumeDown: "Volume down",
-      volumeUp: "Volume up",
-    },
     /**
      * Rename this screen (D773 §4, D817 §1): the cast's remote's ⚙ entry, where the screen taking the
      * cast is one of the person's own devices, and its dialog (name-this-screen.tsx).

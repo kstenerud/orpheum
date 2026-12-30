@@ -9,7 +9,7 @@
 
 import type { PlaybackRights } from "@orpheum/sdk/together";
 
-import type { PlayerControl, SequenceMoves } from "./player-control.ts";
+import type { SequenceMoves } from "./player-control.ts";
 import type { PlayerSource } from "./playback-target.ts";
 
 /** A control a surface may draw. */
@@ -145,21 +145,6 @@ export function rightsOf(
     canSeek: source.canSeek !== false,
     canNext: source.canNext !== false,
   };
-}
-
-/**
- * The player's bar's buttons among the controls shown, which PlayerControls draws: the volume and
- * the Sound are 🔊 among the menus (player-menus.tsx), not the bar's mute and slider.
- */
-export function barControlsOf(shown: readonly Control[]): PlayerControl[] {
-  const drawn: Partial<Record<Control, PlayerControl>> = {
-    previous: "previous",
-    seekBack: "steps",
-    play: "play",
-    next: "next",
-    fullScreen: "fullScreen",
-  };
-  return [...new Set(shown.flatMap((control) => drawn[control] ?? []))];
 }
 
 /**

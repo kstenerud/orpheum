@@ -66,7 +66,7 @@ describe("the volume the person set, on a sound levelling lowers by the element'
     const videoRef = createRef<HTMLVideoElement>();
     Reflect.set(videoRef, "current", video);
     function Bar(): React.JSX.Element {
-      return <PlayerControls source={useVideoTarget(videoRef)} controls={["sound"]} />;
+      return <PlayerControls source={useVideoTarget(videoRef)} controls={[]} hasMuteAndVolume />;
     }
     mounted = await mount(withServices(<Bar />));
     lowerByHalf(video);

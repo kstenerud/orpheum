@@ -1,15 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
-/* What a player's bar offers and what its previous and next play, read by the bar
- * (player-controls.tsx) and the control set (control-set.ts) alike. */
-
-/**
- * The controls a bar offers: play or pause; a step back and forward (seekStepMs); the previous and
- * the next in the sequence, where the bar is given them (SequenceMoves); the timeline; the sound
- * (mute, and the volume where the page can set it); full screen.
- */
-export type PlayerControl =
-  "play" | "steps" | "previous" | "next" | "timeline" | "sound" | "fullScreen";
+/* What a player's previous and next play, read by the bar (player-controls.tsx), the pad
+ * (remote-pad.tsx) and the control set (control-set.ts) alike. Which controls show is the control
+ * set's, in its one vocabulary (control-set.ts's Control). */
 
 /**
  * What the bar's previous and next play (D407 §1–§2): the video before and after this one in its

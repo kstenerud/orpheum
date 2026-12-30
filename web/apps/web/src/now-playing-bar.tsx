@@ -18,7 +18,6 @@ import { useTranslation } from "react-i18next";
 import { useNotesTheBarPlays } from "./bar-plays.ts";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import type { CastFilm } from "./cast.ts";
-import { barControlsOf } from "./control-set.ts";
 import { useControlSet } from "./control-set-here.ts";
 import { Link } from "./link.tsx";
 import { NowPlayingPill } from "./now-playing-chips.tsx";
@@ -256,12 +255,7 @@ function Transport(props: { readonly playing: Playing; readonly isPhone: boolean
     form: props.isPhone ? "phoneBar" : "desktopBar",
   });
   return (
-    <PlayerControls
-      source={source}
-      controls={barControlsOf(shown)}
-      moves={moves}
-      isOverlayRow={!props.isPhone}
-    />
+    <PlayerControls source={source} controls={shown} moves={moves} isOverlayRow={!props.isPhone} />
   );
 }
 

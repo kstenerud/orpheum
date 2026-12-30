@@ -13,7 +13,6 @@
 import type { SequenceMoves } from "./player-control.ts";
 import "./remote-pad.css";
 import "./play-words.ts";
-import "./cast-words.ts";
 
 import type { JSX, MouseEvent, PointerEvent, ReactNode, RefObject } from "react";
 import { useTranslation } from "react-i18next";
@@ -22,21 +21,10 @@ import { FullScreenButton } from "./full-screen-button.tsx";
 import { IconButton, type IconButtonSize } from "./icon-button.tsx";
 import { useHeldRepeats } from "./held-repeats.ts";
 import type { PlayerSound, PlayerSource } from "./playback-target.ts";
-import { seekStepped } from "./player-controls.tsx";
-import {
-  MutedIcon,
-  NextIcon,
-  PauseIcon,
-  PlayIcon,
-  PreviousIcon,
-  SeekBackIcon,
-  SeekForwardIcon,
-  VolumeDownIcon,
-  VolumeUpIcon,
-} from "./player-icons.tsx";
+import { MutedIcon, VolumeDownIcon, VolumeUpIcon } from "./player-icons.tsx";
 import type { Control } from "./control-set.ts";
-import { seekStepMs } from "./seek-ahead.ts";
 import { isSeekable, TargetTimeline } from "./target-timeline.tsx";
+import { MoveButton, PlayPauseButton, StepButton } from "./transport-buttons.tsx";
 import { stepSound } from "./volume-step.ts";
 
 /** What the pad's volume does: a step down or up, and Mute; each shows the volume's Pill. */
@@ -186,31 +174,18 @@ function MovesRow(props: {
   readonly next: (() => void) | undefined;
   readonly isDisabled: boolean;
 }): JSX.Element {
-  const { t } = useTranslation();
   const { previous, next, isDisabled } = props;
   return (
     <>
       <PadCell>
         {previous === undefined ? null : (
-          <PadButton
-            size="pad"
-            label={t("playerControls.previous")}
-            icon={<PreviousIcon />}
-            isDisabled={isDisabled}
-            onPress={previous}
-          />
+          <MoveButton size="pad" isForward={false} isUnavailable={isDisabled} onMove={previous} />
         )}
       </PadCell>
       <PadCell>{null}</PadCell>
       <PadCell>
         {next === undefined ? null : (
-          <PadButton
-            size="pad"
-            label={t("playerControls.next")}
-            icon={<NextIcon />}
-            isDisabled={isDisabled}
-            onPress={next}
-          />
+          <MoveButton size="pad" isForward isUnavailable={isDisabled} onMove={next} />
         )}
       </PadCell>
     </>
@@ -225,32 +200,21 @@ function PlayRow(props: {
   readonly isDisabled: boolean;
   readonly playRef: RefObject<HTMLDivElement | null> | undefined;
 }): JSX.Element {
-  const { t } = useTranslation();
   const { source, canSeek, isDisabled } = props;
   const step = (isForward: boolean): JSX.Element | null =>
     canSeek ? (
-      <PadButton
-        size="pad"
-        label={isForward ? t("playerControls.forward") : t("playerControls.back")}
-        icon={isForward ? <SeekForwardIcon /> : <SeekBackIcon />}
-        isDisabled={isDisabled}
-        onPress={() => {
-          seekStepped(source, isForward ? seekStepMs : -seekStepMs);
-        }}
-      />
+      <StepButton size="pad" source={source} isForward={isForward} isUnavailable={isDisabled} />
     ) : null;
   return (
     <>
       <PadCell>{step(false)}</PadCell>
       <PadCell>
         {props.canPlay ? (
-          <PadButton
+          <PlayPauseButton
             buttonRef={props.playRef}
             size="padPlay"
-            label={source.isPaused ? t("playerControls.play") : t("playerControls.pause")}
-            icon={source.isPaused ? <PlayIcon /> : <PauseIcon />}
-            isDisabled={isDisabled}
-            onPress={source.playOrPause}
+            source={source}
+            isUnavailable={isDisabled}
           />
         ) : null}
       </PadCell>
@@ -277,7 +241,7 @@ function VolumeRow(props: {
       <PadCell>
         <PadButton
           size="pad"
-          label={t("cast.pad.volumeDown")}
+          label={t("playerControls.volumeDown")}
           icon={<VolumeDownIcon />}
           isDisabled={isDisabled}
           {...down}
@@ -296,7 +260,7 @@ function VolumeRow(props: {
       <PadCell>
         <PadButton
           size="pad"
-          label={t("cast.pad.volumeUp")}
+          label={t("playerControls.volumeUp")}
           icon={<VolumeUpIcon />}
           isDisabled={isDisabled}
           {...up}

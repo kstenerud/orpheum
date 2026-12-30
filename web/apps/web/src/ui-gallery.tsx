@@ -520,13 +520,19 @@ function PlayerWidgets(): JSX.Element {
         <div className="ui-gallery__bar">
           <PlayerControls
             source={galleryFilm}
-            controls={["play", "fullScreen", "sound", "timeline"]}
+            controls={["play", "fullScreen"]}
+            hasMuteAndVolume
+            hasTimeline
             isOverVideo
           />
         </div>
       </div>
       <h3>{t("gallery.barRemote")}</h3>
-      <PlayerControls source={galleryFilm} controls={["play", "steps", "timeline"]} />
+      <PlayerControls
+        source={galleryFilm}
+        controls={["play", "seekBack", "seekForward"]}
+        hasTimeline
+      />
       <FilmWaitingLooks />
     </section>
   );

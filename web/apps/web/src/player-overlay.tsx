@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { PlayerControl, SequenceMoves } from "./player-control.ts";
+import type { SequenceMoves } from "./player-control.ts";
 import "./player-overlay.css";
 import "./play-words.ts";
 
@@ -14,7 +14,7 @@ import {
   type RefObject,
 } from "react";
 
-import { barControlsOf } from "./control-set.ts";
+import type { Control } from "./control-set.ts";
 import { useControlSet } from "./control-set-here.ts";
 import { ConvenienceArea, type OfferPiece } from "./convenience-area.tsx";
 import { levelRowAttribute } from "./focus-engine.ts";
@@ -330,7 +330,7 @@ export function OverlayRows({
       }
       source={source}
       refs={refs}
-      controls={barControlsOf(shown)}
+      controls={shown}
       moves={moves}
       menus={(menusAround ?? alone)(
         <TargetMenus target={source} shown={shown} onOpenChange={onMenuOpenChange} />,
@@ -357,7 +357,7 @@ interface RowsOfProps {
   readonly top: ReactNode;
   readonly source: PlayerSource;
   readonly refs?: Partial<Pick<OverlayRefs, "playRef" | "scrubRef" | "buttonsRef" | "videoRef">>;
-  readonly controls: readonly PlayerControl[];
+  readonly controls: readonly Control[];
   readonly moves: SequenceMoves | undefined;
   readonly menus: ReactNode;
   /** Where and with whom it plays, after the menus and a line (PlayerControls' places). */

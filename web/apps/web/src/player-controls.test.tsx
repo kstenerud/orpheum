@@ -7,7 +7,7 @@ import "./i18n.ts";
 import { act, createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { barControlsOf, controlSet, placeOf, rightsOf } from "./control-set.ts";
+import { controlSet, placeOf, rightsOf } from "./control-set.ts";
 import type { PlayerSource } from "./playback-target.ts";
 import { PlayerControls } from "./player-controls.tsx";
 import { CommandRightsContext, useVideoTarget } from "./video-target.ts";
@@ -48,7 +48,11 @@ describe("the player's bar (D369 §1)", () => {
     const { source } = noted(0);
     mounted = await mount(
       withServices(
-        <PlayerControls source={source} controls={["timeline", "fullScreen", "steps", "play"]} />,
+        <PlayerControls
+          source={source}
+          controls={["fullScreen", "seekBack", "seekForward", "play"]}
+          hasTimeline
+        />,
       ),
     );
     expect(names(mounted.container)).toEqual(["Play", "Back 10 s", "Forward 10 s", "Full screen"]);
@@ -59,7 +63,9 @@ describe("the player's bar (D369 §1)", () => {
   it("plays and steps its source, never before the start nor past the end", async () => {
     const { source, heard } = noted(5000);
     mounted = await mount(
-      withServices(<PlayerControls source={source} controls={["play", "steps"]} />),
+      withServices(
+        <PlayerControls source={source} controls={["play", "seekBack", "seekForward"]} />,
+      ),
     );
     await click(buttonNamed(mounted.container, "Play"));
     await click(buttonNamed(mounted.container, "Back 10 s"));
@@ -71,7 +77,7 @@ describe("the player's bar (D369 §1)", () => {
     const { source } = noted(0);
     mounted = await mount(
       withServices(
-        <PlayerControls source={{ ...source, isReady: false }} controls={["play", "timeline"]} />,
+        <PlayerControls source={{ ...source, isReady: false }} controls={["play"]} hasTimeline />,
       ),
     );
     expect(buttonNamed(mounted.container, "Play")?.matches('[aria-disabled="true"]')).toBe(true);
@@ -87,17 +93,13 @@ describe("the player's bar (D369 §1)", () => {
       withServices(
         <PlayerControls
           source={guests}
-          controls={[
-            ...barControlsOf(
-              controlSet({
-                ...placeOf(undefined),
-                rights: rightsOf(guests),
-                form: "desktopBar",
-                hasLevel: false,
-              }),
-            ),
-            "timeline",
-          ]}
+          controls={controlSet({
+            ...placeOf(undefined),
+            rights: rightsOf(guests),
+            form: "desktopBar",
+            hasLevel: false,
+          })}
+          hasTimeline
         />,
       ),
     );
@@ -110,7 +112,13 @@ describe("the player's bar (D369 §1)", () => {
   it("draws its own controls as the viewer's, the timeline with its knob, where the source takes them", async () => {
     const { source } = noted(0);
     mounted = await mount(
-      withServices(<PlayerControls source={source} controls={["play", "steps", "timeline"]} />),
+      withServices(
+        <PlayerControls
+          source={source}
+          controls={["play", "seekBack", "seekForward"]}
+          hasTimeline
+        />,
+      ),
     );
     expect(buttonNamed(mounted.container, "Play")?.getAttribute("aria-disabled")).toBeNull();
     const range = mounted.container.querySelector(".timeline__range");
@@ -122,7 +130,9 @@ describe("the player's bar (D369 §1)", () => {
     const videoRef = createRef<HTMLVideoElement>();
     Reflect.set(videoRef, "current", video);
     function Bar(): React.JSX.Element {
-      return <PlayerControls source={useVideoTarget(videoRef)} controls={["play", "sound"]} />;
+      return (
+        <PlayerControls source={useVideoTarget(videoRef)} controls={["play"]} hasMuteAndVolume />
+      );
     }
     mounted = await mount(withServices(<Bar />));
     await click(buttonNamed(mounted.container, "Mute"));
@@ -203,7 +213,7 @@ describe("the player's bar (D369 §1)", () => {
         withServices(
           <PlayerControls
             source={source}
-            controls={["previous", "steps", "play", "next"]}
+            controls={["previous", "seekBack", "play", "seekForward", "next"]}
             isOverlayRow
             moves={moves}
           />,
