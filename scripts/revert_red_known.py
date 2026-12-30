@@ -35,11 +35,13 @@ revert the record cannot answer, runs those first (finding 2: 88 of a check-pr's
 earlier red for the same file). It decides nothing: a red there is a red as any run's, a green goes
 on to the usual runs.
 
-**A stylesheet settled with others** (check_revert_red.stylesheets_together) is kept too, under a
-part of its own: its runs, the browser tier among them, read the server and the web client alike,
-so its key is every top-level entry of the tree but the documentation (`STYLESHEET_RUNS_READ`). A
-background probe that settled the stylesheets left check-pr to settle them again, about 1000 s of
-its revert-red (2026-11-03).
+**A stylesheet settled with others** (check_revert_red.stylesheets_together), and a web module the
+browser part owed and settled with others (revert_red_browser_owed), are kept too, under a part of
+their own. A background probe that settled the stylesheets left check-pr to settle them again, about
+1000 s of its revert-red (2026-11-03). Their runs, the browser tier among them, run the server as
+well as the web client, but such a verdict is kept by the web client's tree alone
+(web_file_browser_runs_read): a stylesheet's green went stale for Go commits alone and its re-probe
+spent 283 s (the gate audit of 2026-12-30; the owner accepted it, D889 §3).
 
 `make check-everything`, the nightly run, reads no record (`--trust-no-record`).
 """
@@ -188,16 +190,11 @@ def remember(root: str, head: str, key: str, ran: list[str] | list[list[str]], v
 # The part a stylesheet's verdict from the stylesheets settled together is kept under: a green there
 # was a run with others reverted too, which says nothing of its own probe's runs.
 STYLESHEETS_TOGETHER = "stylesheets-together"
-# What no run of the browser tier reads: the documentation, which no test loads.
-NOT_READ_BY_A_RUN = frozenset({"docs"})
-
-
-def stylesheet_runs_read(root: str, head: str) -> list[str]:
-    """What a stylesheet's runs read (the browser tier runs the server and the client): every
-    top-level entry of the tree at head but the documentation and the Markdown beside it."""
-    listed = subprocess.run(["git", "ls-tree", "--name-only", head], cwd=root, capture_output=True,
-                            text=True, check=False).stdout.split()
-    return [name for name in listed if name not in NOT_READ_BY_A_RUN and not name.endswith(".md")]
+def web_file_browser_runs_read() -> list[str]:
+    """What a web file's verdict from the browser tier is kept by: the web client's tree alone. The tier
+    runs the server too, but a change to the server alone made such a verdict stale for nothing (D889 §3);
+    a red the server's change would undo is found by the server's own probe."""
+    return ["web"]
 
 
 def verdict_key(key: str, verdict: str, part: str) -> str:

@@ -698,7 +698,10 @@ class RevertRedStylesheetsTogether(unittest.TestCase):
             self.assertEqual(len(ran.read_text().splitlines()), runs, "a documentation commit keeps them")
             repo.commit("fix(web): the server\n\nIt was wrong.", {"internal/x.go": "package x\n"})
             rr.stylesheets_together(str(repo.root), base, "HEAD", self.changes(), 60, noticing)
-            self.assertGreater(len(ran.read_text().splitlines()), runs, "a change the browser tier runs re-runs them")
+            self.assertEqual(len(ran.read_text().splitlines()), runs, "a server commit keeps them (D889 §3)")
+            repo.commit("fix(web): the client\n\nIt was wrong.", {"web/x.ts": "export {};\n"})
+            rr.stylesheets_together(str(repo.root), base, "HEAD", self.changes(), 60, noticing)
+            self.assertGreater(len(ran.read_text().splitlines()), runs, "a web client commit re-runs them")
 
     def test_a_run_that_times_out_leaves_its_sheets_to_their_own_runs(self):
         repo, base = self.repo()

@@ -95,8 +95,8 @@ def passed_together(tree: str, base: str, head: str, changes: list[Changed], par
     halving = settle(paths, run_reverted)
     for failure in halving.failures:
         print(f"A browser run failed {failure}\n")
-    # The tier runs the server and the client alike, so its green is kept by every tree a run reads.
-    reads = known_red.stylesheet_runs_read(tree, head)
+    # Kept by the web client's tree alone, as a stylesheet's is (D889 §3).
+    reads = known_red.web_file_browser_runs_read()
     for path in halving.passed:
         known_red.remember(tree, head, keys[path], [tier], "GREEN", GREEN_TOGETHER, OWED_TOGETHER, reads=reads)
     return [*kept, *halving.passed]

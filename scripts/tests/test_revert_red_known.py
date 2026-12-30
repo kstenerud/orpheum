@@ -59,6 +59,21 @@ class Known(unittest.TestCase):
                            reads=["internal/a", "internal/archtest"])
             self.assertIsNone(known.known(self.root, reworded, self.key), "archtest reads the source as text")
 
+    def test_a_web_files_browser_verdict_outlives_a_server_change_and_not_a_web_one(self):
+        # The gate audit of 2026-12-30: a stylesheet's green went stale for Go commits alone (D889 §3).
+        repo = Repo({"web/a.css": "a {}\n", "web/b.ts": "export {};\n", "cmd/c.go": "package c\n"})
+        base = repo.commit("base")
+        head = repo.commit("sheet", {"web/a.css": "a { color: red; }\n"})
+        root = str(repo.root)
+        key = known.revert_key(root, base, head, ["web/a.css"])
+        with repo.cwd():
+            known.remember(root, head, key, [["make", "browser-tier"]], "GREEN", "green", known.STYLESHEETS_TOGETHER,
+                           reads=known.web_file_browser_runs_read())
+            server = repo.commit("server", {"cmd/c.go": "package c\n\nvar x = 1\n"})
+            self.assertEqual(known.known(root, server, key, known.STYLESHEETS_TOGETHER)["verdict"], "GREEN")
+            client = repo.commit("client", {"web/b.ts": "export const y = 2;\n"})
+            self.assertIsNone(known.known(root, client, key, known.STYLESHEETS_TOGETHER))
+
     def test_a_red_is_not_known_for_another_revert_of_the_file(self):
         with self.repo.cwd():
             self.remember()

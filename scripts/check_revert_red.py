@@ -475,8 +475,8 @@ def stylesheets_together(tree: str, base: str, head: str, changes: list[Change],
     if len(sheets) < 2:
         return {}
     # What an earlier run settled, over the same code, is taken (revert_red_known).
-    reads = known_red.stylesheet_runs_read(tree, head)
-    # Keyed by which entries there are too: one added since is read, and in no tree kept.
+    reads = known_red.web_file_browser_runs_read()
+    # Keyed by what the runs read too, so a verdict kept by another reading is never taken.
     keys = {change.path: f"{known_red.revert_key(tree, base, head, [change.path])}|{','.join(reads)}"
             for change in sheets}
     taken: dict[str, Outcome] = {}
