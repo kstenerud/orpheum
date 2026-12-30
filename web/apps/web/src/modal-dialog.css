@@ -62,6 +62,12 @@
   width: min(24rem, 92vw);
 }
 
+/* A wide confirm, a table of what it would do under its question: a restore's (ConfirmDialog's
+   isWide). */
+.modal-dialog--confirm.modal-dialog--wide {
+  width: min(40rem, 92vw);
+}
+
 /* A notice whose top edge is the warning yellow, as an iPhone without headphones talks (the owner,
    2026-10-11). */
 .modal-dialog--warning {

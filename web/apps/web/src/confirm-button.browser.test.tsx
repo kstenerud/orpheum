@@ -12,11 +12,11 @@ import "./i18n.ts";
 import "./tokens.css";
 import "./base.css";
 
-import { useState, type JSX } from "react";
+import { act, useEffect, useState, type JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import { ConfirmButton } from "./confirm-button.tsx";
+import { ConfirmButton, ConfirmDialog } from "./confirm-button.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
 import { mount as mountTree, type Mounted } from "./test-dom.tsx";
 import { withInputLayer } from "./test-input-layer.tsx";
@@ -270,4 +270,134 @@ describe("a confirm opened from a dialog stacks over it (D885 §1)", () => {
       expect(confirmed).toBe(0);
     });
   }
+});
+
+/** What the page tells the confirm's action back: whether it went through. */
+interface Answer {
+  current: ((isRight: boolean) => void) | undefined;
+}
+
+/**
+ * A confirm that holds a field and stays open until its action answers (a restore's, file-picker.md
+ * §9.1): the action sends once, the page says when it has answered, and then closes it or keeps it
+ * open with what went wrong said.
+ */
+function AnsweringConfirm(props: {
+  readonly onConfirm: () => void;
+  readonly answerRef: Answer;
+}): JSX.Element {
+  const [isOpen, setIsOpen] = useState(true);
+  const [isBusy, setIsBusy] = useState(false);
+  const { answerRef } = props;
+  useEffect(() => {
+    answerRef.current = (isRight) => {
+      setIsBusy(false);
+      if (isRight) {
+        setIsOpen(false);
+      }
+    };
+  }, [answerRef]);
+  return isOpen ? (
+    <ConfirmDialog
+      question="Restore this backup?"
+      consequence="What is here now is replaced."
+      confirmLabel="Restore"
+      isBusy={isBusy}
+      hasFields
+      isWide
+      isDescribedByConsequence
+      lines={[{ text: "Made by this server", isLoud: false }]}
+      onConfirm={() => {
+        setIsBusy(true);
+        props.onConfirm();
+      }}
+      onClose={() => {
+        setIsOpen(false);
+      }}
+    >
+      <label>
+        Your own password <input type="password" />
+      </label>
+    </ConfirmDialog>
+  ) : (
+    <p>closed</p>
+  );
+}
+
+/** The typed password in the open confirm. */
+function typedPassword(): string | undefined {
+  return document.querySelector<HTMLInputElement>('input[type="password"]')?.value;
+}
+
+describe("a confirm's named options: busy until answered, holding fields, wide, told by its consequence", () => {
+  it("starts on Cancel though it holds a field, and a screen reader is told its consequence alone", async () => {
+    await page.viewport(1280, 720);
+    await mount(
+      withInputLayer(
+        <AnsweringConfirm onConfirm={() => undefined} answerRef={{ current: undefined }} />,
+      ),
+    );
+    await expect.poll(seenDialogs).toEqual(["Restore this backup?"]);
+    await expect.poll(() => document.activeElement?.textContent).toBe("Cancel");
+    const dialog = document.querySelector<HTMLElement>('dialog[role="alertdialog"]');
+    const describedBy = dialog?.getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(describedBy)?.textContent).toBe("What is here now is replaced.");
+  });
+
+  it("is a wide dialog's width, not a confirm's 24rem", async () => {
+    await page.viewport(1280, 720);
+    await mount(
+      withInputLayer(
+        <AnsweringConfirm onConfirm={() => undefined} answerRef={{ current: undefined }} />,
+      ),
+    );
+    await expect.poll(seenDialogs).toEqual(["Restore this backup?"]);
+    const rootSize = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const dialog = document.querySelector('dialog[role="alertdialog"]');
+    expect(dialog?.getBoundingClientRect().width ?? 0).toBeGreaterThan(30 * rootSize);
+  });
+
+  it("stays open and busy as its action is pressed, a press outside, Escape and Cancel doing nothing, until the action answers", async () => {
+    await page.viewport(1280, 720);
+    let confirmed = 0;
+    const answer: Answer = { current: undefined };
+    await mount(
+      withInputLayer(
+        <AnsweringConfirm
+          onConfirm={() => {
+            confirmed += 1;
+          }}
+          answerRef={answer}
+        />,
+      ),
+    );
+    await expect.poll(seenDialogs).toEqual(["Restore this backup?"]);
+    document.querySelector<HTMLInputElement>('input[type="password"]')?.focus();
+    await userEvent.keyboard("typed");
+    await press(buttonSaying("Restore"), "mouse");
+    expect(confirmed).toBe(1);
+    await expect.poll(() => buttonSaying("Restore").getAttribute("aria-busy")).toBe("true");
+    await press(buttonSaying("Restore"), "mouse");
+    await backOut("mouse");
+    await userEvent.keyboard("{Escape}");
+    // Cancel is aria-disabled, which a pointer's click refuses to press: pressed as a script would.
+    buttonSaying("Cancel").click();
+    expect(confirmed).toBe(1);
+    expect(seenDialogs()).toEqual(["Restore this backup?"]);
+    expect(typedPassword()).toBe("typed");
+    // Answered wrong: it stays open, what was typed kept, no longer busy.
+    act(() => {
+      answer.current?.(false);
+    });
+    await expect.poll(() => buttonSaying("Restore").getAttribute("aria-busy")).toBeNull();
+    expect(seenDialogs()).toEqual(["Restore this backup?"]);
+    expect(typedPassword()).toBe("typed");
+    // Answered right: the page closes it.
+    await press(buttonSaying("Restore"), "mouse");
+    expect(confirmed).toBe(2);
+    act(() => {
+      answer.current?.(true);
+    });
+    await expect.poll(seenDialogs).toEqual([]);
+  });
 });

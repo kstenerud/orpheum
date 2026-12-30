@@ -1,0 +1,18 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* A confirm's action (confirm-button.tsx) while it waits for its answer: the spinner (spinner.tsx)
+   in the room its start's padding leaves, laid over it, so the button keeps its width and its
+   label, as a form's submit does (submit-button.css), its button held by the spinner alone, so its
+   class stays a confirm's. aria-busy says it to a screen reader. */
+button:has(> .confirm-button__spinner) {
+  position: relative;
+  cursor: progress;
+}
+
+.confirm-button__spinner {
+  --spinner-size: var(--space-3);
+
+  position: absolute;
+  inset-block-start: calc(50% - var(--space-3) / 2);
+  inset-inline-start: calc((var(--space-4) - var(--space-3)) / 2);
+}

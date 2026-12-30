@@ -71,6 +71,11 @@ interface ModalDialogProps {
   readonly shouldFocusFirstField?: boolean;
   /** What its top edge says, where it says anything: "warning", a notice in the warning yellow. */
   readonly mark?: "warning";
+  /**
+   * The id of what a confirm's screen reader is told as it opens, where not its whole body: a
+   * restore's consequence, its table and fields left to be read (ConfirmDialog).
+   */
+  readonly descriptionId?: string;
   readonly children: ReactNode;
 }
 
@@ -122,7 +127,7 @@ export function ModalDialog(props: ModalDialogProps): JSX.Element {
       className={classesOf(props, grownFrom !== undefined)}
       role={isConfirm ? "alertdialog" : props.role}
       aria-label={props.label}
-      aria-describedby={isConfirm ? bodyId : undefined}
+      aria-describedby={isConfirm ? (props.descriptionId ?? bodyId) : undefined}
       tabIndex={-1}
     >
       <GrownFromContext value={undefined}>
