@@ -126,8 +126,9 @@ func (all *Exchanges) Assign(ctx context.Context, nodeID int64, job jobs.Job, co
 		all.giveBackRoom(token)
 		return err
 	}
-	// Sealed for this node alone: its results are recorded only by work the core gave it (ErrUnsealedWork).
-	if command.WorkSeal, err = all.sealOf(nodeID, command.Work); err != nil {
+	// Sealed for this node and attempt alone: its results are recorded only by work the core gave it, as
+	// the attempt they name (ErrUnsealedWork).
+	if command.WorkSeal, err = all.sealOf(nodeID, command); err != nil {
 		all.giveBackRoom(token)
 		return err
 	}

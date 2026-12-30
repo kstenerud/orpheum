@@ -145,16 +145,18 @@ type ExchangeParts struct {
 	Sealer WorkSealer
 }
 
-// WorkSealer seals work the core gives a node, encoded without its bytes, and says whether a seal is
-// the one it made for that node and work: secrets.Key. Only the core holds its key, so a node cannot
-// make one (the API integrity audit, 2026-12-31, H1).
+// WorkSealer seals work the core gives a node as one attempt at a job, the work encoded without its
+// bytes, and says whether a seal is the one it made for that node, attempt and work: secrets.Key. Only
+// the core holds its key, so a node cannot make one (the API integrity audit, 2026-12-31, H1), nor move
+// one to another attempt (the audit of 2026-12-30, §2).
 type WorkSealer interface {
-	SealWork(nodeID int64, work []byte) string
-	IsWorkSealOf(nodeID int64, work []byte, seal string) bool
+	SealWork(nodeID, jobID int64, token string, work []byte) string
+	IsWorkSealOf(nodeID, jobID int64, token string, work []byte, seal string) bool
 }
 
-// ErrUnsealedWork is a result whose echoed work the core did not seal for the node that sent it: work
-// given to another node, work changed, or work never given. Nothing records it, and nothing resolves by
+// ErrUnsealedWork is a result whose echoed work the core did not seal for the node that sent it, as the
+// attempt it names: work given to another node, work changed, work never given, or work given as another
+// attempt. Nothing records it, and nothing resolves by
 // it (the API integrity audit, 2026-12-31, H1).
 var ErrUnsealedWork = fmt.Errorf("the result's work is not the work the core gave this node: %w", ErrMalformedResult)
 
@@ -278,13 +280,14 @@ func (all *Exchanges) RecordsResultsOf(kind nodeproto.CommandType) bool {
 // Deliver returns nil, so it is recorded first, whether or not its job is still assigned (S81); an
 // error leaves it unacknowledged, and the node sends it again. A refusal, the node taking no part,
 // is recorded by nothing. A result for no attempt this core gave, from another node or another
-// attempt, resolves nothing. A result whose work the core did not seal for that node is refused
-// whole (ErrUnsealedWork): a node names only work it was given, whether or not its job still waits.
+// attempt, resolves nothing. A result whose work the core did not seal for that node, as the attempt
+// it names, is refused whole (ErrUnsealedWork): a node names only work it was given, and only as the
+// attempt it was given as, whether or not its job still waits.
 func (all *Exchanges) Deliver(ctx context.Context, nodeID int64, result nodeproto.Result) error {
 	if result.Work == nil {
 		return fmt.Errorf("job %d's result from node %d: %w", result.JobID, nodeID, ErrMalformedResult)
 	}
-	if err := all.openSeal(nodeID, *result.Work, result.WorkSeal); err != nil {
+	if err := all.openSeal(nodeID, result); err != nil {
 		return fmt.Errorf("job %d's result from node %d: %w", result.JobID, nodeID, err)
 	}
 	all.mutex.Lock()
@@ -308,23 +311,24 @@ func (all *Exchanges) Deliver(ctx context.Context, nodeID int64, result nodeprot
 	return all.resolveResult(ctx, held.Attempt, held.assignee, result)
 }
 
-// sealOf is the seal of work given to the node nodeID.
-func (all *Exchanges) sealOf(nodeID int64, work nodeproto.Work) (string, error) {
-	encoded, err := json.Marshal(work.WithoutBytes())
+// sealOf is the seal of the work command gives the node nodeID, as the attempt it names (its JobID and
+// AttemptToken).
+func (all *Exchanges) sealOf(nodeID int64, command nodeproto.Command) (string, error) {
+	encoded, err := json.Marshal(command.WithoutBytes())
 	if err != nil {
 		return "", fmt.Errorf("encode node %d's work to seal it: %w", nodeID, err)
 	}
-	return all.sealer.SealWork(nodeID, encoded), nil
+	return all.sealer.SealWork(nodeID, command.JobID, command.AttemptToken, encoded), nil
 }
 
-// openSeal is nil when seal is the core's for work given to the node nodeID, and ErrUnsealedWork
-// otherwise.
-func (all *Exchanges) openSeal(nodeID int64, work nodeproto.Work, seal string) error {
-	encoded, err := json.Marshal(work.WithoutBytes())
+// openSeal is nil when result's seal is the core's for the work it echoes, given to the node nodeID as
+// the attempt it names, and ErrUnsealedWork otherwise.
+func (all *Exchanges) openSeal(nodeID int64, result nodeproto.Result) error {
+	encoded, err := json.Marshal(result.Work.WithoutBytes())
 	if err != nil {
 		return fmt.Errorf("encode the work to open its seal: %w: %w", err, ErrMalformedResult)
 	}
-	if !all.sealer.IsWorkSealOf(nodeID, encoded, seal) {
+	if !all.sealer.IsWorkSealOf(nodeID, result.JobID, result.AttemptToken, encoded, result.WorkSeal) {
 		return ErrUnsealedWork
 	}
 	return nil

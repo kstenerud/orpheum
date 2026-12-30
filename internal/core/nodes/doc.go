@@ -19,11 +19,15 @@
 //
 //   - A node's result is recorded, and resolves a job, only by work the core sealed for that node when
 //     it gave it (Command.WorkSeal, echoed as Result.WorkSeal): an HMAC under a key derived from the
-//     server's secret key over the node's id and the work without its bytes. A result echoing another
-//     node's seal, work changed or no seal is refused whole, ErrUnsealedWork, before any recorder
-//     runs, so no node can write facts about another's files (the API integrity audit, 2026-12-31,
-//     H1). Enforced by TestExchanges_RecordNothingButWorkTheCoreSealedForTheNode and
-//     TestKey_AWorkSealIsTheNodesAndTheWorksAlone.
+//     server's secret key over the node's id, the attempt (its job's id and token) and the work
+//     without its bytes. A result echoing another node's seal, another attempt's, work changed or no
+//     seal is refused whole, ErrUnsealedWork, before any recorder runs, so no node can write facts
+//     about another's files (the API integrity audit, 2026-12-31, H1), nor resolve one attempt by the
+//     result of another (the audit of 2026-12-30, §2). A result sent again after its attempt ended
+//     still opens, and is recorded again (S81), but resolves nothing. Enforced by
+//     TestExchanges_RecordNothingButWorkTheCoreSealedForTheNode,
+//     TestExchanges_ASealOpensOnlyForTheAttemptItWasGivenWith and
+//     TestKey_AWorkSealIsTheNodesTheAttemptsAndTheWorksAlone.
 //
 //   - A folder on a node has one id, FolderID, made the first time the core meets its node and path,
 //     never deleted nor reused; a line at INFO or above names a folder by it as rootId, never by its

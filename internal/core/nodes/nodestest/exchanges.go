@@ -56,8 +56,9 @@ func sealer(tb testing.TB) secrets.Key {
 }
 
 // Sealed is result with the seal that exchanges NewExchanges built give its work for the node nodeID,
-// as a node echoes the one its command carried: a test that delivers a result it made, as no command
-// sent, plays the node of work it was given.
+// as the attempt it names (its JobID and AttemptToken, so set them first), as a node echoes the one its
+// command carried: a test that delivers a result it made, as no command sent, plays the node of work it
+// was given.
 func Sealed(tb testing.TB, nodeID int64, result nodeproto.Result) nodeproto.Result {
 	tb.Helper()
 	if result.Work == nil {
@@ -67,6 +68,6 @@ func Sealed(tb testing.TB, nodeID int64, result nodeproto.Result) nodeproto.Resu
 	if err != nil {
 		tb.Fatalf("nodestest.Sealed: encode the work: %v", err)
 	}
-	result.WorkSeal = sealer(tb).SealWork(nodeID, encoded)
+	result.WorkSeal = sealer(tb).SealWork(nodeID, result.JobID, result.AttemptToken, encoded)
 	return result
 }

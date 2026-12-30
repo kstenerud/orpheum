@@ -72,3 +72,53 @@ func TestExchanges_RecordNothingButWorkTheCoreSealedForTheNode(t *testing.T) {
 		t.Errorf("recorded results from nodes %v, want node 1's once", recordedFrom)
 	}
 }
+
+// A seal opens only for the attempt it was given with: a node that holds two attempts of the same work
+// cannot pair the one's seal with the other's token or job, to resolve an attempt by the result of
+// another (the audit of 2026-12-30, §2). Each attempt's own seal, token and job, as sent, is taken.
+func TestExchanges_ASealOpensOnlyForTheAttemptItWasGivenWith(t *testing.T) {
+	t.Parallel()
+	bench := newExchanges(t)
+	resolved := make(answers, 2)
+	bench.exchanges.Handle(jobs.KindMakeChunks, assignedRun(resolved, nil))
+	recorded := 0
+	bench.exchanges.Record(nodeproto.CommandMakeChunks, func(context.Context, int64, nodeproto.Result) error {
+		recorded++
+		return nil
+	})
+	first, second := bench.assignHeld(t, 7), bench.assignHeld(t, 8)
+	if first.WorkSeal == second.WorkSeal {
+		t.Error("two attempts of the same work on one node were given the same seal")
+	}
+	done := &nodeproto.MakeChunksReport{State: nodeproto.RunDone}
+	for name, forged := range map[string]nodeproto.Result{
+		"job 7's seal, with job 8's token and job": {JobID: 8, AttemptToken: second.AttemptToken},
+		"job 7's seal and job, with job 8's token": {JobID: 7, AttemptToken: second.AttemptToken},
+		"job 7's seal and token, naming job 8":     {JobID: 8, AttemptToken: first.AttemptToken},
+	} {
+		forged.Work, forged.WorkSeal, forged.MakeChunks = &first.Work, first.WorkSeal, done
+		if err := bench.exchanges.Deliver(t.Context(), 1, forged); !errors.Is(err, nodes.ErrUnsealedWork) {
+			t.Errorf("%s: Deliver answered %v; want ErrUnsealedWork", name, err)
+		}
+	}
+	if recorded != 0 {
+		t.Fatalf("%d results whose seal was another attempt's were recorded", recorded)
+	}
+	select {
+	case answer := <-resolved:
+		t.Fatalf("a job was resolved by a result whose seal was another attempt's: %v", answer)
+	default:
+	}
+	for _, sent := range []nodeproto.Command{first, second} {
+		err := bench.exchanges.Deliver(t.Context(), 1, nodeproto.Result{
+			JobID: sent.JobID, AttemptToken: sent.AttemptToken, Work: &sent.Work, WorkSeal: sent.WorkSeal,
+			MakeChunks: done,
+		})
+		if err != nil {
+			t.Fatalf("job %d's own result, as sent, was refused: %v", sent.JobID, err)
+		}
+		if answer := testutil.Receive(t, resolved, "the job's answer"); answer != nil {
+			t.Errorf("job %d was resolved with %v, want its result", sent.JobID, answer)
+		}
+	}
+}
