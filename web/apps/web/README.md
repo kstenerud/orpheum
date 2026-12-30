@@ -1772,6 +1772,10 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
 - **Every colour is a token** (D138 §4), what is drawn over a film too (`--color-on-video`,
   `--color-video-scrim`, `--color-video-card`, `--color-video-control`, D369 §1): a stylesheet writes
   none out but `src/tokens.css` and the gallery's made-up posters. `src/colour-tokens.test.ts`.
+- **The tokens have one source, `src/tokens.ts`**, as data a native theme can import
+  (audit-client-2026-12-30.md §2.3 (c)): `src/tokens-css.ts` writes `src/tokens.css` from it
+  (`node web/apps/web/src/write-tokens-css.ts`), its notes beside their values, and the file
+  committed is the file written. `src/tokens-css.test.ts`.
 - **The focus ring is whole where the browser asks for more contrast** (`forced-colors: active`,
   `prefers-contrast: more`): a stylesheet takes it away (`outline: none`: the dialog itself, the
   overlay's scrub bar, the film's mute while a person's slider is the one moved) only inside
@@ -2002,11 +2006,12 @@ for anything a person sees, [standards/ui.md](../../../docs/contributors/standar
   of arrows whose place across an arrow keeps, D775 §2).
 - The sound timing test: `sound-timing.tsx`, This device's page (D555 §12); `tone-wav.ts`, a
   tone as a WAV, for a test's sound.
-- The look of plain elements everywhere: `src/base.css`; the skin's tokens: `src/tokens.css`
-  (D251).
+- The look of plain elements everywhere: `src/base.css`; the skin's tokens: `src/tokens.ts`,
+  which writes `src/tokens.css` (D251).
 - Every user-visible string: `src/locales/en.ts` and its parts (`en-together.ts`,
   `en-navigation.ts`), and an area's own words, which its `<area>-words.ts` adds as its screens
   load (`play-words.ts`, `cast-words.ts`, `devices-words.ts`, `settings-words.ts`), through react-i18next (D51).
-- Colours, sizes, focus effects: `src/tokens.css`, never a component's CSS.
+- Colours, sizes, focus effects: `src/tokens.ts` (then `npm --prefix web run tokens --workspace
+  @orpheum/web`), never a component's CSS nor tokens.css by hand.
 - The mount point: `src/main.tsx`, which loads the loader (`src/loader-main.tsx`) or the client
   (`src/client-main.tsx`) by what the page says it is, and `index.html`.
