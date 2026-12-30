@@ -21,6 +21,7 @@ export const enPeople = {
     addressAtHomeHint:
       "The IP address devices at home use to reach this server, for example 192.168.1.20",
     submit: "Create the admin",
+    restore: "Restore from a backup…",
     back: "Back",
     wrongCode:
       "That setup code is wrong. Open the link in SETUP-CODE.txt in the server's data folder, or in its container's log (docker logs orpheum-core), which fills the right code in.",

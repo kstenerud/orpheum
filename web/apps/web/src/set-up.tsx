@@ -11,6 +11,8 @@ import { TextField } from "./field.tsx";
 import { missingText, useFormFields, type FieldProblem, type FieldState } from "./form-fields.ts";
 import { PasswordField } from "./password-field.tsx";
 import { failedFields, fieldProblemText, type FormWords } from "./problem.ts";
+import { preloadRestore, RestoreBackup } from "./restore-code.tsx";
+import { LaterScreen } from "./screen-load.tsx";
 import { useLinkedCode } from "./set-up-link.ts";
 import { useServices } from "./services.ts";
 import { useSigningIn } from "./signing-in.ts";
@@ -26,6 +28,10 @@ import { StatusNote } from "./status-note.tsx";
  * learned from the first page opened at it (D452 §4). The link the server prints carries the code after
  * a # (D527 §1.2): the page fills it in, so a person types only a name and a password, and takes the
  * # out of the address at once, so the code is not left in the address bar or the history.
+ *
+ * Restore from a backup, beside it (file-picker.md §9.4, D864 §4), takes the setup code alone: it is
+ * checked by the new server before the picker opens, a wrong one said at its field, and then the
+ * admin's restore runs by the setup's calls, with no own password to ask.
  */
 export function SetUp(props: {
   readonly onBack: () => void;
@@ -40,8 +46,7 @@ export function SetUp(props: {
   const [setupCode, setSetupCode] = useState(linkedCode ?? "");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
-  const isAskingAddress =
-    props.offeredAddressAtHome !== undefined && props.offeredAddressAtHome !== "";
+  const isAskingAddress = (props.offeredAddressAtHome ?? "") !== "";
   const [addressAtHome, setAddressAtHome] = useState(props.offeredAddressAtHome ?? "");
   const isCodeInLog = props.isCodeInLogAlone === true;
   const { isBusy, problem, failure, runRequest } = useSetUpRequest(isCodeInLog);
@@ -51,6 +56,7 @@ export function SetUp(props: {
     value,
     onChange: fields.editing(`body.${key}`, onChange),
   });
+  const { code: restoringCode, restore, stop } = useRestoreByCode(setupCode, fields, runRequest);
   const submit = (): void => {
     if (!fields.check(missingOf(t, { setupCode, name, password }))) {
       return;
@@ -65,7 +71,7 @@ export function SetUp(props: {
       navigation.replace({ screen: "welcome" });
     });
   };
-  return (
+  const form = (
     <CredentialsForm heading={t("setUp.heading")} onSubmit={submit}>
       <SetUpExplanation isLinked={linkedCode !== undefined} isCodeInLog={isCodeInLog} />
       <CodeAndAdmin
@@ -79,11 +85,92 @@ export function SetUp(props: {
       {problem === undefined ? null : (
         <StatusNote told={{ kind: "problem", text: problem, id: fields.problemId }} />
       )}
-      <SubmitButton label={t("setUp.submit")} isBusy={isBusy} />
+      <SetUpActions isBusy={isBusy} onRestore={restore} onBack={props.onBack} />
+    </CredentialsForm>
+  );
+  return (
+    <>
+      {form}
+      <SetupRestore setupCode={restoringCode} onClose={stop} />
+    </>
+  );
+}
+
+/**
+ * Restore from a backup's press: the setup code alone said at its field where it is empty, then
+ * checked by the new server; the code the restore runs under once it is right (file-picker.md §9.4).
+ */
+function useRestoreByCode(
+  setupCode: string,
+  fields: ReturnType<typeof useFormFields>,
+  runRequest: ReturnType<typeof useRequest>["runRequest"],
+): { readonly code: string | undefined; readonly restore: () => void; readonly stop: () => void } {
+  const { t } = useTranslation();
+  const { checkRestoreCode } = useSigningIn();
+  const [code, setCode] = useState<string>();
+  return {
+    code,
+    restore: () => {
+      if (!fields.check([codeMissing(t, setupCode)])) {
+        return;
+      }
+      runRequest(async () => {
+        await checkRestoreCode(setupCode);
+        setCode(setupCode);
+      });
+    },
+    stop: () => {
+      setCode(undefined);
+    },
+  };
+}
+
+/** The setup page's buttons: Create the admin, Restore from a backup… beside it, and Back. */
+function SetUpActions(props: {
+  readonly isBusy: boolean;
+  readonly onRestore: () => void;
+  readonly onBack: () => void;
+}): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <>
+      <SubmitButton label={t("setUp.submit")} isBusy={props.isBusy} />
+      <button
+        type="button"
+        onPointerEnter={preloadRestoreAhead}
+        onFocus={preloadRestoreAhead}
+        onClick={props.onRestore}
+      >
+        {t("setUp.restore")}
+      </button>
       <button type="button" onClick={props.onBack}>
         {t("setUp.back")}
       </button>
-    </CredentialsForm>
+    </>
+  );
+}
+
+/** Loads the restore's code as its button is pointed at or focused, as Updates and backups does. */
+function preloadRestoreAhead(): void {
+  void preloadRestore();
+}
+
+/**
+ * A new server restored from a backup (file-picker.md §9.4, D864 §4): the admin's picker, question
+ * and wait, by the setup's calls under the code checked, outside the setup form, as the question
+ * holds a form of its own. Nothing until the code is checked.
+ */
+function SetupRestore(props: {
+  readonly setupCode: string | undefined;
+  readonly onClose: () => void;
+}): JSX.Element | null {
+  if (props.setupCode === undefined) {
+    return null;
+  }
+  return (
+    <LaterScreen resetKey="restore">
+      <RestoreBackup setupCode={props.setupCode} onClose={props.onClose} />
+    </LaterScreen>
   );
 }
 
@@ -104,13 +191,18 @@ function SetUpExplanation(props: {
   );
 }
 
+/** The setup code, said at its field where it is left empty: all a restore from a backup asks here. */
+function codeMissing(t: TFunction, setupCode: string): FieldProblem {
+  return ["body.setupCode", missingText(t, t("setUp.code"), setupCode)];
+}
+
 /** What a setup sent now would lack: each field it needs left empty, to be said at that field. */
 function missingOf(
   t: TFunction,
   typed: { readonly setupCode: string; readonly name: string; readonly password: string },
 ): readonly FieldProblem[] {
   return [
-    ["body.setupCode", missingText(t, t("setUp.code"), typed.setupCode)],
+    codeMissing(t, typed.setupCode),
     ["body.name", missingText(t, t("signIn.name"), typed.name)],
     ["body.password", missingText(t, t("signIn.password"), typed.password)],
   ];

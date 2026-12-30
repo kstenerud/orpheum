@@ -4,7 +4,8 @@
  * Signing this device in by the pages before anyone is signed in: whether the server still needs
  * its first admin (GET /setup), what a registration link is for, and signing in by a name and
  * password, by setting the server up (POST /setup, A31) or by a link (D218 §5, D246 §2), each of
- * which keeps the session the server answers with.
+ * which keeps the session the server answers with; and a new server's setup code checked before a
+ * restore from a backup (file-picker.md §9.4).
  */
 
 import { useEffect, useMemo } from "react";
@@ -18,6 +19,7 @@ import {
   type LinkKind,
 } from "./accounts.ts";
 import { thisDevice } from "./device.ts";
+import { setupRestoreCalls } from "./restore-calls.ts";
 import { useServices } from "./services.ts";
 import { useResource, type Resource } from "./use-resource.ts";
 
@@ -61,6 +63,11 @@ export interface SigningIn {
   readonly setUp: (first: FirstAdmin, idempotencyKey: string) => Promise<void>;
   /** Uses a link, signing this device in as the person it made or set the password of. */
   readonly register: (registration: Registration, idempotencyKey: string) => Promise<void>;
+  /**
+   * Checks a new server's setup code by asking its backups folders, before the restore's picker
+   * opens (file-picker.md §9.4); it fails with the server's refusal.
+   */
+  readonly checkRestoreCode: (setupCode: string) => Promise<void>;
 }
 
 /** The ways this device signs in, on the app's server, into the app's session. */
@@ -78,6 +85,9 @@ export function useSigningIn(): SigningIn {
           idempotencyKey,
         );
         session.signIn(token, { deviceId: user.device?.id, deviceSecret, locator, user });
+      },
+      checkRestoreCode: async (setupCode) => {
+        await setupRestoreCalls(api, setupCode).files();
       },
     }),
     [api, session],

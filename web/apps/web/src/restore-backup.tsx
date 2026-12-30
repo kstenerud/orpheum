@@ -56,8 +56,9 @@ function RestoreSteps(props: {
   readonly onClose: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const update = useUpdate(true);
   const { flow, places } = props;
+  // The install's route, an admin's to read: a new server, which has no admin, says the general words.
+  const update = useUpdate(flow.isOwnPasswordAsked);
   const { step } = flow;
   if (step.kind === "waiting") {
     return (

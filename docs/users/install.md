@@ -1051,6 +1051,14 @@ as `http://192.168.1.30:8440/#code=7kqm-2xhp-9rtw`.
    If the page also asks for this server's address in the house, give the address you opened it at.
 4. Press **Create the admin**. You are now the admin.
 
+**To start the new server from a backup instead**, on the same page with the setup code filled in or
+typed, press **Restore from a backup…** in step 4. A backup made on another server goes in the new
+server's backups folder first (on Windows, the `backups` folder beside `compose.yaml`). The page asks
+no name or password: it lists the backups, newest first; choose one and press **Use this backup**,
+and the server reads it and asks once, **Restore this backup?** (with the backups password, where
+its keys are sealed). Press **Restore**: the server restarts with the backup, and its people,
+libraries and settings are back. Sign in as the backup's admin.
+
 An admin can administer the server only from the home network. The server learns the machine's
 address there from this first browser.
 
