@@ -19,7 +19,7 @@ import type { PickerHost } from "./file-picker-state.ts";
 import { beforeArrivalMark, dangerousMark, pageOwnArrivalIn } from "./focus-navigation.ts";
 import { RepointDialog } from "./repoint-root.tsx";
 import { ListedPageRow } from "./listed-page.tsx";
-import { buttonWithText, mount, servedBy } from "./test-dom.tsx";
+import { buttonWithText, mount, servedBy, type Answer } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 
 /** A dry run of a repoint that would move two files and refuses nothing. */
@@ -67,6 +67,12 @@ async function aFrame(): Promise<void> {
   await new Promise((resolve) => requestAnimationFrame(resolve));
 }
 
+/** The folders the picker lists on attic: /films holding the folder that moved and one beside it. */
+function atticListing(query: URLSearchParams): Answer {
+  const path = query.get("path") ?? "";
+  return [200, { path, state: "readable", folders: path === "/films" ? ["new", "old"] : [] }];
+}
+
 describe("a dialog asking before a dangerous action (D421)", () => {
   it("asks with Cancel first and focused, its action marked, no arrival written by hand (D538 §4)", async () => {
     const mounted = await mount(
@@ -102,7 +108,7 @@ describe("a dialog asking before a dangerous action (D421)", () => {
           )}
         </AtticHosted>,
         servedBy({
-          "GET /nodes/attic/folders": [200, { path: "/films/old", state: "readable", folders: [] }],
+          "GET /nodes/attic/folders": atticListing,
           "GET /nodes/attic/folders/likeness": [200, cleanReport.likeness],
           "POST /repoints/preview": [200, cleanReport],
         }),
@@ -111,6 +117,19 @@ describe("a dialog asking before a dangerous action (D421)", () => {
     // The picker opens at once (file-picker.md §5): no question before the folder is chosen.
     await expect.poll(() => document.querySelector(".file-picker__use")).not.toBeNull();
     expect(choicesShown()).not.toContain("Use the new place");
+    // Use at the folder that moved closes with nothing asked (D887 §5): go to the one beside it.
+    const up = document.querySelector('.file-picker__up [role="button"]');
+    if (!(up instanceof HTMLElement)) {
+      throw new Error("no way up");
+    }
+    await userEvent.click(up);
+    await expect.poll(() => document.querySelector('[data-row-key="new"]')).not.toBeNull();
+    const sibling = document.querySelector('[data-row-key="new"]');
+    if (!(sibling instanceof HTMLElement)) {
+      throw new Error("no folder new");
+    }
+    await userEvent.click(sibling);
+    await expect.poll(() => document.querySelector('[data-row-key="new"]')).toBeNull();
     const use = document.querySelector(".file-picker__use");
     if (!(use instanceof HTMLElement)) {
       throw new Error("no Use");
