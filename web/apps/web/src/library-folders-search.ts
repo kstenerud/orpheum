@@ -2,9 +2,8 @@
 
 /**
  * Browse's search's one machine (file-picker.md §6, §12): its library, whose folders are its own
- * places in the server's database, so searching them reads no disk. There is no request giving a
- * library's folder names at once yet: its walk asks for each folder in turn, as Browse asks for the
- * one it opens, a page of finds each.
+ * places in the server's database, so searching them reads no disk. Its walk is
+ * `GET /libraries/{id}/folder-names`, a page at a time, as the picker's is a node's.
  */
 
 import { useMemo } from "react";
@@ -13,6 +12,7 @@ import type { Api } from "@orpheum/sdk/client";
 
 import type { SearchedHost } from "./file-picker-finding.ts";
 import type { FoundFolders } from "./file-picker-state.ts";
+import { dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.ts";
 
 /** Browse's search's machines: its library alone, named name, kept while the library is the same. */
@@ -34,33 +34,31 @@ function libraryFoldersHost(api: Api, libraryId: number, name: string): Searched
 }
 
 /**
- * The library's folders, the top's first, then each found folder's in the order found: a page for
- * each folder read, its folders' paths; a folder that can't be read counted as unread, the walk going
- * on without what is below it.
+ * The library's folders, a page at a time from the start, each page asked from the last path the one
+ * before gave, until the server says it gave them all. The server reads them from its database, so no
+ * folder goes unread; a page it fails ends the walk, the library then not answering.
  */
 async function* libraryFolders(
   api: Api,
   libraryId: number,
   signal: AbortSignal,
-): AsyncIterable<FoundFolders> {
-  const toRead: (string | undefined)[] = [undefined];
-  for (let folder = toRead.shift(); ; folder = toRead.shift()) {
-    const read = await api.GET("/libraries/{id}/folders", {
-      params: {
-        path: { id: libraryId },
-        query: { sort: "name", ...(folder === undefined ? {} : { folder }) },
-      },
-      signal,
-    });
-    const found = (read.data?.subfolders ?? []).map((subfolder) => subfolder.path);
-    toRead.push(...found);
+): AsyncGenerator<FoundFolders, void, undefined> {
+  let cursor = "";
+  for (;;) {
+    const page = dataOrThrow(
+      await api.GET("/libraries/{id}/folder-names", {
+        params: { path: { id: libraryId }, query: cursor === "" ? {} : { cursor } },
+        signal,
+      }),
+    );
     yield {
-      paths: found.map((path) => `/${path}`),
-      unreadCount: read.data === undefined ? 1 : 0,
-      isDone: toRead.length === 0,
+      paths: (page.paths ?? []).map((path) => `/${path}`),
+      unreadCount: 0,
+      isDone: page.isDone,
     };
-    if (toRead.length === 0) {
+    if (page.isDone || page.nextCursor === undefined) {
       return;
     }
+    cursor = page.nextCursor;
   }
 }

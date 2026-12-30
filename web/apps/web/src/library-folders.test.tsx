@@ -21,6 +21,7 @@ import {
   servedBy,
   settleUntil,
   type Answer,
+  type Heard,
   type Mounted,
 } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
@@ -51,6 +52,24 @@ function folderAnswer(query: URLSearchParams): Answer {
   ];
 }
 
+/**
+ * The server's folder names of the library, a page at a time: the first page holds what the folders
+ * list, the second, asked from its cursor, Winter/Snow, which no folder lists, so that only a search
+ * by folder names, and of every page, finds it.
+ */
+function folderNamesAnswer(query: URLSearchParams): Answer {
+  return query.get("cursor") === "2024/Summer/Beach"
+    ? [200, { paths: ["2024/Winter", "2024/Winter/Snow"], isDone: true }]
+    : [
+        200,
+        {
+          paths: ["2024", "2024/Summer", "2024/Summer/Beach"],
+          nextCursor: "2024/Summer/Beach",
+          isDone: false,
+        },
+      ];
+}
+
 /** A folder's route, as the test's Browse names it. */
 function folderRoute(folder: string | undefined): Route {
   return {
@@ -69,8 +88,19 @@ afterEach(() => {
 });
 
 /** Browse of library 5 at 2024, its services given to check where it went. */
-async function mountAt2024(): Promise<{ readonly mounted: Mounted; readonly route: () => Route }> {
-  const services = servedBy({ "GET /libraries/5/folders": folderAnswer });
+async function mountAt2024(): Promise<{
+  readonly mounted: Mounted;
+  readonly route: () => Route;
+  readonly heard: readonly Heard[];
+}> {
+  const heard: Heard[] = [];
+  const services = servedBy(
+    {
+      "GET /libraries/5/folders": folderAnswer,
+      "GET /libraries/5/folder-names": folderNamesAnswer,
+    },
+    heard,
+  );
   const shown = await mount(
     withServices(
       <LibraryFolders
@@ -87,7 +117,7 @@ async function mountAt2024(): Promise<{ readonly mounted: Mounted; readonly rout
     ),
   );
   await settleUntil(() => shown.container.querySelector(".file-picker__row") !== null);
-  return { mounted: shown, route: () => services.navigation.route() };
+  return { mounted: shown, route: () => services.navigation.route(), heard };
 }
 
 describe("Browse's bar (file-picker.md §12)", () => {
@@ -119,5 +149,22 @@ describe("Browse's bar (file-picker.md §12)", () => {
     expect(found?.getAttribute("aria-label")).toBe("/2024/Summer/Beach");
     await click(found);
     expect(at.route()).toMatchObject({ folder: "2024/Summer/Beach" });
+  });
+
+  it("searches the library's folder names a page at a time, each from the cursor the one before gave", async () => {
+    const at = await mountAt2024();
+    mounted = at.mounted;
+    const listed = at.heard.length;
+    await click(mounted.container.querySelector('.file-picker__search-toggle [role="button"]'));
+    await enter(mounted.container.querySelector(".file-picker__search"), "snow");
+    await settleUntil(() => mounted?.container.querySelector(".file-picker__row--found") !== null);
+    const found = mounted.container.querySelector(".file-picker__row--found");
+    expect(found?.getAttribute("aria-label")).toBe("/2024/Winter/Snow");
+    expect(
+      at.heard.slice(listed).map((each) => `${each.methodAndPath}${each.query ?? ""}`),
+    ).toEqual([
+      "GET /libraries/5/folder-names",
+      "GET /libraries/5/folder-names?cursor=2024%2FSummer%2FBeach",
+    ]);
   });
 });
