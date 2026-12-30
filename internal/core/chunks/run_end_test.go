@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/kstenerud/orpheum/internal/core/nodes"
+	"github.com/kstenerud/orpheum/internal/core/nodes/nodestest"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/testutil"
 )
@@ -23,11 +24,12 @@ func TestRecordEnd_ARunsEndForAnAttemptNoLongerHeldHasItsChunksKnownMade(t *test
 	if fixture.service.runs.isMadeFromThrough(sent.StoreDir, 3, 5) {
 		t.Fatal("the run's chunks are known made before its node said so")
 	}
-	err := fixture.service.exchanges.Deliver(t.Context(), 1, nodeproto.Result{
-		JobID: command.JobID, AttemptToken: command.AttemptToken + "-given-up",
-		Work: &command.Work, WorkSeal: command.WorkSeal,
+	// An earlier attempt at the same work, given up: its token is one the core no longer holds, and
+	// its seal the one the core gave it, as its node echoes.
+	err := fixture.service.exchanges.Deliver(t.Context(), 1, nodestest.Sealed(t, 1, nodeproto.Result{
+		JobID: command.JobID, AttemptToken: command.AttemptToken + "-given-up", Work: &command.Work,
 		MakeChunks: &nodeproto.MakeChunksReport{State: nodeproto.RunDone, LastChunk: 5},
-	})
+	}))
 	if err != nil {
 		t.Fatalf("the node's word on an attempt no longer held was not taken: %v", err)
 	}
