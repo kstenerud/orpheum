@@ -45709,7 +45709,7 @@ server is put to the owner (design/research/memory-first-inventory-2026-12-30.md
 - 3: `TestETag_AnUnchangedAnswerIsNotSentAgain`, `TestETag_APlaylistIsTaggedAndAChunkPassesThrough`, `TestList_TheFirstPageAloneHoldsTheWholeListsTotal`, `TestList_PagesTheReportsNewestFirst`, `TestHandler_APanickingRequestsPathIsSaidAsTheServerSaysIt`, `TestLoggingSlow_SaysAPathWithoutTheTokenItCarries`; client-answers.test.ts, answer-freshness.test.ts, use-pages.test.ts, poster.test.tsx, polling.test.ts, together-connection-reconnect.test.ts, system-problem-reports.test.tsx
 - 4: `TestProtocol_AClientOfTheOldestVersionLosesNothingItReliesOn`, `TestProtocol_TheWindowsJudgeTellsABreakFromAnAddition`
 
-**Status:** built in part (2026-12-30): §1 and §5 are not built, one a premise and the other a plan (plans/separate-nodes-2026-12-30.md); §2's principal is built as D893 amends it; the two POSTs stay POSTs by D892.
+**Status:** built in part (2026-12-30): §1 and §5 are not built, one a premise and the other a plan (plans/separate-nodes-2026-12-30.md); §2's principal is built as D893 amends it; the two POSTs stay POSTs by D892. §4 is confirmed by the owner as written (D895 §4).
 
 ## D892 — `POST /pairings/state` and `POST /together/join/check` stay POSTs; amends D891 §3
 
@@ -45775,3 +45775,26 @@ pinned certificate are step 2.
 **Proven by:**
 
 - 1: TestEnrolment_AHelloWithNeitherSecretNorCodeIsRefusedAndRecorded, TestEnrolment_AnAdminsCodeIsTradedForASecretOnce, TestEnrolment_AnAdminsCodeExpires, TestEnrolment_TheLocalCodeIsRenewedAfterEachTrade, TestEnrolment_ARequestWithoutItsNodesSecretIsRefused, TestEnrolment_ARestartedCoreKnowsTheSecretsItTraded, TestCredentials_TheSecretIsKeptMode0600AndSurvivesARestart, TestCredentials_TheConfiguredCodeElseTheCoresLocalOneIsTraded, TestCredentials_TheHelloTradesTheCodeAndEachRequestAfterCarriesTheSecret, TestNodeEnrolment_AnAdminMakesANodesPairingCode, TestNodeEnrolment_ThisMachineShowsTheRefusedNodeRequests
+
+## D895 — The client code audit is built whole now, its native preparation too, because a native app comes soon; D891 §4 is confirmed as written
+
+**Decided by the owner** (2026-12-30), answering the lead's summary of
+[audit-client-2026-12-30.md](../design/research/audit-client-2026-12-30.md): "We do all of it now,
+because we'll be doing a native app soon." And, on D891 §4: "Confirmed as written".
+
+1. **Every recommendation of the client audit is built now**, in its order: (g) the transport
+   buttons drawn once, with the controls' one vocabulary; (i) `useDismissed`, (b) storage through
+   `Services`, the stepper and the raw checkboxes; (h) `Card`, then `RecordRow`, then a typed
+   `Button`; (e) hooks out of `.tsx`, with a lint to keep them out; (c) tokens as TypeScript
+   generating the CSS and (d) structural form-factor choices into hooks; (a) a playback-engine
+   port for the player and the app; (j) the cast receiver's strings into i18next.
+2. **(f), media over WebRTC on a native client, is a plan first**, written for the owner's
+   decisions before anything is built, as D891 §5 was: the loopback proxy against per-platform data
+   sources.
+3. **The audit's native preparation no longer waits** for D584's word: (c), (d) and (a) are built
+   with the rest. D584 stands for the native app itself, which starts at the owner's word.
+4. **D891 §4 is confirmed as written**: the client compatibility window follows the current
+   version through the beta, and opens to N−2 when the first client the server does not serve
+   itself ships.
+
+**Status:** not built (2026-12-30): §1–§3 are the work now, in the audit's order; §4 confirms what D891 §4 decided.
