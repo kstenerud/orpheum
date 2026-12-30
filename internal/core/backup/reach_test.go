@@ -4,7 +4,6 @@ package backup
 
 import (
 	"encoding/json"
-	"path/filepath"
 	"testing"
 
 	"github.com/kstenerud/orpheum/internal/core/settings/settingstest"
@@ -43,7 +42,7 @@ func checkReach(t *testing.T, presentNetwork string, administersFromAway bool) C
 	if err = original.directories.WritePersistentFile(networkFileName, []byte(presentNetwork)); err != nil {
 		t.Fatal(err)
 	}
-	check, err := service.CheckBackup(t.Context(), PlaceBackups, filepath.Base(written.Path))
+	check, err := service.CheckBackup(t.Context(), written.Path)
 	if err != nil {
 		t.Fatal(err)
 	}

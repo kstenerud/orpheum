@@ -20,7 +20,6 @@ import type { PickerWants } from "./file-picker-hooks.ts";
 import type { PickerPlace, PickerRoot } from "./file-picker-path.ts";
 import type { PickerHost, PickerListing } from "./file-picker-state.ts";
 import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
-import { folderAbove, folderName } from "./node-folders.ts";
 import { ApiProblem, dataOrThrow, isRefusedAt, problemText } from "./problem.ts";
 import type { Resource } from "./resource.ts";
 import {
@@ -28,7 +27,8 @@ import {
   setupRestoreCalls,
   type RestoreCalls,
   type RestoreCheck,
-  type RestorePlace,
+  type RestoreFolder,
+  type RestorePlaces,
 } from "./restore-calls.ts";
 import { useServices } from "./services.ts";
 import { useMe } from "./signed-in-me.ts";
@@ -37,11 +37,9 @@ import { useResource } from "./use-resource.ts";
 /** What /health says of the last restore. */
 type RestoreOutcome = components["schemas"]["HealthRestore"]["status"];
 
-/** A backup chosen: where it is, and when it was made, as the listing said. */
-export interface ChosenBackup {
-  readonly place: RestorePlace["place"];
-  readonly name: string;
-  readonly madeAtMs: number | undefined;
+/** A backup chosen: its absolute path on the server's machine (D888). */
+interface ChosenBackup {
+  readonly path: string;
 }
 
 /** What the question's Restore was refused for: each field's words, and any other reason. */
@@ -90,99 +88,74 @@ export function isPageLeftBehind(check: RestoreCheck): boolean {
   return check.isReachChanged || check.isCertificateNewWithoutKeys;
 }
 
-/** The file names a backup may have (file-picker.md §9.1): shown at first; any other is hidden. */
-const backupNames = [
-  /^orpheum-backup-.*\.tar\.gz$/u,
-  /^backup-.*\.tar\.gz$/u,
-  /^pre-restore-.*\.tar\.gz$/u,
-  /^pre-migrate-v.*\.sqlite$/u,
-];
-
-/** Whether a file's name is one a backup may have. */
-function isBackupName(name: string): boolean {
-  return backupNames.some((pattern) => pattern.test(name));
+/** Whether a file's name ends as a backup's does, by the server's endings. */
+function hasBackupEnding(name: string, endings: readonly string[]): boolean {
+  return endings.some((ending) => name.endsWith(ending));
 }
 
 /**
- * What the restore asks of the picker: any file may be chosen, those named as backups are shown at
- * first, in the server's order, newest first, and Use says "Use this backup".
+ * What the restore asks of the picker (D888): a file whose name ends as a backup's does may be
+ * chosen, and is shown at first, in the server's order, newest first; any other is hidden at first and
+ * leaves Use off. The check then reads the file and says whether it is a backup. Use says "Use this
+ * backup".
  */
-export function backupWants(useLabel: string): PickerWants {
+export function backupWants(useLabel: string, endings: readonly string[]): PickerWants {
   return {
-    isChoosable: () => true,
-    isShownAtFirst: (file) => isBackupName(file.name),
+    isChoosable: (file) => hasBackupEnding(file.name, endings),
+    isShownAtFirst: (file) => hasBackupEnding(file.name, endings),
     isHostOrderKept: true,
     useLabel,
   };
 }
 
-/** A readable listing of a folder's files, in the order given, and no folders inside it. */
-function filesListing(files: readonly string[]): PickerListing {
+/** A folder as the server listed it, as the picker shows one. */
+function pickerListing(folder: RestoreFolder): PickerListing {
   return {
-    state: "readable",
+    state: folder.state,
+    ...(folder.failureKind === undefined ? {} : { failureKind: folder.failureKind }),
+    ...(folder.failure === undefined ? {} : { failure: folder.failure }),
     isStillWaiting: false,
-    folders: [],
-    files,
-    hiddenCount: 0,
-    linkCount: 0,
-    unreadableNameCount: 0,
-    isFilesCut: false,
+    folders: folder.folders ?? [],
+    files: folder.files ?? [],
+    hiddenCount: folder.hiddenCount,
+    linkCount: folder.linkCount,
+    unreadableNameCount: folder.unreadableNameCount,
+    isFilesCut: folder.isFilesCut,
     notAllowedFolders: [],
     notAllowedFiles: [],
-    unlistedFileCount: 0,
+    unlistedFileCount: folder.unlistedFileCount,
   };
 }
 
 /**
- * The server as the picker's one machine, named name, its folders the backups folder and, where
- * there is one, the copies folder (file-picker.md §9.1). Each folder's files are asked afresh as it
- * opens, so a backup put there since shows; a path in neither is missing, as the server never takes a
- * path (§9.2).
+ * The server as the picker's one machine, named name, its one root the machine's own, so the picker
+ * goes up past the backups folder and its path field takes any absolute path (D888). Each folder is
+ * asked afresh as it opens, so a backup put there since shows.
  */
 export function restoreHost(
   name: string,
-  places: readonly RestorePlace[],
-  readPlaces: (signal: AbortSignal) => Promise<readonly RestorePlace[]>,
+  listFolder: (path: string, signal: AbortSignal) => Promise<RestoreFolder>,
 ): PickerHost {
-  const roots: PickerRoot[] = places.map((place) => ({ path: place.directory }));
+  const roots: PickerRoot[] = [{ path: "/" }];
   return {
     name,
     isAnswering: true,
     roots,
-    list: async (path, signal) => {
-      const place = (await readPlaces(signal)).find((each) => each.directory === path);
-      return place === undefined
-        ? { ...filesListing([]), state: "missing" }
-        : filesListing((place.files ?? []).map((file) => file.name));
-    },
+    list: async (path, signal) => pickerListing(await listFolder(path, signal)),
   };
-}
-
-/** The backup a place chosen in the picker names, with when the listing said it was made. */
-function chosenBackup(
-  chosen: PickerPlace,
-  places: readonly RestorePlace[],
-): ChosenBackup | undefined {
-  const name = folderName(chosen.path);
-  const place = places.find((each) => each.directory === folderAbove(chosen.path, "/"));
-  if (place === undefined) {
-    return undefined;
-  }
-  const file = (place.files ?? []).find((each) => each.name === name);
-  return { place: place.place, name, madeAtMs: file?.madeAtMs };
 }
 
 /** The restore's whole way, from the picker to the wait. */
 export interface RestoreFlow {
-  readonly places: Resource<readonly RestorePlace[]>;
-  readonly readPlaces: (signal: AbortSignal) => Promise<readonly RestorePlace[]>;
+  readonly places: Resource<RestorePlaces>;
+  readonly listFolder: (path: string, signal: AbortSignal) => Promise<RestoreFolder>;
   readonly step: RestoreStep;
   /** The admin's own name, for a password manager beside their password. */
   readonly adminName: string;
   /** Whether the question asks the admin's own password: never on a new server (§9.4). */
   readonly isOwnPasswordAsked: boolean;
   /** Use this backup: reads it, and asks the question with what it found. */
-  readonly read: (chosen: PickerPlace, places: readonly RestorePlace[]) => void;
+  readonly read: (chosen: PickerPlace) => void;
   /** Cancel while it reads: stops the reading. */
   readonly cancelReading: () => void;
   /** The question's Cancel: the check's copy goes, and the picker is back. */
@@ -260,7 +233,7 @@ function useReading(
     const controller = new AbortController();
     reading.current = controller;
     setStep({ kind: "choosing", isReading: true });
-    calls.check({ place: backup.place, name: backup.name }, controller.signal).then(
+    calls.check(backup.path, controller.signal).then(
       (checked) => {
         if (!controller.signal.aborted) {
           setStep({ kind: "asking", backup, check: checked, isSending: false, refused: {} });
@@ -310,26 +283,21 @@ function useRestoreAsks(setupCode: string | undefined): RestoreAsks {
  */
 export function useRestoreFlow(setupCode?: string): RestoreFlow {
   const asks = useRestoreAsks(setupCode);
-  const { t, calls } = asks;
+  const { calls } = asks;
   const { me } = useMe(calls.isOwnPasswordAsked);
   const [step, setStep] = useState<RestoreStep>({ kind: "choosing", isReading: false });
-  const readPlaces = (signal?: AbortSignal): Promise<readonly RestorePlace[]> =>
-    calls.files(signal);
-  const [places] = useResource("restore-places", readPlaces, { isSingleUse: true });
+  const [places] = useResource("restore-places", (signal) => calls.places(signal), {
+    isSingleUse: true,
+  });
   const reading = useReading(asks, setStep);
   return {
     places,
-    readPlaces,
+    listFolder: calls.folder,
     step,
     adminName: me.state === "loaded" ? me.value.name : "",
     isOwnPasswordAsked: calls.isOwnPasswordAsked,
-    read: (chosen, known) => {
-      const backup = chosenBackup(chosen, known);
-      if (backup === undefined) {
-        setStep({ kind: "choosing", isReading: false, refusal: t("problem.notFound") });
-        return;
-      }
-      reading.read(backup);
+    read: (chosen) => {
+      reading.read({ path: chosen.path });
     },
     cancelReading: reading.cancel,
     closeQuestion: () => {

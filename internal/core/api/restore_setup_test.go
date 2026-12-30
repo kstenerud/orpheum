@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -15,9 +16,10 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/instancedir"
 )
 
-// The four operations of a restore onto a new server (file-picker.md §9.4).
+// The operations of a restore onto a new server (file-picker.md §9.4).
 var setupRestorePaths = []string{
-	"/setup/backups/files", "/setup/backups/check", "/setup/backups/cancel", "/setup/backups/restore",
+	"/setup/backups/places", "/setup/backups/folder", "/setup/backups/check",
+	"/setup/backups/cancel", "/setup/backups/restore",
 }
 
 // A new server, with no account yet, lists its backups, checks one, ends a check and asks for a
@@ -32,15 +34,7 @@ func TestSetupRestore_ANewServerRestoresABackupByTheSetupCode(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	listed := harness.do(t, http.MethodPost, "/setup/backups/files", "", map[string]string{"setupCode": code})
-	var files api.RestoreFilesOutput
-	if err = json.Unmarshal([]byte(listed.body), &files.Body); err != nil || listed.status != http.StatusOK {
-		t.Fatalf("POST /setup/backups/files = %d %s", listed.status, listed.body)
-	}
-	if len(files.Body.Places) != 1 || len(files.Body.Places[0].Files) != 1 ||
-		files.Body.Places[0].Files[0].Name != name {
-		t.Fatalf("the places listed = %+v; want the backups, holding %s", files.Body, name)
-	}
+	harness.wantSetupFoldersBrowsed(t, code, name)
 	check := harness.checkForSetupRestore(t, code, name)
 	if ended := harness.do(t, http.MethodPost, "/setup/backups/cancel", "",
 		map[string]string{"setupCode": code, "checkId": check.Body.CheckID}); ended.status != http.StatusNoContent {
@@ -69,6 +63,33 @@ func TestSetupRestore_ANewServerRestoresABackupByTheSetupCode(t *testing.T) {
 		api.CodeConflict)
 }
 
+// wantSetupFoldersBrowsed browses by the setup code: the places, the backups folder holding name, the
+// folder above it, as an admin's is (D888), and a step up refused.
+func (harness testHarness) wantSetupFoldersBrowsed(t *testing.T, code, name string) {
+	t.Helper()
+	listed := harness.do(t, http.MethodPost, "/setup/backups/places", "", map[string]string{"setupCode": code})
+	var places api.RestorePlacesOutput
+	if err := json.Unmarshal([]byte(listed.body), &places.Body); err != nil || listed.status != http.StatusOK {
+		t.Fatalf("POST /setup/backups/places = %d %s", listed.status, listed.body)
+	}
+	if len(places.Body.Places) != 1 || len(places.Body.BackupEndings) == 0 {
+		t.Fatalf("the places listed = %+v; want the backups and a backup's endings", places.Body)
+	}
+	backups := places.Body.Places[0].Directory
+	if folder := harness.setupRestoreFolder(t, code, backups); len(folder.Files) != 1 || folder.Files[0] != name {
+		t.Fatalf("the backups folder listed = %+v; want it holding %s", folder, name)
+	}
+	if above := harness.setupRestoreFolder(t, code, filepath.Dir(backups)); !slices.Contains(above.Folders,
+		filepath.Base(backups)) {
+		t.Errorf("the folder above the backups = %+v; want it listed, as an admin's is (D888)", above)
+	}
+	refused := harness.do(t, http.MethodPost, "/setup/backups/folder", "",
+		map[string]string{"setupCode": code, "path": backups + "/../persistent"})
+	if refused.status != http.StatusUnprocessableEntity || !strings.Contains(refused.body, "body.path") {
+		t.Errorf("a folder by a .. step = %d %s; want 422 at body.path", refused.status, refused.body)
+	}
+}
+
 // A wrong setup code is refused before any file is looked at, a name that is no file and a name that is
 // a path alike, and counts in a limit of its own, past which the right code is refused too.
 func TestSetupRestore_AWrongCodeIsRefusedBeforeAnyFileAndIsLimited(t *testing.T) {
@@ -79,17 +100,23 @@ func TestSetupRestore_AWrongCodeIsRefusedBeforeAnyFileAndIsLimited(t *testing.T)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, unchecked := range []string{"no-such-file", "../persistent/persistent.db", name} {
+	backups := harness.directories.BackupDirectory()
+	for _, unchecked := range []string{
+		"no-such-file", backups + "/../persistent/persistent.db",
+		filepath.Join(backups, name),
+	} {
 		wantError(t, harness.do(t, http.MethodPost, "/setup/backups/check", "",
-			map[string]string{"setupCode": "AAAA-AAAA-AAAA", "place": "backups", "name": unchecked}),
+			map[string]string{"setupCode": "AAAA-AAAA-AAAA", "path": unchecked}),
 			http.StatusForbidden, api.CodeForbidden)
 	}
+	wantError(t, harness.do(t, http.MethodPost, "/setup/backups/folder", "",
+		map[string]string{"setupCode": "AAAA-AAAA-AAAA", "path": "/"}), http.StatusForbidden, api.CodeForbidden)
 	restoreDirectory := instancedir.RestoreDirectoryBeside(harness.directories.PersistentDirectory())
 	if copies, readErr := os.ReadDir(restoreDirectory); readErr != nil || len(copies) != 0 {
 		t.Errorf("after wrong codes the restore directory holds %v, %v; want no check's copy", copies, readErr)
 	}
 	for tries := 0; ; tries++ {
-		wrong := harness.do(t, http.MethodPost, "/setup/backups/files", "",
+		wrong := harness.do(t, http.MethodPost, "/setup/backups/places", "",
 			map[string]string{"setupCode": "AAAA-AAAA-AAAA"})
 		if wrong.status == http.StatusTooManyRequests {
 			break
@@ -99,7 +126,7 @@ func TestSetupRestore_AWrongCodeIsRefusedBeforeAnyFileAndIsLimited(t *testing.T)
 		}
 	}
 	wantError(t, harness.do(t, http.MethodPost, "/setup/backups/check", "",
-		map[string]string{"setupCode": code, "place": "backups", "name": name}),
+		map[string]string{"setupCode": code, "path": filepath.Join(backups, name)}),
 		http.StatusTooManyRequests, api.CodeRateLimited)
 	if exits := harness.restoreExits.Load(); exits != 0 {
 		t.Errorf("wrong setup codes told the server to exit %d times", exits)
@@ -117,9 +144,11 @@ func TestSetupRestore_EachRefusesOnceAnAccountExists(t *testing.T) {
 	}
 	check := harness.checkForSetupRestore(t, code, name)
 	harness.createAdminAndSignIn(t)
+	backups := harness.directories.BackupDirectory()
 	for path, body := range map[string]map[string]string{
-		"/setup/backups/files":   {"setupCode": code},
-		"/setup/backups/check":   {"setupCode": code, "place": "backups", "name": name},
+		"/setup/backups/places":  {"setupCode": code},
+		"/setup/backups/folder":  {"setupCode": code, "path": backups},
+		"/setup/backups/check":   {"setupCode": code, "path": filepath.Join(backups, name)},
 		"/setup/backups/cancel":  {"setupCode": code, "checkId": check.Body.CheckID},
 		"/setup/backups/restore": {"setupCode": code, "checkId": check.Body.CheckID},
 	} {
@@ -167,12 +196,24 @@ func (harness testHarness) backupFromAnotherServer(t *testing.T) string {
 	return name
 }
 
+// setupRestoreFolder lists path for a restore's picker by the setup code, wanting it listed.
+func (harness testHarness) setupRestoreFolder(t *testing.T, code, path string) api.RestoreFolderBody {
+	t.Helper()
+	listed := harness.do(t, http.MethodPost, "/setup/backups/folder", "",
+		map[string]string{"setupCode": code, "path": path})
+	var folder api.RestoreFolderBody
+	if err := json.Unmarshal([]byte(listed.body), &folder); err != nil || listed.status != http.StatusOK {
+		t.Fatalf("POST /setup/backups/folder of %s = %d %s", path, listed.status, listed.body)
+	}
+	return folder
+}
+
 // checkForSetupRestore checks name, in the backups, for a restore by the setup code, and is the check's
 // facts.
 func (harness testHarness) checkForSetupRestore(t *testing.T, code, name string) api.CheckRestoreOutput {
 	t.Helper()
 	checked := harness.do(t, http.MethodPost, "/setup/backups/check", "",
-		map[string]string{"setupCode": code, "place": "backups", "name": name})
+		map[string]string{"setupCode": code, "path": filepath.Join(harness.directories.BackupDirectory(), name)})
 	var check api.CheckRestoreOutput
 	if err := json.Unmarshal([]byte(checked.body), &check.Body); err != nil || checked.status != http.StatusOK {
 		t.Fatalf("POST /setup/backups/check = %d %s", checked.status, checked.body)

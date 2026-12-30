@@ -32,8 +32,13 @@ func TestServe_ARestoreAskedOverTheWebHaltsAServerNothingStartsAgain(t *testing.
 		t.Fatalf("POST /backups = %d %s", made.status, made.body)
 	}
 	name := awaitBackupMade(t, server, token)
+	listed := requestAPI(t, http.MethodGet, server.baseURL+"/backups/places", token, nil)
+	var places api.RestorePlacesOutput
+	if err := json.Unmarshal([]byte(listed.body), &places.Body); err != nil || len(places.Body.Places) == 0 {
+		t.Fatalf("GET /backups/places = %d %s", listed.status, listed.body)
+	}
 	checked := requestAPI(t, http.MethodPost, server.baseURL+"/backups/restore/check", token,
-		map[string]string{"place": "backups", "name": name})
+		map[string]string{"path": places.Body.Places[0].Directory + "/" + name})
 	var check api.CheckRestoreOutput
 	if err := json.Unmarshal([]byte(checked.body), &check.Body); err != nil || checked.status != http.StatusOK {
 		t.Fatalf("POST /backups/restore/check = %d %s", checked.status, checked.body)

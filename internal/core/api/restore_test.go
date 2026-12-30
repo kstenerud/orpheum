@@ -6,8 +6,10 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/netip"
+	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -29,7 +31,8 @@ func TestRestore_AnAdminChecksABackupAndAsksForItsRestore(t *testing.T) {
 
 	name := harness.backupToRestore(t, admin)
 	wantError(t, harness.do(t, http.MethodPost, "/backups/restore/check", admin,
-		map[string]string{"place": "backups", "name": "notes.txt"}), http.StatusUnprocessableEntity, api.CodeNotABackup)
+		map[string]string{"path": filepath.Join(harness.directories.BackupDirectory(), "notes.txt")}),
+		http.StatusUnprocessableEntity, api.CodeNotABackup)
 
 	check := harness.checkForRestore(t, admin, name)
 	if check.Body.CheckID == "" || check.Body.Name != name || check.Body.SizeBytes <= 0 || check.Body.Summary == "" {
@@ -108,31 +111,113 @@ func TestRestore_ACheckFromAwaySaysTheAdminMayBeLockedOut(t *testing.T) {
 	}
 }
 
-// backupToRestore lists the places a restore may take a backup from, wants the backups alone, holding
-// the admin's one backup, and puts a file that is not a backup beside it; it is the backup's name.
+// backupToRestore lists the places a restore's picker opens at, wants the backups alone and a backup's
+// endings, lists the backups folder, holding the admin's one backup, and puts a file that is not a
+// backup beside it; it is the backup's name.
 func (harness testHarness) backupToRestore(t *testing.T, admin string) string {
 	t.Helper()
-	listed := harness.do(t, http.MethodGet, "/backups/files", admin, nil)
-	var files api.RestoreFilesOutput
-	if err := json.Unmarshal([]byte(listed.body), &files.Body); err != nil || listed.status != http.StatusOK {
-		t.Fatalf("GET /backups/files = %d %s", listed.status, listed.body)
+	listed := harness.do(t, http.MethodGet, "/backups/places", admin, nil)
+	var places api.RestorePlacesOutput
+	if err := json.Unmarshal([]byte(listed.body), &places.Body); err != nil || listed.status != http.StatusOK {
+		t.Fatalf("GET /backups/places = %d %s", listed.status, listed.body)
 	}
-	if len(files.Body.Places) != 1 || files.Body.Places[0].Place != backup.PlaceBackups ||
-		len(files.Body.Places[0].Files) != 1 || files.Body.Places[0].Files[0].Kind != backup.KindByAdmin {
-		t.Fatalf("the places listed = %+v; want the backups, holding the admin's backup", files.Body)
+	if len(places.Body.Places) != 1 || places.Body.Places[0].Place != backup.PlaceBackups ||
+		places.Body.Places[0].Directory != harness.directories.BackupDirectory() ||
+		!slices.Equal(places.Body.BackupEndings, backup.NameEndings()) {
+		t.Fatalf("the places listed = %+v; want the backups and a backup's endings", places.Body)
 	}
-	if err := os.WriteFile(filepath.Join(files.Body.Places[0].Directory, "notes.txt"), []byte("no"),
+	folder := harness.restoreFolder(t, admin, places.Body.Places[0].Directory)
+	if len(folder.Files) != 1 || backup.KindOf(folder.Files[0]) != backup.KindByAdmin {
+		t.Fatalf("the backups folder listed = %+v; want the admin's backup", folder)
+	}
+	if err := os.WriteFile(filepath.Join(places.Body.Places[0].Directory, "notes.txt"), []byte("no"),
 		0o600); err != nil {
 		t.Fatal(err)
 	}
-	return files.Body.Places[0].Files[0].Name
+	return folder.Files[0]
+}
+
+// restoreFolder lists path for a restore's picker, wanting it listed.
+func (harness testHarness) restoreFolder(t *testing.T, admin, path string) api.RestoreFolderBody {
+	t.Helper()
+	listed := harness.do(t, http.MethodGet, "/backups/folder?path="+url.QueryEscape(path), admin, nil)
+	var folder api.RestoreFolderBody
+	if err := json.Unmarshal([]byte(listed.body), &folder); err != nil || listed.status != http.StatusOK {
+		t.Fatalf("GET /backups/folder of %s = %d %s", path, listed.status, listed.body)
+	}
+	return folder
+}
+
+// An admin's picker lists any folder the server can read, above the backups folder too; a path not
+// absolute and clean is refused before anything is read, as is someone who does not administer (D888).
+func TestRestore_ThePickerBrowsesAnyFolderByAnAbsolutePathAlone(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	backups := harness.directories.BackupDirectory()
+	above := harness.restoreFolder(t, admin, filepath.Dir(backups))
+	if above.State != "readable" || !slices.Contains(above.Folders, filepath.Base(backups)) {
+		t.Errorf("the folder above the backups = %+v; want it listed, the backups folder in it", above)
+	}
+	if gone := harness.restoreFolder(t, admin, filepath.Join(backups, "gone")); gone.State != "missing" {
+		t.Errorf("a folder not there = %+v; want missing", gone)
+	}
+	for _, path := range []string{"backups", backups + "/../persistent", backups + "/", backups + "//x"} {
+		refused := harness.do(t, http.MethodGet, "/backups/folder?path="+url.QueryEscape(path), admin, nil)
+		if refused.status != http.StatusUnprocessableEntity || !strings.Contains(refused.body, "query.path") {
+			t.Errorf("GET /backups/folder of %q = %d %s; want 422 at query.path", path, refused.status, refused.body)
+		}
+	}
+	partner := harness.signInPartner(t)
+	for _, path := range []string{"/backups/places", "/backups/folder?path=" + url.QueryEscape(backups)} {
+		wantError(t, harness.do(t, http.MethodGet, path, partner, nil), http.StatusForbidden, api.CodeForbidden)
+	}
+	wantError(t, harness.do(t, http.MethodPost, "/backups/restore/check", partner,
+		map[string]string{"path": filepath.Join(backups, "x.tar.gz")}), http.StatusForbidden, api.CodeForbidden)
+}
+
+// A check is refused, before anything is opened, for a path not absolute and clean, a hidden file, and
+// a name of no backup's ending; and it reads a backup outside the backups folder (D888).
+func TestRestore_ACheckTakesAnAbsolutePathWithABackupsEnding(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	harness.do(t, http.MethodPost, "/backups", admin, map[string]bool{"includesKey": false})
+	harness.runBackups(t)
+	name := harness.backupToRestore(t, admin)
+	backups := harness.directories.BackupDirectory()
+	for _, path := range []string{name, backups + "/../backups/" + name, filepath.Join(backups, ".hidden.tar.gz")} {
+		refused := harness.do(t, http.MethodPost, "/backups/restore/check", admin, map[string]string{"path": path})
+		if refused.status != http.StatusUnprocessableEntity || !strings.Contains(refused.body, "body.path") {
+			t.Errorf("a check of %q = %d %s; want 422 at body.path", path, refused.status, refused.body)
+		}
+	}
+	elsewhere := filepath.Join(t.TempDir(), name)
+	if err := os.Link(filepath.Join(backups, name), elsewhere); err != nil {
+		t.Fatal(err)
+	}
+	renamed := elsewhere + ".txt"
+	if err := os.Link(elsewhere, renamed); err != nil {
+		t.Fatal(err)
+	}
+	wantError(t, harness.do(t, http.MethodPost, "/backups/restore/check", admin, map[string]string{"path": renamed}),
+		http.StatusUnprocessableEntity, api.CodeNotABackup)
+	check := harness.checkPathForRestore(t, admin, elsewhere)
+	if check.Body.Path != elsewhere || check.Body.Name != name || check.Body.MadeAtMs <= 0 {
+		t.Errorf("the check of a backup outside the backups = %+v; want its path, name and modified time", check.Body)
+	}
 }
 
 // checkForRestore checks name, in the backups, for a restore, and is the check's facts.
 func (harness testHarness) checkForRestore(t *testing.T, admin, name string) api.CheckRestoreOutput {
 	t.Helper()
-	checked := harness.do(t, http.MethodPost, "/backups/restore/check", admin,
-		map[string]string{"place": "backups", "name": name})
+	return harness.checkPathForRestore(t, admin, filepath.Join(harness.directories.BackupDirectory(), name))
+}
+
+// checkPathForRestore checks the file at path for a restore, and is the check's facts.
+func (harness testHarness) checkPathForRestore(t *testing.T, admin, path string) api.CheckRestoreOutput {
+	t.Helper()
+	checked := harness.do(t, http.MethodPost, "/backups/restore/check", admin, map[string]string{"path": path})
 	var check api.CheckRestoreOutput
 	if err := json.Unmarshal([]byte(checked.body), &check.Body); err != nil || checked.status != http.StatusOK {
 		t.Fatalf("POST /backups/restore/check = %d %s", checked.status, checked.body)

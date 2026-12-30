@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/kstenerud/orpheum/internal/core/instancedir"
 	"github.com/kstenerud/orpheum/internal/core/secrets"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/pkg/guard"
@@ -46,11 +47,13 @@ type heldCheck struct {
 	stop chan struct{}
 }
 
-// Check is a backup checked for a restore: its id, which a restore names, and the plan made of its copy.
+// Check is a backup checked for a restore: its id, which a restore names, the plan made of its copy,
+// and the size and modified time of the file read.
 type Check struct {
-	ID        string
-	Plan      Plan
-	SizeBytes int64
+	ID         string
+	Plan       Plan
+	SizeBytes  int64
+	ModifiedAt time.Time
 }
 
 // FolderOf is where place is on the server's machine, ErrNoSuchPlace when it has no such place.
@@ -65,15 +68,20 @@ func (service *Service) FolderOf(place string) (string, error) {
 	}
 }
 
-// CheckBackup copies name, in place, into the restore directory with the keys' file beside it, makes
-// the plan of the copy, and holds it as the server's one check, ending the one before: the copy is
-// removed after CheckKeptFor unless a restore of it was asked first (file-picker.md §9.2). A check still
-// being made is ended, and waited for, first. A copy whose plan fails, or whose check is ended before
-// it answers, is removed at once.
-func (service *Service) CheckBackup(ctx context.Context, place, name string) (Check, error) {
-	folder, err := service.FolderOf(place)
+// CheckBackup copies the file at path, absolute on the server's machine and anywhere its process can
+// read (D888), into the restore directory with the keys' file beside it, makes the plan of the copy,
+// and holds it as the server's one check, ending the one before: the copy is removed after CheckKeptFor
+// unless a restore of it was asked first (file-picker.md §9.2). A path instancedir.SplitChosenFile
+// refuses, or whose name has no backup's ending (ErrNoBackupEnding), is refused before anything is
+// opened. A check still being made is ended, and waited for, first. A copy whose plan fails, or whose
+// check is ended before it answers, is removed at once.
+func (service *Service) CheckBackup(ctx context.Context, path string) (Check, error) {
+	folder, name, err := instancedir.SplitChosenFile(path)
 	if err != nil {
-		return Check{}, err
+		return Check{}, fmt.Errorf("check a backup: %w", err)
+	}
+	if !HasBackupEnding(name) {
+		return Check{}, fmt.Errorf("%s: %w", name, ErrNoBackupEnding)
 	}
 	ctx, making := service.startMaking(ctx)
 	defer service.doneMaking(making)
@@ -151,7 +159,7 @@ func (service *Service) checkBackupLocked(ctx context.Context, folder, name stri
 			timer.Stop()
 		}
 	})
-	return Check{ID: id, Plan: plan, SizeBytes: copied.SizeBytes}, nil
+	return Check{ID: id, Plan: plan, SizeBytes: copied.SizeBytes, ModifiedAt: copied.ModifiedAt}, nil
 }
 
 // EndCheck ends the check id and removes its copy; ErrCheckGone when the server holds no such check.

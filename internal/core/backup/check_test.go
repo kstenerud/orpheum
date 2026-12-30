@@ -38,12 +38,17 @@ func newCheckBench(t *testing.T) checkBench {
 	return checkBench{original: original, service: service, clock: now, name: filepath.Base(written.Path)}
 }
 
+// path is the backup's absolute path, which a check names.
+func (bench checkBench) path() string {
+	return filepath.Join(bench.original.directories.BackupDirectory(), bench.name)
+}
+
 // A check reads a copy of the backup in the restore directory, never the file again, and the copy is
 // removed once CheckKeptFor has passed on the server's clock, the check with it (file-picker.md §9.2).
 func TestCheckBackup_ReadsACopyAndRemovesItPastItsTime(t *testing.T) {
 	t.Parallel()
 	bench := newCheckBench(t)
-	check, err := bench.service.CheckBackup(t.Context(), PlaceBackups, bench.name)
+	check, err := bench.service.CheckBackup(t.Context(), bench.path())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,7 +93,7 @@ func TestCheckBackup_NeverWritesTheDatabaseWhereANodeCanRead(t *testing.T) {
 			t.Error(err)
 		}
 	})
-	check, err := bench.service.CheckBackup(t.Context(), PlaceBackups, bench.name)
+	check, err := bench.service.CheckBackup(t.Context(), bench.path())
 	if err != nil {
 		t.Fatalf("a check with no run directory to write to = %v; want it checked in the restore directory", err)
 	}
@@ -103,7 +108,7 @@ func TestCheckBackup_NeverWritesTheDatabaseWhereANodeCanRead(t *testing.T) {
 func TestRemoveChecks_ByAStartLeavesNoCheckCopy(t *testing.T) {
 	t.Parallel()
 	bench := newCheckBench(t)
-	check, err := bench.service.CheckBackup(t.Context(), PlaceBackups, bench.name)
+	check, err := bench.service.CheckBackup(t.Context(), bench.path())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,16 +121,44 @@ func TestRemoveChecks_ByAStartLeavesNoCheckCopy(t *testing.T) {
 	wantRestoreDirectoryEmpty(t, filepath.Dir(bench.original.directories.RestoreCopyPath()), "a start")
 }
 
-// A check whose plan fails, as of a file that is not a backup, removes its copy at once
-// (file-picker.md §9.2).
+// A check reads a backup wherever the server's process can read it, outside the backups folder too,
+// and says when the file read was last modified (D888 §1).
+func TestCheckBackup_ReadsABackupOutsideTheBackupsFolder(t *testing.T) {
+	t.Parallel()
+	bench := newCheckBench(t)
+	elsewhere := filepath.Join(t.TempDir(), "elsewhere", bench.name)
+	if err := os.Mkdir(filepath.Dir(elsewhere), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Link(bench.path(), elsewhere); err != nil {
+		t.Fatal(err)
+	}
+	modifiedAt := time.Date(2026, 12, 1, 2, 0, 0, 0, time.UTC)
+	if err := os.Chtimes(elsewhere, modifiedAt, modifiedAt); err != nil {
+		t.Fatal(err)
+	}
+	check, err := bench.service.CheckBackup(t.Context(), elsewhere)
+	if err != nil {
+		t.Fatalf("a check of a backup outside the backups folder = %v; want it checked", err)
+	}
+	if !check.ModifiedAt.Equal(modifiedAt) {
+		t.Errorf("the check's modified time = %v; want %v, the file's", check.ModifiedAt, modifiedAt)
+	}
+	if err = bench.service.EndCheck(check.ID); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// A check whose plan fails, as of a file with a backup's ending that is not a backup, removes its copy
+// at once (file-picker.md §9.2).
 func TestCheckBackup_ARefusedFileLeavesNoCopy(t *testing.T) {
 	t.Parallel()
 	bench := newCheckBench(t)
-	backups := bench.original.directories.BackupDirectory()
-	if err := os.WriteFile(filepath.Join(backups, "notes.txt"), []byte("not a backup"), 0o600); err != nil {
+	notes := filepath.Join(bench.original.directories.BackupDirectory(), "notes.tar.gz")
+	if err := os.WriteFile(notes, []byte("not a backup"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := bench.service.CheckBackup(t.Context(), PlaceBackups, "notes.txt"); err == nil {
+	if _, err := bench.service.CheckBackup(t.Context(), notes); err == nil {
 		t.Fatal("a check of a file that is not a backup was not refused")
 	}
 	wantRestoreDirectoryEmpty(t, filepath.Dir(bench.original.directories.RestoreCopyPath()), "a refused check")
@@ -150,11 +183,11 @@ func TestCheckBackup_ANewCheckEndsTheOneBeingMade(t *testing.T) {
 	}
 	ended := make(chan error, 1)
 	go func() {
-		_, err := bench.service.CheckBackup(t.Context(), PlaceBackups, bench.name)
+		_, err := bench.service.CheckBackup(t.Context(), bench.path())
 		ended <- err
 	}()
 	testutil.Receive(t, copying, "the first check to begin copying")
-	second, err := bench.service.CheckBackup(t.Context(), PlaceBackups, bench.name)
+	second, err := bench.service.CheckBackup(t.Context(), bench.path())
 	if err != nil {
 		t.Fatalf("a check while another was being made = %v; want it to end that one and check", err)
 	}
@@ -183,11 +216,11 @@ func wantRestoreDirectoryEmpty(t *testing.T, restoreDirectory, after string) {
 func TestAskRestore_AsksOnlyTheCheckTheServerHoldsAndEndsIt(t *testing.T) {
 	t.Parallel()
 	bench := newCheckBench(t)
-	first, err := bench.service.CheckBackup(t.Context(), PlaceBackups, bench.name)
+	first, err := bench.service.CheckBackup(t.Context(), bench.path())
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := bench.service.CheckBackup(t.Context(), PlaceBackups, bench.name)
+	second, err := bench.service.CheckBackup(t.Context(), bench.path())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -213,24 +246,39 @@ func TestAskRestore_AsksOnlyTheCheckTheServerHoldsAndEndsIt(t *testing.T) {
 	}
 }
 
-// A check opens only a plain file of the place, through the folder: a link, a path out of it, and a
-// place the server has not are refused, and leave no copy.
-func TestCheckBackup_RefusesALinkAPathOutAndAPlaceThereIsNot(t *testing.T) {
+// A check opens only a regular file by an absolute, clean path whose name has a backup's ending: a
+// link, a relative path, a ".." step, a hidden file and a name of another ending are refused, and leave
+// no copy (D888).
+func TestCheckBackup_RefusesALinkAPathOutAndANameOfAnotherEnding(t *testing.T) {
 	t.Parallel()
 	bench := newCheckBench(t)
 	backups := bench.original.directories.BackupDirectory()
-	if err := os.Symlink(filepath.Join(backups, bench.name), filepath.Join(backups, "linked.tar")); err != nil {
+	if err := os.Symlink(bench.path(), filepath.Join(backups, "linked.tar.gz")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := bench.service.CheckBackup(t.Context(), PlaceBackups, "linked.tar"); !errors.Is(err,
+	if _, err := bench.service.CheckBackup(t.Context(), filepath.Join(backups, "linked.tar.gz")); !errors.Is(err,
 		instancedir.ErrNotAPlainFile) {
 		t.Errorf("a check of a link = %v; want ErrNotAPlainFile", err)
 	}
-	if _, err := bench.service.CheckBackup(t.Context(), PlaceBackups, "../persistent/persistent.db"); err == nil {
-		t.Error("a check of a path out of the backups was not refused")
+	for _, path := range []string{bench.name, backups + "/../backups/" + bench.name, backups + "/./" + bench.name} {
+		if _, err := bench.service.CheckBackup(t.Context(), path); !errors.Is(err, instancedir.ErrNotAnAbsolutePath) {
+			t.Errorf("a check of %s = %v; want ErrNotAnAbsolutePath", path, err)
+		}
 	}
-	if _, err := bench.service.CheckBackup(t.Context(), PlaceCopies, bench.name); !errors.Is(err, ErrNoSuchPlace) {
-		t.Errorf("a check in the copies of a server without them = %v; want ErrNoSuchPlace", err)
+	hidden := filepath.Join(backups, "."+bench.name)
+	if err := os.Link(bench.path(), hidden); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bench.service.CheckBackup(t.Context(), hidden); !errors.Is(err, instancedir.ErrNotAPlainName) {
+		t.Errorf("a check of a hidden file = %v; want ErrNotAPlainName", err)
+	}
+	// A backup under another ending is never opened: its name alone refuses it.
+	renamed := filepath.Join(backups, "renamed.txt")
+	if err := os.Link(bench.path(), renamed); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bench.service.CheckBackup(t.Context(), renamed); !errors.Is(err, ErrNoBackupEnding) {
+		t.Errorf("a check of a backup named .txt = %v; want ErrNoBackupEnding", err)
 	}
 	restoring, err := os.ReadDir(filepath.Dir(bench.original.directories.RestoreCopyPath()))
 	if err != nil {

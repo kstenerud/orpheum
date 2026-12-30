@@ -277,14 +277,15 @@ func TestListBackups_LeavesOutABackupBeingMade(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	inFolder, err := ListFilesIn(directories.BackupDirectory())
+	if len(listed) != 1 || listed[0].Name != made {
+		t.Errorf("ListBackups = %+v; want %s alone", listed, made)
+	}
+	inFolder, err := ListFolder(directories.BackupDirectory())
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, files := range [][]BackupFile{listed, inFolder} {
-		if len(files) != 1 || files[0].Name != made {
-			t.Errorf("listed %+v; want %s alone", files, made)
-		}
+	if len(inFolder.Files) != 1 || inFolder.Files[0] != made {
+		t.Errorf("ListFolder's files = %v; want %s alone", inFolder.Files, made)
 	}
 }
 

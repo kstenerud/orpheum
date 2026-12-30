@@ -54,8 +54,8 @@ app's parts and tokens.
   list of machines and a machine's list of given folders are ever skipped.** A folder inside one never
   is, however little it holds, or it could not be chosen. At the top there is no ‹.
 - A machine that isn't answering is listed last, says so, and can't be opened.
-- Media machines are passed for media folders alone. A restore passes the server alone, with its
-  backups folder and, where there is one, its copies folder.
+- Media machines are passed for media folders alone. A restore passes the server alone, opening in
+  its backups folder, and browses any folder the server's process can read (D888).
 
 **Paths**
 
@@ -481,10 +481,10 @@ Edit that plan in slice 0, so one place says each thing: the picker here, the re
    folder, said by the install's route, since a container cannot know the path its machine uses:
    `orpheum/core/backups` in the app data folder; on a Synology `data/core/backups` in the project's
    folder; on Windows, whose data is in a volume of Docker's with no folder on the PC, the copies
-   folder, `backups` beside the compose file.
-2. They choose a file: newest first by the time in its name, else its modified time. Any file that may
-   be a backup shows: `orpheum-backup-*.tar.gz`, `backup-*.tar.gz`, `pre-restore-*.tar.gz`,
-   `pre-migrate-v*.sqlite`. Others are hidden at first.
+   folder, `backups` beside the compose file. **Amended by D888:** the picker browses any folder the
+   server's process can read, so a backup elsewhere on the server's machine is chosen where it is.
+2. They choose a file: newest first by its modified time. A file whose name ends in `.tar.gz` or
+   `.sqlite` shows and enables Use this backup (D888 §2); others are hidden at first.
 3. **Use this backup** reads that one file. Meanwhile the button is busy and says "Reading the
    backup…"; Cancel stops it.
 4. **One question**, "Restore this backup?", `ConfirmDialog` with these lines:
@@ -523,9 +523,14 @@ Edit that plan in slice 0, so one place says each thing: the picker here, the re
 
 ### 9.2 The endpoints
 
-A backup is named by **a place and a plain file name**, never a path: `{ place: "backups" | "copies",
-name }`. The client shows a path; the server never takes one. This is what holds a restore to the two
-folders.
+**Amended by D888:** a backup is named by **its absolute path on the server's machine**, and the
+picker browses any folder the server's process can read, starting in the backups folder. The places
+call (`GET /backups/places`) gives where it opens and a backup's endings; the folder call
+(`GET /backups/folder?path=`) lists a folder as a node's picker does; the check takes `{ path }` and
+refuses a relative path, a `.` or `..` step, a hidden name, a backup still being written and a name
+without a backup's ending before it opens anything. What the table below says of `GET /backups/files`
+and of a place and a name is superseded by D888. *Before D888:* a backup was named by a place and a
+plain file name, never a path, which held a restore to the two folders.
 
 | Call | Does |
 | --- | --- |
@@ -656,7 +661,7 @@ setup code**, as making the first admin does. web-restore.md §6.4 calls it the 
 first admin, and that trust is the code: without it, anyone on the network could list the backups or
 replace the server's data before its owner arrives.
 
-- `POST /setup/backups/files`, `/setup/backups/check`, `/setup/backups/cancel` and
+- `POST /setup/backups/places`, `/setup/backups/folder` (D888), `/setup/backups/check`, `/setup/backups/cancel` and
   `/setup/backups/restore`: the code goes in the body, never the address, which logs keep. Each refuses
   once an account exists, checked again as the order is written. A wrong code counts in a limiter of its
   own, and is judged before any file is opened.
@@ -673,7 +678,7 @@ replace the server's data before its owner arrives.
 | --- | --- | --- |
 | A path climbs out of a media folder | The core holds the text to the hello's folders (`libraryFolderOn`), the node opens through `os.Root` and refuses links in the path. The new listing, likeness and walk go through the same two, never a third | Each new route in the table tests of `..`, a link, a trailing slash, a neighbour with the same beginning |
 | Someone who isn't an admin learns names | `requireAdmin` and `callableBy(capabilityAdmin)` on every route here; the setup code on §9.4's | The API's own capability test, and one for each setup route with no code, a wrong one, and an account made |
-| The restore reads any file on the server | A place and a plain name, and §9.2's copy from one checked handle | A name with a slash, `..`, a NUL, a link to `secret.key`, a pipe; the same for the keys' file; a file swapped after its check; no database in the run directory |
+| The restore reads any file on the server | An absolute, clean path whose name has a backup's ending, checked before anything is opened (D888), and §9.2's copy from one checked handle | A relative path, a `.` or `..` step, a NUL, a hidden name, another ending, a link to `secret.key`, a pipe; the same for the keys' file; a file swapped after its check; no database in the run directory |
 | A node taken over orders a restore | The order and the copy are in the core's `restore/`. Every compose file gives a node its own folder and `run` alone | An order in the run directory is not read |
 | An open session restores | The own password, checked on the server | A restore with none, and a wrong one, writes no order |
 | Guessing that password | **`CheckPassword` has no limit today**, unlike signing in. Its callers in `discovery.go` and `accounts.go` have none either. Give it a failure limiter of its own, an instance apart from signing in's and keyed by the person (one key store is bounded and refuses every key once full, so a shared one would let a flood of failed sign-ins block restores), so failures here never lock the person out of signing in. Those callers then need an answer and words for "too many tries" | The limit reached here, then a sign-in that works |

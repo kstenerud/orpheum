@@ -87,7 +87,7 @@ export function useSigningIn(): SigningIn {
         session.signIn(token, { deviceId: user.device?.id, deviceSecret, locator, user });
       },
       checkRestoreCode: async (setupCode) => {
-        await setupRestoreCalls(api, setupCode).files();
+        await setupRestoreCalls(api, setupCode).places();
       },
     }),
     [api, session],

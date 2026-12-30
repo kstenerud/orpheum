@@ -11,6 +11,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/core/backup"
+	"github.com/kstenerud/orpheum/internal/core/instancedir"
 	"github.com/kstenerud/orpheum/internal/core/secrets"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
@@ -19,20 +20,28 @@ import (
 // than an admin's session, while no account exists (file-picker.md §9.4): the code is in the body,
 // never the address, and is checked, under its own limit, before any file is opened.
 
-// SetupRestoreFilesInput lists the places a restore onto a new server may take a backup from.
-type SetupRestoreFilesInput struct {
+// SetupRestorePlacesInput lists the places a restore's picker opens at on a new server.
+type SetupRestorePlacesInput struct {
 	Body struct {
 		SetupCode string `doc:"The one-time code the server logged at start" json:"setupCode" minLength:"1" writeOnly:"true"` //nolint:lll // one tag
 	}
 }
 
-// SetupCheckRestoreInput names a backup to check for a restore onto a new server: a place and a plain
-// file name, never a path.
+// SetupRestoreFolderInput names a folder on a new server's machine for a restore's picker to list,
+// anywhere its process can read, as an admin's does (D888).
+type SetupRestoreFolderInput struct {
+	Body struct {
+		SetupCode string `doc:"The one-time code the server logged at start" json:"setupCode" minLength:"1" writeOnly:"true"`                             //nolint:lll // one tag
+		Path      string `doc:"An absolute, clean path on the server's machine: no . or .. step, no doubled or trailing slash" json:"path" minLength:"1"` //nolint:lll // one tag
+	}
+}
+
+// SetupCheckRestoreInput names a backup to check for a restore onto a new server: its absolute path on
+// the server's machine.
 type SetupCheckRestoreInput struct {
 	Body struct {
-		SetupCode string `doc:"The one-time code the server logged at start" json:"setupCode" minLength:"1" writeOnly:"true"` //nolint:lll // one tag
-		Place     string `enum:"backups,copies"                              json:"place"`
-		Name      string `json:"name"                                        minLength:"1"`
+		SetupCode string `doc:"The one-time code the server logged at start" json:"setupCode" minLength:"1" writeOnly:"true"`                          //nolint:lll // one tag
+		Path      string `doc:"An absolute, clean path on the server's machine, to a file whose name has a backup's ending" json:"path" minLength:"1"` //nolint:lll // one tag
 	}
 }
 
@@ -58,10 +67,15 @@ type SetupAskRestoreInput struct {
 func (server *Server) registerSetupRestore() {
 	tags := []string{tagSetupAndAuth}
 	huma.Register(server.humaAPI, huma.Operation{
-		OperationID: "listSetupRestoreFiles", Method: http.MethodPost, Path: "/setup/backups/files", Tags: tags,
-		Summary:    "Before the first account, list each place a restore may take a backup from (file-picker.md §9.4)",
+		OperationID: "listSetupRestorePlaces", Method: http.MethodPost, Path: "/setup/backups/places", Tags: tags,
+		Summary:    "Before the first account, list the places a restore's picker opens at (file-picker.md §9.4)",
 		Extensions: callableBy(capabilityNone),
-	}, server.listSetupRestoreFiles)
+	}, server.listSetupRestorePlaces)
+	huma.Register(server.humaAPI, huma.Operation{
+		OperationID: "listSetupRestoreFolder", Method: http.MethodPost, Path: "/setup/backups/folder", Tags: tags,
+		Summary:    "Before the first account, list a folder for a restore's picker, anywhere it can read (D888)",
+		Extensions: callableBy(capabilityNone),
+	}, server.listSetupRestoreFolder)
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "checkSetupRestore", Method: http.MethodPost, Path: "/setup/backups/check", Tags: tags,
 		Summary:    "Before the first account, copy a backup aside and check it for a restore (file-picker.md §9.4)",
@@ -103,14 +117,27 @@ func (server *Server) requireSetupCode(ctx context.Context, code string) (*Depen
 	return dependencies, nil
 }
 
-func (server *Server) listSetupRestoreFiles(
-	ctx context.Context, input *SetupRestoreFilesInput,
-) (*RestoreFilesOutput, error) {
+func (server *Server) listSetupRestorePlaces(
+	ctx context.Context, input *SetupRestorePlacesInput,
+) (*RestorePlacesOutput, error) {
 	dependencies, err := server.requireSetupCode(ctx, input.Body.SetupCode)
 	if err != nil {
 		return nil, err
 	}
-	return server.restoreFiles(ctx, dependencies)
+	return restorePlaces(dependencies), nil
+}
+
+func (server *Server) listSetupRestoreFolder(
+	ctx context.Context, input *SetupRestoreFolderInput,
+) (*RestoreFolderOutput, error) {
+	if _, err := server.requireSetupCode(ctx, input.Body.SetupCode); err != nil {
+		return nil, err
+	}
+	listing, err := instancedir.ListFolder(input.Body.Path)
+	if err != nil {
+		return nil, invalidRequestAt(http.StatusUnprocessableEntity, "body.path", err.Error())
+	}
+	return restoreFolder(input.Body.Path, listing), nil
 }
 
 func (server *Server) checkSetupRestore(
@@ -120,7 +147,7 @@ func (server *Server) checkSetupRestore(
 	if err != nil {
 		return nil, err
 	}
-	return server.checkForRestore(ctx, dependencies, input.Body.Place, input.Body.Name, isFromHome(ctx))
+	return server.checkForRestore(ctx, dependencies, input.Body.Path, isFromHome(ctx))
 }
 
 func (server *Server) endSetupRestoreCheck(ctx context.Context, input *SetupEndRestoreCheckInput) (*struct{}, error) {

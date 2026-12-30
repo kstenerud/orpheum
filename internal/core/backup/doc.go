@@ -104,7 +104,12 @@
 //     CheckKeptFor by its clock, and a restore names only the check it holds (file-picker.md §9.2).
 //     Enforced by TestCheckBackup_ReadsACopyAndRemovesItPastItsTime,
 //     TestAskRestore_AsksOnlyTheCheckTheServerHoldsAndEndsIt and
-//     TestCheckBackup_RefusesALinkAPathOutAndAPlaceThereIsNot.
+//     TestCheckBackup_RefusesALinkAPathOutAndANameOfAnotherEnding.
+//   - A backup to check is named by its absolute path, anywhere the process can read (D888); a
+//     relative path, a . or .. step, a hidden name, a backup being written and a name without one of
+//     NameEndings are refused before anything is opened, and the copy keeps its bounds. Enforced by
+//     TestCheckBackup_ReadsABackupOutsideTheBackupsFolder and
+//     TestCheckBackup_RefusesALinkAPathOutAndANameOfAnotherEnding.
 //   - A check unpacks the backup's database, which holds password hashes, into the restore folder,
 //     never the run directory a node can read, and removes it with the copy. The copy goes on Cancel,
 //     on refusal, past CheckKeptFor and at a start no order names it; a new check ends the one before,

@@ -31,14 +31,36 @@ const backupsFolder = "/srv/orpheum/backups";
 const backupName = "orpheum-backup-20261201T020000Z.tar.gz";
 
 const places = {
-  places: [
-    {
-      place: "backups",
-      directory: backupsFolder,
-      files: [{ name: backupName, sizeBytes: 2_500_000, madeAtMs: 1_796_000_000_000 }],
-    },
-  ],
+  places: [{ place: "backups", directory: backupsFolder }],
+  backupEndings: [".tar.gz", ".sqlite"],
 };
+
+/** A readable folder as the server lists it for the restore's picker. */
+function folderListed(path: string, folders: string[], files: string[]): Record<string, unknown> {
+  return {
+    path,
+    state: "readable",
+    folders,
+    files,
+    hiddenCount: 0,
+    linkCount: 0,
+    unreadableNameCount: 0,
+    unlistedFileCount: 0,
+    isFilesCut: false,
+  };
+}
+
+/** The server's folders: the backups folder, and above it the folder holding it and a copy elsewhere. */
+const folders: Readonly<Record<string, Record<string, unknown>>> = {
+  [backupsFolder]: folderListed(backupsFolder, [], [backupName]),
+  "/srv/orpheum": folderListed("/srv/orpheum", ["backups"], ["moved.tar.gz", "notes.txt"]),
+};
+
+/** The folder asked for by its path, or missing. */
+function folderAnswer(query: URLSearchParams): readonly [number, unknown] {
+  const path = query.get("path") ?? "";
+  return [200, folders[path] ?? { ...folderListed(path, [], []), state: "missing" }];
+}
 
 /** The check's answer: a backup this server made, sealed or not, restarting by itself or not. */
 function checked(
@@ -58,6 +80,8 @@ function checked(
     madeBy: "This server, by itself",
     mayLockOutFromAway: shape.isLockedOutFromAway === true,
     name: backupName,
+    path: `${backupsFolder}/${backupName}`,
+    madeAtMs: 1_796_000_000_000,
     needsKeysPassword: shape.isSealed === true,
     restartsBySelf: shape.isRestartedBySelf !== false,
     restoredAddress: shape.restoredAddress ?? "",
@@ -70,7 +94,8 @@ function checked(
 /** The answers the restore reads before Use this backup, the check's and Restore's given. */
 function answers(more: Record<string, unknown>): Record<string, unknown> {
   return {
-    "GET /backups/files": [200, places],
+    "GET /backups/places": [200, places],
+    "GET /backups/folder": folderAnswer,
     "GET /me": [200, { id: 1, name: "admin", role: "admin", isAdmin: true, rights: [] }],
     "GET /system/update": [200, { installRoute: "docker" }],
     "DELETE /backups/restore/check/check-1": [204, null],
@@ -118,6 +143,30 @@ function refusedAt(location: string): readonly [number, unknown] {
 }
 
 describe("a restore from the web (file-picker.md §9.1)", () => {
+  it("goes up past the backups folder, lets Use be pressed by a backup's ending alone, and checks by the path (D888)", async () => {
+    const heard: Heard[] = [];
+    mounted = await mount(
+      withServices(
+        <RestoreBackup onClose={() => undefined} />,
+        servedBy(answers({ "POST /backups/restore/check": [200, checked()] }) as never, heard),
+      ),
+    );
+    const body = document.body;
+    await settleUntil(() => body.querySelector(`[data-row-key="${backupName}"]`) !== null);
+    await click(body.querySelector('.file-picker__up [role="button"]'));
+    await settleUntil(() => body.querySelector('[data-row-key="moved.tar.gz"]') !== null);
+    const theUseButton = (): HTMLButtonElement | null =>
+      body.querySelector<HTMLButtonElement>(".file-picker__use");
+    expect(body.querySelector('[data-row-key="notes.txt"]')).toBeNull();
+    await click(body.querySelector('[data-row-key="moved.tar.gz"]'));
+    expect(theUseButton()?.disabled).toBe(false);
+    await click(theUseButton());
+    await settleUntil(() => buttonWithText(body, "Restore") !== undefined);
+    expect(posted(heard, "/backups/restore/check").map((each) => each.body)).toEqual([
+      { path: "/srv/orpheum/moved.tar.gz" },
+    ]);
+  });
+
   it("says a wrong password at its field and keeps the question, what was typed in it", async () => {
     const heard: Heard[] = [];
     const body = await pressUseOnTheBackup(

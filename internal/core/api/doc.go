@@ -260,6 +260,12 @@
 //     TestSetupRestore_EachRefusesOnceAnAccountExists,
 //     TestSetupRestore_TheCodeIsNeverTakenFromTheAddress.
 //
+//   - A restore's picker lists any folder the process can read, and its check takes any file, by an
+//     absolute, clean path alone (D888): admin-only, or the setup code's on a new server; a relative
+//     path or a . or .. step is refused at the path's field. Enforced by
+//     TestRestore_ThePickerBrowsesAnyFolderByAnAbsolutePathAlone and
+//     TestRestore_ACheckTakesAnAbsolutePathWithABackupsEnding.
+//
 //   - The Network page is told a guessed address at home may be wrong once a direct request from home
 //     named the server by a private IPv4 address no interface of it holds (D588 §2).
 //     TestHomeAddress_TheSystemPageIsToldTheGuessMayBeWrong.

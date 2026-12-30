@@ -13,7 +13,6 @@ import type { RestoreCheck } from "./restore-calls.ts";
 import {
   keysPasswordName,
   ownPasswordName,
-  type ChosenBackup,
   type RestoreFields,
   type RestoreRefused,
 } from "./restore-flow.ts";
@@ -33,7 +32,6 @@ import { StatusNote } from "./status-note.tsx";
  * (ConfirmDialog's isBusy). A wrong password is said at its field, the question kept.
  */
 export function RestoreQuestion(props: {
-  readonly backup: ChosenBackup;
   readonly check: RestoreCheck;
   readonly isSending: boolean;
   readonly refused: RestoreRefused;
@@ -57,7 +55,7 @@ export function RestoreQuestion(props: {
       onClose={props.onClose}
     >
       <dl className="restore-question__lines">
-        {restoreLines(t, i18n.language, { backup: props.backup, check }).map(([label, text]) => (
+        {restoreLines(t, i18n.language, check).map(([label, text]) => (
           <div key={label}>
             <dt>{label}</dt>
             <dd>{text}</dd>

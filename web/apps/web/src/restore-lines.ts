@@ -7,7 +7,7 @@ import type { TFunction } from "i18next";
 import { dateTimeText } from "./date-time-text.ts";
 import { byteSizeText } from "./number-text.ts";
 import type { RestoreCheck } from "./restore-calls.ts";
-import { isPageLeftBehind, type ChosenBackup } from "./restore-flow.ts";
+import { isPageLeftBehind } from "./restore-flow.ts";
 
 /** The check's madeBy, the server's English words, as the catalogue says them. */
 const madeByKeys: Readonly<Record<string, string>> = {
@@ -58,22 +58,20 @@ function checkedLines(
 
 /**
  * The question's lines (file-picker.md §9.1), each a label and its words: the backup, when it was
- * made where the listing said, its size, who made it, its keys, what it brings back, who stays
- * signed in, what is here now, and what happens; then, where the check found them, that the page may
- * not come back by itself and that the admin may be locked out from away (§9.3). The line left out
- * until the check says it: the Orpheum version beside this one's.
+ * made, by its file's time as the check read it (D888), its size, who made it, its keys, what it
+ * brings back, who stays signed in, what is here now, and what happens; then, where the check found
+ * them, that the page may not come back by itself and that the admin may be locked out from away
+ * (§9.3). The line left out until the check says it: the Orpheum version beside this one's.
  */
 export function restoreLines(
   t: TFunction,
   language: string,
-  { backup, check }: { readonly backup: ChosenBackup; readonly check: RestoreCheck },
+  check: RestoreCheck,
 ): readonly (readonly [label: string, text: string])[] {
   const madeByKey = madeByKeys[check.madeBy];
   return [
     [t("restore.file"), check.name],
-    ...(backup.madeAtMs === undefined
-      ? []
-      : [[t("restore.made"), dateTimeText(backup.madeAtMs, language)] as const]),
+    [t("restore.made"), dateTimeText(check.madeAtMs, language)],
     [t("restore.size"), byteSizeText(check.sizeBytes, language)],
     [t("restore.madeByLabel"), madeByKey === undefined ? check.madeBy : t(madeByKey)],
     [t("restore.keysLabel"), t(keysKey(check))],

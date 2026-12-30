@@ -26,6 +26,12 @@
 //     run directory, which every one does: a node taken over can neither make the first admin nor
 //     order a restore onto a new server (file-picker.md §9.4). Enforced by
 //     TestSetupCode_IsKeptWhereNoNodeIsGiven.
+//   - A restore's picker is given only an absolute, clean path (no . or .. step, no doubled or
+//     trailing slash), and lists names alone: hidden entries, links and a backup being made are
+//     counted, never listed, and the files are cut at a ceiling (D888). Enforced by
+//     TestCheckAbsolutePath_RefusesARelativePathAndAnyStepOut,
+//     TestSplitChosenFile_RefusesAHiddenFileAndABackupBeingMade and
+//     TestListFolder_ListsAnyFolderAndCountsWhatItLeavesOut.
 //   - A running server holds the instance's lock, so restore cannot replace its database.
 //     Enforced by TestLockInstance_RefusesASecondHolder.
 //   - A backup is a gzipped tar of the persistent directory's files, its database a snapshot rather

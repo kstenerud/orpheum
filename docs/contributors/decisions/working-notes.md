@@ -45576,9 +45576,33 @@ request a confirmation first."
 2. **Use this backup is enabled by the file's name alone:** a backup's ending. The check then reads
    the file and says whether it really is one (§9.2).
 3. **The restore asks for a confirmation** before it is asked of the server: a requestor saying
-   what is replaced (ui.md rule 8).
+   what is replaced (ui.md rule 8). **It already did:** "Restore this backup?"
+   (`restore-question.tsx`) is that ConfirmDialog, wide and starting on Cancel, saying what the
+   restore replaces; no second question was added (ui.md rule 11).
 
-**Status:** decided; building (2026-12-30).
+**How it was built** (2026-12-30): a backup is named by its **absolute path on the server's
+machine**, not a place and a name. `GET /backups/places` (`POST /setup/backups/places` on a new
+server) gives where the picker opens and a backup's endings (`.tar.gz`, `.sqlite`);
+`GET /backups/folder?path=` (`POST /setup/backups/folder`) lists any folder in the shape of a node's
+picker listing, hidden entries, links and a backup still being written left out and counted; the
+check takes `{ path }`, refuses a relative path, any `.` or `..` step, a doubled or trailing slash,
+a hidden name, a backup being written and a name of another ending **before opening anything**, then
+copies the file aside with the bounds it always had and answers its time as `madeAtMs`. Admin-only,
+or setup-code-only before the first account, as before.
+
+**Proven by:** `TestCheckAbsolutePath_RefusesARelativePathAndAnyStepOut`,
+`TestSplitChosenFile_RefusesAHiddenFileAndABackupBeingMade`,
+`TestListFolder_ListsAnyFolderAndCountsWhatItLeavesOut`, `TestListFolder_SaysAFolderMissingOrNotAllowed`
+(instancedir); `TestCheckBackup_ReadsABackupOutsideTheBackupsFolder`,
+`TestCheckBackup_RefusesALinkAPathOutAndANameOfAnotherEnding` (backup);
+`TestRestore_ThePickerBrowsesAnyFolderByAnAbsolutePathAlone`,
+`TestRestore_ACheckTakesAnAbsolutePathWithABackupsEnding`,
+`TestSetupRestore_ANewServerRestoresABackupByTheSetupCode`,
+`TestSetupRestore_AWrongCodeIsRefusedBeforeAnyFileAndIsLimited` (api); restore-backup.test.tsx "goes up
+past the backups folder, lets Use be pressed by a backup's ending alone, and checks by the path";
+point 3 by restore-backup.test.tsx's existing question tests. On a device: VQ630.
+
+**Status:** built (2026-12-30).
 
 ## D889 — A web restore restarts a compose or install-script server by itself; a device's live socket waits 75 s of silence; the day's gate-audit proposals are accepted
 

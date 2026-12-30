@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import { FilePicker } from "./file-picker.tsx";
 import { Loaded } from "./loaded.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
-import type { RestorePlace } from "./restore-calls.ts";
+import type { RestorePlaces } from "./restore-calls.ts";
 import {
   backupWants,
   restoreHost,
@@ -52,7 +52,7 @@ export function RestoreBackup(props: {
 
 function RestoreSteps(props: {
   readonly flow: RestoreFlow;
-  readonly places: readonly RestorePlace[];
+  readonly places: RestorePlaces;
   readonly onClose: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
@@ -69,8 +69,8 @@ function RestoreSteps(props: {
       />
     );
   }
-  const host = restoreHost(t("restore.server"), places, flow.readPlaces);
-  const backups = places.find((place) => place.place === "backups") ?? places[0];
+  const host = restoreHost(t("restore.server"), flow.listFolder);
+  const backups = places.places.find((place) => place.place === "backups") ?? places.places[0];
   const route = update.state === "loaded" ? update.value?.installRoute : undefined;
   return (
     <>
@@ -80,14 +80,14 @@ function RestoreSteps(props: {
         startAt={
           backups === undefined ? undefined : { hostName: host.name, path: backups.directory }
         }
-        wants={backupWants(t("restore.use"))}
+        wants={backupWants(t("restore.use"), places.backupEndings)}
         note={t(fromElsewhereKey(route))}
         isBusy={step.kind === "choosing" && step.isReading}
         busyUseLabel={t("restore.reading")}
         onCancelBusy={flow.cancelReading}
         refusal={step.kind === "choosing" ? step.refusal : undefined}
         onUse={(chosen) => {
-          flow.read(chosen, places);
+          flow.read(chosen);
         }}
         onClose={props.onClose}
       />
@@ -107,7 +107,6 @@ function RestoreAsking(props: {
   const fields = useRestoreFields(step.check, flow);
   return (
     <RestoreQuestion
-      backup={step.backup}
       check={step.check}
       isSending={step.isSending}
       refused={step.refused}

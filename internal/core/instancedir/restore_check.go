@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/kstenerud/orpheum/internal/platform/errs"
 	"github.com/kstenerud/orpheum/pkg/atomics"
@@ -26,10 +27,12 @@ const checkPrefix = "check-"
 // device.
 var ErrNotAPlainFile = errors.New("not a regular file")
 
-// CheckCopy is a backup copied for a check: the copy's path, and the size read.
+// CheckCopy is a backup copied for a check: the copy's path, the size read, and when the file read was
+// last modified, by the handle read.
 type CheckCopy struct {
-	Path      string
-	SizeBytes int64
+	Path       string
+	SizeBytes  int64
+	ModifiedAt time.Time
 }
 
 // CopyForCheck copies the plain name in folder into checkID's folder in the restore directory, mode
@@ -68,41 +71,44 @@ func (directories *Directories) CopyForCheck(
 		return copied, err
 	}
 	defer func() { err = errors.Join(err, errs.WrapIf("close the check's folder", target.Close())) }()
-	size, err := copyPlainFile(ctx, source, target, name, room)
+	size, modifiedAt, err := copyPlainFile(ctx, source, target, name, room)
 	if err != nil {
 		return copied, err
 	}
-	if _, keysErr := copyPlainFile(ctx, source, target, keysName, fileBesideCeiling); keysErr != nil &&
+	if _, _, keysErr := copyPlainFile(ctx, source, target, keysName, fileBesideCeiling); keysErr != nil &&
 		!errors.Is(keysErr, ErrNotFound) {
 		return copied, keysErr
 	}
-	return CheckCopy{Path: filepath.Join(checkDirectory, name), SizeBytes: size}, nil
+	return CheckCopy{Path: filepath.Join(checkDirectory, name), SizeBytes: size, ModifiedAt: modifiedAt}, nil
 }
 
 // copyPlainFile copies the regular file name from source to target, at most ceiling bytes: past it, a
-// file read for a check is no room (ErrNoRoom), the keys' file one too large (ErrFileTooLarge).
-func copyPlainFile(ctx context.Context, source, target *os.Root, name string, ceiling int64) (size int64, err error) {
+// file read for a check is no room (ErrNoRoom), the keys' file one too large (ErrFileTooLarge). It says
+// the size copied and when the file opened was last modified.
+func copyPlainFile(
+	ctx context.Context, source, target *os.Root, name string, ceiling int64,
+) (size int64, modifiedAt time.Time, err error) {
 	seen, err := source.Lstat(name)
 	if errors.Is(err, os.ErrNotExist) {
-		return 0, fmt.Errorf("%s: %w", name, ErrNotFound)
+		return 0, time.Time{}, fmt.Errorf("%s: %w", name, ErrNotFound)
 	}
 	if err != nil {
-		return 0, fmt.Errorf("look at %s: %w", name, err)
+		return 0, time.Time{}, fmt.Errorf("look at %s: %w", name, err)
 	}
 	if !seen.Mode().IsRegular() {
-		return 0, fmt.Errorf("%s: %w", name, ErrNotAPlainFile)
+		return 0, time.Time{}, fmt.Errorf("%s: %w", name, ErrNotAPlainFile)
 	}
 	file, err := source.Open(name)
 	if err != nil {
-		return 0, fmt.Errorf("open %s: %w", name, err)
+		return 0, time.Time{}, fmt.Errorf("open %s: %w", name, err)
 	}
 	defer func() { err = errors.Join(err, errs.WrapIf("close "+name, file.Close())) }()
 	opened, err := file.Stat()
 	if err != nil {
-		return 0, fmt.Errorf("look at %s: %w", name, err)
+		return 0, time.Time{}, fmt.Errorf("look at %s: %w", name, err)
 	}
 	if !os.SameFile(seen, opened) {
-		return 0, fmt.Errorf("%s changed as it was opened: %w", name, ErrNotAPlainFile)
+		return 0, time.Time{}, fmt.Errorf("%s changed as it was opened: %w", name, ErrNotAPlainFile)
 	}
 	err = atomics.WriteStream(target, name, fileMode, func(output io.Writer) error {
 		written, copyErr := io.Copy(output, io.LimitReader(contextReader{ctx, file}, ceiling+1))
@@ -119,9 +125,9 @@ func copyPlainFile(ctx context.Context, source, target *os.Root, name string, ce
 		return nil
 	})
 	if err != nil {
-		return 0, fmt.Errorf("copy %s for its check: %w", name, err)
+		return 0, time.Time{}, fmt.Errorf("copy %s for its check: %w", name, err)
 	}
-	return size, nil
+	return size, opened.ModTime(), nil
 }
 
 // RemoveCheck removes checkID's copy and its folder, and the database its check unpacked
@@ -158,12 +164,6 @@ func (directories *Directories) RemoveChecks() error {
 		}
 	}
 	return errors.Join(removeErrs...)
-}
-
-// ListFilesIn lists the regular files in folder, newest first by their modified time: a place a
-// restore may take a backup from.
-func ListFilesIn(folder string) ([]BackupFile, error) {
-	return listRegularFiles(folder, func(name string) bool { return checkPlainFileName(name) == nil })
 }
 
 // SnapshotSuffix ends the name of the database snapshot a backup writes into the backups directory

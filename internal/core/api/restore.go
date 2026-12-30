@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"net/http"
+	"path/filepath"
 
 	"github.com/danielgtaylor/huma/v2"
 
@@ -17,34 +18,54 @@ import (
 	"github.com/kstenerud/orpheum/internal/store"
 )
 
-// RestoreFileBody is one regular file of a place a restore may take a backup from.
-type RestoreFileBody struct {
-	Name      string `json:"name"`
-	SizeBytes int64  `json:"sizeBytes"`
-	MadeAtMs  int64  `doc:"When the file was last written, Unix milliseconds" json:"madeAtMs"`
-	Kind      string `doc:"The kind its name says: hourly, by-admin or before-restore; absent when it does not say" json:"kind,omitempty"` //nolint:lll // one tag
-}
-
-// RestorePlaceBody is a place a restore may take a backup from, where it is, and its files, newest first.
+// RestorePlaceBody is a place a restore's picker offers as a shortcut, and where it is.
 type RestorePlaceBody struct {
-	Place     string            `enum:"backups,copies" json:"place"`
-	Directory string            `doc:"Where the place is, on the server's machine" json:"directory"`
-	Files     []RestoreFileBody `json:"files"`
+	Place     string `enum:"backups,copies" json:"place"`
+	Directory string `doc:"Where the place is, on the server's machine" json:"directory"`
 }
 
-// RestoreFilesOutput is GET /backups/files' answer: each place the server has.
-type RestoreFilesOutput struct {
+// RestorePlacesOutput is GET /backups/places' answer: each place the server has, and the endings a
+// backup's name has, by which the picker takes a file to check (D888 §2).
+type RestorePlacesOutput struct {
 	Body struct {
-		Places []RestorePlaceBody `json:"places"`
+		Places        []RestorePlaceBody `json:"places"`
+		BackupEndings []string           `doc:"The endings a backup's name has: a file whose name has none is never checked" json:"backupEndings"` //nolint:lll // one tag
 	}
 }
 
-// CheckRestoreInput names a backup to check for a restore: a place and a plain file name, never a path.
+// RestoreFolderInput names a folder on the server's machine for a restore's picker to list.
+type RestoreFolderInput struct {
+	AuthorizationHeader
+	Path string `doc:"An absolute, clean path on the server's machine: no . or .. step, no doubled or trailing slash" query:"path" required:"true"` //nolint:lll // one tag
+}
+
+// RestoreFolderBody is a folder a restore's picker browses, anywhere the server's process can read
+// (D888 §1): its folders, and its files newest first. Hidden entries, links, names not UTF-8 and a
+// backup still being made are counted, never listed (D882).
+type RestoreFolderBody struct {
+	Path                string   `json:"path"`
+	State               string   `enum:"readable,missing,failed" json:"state"`
+	FailureKind         string   `doc:"Why it failed, where known: notAllowed, the server's user may not read it" enum:"notAllowed" json:"failureKind,omitempty"` //nolint:lll // one tag
+	Failure             string   `doc:"Why it could not be listed, in the system's words" json:"failure,omitempty"`
+	Folders             []string `doc:"The names of its folders, in byte order" json:"folders"`
+	Files               []string `doc:"The names of its regular files, newest first by their modified time" json:"files"` //nolint:lll // one tag
+	HiddenCount         int      `doc:"How many hidden entries it holds, never listed" json:"hiddenCount"`
+	LinkCount           int      `doc:"How many links it holds, never listed" json:"linkCount"`
+	UnreadableNameCount int      `doc:"How many entries it holds whose names are not UTF-8, never listed" json:"unreadableNameCount"`                             //nolint:lll // one tag
+	UnlistedFileCount   int      `doc:"How many regular files it holds that are not listed: a backup still being made, or past the cut" json:"unlistedFileCount"` //nolint:lll // one tag
+	IsFilesCut          bool     `doc:"Only the newest of its files are listed, for it holds more" json:"isFilesCut"`
+}
+
+// RestoreFolderOutput is GET /backups/folder's answer.
+type RestoreFolderOutput struct {
+	Body RestoreFolderBody
+}
+
+// CheckRestoreInput names a backup to check for a restore: its absolute path on the server's machine.
 type CheckRestoreInput struct {
 	AuthorizationHeader
 	Body struct {
-		Place string `enum:"backups,copies" json:"place"`
-		Name  string `json:"name"     minLength:"1"`
+		Path string `doc:"An absolute, clean path on the server's machine, to a file whose name has a backup's ending" json:"path" minLength:"1"` //nolint:lll // one tag
 	}
 }
 
@@ -53,8 +74,10 @@ type CheckRestoreInput struct {
 type CheckRestoreOutput struct {
 	Body struct {
 		CheckID           string `json:"checkId"`
-		Name              string `json:"name"`
+		Path              string `doc:"The file checked, as asked" json:"path"`
+		Name              string `doc:"The file's name" json:"name"`
 		SizeBytes         int64  `doc:"The bytes read" json:"sizeBytes"`
+		MadeAtMs          int64  `doc:"When the file read was last written, Unix milliseconds" json:"madeAtMs"`
 		MadeBy            string `doc:"Which server made it" json:"madeBy"`
 		SchemaVersion     int    `json:"schemaVersion"`
 		IsDatabaseOnly    bool   `doc:"It holds the database alone" json:"isDatabaseOnly"`
@@ -98,10 +121,15 @@ type AskRestoreOutput struct {
 
 func (server *Server) registerRestore() {
 	huma.Register(server.humaAPI, huma.Operation{
-		OperationID: "listRestoreFiles", Method: http.MethodGet, Path: "/backups/files", Tags: []string{tagRunningIt},
-		Summary:    "List each place a restore may take a backup from, and its files (file-picker.md §9.2)",
+		OperationID: "listRestorePlaces", Method: http.MethodGet, Path: "/backups/places", Tags: []string{tagRunningIt},
+		Summary:    "List the places a restore's picker opens at, and a backup's endings (file-picker.md §9.1, D888)",
 		Extensions: callableBy(capabilityAdmin),
-	}, server.listRestoreFiles)
+	}, server.listRestorePlaces)
+	huma.Register(server.humaAPI, huma.Operation{
+		OperationID: "listRestoreFolder", Method: http.MethodGet, Path: "/backups/folder", Tags: []string{tagRunningIt},
+		Summary:    "List a folder on the server's machine for a restore's picker, anywhere it can read (D888)",
+		Extensions: callableBy(capabilityAdmin),
+	}, server.listRestoreFolder)
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "checkRestore", Method: http.MethodPost, Path: "/backups/restore/check",
 		Tags:       []string{tagRunningIt},
@@ -124,38 +152,53 @@ func (server *Server) registerRestore() {
 	server.registerSetupRestore()
 }
 
-func (server *Server) listRestoreFiles(ctx context.Context, input *AuthorizationHeader) (*RestoreFilesOutput, error) {
+func (server *Server) listRestorePlaces(ctx context.Context, input *AuthorizationHeader) (*RestorePlacesOutput, error) {
 	dependencies, _, err := server.requireAdmin(ctx, input.Authorization)
 	if err != nil {
 		return nil, err
 	}
-	return server.restoreFiles(ctx, dependencies)
+	return restorePlaces(dependencies), nil
 }
 
-// restoreFiles lists each place a restore may take a backup from, for a caller already let through: an
-// admin, or the setup code on a new server.
-func (server *Server) restoreFiles(ctx context.Context, dependencies *Dependencies) (*RestoreFilesOutput, error) {
-	output := &RestoreFilesOutput{}
+// restorePlaces is each place a restore's picker opens at, for a caller already let through: an admin,
+// or the setup code on a new server.
+func restorePlaces(dependencies *Dependencies) *RestorePlacesOutput {
+	output := &RestorePlacesOutput{}
 	output.Body.Places = []RestorePlaceBody{}
+	output.Body.BackupEndings = backup.NameEndings()
 	for _, place := range []string{backup.PlaceBackups, backup.PlaceCopies} {
 		folder, folderErr := dependencies.Backups.FolderOf(place)
 		if errors.Is(folderErr, backup.ErrNoSuchPlace) {
 			continue
 		}
-		files, listErr := instancedir.ListFilesIn(folder)
-		if listErr != nil {
-			return nil, server.logInternalError(ctx, "list a place to restore from", listErr)
-		}
-		listed := RestorePlaceBody{Place: place, Directory: folder, Files: make([]RestoreFileBody, 0, len(files))}
-		for _, file := range files {
-			listed.Files = append(listed.Files, RestoreFileBody{
-				Name: file.Name, SizeBytes: file.SizeBytes, MadeAtMs: file.ModifiedAt.UnixMilli(),
-				Kind: backup.KindOf(file.Name),
-			})
-		}
-		output.Body.Places = append(output.Body.Places, listed)
+		output.Body.Places = append(output.Body.Places, RestorePlaceBody{Place: place, Directory: folder})
 	}
-	return output, nil
+	return output
+}
+
+func (server *Server) listRestoreFolder(ctx context.Context, input *RestoreFolderInput) (*RestoreFolderOutput, error) {
+	if _, _, err := server.requireAdmin(ctx, input.Authorization); err != nil {
+		return nil, err
+	}
+	listing, err := instancedir.ListFolder(input.Path)
+	if err != nil {
+		return nil, invalidRequestAt(http.StatusUnprocessableEntity, "query.path", err.Error())
+	}
+	return restoreFolder(input.Path, listing), nil
+}
+
+// restoreFolder is the answer of a folder listed for a restore's picker.
+func restoreFolder(path string, listing instancedir.FolderListing) *RestoreFolderOutput {
+	output := &RestoreFolderOutput{Body: RestoreFolderBody{
+		Path: path, State: listing.State, Failure: listing.Failure, Folders: listing.Folders,
+		Files: listing.Files, HiddenCount: listing.HiddenCount, LinkCount: listing.LinkCount,
+		UnreadableNameCount: listing.UnreadableNameCount, UnlistedFileCount: listing.UnlistedFileCount,
+		IsFilesCut: listing.IsFilesCut,
+	}}
+	if listing.IsNotAllowed {
+		output.Body.FailureKind = "notAllowed"
+	}
+	return output
 }
 
 func (server *Server) checkRestore(ctx context.Context, input *CheckRestoreInput) (*CheckRestoreOutput, error) {
@@ -163,15 +206,15 @@ func (server *Server) checkRestore(ctx context.Context, input *CheckRestoreInput
 	if err != nil {
 		return nil, err
 	}
-	return server.checkForRestore(ctx, dependencies, input.Body.Place, input.Body.Name, isFromHome(ctx))
+	return server.checkForRestore(ctx, dependencies, input.Body.Path, isFromHome(ctx))
 }
 
-// checkForRestore copies the backup name in place aside and checks it, for a caller already let through;
+// checkForRestore copies the backup at path aside and checks it, for a caller already let through;
 // fromHome is whether that caller asks from home, which only says whether they may be locked out.
 func (server *Server) checkForRestore(
-	ctx context.Context, dependencies *Dependencies, place, name string, fromHome bool,
+	ctx context.Context, dependencies *Dependencies, path string, fromHome bool,
 ) (*CheckRestoreOutput, error) {
-	check, err := dependencies.Backups.CheckBackup(ctx, place, name)
+	check, err := dependencies.Backups.CheckBackup(ctx, path)
 	if err != nil {
 		if refused := checkRefusal(err); refused != nil {
 			return nil, refused
@@ -179,7 +222,8 @@ func (server *Server) checkForRestore(
 		return nil, server.logInternalError(ctx, "check a backup for a restore", err)
 	}
 	output := &CheckRestoreOutput{}
-	output.Body.CheckID, output.Body.Name, output.Body.SizeBytes = check.ID, name, check.SizeBytes
+	output.Body.CheckID, output.Body.Path, output.Body.Name = check.ID, path, filepath.Base(path)
+	output.Body.SizeBytes, output.Body.MadeAtMs = check.SizeBytes, check.ModifiedAt.UnixMilli()
 	output.Body.MadeBy, output.Body.SchemaVersion = check.Plan.MadeBy(), check.Plan.SourceState.Version
 	output.Body.IsDatabaseOnly = check.Plan.IsDatabaseOnly
 	output.Body.NeedsKeysPassword = check.Plan.NeedsKeysPassword()
@@ -195,10 +239,11 @@ func checkRefusal(err error) *Error {
 	switch {
 	case errors.Is(err, backup.ErrCheckGone): // ended by the next check before it answered
 		return newError(http.StatusNotFound, CodeCheckExpired, err.Error())
-	case errors.Is(err, backup.ErrNoSuchPlace):
-		return invalidRequestAt(http.StatusUnprocessableEntity, "body.place", err.Error())
-	case errors.Is(err, instancedir.ErrNotAPlainName):
-		return invalidRequestAt(http.StatusUnprocessableEntity, "body.name", err.Error())
+	case errors.Is(err, instancedir.ErrNotAnAbsolutePath), errors.Is(err, instancedir.ErrNotAPlainName),
+		errors.Is(err, instancedir.ErrBeingMade):
+		return invalidRequestAt(http.StatusUnprocessableEntity, "body.path", err.Error())
+	case errors.Is(err, backup.ErrNoBackupEnding):
+		return newError(http.StatusUnprocessableEntity, CodeNotABackup, err.Error())
 	case errors.Is(err, instancedir.ErrNotFound):
 		return newError(http.StatusNotFound, CodeNotFound, "there is no such file there")
 	case errors.Is(err, instancedir.ErrNotAPlainFile), errors.Is(err, instancedir.ErrFileTooLarge):

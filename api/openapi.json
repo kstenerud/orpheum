@@ -1134,21 +1134,14 @@
       "CheckRestoreInputBody": {
         "additionalProperties": false,
         "properties": {
-          "name": {
+          "path": {
+            "description": "An absolute, clean path on the server's machine, to a file whose name has a backup's ending",
             "minLength": 1,
-            "type": "string"
-          },
-          "place": {
-            "enum": [
-              "backups",
-              "copies"
-            ],
             "type": "string"
           }
         },
         "required": [
-          "place",
-          "name"
+          "path"
         ],
         "type": "object"
       },
@@ -1169,6 +1162,11 @@
             "description": "After the restore the server is reached at other names or ports than now: the page may not come back by itself; open restoredAddress",
             "type": "boolean"
           },
+          "madeAtMs": {
+            "description": "When the file read was last written, Unix milliseconds",
+            "format": "int64",
+            "type": "integer"
+          },
           "madeBy": {
             "description": "Which server made it",
             "type": "string"
@@ -1178,11 +1176,16 @@
             "type": "boolean"
           },
           "name": {
+            "description": "The file's name",
             "type": "string"
           },
           "needsKeysPassword": {
             "description": "Its keys are sealed: restore names their password, or withoutKeys",
             "type": "boolean"
+          },
+          "path": {
+            "description": "The file checked, as asked",
+            "type": "string"
           },
           "restartsBySelf": {
             "description": "The server starts again by itself after the restore is asked; else it halts",
@@ -1208,8 +1211,10 @@
         },
         "required": [
           "checkId",
+          "path",
           "name",
           "sizeBytes",
+          "madeAtMs",
           "madeBy",
           "schemaVersion",
           "isDatabaseOnly",
@@ -8929,46 +8934,85 @@
         ],
         "type": "object"
       },
-      "RestoreFileBody": {
+      "RestoreFolderBody": {
         "properties": {
-          "kind": {
-            "description": "The kind its name says: hourly, by-admin or before-restore; absent when it does not say",
+          "failure": {
+            "description": "Why it could not be listed, in the system's words",
             "type": "string"
           },
-          "madeAtMs": {
-            "description": "When the file was last written, Unix milliseconds",
-            "format": "int64",
-            "type": "integer"
-          },
-          "name": {
+          "failureKind": {
+            "description": "Why it failed, where known: notAllowed, the server's user may not read it",
+            "enum": [
+              "notAllowed"
+            ],
             "type": "string"
           },
-          "sizeBytes": {
-            "format": "int64",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "name",
-          "sizeBytes",
-          "madeAtMs"
-        ],
-        "type": "object"
-      },
-      "RestoreFilesOutputBody": {
-        "properties": {
-          "places": {
+          "files": {
+            "description": "The names of its regular files, newest first by their modified time",
             "items": {
-              "$ref": "#/components/schemas/RestorePlaceBody"
+              "type": "string"
             },
             "type": [
               "array",
               "null"
             ]
+          },
+          "folders": {
+            "description": "The names of its folders, in byte order",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "hiddenCount": {
+            "description": "How many hidden entries it holds, never listed",
+            "format": "int64",
+            "type": "integer"
+          },
+          "isFilesCut": {
+            "description": "Only the newest of its files are listed, for it holds more",
+            "type": "boolean"
+          },
+          "linkCount": {
+            "description": "How many links it holds, never listed",
+            "format": "int64",
+            "type": "integer"
+          },
+          "path": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "readable",
+              "missing",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "unlistedFileCount": {
+            "description": "How many regular files it holds that are not listed: a backup still being made, or past the cut",
+            "format": "int64",
+            "type": "integer"
+          },
+          "unreadableNameCount": {
+            "description": "How many entries it holds whose names are not UTF-8, never listed",
+            "format": "int64",
+            "type": "integer"
           }
         },
         "required": [
-          "places"
+          "path",
+          "state",
+          "folders",
+          "files",
+          "hiddenCount",
+          "linkCount",
+          "unreadableNameCount",
+          "unlistedFileCount",
+          "isFilesCut"
         ],
         "type": "object"
       },
@@ -8977,15 +9021,6 @@
           "directory": {
             "description": "Where the place is, on the server's machine",
             "type": "string"
-          },
-          "files": {
-            "items": {
-              "$ref": "#/components/schemas/RestoreFileBody"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
           },
           "place": {
             "enum": [
@@ -8997,8 +9032,35 @@
         },
         "required": [
           "place",
-          "directory",
-          "files"
+          "directory"
+        ],
+        "type": "object"
+      },
+      "RestorePlacesOutputBody": {
+        "properties": {
+          "backupEndings": {
+            "description": "The endings a backup's name has: a file whose name has none is never checked",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/RestorePlaceBody"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "places",
+          "backupEndings"
         ],
         "type": "object"
       },
@@ -10293,15 +10355,9 @@
       "SetupCheckRestoreInputBody": {
         "additionalProperties": false,
         "properties": {
-          "name": {
+          "path": {
+            "description": "An absolute, clean path on the server's machine, to a file whose name has a backup's ending",
             "minLength": 1,
-            "type": "string"
-          },
-          "place": {
-            "enum": [
-              "backups",
-              "copies"
-            ],
             "type": "string"
           },
           "setupCode": {
@@ -10313,8 +10369,7 @@
         },
         "required": [
           "setupCode",
-          "place",
-          "name"
+          "path"
         ],
         "type": "object"
       },
@@ -10387,7 +10442,28 @@
         ],
         "type": "object"
       },
-      "SetupRestoreFilesInputBody": {
+      "SetupRestoreFolderInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "description": "An absolute, clean path on the server's machine: no . or .. step, no doubled or trailing slash",
+            "minLength": 1,
+            "type": "string"
+          },
+          "setupCode": {
+            "description": "The one-time code the server logged at start",
+            "minLength": 1,
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "setupCode",
+          "path"
+        ],
+        "type": "object"
+      },
+      "SetupRestorePlacesInputBody": {
         "additionalProperties": false,
         "properties": {
           "setupCode": {
@@ -13399,15 +13475,28 @@
         "x-orpheum-capability": "admin"
       }
     },
-    "/backups/files": {
+    "/backups/folder": {
       "get": {
-        "operationId": "listRestoreFiles",
+        "operationId": "listRestoreFolder",
+        "parameters": [
+          {
+            "description": "An absolute, clean path on the server's machine: no . or .. step, no doubled or trailing slash",
+            "explode": false,
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "description": "An absolute, clean path on the server's machine: no . or .. step, no doubled or trailing slash",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RestoreFilesOutputBody"
+                  "$ref": "#/components/schemas/RestoreFolderBody"
                 }
               }
             },
@@ -13429,7 +13518,7 @@
             "session": []
           }
         ],
-        "summary": "List each place a restore may take a backup from, and its files (file-picker.md §9.2)",
+        "summary": "List a folder on the server's machine for a restore's picker, anywhere it can read (D888)",
         "tags": [
           "Running it"
         ],
@@ -13470,6 +13559,43 @@
           }
         ],
         "summary": "Choose, or change, the password the server's keys are sealed by beside the backup copies, and write them there again (D861 §4)",
+        "tags": [
+          "Running it"
+        ],
+        "x-orpheum-capability": "admin"
+      }
+    },
+    "/backups/places": {
+      "get": {
+        "operationId": "listRestorePlaces",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestorePlacesOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "List the places a restore's picker opens at, and a backup's endings (file-picker.md §9.1, D888)",
         "tags": [
           "Running it"
         ],
@@ -22673,14 +22799,14 @@
         "x-orpheum-capability": "none"
       }
     },
-    "/setup/backups/files": {
+    "/setup/backups/folder": {
       "post": {
-        "operationId": "listSetupRestoreFiles",
+        "operationId": "listSetupRestoreFolder",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SetupRestoreFilesInputBody"
+                "$ref": "#/components/schemas/SetupRestoreFolderInputBody"
               }
             }
           },
@@ -22691,7 +22817,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RestoreFilesOutputBody"
+                  "$ref": "#/components/schemas/RestoreFolderBody"
                 }
               }
             },
@@ -22709,7 +22835,50 @@
           }
         },
         "security": [],
-        "summary": "Before the first account, list each place a restore may take a backup from (file-picker.md §9.4)",
+        "summary": "Before the first account, list a folder for a restore's picker, anywhere it can read (D888)",
+        "tags": [
+          "Setup and auth"
+        ],
+        "x-orpheum-capability": "none"
+      }
+    },
+    "/setup/backups/places": {
+      "post": {
+        "operationId": "listSetupRestorePlaces",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetupRestorePlacesInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestorePlacesOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [],
+        "summary": "Before the first account, list the places a restore's picker opens at (file-picker.md §9.4)",
         "tags": [
           "Setup and auth"
         ],

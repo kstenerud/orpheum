@@ -3,6 +3,7 @@
 package backup
 
 import (
+	"errors"
 	"slices"
 	"strconv"
 	"strings"
@@ -33,6 +34,19 @@ const (
 	backupStemPrefix     = "backup-"
 	preRestoreStemPrefix = "pre-restore-"
 )
+
+// NameEndings are the endings a backup's name has, by which a restore's picker takes a file to check
+// (D888 §2): an archive, or a database alone, as a migration keeps. The check then reads the file and
+// says whether it is one.
+func NameEndings() []string { return []string{archiveSuffix, ".sqlite"} }
+
+// ErrNoBackupEnding is a file chosen for a check whose name has none of NameEndings: never opened.
+var ErrNoBackupEnding = errors.New("not a backup: its name has no backup's ending")
+
+// HasBackupEnding says whether name ends with one of NameEndings.
+func HasBackupEnding(name string) bool {
+	return slices.ContainsFunc(NameEndings(), func(ending string) bool { return strings.HasSuffix(name, ending) })
+}
 
 // backupStem is the name, without archiveSuffix, of a backup of kind made at madeAt, the server's wall
 // clock: the minute, then the kind, then "-2", "-3" and on when taken is true of the name before, as

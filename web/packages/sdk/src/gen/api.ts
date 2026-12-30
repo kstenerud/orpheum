@@ -40,15 +40,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/backups/files": {
+    "/backups/folder": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List each place a restore may take a backup from, and its files (file-picker.md §9.2) */
-        get: operations["listRestoreFiles"];
+        /** List a folder on the server's machine for a restore's picker, anywhere it can read (D888) */
+        get: operations["listRestoreFolder"];
         put?: never;
         post?: never;
         delete?: never;
@@ -67,6 +67,23 @@ export interface paths {
         get?: never;
         /** Choose, or change, the password the server's keys are sealed by beside the backup copies, and write them there again (D861 §4) */
         put: operations["setBackupKeysPassword"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/backups/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the places a restore's picker opens at, and a backup's endings (file-picker.md §9.1, D888) */
+        get: operations["listRestorePlaces"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2573,7 +2590,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/setup/backups/files": {
+    "/setup/backups/folder": {
         parameters: {
             query?: never;
             header?: never;
@@ -2582,8 +2599,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Before the first account, list each place a restore may take a backup from (file-picker.md §9.4) */
-        post: operations["listSetupRestoreFiles"];
+        /** Before the first account, list a folder for a restore's picker, anywhere it can read (D888) */
+        post: operations["listSetupRestoreFolder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/setup/backups/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Before the first account, list the places a restore's picker opens at (file-picker.md §9.4) */
+        post: operations["listSetupRestorePlaces"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3795,9 +3829,8 @@ export interface components {
             libraries: components["schemas"]["LibraryChangeBody"][] | null;
         };
         CheckRestoreInputBody: {
-            name: string;
-            /** @enum {string} */
-            place: "backups" | "copies";
+            /** @description An absolute, clean path on the server's machine, to a file whose name has a backup's ending */
+            path: string;
         };
         CheckRestoreOutputBody: {
             checkId: string;
@@ -3807,13 +3840,21 @@ export interface components {
             isDatabaseOnly: boolean;
             /** @description After the restore the server is reached at other names or ports than now: the page may not come back by itself; open restoredAddress */
             isReachChanged: boolean;
+            /**
+             * Format: int64
+             * @description When the file read was last written, Unix milliseconds
+             */
+            madeAtMs: number;
             /** @description Which server made it */
             madeBy: string;
             /** @description The restored settings have administering from away off (D866), and this admin asks from away: they may be locked out until at home */
             mayLockOutFromAway: boolean;
+            /** @description The file's name */
             name: string;
             /** @description Its keys are sealed: restore names their password, or withoutKeys */
             needsKeysPassword: boolean;
+            /** @description The file checked, as asked */
+            path: string;
             /** @description The server starts again by itself after the restore is asked; else it halts */
             restartsBySelf: boolean;
             /** @description The address the restored server is reached at, by the settings it restores; empty when they name none */
@@ -6572,27 +6613,54 @@ export interface components {
              */
             peakBytes: number;
         };
-        RestoreFileBody: {
-            /** @description The kind its name says: hourly, by-admin or before-restore; absent when it does not say */
-            kind?: string;
+        RestoreFolderBody: {
+            /** @description Why it could not be listed, in the system's words */
+            failure?: string;
+            /**
+             * @description Why it failed, where known: notAllowed, the server's user may not read it
+             * @enum {string}
+             */
+            failureKind?: "notAllowed";
+            /** @description The names of its regular files, newest first by their modified time */
+            files: string[] | null;
+            /** @description The names of its folders, in byte order */
+            folders: string[] | null;
             /**
              * Format: int64
-             * @description When the file was last written, Unix milliseconds
+             * @description How many hidden entries it holds, never listed
              */
-            madeAtMs: number;
-            name: string;
-            /** Format: int64 */
-            sizeBytes: number;
-        };
-        RestoreFilesOutputBody: {
-            places: components["schemas"]["RestorePlaceBody"][] | null;
+            hiddenCount: number;
+            /** @description Only the newest of its files are listed, for it holds more */
+            isFilesCut: boolean;
+            /**
+             * Format: int64
+             * @description How many links it holds, never listed
+             */
+            linkCount: number;
+            path: string;
+            /** @enum {string} */
+            state: "readable" | "missing" | "failed";
+            /**
+             * Format: int64
+             * @description How many regular files it holds that are not listed: a backup still being made, or past the cut
+             */
+            unlistedFileCount: number;
+            /**
+             * Format: int64
+             * @description How many entries it holds whose names are not UTF-8, never listed
+             */
+            unreadableNameCount: number;
         };
         RestorePlaceBody: {
             /** @description Where the place is, on the server's machine */
             directory: string;
-            files: components["schemas"]["RestoreFileBody"][] | null;
             /** @enum {string} */
             place: "backups" | "copies";
+        };
+        RestorePlacesOutputBody: {
+            /** @description The endings a backup's name has: a file whose name has none is never checked */
+            backupEndings: string[] | null;
+            places: components["schemas"]["RestorePlaceBody"][] | null;
         };
         RestoreWatchedInputBody: {
             states: components["schemas"]["WatchedStateBody"][] | null;
@@ -7029,9 +7097,8 @@ export interface components {
             withoutKeys?: boolean;
         };
         SetupCheckRestoreInputBody: {
-            name: string;
-            /** @enum {string} */
-            place: "backups" | "copies";
+            /** @description An absolute, clean path on the server's machine, to a file whose name has a backup's ending */
+            path: string;
             /** @description The one-time code the server logged at start */
             setupCode: string;
         };
@@ -7054,7 +7121,13 @@ export interface components {
             isRequired: boolean;
             isSetupCodeInLogAlone?: boolean;
         };
-        SetupRestoreFilesInputBody: {
+        SetupRestoreFolderInputBody: {
+            /** @description An absolute, clean path on the server's machine: no . or .. step, no doubled or trailing slash */
+            path: string;
+            /** @description The one-time code the server logged at start */
+            setupCode: string;
+        };
+        SetupRestorePlacesInputBody: {
             /** @description The one-time code the server logged at start */
             setupCode: string;
         };
@@ -8243,9 +8316,12 @@ export interface operations {
             };
         };
     };
-    listRestoreFiles: {
+    listRestoreFolder: {
         parameters: {
-            query?: never;
+            query: {
+                /** @description An absolute, clean path on the server's machine: no . or .. step, no doubled or trailing slash */
+                path: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -8258,7 +8334,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RestoreFilesOutputBody"];
+                    "application/json": components["schemas"]["RestoreFolderBody"];
                 };
             };
             /** @description Error */
@@ -8291,6 +8367,35 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listRestorePlaces: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestorePlacesOutputBody"];
+                };
             };
             /** @description Error */
             default: {
@@ -14006,7 +14111,7 @@ export interface operations {
             };
         };
     };
-    listSetupRestoreFiles: {
+    listSetupRestoreFolder: {
         parameters: {
             query?: never;
             header?: never;
@@ -14015,7 +14120,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SetupRestoreFilesInputBody"];
+                "application/json": components["schemas"]["SetupRestoreFolderInputBody"];
             };
         };
         responses: {
@@ -14025,7 +14130,40 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RestoreFilesOutputBody"];
+                    "application/json": components["schemas"]["RestoreFolderBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listSetupRestorePlaces: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetupRestorePlacesInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestorePlacesOutputBody"];
                 };
             };
             /** @description Error */
