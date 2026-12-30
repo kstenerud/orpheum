@@ -302,6 +302,7 @@ func (harness testHarness) deliver(t *testing.T, jobID int64, result nodeproto.R
 	t.Helper()
 	command := harness.nodes.lastSentFor(jobID)
 	result.JobID, result.AttemptToken, result.Work = jobID, command.AttemptToken, &command.Work
+	result.WorkSeal = command.WorkSeal
 	if err := harness.exchanges.Deliver(t.Context(), 1, result); err != nil {
 		t.Errorf("job %d's result was not taken: %v", jobID, err)
 	}

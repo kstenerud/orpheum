@@ -316,8 +316,10 @@ var wireShapeByVersion = map[int]string{
 	// names its configuration's generation, configGeneration, and leaves out a configuration the node
 	// holds (D891 §2): a node or core without it sends or takes the configuration whole, as before.
 	// Before its release too, a hello and a locked report carry a pairing code, pairingCode, and their
-	// replies the secret it was traded for, secret (D894 §1).
-	103: "d35ed621b35438ae89fb3fafb952b955cdc93ef3edf9c20014bcd08d6d938d1a",
+	// replies the secret it was traded for, secret (D894 §1). And a command carries the core's seal of
+	// its work for the node, workSeal, which its result echoes: a node without it is refused every
+	// result (the API integrity audit of 2026-12-31, H1).
+	103: "84e3321bcdbb5657d110beb18a2effd8ef55131f267470244c31b70f61c612d4",
 }
 
 // TestProtocolVersion_IsRaisedWithAnyChangeToTheWire holds that the messages' shape is the one this

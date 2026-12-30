@@ -80,7 +80,8 @@ func (fixture runsFixture) start(t *testing.T, id int64, run testRun) <-chan err
 func (service *Service) reported(t *testing.T, command nodeproto.Command, report nodeproto.MakeChunksReport) {
 	t.Helper()
 	err := service.exchanges.Deliver(t.Context(), 1, nodeproto.Result{
-		JobID: command.JobID, AttemptToken: command.AttemptToken, Work: &command.Work, MakeChunks: &report,
+		JobID: command.JobID, AttemptToken: command.AttemptToken, Work: &command.Work, WorkSeal: command.WorkSeal,
+		MakeChunks: &report,
 	})
 	if err != nil {
 		t.Errorf("the node's report was not taken: %v", err)

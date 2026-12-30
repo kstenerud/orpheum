@@ -45,6 +45,9 @@ type Result struct {
 	// fetched text): what the core records the result by, whether or not a job still waits for it
 	// (D238 §2, S81, S84).
 	Work *Work `json:"work"`
+	// WorkSeal is the command's (Command.WorkSeal), echoed: the core records and resolves nothing by a
+	// work it did not seal for this node.
+	WorkSeal string `json:"workSeal"`
 	// Held, set, says the result is held on the node, too large to post (MaxPostedResultBytes): the
 	// post carries only its job, attempt and work, and the core fetches the rest.
 	Held *HeldResult `json:"held,omitempty"`

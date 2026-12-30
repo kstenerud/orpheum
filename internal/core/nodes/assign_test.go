@@ -305,8 +305,8 @@ func TestDeliver_AResultBeforeItsKindIsResolvedIsNotTaken(t *testing.T) {
 	bench := newExchanges(t)
 	sent := bench.assign(t)
 	err := bench.exchanges.Deliver(t.Context(), 1, nodeproto.Result{
-		JobID: 7, AttemptToken: sent.AttemptToken,
-		Work: &runCommand.Work, MakeChunks: &nodeproto.MakeChunksReport{State: nodeproto.RunDone},
+		JobID: 7, AttemptToken: sent.AttemptToken, Work: &sent.Work, WorkSeal: sent.WorkSeal,
+		MakeChunks: &nodeproto.MakeChunksReport{State: nodeproto.RunDone},
 	})
 	if !errors.Is(err, nodes.ErrNotResolvedYet) {
 		t.Errorf("a result before its kind resolves: %v, want ErrNotResolvedYet", err)

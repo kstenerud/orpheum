@@ -25,16 +25,20 @@ type attempt struct {
 	// work is the work the command asked for, without the bytes it carried, which every result
 	// echoes.
 	work nodeproto.Work
+	// workSeal is the core's seal of work for this node, which every result echoes.
+	workSeal string
 }
 
 // attemptOf is the attempt a command names.
 func attemptOf(command nodeproto.Command) attempt {
-	return attempt{jobID: command.JobID, token: command.AttemptToken, work: command.WithoutBytes()}
+	return attempt{
+		jobID: command.JobID, token: command.AttemptToken, work: command.WithoutBytes(), workSeal: command.WorkSeal,
+	}
 }
 
-// named is result naming the attempt it answers, and echoing its work.
+// named is result naming the attempt it answers, and echoing its work and the work's seal.
 func (held attempt) named(result nodeproto.Result) nodeproto.Result {
-	result.JobID, result.AttemptToken = held.jobID, held.token
+	result.JobID, result.AttemptToken, result.WorkSeal = held.jobID, held.token, held.workSeal
 	work := held.work
 	result.Work = &work
 	return result

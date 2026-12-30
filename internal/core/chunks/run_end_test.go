@@ -24,7 +24,8 @@ func TestRecordEnd_ARunsEndForAnAttemptNoLongerHeldHasItsChunksKnownMade(t *test
 		t.Fatal("the run's chunks are known made before its node said so")
 	}
 	err := fixture.service.exchanges.Deliver(t.Context(), 1, nodeproto.Result{
-		JobID: command.JobID, AttemptToken: command.AttemptToken + "-given-up", Work: &command.Work,
+		JobID: command.JobID, AttemptToken: command.AttemptToken + "-given-up",
+		Work: &command.Work, WorkSeal: command.WorkSeal,
 		MakeChunks: &nodeproto.MakeChunksReport{State: nodeproto.RunDone, LastChunk: 5},
 	})
 	if err != nil {

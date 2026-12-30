@@ -114,7 +114,8 @@ func (node *fakeNode) Enqueue(_ int64, command nodeproto.Command) {
 		echoed := command.WithoutBytes()
 		go func() {
 			answered := nodeproto.Result{
-				JobID: command.JobID, AttemptToken: command.AttemptToken, Work: &echoed, Artwork: &result,
+				JobID: command.JobID, AttemptToken: command.AttemptToken, Work: &echoed, WorkSeal: command.WorkSeal,
+				Artwork: &result,
 			}
 			// An answer not taken leaves nothing stored, which the test's own checks find.
 			_ = node.service.exchanges.Deliver(node.ctx, fakeNodeID, answered) //nolint:errcheck // as above
@@ -607,14 +608,14 @@ func TestRecordArtwork_StoresTheSizesAskedForByTheSourceTheCommandNames(t *testi
 			}},
 		}},
 	}
-	err := bench.service.exchanges.Deliver(t.Context(), fakeNodeID, nodeproto.Result{
+	err := bench.service.exchanges.Deliver(t.Context(), fakeNodeID, nodestest.Sealed(t, fakeNodeID, nodeproto.Result{
 		JobID: 9, AttemptToken: command.AttemptToken, Work: &command.Work,
 		Artwork: &nodeproto.ArtworkBatchResult{Images: []nodeproto.ArtworkResult{{
 			Key: "0", Images: []nodeproto.ArtImage{
 				{SizeName: nodeproto.PortraitS, WebP: webp}, {SizeName: nodeproto.PortraitM, WebP: webp},
 			},
 		}}},
-	})
+	}))
 	if err != nil {
 		t.Fatal(err)
 	}

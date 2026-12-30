@@ -148,7 +148,8 @@ func (node *fakeNode) Enqueue(_ int64, command nodeproto.Command) {
 	echoed := command.WithoutBytes()
 	go func() {
 		result := nodeproto.Result{
-			JobID: command.JobID, AttemptToken: command.AttemptToken, Work: &echoed, Subtitle: &made,
+			JobID: command.JobID, AttemptToken: command.AttemptToken, Work: &echoed, WorkSeal: command.WorkSeal,
+			Subtitle: &made,
 		}
 		// An answer not taken leaves nothing stored, which the test's own checks find.
 		_ = node.service.exchanges.Deliver(node.ctx, fakeNodeID, result) //nolint:errcheck // as above

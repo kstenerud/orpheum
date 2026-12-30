@@ -168,13 +168,13 @@ var runCommand = nodeproto.Command{
 }
 
 // deliver hands exchanges node nodeID's result, naming the run's command unless it names another,
-// as a node's results do, and fails the test if it is not taken.
+// as a node's results do, sealed for it as given it, and fails the test if it is not taken.
 func deliver(t *testing.T, exchanges *nodes.Exchanges, nodeID int64, result nodeproto.Result) {
 	t.Helper()
 	if result.Work == nil {
 		result.Work = &runCommand.Work
 	}
-	if err := exchanges.Deliver(t.Context(), nodeID, result); err != nil {
+	if err := exchanges.Deliver(t.Context(), nodeID, nodestest.Sealed(t, nodeID, result)); err != nil {
 		t.Errorf("the result was not taken: %v", err)
 	}
 }
@@ -463,7 +463,7 @@ func TestExchanges_RecordEveryResultBeforeAnyJobHearsIt(t *testing.T) {
 	sent := bench.assign(t)
 	refusal = errors.New("cache.db is busy")
 	err := bench.exchanges.Deliver(t.Context(), 1, nodeproto.Result{
-		JobID: 7, AttemptToken: sent.AttemptToken, Work: &runCommand.Work, MakeChunks: done,
+		JobID: 7, AttemptToken: sent.AttemptToken, Work: &sent.Work, WorkSeal: sent.WorkSeal, MakeChunks: done,
 	})
 	if err == nil || !strings.Contains(err.Error(), "busy") {
 		t.Errorf("a result its recorder could not record was taken: %v", err)

@@ -483,11 +483,11 @@ func TestSystemVideos_AMakeTheCoreNoLongerHoldsIsScannedAllTheSame(t *testing.T)
 	exchanges := nodestest.NewExchanges(t, corenodes.ExchangeParts{Clock: world.clock})
 	exchanges.Record(nodeproto.CommandMakeSystemVideos, world.videos.Record)
 	for _, folder := range []string{"/elsewhere", systemFolder} {
-		err := exchanges.Deliver(ctx, world.nodeID, nodeproto.Result{
+		err := exchanges.Deliver(ctx, world.nodeID, nodestest.Sealed(t, world.nodeID, nodeproto.Result{
 			JobID: 1, AttemptToken: "an attempt from before the restart",
 			Work:         &nodeproto.Work{Type: nodeproto.CommandMakeSystemVideos},
 			SystemVideos: &nodeproto.SystemVideosMade{Folder: folder, FileNames: []string{"soundTiming.h264-aac.mp4"}},
-		})
+		}))
 		if err != nil {
 			t.Fatal(err)
 		}

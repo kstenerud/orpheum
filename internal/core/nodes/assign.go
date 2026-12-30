@@ -126,6 +126,11 @@ func (all *Exchanges) Assign(ctx context.Context, nodeID int64, job jobs.Job, co
 		all.giveBackRoom(token)
 		return err
 	}
+	// Sealed for this node alone: its results are recorded only by work the core gave it (ErrUnsealedWork).
+	if command.WorkSeal, err = all.sealOf(nodeID, command.Work); err != nil {
+		all.giveBackRoom(token)
+		return err
+	}
 	// Kept before its command is queued, its lease runs from now: a status before the node takes the
 	// command judges nothing of it, and its job's assignment is recorded well within one.
 	all.keep(attempt)

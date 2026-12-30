@@ -46,6 +46,11 @@ type Command struct {
 	// on from where it was after (D582 §3). Play-driven work yields to none. On work, and on a
 	// reprioritizing that makes its attempt a played film's.
 	TakesRoomOf []string `json:"takesRoomOf,omitempty"`
+	// WorkSeal is the core's seal over the node's id and the work without its bytes
+	// (Work.WithoutBytes), which every result echoes (Result.WorkSeal): only the core can make it, so
+	// a result's work is known to be what the core gave that node (the API integrity audit,
+	// 2026-12-31, H1). On work alone.
+	WorkSeal string `json:"workSeal,omitempty"`
 	Work
 }
 

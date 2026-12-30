@@ -218,7 +218,8 @@ func (agent *Agent) encodeToPost(result nodeproto.Result) ([]byte, error) {
 	}
 	held := agent.workers.HeldResults.hold(result.AttemptToken, encoded)
 	posted, err := json.Marshal(nodeproto.Result{
-		JobID: result.JobID, AttemptToken: result.AttemptToken, Work: result.Work, Held: &held,
+		JobID: result.JobID, AttemptToken: result.AttemptToken, Work: result.Work, WorkSeal: result.WorkSeal,
+		Held: &held,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("encode the held result's name: %w", err)

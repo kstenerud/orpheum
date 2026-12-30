@@ -397,11 +397,11 @@ func TestRepeats_AComparisonTheCoreNoLongerHoldsIsKeptAndNotAskedAgain(t *testin
 	for _, file := range files {
 		videos = append(videos, nodeproto.VideoRepeats{FileID: file, Opening: span(30_000, 120_000, 3, 3)})
 	}
-	err := exchanges.Deliver(t.Context(), bench.nodeID, nodeproto.Result{
+	err := exchanges.Deliver(t.Context(), bench.nodeID, nodestest.Sealed(t, bench.nodeID, nodeproto.Result{
 		JobID: job.ID, AttemptToken: "an attempt from before the restart",
 		Work:    &nodeproto.Work{Type: nodeproto.CommandFindRepeats, FindRepeats: sent},
 		Repeats: &nodeproto.Repeats{Videos: videos},
-	})
+	}))
 	if err != nil {
 		t.Fatal(err)
 	}

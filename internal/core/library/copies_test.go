@@ -5,6 +5,7 @@ package library
 import (
 	"bytes"
 	"context"
+	"errors"
 	"log/slog"
 	"slices"
 	"strconv"
@@ -409,10 +410,11 @@ func TestCopies_AWholeReadTheCoreNoLongerHoldsIsKeptAndNotAskedAgain(t *testing.
 		}
 		sent := bench.sent.commands[len(bench.sent.commands)-1]
 		sent.HashWhole.File.PayloadHash = payloadHash
-		err := exchanges.Deliver(t.Context(), bench.nodeID, nodeproto.Result{
+		// Sealed as the core gave it, the payload's hash it named then.
+		err := exchanges.Deliver(t.Context(), bench.nodeID, nodestest.Sealed(t, bench.nodeID, nodeproto.Result{
 			JobID: fileID, AttemptToken: "an attempt from before the restart", Work: &sent.Work,
 			WholeHash: &nodeproto.WholeHash{SHA256: strings.Repeat("ab", 32), SizeBytes: 100, ModifiedAtMs: 5},
-		})
+		}))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -422,5 +424,41 @@ func TestCopies_AWholeReadTheCoreNoLongerHoldsIsKeptAndNotAskedAgain(t *testing.
 	if owed := bench.sweep(); !slices.Equal(owed, []int64{bench.second}) {
 		t.Errorf("after the reads came for attempts the core no longer holds, the sweep queued %v; want only "+
 			"file %d's, read when its payload was another", owed, bench.second)
+	}
+}
+
+// A node that holds neither file, and was given no read, cannot record whole hashes for another
+// node's two files and have the core merge them as copies: its results name work the core never
+// sealed for it, so the exchanges refuse them before the copies hear of them (the API integrity
+// audit, 2026-12-31, H1, whose proof this is, through the exchanges).
+func TestCopies_ANodeCannotRecordAnotherNodesFilesAsCopies(t *testing.T) {
+	t.Parallel()
+	bench := newCopiesBench(t)
+	exchanges := nodestest.NewExchanges(t, nodes.ExchangeParts{Clock: bench.clock})
+	exchanges.Record(nodeproto.CommandHashWhole, bench.copies.Record)
+	bench.sweep()
+	stranger := bench.nodeID + 999
+	for _, each := range []struct {
+		fileID     int64
+		modifiedAt int64
+	}{{bench.first, 5}, {bench.second, 7}} {
+		work := nodeproto.Work{Type: nodeproto.CommandHashWhole, HashWhole: &nodeproto.HashWhole{
+			File: nodeproto.BytesFile{FileID: each.fileID, PayloadHash: "0e"},
+		}}
+		forged := nodeproto.Result{Work: &work, WholeHash: &nodeproto.WholeHash{
+			SHA256: strings.Repeat("ab", 32), SizeBytes: 100, ModifiedAtMs: each.modifiedAt,
+		}}
+		// Unsealed, and with the seal the core would have given the file's own node.
+		withOwnersSeal := nodestest.Sealed(t, bench.nodeID, forged)
+		for _, result := range []nodeproto.Result{forged, withOwnersSeal} {
+			if err := exchanges.Deliver(t.Context(), stranger, result); !errors.Is(err, nodes.ErrUnsealedWork) {
+				t.Errorf("node %d's whole read of file %d, never given it, was answered %v; want ErrUnsealedWork",
+					stranger, each.fileID, err)
+			}
+		}
+	}
+	if got := bench.row(bench.second); got == "copy|"+itoa(bench.first)+"|0" {
+		t.Errorf("node %d, holding neither file and asked nothing, merged node %d's two files: %s",
+			stranger, bench.nodeID, got)
 	}
 }

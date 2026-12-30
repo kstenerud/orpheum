@@ -309,7 +309,8 @@ func (nodes *fakeNodes) Enqueue(_ int64, command nodeproto.Command) {
 			answer = nodeproto.SubtitleText{Failure: "Invalid data found when processing input"}
 		}
 		answered := nodeproto.Result{
-			JobID: command.JobID, AttemptToken: command.AttemptToken, Work: &command.Work, Subtitle: &answer,
+			JobID: command.JobID, AttemptToken: command.AttemptToken, Work: &command.Work, WorkSeal: command.WorkSeal,
+			Subtitle: &answer,
 		}
 		nodes.takeResult(1, answered)
 		return

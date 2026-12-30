@@ -10,10 +10,12 @@ import (
 	"log/slog"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/jobs"
+	"github.com/kstenerud/orpheum/internal/core/secrets"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/jobqueue"
 	"github.com/kstenerud/orpheum/internal/store"
@@ -37,6 +39,19 @@ type core struct {
 	logged    *bytes.Buffer
 }
 
+// restartKeyOnce is the secret key every core a test starts seals work with, as the server's key
+// file outlives a restart.
+var restartKeyOnce = sync.OnceValues(func() (secrets.Key, error) { return secrets.GenerateKey(rand.Reader) })
+
+func restartKey(t *testing.T) secrets.Key {
+	t.Helper()
+	key, err := restartKeyOnce()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return key
+}
+
 // startCore starts a core over database and cache, as the server does: its exchanges load the
 // attempts cache.db kept, and resolve runs of chunks into resolved.
 func startCore(t *testing.T, harness *fixture, cache *store.Cache) core {
@@ -45,6 +60,7 @@ func startCore(t *testing.T, harness *fixture, cache *store.Cache) core {
 	started.exchanges = NewExchanges(ExchangeParts{
 		Sender: harness.service, Rooms: harness.service, Clock: harness.clock, Random: rand.Reader,
 		Logger: slog.New(slog.NewJSONHandler(started.logged, nil)), Cache: cache, Settings: harness.settings,
+		Sealer: restartKey(t),
 	})
 	started.exchanges.Handle(jobs.KindMakeChunks, Assignee{
 		Runner: started.resolved,
