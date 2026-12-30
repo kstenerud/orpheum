@@ -854,3 +854,28 @@ leaves none and does not spend the day's mark.
   changes, so `go-test`, `go-vet`, `go-lint` and the generated checks had what they read changed.
   `web-typecheck` trusted its pass, and `web-test` ran only the tests the changes reach. No proposal:
   the cost is agents' runs sharing the machine, which the lead's limit of three agents already bounds.
+
+### 2026-12-30: make check
+
+- **Runs:** 25 in the day, median 317 s, 7 failed. The slowest, 575 s against a budget of 90 s
+  (2026-12-29 19:37, main checkout, passed), at a load of 7.1 to 10.0. The longest steps were
+  `web-test-browser` (245 s) and `test-e2e-reached` (173 s), every end-to-end spec in both passes,
+  because a stylesheet changed (slice 9's `library-folders.css`); `go-test` took 151 s.
+- **Needed, or tossed?** The end-to-end scope was widened for want of knowledge: "a changed
+  stylesheet's rules may style any page" holds for app-wide sheets, but a sheet one component
+  imports may style only the pages whose chunks hold that component, which the browser map may
+  already know; not yet checked. The generated checks, `go-fmt` and `web-typecheck` trusted their passes; `web-test` ran
+  what the changes reach. Proposal for the owner: narrow a changed stylesheet to the chunks that
+  import it when it is imported by one module, keeping "any page" for the app-wide sheets.
+
+### 2026-12-30: make check-browser
+
+- **Runs:** 12 in the day, median 202 s, 2 failed. The slowest, 392 s (2026-12-30 00:06, main
+  checkout, passed), at a load of 21.1 to 9.4: `web-test-browser` 227 s (the related tests only),
+  `test-e2e-reached` 165 s, every spec in both passes.
+- **Needed, or tossed?** The end-to-end run was widened: `file-picker-finding.ts` was "in no chunk
+  the map can narrow to". It is not new to the tree (slice 5 added it earlier in the night), so the
+  likely cause is a map written before it existed and not rewritten since; not yet confirmed from the
+  run's log. Proposal for the
+  owner: a run that widens for a file the map does not hold rewrites the map at its end, so the next
+  run narrows.
