@@ -788,7 +788,7 @@ widgets, as `FileBrowser` draws Choose and Browse today. What §3 builds for the
 | The states | Every state of §3.4 that its source can have | Refused, evidence | |
 | Input | §3.2's table and the live region | The foot and its button | Play |
 | The side panel | One part | The evidence | The row focus rests on, as today |
-| Search | §6's client half, matching and order | Folder names from the node's walk | Folder names from the library's own places in the core's database: no disk is read |
+| Search | §6's client half, matching and order | Folder names from the node's walk | Folder names from the library's own places in the core's database, a page at a time (`GET /libraries/{id}/folder-names`): no disk is read |
 | The source | A host: `list`, and `folders` for search | `PickerHost`, a machine | A library host, its folders on their machines |
 
 - A row's details stay Browse's: the picker's rows have no size, date or count (§2).
