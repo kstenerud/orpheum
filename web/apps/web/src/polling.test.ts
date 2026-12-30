@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
 import { sendFailuresTo } from "@orpheum/sdk/problem";
@@ -67,6 +68,54 @@ describe("polling (D237)", () => {
     stop();
     await vi.advanceTimersByTimeAsync(60_000);
     expect(asked).toBe(3);
+  });
+
+  it("asks nothing while the page is hidden, and once as it shows again (D891 §3)", async () => {
+    vi.useFakeTimers();
+    let visibility: DocumentVisibilityState = "visible";
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => visibility,
+    });
+    try {
+      let asked = 0;
+      const stop = pollUntilStopped(backgroundChangeWaits, (answered) => {
+        asked += 1;
+        answered("unchanged");
+      });
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(asked).toBe(1);
+      visibility = "hidden";
+      document.dispatchEvent(new Event("visibilitychange"));
+      await vi.advanceTimersByTimeAsync(10 * 60_000);
+      expect(asked).toBe(1);
+      visibility = "visible";
+      document.dispatchEvent(new Event("visibilitychange"));
+      window.dispatchEvent(new Event("focus"));
+      expect(asked).toBe(2);
+      // It goes on by its schedule from that ask: 8 s on, after its 4 s wait.
+      await vi.advanceTimersByTimeAsync(7999);
+      expect(asked).toBe(2);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(asked).toBe(3);
+      stop();
+    } finally {
+      delete (document as { visibilityState?: unknown }).visibilityState;
+    }
+  });
+
+  it("asks nothing more as the page shows when no ask fell due while it was hidden", async () => {
+    vi.useFakeTimers();
+    let asked = 0;
+    const stop = pollUntilStopped(backgroundChangeWaits, (answered) => {
+      asked += 1;
+      answered("unchanged");
+    });
+    await vi.advanceTimersByTimeAsync(2000);
+    document.dispatchEvent(new Event("visibilitychange"));
+    window.dispatchEvent(new Event("focus"));
+    expect(asked).toBe(1);
+    stop();
   });
 
   it("gives up an ask that never answers, aborts it, says so, and asks again after the failed wait (the owner, 2026-10-24)", async () => {

@@ -1147,7 +1147,9 @@ The web client: the browser and phone interface, served embedded by the core. MP
   WebRTC connection up after a time with none, or the browser back online; on the core's own origin
   the transport's word once the requests move onto it, `ownOriginPathBack`), so Home left empty by
   a dropping link fills by itself (the owner's phone, 2026-11-15; VQ351). One way to poll:
-  `pollUntilStopped` in `src/polling.ts`, through `useResource` and `usePages`.
+  `pollUntilStopped` in `src/polling.ts`, through `useResource` and `usePages`. An ask falling due
+  while the page is hidden waits, and is asked once as the page shows again, as
+  `shownAndEveryPoller` does, by the one `whenShown` (D891 §3).
   `src/polling.test.ts`, `src/use-resource.test.ts`, `src/use-pages.test.ts`,
   `src/home.test.tsx`, `src/client-reaches.test.ts`, `src/transport-choice.test.tsx`.
 - **One key names one read, and the tab keeps its latest answer** (D478): a reader of a key the tab

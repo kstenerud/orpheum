@@ -92,6 +92,30 @@ export const backgroundChangeWaits: PollWaits = {
  */
 const backgroundChangesPoller: Poller = backingOffPoller(backgroundChangeWaits);
 
+/** Whether the page shows: its tab is in front, not hidden or minimised. */
+function isShown(): boolean {
+  return document.visibilityState === "visible";
+}
+
+/**
+ * Calls shown each time the page is shown again, its tab come back or its window taking the focus,
+ * until the returned function: how a poller hears the page back, its asks having rested while it was
+ * hidden (shownAndEveryPoller, pollUntilStopped; D891 §3).
+ */
+function whenShown(shown: () => void): () => void {
+  const hear = (): void => {
+    if (isShown()) {
+      shown();
+    }
+  };
+  document.addEventListener("visibilitychange", hear);
+  window.addEventListener("focus", hear);
+  return () => {
+    document.removeEventListener("visibilitychange", hear);
+    window.removeEventListener("focus", hear);
+  };
+}
+
 /**
  * A poller that asks each time the page is shown again (its tab comes back, or its window takes the
  * focus) and every everyMs while it shows: for what changes out of the server's sight, as a release
@@ -108,7 +132,7 @@ export function shownAndEveryPoller(
         | { readonly aborter: AbortController; readonly giveUp: ReturnType<typeof setTimeout> }
         | undefined;
       const askNow = (): void => {
-        if (asking !== undefined || document.visibilityState !== "visible") {
+        if (asking !== undefined || !isShown()) {
           return;
         }
         const aborter = new AbortController();
@@ -126,12 +150,10 @@ export function shownAndEveryPoller(
         ask(done, aborter.signal);
       };
       const timer = setInterval(askNow, everyMs);
-      document.addEventListener("visibilitychange", askNow);
-      window.addEventListener("focus", askNow);
+      const stopHearingShown = whenShown(askNow);
       return () => {
         clearInterval(timer);
-        document.removeEventListener("visibilitychange", askNow);
-        window.removeEventListener("focus", askNow);
+        stopHearingShown();
         if (asking !== undefined) {
           clearTimeout(asking.giveUp);
           asking.aborter.abort(new Error("the page stopped reading the update"));
@@ -188,6 +210,9 @@ export function nextWaitMs(polling: PollWaits, lastWaitMs: number, outcome: AskO
  * returned function stops it: the first ask after polling.firstMs, and each after the wait nextWaitMs gives once the last ask said, through
  * answered, what it came to. An ask that has not answered within answersWithinMs is failed: its
  * signal aborts, the failure is reported (reportFailure), and what it answers later is not heard.
+ * An ask due while the page is hidden waits for it to show, and is asked once as it does (D891 §3,
+ * whenShown): a hidden tab read Home, the libraries and the lists it held every 30 s for as long as
+ * it stayed open (the API audit of 2026-12-30, §3).
  */
 export function pollUntilStopped(
   polling: PollWaits | (() => PollWaits),
@@ -197,7 +222,21 @@ export function pollUntilStopped(
   const waits = typeof polling === "function" ? polling : (): PollWaits => polling;
   let isStopped = false;
   let waitMs = waits().firstMs;
-  let timer = setTimeout(askNow, waitMs);
+  let isDueWhenShown = false;
+  let timer = setTimeout(askWhenShown, waitMs);
+  const stopHearingShown = whenShown(() => {
+    if (isDueWhenShown) {
+      isDueWhenShown = false;
+      askNow();
+    }
+  });
+  function askWhenShown(): void {
+    if (isShown()) {
+      askNow();
+    } else {
+      isDueWhenShown = true;
+    }
+  }
   function askNow(): void {
     const aborter = new AbortController();
     let isAnswered = false;
@@ -207,7 +246,7 @@ export function pollUntilStopped(
       }
       isAnswered = true;
       waitMs = nextWaitMs(waits(), waitMs, outcome);
-      timer = setTimeout(askNow, waitMs);
+      timer = setTimeout(askWhenShown, waitMs);
     };
     timer = setTimeout(() => {
       const givenUp = new Error(
@@ -227,6 +266,7 @@ export function pollUntilStopped(
   return () => {
     isStopped = true;
     clearTimeout(timer);
+    stopHearingShown();
   };
 }
 
