@@ -63,6 +63,28 @@ describe("Diagnostics' Problem reports (D524 §2, §4)", () => {
     expect(container.querySelector("blockquote")?.textContent).toBe("the sound drifts");
   });
 
+  it("lists every page of the reports, following each page's cursor to the last (D891 §3)", async () => {
+    const heard: Heard[] = [];
+    const older = { ...report, id: 3, words: "it stopped" };
+    const container = await section(
+      {
+        "GET /problem-reports": [
+          [200, { reports: [report], nextCursor: "p2" }],
+          [200, { reports: [older] }],
+        ],
+      },
+      heard,
+    );
+    expect([...container.querySelectorAll("blockquote")].map((each) => each.textContent)).toEqual([
+      "the sound drifts",
+      "it stopped",
+    ]);
+    expect(heard.map((each) => `${each.methodAndPath}${each.query ?? ""}`)).toEqual([
+      "GET /problem-reports?limit=500",
+      "GET /problem-reports?limit=500&cursor=p2",
+    ]);
+  });
+
   it("downloads the form chosen, the other library's names only in the full one when asked", async () => {
     const heard: Heard[] = [];
     const container = await section(

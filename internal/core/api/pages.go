@@ -16,6 +16,9 @@ type PageInput struct {
 	Limit  int64  `maximum:"500" minimum:"1" query:"limit" required:"true"`
 }
 
+// pageLimitMax is the most entries a page holds: PageInput's limit's maximum, a first read's own page.
+const pageLimitMax = 500
+
 // PageOrWholeInput asks for one page of a list a client may also read whole in one answer, as a
 // list with an alphabet rail is (D475): its limit left out, the whole list, with no nextCursor; given,
 // a page as PageInput asks for one.

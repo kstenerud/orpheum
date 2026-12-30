@@ -7839,6 +7839,10 @@
       },
       "ProblemReportsOutputBody": {
         "properties": {
+          "nextCursor": {
+            "description": "The next page's cursor; absent on the last page",
+            "type": "string"
+          },
           "reports": {
             "description": "Newest first, for the 60 days each is kept",
             "items": {
@@ -21490,6 +21494,30 @@
     "/problem-reports": {
       "get": {
         "operationId": "listProblemReports",
+        "parameters": [
+          {
+            "description": "From the previous page's nextCursor; absent for the first page",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "From the previous page's nextCursor; absent for the first page",
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {

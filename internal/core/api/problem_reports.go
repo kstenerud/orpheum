@@ -10,6 +10,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"github.com/kstenerud/orpheum/internal/core/library"
 	"github.com/kstenerud/orpheum/internal/core/problemreport"
 )
 
@@ -109,7 +110,14 @@ type ProblemReportsOutput struct {
 // ProblemReportsOutputBody is ProblemReportsOutput's body, which Problem reports's first read
 // carries too (the client-server audit's finding 10).
 type ProblemReportsOutputBody struct {
-	Reports []ProblemReportSummaryBody `doc:"Newest first, for the 60 days each is kept" json:"reports"`
+	Reports    []ProblemReportSummaryBody `doc:"Newest first, for the 60 days each is kept" json:"reports"`
+	NextCursor string                     `doc:"The next page's cursor; absent on the last page" json:"nextCursor,omitempty"` //nolint:lll // one struct tag
+}
+
+// ProblemReportsInput asks for a page of the problem reports kept, newest first (D891 §3).
+type ProblemReportsInput struct {
+	AuthorizationHeader
+	PageInput
 }
 
 // ProblemReportSummaryBody is one kept report as the admin's list names it.
@@ -345,29 +353,45 @@ func problemReportHistory(body []ProblemReportMomentBody) []problemreport.Moment
 }
 
 func (server *Server) listProblemReports(
-	ctx context.Context, input *AuthorizationHeader,
+	ctx context.Context, input *ProblemReportsInput,
 ) (*ProblemReportsOutput, error) {
 	dependencies, _, err := server.requireAdmin(ctx, input.Authorization)
 	if err != nil {
 		return nil, err
 	}
-	return server.problemReportsListed(ctx, dependencies)
+	return server.problemReportsListed(ctx, dependencies, input.PageInput)
 }
 
-// problemReportsListed is GET /problem-reports' answer, which Problem reports's first read carries
-// too.
+// problemReportsListed is a page of GET /problem-reports' answer, the first of which Diagnostics'
+// first read carries too. Its cursor is the last report's time and id (D891 §3).
 func (server *Server) problemReportsListed(
-	ctx context.Context, dependencies *Dependencies,
+	ctx context.Context, dependencies *Dependencies, page PageInput,
 ) (*ProblemReportsOutput, error) {
+	madeAt, beforeID, err := decodeCursor(page.Cursor)
+	if err != nil {
+		return nil, err
+	}
+	before := problemreport.Before{}
+	if page.Cursor != "" {
+		madeAtMs, isTime := library.KeyInt64(madeAt)
+		if !isTime || beforeID < 1 {
+			return nil, errBadCursor()
+		}
+		before = problemreport.Before{MadeAtMs: madeAtMs, ID: beforeID}
+	}
 	output := &ProblemReportsOutput{}
 	output.Body.Reports = []ProblemReportSummaryBody{}
 	if dependencies.ProblemReports == nil {
 		return output, nil
 	}
-	summaries, err := dependencies.ProblemReports.List(ctx)
+	summaries, err := dependencies.ProblemReports.List(ctx, before, page.Limit)
 	if err != nil {
 		return nil, server.logInternalError(ctx, "list the problem reports", err)
 	}
+	output.Body.NextCursor = nextCursorOf(len(summaries), page.Limit, func() string {
+		last := summaries[len(summaries)-1]
+		return library.EncodeCursor(library.Int64Key(last.MadeAt.UnixMilli()), last.ID)
+	})
 	for _, summary := range summaries {
 		body := ProblemReportSummaryBody{
 			ID: summary.ID, UserName: summary.UserName, MadeAtMs: summary.MadeAt.UnixMilli(), Version: summary.Version,

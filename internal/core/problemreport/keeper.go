@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"runtime"
 	"strconv"
 	"sync/atomic"
@@ -441,10 +442,22 @@ func (keeper *Keeper) playback(ctx context.Context, request PlaybackRequest) *ga
 	return kept
 }
 
-// List is every kept report, the newest first; one past KeptFor is not, though Expire has yet to
-// delete it.
-func (keeper *Keeper) List(ctx context.Context) ([]Summary, error) {
-	rows, err := keeper.parts.Database.Read().ListProblemReports(ctx, keeper.keptSince())
+// Before is where a page of the list starts: just after the report made at MadeAtMs with ID, in the
+// list's order. The zero Before starts the first page.
+type Before struct {
+	MadeAtMs int64
+	ID       int64
+}
+
+// List is a page of the kept reports, the newest first, from before, at most limit of them; one
+// past KeptFor is not listed, though Expire has yet to delete it (D891 §3).
+func (keeper *Keeper) List(ctx context.Context, before Before, limit int64) ([]Summary, error) {
+	if before == (Before{}) {
+		before = Before{MadeAtMs: math.MaxInt64, ID: math.MaxInt64}
+	}
+	rows, err := keeper.parts.Database.Read().ListProblemReports(ctx, sqlcgen.ListProblemReportsParams{
+		Since: keeper.keptSince(), BeforeMadeAtMs: before.MadeAtMs, BeforeID: before.ID, RowLimit: limit,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("list the problem reports: %w", err)
 	}

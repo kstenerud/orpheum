@@ -36,7 +36,7 @@ func TestCopyDetails_IsTheShareableReportOfNowWithTheMachineAndKeepsNone(t *test
 	if strings.Contains(details.Body.Text, "owner") {
 		t.Errorf("the details name the admin:\n%s", details.Body.Text)
 	}
-	listed := harness.do(t, http.MethodGet, "/problem-reports", admin, nil)
+	listed := harness.do(t, http.MethodGet, "/problem-reports?limit=10", admin, nil)
 	var reports api.ProblemReportsOutput
 	if err := json.Unmarshal([]byte(listed.body), &reports.Body); err != nil || len(reports.Body.Reports) != 0 {
 		t.Errorf("GET /problem-reports after Copy details = %d %s, want none kept", listed.status, listed.body)

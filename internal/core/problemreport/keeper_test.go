@@ -251,14 +251,14 @@ func TestList_AReportGoesAfterSixtyDays(t *testing.T) {
 	old := fixture.report(t, "the old one")
 	fixture.clock.Advance(24 * time.Hour)
 	newer := fixture.report(t, "the newer one")
-	listed, err := fixture.keeper.List(t.Context())
+	listed, err := fixture.keeper.List(t.Context(), problemreport.Before{}, 10)
 	if err != nil || len(listed) != 2 || listed[0].ID != newer || listed[0].UserName != "danielle" ||
 		listed[0].Words != "the newer one" || listed[0].Version != "v0.9.0" {
 		t.Fatalf("List = %+v, %v; want the newer report first, then the old", listed, err)
 	}
 
 	fixture.clock.Advance(problemreport.KeptFor - 24*time.Hour + time.Millisecond)
-	listed, err = fixture.keeper.List(t.Context())
+	listed, err = fixture.keeper.List(t.Context(), problemreport.Before{}, 10)
 	if err != nil || len(listed) != 1 || listed[0].ID != newer {
 		t.Errorf("List 60 days on = %+v, %v; want the newer report alone", listed, err)
 	}
@@ -274,6 +274,25 @@ func TestList_AReportGoesAfterSixtyDays(t *testing.T) {
 	}
 }
 
+// List pages the reports, the newest first: a page holds at most its limit, and the next starts
+// just after its last report (D891 §3).
+func TestList_PagesTheReportsNewestFirst(t *testing.T) {
+	t.Parallel()
+	fixture := newKeeperFixture(t)
+	old := fixture.report(t, "the old one")
+	fixture.clock.Advance(24 * time.Hour)
+	newer := fixture.report(t, "the newer one")
+	first, err := fixture.keeper.List(t.Context(), problemreport.Before{}, 1)
+	if err != nil || len(first) != 1 || first[0].ID != newer {
+		t.Fatalf("List's first page of one = %+v, %v; want the newer report alone", first, err)
+	}
+	second, err := fixture.keeper.List(t.Context(),
+		problemreport.Before{MadeAtMs: first[0].MadeAt.UnixMilli(), ID: first[0].ID}, 1)
+	if err != nil || len(second) != 1 || second[0].ID != old {
+		t.Errorf("List's page after the newer report = %+v, %v; want the old report alone", second, err)
+	}
+}
+
 // Delete deletes one report at once, and says when there was none to delete.
 func TestDelete_TakesOneReportAtOnce(t *testing.T) {
 	t.Parallel()
@@ -285,7 +304,8 @@ func TestDelete_TakesOneReportAtOnce(t *testing.T) {
 	if deleted, err := fixture.keeper.Delete(t.Context(), deleting); err != nil || deleted {
 		t.Errorf("Delete again = %v, %v; want none deleted", deleted, err)
 	}
-	if listed, err := fixture.keeper.List(t.Context()); err != nil || len(listed) != 1 || listed[0].ID != kept {
+	listed, err := fixture.keeper.List(t.Context(), problemreport.Before{}, 10)
+	if err != nil || len(listed) != 1 || listed[0].ID != kept {
 		t.Errorf("List after Delete = %+v, %v; want the kept report alone", listed, err)
 	}
 }

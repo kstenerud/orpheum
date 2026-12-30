@@ -6228,6 +6228,8 @@ export interface components {
             soundOffsetMs: number;
         };
         ProblemReportsOutputBody: {
+            /** @description The next page's cursor; absent on the last page */
+            nextCursor?: string;
             /** @description Newest first, for the 60 days each is kept */
             reports: components["schemas"]["ProblemReportSummaryBody"][] | null;
         };
@@ -13209,7 +13211,11 @@ export interface operations {
     };
     listProblemReports: {
         parameters: {
-            query?: never;
+            query: {
+                /** @description From the previous page's nextCursor; absent for the first page */
+                cursor?: string;
+                limit: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;

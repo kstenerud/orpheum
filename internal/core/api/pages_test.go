@@ -63,7 +63,8 @@ func (harness testHarness) walkPages(t *testing.T, token, path, list, field stri
 	return nil
 }
 
-// Everyone, the invitations, the genres, the job view and the filing reports are each paged by
+// Everyone, the invitations, the genres, the job view, the filing reports and the problem reports
+// (D891 §3) are each paged by
 // the cursor GET /items gives: a first page of limit, the next reached by its nextCursor, and the
 // last page with no nextCursor at all (D416 §6).
 func TestPages_EachListThatCanGrowIsPagedByItsCursor(t *testing.T) {
@@ -90,6 +91,13 @@ func TestPages_EachListThatCanGrowIsPagedByItsCursor(t *testing.T) {
 		}
 	}
 	reports := harness.writeFilingReports(t, admin, 3)
+	var problems []string
+	for _, token := range []string{
+		admin, harness.signIn(t, "carol", "carol-password"), harness.signIn(t, "bob", "bob-password"),
+	} {
+		problems = append(problems, fmt.Sprint(makeProblemReport(t, harness, token)))
+	}
+	slices.Reverse(problems)
 
 	for _, list := range []struct {
 		path, list, field string
@@ -99,6 +107,7 @@ func TestPages_EachListThatCanGrowIsPagedByItsCursor(t *testing.T) {
 		{"/invitations", "invitations", "id", [][]string{invited[:2], invited[2:]}},
 		{"/genres?kind=film,series,other", "genres", "name", [][]string{{"Crime", "Drama"}, {}}},
 		{"/filing-reports", "reports", "name", [][]string{reports[:2], reports[2:]}},
+		{"/problem-reports", "reports", "id", [][]string{problems[:2], problems[2:]}},
 	} {
 		if pages := harness.walkPages(t, admin, list.path, list.list, list.field, 2); !equalPages(pages, list.want) {
 			t.Errorf("%s by 2: %q, want %q", list.path, pages, list.want)
@@ -138,6 +147,7 @@ func TestPages_ACursorTheServerDidNotGiveIsRefused(t *testing.T) {
 	admin := harness.createAdminAndSignIn(t)
 	for _, path := range []string{
 		"/users?", "/invitations?", "/genres?kind=film,series,other&", "/jobs?", "/filing-reports?",
+		"/problem-reports?",
 	} {
 		wantError(t, harness.do(t, http.MethodGet, path+"limit=2&cursor=%21%21", admin, nil),
 			http.StatusUnprocessableEntity, api.CodeInvalidRequest)

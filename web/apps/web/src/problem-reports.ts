@@ -7,14 +7,15 @@
  */
 
 import type { components } from "@orpheum/sdk/gen/api";
+import { allPages } from "@orpheum/sdk/pages";
 
-import { DiagnosticsSectionsContext, useSectionGiven } from "./page-sections.ts";
+import { DiagnosticsSectionsContext, useSectionGiven, wholeListOf } from "./page-sections.ts";
 import { dataOrThrow, throwIfRefused } from "./problem.ts";
 import { useServices } from "./services.ts";
 import { useRequest, type RequestState } from "./use-request.ts";
 import { useResource, type Resource } from "./use-resource.ts";
 
-/** The reports, newest first. */
+/** The reports, newest first: every page of them, read one after another (D891 §3). */
 export type ProblemReports = components["schemas"]["ProblemReportsOutputBody"];
 
 /** A form a report downloads in: shareable hides every name, full holds them (D524 §4). */
@@ -26,16 +27,28 @@ interface ReportText {
   readonly summary: string;
 }
 
-/** The problem reports, and reading them again. */
+/**
+ * The problem reports, every page of them, and reading them again. The page's first read gives
+ * their first page, which stands for the list only when it is the whole of it (D891 §3).
+ */
 export function useProblemReportsRead(): readonly [Resource<ProblemReports>, () => void] {
   const { api } = useServices();
   return useResource(
     "problem-reports",
-    async () => dataOrThrow(await api.GET("/problem-reports")),
+    async () => ({
+      reports: await allPages(async (query) => {
+        const page = dataOrThrow(await api.GET("/problem-reports", { params: { query } }));
+        return { entries: page.reports ?? [], nextCursor: page.nextCursor };
+      }),
+    }),
     {
-      given: useSectionGiven(DiagnosticsSectionsContext, (sections) => ({
-        value: sections.problemReports,
-      })),
+      given: useSectionGiven(DiagnosticsSectionsContext, (sections) => {
+        const whole = wholeListOf(
+          sections.problemReports.reports,
+          sections.problemReports.nextCursor,
+        );
+        return whole === undefined ? undefined : { value: { reports: whole.value } };
+      }),
     },
   );
 }

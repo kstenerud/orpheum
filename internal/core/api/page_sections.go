@@ -27,7 +27,7 @@ type SectionsInput struct {
 type DiagnosticsSectionsBody struct {
 	// ResourceUse is GET /system/resource-use's answer.
 	ResourceUse ResourceUseOutputBody `json:"resourceUse"`
-	// ProblemReports is GET /problem-reports' answer.
+	// ProblemReports is GET /problem-reports?limit=500's answer: its first page.
 	ProblemReports ProblemReportsOutputBody `json:"problemReports"`
 }
 
@@ -39,7 +39,7 @@ func (server *Server) diagnosticsSections(
 	if err != nil {
 		return nil, err
 	}
-	problems, err := server.problemReportsListed(ctx, dependencies)
+	problems, err := server.problemReportsListed(ctx, dependencies, PageInput{Limit: pageLimitMax})
 	if err != nil {
 		return nil, err
 	}

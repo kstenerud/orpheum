@@ -77,7 +77,7 @@ func TestProblemReports_AReportSuggestsAFilesSoundOffsetAndTheListSaysIt(t *test
 		t.Fatalf("a report suggesting file 2's offset: %d, want 201", status)
 	}
 	makeProblemReport(t, harness, person)
-	got := harness.do(t, http.MethodGet, "/problem-reports", admin, nil)
+	got := harness.do(t, http.MethodGet, "/problem-reports?limit=10", admin, nil)
 	var listed api.ProblemReportsOutput
 	if err := json.Unmarshal([]byte(got.body), &listed.Body); err != nil || len(listed.Body.Reports) != 2 {
 		t.Fatalf("GET /problem-reports = %d %s; want the two reports", got.status, got.body)

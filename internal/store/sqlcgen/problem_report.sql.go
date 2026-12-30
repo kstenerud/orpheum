@@ -251,8 +251,18 @@ SELECT problem_report.id, problem_report.user_id, user.name AS user_name, proble
 FROM problem_report
 LEFT JOIN user ON user.id = problem_report.user_id
 WHERE problem_report.made_at_ms >= ?1
+  AND (problem_report.made_at_ms, problem_report.id)
+    < (CAST(?2 AS INTEGER), CAST(?3 AS INTEGER))
 ORDER BY problem_report.made_at_ms DESC, problem_report.id DESC
+LIMIT ?4
 `
+
+type ListProblemReportsParams struct {
+	Since          int64
+	BeforeMadeAtMs int64
+	BeforeID       int64
+	RowLimit       int64
+}
 
 type ListProblemReportsRow struct {
 	ID            int64
@@ -266,12 +276,18 @@ type ListProblemReportsRow struct {
 	SeenAtMs      *int64
 }
 
-// Every report made since a time (60 days ago: one older is deleted by the next sweep), the newest
-// first, without what was gathered: Problem reports' list. Who made it is named by their account's
+// A page of the reports made since a time (60 days ago: one older is deleted by the next sweep), the
+// newest first, from before a report's (made_at_ms, id), at most a limit, without what was gathered:
+// Problem reports' list, paged by its cursor (D891 section 3). Who made it is named by their account's
 // name, NULL once the account is deleted. A report suggesting a file's sound offset says the file
 // and the offset (D537), the file NULL once it is deleted. seen_at_ms is NULL until an admin saw it.
-func (q *Queries) ListProblemReports(ctx context.Context, since int64) ([]ListProblemReportsRow, error) {
-	rows, err := q.db.QueryContext(ctx, listProblemReports, since)
+func (q *Queries) ListProblemReports(ctx context.Context, arg ListProblemReportsParams) ([]ListProblemReportsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listProblemReports,
+		arg.Since,
+		arg.BeforeMadeAtMs,
+		arg.BeforeID,
+		arg.RowLimit,
+	)
 	if err != nil {
 		return nil, err
 	}

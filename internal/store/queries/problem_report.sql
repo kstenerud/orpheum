@@ -9,8 +9,9 @@ VALUES (sqlc.arg(user_id), sqlc.arg(made_at_ms), sqlc.arg(version), sqlc.arg(wor
 RETURNING id;
 
 -- name: ListProblemReports :many
--- Every report made since a time (60 days ago: one older is deleted by the next sweep), the newest
--- first, without what was gathered: Problem reports' list. Who made it is named by their account's
+-- A page of the reports made since a time (60 days ago: one older is deleted by the next sweep), the
+-- newest first, from before a report's (made_at_ms, id), at most a limit, without what was gathered:
+-- Problem reports' list, paged by its cursor (D891 section 3). Who made it is named by their account's
 -- name, NULL once the account is deleted. A report suggesting a file's sound offset says the file
 -- and the offset (D537), the file NULL once it is deleted. seen_at_ms is NULL until an admin saw it.
 SELECT problem_report.id, problem_report.user_id, user.name AS user_name, problem_report.made_at_ms,
@@ -19,7 +20,10 @@ SELECT problem_report.id, problem_report.user_id, user.name AS user_name, proble
 FROM problem_report
 LEFT JOIN user ON user.id = problem_report.user_id
 WHERE problem_report.made_at_ms >= sqlc.arg(since)
-ORDER BY problem_report.made_at_ms DESC, problem_report.id DESC;
+  AND (problem_report.made_at_ms, problem_report.id)
+    < (CAST(sqlc.arg(before_made_at_ms) AS INTEGER), CAST(sqlc.arg(before_id) AS INTEGER))
+ORDER BY problem_report.made_at_ms DESC, problem_report.id DESC
+LIMIT sqlc.arg(row_limit);
 
 -- name: GetProblemReport :one
 -- One report made since a time, with everything gathered, to render a download.

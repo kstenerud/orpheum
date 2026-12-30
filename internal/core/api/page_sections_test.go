@@ -75,7 +75,7 @@ func TestDiagnostics_TheIndexsReadCarriesWhatItsRowsReadApart(t *testing.T) {
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
 	partner := harness.signInPartner(t)
-	parts := map[string]string{"resourceUse": "/system/resource-use", "problemReports": "/problem-reports"}
+	parts := map[string]string{"resourceUse": "/system/resource-use", "problemReports": "/problem-reports?limit=500"}
 	sections := sectionsOf(t, "GET /diagnostics", harness.do(t, http.MethodGet, "/diagnostics", admin, nil))
 	if len(sections) != len(parts) {
 		t.Errorf("GET /diagnostics carries %d sections, want %d: %v", len(sections), len(parts), sections)

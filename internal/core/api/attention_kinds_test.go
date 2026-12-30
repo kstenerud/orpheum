@@ -121,7 +121,7 @@ func TestNeedsAttention_ANewProblemReportIsCountedUntilAnAdminSeesIt(t *testing.
 	if fresh == nil || fresh.Count != 1 {
 		t.Errorf("after the first is seen, the new reports = %+v; want the later one alone", fresh)
 	}
-	listed := harness.do(t, http.MethodGet, "/problem-reports", admin, nil)
+	listed := harness.do(t, http.MethodGet, "/problem-reports?limit=10", admin, nil)
 	if !strings.Contains(listed.body, `"isSeen":true`) || !strings.Contains(listed.body, `"isSeen":false`) {
 		t.Errorf("GET /problem-reports = %s; want the first seen and the later one new", listed.body)
 	}

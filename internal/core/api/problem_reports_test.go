@@ -63,14 +63,14 @@ func TestProblemReports_APersonReportsAndTheAdminAloneListsAndDownloadsIt(t *tes
 	reportID := makeProblemReport(t, harness, person)
 	path := "/problem-reports/" + strconv.FormatInt(reportID, 10)
 
-	got := harness.do(t, http.MethodGet, "/problem-reports", admin, nil)
+	got := harness.do(t, http.MethodGet, "/problem-reports?limit=10", admin, nil)
 	var listed api.ProblemReportsOutput
 	if err := json.Unmarshal([]byte(got.body), &listed.Body); err != nil || got.status != http.StatusOK ||
 		len(listed.Body.Reports) != 1 || listed.Body.Reports[0].UserName != "partner" ||
 		listed.Body.Reports[0].Words != problemReportWords {
 		t.Errorf("GET /problem-reports = %d %s; want partner's report", got.status, got.body)
 	}
-	for _, refused := range []string{"/problem-reports", path + "?form=full"} {
+	for _, refused := range []string{"/problem-reports?limit=10", path + "?form=full"} {
 		if got := harness.do(t, http.MethodGet, refused, person, nil); got.status != http.StatusForbidden {
 			t.Errorf("GET %s by a person who is not an admin = %d, want 403", refused, got.status)
 		}
