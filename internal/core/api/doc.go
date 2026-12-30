@@ -593,6 +593,12 @@
 //     change to either without the version raised fails. TestProtocol_TheWireChangesOnlyWithTheVersion.
 //     The core's version is the web client's. TestTogether_TheCoreAndTheClientSpeakOneVersion.
 //
+//   - A client of OldestProtocolVersion loses nothing it relies on (D891 §4): the oldest version's
+//     wire is recorded as facts in testdata/protocol-oldest-surface.json, and a removal, a newly
+//     required input or a new value of an answer's closed enum fails until the oldest is raised.
+//     In the beta the oldest follows the current version. TestProtocol_AClientOfTheOldestVersionLosesNothingItReliesOn,
+//     TestProtocol_TheWindowsJudgeTellsABreakFromAnAddition.
+//
 //   - Each socket's hello, and it alone, says the version (v), and the client's name and release
 //     (D675 §4, §6). A hello of a version outside the core's range, or of none, is answered with an
 //     ending error, versionMismatch, and closed 1008, the close's reason the code, attaching the device
