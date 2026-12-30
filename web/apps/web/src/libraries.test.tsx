@@ -433,6 +433,8 @@ describe("libraries", () => {
     expect(what).toContain("<legend>What it holds</legend>");
     // Its folders are added from the file picker, over every machine; no machine is chosen apart.
     expect(source).toContain(">Add a folder…</button>");
+    // Nor in a paragraph, whose content the picker's dialog, its heading and fieldset are not.
+    expect(source).not.toMatch(/<p>(?:(?!<\/p>).)*Add a folder…/u);
     expect(source).not.toContain("<select");
     expect(source).toContain("<legend>Folders this library reads</legend>");
     expect(source).toContain("<legend>Where information comes from</legend>");

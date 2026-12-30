@@ -121,7 +121,7 @@ function WhereItIs(props: {
         }}
       />
       {props.nodes.some((node) => node.isConnected) ? (
-        <p>
+        <div className="libraries__add-folder">
           <AddFolder
             hosts={hosts}
             folders={folders}
@@ -129,7 +129,7 @@ function WhereItIs(props: {
               onFoldersChange([...folders, folder]);
             }}
           />
-        </p>
+        </div>
       ) : (
         <p>{t("libraries.noNodes")}</p>
       )}
