@@ -46,6 +46,16 @@ func (q *Queries) ClearDeviceReaderLimit(ctx context.Context, arg ClearDeviceRea
 	return err
 }
 
+const deleteNodePairingCode = `-- name: DeleteNodePairingCode :exec
+DELETE FROM node_pairing_code WHERE name = ?1
+`
+
+// A code traded or expired.
+func (q *Queries) DeleteNodePairingCode(ctx context.Context, name string) error {
+	_, err := q.db.ExecContext(ctx, deleteNodePairingCode, name)
+	return err
+}
+
 const getLiveNodeByName = `-- name: GetLiveNodeByName :one
 
 SELECT id, name, enrolled_at_ms
@@ -197,6 +207,42 @@ func (q *Queries) ListLiveFileIDsOfNode(ctx context.Context, nodeID int64) ([]in
 	return items, nil
 }
 
+const listLiveNodeSecrets = `-- name: ListLiveNodeSecrets :many
+SELECT id, name, secret_sha256
+FROM node
+WHERE removed_at_ms IS NULL AND secret_sha256 IS NOT NULL
+`
+
+type ListLiveNodeSecretsRow struct {
+	ID           int64
+	Name         string
+	SecretSha256 []byte
+}
+
+// The SHA-256 of each live node's secret, for the core's memory of who may speak (D894, D891 section 2).
+func (q *Queries) ListLiveNodeSecrets(ctx context.Context) ([]ListLiveNodeSecretsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listLiveNodeSecrets)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListLiveNodeSecretsRow{}
+	for rows.Next() {
+		var i ListLiveNodeSecretsRow
+		if err := rows.Scan(&i.ID, &i.Name, &i.SecretSha256); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listLiveNodes = `-- name: ListLiveNodes :many
 SELECT id, name, enrolled_at_ms
 FROM node
@@ -221,6 +267,40 @@ func (q *Queries) ListLiveNodes(ctx context.Context) ([]ListLiveNodesRow, error)
 	for rows.Next() {
 		var i ListLiveNodesRow
 		if err := rows.Scan(&i.ID, &i.Name, &i.EnrolledAtMs); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listNodePairingCodes = `-- name: ListNodePairingCodes :many
+SELECT name, code_sha256, expires_at_ms FROM node_pairing_code ORDER BY name
+`
+
+type ListNodePairingCodesRow struct {
+	Name        string
+	CodeSha256  []byte
+	ExpiresAtMs int64
+}
+
+// The codes waiting for their nodes, for the core's memory after a restart.
+func (q *Queries) ListNodePairingCodes(ctx context.Context) ([]ListNodePairingCodesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listNodePairingCodes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListNodePairingCodesRow{}
+	for rows.Next() {
+		var i ListNodePairingCodesRow
+		if err := rows.Scan(&i.Name, &i.CodeSha256, &i.ExpiresAtMs); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -291,5 +371,51 @@ type SetNodeNamedCardParams struct {
 // it changes (D303, DL9).
 func (q *Queries) SetNodeNamedCard(ctx context.Context, arg SetNodeNamedCardParams) error {
 	_, err := q.db.ExecContext(ctx, setNodeNamedCard, arg.NamedCard, arg.ID)
+	return err
+}
+
+const setNodePairingCode = `-- name: SetNodePairingCode :exec
+INSERT INTO node_pairing_code (name, code_sha256, made_at_ms, expires_at_ms)
+VALUES (?1, ?2, ?3, ?4)
+ON CONFLICT (name) DO UPDATE SET code_sha256 = excluded.code_sha256, made_at_ms = excluded.made_at_ms,
+  expires_at_ms = excluded.expires_at_ms
+WHERE (node_pairing_code.code_sha256, node_pairing_code.made_at_ms, node_pairing_code.expires_at_ms)
+  IS NOT (excluded.code_sha256, excluded.made_at_ms, excluded.expires_at_ms)
+`
+
+type SetNodePairingCodeParams struct {
+	Name        string
+	CodeSha256  []byte
+	MadeAtMs    int64
+	ExpiresAtMs int64
+}
+
+// An admin's one-time code for the node of this name, replacing one made before (D894).
+// Only when it changes something (D303, DL9).
+func (q *Queries) SetNodePairingCode(ctx context.Context, arg SetNodePairingCodeParams) error {
+	_, err := q.db.ExecContext(ctx, setNodePairingCode,
+		arg.Name,
+		arg.CodeSha256,
+		arg.MadeAtMs,
+		arg.ExpiresAtMs,
+	)
+	return err
+}
+
+const setNodeSecret = `-- name: SetNodeSecret :exec
+UPDATE node SET secret_sha256 = ?1
+WHERE id = ?2
+  AND secret_sha256 IS NOT ?1
+`
+
+type SetNodeSecretParams struct {
+	SecretSha256 []byte
+	ID           int64
+}
+
+// The SHA-256 of the secret a node's pairing code was traded for (D894).
+// Only when it changes something (D303, DL9).
+func (q *Queries) SetNodeSecret(ctx context.Context, arg SetNodeSecretParams) error {
+	_, err := q.db.ExecContext(ctx, setNodeSecret, arg.SecretSha256, arg.ID)
 	return err
 }

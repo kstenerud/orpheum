@@ -77,3 +77,34 @@ SELECT DISTINCT CAST(file_id AS INTEGER) AS file_id
 FROM place
 WHERE node_id = sqlc.arg(node_id) AND removed_at_ms IS NULL AND file_id IS NOT NULL
 ORDER BY file_id;
+
+-- name: ListLiveNodeSecrets :many
+-- The SHA-256 of each live node's secret, for the core's memory of who may speak (D894, D891 section 2).
+SELECT id, name, secret_sha256
+FROM node
+WHERE removed_at_ms IS NULL AND secret_sha256 IS NOT NULL;
+
+-- name: SetNodeSecret :exec
+-- The SHA-256 of the secret a node's pairing code was traded for (D894).
+UPDATE node SET secret_sha256 = sqlc.arg(secret_sha256)
+WHERE id = sqlc.arg(id)
+-- Only when it changes something (D303, DL9).
+  AND secret_sha256 IS NOT sqlc.arg(secret_sha256);
+
+-- name: SetNodePairingCode :exec
+-- An admin's one-time code for the node of this name, replacing one made before (D894).
+INSERT INTO node_pairing_code (name, code_sha256, made_at_ms, expires_at_ms)
+VALUES (sqlc.arg(name), sqlc.arg(code_sha256), sqlc.arg(made_at_ms), sqlc.arg(expires_at_ms))
+ON CONFLICT (name) DO UPDATE SET code_sha256 = excluded.code_sha256, made_at_ms = excluded.made_at_ms,
+  expires_at_ms = excluded.expires_at_ms
+-- Only when it changes something (D303, DL9).
+WHERE (node_pairing_code.code_sha256, node_pairing_code.made_at_ms, node_pairing_code.expires_at_ms)
+  IS NOT (excluded.code_sha256, excluded.made_at_ms, excluded.expires_at_ms);
+
+-- name: DeleteNodePairingCode :exec
+-- A code traded or expired.
+DELETE FROM node_pairing_code WHERE name = sqlc.arg(name);
+
+-- name: ListNodePairingCodes :many
+-- The codes waiting for their nodes, for the core's memory after a restart.
+SELECT name, code_sha256, expires_at_ms FROM node_pairing_code ORDER BY name;

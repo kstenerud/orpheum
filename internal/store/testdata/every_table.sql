@@ -21,6 +21,7 @@ INSERT INTO user (id, name, role_id, password_hash, admin_note, created_at_ms)
          (2, 'partner', 2, NULL, 'Anna, from the bus station', 1790000000000);
 INSERT INTO role_library (role_id, library_id, may_rebroadcast) VALUES (2, 1, 0);
 INSERT INTO node_unconfined_leave (node_id, accepted_by_user_id, accepted_at_ms) VALUES (1, 1, 1790000200000);
+INSERT INTO node_pairing_code (name, code_sha256, made_at_ms, expires_at_ms) VALUES ('den', X'00', 1790000300000, 1790003900000);
 INSERT INTO device (id, user_id, name, platform, added_at_ms, last_signed_in_at_ms)
   VALUES (1, 2, 'Living room TV', 'webos', 1790000000000, 1790000100000);
 

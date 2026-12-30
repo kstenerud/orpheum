@@ -262,9 +262,12 @@ func wholeReadsAllowed() map[string]string {
 		"ListCheckedRoots":          few + "roots; the scan schedule reads each one's last scan every 15 minutes",
 		"ListUnavailablePlaces": few + "roots and disks in them; the unavailable ones' sweep reads them " +
 			"every unavailableRootRescanSeconds (D328)",
-		"ListOfflinePlaces": few + "roots and disks in them; This machine lists those offline (D328)",
-		"ListWithheldRoots": few + "roots; This machine lists those whose scans wait for the admin",
-		"ListLiveNodes":     few + "nodes",
+		"ListOfflinePlaces":   few + "roots and disks in them; This machine lists those offline (D328)",
+		"ListWithheldRoots":   few + "roots; This machine lists those whose scans wait for the admin",
+		"ListLiveNodes":       few + "nodes",
+		"ListLiveNodeSecrets": few + "nodes, read once into the core's memory at its start (D894, D891 section 2)",
+		"ListNodePairingCodes": few + "pairing codes, read once into the core's memory at its start (D894, D891 " +
+			"section 2)",
 		"GetTraktLibraryMark": "the mark of every film's, series' and episode's ids, read once at each linked " +
 			"person's hourly ask, so a title identified since their last read reads their Trakt again (D746)",
 		"MatchTraktTitles": "it reads the titles a page of Trakt names, as given, each found by its ids " +
