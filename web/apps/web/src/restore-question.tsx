@@ -9,11 +9,11 @@ import { useTranslation } from "react-i18next";
 import { ConfirmDialog } from "./confirm-button.tsx";
 import { i18n } from "./i18n.ts";
 import { PasswordField } from "./password-field.tsx";
+import type { RestoreCheck } from "./restore-calls.ts";
 import {
   keysPasswordName,
   ownPasswordName,
   type ChosenBackup,
-  type RestoreCheck,
   type RestoreFields,
   type RestoreRefused,
 } from "./restore-flow.ts";
@@ -25,7 +25,7 @@ import { StatusNote } from "./status-note.tsx";
  * on Cancel, told to a screen reader by its consequence alone, and busy while Restore is asked. Its
  * lines (restore-lines.ts) say the backup, who made it, its keys, what it brings back and what
  * happens; then the backups password where the keys are sealed, with its tick, and the admin's own
- * password.
+ * password, where adminName is given: a new server has no admin to ask it of (§9.4).
  *
  * **An exception to ui.md rule 6's one field in a confirm**, written here as the plan asks: it holds
  * two passwords, as the owner asked for exactly one confirmation of a restore, and a stray press
@@ -37,7 +37,8 @@ export function RestoreQuestion(props: {
   readonly check: RestoreCheck;
   readonly isSending: boolean;
   readonly refused: RestoreRefused;
-  readonly adminName: string;
+  /** The admin whose own password is asked; undefined on a new server, which asks none. */
+  readonly adminName: string | undefined;
   readonly fields: RestoreFields;
   readonly onClose: () => void;
 }): JSX.Element {
@@ -114,25 +115,18 @@ function KeysPassword(props: {
 }
 
 /**
- * The question's passwords, in a form a password manager knows: the admin's name in a hidden
- * username beside their own password (current-password), and the backups password under a name of
- * its own, filled by no manager (autocomplete off), with its tick and what it costs.
+ * The admin's own password, in a form a password manager knows: their name in a hidden username
+ * beside it (current-password).
  */
-function RestorePasswords(props: {
+function OwnPassword(props: {
   readonly adminName: string;
-  readonly isKeysAsked: boolean;
   readonly refused: RestoreRefused;
   readonly fields: RestoreFields;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { fields, refused } = props;
+  const { fields } = props;
   return (
-    <form
-      className="restore-question__fields"
-      onSubmit={(event) => {
-        event.preventDefault();
-      }}
-    >
+    <>
       <input
         className="restore-question__username"
         type="text"
@@ -143,16 +137,41 @@ function RestorePasswords(props: {
         tabIndex={-1}
         aria-hidden="true"
       />
-      {props.isKeysAsked ? <KeysPassword refused={refused} fields={fields} /> : null}
       <PasswordField
         label={t("restore.ownPassword")}
         name={ownPasswordName}
         autoComplete="current-password"
-        error={refused.ownPassword}
+        error={props.refused.ownPassword}
         value={fields.ownPassword}
         onChange={fields.setOwnPassword}
         onKeyDown={fields.onKeyDown}
       />
+    </>
+  );
+}
+
+/**
+ * The question's passwords: the backups password under a name of its own, filled by no manager
+ * (autocomplete off), with its tick and what it costs; then the admin's own, where adminName is given.
+ */
+function RestorePasswords(props: {
+  readonly adminName: string | undefined;
+  readonly isKeysAsked: boolean;
+  readonly refused: RestoreRefused;
+  readonly fields: RestoreFields;
+}): JSX.Element {
+  const { fields, refused } = props;
+  return (
+    <form
+      className="restore-question__fields"
+      onSubmit={(event) => {
+        event.preventDefault();
+      }}
+    >
+      {props.isKeysAsked ? <KeysPassword refused={refused} fields={fields} /> : null}
+      {props.adminName === undefined ? null : (
+        <OwnPassword adminName={props.adminName} refused={refused} fields={fields} />
+      )}
     </form>
   );
 }

@@ -2,12 +2,14 @@
 
 import "./restore-words.ts";
 
+import type { TFunction } from "i18next";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { FilePicker } from "./file-picker.tsx";
 import { Loaded } from "./loaded.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
+import type { RestorePlace } from "./restore-calls.ts";
 import {
   backupWants,
   restoreHost,
@@ -15,7 +17,6 @@ import {
   useRestoreFlow,
   useRestoreWait,
   type RestoreFlow,
-  type RestorePlace,
   type RestoreStep,
 } from "./restore-flow.ts";
 import { RestoreQuestion } from "./restore-question.tsx";
@@ -33,10 +34,14 @@ function fromElsewhereKey(route: string | undefined): string {
  * Restore a backup (file-picker.md §9.1): the file picker in the backups folder, the copies folder
  * beside it where there is one; Use this backup reads the file, Cancel stopping it; then the one
  * question; then the wait for the server. Loaded with its own code (restore-code.tsx) as Restore a
- * backup… is pressed.
+ * backup… is pressed. Given setupCode, a new server's, from its first page: the same steps by the
+ * setup's calls, with no own password to ask (§9.4).
  */
-export function RestoreBackup(props: { readonly onClose: () => void }): JSX.Element {
-  const flow = useRestoreFlow();
+export function RestoreBackup(props: {
+  readonly onClose: () => void;
+  readonly setupCode?: string;
+}): JSX.Element {
+  const flow = useRestoreFlow(props.setupCode);
   return (
     <Loaded
       resource={flow.places}
@@ -55,7 +60,13 @@ function RestoreSteps(props: {
   const { flow, places } = props;
   const { step } = flow;
   if (step.kind === "waiting") {
-    return <RestoreWait restoreId={step.restoreId} isRestartedBySelf={step.isRestartedBySelf} />;
+    return (
+      <RestoreWait
+        restoreId={step.restoreId}
+        isRestartedBySelf={step.isRestartedBySelf}
+        addressToOpen={step.addressToOpen}
+      />
+    );
   }
   const host = restoreHost(t("restore.server"), places, flow.readPlaces);
   const backups = places.find((place) => place.place === "backups") ?? places[0];
@@ -92,28 +103,38 @@ function RestoreAsking(props: {
   readonly flow: RestoreFlow;
 }): JSX.Element {
   const { step, flow } = props;
-  const fields = useRestoreFields(step.check, flow.send);
+  const fields = useRestoreFields(step.check, flow);
   return (
     <RestoreQuestion
       backup={step.backup}
       check={step.check}
       isSending={step.isSending}
       refused={step.refused}
-      adminName={flow.adminName}
+      adminName={flow.isOwnPasswordAsked ? flow.adminName : undefined}
       fields={fields}
       onClose={flow.closeQuestion}
     />
   );
 }
 
+/** The wait's words after ten minutes: to look at the server, naming any address to open (§9.3). */
+function longText(t: TFunction, addressToOpen: string): string {
+  return addressToOpen === ""
+    ? t("restore.wait.long")
+    : t("restore.wait.longAt", { address: addressToOpen });
+}
+
 /**
  * The wait after Restore (file-picker.md §9.3): the server restarting, or, where nothing restarts it,
  * that it must be started by hand; then which server came back. Never "Lost the connection"; after
- * ten minutes, to look at the server. It closes only into the server that came back.
+ * ten minutes, to look at the server, and, where the page may not come back by itself, the address to
+ * open. It closes only into the server that came back.
  */
 export function RestoreWait(props: {
   readonly restoreId: string;
   readonly isRestartedBySelf: boolean;
+  /** Where the page may not come back by itself, the address to open; else empty. */
+  readonly addressToOpen: string;
 }): JSX.Element {
   const { t } = useTranslation();
   const waited = useRestoreWait(props.restoreId);
@@ -141,7 +162,9 @@ export function RestoreWait(props: {
             {props.isRestartedBySelf ? t("restore.wait.restarting") : t("restore.happensByHand")}
           </p>
         ) : null}
-        {waited.isLong && outcome !== "waitingForAStart" ? <p>{t("restore.wait.long")}</p> : null}
+        {waited.isLong && outcome !== "waitingForAStart" ? (
+          <p>{longText(t, props.addressToOpen)}</p>
+        ) : null}
       </output>
     </ModalDialog>
   );

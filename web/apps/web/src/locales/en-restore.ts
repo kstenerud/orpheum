@@ -45,6 +45,18 @@ export const enRestore = {
     happensRestart: "The server restarts, which stops everyone watching.",
     happensByHand:
       "Nothing starts this server again by itself: once it stops, start it again by hand to finish the restore.",
+    comeBackLabel: "While it is down",
+    comeBackReach:
+      "The backup's settings reach the server at other names or ports than now, so this page may not come back by itself.",
+    comeBackCertificate:
+      "Restored without the backups password, the server is given a new certificate, so this page may not come back by itself.",
+    comeBackOpen: "Once the server is back, open {{address}}.",
+    comeBackOpenAgain: "Once the server is back, open its address again.",
+    fromAwayLabel: "From away",
+    fromAway:
+      "The backup's settings have administering from away turned off: you may be locked out until you are at home.",
+    accountExists:
+      "This server already has an account, so it can't be restored from here. Go back and sign in: an admin restores a backup from Updates and backups.",
     keysPassword: "Backups password",
     keysPasswordHint: "The password the backup's keys were sealed with.",
     withoutKeys: "Restore without the backups password",
@@ -58,6 +70,8 @@ export const enRestore = {
       heading: "Restoring the backup",
       restarting: "The server is restarting with the backup. This page waits until it is back.",
       long: "The server has not answered for ten minutes. Look at the server: its log says what it is doing.",
+      longAt:
+        "The server has not answered here for ten minutes. It may be back at {{address}}: open that. If not, look at the server: its log says what it is doing.",
       restored: "The backup is restored. Everyone signs in again, you too.",
       notRestored:
         "The server from before came back: the backup was not restored, and nothing changed. Why is in Updates and backups once you sign in.",

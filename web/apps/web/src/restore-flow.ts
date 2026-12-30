@@ -4,7 +4,9 @@
  * A restore from the web (file-picker.md §9.1–§9.3), its requests and its timers: the backups' two
  * folders as the file picker's one machine, Use this backup's check and its Cancel, the question's
  * two passwords and their Enter, the restore asked, and the wait for the server to say which came
- * back, by GET /health. The views are restore-backup.tsx and restore-question.tsx.
+ * back, by GET /health. Its requests are an admin's, or a new server's under the setup code
+ * (restore-calls.ts, §9.4), one flow for both. The views are restore-backup.tsx and
+ * restore-question.tsx.
  */
 
 import "./restore-words.ts";
@@ -18,23 +20,22 @@ import type { PickerWants } from "./file-picker-hooks.ts";
 import type { PickerPlace, PickerRoot } from "./file-picker-path.ts";
 import type { PickerHost, PickerListing } from "./file-picker-state.ts";
 import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
-import { idempotent, newIdempotencyKey } from "./idempotent.ts";
 import { folderAbove, folderName } from "./node-folders.ts";
-import { ApiProblem, dataOrThrow, isRefusedAt, problemText, throwIfRefused } from "./problem.ts";
+import { ApiProblem, dataOrThrow, isRefusedAt, problemText } from "./problem.ts";
 import type { Resource } from "./resource.ts";
+import {
+  adminRestoreCalls,
+  setupRestoreCalls,
+  type RestoreCalls,
+  type RestoreCheck,
+  type RestorePlace,
+} from "./restore-calls.ts";
 import { useServices } from "./services.ts";
 import { useMe } from "./signed-in-me.ts";
 import { useResource } from "./use-resource.ts";
 
-/** One of the two folders a backup is restored from, and its files, newest first. */
-export type RestorePlace = components["schemas"]["RestorePlaceBody"];
-/** What the check found in the backup chosen: the question's facts. */
-export type RestoreCheck = components["schemas"]["CheckRestoreOutputBody"];
 /** What /health says of the last restore. */
 type RestoreOutcome = components["schemas"]["HealthRestore"]["status"];
-
-/** The API, as the services give it. */
-type Api = ReturnType<typeof useServices>["api"];
 
 /** A backup chosen: where it is, and when it was made, as the listing said. */
 export interface ChosenBackup {
@@ -65,7 +66,13 @@ export type RestoreStep =
   | { readonly kind: "choosing"; readonly isReading: boolean; readonly refusal?: string }
   | RestoreAsking
   /** Asked: the page waits for the server. */
-  | { readonly kind: "waiting"; readonly restoreId: string; readonly isRestartedBySelf: boolean };
+  | {
+      readonly kind: "waiting";
+      readonly restoreId: string;
+      readonly isRestartedBySelf: boolean;
+      /** The address to open where the page may not come back by itself; else empty (§9.3). */
+      readonly addressToOpen: string;
+    };
 
 /** What the question's fields hold as Restore is pressed. */
 export interface RestoreAsked {
@@ -73,6 +80,14 @@ export interface RestoreAsked {
   readonly keysPassword: string;
   /** Whether the tick to restore without the keys is set. */
   readonly isWithoutKeys: boolean;
+}
+
+/**
+ * Whether the page may not come back by itself once the server is restored (file-picker.md §9.3):
+ * it is reached at other names or ports, or, restored without its keys, given a new certificate.
+ */
+export function isPageLeftBehind(check: RestoreCheck): boolean {
+  return check.isReachChanged || check.isCertificateNewWithoutKeys;
 }
 
 /** The file names a backup may have (file-picker.md §9.1): shown at first; any other is hidden. */
@@ -164,6 +179,8 @@ export interface RestoreFlow {
   readonly step: RestoreStep;
   /** The admin's own name, for a password manager beside their password. */
   readonly adminName: string;
+  /** Whether the question asks the admin's own password: never on a new server (§9.4). */
+  readonly isOwnPasswordAsked: boolean;
   /** Use this backup: reads it, and asks the question with what it found. */
   readonly read: (chosen: PickerPlace, places: readonly RestorePlace[]) => void;
   /** Cancel while it reads: stops the reading. */
@@ -174,16 +191,11 @@ export interface RestoreFlow {
   readonly send: (asked: RestoreAsked) => void;
 }
 
-/** The backups' two folders, those the server has (an empty directory is a folder it has not). */
-async function placesFrom(api: Api, signal?: AbortSignal): Promise<readonly RestorePlace[]> {
-  const listed = dataOrThrow(
-    await api.GET("/backups/files", signal === undefined ? {} : { signal }),
-  );
-  return (listed.places ?? []).filter((place) => place.directory !== "");
-}
+/** How a refusal is said: problemText's, a new server's conflict saying an account exists (§9.4). */
+type RefusalText = (cause: unknown) => string;
 
 /** Each refusal of Restore at its field, the question kept; any other said under it. */
-function refusedFor(t: TFunction, cause: unknown): RestoreRefused {
+function refusedFor(t: TFunction, cause: unknown, refusalText: RefusalText): RestoreRefused {
   if (isRefusedAt(cause, "body.ownPassword")) {
     return { ownPassword: t("restore.ownPasswordWrong") };
   }
@@ -191,9 +203,9 @@ function refusedFor(t: TFunction, cause: unknown): RestoreRefused {
     return { keysPassword: t("restore.keysWrong") };
   }
   if (cause instanceof ApiProblem && cause.code === "keysNotThisBackups") {
-    return { keysPassword: problemText(t, cause) };
+    return { keysPassword: refusalText(cause) };
   }
-  return { other: problemText(t, cause) };
+  return { other: refusalText(cause) };
 }
 
 /**
@@ -202,8 +214,7 @@ function refusedFor(t: TFunction, cause: unknown): RestoreRefused {
  * backup with neither its password nor the tick is refused here, as the server would.
  */
 async function askRestore(
-  api: Api,
-  t: TFunction,
+  { calls, t, refusalText }: RestoreAsks,
   { asking, asked }: { readonly asking: RestoreAsking; readonly asked: RestoreAsked },
 ): Promise<RestoreStep | "checkAgain"> {
   const { check } = asking;
@@ -212,34 +223,29 @@ async function askRestore(
     return { ...asking, refused: { keysPassword: t("restore.keysNeeded") } };
   }
   try {
-    const answer = dataOrThrow(
-      await api.POST("/backups/restore", {
-        body: {
-          checkId: check.checkId,
-          ownPassword: asked.ownPassword,
-          ...(isKeysAsked ? { keysPassword: asked.keysPassword } : {}),
-          ...(check.needsKeysPassword && asked.isWithoutKeys ? { withoutKeys: true } : {}),
-        },
-        ...idempotent(newIdempotencyKey()),
-      }),
-    );
+    const restoreId = await calls.restore({
+      checkId: check.checkId,
+      ownPassword: asked.ownPassword,
+      keysPassword: isKeysAsked ? asked.keysPassword : undefined,
+      isWithoutKeys: check.needsKeysPassword && asked.isWithoutKeys,
+    });
     return {
       kind: "waiting",
-      restoreId: answer.restoreId,
+      restoreId,
       isRestartedBySelf: check.restartsBySelf,
+      addressToOpen: isPageLeftBehind(check) ? check.restoredAddress : "",
     };
   } catch (cause: unknown) {
     if (cause instanceof ApiProblem && cause.code === "checkExpired") {
       return "checkAgain";
     }
-    return { ...asking, isSending: false, refused: refusedFor(t, cause) };
+    return { ...asking, isSending: false, refused: refusedFor(t, cause, refusalText) };
   }
 }
 
 /** Use this backup's check, and its Cancel: what was found asks the question; a refusal, the picker's. */
 function useReading(
-  api: Api,
-  t: TFunction,
+  { calls, refusalText }: RestoreAsks,
   setStep: (step: RestoreStep) => void,
 ): { readonly read: (backup: ChosenBackup) => void; readonly cancel: () => void } {
   const reading = useRef<AbortController | undefined>(undefined);
@@ -254,26 +260,19 @@ function useReading(
     const controller = new AbortController();
     reading.current = controller;
     setStep({ kind: "choosing", isReading: true });
-    api
-      .POST("/backups/restore/check", {
-        body: { place: backup.place, name: backup.name },
-        signal: controller.signal,
-        ...idempotent(newIdempotencyKey()),
-      })
-      .then(dataOrThrow)
-      .then(
-        (checked) => {
-          if (!controller.signal.aborted) {
-            setStep({ kind: "asking", backup, check: checked, isSending: false, refused: {} });
-          }
-        },
-        (cause: unknown) => {
-          if (!controller.signal.aborted) {
-            // A backup that can't be restored: the reason, and the picker's OK alone (§9.1).
-            setStep({ kind: "choosing", isReading: false, refusal: problemText(t, cause) });
-          }
-        },
-      );
+    calls.check({ place: backup.place, name: backup.name }, controller.signal).then(
+      (checked) => {
+        if (!controller.signal.aborted) {
+          setStep({ kind: "asking", backup, check: checked, isSending: false, refused: {} });
+        }
+      },
+      (cause: unknown) => {
+        if (!controller.signal.aborted) {
+          // A backup that can't be restored: the reason, and the picker's OK alone (§9.1).
+          setStep({ kind: "choosing", isReading: false, refusal: refusalText(cause) });
+        }
+      },
+    );
   };
   const cancel = (): void => {
     reading.current?.abort();
@@ -283,21 +282,47 @@ function useReading(
   return { read, cancel };
 }
 
-/** A restore's way, from the picker to the wait (file-picker.md §9.1, §9.2). */
-export function useRestoreFlow(): RestoreFlow {
+/** What the restore asks with: its calls, its words, and how a refusal is said. */
+interface RestoreAsks {
+  readonly calls: RestoreCalls;
+  readonly t: TFunction;
+  readonly refusalText: RefusalText;
+}
+
+/** The calls of an admin's restore, or, given its setup code, a new server's (§9.4). */
+function useRestoreAsks(setupCode: string | undefined): RestoreAsks {
   const { t } = useTranslation();
   const { api } = useServices();
-  const { me } = useMe();
+  if (setupCode === undefined) {
+    return { calls: adminRestoreCalls(api), t, refusalText: (cause) => problemText(t, cause) };
+  }
+  return {
+    calls: setupRestoreCalls(api, setupCode),
+    t,
+    // An account made meanwhile: none of this can go on, and the way on is to sign in.
+    refusalText: (cause) => problemText(t, cause, { conflict: t("restore.accountExists") }),
+  };
+}
+
+/**
+ * A restore's way, from the picker to the wait (file-picker.md §9.1, §9.2): an admin's, or, given
+ * the setup code typed on its first page, a new server's, by the setup's calls (§9.4).
+ */
+export function useRestoreFlow(setupCode?: string): RestoreFlow {
+  const asks = useRestoreAsks(setupCode);
+  const { t, calls } = asks;
+  const { me } = useMe(calls.isOwnPasswordAsked);
   const [step, setStep] = useState<RestoreStep>({ kind: "choosing", isReading: false });
   const readPlaces = (signal?: AbortSignal): Promise<readonly RestorePlace[]> =>
-    placesFrom(api, signal);
+    calls.files(signal);
   const [places] = useResource("restore-places", readPlaces, { isSingleUse: true });
-  const reading = useReading(api, t, setStep);
+  const reading = useReading(asks, setStep);
   return {
     places,
     readPlaces,
     step,
     adminName: me.state === "loaded" ? me.value.name : "",
+    isOwnPasswordAsked: calls.isOwnPasswordAsked,
     read: (chosen, known) => {
       const backup = chosenBackup(chosen, known);
       if (backup === undefined) {
@@ -310,12 +335,7 @@ export function useRestoreFlow(): RestoreFlow {
     closeQuestion: () => {
       if (step.kind === "asking" && !step.isSending) {
         // The copy goes now, not ten minutes on; one already gone is as good.
-        void api
-          .DELETE("/backups/restore/check/{checkId}", {
-            params: { path: { checkId: step.check.checkId } },
-          })
-          .then(throwIfRefused)
-          .catch(() => undefined);
+        void calls.cancel(step.check.checkId).catch(() => undefined);
         setStep({ kind: "choosing", isReading: false });
       }
     },
@@ -324,7 +344,7 @@ export function useRestoreFlow(): RestoreFlow {
         return;
       }
       setStep({ ...step, isSending: true, refused: {} });
-      void askRestore(api, t, { asking: step, asked }).then((next) => {
+      void askRestore(asks, { asking: step, asked }).then((next) => {
         if (next === "checkAgain") {
           // Its copy went: checked again, the question asked afresh, as the facts may differ (§9.2).
           reading.read(step.backup);
@@ -357,10 +377,13 @@ export interface RestoreFields {
 export const keysPasswordName = "backups-password";
 export const ownPasswordName = "password";
 
-/** The question's two passwords and the tick, for check; send is Restore. */
+/**
+ * The question's two passwords and the tick, for check; send is Restore. The admin's own password is
+ * asked where isOwnPasswordAsked, never on a new server (file-picker.md §9.4).
+ */
 export function useRestoreFields(
   check: RestoreCheck,
-  send: (asked: RestoreAsked) => void,
+  { send, isOwnPasswordAsked }: Pick<RestoreFlow, "send" | "isOwnPasswordAsked">,
 ): RestoreFields {
   const [ownPassword, setOwnPassword] = useState("");
   const [keysPassword, setKeysPassword] = useState("");
@@ -372,7 +395,7 @@ export function useRestoreFields(
     ...(check.needsKeysPassword && !isWithoutKeys
       ? [{ name: keysPasswordName, value: keysPassword }]
       : []),
-    { name: ownPasswordName, value: ownPassword },
+    ...(isOwnPasswordAsked ? [{ name: ownPasswordName, value: ownPassword }] : []),
   ];
   return {
     ownPassword,

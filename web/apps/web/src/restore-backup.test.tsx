@@ -3,7 +3,8 @@
 
 import "./i18n.ts";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { act } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { RestoreBackup, RestoreWait } from "./restore-backup.tsx";
 import {
@@ -41,15 +42,25 @@ const places = {
 
 /** The check's answer: a backup this server made, sealed or not, restarting by itself or not. */
 function checked(
-  shape: { readonly isSealed?: boolean; readonly isRestartedBySelf?: boolean } = {},
+  shape: {
+    readonly isSealed?: boolean;
+    readonly isRestartedBySelf?: boolean;
+    readonly isReachChanged?: boolean;
+    readonly restoredAddress?: string;
+    readonly isLockedOutFromAway?: boolean;
+  } = {},
 ): Record<string, unknown> {
   return {
     checkId: "check-1",
     isDatabaseOnly: false,
+    isCertificateNewWithoutKeys: shape.isSealed === true,
+    isReachChanged: shape.isReachChanged === true,
     madeBy: "This server, by itself",
+    mayLockOutFromAway: shape.isLockedOutFromAway === true,
     name: backupName,
     needsKeysPassword: shape.isSealed === true,
     restartsBySelf: shape.isRestartedBySelf !== false,
+    restoredAddress: shape.restoredAddress ?? "",
     schemaVersion: 1,
     sizeBytes: 2_500_000,
     summary: {},
@@ -171,13 +182,60 @@ describe("a restore from the web (file-picker.md §9.1)", () => {
       "Nothing starts this server again by itself: once it stops, start it again by hand to finish the restore.",
     );
   });
+
+  it("says, where the backup's ports or names differ, that the page may not come back, and the address to open (§9.3)", async () => {
+    const body = await pressUseOnTheBackup(
+      {
+        "POST /backups/restore/check": [
+          200,
+          checked({ isReachChanged: true, restoredAddress: "https://media.example:8443" }),
+        ],
+      },
+      [],
+    );
+    await settleUntil(() => buttonWithText(body, "Restore") !== undefined);
+    expect(body.textContent).toContain("While it is down");
+    expect(body.textContent).toContain("this page may not come back by itself");
+    expect(body.textContent).toContain("Once the server is back, open https://media.example:8443.");
+  });
+
+  it("says, where a sealed backup's certificate will be new, that the page may not come back (§9.3)", async () => {
+    const body = await pressUseOnTheBackup(
+      { "POST /backups/restore/check": [200, checked({ isSealed: true })] },
+      [],
+    );
+    await settleUntil(() => buttonWithText(body, "Restore") !== undefined);
+    expect(body.textContent).toContain("the server is given a new certificate");
+    expect(body.textContent).toContain("Once the server is back, open its address again.");
+  });
+
+  it("says nothing of the page coming back where nothing about reaching it changes", async () => {
+    const body = await pressUseOnTheBackup({ "POST /backups/restore/check": [200, checked()] }, []);
+    await settleUntil(() => buttonWithText(body, "Restore") !== undefined);
+    expect(body.textContent).not.toContain("While it is down");
+    expect(body.textContent).not.toContain("From away");
+  });
+
+  it("says this admin may be locked out until at home, where the check says so (§9.3)", async () => {
+    const body = await pressUseOnTheBackup(
+      { "POST /backups/restore/check": [200, checked({ isLockedOutFromAway: true })] },
+      [],
+    );
+    await settleUntil(() => buttonWithText(body, "Restore") !== undefined);
+    expect(body.textContent).toContain("From away");
+    expect(body.textContent).toContain("you may be locked out until you are at home");
+  });
 });
 
 describe("the wait after Restore (file-picker.md §9.3)", () => {
   async function waitWith(status: string, isRestartedBySelf = true): Promise<HTMLElement> {
     mounted = await mount(
       withServices(
-        <RestoreWait restoreId="restore-1" isRestartedBySelf={isRestartedBySelf} />,
+        <RestoreWait
+          restoreId="restore-1"
+          isRestartedBySelf={isRestartedBySelf}
+          addressToOpen=""
+        />,
         servedBy({
           "GET /health": [200, { status: "ok", restore: { restoreId: "restore-1", status } }],
         } as never),
@@ -207,10 +265,35 @@ describe("the wait after Restore (file-picker.md §9.3)", () => {
   it("says, before /health answers, that the server must be started by hand where nothing starts it", async () => {
     mounted = await mount(
       withServices(
-        <RestoreWait restoreId="restore-1" isRestartedBySelf={false} />,
+        <RestoreWait restoreId="restore-1" isRestartedBySelf={false} addressToOpen="" />,
         servedBy({ "GET /health": [unanswered] } as never),
       ),
     );
     expect(document.body.textContent).toContain("start it again by hand to finish the restore");
+  });
+
+  it("names, after ten minutes, the address to open where the page may not come back by itself", async () => {
+    // Advancing with real time too, so mounting settles as it would.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
+    try {
+      mounted = await mount(
+        withServices(
+          <RestoreWait
+            restoreId="restore-1"
+            isRestartedBySelf
+            addressToOpen="https://media.example:8443"
+          />,
+          servedBy({ "GET /health": [unanswered] } as never),
+        ),
+      );
+      act(() => {
+        vi.advanceTimersByTime(10 * 60 * 1000);
+      });
+      expect(document.body.textContent).toContain(
+        "It may be back at https://media.example:8443: open that.",
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
