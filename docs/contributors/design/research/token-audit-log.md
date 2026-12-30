@@ -45,6 +45,7 @@ A period's length differs, so the rate is what compares.
 | 12-27 07:10 to 12-27 23:40 | 16.5 | 37.1M | 2.2M | 87% | 2,565 | 155 | not counted | 45 | not counted over the period |
 | 12-27 23:40 to 12-28 10:00 | 10.3 | 7.2M | 0.7M | 80% | 403 | 39 | not counted | 9 | not counted over the period |
 | 12-28 10:00 to 12-29 07:00 | 21 | 34.0M | 1.6M | 66% | 1,877 | 89 | not counted | 30 | not counted over the period |
+| 12-29 07:00 to 12-30 00:30 | 17.5 | 59.3M | 3.4M | 23% | 1,157 | 66 | not counted | not counted | not counted over the period |
 
 The first period's work was uneven, 71% of it on 12-13, so its rate understates a working day's.
 
@@ -402,7 +403,25 @@ one, building D875's web side, took 22% alone, 599 tool calls of its 600.
 for a large build, and kept within it; a build that size is better split in two briefs, each with
 its own worktree, so neither carries the other's reads.
 
-**Seen after (2026-12-30):** to be written.
+**Seen after (2026-12-30):** not followed. The file picker's slices went to agents one slice a
+brief, and seven of 24 agents passed their budgets (below).
+
+## 2026-12-30
+
+**Found:** 59.3M weighted tokens in 17.5 hours, 3.4M an hour, twice the day before. Agents took
+77%: 24 of them, building the file picker's slices 1 to 9 through the owner's night, plus the two
+independent audits. Seven passed their budgets: slice 6's first build 553 tool calls of 300, slice
+5's 429 of 220, slice 2b's 307 of 250, and four by under 10%; none passed twice its first budget.
+Every agent ran near the context ceiling (peak 114k to 117k). The lead took 23%, 1,157 calls, mostly
+reviewing, cherry-picking and fixing what the agents' commits left for the turn's gate (a view's
+effect, a stale citation, an unused export).
+
+**Changed:** nothing in the gates. The over-runs were in the slices whose plan section spans the
+node, the core and the web (5 and 6); those are the briefs to split by side next time, each side
+its own agent and budget, so no agent carries another side's reads, as the 12-29 entry said and
+this period did not do.
+
+**Seen after (2026-12-31):** to be written.
 
 ## Held back, to weigh against what is seen
 
