@@ -7,6 +7,9 @@
  * bottom, as an action row stacks them (action-row.css).
  *
  * The widths are written as numbers: a container query reads no custom property (tokens.css).
+ *
+ * No test sees a layout: the note, the Use spinner and the evidence panel are checked on a screen
+ * (verification-queue.md VQ629).
  */
 
 .file-picker {
