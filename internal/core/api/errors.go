@@ -57,6 +57,17 @@ const (
 	// CodeWaitingForAStart is any request but /health to a server halted for a restore, which waits for a
 	// person to start it again to finish it (Server.HaltForRestore, web-restore.md §4.4).
 	CodeWaitingForAStart Code = "waitingForAStart"
+	// The refusals of a backup checked for a restore (file-picker.md §9.2): a check the server no longer
+	// holds, which the page checks again; a file that is not a backup; one a newer release made; one older
+	// than the oldest this release reads; one that could not be read; one larger than the room free; and
+	// keys sealed for another backup's database.
+	CodeCheckExpired       Code = "checkExpired"
+	CodeNotABackup         Code = "notABackup"
+	CodeNewerOrpheum       Code = "newerOrpheum"
+	CodeTooOld             Code = "tooOld"
+	CodeUnreadable         Code = "unreadable"
+	CodeNoRoom             Code = "noRoom"
+	CodeKeysNotThisBackups Code = "keysNotThisBackups"
 	// CodeInAnotherSession is a join to a Watch Together session refused because its person is in
 	// another, which they have not said to leave; its detail says whose (D372 §8).
 	CodeInAnotherSession Code = "inAnotherSession"
@@ -103,8 +114,10 @@ func codes() []Code {
 		CodeStale, CodeRateLimited, CodeQuotaExhausted, CodeProviderError, CodeNodeSilent, CodeFileUnavailable,
 		CodeMediaUnreachable, CodePreparing, CodePrepareFailed, CodeCannotConvert, CodeTooSlowToConvert,
 		CodeNoRoomToMake, CodeDiskFull,
-		CodePlaybackGone, CodeMigrating, CodeWaitingForAStart, CodeInAnotherSession, CodePlaceElsewhere, CodeOwnSession,
-		CodeBrowsingMasked,
+		CodePlaybackGone, CodeMigrating, CodeWaitingForAStart,
+		CodeCheckExpired, CodeNotABackup, CodeNewerOrpheum, CodeTooOld, CodeUnreadable, CodeNoRoom,
+		CodeKeysNotThisBackups,
+		CodeInAnotherSession, CodePlaceElsewhere, CodeOwnSession, CodeBrowsingMasked,
 		CodeCastingHere, CodeOtherNetwork, CodeLinkUsed, CodeInternal, CodeVersionMismatch, CodeUnknownKey,
 	}
 }

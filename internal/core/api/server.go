@@ -131,6 +131,13 @@ type Dependencies struct {
 	// Restart stops the server so its container's restart policy starts it again, once the request
 	// asking is answered; nil when nothing would start it again.
 	Restart func()
+	// ExitForRestore ends the server's run once a restore is asked over the web and answered
+	// (file-picker.md §9.3): a stop its restart policy starts again when RestoreRestartsBySelf, a halt
+	// otherwise. Nil does neither, and the order waits for the next start.
+	ExitForRestore func()
+	// RestoreRestartsBySelf is whether something starts the server again after ExitForRestore; false
+	// halts it, answering only /health until a person starts it again.
+	RestoreRestartsBySelf bool
 	// PortMapping says what the home router opened for the discovery's addresses (D273 §7).
 	PortMapping *portmap.Service
 	// Relay hands Watch Together's members their voice relay credentials; nil serves none (D243 §8).
@@ -343,6 +350,7 @@ func newServer(logger *slog.Logger, schemas huma.Registry) *Server {
 	server.registerArt()
 	server.registerSystem()
 	server.registerBackups()
+	server.registerRestore()
 	server.registerFilingReports()
 	server.registerNeedsAttention()
 	server.registerUnknownFailures()

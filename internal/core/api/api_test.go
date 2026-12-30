@@ -16,6 +16,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -112,6 +113,8 @@ type testHarness struct {
 	chunks *chunks.Service
 	// backups makes the backups a job asks for (D243 §11).
 	backups *backup.Service
+	// restoreExits counts the server's exits for a restore asked over the web (Dependencies.ExitForRestore).
+	restoreExits *atomic.Int64
 	// reads records each file a play asked to have read first (D304 §4).
 	reads *fakeFileReads
 	// settings are the server's settings, which a test changes through them, as /config does.
@@ -260,6 +263,8 @@ func newHarnessRaising(t *testing.T, wanted raises.Set) testHarness {
 	dependencies.Relay = &turn.Issuer{Address: "203.0.113.7:3478", Secrets: dependencies.Secrets}
 	ownRelay, ownRelayCode := harnessOwnRelay(t, directories, dependencies.Secrets, seeded, now)
 	dependencies.OwnRelay = ownRelay
+	restoreExits := &atomic.Int64{}
+	dependencies.ExitForRestore = func() { restoreExits.Add(1) }
 	dependencies.Reachability = reachability.New(reachability.Parts{Clock: now, Random: rand.Reader})
 	dependencies.System = api.System{
 		Build: harnessServerBuild, StartedAt: now.Now(),
@@ -282,6 +287,7 @@ func newHarnessRaising(t *testing.T, wanted raises.Set) testHarness {
 		database:     database, looks: dependencies.Interest, live: dependencies.Live, hub: dependencies.Together,
 		tmdbProvider: provider, cache: cache, nodes: nodes, exchanges: exchanges, directories: directories, clock: now,
 		nodeBytes: nodeBytes, queue: queue, resolver: resolver, backups: dependencies.Backups,
+		restoreExits:    restoreExits,
 		unknownFailures: dependencies.UnknownFailures,
 		resourceUse:     dependencies.ResourceUse,
 		subtitler:       subtitler, readThrough: core.ReadThrough, subtitles: dependencies.Subtitles,

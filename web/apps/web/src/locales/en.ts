@@ -158,6 +158,15 @@ const enOwn = {
     diskFull: "The server's disk is too full to prepare this video. An admin has been told.",
     migrating: "The server is starting up, or updating. It will answer in a moment.",
     waitingForAStart: "The server is waiting to be started again to finish restoring a backup.",
+    checkExpired: "The check of that backup has ended. Choose it again to check it afresh.",
+    notABackup: "That file is not a backup of an Orpheum server.",
+    newerOrpheum:
+      "That backup was made by a newer Orpheum. Update this server first, then restore it.",
+    tooOld: "That backup is older than any this Orpheum can restore.",
+    unreadable: "That file could not be read. Choose another.",
+    noRoom: "The server's disk has no room to restore that backup.",
+    keysNotThisBackups:
+      "The keys in that backup were sealed for another backup, so they cannot be restored with it.",
     inAnotherSession: "You are in another Watch Together session. Leave it to join this one.",
     placeElsewhere: "You are in this session on another device. Move your place here to join.",
     ownSession: "This is your own Watch Together session. You can host it from here instead.",

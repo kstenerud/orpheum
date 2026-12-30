@@ -13,8 +13,10 @@ import (
 	"net/http"
 	"net/http/pprof"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/kstenerud/orpheum/discovery/compat"
 	"github.com/kstenerud/orpheum/internal/core/api"
@@ -137,32 +139,100 @@ func serveRun(
 	if err != nil {
 		return degraded("the server could not start", err)
 	}
-	defer func() { err = errors.Join(err, opened.release()) }()
+	// The stops of what this run started, last first, once: at its end, or at a halt for a restore.
+	var started stopsInOrder
+	defer func() { err = errors.Join(err, started.stopAll()) }()
+	started.add(opened.release)
 	startedHTTPS, err := listenAndServeHTTPS(ctx, config, opened, httpServer.Handler, logger)
 	if err != nil {
 		return degraded("HTTPS could not start", err)
 	}
 	stopHTTPS = startedHTTPS
-	stopRelay, err := startRelay(ctx, config, opened, logger)
+	startedRelay, err := startRelay(ctx, config, opened, logger)
 	if err != nil {
 		return degraded("the voice relay could not start", err)
 	}
-	defer func() { err = errors.Join(err, stopRelay()) }()
-	stopBackgroundJobs, err := startBackgroundLoops(ctx, opened, logger)
+	started.add(startedRelay)
+	startedBackgroundJobs, err := startBackgroundLoops(ctx, opened, logger)
 	if err != nil {
 		return degraded("the background jobs could not start", err)
 	}
-	defer stopBackgroundJobs()
-	stopNodes, err := runNodeChannel(ctx, config, opened, logger)
+	started.add(func() error { startedBackgroundJobs(); return nil })
+	startedNodes, err := runNodeChannel(ctx, config, opened, logger)
 	if err != nil {
 		return degraded("the node channel could not start", err)
 	}
-	defer func() { err = errors.Join(err, stopNodes()) }()
+	started.add(startedNodes)
 	logger.InfoContext(ctx, "ready",
 		append([]any{slogx.EventKey, eventReady}, processStarted(config, outside.logLevel)...)...)
-	<-ctx.Done()
+	return awaitTheEnd(ctx, server, opened, logger, started.stopAll, stopFrontDoors)
+}
+
+// awaitTheEnd waits for the run's end, halting the server on the way when a restore asks it to, and
+// then stops serving.
+func awaitTheEnd(
+	ctx context.Context, server *api.Server, opened openedServices, logger *slog.Logger,
+	stopStarted, stopFrontDoors func() error,
+) (err error) {
+	select {
+	case <-ctx.Done():
+	case <-opened.restoreHalted:
+		err = haltForRestoreAsked(ctx, server, opened.core.API.Playback, logger, stopStarted)
+		<-ctx.Done()
+	}
 	logger.InfoContext(ctx, "stopping", slogx.EventKey, "serverStopping", "why", whyStopped(ctx))
-	return stopServing(ctx, stopFrontDoors, opened.core.API.Playback)
+	return errors.Join(err, stopServing(ctx, stopFrontDoors, opened.core.API.Playback))
+}
+
+// stopsInOrder are the stops of what a run started, which stopAll runs last first, and only once.
+type stopsInOrder struct {
+	stops []func() error
+	once  sync.Once
+}
+
+func (inOrder *stopsInOrder) add(stop func() error) { inOrder.stops = append(inOrder.stops, stop) }
+
+func (inOrder *stopsInOrder) stopAll() error {
+	var stopErrs []error
+	inOrder.once.Do(func() {
+		for _, stop := range slices.Backward(inOrder.stops) {
+			stopErrs = append(stopErrs, stop())
+		}
+	})
+	return errors.Join(stopErrs...)
+}
+
+// haltForRestoreAsked halts a server a restore was asked of where nothing starts it again by itself
+// (file-picker.md §9.3, web-restore.md §4.4): every request but /health is answered with the words that
+// it waits to be started again, the playbacks are ended, the nodes, the background jobs and the relay
+// stopped, and the databases closed and the instance's lock released, so the next start finishes the
+// restore. The front doors stay open until the server is stopped.
+func haltForRestoreAsked(
+	ctx context.Context, server *api.Server, playbacks *playback.Service, logger *slog.Logger,
+	stops ...func() error,
+) error {
+	server.HaltForRestore()
+	logger.InfoContext(ctx, "a restore was asked, and nothing starts the server again by itself: it waits to be "+
+		"started again to finish it", slogx.EventKey, "haltedForRestore")
+	playbacks.EndAtStop(context.WithoutCancel(ctx))
+	var stopErrs []error
+	for _, stop := range stops {
+		stopErrs = append(stopErrs, stop())
+	}
+	return errors.Join(stopErrs...)
+}
+
+// exitForRestore is how the server ends its run once a restore is asked over the web, judged by how it
+// was installed (file-picker.md §9.3): a compose file's route and the install script's, whose compose
+// file it writes, run it with restart: unless-stopped, so it stops as on SIGTERM and is started again;
+// any other, a bare `orpheum core`, has nothing to start it again, so it halts, closing halted, and
+// waits for a person to.
+func exitForRestore(route string, halted chan struct{}) (restartsBySelf bool, exit func()) {
+	if installed := deployment.InstallRoute(route); installed.IsCompose() || installed == deployment.ByInstallScript {
+		return true, restartBySignal
+	}
+	var once sync.Once
+	return false, func() { once.Do(func() { close(halted) }) }
 }
 
 // stopServing closes the front doors, and then ends each playback live, its ended line saying the
@@ -276,6 +346,9 @@ type openedServices struct {
 	// keySalt is the core's key salt, made at its first start, which salts each person's version-2 key
 	// and goes to the discovery in each heartbeat (D527 §2.2).
 	keySalt []byte
+	// restoreHalted is closed once a restore was asked where nothing starts the server again by
+	// itself, which serveRun halts it for (exitForRestore).
+	restoreHalted chan struct{}
 }
 
 // with is opened holding the core's services, and those of them that what the config makes uses.
@@ -314,7 +387,11 @@ func openAndWire(
 	if err != nil {
 		return opened, err
 	}
-	opened.database, opened.directories = database, directories
+	opened.database, opened.directories, opened.restoreHalted = database, directories, make(chan struct{})
+	// A check's copy is kept for the restore it may be asked for, by this run alone (file-picker.md §9.2).
+	if checksErr := directories.RemoveChecks(); checksErr != nil {
+		return opened, errors.Join(checksErr, database.Close())
+	}
 	opened.cache, err = openCache(ctx, config, directories, logger)
 	if err != nil {
 		return opened, errors.Join(err, database.Close())
@@ -453,6 +530,8 @@ func addNetworkAndSystem(
 	if network != nil {
 		dependencies.Network, dependencies.Restart = network, restartBySignal
 	}
+	dependencies.RestoreRestartsBySelf, dependencies.ExitForRestore = exitForRestore(config.Server.InstallRoute,
+		opened.restoreHalted)
 	dependencies.Reachability, dependencies.Relay = opened.reachability, newICEIssuer(config, opened, logger)
 	dependencies.System = api.System{
 		Build: thisBuild(), StartedAt: clock.System{}.Now(),

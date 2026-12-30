@@ -339,6 +339,43 @@
         },
         "type": "object"
       },
+      "AskRestoreInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "checkId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "keysPassword": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "ownPassword": {
+            "minLength": 1,
+            "type": "string",
+            "writeOnly": true
+          },
+          "withoutKeys": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "checkId",
+          "ownPassword"
+        ],
+        "type": "object"
+      },
+      "AskRestoreOutputBody": {
+        "properties": {
+          "restoreId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "restoreId"
+        ],
+        "type": "object"
+      },
       "AttentionItemBody": {
         "properties": {
           "count": {
@@ -1091,6 +1128,78 @@
           "gainsReach",
           "changesKindCount",
           "isInsideOneTitle"
+        ],
+        "type": "object"
+      },
+      "CheckRestoreInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "place": {
+            "enum": [
+              "backups",
+              "copies"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "place",
+          "name"
+        ],
+        "type": "object"
+      },
+      "CheckRestoreOutputBody": {
+        "properties": {
+          "checkId": {
+            "type": "string"
+          },
+          "isDatabaseOnly": {
+            "description": "It holds the database alone",
+            "type": "boolean"
+          },
+          "madeBy": {
+            "description": "Which server made it",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "needsKeysPassword": {
+            "description": "Its keys are sealed: restore names their password, or withoutKeys",
+            "type": "boolean"
+          },
+          "restartsBySelf": {
+            "description": "The server starts again by itself after the restore is asked; else it halts",
+            "type": "boolean"
+          },
+          "schemaVersion": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sizeBytes": {
+            "description": "The bytes read",
+            "format": "int64",
+            "type": "integer"
+          },
+          "summary": {
+            "description": "What the restore does, in words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "checkId",
+          "name",
+          "sizeBytes",
+          "madeBy",
+          "schemaVersion",
+          "isDatabaseOnly",
+          "needsKeysPassword",
+          "restartsBySelf",
+          "summary"
         ],
         "type": "object"
       },
@@ -7457,6 +7566,13 @@
                   "playbackGone",
                   "migrating",
                   "waitingForAStart",
+                  "checkExpired",
+                  "notABackup",
+                  "newerOrpheum",
+                  "tooOld",
+                  "unreadable",
+                  "noRoom",
+                  "keysNotThisBackups",
                   "placeElsewhere",
                   "ownSession",
                   "browsingMasked",
@@ -7485,6 +7601,13 @@
                   "playbackGone",
                   "migrating",
                   "waitingForAStart",
+                  "checkExpired",
+                  "notABackup",
+                  "newerOrpheum",
+                  "tooOld",
+                  "unreadable",
+                  "noRoom",
+                  "keysNotThisBackups",
                   "placeElsewhere",
                   "ownSession",
                   "browsingMasked",
@@ -8809,6 +8932,79 @@
           "peakBytes",
           "isNode",
           "nodeName"
+        ],
+        "type": "object"
+      },
+      "RestoreFileBody": {
+        "properties": {
+          "kind": {
+            "description": "The kind its name says: hourly, by-admin or before-restore; absent when it does not say",
+            "type": "string"
+          },
+          "madeAtMs": {
+            "description": "When the file was last written, Unix milliseconds",
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "sizeBytes",
+          "madeAtMs"
+        ],
+        "type": "object"
+      },
+      "RestoreFilesOutputBody": {
+        "properties": {
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/RestorePlaceBody"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "places"
+        ],
+        "type": "object"
+      },
+      "RestorePlaceBody": {
+        "properties": {
+          "directory": {
+            "description": "Where the place is, on the server's machine",
+            "type": "string"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/RestoreFileBody"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "place": {
+            "enum": [
+              "backups",
+              "copies"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "place",
+          "directory",
+          "files"
         ],
         "type": "object"
       },
@@ -13119,6 +13315,43 @@
         "x-orpheum-capability": "admin"
       }
     },
+    "/backups/files": {
+      "get": {
+        "operationId": "listRestoreFiles",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoreFilesOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "List each place a restore may take a backup from, and its files (file-picker.md §9.2)",
+        "tags": [
+          "Running it"
+        ],
+        "x-orpheum-capability": "admin"
+      }
+    },
     "/backups/keys-password": {
       "put": {
         "operationId": "setBackupKeysPassword",
@@ -13153,6 +13386,140 @@
           }
         ],
         "summary": "Choose, or change, the password the server's keys are sealed by beside the backup copies, and write them there again (D861 §4)",
+        "tags": [
+          "Running it"
+        ],
+        "x-orpheum-capability": "admin"
+      }
+    },
+    "/backups/restore": {
+      "post": {
+        "operationId": "askRestore",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskRestoreInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskRestoreOutputBody"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Ask for the restore of a checked backup; the server then restarts, or halts until started again (file-picker.md §9.2, §9.3)",
+        "tags": [
+          "Running it"
+        ],
+        "x-orpheum-capability": "admin"
+      }
+    },
+    "/backups/restore/check": {
+      "post": {
+        "operationId": "checkRestore",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckRestoreInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckRestoreOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Copy a backup aside and check it for a restore, ending the check before (file-picker.md §9.2)",
+        "tags": [
+          "Running it"
+        ],
+        "x-orpheum-capability": "admin"
+      }
+    },
+    "/backups/restore/check/{checkId}": {
+      "delete": {
+        "operationId": "endRestoreCheck",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "checkId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "End a check of a backup and remove its copy (file-picker.md §9.2)",
         "tags": [
           "Running it"
         ],

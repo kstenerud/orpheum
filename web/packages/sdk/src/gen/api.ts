@@ -40,6 +40,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/backups/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List each place a restore may take a backup from, and its files (file-picker.md §9.2) */
+        get: operations["listRestoreFiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/backups/keys-password": {
         parameters: {
             query?: never;
@@ -52,6 +69,57 @@ export interface paths {
         put: operations["setBackupKeysPassword"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/backups/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask for the restore of a checked backup; the server then restarts, or halts until started again (file-picker.md §9.2, §9.3) */
+        post: operations["askRestore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/backups/restore/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy a backup aside and check it for a restore, ending the check before (file-picker.md §9.2) */
+        post: operations["checkRestore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/backups/restore/check/{checkId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** End a check of a backup and remove its copy (file-picker.md §9.2) */
+        delete: operations["endRestoreCheck"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3422,6 +3490,15 @@ export interface components {
             /** @description An episode's frame */
             stillSha256?: string;
         };
+        AskRestoreInputBody: {
+            checkId: string;
+            keysPassword?: string;
+            ownPassword: string;
+            withoutKeys?: boolean;
+        };
+        AskRestoreOutputBody: {
+            restoreId: string;
+        };
         AttentionItemBody: {
             /** Format: int64 */
             count?: number;
@@ -3682,6 +3759,32 @@ export interface components {
             isInsideOneTitle: boolean;
             /** @description Each library that would list videos it does not now, or stop listing some */
             libraries: components["schemas"]["LibraryChangeBody"][] | null;
+        };
+        CheckRestoreInputBody: {
+            name: string;
+            /** @enum {string} */
+            place: "backups" | "copies";
+        };
+        CheckRestoreOutputBody: {
+            checkId: string;
+            /** @description It holds the database alone */
+            isDatabaseOnly: boolean;
+            /** @description Which server made it */
+            madeBy: string;
+            name: string;
+            /** @description Its keys are sealed: restore names their password, or withoutKeys */
+            needsKeysPassword: boolean;
+            /** @description The server starts again by itself after the restore is asked; else it halts */
+            restartsBySelf: boolean;
+            /** Format: int64 */
+            schemaVersion: number;
+            /**
+             * Format: int64
+             * @description The bytes read
+             */
+            sizeBytes: number;
+            /** @description What the restore does, in words */
+            summary: string;
         };
         CheckTogetherLinkInputBody: {
             secret: string;
@@ -5965,7 +6068,7 @@ export interface components {
             message: string;
         } | {
             /** @enum {string} */
-            code: "setupRequired" | "forbidden" | "notFound" | "conflict" | "stale" | "nodeSilent" | "fileUnavailable" | "preparing" | "prepareFailed" | "cannotConvert" | "tooSlowToConvert" | "noRoomToMake" | "diskFull" | "playbackGone" | "migrating" | "waitingForAStart" | "placeElsewhere" | "ownSession" | "browsingMasked" | "castingHere" | "otherNetwork" | "linkUsed" | "internal" | "versionMismatch" | "unknownKey";
+            code: "setupRequired" | "forbidden" | "notFound" | "conflict" | "stale" | "nodeSilent" | "fileUnavailable" | "preparing" | "prepareFailed" | "cannotConvert" | "tooSlowToConvert" | "noRoomToMake" | "diskFull" | "playbackGone" | "migrating" | "waitingForAStart" | "checkExpired" | "notABackup" | "newerOrpheum" | "tooOld" | "unreadable" | "noRoom" | "keysNotThisBackups" | "placeElsewhere" | "ownSession" | "browsingMasked" | "castingHere" | "otherNetwork" | "linkUsed" | "internal" | "versionMismatch" | "unknownKey";
             /** @description For developers, in English */
             message: string;
         };
@@ -6437,6 +6540,28 @@ export interface components {
              * @description The most the kernel saw it hold; 0 when it never said
              */
             peakBytes: number;
+        };
+        RestoreFileBody: {
+            /** @description The kind its name says: hourly, by-admin or before-restore; absent when it does not say */
+            kind?: string;
+            /**
+             * Format: int64
+             * @description When the file was last written, Unix milliseconds
+             */
+            madeAtMs: number;
+            name: string;
+            /** Format: int64 */
+            sizeBytes: number;
+        };
+        RestoreFilesOutputBody: {
+            places: components["schemas"]["RestorePlaceBody"][] | null;
+        };
+        RestorePlaceBody: {
+            /** @description Where the place is, on the server's machine */
+            directory: string;
+            files: components["schemas"]["RestoreFileBody"][] | null;
+            /** @enum {string} */
+            place: "backups" | "copies";
         };
         RestoreWatchedInputBody: {
             states: components["schemas"]["WatchedStateBody"][] | null;
@@ -8064,6 +8189,35 @@ export interface operations {
             };
         };
     };
+    listRestoreFiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreFilesOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     setBackupKeysPassword: {
         parameters: {
             query?: never;
@@ -8076,6 +8230,101 @@ export interface operations {
                 "application/json": components["schemas"]["SetKeysPasswordInputBody"];
             };
         };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    askRestore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskRestoreInputBody"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskRestoreOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    checkRestore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckRestoreInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckRestoreOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    endRestoreCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description No Content */
             204: {
