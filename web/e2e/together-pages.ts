@@ -32,9 +32,16 @@ export const inStepWithinMs = 200;
  */
 export const seekOnlyInStepWithinMs = 400;
 
-// A correction a follower notes (together-notes.ts): its kind, and the drift or rate it names.
-const correctionNote =
-  /"kind":"(nudged|sought|correctsBySeeks|buffering)"|"(driftMs|rate|returnCostMs)":(-?[\d.]+)/gu;
+// A correction a follower notes (together-notes.ts): its kind, and the drift or rate it names; a
+// buffering note also its cause, how much it had loaded ahead and how long since its rate changed.
+const correctionNote = new RegExp(
+  [
+    '"kind":"(nudged|sought|correctsBySeeks|buffering)"',
+    '"why":"[\\w-]+"',
+    '"(driftMs|rate|returnCostMs|loadedAheadMs|sinceRateChangeMs)":(-?[\\d.]+)',
+  ].join("|"),
+  "gu",
+);
 
 /**
  * What a page's Watch Together follower has said of its corrections since `forget` was last called,

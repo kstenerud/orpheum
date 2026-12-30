@@ -387,6 +387,17 @@ named with a drift near 290 that never closes point to a nudge that does not tak
 leaves (a) and (b), told apart by whether the guest's drift from the group was under 150 ms (a
 `groupFollowed` reading, to be added).
 
+**Occurrence (2026-12-30 22:02 UTC):** the Stop hook's `make check` on main, at `test(web): what the
+device keeps is reached through the services, over every source` (nothing since touches sync), the
+timed pass, two agents building in worktrees beside it. Failed at **200 ms**, signed offsets, ms: 222,
+291, 284, 287, 291, 293, 285, 288, 292, 284, 289, 291, 293, 286, 289, 291, 285, 289, 292, 294, 288,
+291; the guest behind again. Its one correction note: `kind:buffering rate:1`, and no nudge. A
+buffering note and no nudge fits (a), a follower that counts itself short and holds its nudge back,
+but the note's cause was not kept. **Taken:** the watcher keeps a buffering note's `why`,
+`loadedAheadMs` and `sinceRateChangeMs` too. **Next step:** a `why` of the refill being short, with
+plenty loaded ahead, says the refill's judgement holds the nudge back through the second episode:
+read `Refill.isShort` after an episode change and propose the fix; any other `why` leaves (b).
+
 ### F7 — `app.test.tsx`: 25 tests time out at once under load
 
 **Seen as:** `settleUntil: this never held within about 12 s: () => container.querySelector(".app-shell") !== null`
