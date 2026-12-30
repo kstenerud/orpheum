@@ -249,6 +249,16 @@ export function heldAnswer<T = unknown>(key: string): T | undefined {
   return held === undefined ? undefined : asRead<T>(held.value);
 }
 
+/**
+ * Whether value is the very answer the tab holds for key, read and not handed, and its reader shows
+ * it: the client gives the value it read before for an answer its ETag says is unchanged (D891 §3),
+ * which needs no reading of its text to say so.
+ */
+function isReadAgain(key: string, value: unknown, lastAnswer: string | undefined): boolean {
+  const held = answers.get(key);
+  return held !== undefined && !held.isHanded && held.value === value && lastAnswer !== undefined;
+}
+
 /** An answer as the JSON a reader compares it by, to say whether it changed. */
 function answerOf(value: unknown): string | undefined {
   return value === undefined ? undefined : JSON.stringify(value);
@@ -437,6 +447,26 @@ interface KeyReads<T> {
 }
 
 /**
+ * A read of reader's that failed with cause: reported, and shown unless the answer last shown
+ * (lastAnswer) is kept through it or the reader is no longer current. Gives the answer kept, if any.
+ */
+function failedRead<T>(
+  reader: Reader<T>,
+  cause: unknown,
+  {
+    lastAnswer,
+    isCurrent,
+  }: { readonly lastAnswer: string | undefined; readonly isCurrent: boolean },
+): string | undefined {
+  reportFailure(cause);
+  const isKept = keepsAnswerThrough(reader, lastAnswer, cause);
+  if (isCurrent && !isKept) {
+    reader.show(failedWith(cause, reader.willAskAgain));
+  }
+  return isKept ? lastAnswer : undefined;
+}
+
+/**
  * The reads of one key by one reader, each shown as show says unless stopped since or its answer is
  * unchanged; what another reader of the key reads is shown too. A failure says willAskAgain where a
  * poller asks again. A read its poll gave up is dropped, its failure already reported, so the screen
@@ -468,23 +498,23 @@ function keyReads<T>(reader: Reader<T>): KeyReads<T> {
         if (signal?.aborted === true) {
           return;
         }
+        const isOwn = !isSingleUse && startedUnder === readsOf;
+        if (isOwn && isReadAgain(key, value, lastAnswer)) {
+          answered?.("unchanged"); // the very answer held: unchanged, by its ETag (D891 §3)
+          return;
+        }
         const answer = answerOf(value);
         const isChanged = answer !== lastAnswer;
-        if (isSingleUse || startedUnder !== readsOf) {
-          hear(value, answer);
-        } else {
+        if (isOwn) {
           keep(key, value, { isRead: true, begun }); // this reader hears it with the rest
+        } else {
+          hear(value, answer);
         }
         answered?.(isChanged ? "changed" : "unchanged");
       },
       (cause: unknown) => {
         if (signal?.aborted !== true) {
-          reportFailure(cause);
-          const isKept = keepsAnswerThrough(reader, lastAnswer, cause);
-          lastAnswer = isKept ? lastAnswer : undefined;
-          if (isCurrent && !isKept) {
-            show(failedWith(cause, reader.willAskAgain));
-          }
+          lastAnswer = failedRead(reader, cause, { lastAnswer, isCurrent });
           answered?.("failed");
         }
       },

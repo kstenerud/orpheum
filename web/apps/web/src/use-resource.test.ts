@@ -97,6 +97,24 @@ describe("useResource", () => {
     mounted.unmount();
   });
 
+  it("takes the very answer it holds, as the client gives one its ETag says is unchanged, as unchanged without reading its text (D891 §3)", async () => {
+    const poller = handPoller();
+    const answer = { films: [1, 2] };
+    function Probe(): null {
+      useResource("probe-revalidated", () => Promise.resolve(answer), { poller });
+      return null;
+    }
+    const mounted = await mount(createElement(Probe));
+    const stringify = vi.spyOn(JSON, "stringify");
+    try {
+      expect(await pollOnce(poller)).toBe("unchanged");
+      expect(stringify).not.toHaveBeenCalled();
+    } finally {
+      stringify.mockRestore();
+      mounted.unmount();
+    }
+  });
+
   it("says a failed read failed, so its poller asks again at the first wait (2026-10-06)", async () => {
     const poller = handPoller();
     const written = vi.spyOn(console, "error").mockImplementation(() => undefined);

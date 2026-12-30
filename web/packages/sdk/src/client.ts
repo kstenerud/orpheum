@@ -8,6 +8,7 @@ import createClient, {
   type Middleware,
 } from "openapi-fetch";
 
+import { persisting, revalidating } from "./client-answers.ts";
 import type { paths } from "./gen/api.ts";
 import { foreignAnswerProblem, serversProblemIn } from "./problem.ts";
 
@@ -58,7 +59,11 @@ export interface ApiOptions {
   readonly fetch?: (request: Request) => Promise<Response>;
 }
 
-/** Creates the API client. The token is read on every request, so signing in or out needs no new client. */
+/**
+ * Creates the API client. The token is read on every request, so signing in or out needs no new
+ * client. A GET is revalidated by the ETag of the answer it had, and given getTimeoutMs to answer; a
+ * GET, and a POST with an Idempotency-Key, is sent once more when it fails to arrive (D891 §3).
+ */
 export function createApi(options: ApiOptions): Api {
   const api = createClient<paths>({
     baseUrl: (options.origin ?? "") + apiPrefix,
@@ -77,7 +82,9 @@ export function createApi(options: ApiOptions): Api {
       return request;
     },
   };
-  api.use(authorise, inTheServersShape);
+  // Requests pass through these in order, and answers back through them in reverse: an answer is
+  // sent again, then revalidated by its ETag, before it is read in the server's shape (D891 §3).
+  api.use(authorise, inTheServersShape, revalidating(), persisting());
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the same client: Api narrows only how a call's options are checked
   return api as Api;
 }

@@ -31,6 +31,12 @@ events, streams and `WebSocket`.
   `apps/web/src/interest.test.ts`, `src/together-follow-interest.test.ts`, `apps/web/src/reopen.test.ts`,
   `apps/cast-receiver/src/device-answers.test.ts`.
 
+- **Every call of the API client is revalidated, timed and sent again by one mechanism**
+  (`src/client-answers.ts`, D891 §3): a GET names the ETag of the answer it had and reads a 304 as
+  that very value, so a reader tells an unchanged answer by its identity; a GET waits
+  `getTimeoutMs` for its answer; a GET, and a POST with an Idempotency-Key, is sent once more when
+  it fails to arrive, and never one its caller gave up. `src/client-answers.test.ts`.
+
 - **Names no DOM type and imports nothing browser-only**: the browser's adapters live in
   `@orpheum/sdk-web`, which imports the SDK and is never imported by it (`sdk-not-to-sdk-web`,
   `web/.dependency-cruiser.cjs`). The SDK's own shapes stand in for the browser's objects
@@ -609,7 +615,8 @@ for Watch Together:
 - The public surface: every module of `src/` but tests and `test-*` helpers, each by its own
   path (`exports` in `package.json`).
 - The API types and client: regenerate; never edit `src/gen/`. The client's setup:
-  `src/client.ts`.
+  `src/client.ts`; a GET revalidated by its ETag, its timeout, and a request sent once more
+  (D891 §3): `src/client-answers.ts`.
 - What this browser can play: `src/playable-formats.ts`.
 - What a receiver of a cast does with its remote's choices of sound and picture, and how it tells
   the cast's session its film plays (`workedByTheRemote`, `toldTheCastHowItPlays`), apart from any

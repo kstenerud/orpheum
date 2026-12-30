@@ -193,7 +193,7 @@ function readAgain<T>(
     (now) => {
       if (shown.isLoadingMore || shown.isDrawing) {
         answered("unchanged");
-      } else if (shown.hasFailed || JSON.stringify(now) !== JSON.stringify(before)) {
+      } else if (shown.hasFailed || isChanged(before, now)) {
         answered("changed", now);
       } else {
         answered("unchanged");
@@ -223,11 +223,33 @@ async function readPagesInView<T>(
 }
 
 /**
+ * Whether pages read again changed: each page that did not is the very one shown before
+ * (keepUnchanged), so they are compared by identity, never by their text (D891 §3).
+ */
+function isChanged<T>(
+  before: readonly ReadPage<T>[] | undefined,
+  now: readonly ReadPage<T>[],
+): boolean {
+  if (before === undefined) {
+    return true;
+  }
+  return now.length !== before.length || now.some((page, index) => page !== before[index]);
+}
+
+/**
  * A page read again, each item that did not change the very one shown before, so a view that
  * draws rows by their identity draws again only what changed; the page shown before when nothing
- * did.
+ * did. A page the server said is unchanged, by its ETag, is the very items read before (the
+ * client's revalidating, D891 §3), and is taken as unchanged without reading its items.
  */
 function keepUnchanged<T>(before: ReadPage<T>, now: ReadPage<T>): ReadPage<T> {
+  if (
+    now.items === before.items &&
+    now.nextCursor === before.nextCursor &&
+    now.total === before.total
+  ) {
+    return before;
+  }
   const beforeByText = new Map(before.items.map((item) => [JSON.stringify(item), item]));
   const items = now.items.map((item) => beforeByText.get(JSON.stringify(item)) ?? item);
   const isSame =

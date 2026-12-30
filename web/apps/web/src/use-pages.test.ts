@@ -97,6 +97,26 @@ describe("usePages", () => {
     });
     mounted.unmount();
   });
+
+  it("takes a page the server said is unchanged, the very items read before, as unchanged without reading its text (D891 §3)", async () => {
+    const poller = handPoller();
+    const items = ["Arkon", "Greed"];
+    const load = (): Promise<Page<string>> => Promise.resolve({ items, nextCursor: "" });
+    function Probe(): null {
+      usePages(load, poller);
+      return null;
+    }
+    const mounted = await mount(createElement(Probe));
+    const stringify = vi.spyOn(JSON, "stringify");
+    try {
+      expect(await pollOnce(poller)).toBe("unchanged");
+      expect(stringify).not.toHaveBeenCalled();
+    } finally {
+      stringify.mockRestore();
+      mounted.unmount();
+    }
+  });
+
   it("shows nothing a read its poll gave up answers late (the owner, 2026-10-24)", async () => {
     const poller = handPoller();
     let titles = ["Arkon", "Greed"];
