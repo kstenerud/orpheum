@@ -509,6 +509,9 @@ func rebuildStep(t *testing.T, database *Database, table string, version int) St
 func fullScansAllowed() map[string]string {
 	return map[string]string{
 		"ListLibraries": "a household has a handful of libraries",
+		"ListSessionGrants": "the auth service holds every session in memory, read whole at its start and " +
+			"again only when another process writes the database, so no request reads it (D891 section 2, " +
+			"D893); sessions are most of the grant table, so an index would read nearly all of it too",
 		"ListSealedGrantLinks": "a rotation of secret.key re-seals every sealed link, so it reads them all, " +
 			"once, by the owner's hand (D194)",
 		"ListTraktLinkTokens": "a rotation of secret.key re-seals every Trakt link's tokens, so it reads them " +

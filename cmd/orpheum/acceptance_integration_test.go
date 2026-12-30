@@ -184,8 +184,15 @@ func TestM2_EveryFileHasAFilingAndAReasonAndTheCoreNeverOpensAMediaPath(t *testi
 				Name: replayConfig.Node.Name, Build: thisBuild(), Capabilities: []string{},
 				ByteSocketPath: filepath.Join(replayConfig.Instance.RunDir, nodeSocketName),
 			}
-			node := agent.New(replayConfig.Node.CoreSocket, hello,
-				[]*confine.MediaRoot{media}, agent.Workers{Scanner: replayingScanner{recorder: recorder}},
+			// It proves itself as any node on the core's machine does: by the core's local pairing code,
+			// traded for its secret (D894 §1).
+			credentials, closeCredentials, err := openCredentials(replayConfig)
+			if err != nil {
+				return err
+			}
+			defer closeCredentials()
+			node := agent.New(replayConfig.Node.CoreSocket, hello, []*confine.MediaRoot{media},
+				agent.Workers{Scanner: replayingScanner{recorder: recorder}, Credentials: credentials},
 				clock.System{}, captured.logger)
 			ticker := time.NewTicker(time.Second)
 			defer ticker.Stop()
