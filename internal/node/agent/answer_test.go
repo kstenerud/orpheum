@@ -125,7 +125,7 @@ func TestAgent_ACommandSentAgainForAnAttemptThatEndedIsNotRunAgain(t *testing.T)
 }
 
 // A result too large to post is held for the core to fetch from the byte socket (D234 §5): the post
-// names its job, attempt, work, size and hash, the node holds its JSON until the core acknowledges
+// names its job, attempt, work, the work's seal, size and hash, the node holds its JSON until the core acknowledges
 // it, and forgets it then. The refused post is tried again only at the next hello, which the test
 // brings once it has seen the result held: a retry after its wait could be taken first.
 func TestAgent_AResultTooLargeToPostIsHeldUntilAcknowledged(t *testing.T) {
@@ -137,7 +137,9 @@ func TestAgent_AResultTooLargeToPostIsHeldUntilAcknowledged(t *testing.T) {
 		func(node *Agent) { node.answerRetry = answerRetry{firstWait: time.Hour, longestWait: time.Hour} })
 	testutil.Receive(t, core.helloHeard, "the first hello")
 	core.refuseFirstPosts(heldResult, 1)
-	core.commands <- artworkCommand(1, 5, strings.Repeat("x", nodeproto.MaxPostedResultBytes))
+	command := artworkCommand(1, 5, strings.Repeat("x", nodeproto.MaxPostedResultBytes))
+	command.WorkSeal = "job 5's seal"
+	core.commands <- command
 	testutil.Receive(t, core.refusedPosts, "the refused post")
 	encoded, isHeld := held.Result(tokenOf(5))
 	if !isHeld {
@@ -155,6 +157,10 @@ func TestAgent_AResultTooLargeToPostIsHeldUntilAcknowledged(t *testing.T) {
 	if posted.JobID != 5 || posted.Artwork != nil || posted.Work == nil || posted.Held == nil ||
 		posted.Held.SizeBytes != int64(len(encoded)) || posted.Held.Sha256 != hex.EncodeToString(sum[:]) {
 		t.Errorf("the post = %+v, want job 5's attempt and work, naming the held result's size and hash", posted)
+	}
+	// The core records nothing by a work it did not seal for this node, the held post's included.
+	if posted.WorkSeal != "job 5's seal" {
+		t.Errorf("the held result's post carries the seal %q, want its command's echoed", posted.WorkSeal)
 	}
 	// Once taken, it is forgotten, as soon as the node reads the core's answer to the post above.
 	deadline := time.Now().Add(testutil.ReceiveLimit) //nolint:forbidigo // a real request, not the fake clock
