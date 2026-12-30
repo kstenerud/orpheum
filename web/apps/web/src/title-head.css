@@ -30,29 +30,25 @@
   pointer-events: none;
 }
 
+/* The art in a column and the words in the next, but on a phone (useIsArtWrapped, below). */
 .title-head__body {
   display: grid;
-  grid-template-columns: minmax(6.5rem, 9rem) minmax(0, 1fr);
-  gap: var(--space-4);
+  grid-template-columns: minmax(8rem, 14rem) minmax(0, 1fr);
+  gap: var(--space-6);
   align-items: start;
   padding-block: var(--space-4);
 }
 
 /* On a phone the art floats at the start and the words wrap around it, then use the full width. */
-:where([data-form="phone"]) .title-head__body {
+.title-head__body--wrapped {
   display: flow-root;
 }
 
-:where([data-form="phone"]) .title-head__body > :first-child {
+.title-head__body--wrapped > :first-child {
   float: inline-start;
   width: 8.5rem;
   margin-block-end: var(--space-3);
   margin-inline-end: var(--space-4);
-}
-
-:where(:root:not([data-form="phone"])) .title-head__body {
-  grid-template-columns: minmax(8rem, 14rem) minmax(0, 1fr);
-  gap: var(--space-6);
 }
 
 /* The name stands above the art and the words beside it (D795), so a long one runs the page's

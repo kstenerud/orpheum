@@ -4,10 +4,11 @@
 import "./i18n.ts";
 
 import { act } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { backdropOpacityProperty } from "./backdrop-dimming.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
+import { atPhoneWidth } from "./test-phone-width.ts";
 import { withServices } from "./test-services.tsx";
 import { TitleHead } from "./title-head.tsx";
 
@@ -54,4 +55,42 @@ describe("a title's first screen", () => {
     expect(given).toBeGreaterThan(0.1);
     expect(given).toBeLessThan(0.25);
   });
+
+  it("gives the art a column of its own on a desk, the words the next", async () => {
+    mounted = await mount(withServices(plainHead));
+    expect(bodyClass(mounted)).toBe("title-head__body");
+  });
 });
+
+describe("a title's first screen on a phone", () => {
+  atPhoneWidth({ vi, beforeEach, afterEach });
+  let mounted: Mounted | undefined;
+
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+  });
+
+  it("wraps the words round the art, then runs them the full width", async () => {
+    mounted = await mount(withServices(plainHead));
+    expect(bodyClass(mounted)).toBe("title-head__body title-head__body--wrapped");
+  });
+});
+
+/** A head with no backdrop, notes or actions. */
+const plainHead = (
+  <TitleHead
+    backdropSha256={undefined}
+    art={null}
+    name="A film"
+    facts={null}
+    actions={null}
+    hasMainAction={false}
+    more={null}
+  />
+);
+
+/** The classes of the head's art and words. */
+function bodyClass(mounted: Mounted): string | null | undefined {
+  return mounted.container.querySelector(".title-head__body")?.getAttribute("class");
+}

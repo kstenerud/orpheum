@@ -11,6 +11,7 @@ import { FoldedText } from "./folded-text.tsx";
 import { arrivalMark } from "./focus-navigation.ts";
 import { useNotesArrival } from "./notes-arrival.ts";
 import { Link } from "./link.tsx";
+import { useIsArtWrapped } from "./title-head-hooks.ts";
 import { WideArt } from "./poster.tsx";
 import { useLibraryContext } from "./up-trail-hooks.ts";
 import { libraryCrumb, type LibraryName } from "./upward.ts";
@@ -75,7 +76,7 @@ export function TitleHead(props: {
         onLoaded={dimToReadable}
       />
       <h1 className="title-head__name">{props.name}</h1>
-      <div className="title-head__body">
+      <div className={bodyClassOf(useIsArtWrapped())}>
         <div className="title-head__art">
           {props.art}
           <p className="title-head__facts">{props.facts}</p>
@@ -105,6 +106,11 @@ export function TitleHead(props: {
       {isOverviewWhole ? <div className="title-head__about">{about}</div> : null}
     </div>
   );
+}
+
+/** The classes of a title's art and words: the words wrapped round the art, on a phone (useIsArtWrapped). */
+function bodyClassOf(isArtWrapped: boolean): string {
+  return isArtWrapped ? "title-head__body title-head__body--wrapped" : "title-head__body";
 }
 
 /** What a title is about: its tagline, then its overview, whole or clamped with More (Synopsis). */
