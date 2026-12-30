@@ -12,6 +12,7 @@ import { placeText } from "./file-picker-path.ts";
 import type { PickerHost } from "./file-picker-state.ts";
 import type { Place } from "./node-folders.ts";
 import {
+  isSameFolder,
   likenessSentence,
   useRepointDryRun,
   useRepointEvidence,
@@ -24,8 +25,9 @@ import { LaterScreen } from "./screen-load.tsx";
  * Saying a folder moved (D429 §2), its "This folder moved…" under its "…" (ui-audit-2026-11-04.md §3,
  * A library), all in the file picker's place (file-picker.md §5): the picker opens at once, at the
  * folder's own place or the nearest folder above it that is there, and shows on each folder opened
- * how much it holds of what the folder held, and whether the move there would be refused
- * (repoint-evidence.ts). Use asks the dry run, which changes nothing: a refusal, or a dry run that
+ * how much it holds of what the folder held and what choosing it would do, never refusing it on sight
+ * (repoint-evidence.ts, D887). Use on the folder itself closes the picker, nothing changed (D887 §5);
+ * elsewhere it asks the dry run, which changes nothing: a refusal, or a dry run that
  * fails, is said in the picker's requestor and the picker stays (D884 §1); otherwise the one question
  * stacks over the picker (D885 §1): ConfirmDialog (ui.md rule 8), the dry run's report and how many
  * of the names are there its body, Use the new place its red action (D822 §6), which alone moves
@@ -58,7 +60,13 @@ export function RepointDialog(props: {
           evidenceOf={evidenceOf}
           isBusy={isBusy}
           refusal={refusal}
-          onUse={askDryRun}
+          onUse={(picked) => {
+            if (isSameFolder(from, { nodeName: picked.hostName, path: picked.path })) {
+              props.onClose();
+            } else {
+              askDryRun(picked);
+            }
+          }}
           onClose={props.onClose}
         />
       </LaterScreen>

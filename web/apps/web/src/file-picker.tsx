@@ -148,7 +148,7 @@ function PickerGrid(props: {
           <PickerBody picker={picker} hosts={props.hosts} />
         </>
       )}
-      <PickerEvidence evidence={picker.evidence} moves={moves} />
+      <PickerEvidence evidence={picker.evidence} />
     </div>
   );
 }
@@ -295,9 +295,7 @@ function PickerShown(props: {
       ? folderTold(t, { ...props, place: state.view.place })
       : levelTold(t, state, props.rows);
   const className =
-    told?.isLacking === true
-      ? "file-picker__shown file-picker__shown--lacking"
-      : "file-picker__shown";
+    told?.isMuted === true ? "file-picker__shown file-picker__shown--muted" : "file-picker__shown";
   return (
     <div className={className}>
       <StatusNote told={told} />
@@ -306,10 +304,10 @@ function PickerShown(props: {
 }
 
 /**
- * A note in the list's place; isLacking where it says only what kind of file the folder lacks, said
- * smaller and in a muted yellow (D886).
+ * A note in the list's place; isMuted where it says only what kind of file the folder lacks (D886) or
+ * that it is empty (D887 §1), said smaller and in a muted yellow.
  */
-type PickerTold = StatusNoteTold & { readonly isLacking?: true };
+type PickerTold = StatusNoteTold & { readonly isMuted?: true };
 
 /** What a folder's state needs to say. */
 interface FolderAt {
@@ -372,16 +370,23 @@ function listedTold(t: TFunction, at: FolderAt): PickerTold | undefined {
   return detail === undefined ? told : { ...told, detail };
 }
 
-/** What a folder showing nothing says it holds: the kind it lacks, or that it is empty (D885 §4). */
+/**
+ * What a folder showing nothing says it holds: the kind it lacks (D885 §4), or that it is empty (D887
+ * §1), both said of "this folder", smaller and muted; or, showing only links or unreadable names, that
+ * its path shows nothing (D884 §6).
+ */
 function nothingTold(
   t: TFunction,
   listing: PickerListing,
   at: FolderAt,
-): Extract<StatusNoteTold, { kind: "empty" }> & { readonly isLacking?: true } {
+): Extract<StatusNoteTold, { kind: "empty" }> & { readonly isMuted?: true } {
   const lacking = lackedKindWords(t, listing, at.rows);
-  return lacking === undefined
-    ? { kind: "empty", text: nothingWords(t, listing, at.place.path) }
-    : { kind: "empty", text: lacking, isLacking: true };
+  if (lacking !== undefined) {
+    return { kind: "empty", text: lacking, isMuted: true };
+  }
+  return listing.linkCount > 0 || listing.unreadableNameCount > 0
+    ? { kind: "empty", text: t("filePicker.nothingShown", { folder: at.place.path }) }
+    : { kind: "empty", text: t("filePicker.empty"), isMuted: true };
 }
 
 /** Whether a folder holds nothing at all, nothing left out and nothing hidden. */
@@ -426,13 +431,6 @@ function lackedKindWords(
   return listing.filesAskedFor === "none"
     ? t("filePicker.noSubfolders")
     : t("filePicker.noFitting");
-}
-
-/** A folder that shows nothing and leaves nothing out of a kind: empty, or only links or unreadable names. */
-function nothingWords(t: TFunction, listing: PickerListing, folder: string): string {
-  return listing.linkCount > 0 || listing.unreadableNameCount > 0
-    ? t("filePicker.nothingShown", { folder })
-    : t("filePicker.empty", { folder });
 }
 
 /** What the node can tell of a volume at a folder that shows nothing (D884 §6). */

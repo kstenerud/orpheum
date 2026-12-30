@@ -175,11 +175,12 @@ describe("a folder's states (file-picker.md §3.4)", () => {
     mounted.unmount();
   });
 
-  it("says an empty folder is empty, and no more where the node tells of no volume (D884 §6)", async () => {
+  it("says an empty folder is empty, of this folder and muted, and no more where the node tells of no volume (D884 §6, D887 §1)", async () => {
     const nas = machine("nas", { "/tank/media": listing() });
     const { mounted, dialog } = await picker({ hosts: [nas], startAt: media });
     const shown = dialog.querySelector(".file-picker__shown");
-    expect(shown?.textContent).toBe("/tank/media is empty.");
+    expect(shown?.textContent).toBe("This folder is empty.");
+    expect(shown?.classList.contains("file-picker__shown--muted")).toBe(true);
     expect(shown?.querySelector(".status-line__detail")).toBeNull();
     mounted.unmount();
   });
@@ -608,7 +609,7 @@ describe("the page's evidence on the folder open (file-picker.md §3.1, §5)", (
     dialog.querySelector<HTMLButtonElement>(".file-picker__use");
   const evidenceIn = (dialog: HTMLElement): string | null | undefined =>
     dialog.querySelector(".file-picker__evidence")?.textContent;
-  const nearerWords = "Films, inside this one, has 2 of the 3 names.";
+  const noteWords = "The parent folder has 2 of the 3 things that were in Films.";
 
   it("asks a moment after the folder opens, the main button coral only once it is good", async () => {
     const evidenceOf = vi.fn<EvidenceOfProperty>((place) =>
@@ -618,7 +619,7 @@ describe("the page's evidence on the folder open (file-picker.md §3.1, §5)", (
           : {
               confidence: "doubtful" as const,
               words: "Probably not this one.",
-              nearer: { place: films, words: nearerWords },
+              notes: [noteWords],
             },
       ),
     );
@@ -627,18 +628,23 @@ describe("the page's evidence on the folder open (file-picker.md §3.1, §5)", (
     expect(theUseButtonIn(dialog)?.classList.contains("main")).toBe(false);
     expect(evidenceOf).not.toHaveBeenCalled();
     await vi.waitFor(() => {
-      expect(evidenceIn(dialog)).toBe(`Probably not this one.${nearerWords}`);
+      expect(evidenceIn(dialog)).toBe(`Probably not this one.${noteWords}`);
     });
+    // A note is a line beside an information icon, with nothing to press (D887 §3, §4).
+    const note = dialog.querySelector(".file-picker__evidence .file-picker__note");
+    expect(note?.textContent).toBe(noteWords);
+    expect(note?.querySelector("svg")).not.toBeNull();
+    expect(dialog.querySelector(".file-picker__evidence button")).toBeNull();
     expect(evidenceOf).toHaveBeenCalledTimes(1);
     expect(evidenceOf.mock.calls[0]?.[0]).toEqual(media);
     expect(theUseButtonIn(dialog)?.classList.contains("main")).toBe(false);
     expect(theUseButtonIn(dialog)?.disabled).toBe(false);
     await vi.waitFor(() => {
       expect(dialog.querySelector("output.file-picker__told")?.textContent).toBe(
-        `Probably not this one. ${nearerWords}`,
+        `Probably not this one. ${noteWords}`,
       );
     });
-    await click(buttonNamed(dialog, nearerWords));
+    await click(dialog.querySelector('[data-row-key="Films"]'));
     await vi.waitFor(() => {
       expect(evidenceIn(dialog)).toBe("This looks like films.");
     });
@@ -670,7 +676,6 @@ describe("the page's evidence on the folder open (file-picker.md §3.1, §5)", (
         : Promise.resolve({
             confidence: "unsure" as const,
             words: "This looks like part of films.",
-            nearer: { place: films, words: nearerWords },
           });
     });
     const { mounted, dialog } = await picker({ hosts: [nas()], startAt: media, evidenceOf });
@@ -678,7 +683,7 @@ describe("the page's evidence on the folder open (file-picker.md §3.1, §5)", (
       expect(evidenceIn(dialog)).toContain("This looks like part of films.");
     });
     expect(theUseButtonIn(dialog)?.classList.contains("main")).toBe(false);
-    await click(buttonNamed(dialog, nearerWords));
+    await click(dialog.querySelector('[data-row-key="Films"]'));
     await vi.waitFor(() => {
       expect(signals).toHaveLength(2);
     });

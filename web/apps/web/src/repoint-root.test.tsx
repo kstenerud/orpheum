@@ -91,6 +91,7 @@ async function mountDialog(given: {
   readonly moves?: Place[];
   readonly heard?: Heard[];
   readonly onClose?: () => void;
+  readonly from?: Place;
 }): Promise<Mounted> {
   const likenessAnswer = (query: URLSearchParams): Answer => [
     200,
@@ -99,7 +100,7 @@ async function mountDialog(given: {
   return await mount(
     withServices(
       <HostedDialog
-        from={{ nodeName: "devnas", path: "/media/films" }}
+        from={given.from ?? { nodeName: "devnas", path: "/media/films" }}
         libraryName="Cinema"
         onRepoint={(to) => given.moves?.push(to)}
         onClose={given.onClose ?? (() => undefined)}
@@ -126,6 +127,18 @@ async function evidenceSaid(container: HTMLElement, words: string): Promise<void
   await vi.waitFor(() => {
     expect(container.querySelector(".file-picker__evidence")?.textContent).toBe(words);
   });
+}
+
+/** Opens devnas:/mnt/films from the folder that moved, devnas:/media/films: up to the machine, then in. */
+async function openMntFilms(container: HTMLElement): Promise<void> {
+  await click(pickerIn(container)?.querySelector('.file-picker__up [role="button"]'));
+  await click(pickerIn(container)?.querySelector('[data-row-key="/mnt/films"]'));
+  await settleAnswers();
+}
+
+/** The Use button in the picker, null where there is none. */
+function theUseButtonIn(container: HTMLElement): HTMLButtonElement | null {
+  return container.querySelector<HTMLButtonElement>(".file-picker__use");
 }
 
 /** The requestor over the picker (D884 §1). */
@@ -180,7 +193,12 @@ function expectTheOneQuestion(asked: HTMLElement): void {
 
 describe("saying a folder moved (D429 §2, file-picker.md §5)", () => {
   it("opens the file picker at once at the folder's own place, with no dialog before it", async () => {
-    mounted = await mountDialog({ likenessOf: () => likeness(4), preview: [200, cleanReport] });
+    const heard: Heard[] = [];
+    mounted = await mountDialog({
+      likenessOf: () => likeness(4),
+      preview: [200, cleanReport],
+      heard,
+    });
     const container = mounted.container;
     await vi.waitFor(() => {
       expect(pickerIn(container)?.querySelector(".file-picker__path")).toHaveProperty(
@@ -190,53 +208,115 @@ describe("saying a folder moved (D429 §2, file-picker.md §5)", () => {
     });
     expect(container.querySelectorAll("dialog")).toHaveLength(1);
     expect(container.textContent).not.toContain("Check what moves");
+    // The folder that moved itself: a note, Use kept, nothing asked of the server (D887 §4).
     await evidenceSaid(
       container,
-      "This looks like Cinema. 4 of the 4 names that were in films are in here.",
+      "This is the original folder. Choosing this would have no effect.",
     );
+    expect(container.querySelector(".file-picker__note svg")).not.toBeNull();
+    expect(theUseButtonIn(container)?.disabled).toBe(false);
+    expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /repoints/preview");
   });
 
-  it("says a folder the dry run refuses on sight can't be used, in the refusal's own words", async () => {
+  it("closes the picker with nothing changed on Use at the folder that moved, asking nothing (D887 §5)", async () => {
+    const heard: Heard[] = [];
+    const moves: Place[] = [];
+    let closed = 0;
     mounted = await mountDialog({
-      likenessOf: () => likeness(3),
-      preview: [200, { ...cleanReport, refusals: ["targetHoldsKnown"] }],
-    });
-    // A dry run refusing on sight is said in its own words, with no button to use the folder.
-    await evidenceSaid(
-      mounted.container,
-      "It cannot move: files are already known at the new place, and a move never merges into them.",
-    );
-    expect(mounted.container.querySelector(".file-picker__cannot")?.textContent).toBe(
-      "Can't be used",
-    );
-  });
-
-  it("calls a folder holding a quarter of the names part of the library, fewer probably not, and offers the folder inside that holds more", async () => {
-    const counts: Readonly<Record<string, number>> = {
-      "/media/films": 0,
-      "/media/films/classics": 1,
-      "/mnt/films": 2,
-    };
-    mounted = await mountDialog({
-      likenessOf: (path) =>
-        path === "/media/films"
-          ? { ...likeness(0), inside: { path: "/media/films/classics", matchCount: 1 } }
-          : likeness(counts[path] ?? 0),
+      likenessOf: () => likeness(4),
       preview: [200, cleanReport],
+      heard,
+      moves,
+      onClose: () => {
+        closed += 1;
+      },
     });
     const container = mounted.container;
     await evidenceSaid(
       container,
-      "Probably not this one. None of the 4 names that were in films are here." +
-        "classics, inside this one, has 1 of the 4 names.",
+      "This is the original folder. Choosing this would have no effect.",
     );
-    expect(container.querySelector(".file-picker__use")?.classList.contains("main")).toBe(false);
-    await click(buttonWithText(container, "classics, inside this one, has 1 of the 4 names."));
+    await click(theUseButtonIn(container));
+    await settleAnswers();
+    expect(closed).toBe(1);
+    expect(moves).toEqual([]);
+    expect(requestorIn(container)).toBeNull();
+    expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /repoints/preview");
+  });
+
+  it("says a folder above the one that moved is a parent of it, its Use kept (D887 §4)", async () => {
+    mounted = await mountDialog({
+      from: { nodeName: "devnas", path: "/media/films/classics" },
+      likenessOf: () => likeness(0),
+      preview: [200, { ...cleanReport, refusals: ["targetHoldsKnown"] }],
+    });
+    const container = mounted.container;
+    await evidenceSaid(
+      container,
+      "This is the original folder. Choosing this would have no effect.",
+    );
+    await click(pickerIn(container)?.querySelector('.file-picker__up [role="button"]'));
+    await settleAnswers();
+    await evidenceSaid(
+      container,
+      "This is a parent folder of classics. Choosing this would expand the library's reach.",
+    );
+    expect(theUseButtonIn(container)?.disabled).toBe(false);
+    expect(container.querySelector(".file-picker__cannot")).toBeNull();
+  });
+
+  // The owner, 2026-12-30: the picker never refuses a folder on sight; the server's refusal is told
+  // on Use (D887 §2).
+  it("keeps Use on a folder the dry run would refuse, telling the refusal only once it is pressed", async () => {
+    mounted = await mountDialog({
+      likenessOf: () => likeness(3),
+      preview: [200, { ...cleanReport, refusals: ["targetHoldsKnown"] }],
+    });
+    const container = mounted.container;
+    await openMntFilms(container);
+    await evidenceSaid(
+      container,
+      "This looks like Cinema. 3 of the 4 names that were in films are in here.",
+    );
+    expect(container.querySelector(".file-picker__cannot")).toBeNull();
+    expect(theUseButtonIn(container)?.disabled).toBe(false);
+    await click(theUseButtonIn(container));
+    await settleAnswers();
+    expect(requestorIn(container)?.textContent).toContain(
+      "It cannot move: files are already known at the new place, and a move never merges into them.",
+    );
+  });
+
+  it("calls a folder holding a quarter of the names part of the library, fewer probably not in a note, and notes a parent holding more, offering no button to open it", async () => {
+    const counts: Readonly<Record<string, number>> = { "/media/films/classics": 1 };
+    mounted = await mountDialog({
+      likenessOf: (path) =>
+        path === "/mnt/films"
+          ? { ...likeness(0), above: { path: "/mnt", matchCount: 3 } }
+          : likeness(counts[path] ?? 0),
+      preview: [200, cleanReport],
+    });
+    const container = mounted.container;
+    await click(pickerIn(container)?.querySelector('[data-row-key="classics"]'));
+    await settleAnswers();
     await evidenceSaid(
       container,
       "This looks like part of Cinema. 1 of the 4 names that were in films are in here. Use this folder now, then add the other one to Cinema.",
     );
-    expect(container.querySelector(".file-picker__use")?.classList.contains("main")).toBe(false);
+    expect(theUseButtonIn(container)?.classList.contains("main")).toBe(false);
+    await click(pickerIn(container)?.querySelector('.file-picker__up [role="button"]'));
+    await openMntFilms(container);
+    await evidenceSaid(
+      container,
+      "This is probably not the right folder. 0 of the 4 things that were in films are available from here." +
+        "The parent folder has 3 of the 4 things that were in films.",
+    );
+    const notes = [...container.querySelectorAll(".file-picker__evidence .file-picker__note")];
+    expect(notes).toHaveLength(2);
+    expect(notes.every((note) => note.querySelector("svg") !== null)).toBe(true);
+    expect(container.querySelector(".file-picker__evidence button")).toBeNull();
+    expect(theUseButtonIn(container)?.classList.contains("main")).toBe(false);
+    expect(theUseButtonIn(container)?.disabled).toBe(false);
   });
 
   it("calls a folder holding half the names the library, its Use the main one", async () => {
@@ -244,6 +324,7 @@ describe("saying a folder moved (D429 §2, file-picker.md §5)", () => {
       likenessOf: () => likeness(2),
       preview: [200, cleanReport],
     });
+    await openMntFilms(mounted.container);
     await evidenceSaid(
       mounted.container,
       "This looks like Cinema. 2 of the 4 names that were in films are in here.",
@@ -253,25 +334,17 @@ describe("saying a folder moved (D429 §2, file-picker.md §5)", () => {
     );
   });
 
-  it("says the folder that moved is here again, and that a scan under way stops the move, keeping the button", async () => {
-    mounted = await mountDialog({
-      likenessOf: () => likeness(4),
-      preview: [[200, { ...cleanReport, refusals: ["sameFolder", "scanInProgress"] }]],
-    });
-    await evidenceSaid(mounted.container, "It's here again, so there is nothing to move.");
-    expect(mounted.container.querySelector(".file-picker__use")).toBeNull();
-    mounted.unmount();
+  it("says that a scan under way stops the move, keeping the button", async () => {
     mounted = await mountDialog({
       likenessOf: () => likeness(0, 0),
       preview: [[200, { ...cleanReport, refusals: ["scanInProgress"] }]],
     });
+    await openMntFilms(mounted.container);
     await evidenceSaid(
       mounted.container,
       "It cannot move: a scan of one of the folders is under way; try when it ends.",
     );
-    expect(mounted.container.querySelector(".file-picker__use")?.classList.contains("main")).toBe(
-      true,
-    );
+    expect(theUseButtonIn(mounted.container)?.classList.contains("main")).toBe(true);
   });
 
   it("asks the dry run on Use, telling its refusal or its failure in the picker's requestor, the picker staying open", async () => {
@@ -296,6 +369,7 @@ describe("saying a folder moved (D429 §2, file-picker.md §5)", () => {
       },
     });
     const container = mounted.container;
+    await openMntFilms(container);
     await evidenceSaid(
       container,
       "This looks like Cinema. 4 of the 4 names that were in films are in here.",
@@ -340,7 +414,7 @@ describe("saying a folder moved (D429 §2, file-picker.md §5)", () => {
     await settleAnswers();
     await evidenceSaid(
       container,
-      "Probably not this one. None of the 4 names that were in films are here.",
+      "This is probably not the right folder. 0 of the 4 things that were in films are available from here.",
     );
     await click(container.querySelector(".file-picker__use"));
     await settleAnswers();
@@ -382,6 +456,7 @@ describe("saying a folder moved (D429 §2, file-picker.md §5)", () => {
         }),
       ),
     );
+    await openMntFilms(mounted.container);
     await evidenceSaid(
       mounted.container,
       "This looks like films. 4 of the 4 names that were in films are in here.",

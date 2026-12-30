@@ -39,7 +39,7 @@ export const enFilePicker = {
     marked: "Marked",
     loading: "Reading the folder",
     waiting: "Waiting for {{machine}} to read {{folder}}, {{seconds}} s",
-    empty: "{{folder}} is empty.",
+    empty: "This folder is empty.",
     noVideos: "No video files in this folder.",
     noSubfolders: "No folders in this folder.",
     noFitting: "No files of the kind wanted in this folder.",

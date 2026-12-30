@@ -337,13 +337,13 @@ function useEvidenceTold(
   return { evidence, told };
 }
 
-/** What the live region says of the evidence: its words and the nearer folder's, once told. */
+/** What the live region says of the evidence: its words and its notes (D887 §4), once told. */
 function evidenceWords(evidence: EvidenceShown): string | undefined {
   if (evidence.kind !== "told" || evidence.evidence.confidence === "none") {
     return undefined;
   }
-  const { words, nearer } = evidence.evidence;
-  return nearer === undefined ? words : `${words} ${nearer.words}`;
+  const { words, notes } = evidence.evidence;
+  return [words, ...(notes ?? [])].filter((part) => part !== "").join(" ");
 }
 
 function suggestedWords(

@@ -153,12 +153,13 @@ export const enLibraries = {
       "This looks like {{library}}. {{matched}} of the {{known}} names that were in {{folder}} are in here.",
     repointLooksLikePart:
       "This looks like part of {{library}}. {{matched}} of the {{known}} names that were in {{folder}} are in here. Use this folder now, then add the other one to {{library}}.",
-    repointProbablyNot:
-      "Probably not this one. None of the {{known}} names that were in {{folder}} are here.",
-    repointProbablyNotSome:
-      "Probably not this one. Only {{matched}} of the {{known}} names that were in {{folder}} are here.",
-    repointInside: "{{folder}}, inside this one, has {{matched}} of the {{known}} names.",
-    repointAbove: "{{folder}}, the folder above, has {{matched}} of the {{known}} names.",
+    repointOriginalNote: "This is the original folder. Choosing this would have no effect.",
+    repointParentNote:
+      "This is a parent folder of {{folder}}. Choosing this would expand the library's reach.",
+    repointProbablyNotNote:
+      "This is probably not the right folder. {{matched}} of the {{known}} things that were in {{folder}} are available from here.",
+    repointAboveNote:
+      "The parent folder has {{matched}} of the {{known}} things that were in {{folder}}.",
     repointNamesThere: "{{matched}} of the {{known}} names that were in the folder are there.",
     repointNoNamesThere: "None of the {{known}} names that were in the folder are there.",
     repointed: "Now at the new place, with {{count}} files. A scan of it is under way.",

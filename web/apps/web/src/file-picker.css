@@ -146,6 +146,18 @@
   margin: 0;
 }
 
+/* What choosing the folder would do: a line beside an information icon (D887 §4). */
+.file-picker__evidence .file-picker__note {
+  display: flex;
+  gap: var(--space-2);
+  align-items: start;
+}
+
+.file-picker__note .settings__icon {
+  flex: none;
+  color: var(--color-muted);
+}
+
 /* The folder can't be used: why, where the main button would be. */
 .file-picker__cannot {
   font-weight: 600;
@@ -239,8 +251,11 @@
   color: var(--color-muted);
 }
 
-/* A folder showing nothing of the kind wanted: said smaller than empty, in a muted yellow (D886). */
-.file-picker__shown--lacking .status-line__sentence {
+/*
+ * A folder showing nothing of the kind wanted (D886), or nothing at all (D887 §1): said smaller than a
+ * note of something wrong, in a muted yellow.
+ */
+.file-picker__shown--muted .status-line__sentence {
   font-size: var(--font-size-body);
   color: var(--color-warning-muted);
 }

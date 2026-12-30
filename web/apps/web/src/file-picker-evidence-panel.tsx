@@ -10,18 +10,15 @@ import "./file-picker-words.ts";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { Evidence, EvidenceOf, EvidenceShown } from "./file-picker-evidence.ts";
-import type { PickerMoves } from "./file-picker-model.ts";
+import type { EvidenceOf, EvidenceShown } from "./file-picker-evidence.ts";
+import { AboutIcon } from "./icons.tsx";
 
 /**
- * The page's evidence on the folder open: checking while it is asked, then its words, and a folder
- * near it that fits better, which a press opens; nothing where it has none. The live region says it,
- * so this is not one.
+ * The page's evidence on the folder open: checking while it is asked, then its words, and its notes of
+ * what choosing the folder would do, each a line beside an information icon (D887 §4); nothing where
+ * it has none. The live region says it, so this is not one.
  */
-export function PickerEvidence(props: {
-  readonly evidence: EvidenceShown;
-  readonly moves: PickerMoves;
-}): JSX.Element | null {
+export function PickerEvidence(props: { readonly evidence: EvidenceShown }): JSX.Element | null {
   const { t } = useTranslation();
   const { evidence } = props;
   if (evidence.kind === "none") {
@@ -33,29 +30,15 @@ export function PickerEvidence(props: {
       {evidence.kind === "told" && evidence.evidence.words !== "" ? (
         <p>{evidence.evidence.words}</p>
       ) : null}
-      {evidence.kind === "told" && evidence.evidence.nearer !== undefined ? (
-        <NearerFolder nearer={evidence.evidence.nearer} moves={props.moves} />
-      ) : null}
+      {evidence.kind === "told"
+        ? (evidence.evidence.notes ?? []).map((note) => (
+            <p key={note} className="file-picker__note">
+              <AboutIcon />
+              <span>{note}</span>
+            </p>
+          ))
+        : null}
     </section>
-  );
-}
-
-/** A folder near the one open that fits better: said, and opened when pressed (file-picker.md §5). */
-function NearerFolder(props: {
-  readonly nearer: NonNullable<Evidence["nearer"]>;
-  readonly moves: PickerMoves;
-}): JSX.Element {
-  const { nearer, moves } = props;
-  return (
-    <button
-      type="button"
-      className="file-picker__nearer"
-      onClick={() => {
-        moves.go(nearer.place);
-      }}
-    >
-      {nearer.words}
-    </button>
   );
 }
 

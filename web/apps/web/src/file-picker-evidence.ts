@@ -23,8 +23,8 @@ export interface Evidence {
   readonly confidence: Confidence;
   /** What the panel says; with refused, why it can't be used. Empty with none. */
   readonly words: string;
-  /** A folder near it that fits better, said, and gone to when pressed (file-picker.md §5). */
-  readonly nearer?: { readonly place: PickerPlace; readonly words: string } | undefined;
+  /** What choosing it would do, each a line beside an information icon (D887 §4). */
+  readonly notes?: readonly string[] | undefined;
 }
 
 /** What a page answers evidence with: the folder, and a signal that says the picker moved on. */

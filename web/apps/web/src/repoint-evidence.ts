@@ -4,7 +4,8 @@
  * Whether a folder is where a moved one went (file-picker.md §5): its likeness to the folder that
  * moved (GET /nodes/{name}/folders/likeness) and the move's dry run (POST /repoints/preview, D429 §2),
  * the evidence the file picker shows on the folder open, and the dry run asked again when the folder
- * is used. What would be refused is the dry run's to say, never worked out here.
+ * is used. The evidence never refuses a folder (D887 §2): what would be refused is the dry run's to
+ * say, on Use, never worked out here.
  */
 
 import "./libraries-words.ts";
@@ -18,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import type { Evidence, EvidenceOf } from "./file-picker-evidence.ts";
 import type { PickerPlace } from "./file-picker-path.ts";
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
+import { isAtOrInside } from "./folder-nesting.ts";
 import type { Place } from "./node-folders.ts";
 import { dataOrThrow, problemText } from "./problem.ts";
 import { useServices } from "./services.ts";
@@ -45,17 +47,6 @@ const refusalKeys: ReadonlyMap<string, string> = new Map([
   ["targetHoldsKnown", "libraries.repointRefusedTargetHoldsKnown"],
   ["libraryWouldNest", "libraries.repointRefusedLibraryWouldNest"],
   ["scanInProgress", "libraries.repointRefusedScanInProgress"],
-]);
-
-/**
- * The refusals that mean the folder open can't be used (file-picker.md §5). scanInProgress passes,
- * said with the button kept; targetNotReadable is already the list's state.
- */
-const refusingOnSight: ReadonlySet<string> = new Set([
-  "sameFolder",
-  "nothingToMove",
-  "targetHoldsKnown",
-  "libraryWouldNest",
 ]);
 
 /** Why the move is refused for one reason, in its own words. */
@@ -99,11 +90,22 @@ interface Move {
   readonly to: Place;
 }
 
+/** Whether to is the folder that moved itself: choosing it changes nothing (D887 §2, §5). */
+export function isSameFolder(from: Place, to: Place): boolean {
+  return from.nodeName === to.nodeName && from.path === to.path;
+}
+
+/** Whether to is a folder above the one that moved, on its machine (D887 §5). */
+function isAbove(from: Place, to: Place): boolean {
+  return from.nodeName === to.nodeName && from.path !== to.path && isAtOrInside(from.path, to.path);
+}
+
 /**
- * The evidence for the folder at move.to: refused where the dry run refuses it on sight, else how many of
- * the names known in the folder that moved are there, half or more good, a quarter unsure, fewer
- * doubtful, none known no evidence; a folder inside or above holding more is offered. A scan under
- * way is said, and leaves the button. library is what the words call the folder that moved: its
+ * The evidence for the folder at move.to, never a refusal (D887 §2): the folder that moved, or one
+ * above it, says what choosing it would do in a note; any other says how many of the names known in
+ * the folder that moved are there, half or more good, a quarter unsure, fewer a note that it is
+ * probably not the right folder, none known no evidence; and a note where the folder above holds more
+ * (D887 §4). A scan under way is said. library is what the words call the folder that moved: its
  * library's name, or its last name where there is none.
  */
 function repointEvidence(
@@ -112,59 +114,61 @@ function repointEvidence(
   answers: { readonly likeness: Likeness | undefined; readonly report: RepointReport },
 ): Evidence {
   const refusals = answers.report.refusals ?? [];
-  const refused = refusals.find((refusal) => refusingOnSight.has(refusal));
-  if (refused !== undefined) {
-    return { confidence: "refused", words: refusalText(t, refused) };
+  const scan = refusals.includes("scanInProgress") ? refusalText(t, "scanInProgress") : "";
+  const folder = lastName(move.from.path);
+  if (isAbove(move.from, move.to)) {
+    return {
+      confidence: "unsure",
+      words: scan,
+      notes: [t("libraries.repointParentNote", { folder })],
+    };
   }
-  const scan = refusals.includes("scanInProgress") ? ` ${refusalText(t, "scanInProgress")}` : "";
   const { likeness } = answers;
   if (likeness === undefined || likeness.knownCount === 0) {
-    return { confidence: "none", words: scan.trim() };
+    return { confidence: "none", words: scan };
   }
   const known = likeness.knownCount;
   const matched = likeness.matchCount;
-  const nearer = nearerOf(t, move.to, likeness);
-  const given = { library: move.library, folder: lastName(move.from.path), known, matched };
+  const given = { library: move.library, folder, known, matched };
+  const above = aboveNote(t, folder, likeness);
+  const spaced = scan === "" ? "" : ` ${scan}`;
   if (matched * 2 >= known) {
-    return { confidence: "good", words: t("libraries.repointLooksLike", given) + scan, nearer };
+    return {
+      confidence: "good",
+      words: t("libraries.repointLooksLike", given) + spaced,
+      notes: above,
+    };
   }
   if (matched * 4 >= known) {
     return {
       confidence: "unsure",
-      words: t("libraries.repointLooksLikePart", given) + scan,
-      nearer,
+      words: t("libraries.repointLooksLikePart", given) + spaced,
+      notes: above,
     };
   }
-  const doubtful =
-    matched === 0 ? "libraries.repointProbablyNot" : "libraries.repointProbablyNotSome";
-  return { confidence: "doubtful", words: t(doubtful, given) + scan, nearer };
-}
-
-/** The folder inside or above holding more of the names than the one open, the more of the two. */
-function nearerOf(t: TFunction, to: Place, likeness: Likeness): Evidence["nearer"] {
-  const best = nearerMatch(likeness);
-  if (best === undefined || best.match.matchCount <= likeness.matchCount) {
-    return undefined;
-  }
   return {
-    place: { hostName: to.nodeName, path: best.match.path },
-    words: t(best.key, {
-      folder: lastName(best.match.path),
-      matched: best.match.matchCount,
-      known: likeness.knownCount,
-    }),
+    confidence: "doubtful",
+    words: scan,
+    notes: [t("libraries.repointProbablyNotNote", given), ...above],
   };
 }
 
-/** Of the folders inside and above, the one holding more of the names, and the words for it. */
-function nearerMatch(
-  likeness: Likeness,
-): { readonly match: NonNullable<Likeness["inside"]>; readonly key: string } | undefined {
-  const { inside, above } = likeness;
-  if (inside !== undefined && (above === undefined || inside.matchCount >= above.matchCount)) {
-    return { match: inside, key: "libraries.repointInside" };
+/**
+ * The note that the folder above the one open holds more of the names known in folder than it does,
+ * where it does (D887 §4); none where it does not.
+ */
+function aboveNote(t: TFunction, folder: string, likeness: Likeness): string[] {
+  const { above } = likeness;
+  if (above === undefined || above.matchCount <= likeness.matchCount) {
+    return [];
   }
-  return above === undefined ? undefined : { match: above, key: "libraries.repointAbove" };
+  return [
+    t("libraries.repointAboveNote", {
+      folder,
+      matched: above.matchCount,
+      known: likeness.knownCount,
+    }),
+  ];
 }
 
 /**
@@ -233,6 +237,9 @@ export function useRepointEvidence(from: Place, libraryName: string | undefined)
         from: { nodeName, path },
         to: { nodeName: picked.hostName, path: picked.path },
       };
+      if (isSameFolder(move.from, move.to)) {
+        return { confidence: "unsure", words: "", notes: [t("libraries.repointOriginalNote")] };
+      }
       const [likeness, report] = await Promise.all([
         likenessOf(api, move, signal).catch(() => undefined),
         previewRepoint(api, move, signal),
