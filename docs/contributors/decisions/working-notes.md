@@ -45743,3 +45743,23 @@ immediately?"
    (internal/core/auth) and corrected within a second of a write from outside by §1.
 
 **Status:** decided (2026-12-30).
+
+## D894 — A node on another machine: a per-node secret over pinned TLS, bytes relayed by the core, one node version behind, one network, the confinement kept; amends D891 §5
+
+**Decided by the owner** (2026-12-30): "Agreed on all 5", on the five questions of
+[plans/separate-nodes-2026-12-30.md](../design/plans/separate-nodes-2026-12-30.md) §4, each taking the
+plan's proposal.
+
+1. **A node proves itself with a secret made at enrolment**, sent on every request over TLS whose
+   certificate the node pins at enrolment; not mutual TLS.
+2. **Bytes reach a client through the core**, over the connection the node opened; a node serving a
+   client straight is not built.
+3. **The core serves a node one node-protocol version behind its own**: the core is upgraded first.
+4. **A node is on the same network as its core**; a node across the internet is not in scope.
+5. **A node on another machine keeps the confinement it has today** (Landlock, seccomp per run): it
+   runs the same binary.
+
+The order of the work is the plan's §5: enrolment by code and the per-node secret on the Unix socket
+first, then the TCP carrier, then the node version window, then a walk on a second machine.
+
+**Status:** decided (2026-12-30); not built.

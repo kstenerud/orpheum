@@ -1,6 +1,6 @@
 > **ABOUTME:** The plan for a media node on another machine than its core (D891 §5): what is
 > built for one machine today, what a second machine needs, and the owner's decisions it waits on.
-> Nothing here is built.
+> Nothing here is built; the owner took every proposal of §4 (D894).
 
 # Nodes on other machines (2026-12-30)
 
