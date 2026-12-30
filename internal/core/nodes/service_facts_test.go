@@ -170,8 +170,8 @@ func TestProgress_ReachesTheResultSinkFromAKnownNodeOnly(t *testing.T) {
 		return bytes.NewReader(encoded)
 	}
 	if stranger := harness.post(t, nodeproto.PathProgress, reply.NodeID+1, progressJSON()); stranger.status !=
-		http.StatusConflict {
-		t.Errorf("progress from a node that never said hello: %d, want 409", stranger.status)
+		http.StatusUnauthorized {
+		t.Errorf("progress from a node that never said hello: %d, want 401: it has no secret (D894)", stranger.status)
 	}
 	taken := harness.post(t, nodeproto.PathProgress, reply.NodeID, progressJSON())
 	if taken.status != http.StatusOK || len(sink.progress) != 1 || sink.progress[0].AttemptToken != "a4" ||
@@ -238,8 +238,8 @@ func TestResult_AResultReachesTheResultSinkFromAKnownNodeOnly(t *testing.T) {
 	sink := &recordingResultSink{}
 	harness.service.SetResultSink(sink)
 	if stranger := harness.post(t, nodeproto.PathResult, reply.NodeID+1, resultJSON(result)); stranger.status !=
-		http.StatusConflict {
-		t.Errorf("from a node that never said hello: %d, want 409", stranger.status)
+		http.StatusUnauthorized {
+		t.Errorf("from a node that never said hello: %d, want 401: it has no secret (D894)", stranger.status)
 	}
 	taken := harness.post(t, nodeproto.PathResult, reply.NodeID, resultJSON(result))
 	if taken.status != http.StatusOK || len(sink.results) != 1 || sink.from[0] != reply.NodeID ||
@@ -361,6 +361,7 @@ func TestHello_RefusesOneThatDoesNotSayWhereItsByteSocketIs(t *testing.T) {
 	for _, socketPath := range []string{"", "run/node.sock"} {
 		encoded, err := json.Marshal(nodeproto.Hello{
 			Name: "local", ProtocolVersion: nodeproto.ProtocolVersion, ByteSocketPath: socketPath,
+			PairingCode: harness.localCode(),
 		})
 		if err != nil {
 			t.Fatal(err)

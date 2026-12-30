@@ -74,8 +74,11 @@ type SpeedTrials interface {
 
 // Workers are what the agent runs commands with.
 type Workers struct {
-	Scanner   Scanner
-	Artworker Artworker
+	// Credentials are how the node proves itself to the core (D894 §1); nil carries none, which a core
+	// refuses.
+	Credentials *Credentials
+	Scanner     Scanner
+	Artworker   Artworker
 	// StillTaker is nil on a node that does not take frame stills, which refuses them.
 	StillTaker StillTaker
 	// Subtitler is nil on a node that does not extract subtitles.
@@ -199,11 +202,12 @@ type PreparedShelf interface {
 // commands and holds the work they give it, and posts its status every tick. When the poll or a
 // status breaks it waits for the next tick and says hello again.
 type Agent struct {
-	client  *http.Client
-	roots   map[string]*confine.MediaRoot
-	workers Workers
-	clock   clock.Clock
-	logger  *slog.Logger
+	client      *http.Client
+	credentials *Credentials
+	roots       map[string]*confine.MediaRoot
+	workers     Workers
+	clock       clock.Clock
+	logger      *slog.Logger
 
 	work *workList
 	// runsGoing are the runs of chunks and of trickplay going, which tells a run of a quality whether
@@ -299,7 +303,8 @@ func New(
 		hello.RootPaths = append(hello.RootPaths, root.Path())
 	}
 	agent := &Agent{
-		client: unixsocket.Client(socketPath, 0), hello: hello, roots: byPath, helloAgain: make(chan struct{}, 1),
+		client: unixsocket.Client(socketPath, 0), credentials: workers.Credentials,
+		hello: hello, roots: byPath, helloAgain: make(chan struct{}, 1),
 		workers: workers,
 		clock:   clockSource, logger: logger, work: newWorkList(hello.Capacity, clockSource),
 		ended:       newEndedAttempts(),
@@ -522,14 +527,46 @@ func (agent *Agent) evictUnfinished(ctx context.Context) {
 	}
 }
 
+// sayHello says the hello, with the pairing code the node has, and keeps the secret the core's reply
+// traded it for (D894 §1).
 func (agent *Agent) sayHello(ctx context.Context, hello nodeproto.Hello) (nodeproto.HelloReply, error) {
-	encoded, err := json.Marshal(hello)
+	hello.PairingCode = agent.credentials.pairingCode()
+	return trading(ctx, agent, nodeproto.PathHello, hello, func(reply nodeproto.HelloReply) string {
+		return reply.Secret
+	})
+}
+
+// trading posts a message that carries the node's pairing code, a hello or a locked report, to path,
+// and keeps the secret its reply, secretOf, traded the code for (D894 §1).
+func trading[Reply any](
+	ctx context.Context, agent *Agent, path string, message any, secretOf func(Reply) string,
+) (Reply, error) {
+	var reply Reply
+	encoded, err := json.Marshal(message)
 	if err != nil {
-		return nodeproto.HelloReply{}, fmt.Errorf("encode the hello: %w", err)
+		return reply, fmt.Errorf("encode the post to %s: %w", path, err)
 	}
-	var reply nodeproto.HelloReply
-	err = agent.exchange(ctx, http.MethodPost, nodeproto.PathHello, 0, bytes.NewReader(encoded), &reply)
+	err = agent.exchange(ctx, http.MethodPost, path, 0, bytes.NewReader(encoded), &reply)
+	if err == nil {
+		agent.keepSecret(ctx, secretOf(reply))
+	}
 	return reply, err
+}
+
+// keepSecret keeps the secret a reply traded the node's pairing code for; one it cannot write to its
+// state directory it carries until it starts again, when its next hello trades a code again.
+func (agent *Agent) keepSecret(ctx context.Context, secret string) {
+	if secret == "" {
+		return
+	}
+	if err := agent.credentials.keep(secret); err != nil {
+		agent.logger.ErrorContext(ctx, "could not keep the secret the core enrolled this node with; it is "+
+			"carried until the node starts again",
+			slogx.EventKey, "nodeSecretUnkept", "err", err)
+		return
+	}
+	agent.logger.InfoContext(ctx, "the core enrolled this node: it keeps its secret",
+		slogx.EventKey, "nodeSecretKept")
 }
 
 // takeAnswersSettings takes what a poll's answer says of the core's settings and players beside its

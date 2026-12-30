@@ -56,6 +56,44 @@ type fixture struct {
 	destinations *recordingDestinations
 	server       *httptest.Server
 	clock        *clocktest.Fake
+	// credentials are the local pairing code the core keeps, and each node's secret, as a node on the
+	// core's machine holds them (D894 §1).
+	credentials *testCredentials
+}
+
+// testCredentials are what a fixture's nodes prove themselves with: the core's local pairing code, as
+// its file says it, and the secret each node's hello traded it for, by the node's id.
+type testCredentials struct {
+	mutex     sync.Mutex
+	localCode string
+	secrets   map[int64]string
+}
+
+func (credentials *testCredentials) keepLocalCode(code string) error {
+	credentials.mutex.Lock()
+	defer credentials.mutex.Unlock()
+	credentials.localCode = code
+	return nil
+}
+
+// local is the core's local pairing code now.
+func (harness *fixture) localCode() string {
+	harness.credentials.mutex.Lock()
+	defer harness.credentials.mutex.Unlock()
+	return harness.credentials.localCode
+}
+
+// secretOf is the secret the node's last hello traded for, "" before one.
+func (harness *fixture) secretOf(nodeID int64) string {
+	harness.credentials.mutex.Lock()
+	defer harness.credentials.mutex.Unlock()
+	return harness.credentials.secrets[nodeID]
+}
+
+func (harness *fixture) keepSecret(nodeID int64, secret string) {
+	harness.credentials.mutex.Lock()
+	defer harness.credentials.mutex.Unlock()
+	harness.credentials.secrets[nodeID] = secret
 }
 
 func newFixture(t *testing.T, pollHold time.Duration) *fixture {
@@ -68,11 +106,15 @@ func newFixture(t *testing.T, pollHold time.Duration) *fixture {
 		Database: database, Clock: fakeClock, Settings: settingsService, Destinations: destinations,
 		Logger: slog.New(slog.DiscardHandler), PollHold: pollHold,
 	})
+	credentials := &testCredentials{secrets: map[int64]string{}}
+	if err := service.KeepLocalPairingCode(credentials.keepLocalCode); err != nil {
+		t.Fatal(err)
+	}
 	server := httptest.NewServer(service.Handler())
 	t.Cleanup(server.Close)
 	return &fixture{
 		database: database, settings: settingsService, service: service, destinations: destinations,
-		server: server, clock: fakeClock,
+		server: server, clock: fakeClock, credentials: credentials,
 	}
 }
 
@@ -91,6 +133,7 @@ func (harness *fixture) post(t *testing.T, path string, nodeID int64, body io.Re
 	}
 	if nodeID != 0 {
 		request.Header.Set(NodeIDHeader, strconv.FormatInt(nodeID, 10))
+		harness.carrySecret(request, nodeID)
 	}
 	response, err := harness.server.Client().Do(request)
 	if err != nil {
@@ -118,6 +161,9 @@ func (harness *fixture) hello(t *testing.T, hello nodeproto.Hello) nodeproto.Hel
 	if hello.ByteSocketPath == "" {
 		hello.ByteSocketPath = "/run/orpheum-test/node.sock"
 	}
+	if hello.PairingCode == "" {
+		hello.PairingCode = harness.localCode()
+	}
 	encoded, err := json.Marshal(hello)
 	if err != nil {
 		t.Fatal(err)
@@ -130,7 +176,17 @@ func (harness *fixture) hello(t *testing.T, hello nodeproto.Hello) nodeproto.Hel
 	if err := json.Unmarshal(response.body, &reply); err != nil {
 		t.Fatal(err)
 	}
+	if reply.Secret != "" {
+		harness.keepSecret(reply.NodeID, reply.Secret)
+	}
 	return reply
+}
+
+// carrySecret has request carry the secret the node's last hello traded for, as its agent does.
+func (harness *fixture) carrySecret(request *http.Request, nodeID int64) {
+	if secret := harness.secretOf(nodeID); secret != "" {
+		request.Header.Set(nodeproto.HeaderAuthorization, nodeproto.BearerPrefix+secret)
+	}
 }
 
 func (harness *fixture) poll(t *testing.T, nodeID, after int64) (nodeproto.Commands, int) {
@@ -148,6 +204,7 @@ func (harness *fixture) pollHolding(t *testing.T, nodeID, after int64, generatio
 		t.Fatal(err)
 	}
 	request.Header.Set(NodeIDHeader, strconv.FormatInt(nodeID, 10))
+	harness.carrySecret(request, nodeID)
 	response, err := harness.server.Client().Do(request)
 	if err != nil {
 		t.Fatal(err)
@@ -504,12 +561,12 @@ func TestCommands_ALongPollWithNothingToSayAnswersEmpty(t *testing.T) {
 func TestConnectedNode_ANodeMustSayHelloFirst(t *testing.T) {
 	t.Parallel()
 	harness := newFixture(t, time.Millisecond)
-	if _, status := harness.poll(t, 99, 0); status != http.StatusConflict {
-		t.Errorf("a poll from an unknown node: %d, want 409", status)
+	if _, status := harness.poll(t, 99, 0); status != http.StatusUnauthorized {
+		t.Errorf("a poll from an unknown node: %d, want 401: it has no secret (D894)", status)
 	}
 	response := harness.post(t, nodeproto.PathStatus, 0, strings.NewReader("{}"))
-	if response.status != http.StatusBadRequest {
-		t.Errorf("a status without the node header: %d, want 400", response.status)
+	if response.status != http.StatusUnauthorized {
+		t.Errorf("a status without the node header: %d, want 401: it carries no secret (D894)", response.status)
 	}
 }
 

@@ -79,6 +79,12 @@ func newByteSocketBench(t *testing.T, answer http.HandlerFunc) byteSocketBench {
 	channel := httptest.NewServer(service.Handler())
 	t.Cleanup(channel.Close)
 	bench := byteSocketBench{service: service}
+	// The node's hello trades an admin's code for the secret it carries after (D894 §1).
+	code, _, err := service.MakePairingCode(t.Context(), "local")
+	if err != nil {
+		t.Fatal(err)
+	}
+	secret := ""
 	postAs := func(path string, nodeID int64, body any) (int, []byte) {
 		t.Helper()
 		encoded, err := json.Marshal(body)
@@ -92,6 +98,7 @@ func newByteSocketBench(t *testing.T, answer http.HandlerFunc) byteSocketBench {
 		}
 		if nodeID != 0 {
 			request.Header.Set(nodes.NodeIDHeader, strconv.FormatInt(nodeID, 10))
+			request.Header.Set(nodeproto.HeaderAuthorization, nodeproto.BearerPrefix+secret)
 		}
 		response, err := channel.Client().Do(request)
 		if err != nil {
@@ -106,12 +113,13 @@ func newByteSocketBench(t *testing.T, answer http.HandlerFunc) byteSocketBench {
 	}
 	var reply nodeproto.HelloReply
 	_, hello := postAs(nodeproto.PathHello, 0, nodeproto.Hello{
-		Name: "local", ProtocolVersion: nodeproto.ProtocolVersion,
+		Name: "local", ProtocolVersion: nodeproto.ProtocolVersion, PairingCode: code,
 		ByteSocketPath: filepath.Join(runDir, benchSocketName),
 	})
 	if err := json.Unmarshal(hello, &reply); err != nil {
 		t.Fatal(err)
 	}
+	secret = reply.Secret
 	bench.nodeID = reply.NodeID
 	bench.post = func(path string, body any) int {
 		t.Helper()

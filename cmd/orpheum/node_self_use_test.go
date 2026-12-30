@@ -49,6 +49,7 @@ func statusesToFakeCore(t *testing.T, socket string) <-chan nodeproto.Status {
 	statuses := make(chan nodeproto.Status, 1)
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST "+nodeproto.PathHello, func(writer http.ResponseWriter, _ *http.Request) {
+		//nolint:gosec // G117: a test's reply to a node, its secret the test's own
 		_ = json.NewEncoder(writer).Encode(nodeproto.HelloReply{NodeID: 1}) //nolint:errcheck // the node says if not
 	})
 	mux.HandleFunc("GET "+nodeproto.PathCommands, func(_ http.ResponseWriter, request *http.Request) {

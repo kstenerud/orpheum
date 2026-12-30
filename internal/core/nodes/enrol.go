@@ -38,9 +38,8 @@ func (service *Service) hello(writer http.ResponseWriter, request *http.Request)
 		http.Error(writer, "a hello names its node", http.StatusBadRequest)
 		return
 	}
-	node, err := enrol(ctx, service.database, service.clock, hello.Name)
-	if err != nil {
-		service.fail(ctx, writer, "enrol the node", err)
+	node, secret, isAdmitted := service.admit(ctx, writer, request, hello.Name, hello.PairingCode)
+	if !isAdmitted {
 		return
 	}
 	if service.isRefused(ctx, writer, node.ID, hello) {
@@ -88,7 +87,7 @@ func (service *Service) hello(writer http.ResponseWriter, request *http.Request)
 		NodeID:             node.ID,
 		DeviceReaderLimits: limits, Tuning: service.tuning(ctx),
 		WatchFolders: service.watchFoldersNow(ctx, node.ID), Folders: service.foldersNow(ctx, node.ID),
-		NamedCard: service.namedCardNow(ctx, node.ID),
+		NamedCard: service.namedCardNow(ctx, node.ID), Secret: secret,
 	})
 }
 
@@ -283,6 +282,7 @@ func (service *Service) RemoveNode(ctx context.Context, nodeID int64) error {
 	if err := Remove(ctx, service.database, service.clock, nodeID); err != nil {
 		return err
 	}
+	service.forgetSecret(nodeID)
 	service.mutex.Lock()
 	defer service.mutex.Unlock()
 	service.forgetNodeLocked(nodeID)

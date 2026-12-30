@@ -315,7 +315,9 @@ var wireShapeByVersion = map[int]string{
 	// §6): a node of 102 answers the search's page 404. Before its release a poll's answer also
 	// names its configuration's generation, configGeneration, and leaves out a configuration the node
 	// holds (D891 §2): a node or core without it sends or takes the configuration whole, as before.
-	103: "c34ef4ad9cce3be9a746d0b288366c8b3acaa1d09c7856acf12c2361f5479ab8",
+	// Before its release too, a hello and a locked report carry a pairing code, pairingCode, and their
+	// replies the secret it was traded for, secret (D894 §1).
+	103: "d35ed621b35438ae89fb3fafb952b955cdc93ef3edf9c20014bcd08d6d938d1a",
 }
 
 // TestProtocolVersion_IsRaisedWithAnyChangeToTheWire holds that the messages' shape is the one this

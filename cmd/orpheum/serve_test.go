@@ -539,10 +539,15 @@ func TestServe_TheNodeSocketTakesNothingFromAProcessWithoutItsKey(t *testing.T) 
 	server := startServing(t, config, newCapturedLog("ready"), "ready", nil)
 	defer func() { _ = server.stop() }() //nolint:errcheck // the test's own server
 	socket := filepath.Join(config.Instance.RunDir, coreSocketName)
+	// The hellos carry the core's local code, so the key alone decides which is refused (D894 §1).
+	localCode, err := os.ReadFile(socket + nodeproto.LocalPairingCodeSuffix)
+	if err != nil {
+		t.Fatal(err)
+	}
 	hello := func(client *http.Client) int {
 		t.Helper()
 		request, err := http.NewRequestWithContext(t.Context(), http.MethodPost, "http://core"+nodeproto.PathHello,
-			strings.NewReader(`{"name":"impostor"}`))
+			strings.NewReader(`{"name":"impostor","pairingCode":"`+string(localCode)+`"}`))
 		if err != nil {
 			t.Fatal(err)
 		}

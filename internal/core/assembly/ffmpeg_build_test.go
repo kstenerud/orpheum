@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/cachegen"
@@ -22,11 +23,16 @@ import (
 
 // sayHello posts a node's hello, in this build's protocol, to the channel, and returns the
 // node's id.
-func sayHello(t *testing.T, channel *httptest.Server, name, ffmpegSha256 string) int64 {
+func sayHello(t *testing.T, channel *httptest.Server, service *nodes.Service, name, ffmpegSha256 string) int64 {
 	t.Helper()
+	// Each hello trades a fresh admin's code, as a node that kept no secret does (D894 §1).
+	code, _, err := service.MakePairingCode(t.Context(), name)
+	if err != nil {
+		t.Fatal(err)
+	}
 	encoded, err := json.Marshal(nodeproto.Hello{
 		Name: name, ProtocolVersion: nodeproto.ProtocolVersion, ByteSocketPath: "/run/orpheum-test/node.sock",
-		FFmpegSha256: ffmpegSha256,
+		FFmpegSha256: ffmpegSha256, PairingCode: code,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -110,8 +116,8 @@ func TestBuild_ANodesNewFFmpegForgetsWhatFFmpegFailedAtOfItsFiles(t *testing.T) 
 	}
 	channel := httptest.NewServer(services.NodeChannel.Handler())
 	t.Cleanup(channel.Close)
-	nas := sayHello(t, channel, "nas", "build-a")
-	attic := sayHello(t, channel, "attic", "build-a")
+	nas := sayHello(t, channel, services.NodeChannel, "nas", "build-a")
+	attic := sayHello(t, channel, services.NodeChannel, "attic", "build-a")
 	path := parts.Database.Path()
 	storetest.ExecRaw(t, path,
 		rowstest.File(rowstest.FileSpec{ID: 11, NodeID: nas, Path: "/m/a.mkv", PayloadHash: []byte{1}}),
@@ -121,7 +127,7 @@ func TestBuild_ANodesNewFFmpegForgetsWhatFFmpegFailedAtOfItsFiles(t *testing.T) 
 	storetest.ExecRaw(t, path, givenUpAndMade("X'01'")...)
 	storetest.ExecRaw(t, path, givenUpAndMade("X'02'")...)
 	everything := keptOf(t, path, 21)
-	sayHello(t, channel, "nas", "build-b")
+	sayHello(t, channel, services.NodeChannel, "nas", "build-b")
 	want := []string{"keyframes made", "loudness made", "repeats made", "whole hash failed"}
 	if kept := keptOf(t, path, 11); !slices.Equal(kept, want) {
 		t.Errorf("of the node's file, its new FFmpeg kept %v; want %v", kept, want)
@@ -186,14 +192,14 @@ func TestBuild_ANodesNewFFmpegForgetsTheTrickplaysFFmpegFailedOfItsFiles(t *test
 	}
 	channel := httptest.NewServer(services.NodeChannel.Handler())
 	t.Cleanup(channel.Close)
-	nas := sayHello(t, channel, "nas", "build-a")
-	attic := sayHello(t, channel, "attic", "build-a")
+	nas := sayHello(t, channel, services.NodeChannel, "nas", "build-a")
+	attic := sayHello(t, channel, services.NodeChannel, "attic", "build-a")
 	storetest.ExecRaw(t, parts.Database.Path(),
 		rowstest.File(rowstest.FileSpec{ID: 11, NodeID: nas, Path: "/m/a.mkv", PayloadHash: []byte{1}}),
 		rowstest.File(rowstest.FileSpec{ID: 21, NodeID: attic, Path: "/m/b.mkv", PayloadHash: []byte{2}}))
 	keepTrickplayEnds(t, parts.Cache, []byte{1})
 	keepTrickplayEnds(t, parts.Cache, []byte{2})
-	sayHello(t, channel, "nas", "build-b")
+	sayHello(t, channel, services.NodeChannel, "nas", "build-b")
 	if ends := trickplayEndsOf(t, parts.Cache, []byte{1}); !slices.Equal(ends, []string{"made"}) {
 		t.Errorf("of the node's file, its new FFmpeg kept the trickplays %v; want the made one alone", ends)
 	}

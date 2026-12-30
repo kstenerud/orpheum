@@ -94,6 +94,7 @@ func serveLockedCore(t *testing.T, socket string) *lockedCore {
 		case core.reports <- report:
 		default:
 		}
+		//nolint:gosec // G117: a test's reply to a node, its secret the test's own
 		_ = json.NewEncoder(writer).Encode(reply) //nolint:errcheck // the node says if not
 	})
 	mux.HandleFunc("POST "+nodeproto.PathHello, func(writer http.ResponseWriter, request *http.Request) {
@@ -107,6 +108,7 @@ func serveLockedCore(t *testing.T, socket string) *lockedCore {
 		default:
 		}
 		reply := nodeproto.HelloReply{NodeID: 1}
+		//nolint:gosec // G117: a test's reply to a node, its secret the test's own
 		_ = json.NewEncoder(writer).Encode(reply) //nolint:errcheck // the node says if not
 	})
 	mux.HandleFunc("GET "+nodeproto.PathCommands, func(_ http.ResponseWriter, request *http.Request) {

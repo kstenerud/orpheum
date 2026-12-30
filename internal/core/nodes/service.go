@@ -124,6 +124,9 @@ type Service struct {
 	// lockedByNodeID is each node that started locked and has not said hello since (D450 §1). Guarded by
 	// mutex.
 	lockedByNodeID map[int64]lockedNode
+
+	// enrolment is who may speak on the channel: the nodes' secrets and pairing codes (D894 §1).
+	enrolment *enrolment
 }
 
 // HeldResultReader fetches a result a node holds, too large to post, from its byte socket:
@@ -184,21 +187,25 @@ func NewService(parts ServiceParts) *Service {
 		database: parts.Database, clock: parts.Clock, settings: parts.Settings,
 		destinations: parts.Destinations, logger: parts.Logger, pollHold: parts.PollHold,
 		nodesHeardSinceStart: map[int64]*connectedNode{}, protocolByNodeID: map[int64]int{},
-		lockedByNodeID: map[int64]lockedNode{},
+		lockedByNodeID: map[int64]lockedNode{}, enrolment: newEnrolment(),
 	}
 }
 
-// Handler serves the node channel's paths.
+// Handler serves the node channel's paths: a hello and a locked report to a node that proves itself by
+// its secret or a pairing code, and every other path only to a request that carries a known node's
+// secret (D894 §1).
 func (service *Service) Handler() http.Handler {
+	authenticated := http.NewServeMux()
+	authenticated.HandleFunc("POST "+nodeproto.PathStatus, service.takeStatus)
+	authenticated.HandleFunc("GET "+nodeproto.PathCommands, service.serveCommands)
+	authenticated.HandleFunc("POST "+nodeproto.PathResult, service.takeResult)
+	authenticated.HandleFunc("POST "+nodeproto.PathProgress, service.takeProgress)
+	authenticated.HandleFunc("POST "+nodeproto.PathTrickplaySheet, service.takeTrickplaySheet)
+	authenticated.HandleFunc("POST "+nodeproto.PathChanged, service.takeChanged)
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST "+nodeproto.PathHello, service.hello)
-	mux.HandleFunc("POST "+nodeproto.PathStatus, service.takeStatus)
-	mux.HandleFunc("GET "+nodeproto.PathCommands, service.serveCommands)
-	mux.HandleFunc("POST "+nodeproto.PathResult, service.takeResult)
-	mux.HandleFunc("POST "+nodeproto.PathProgress, service.takeProgress)
-	mux.HandleFunc("POST "+nodeproto.PathTrickplaySheet, service.takeTrickplaySheet)
-	mux.HandleFunc("POST "+nodeproto.PathChanged, service.takeChanged)
 	mux.HandleFunc("POST "+nodeproto.PathLocked, service.takeLocked)
+	mux.Handle("/", service.authenticated(authenticated))
 	return mux
 }
 

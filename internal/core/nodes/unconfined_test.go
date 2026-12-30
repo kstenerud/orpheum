@@ -23,6 +23,9 @@ func (harness *fixture) postLocked(t *testing.T, report nodeproto.LockedReport) 
 	if report.ProtocolVersion == 0 {
 		report.ProtocolVersion = nodeproto.ProtocolVersion
 	}
+	if report.PairingCode == "" {
+		report.PairingCode = harness.localCode()
+	}
 	encoded, err := json.Marshal(report)
 	if err != nil {
 		t.Fatal(err)

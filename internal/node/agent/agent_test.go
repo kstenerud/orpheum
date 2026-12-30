@@ -93,6 +93,12 @@ type fakeCore struct {
 	configGeneration string
 	// pollsHolding is sent on at each poll, while it has room, with the generation the poll named.
 	pollsHolding chan string
+	// helloSecret is the secret the reply to a hello trades its pairing code for (D894 §1). Guarded by
+	// mutex.
+	helloSecret string
+	// statusAuthorization is the Authorization header of the last status the node posted. Guarded by
+	// mutex.
+	statusAuthorization string
 }
 
 // sendsTokenless has the core send job's commands naming no attempt.
@@ -135,6 +141,7 @@ func (core *fakeCore) receiveLocked(t *testing.T) http.HandlerFunc {
 		reply := nodeproto.LockedReply{MayRunUnconfined: core.mayRunUnconfined}
 		core.mutex.Unlock()
 		if handOn(core, core.lockedReports, report) {
+			//nolint:gosec // G117: a test's reply to a node, its secret the test's own
 			_ = json.NewEncoder(writer).Encode(reply) //nolint:errcheck // a node that went away has no use for it
 		}
 	}
@@ -166,14 +173,16 @@ func startFakeCore(t *testing.T) (*fakeCore, string) {
 		core.mutex.Lock()
 		core.hellos = append(core.hellos, hello)
 		statusEvery, watchFolders, namedCard := core.statusEverySeconds, core.watchFolders, core.namedCard
+		secret := core.helloSecret
 		core.mutex.Unlock()
 		select {
 		case core.helloHeard <- struct{}{}:
 		default:
 		}
+		//nolint:gosec // G117: a test's reply to a node, its secret the test's own
 		if err := json.NewEncoder(writer).Encode(nodeproto.HelloReply{
 			NodeID: 7, Tuning: nodeproto.Tuning{StatusEverySeconds: statusEvery}, WatchFolders: watchFolders,
-			NamedCard: namedCard,
+			NamedCard: namedCard, Secret: secret,
 		}); err != nil {
 			t.Error(err)
 		}
@@ -239,6 +248,7 @@ func (core *fakeCore) receiveStatus(t *testing.T) http.HandlerFunc {
 			t.Errorf("a status named node %q, want the 7 the hello answered", request.Header.Get(nodeHeader))
 		}
 		core.mutex.Lock()
+		core.statusAuthorization = request.Header.Get(nodeproto.HeaderAuthorization)
 		refuse := core.statusesToRefuse > 0
 		core.statusesToRefuse--
 		core.mutex.Unlock()

@@ -21,8 +21,8 @@ func TestWaitForLeave_ReportsEachTickUntilTheCoreLetsItRunUnconfined(t *testing.
 	tick := make(chan time.Time)
 	allowed := make(chan bool, 1)
 	go func() {
-		allowed <- WaitForLeave(t.Context(), socket, nodeproto.LockedReport{Name: "nas", Confinement: lacking}, tick,
-			slog.New(slog.DiscardHandler))
+		allowed <- WaitForLeave(t.Context(), socket, nil,
+			nodeproto.LockedReport{Name: "nas", Confinement: lacking}, tick, slog.New(slog.DiscardHandler))
 	}()
 	first := testutil.Receive(t, core.lockedReports, "the first locked report")
 	if first.Name != "nas" || len(first.Confinement) != 1 || first.ProtocolVersion != nodeproto.ProtocolVersion {
@@ -50,7 +50,7 @@ func TestWaitForLeave_IsFalseWhenTheNodeIsStopped(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	allowed := make(chan bool, 1)
 	go func() {
-		allowed <- WaitForLeave(ctx, socket, nodeproto.LockedReport{Name: "nas"}, make(chan time.Time),
+		allowed <- WaitForLeave(ctx, socket, nil, nodeproto.LockedReport{Name: "nas"}, make(chan time.Time),
 			slog.New(slog.DiscardHandler))
 	}()
 	testutil.Receive(t, core.lockedReports, "the first locked report")

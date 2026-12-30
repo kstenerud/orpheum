@@ -5,13 +5,36 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
+	"os"
+	"path/filepath"
 
+	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/platform/unixsocket"
+	"github.com/kstenerud/orpheum/pkg/atomics"
 	"github.com/kstenerud/orpheum/pkg/guard"
 )
+
+// localPairingCodeMode keeps the local pairing code from every other user, as the socket's key is
+// (D331 §1): whoever reads it can already present the key.
+const localPairingCodeMode = 0o600
+
+// localPairingCodeKeeper writes each local pairing code beside the core's socket, where a node on this
+// machine reads it (nodeproto.LocalPairingCodeSuffix), so that node enrols with no admin's step (D894 §1).
+func localPairingCodeKeeper(socketPath string) func(code string) error {
+	path := socketPath + nodeproto.LocalPairingCodeSuffix
+	return func(code string) error {
+		directory, err := os.OpenRoot(filepath.Dir(path)) //nolint:forbidigo // the socket's own folder
+		if err != nil {
+			return fmt.Errorf("open the core's run directory for its local pairing code: %w", err)
+		}
+		defer func() { _ = directory.Close() }() //nolint:errcheck // the write synced what it wrote
+		return atomics.WriteFile(directory, filepath.Base(path), []byte(code), localPairingCodeMode)
+	}
+}
 
 // runNodeChannel serves the node channel on the core's socket, which each node dials; the returned
 // stop ends it. The core starts no node: each is a service of its own (D233 §2, D235 §4).
@@ -25,6 +48,9 @@ func runNodeChannel(
 	}
 	handler, err := keepSocketKey(ctx, listener.Addr().String(), service.Handler(), logger)
 	if err != nil {
+		return nil, errors.Join(err, listener.Close())
+	}
+	if err := service.KeepLocalPairingCode(localPairingCodeKeeper(listener.Addr().String())); err != nil {
 		return nil, errors.Join(err, listener.Close())
 	}
 	server := guard.HTTPServer(logger, "nodeChannel", guard.PathAsSent,

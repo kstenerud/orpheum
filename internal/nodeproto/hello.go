@@ -19,6 +19,22 @@ const (
 	PathLocked = "/node/v1/locked"
 )
 
+// Every request on the node channel but an enrolling hello or locked report carries the node's secret,
+// made at its enrolment, as a bearer token in the Authorization header; the core refuses one whose
+// secret it does not know, or that names another node (D894 §1). A hello or locked report without
+// one carries a pairing code in its place, which the core trades for the secret in its reply.
+const (
+	// HeaderAuthorization is the header the secret is carried in, as BearerPrefix and the secret.
+	HeaderAuthorization = "Authorization"
+	// BearerPrefix comes before the secret in HeaderAuthorization.
+	BearerPrefix = "Bearer "
+	// LocalPairingCodeSuffix, after the core's socket's path, names the file where the core keeps the
+	// one-time code a node on its own machine trades for its secret, mode 0600 as the socket's key is
+	// (D331 §1): who can read it can already speak on the socket. The core writes a fresh one after each
+	// trade.
+	LocalPairingCodeSuffix = ".pairing"
+)
+
 // QueryAfterCommandSeq is the commands long-poll's parameter: the sequence number of the last command
 // the node took, so the core answers with the ones after it.
 const QueryAfterCommandSeq = "afterCommandSeq"
@@ -41,6 +57,9 @@ type Hello struct {
 	ProtocolVersion int `json:"protocolVersion"`
 	// Name is the node's configured name; the core enrols a node it has not seen by it (D207).
 	Name string `json:"name"`
+	// PairingCode is the one-time code the node trades for its secret (D894 §1): an admin's, made for
+	// Name, or the core's local one (LocalPairingCodeSuffix). Empty from a node that has its secret.
+	PairingCode string `json:"pairingCode,omitempty"`
 	// StartID names this start of the node, random, the same in every hello until it starts again: a
 	// node that restarted has lost the work it held in memory, which the core then counts as
 	// interrupted (D238 §3).
@@ -188,6 +207,9 @@ type HelloReply struct {
 	// NamedCard is the card an admin named for the node's VAAPI encodes, a render node's path, or
 	// empty for Automatic (D599 §2). A node that chose its encoder by another starts again with it.
 	NamedCard string `json:"namedCard"`
+	// Secret is the node's secret, made as its hello's pairing code was traded for it, which it keeps
+	// and carries on every request after (D894 §1); empty when the hello carried its secret already.
+	Secret string `json:"secret,omitempty"`
 }
 
 // LockedReport is what a locked node says, each tick, in place of a hello (D450 §1): a node whose
@@ -199,6 +221,8 @@ type LockedReport struct {
 	ProtocolVersion int `json:"protocolVersion"`
 	// Name is the node's configured name, by which the core enrols it, as a hello's (D207).
 	Name string `json:"name"`
+	// PairingCode is the one-time code the node trades for its secret, as a hello's.
+	PairingCode string `json:"pairingCode,omitempty"`
 	// Build is what the node's binary was built from (D225).
 	Build build.Provenance `json:"build"`
 	// Confinement is what the node would get, per mechanism (D112): at least one not in force.
@@ -210,6 +234,8 @@ type LockedReply struct {
 	// MayRunUnconfined is whether an admin lets the node run without the mechanisms it lacks: once it
 	// does, the node starts its media work and says hello (D450 §1).
 	MayRunUnconfined bool `json:"mayRunUnconfined"`
+	// Secret is the node's secret, as a hello's reply's.
+	Secret string `json:"secret,omitempty"`
 }
 
 // Tuning is how a node behaves where the core's settings decide, sent in the hello's reply and each

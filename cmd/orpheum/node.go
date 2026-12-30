@@ -159,7 +159,8 @@ func checkConfinement(
 // waitWhileLocked holds a node whose confinement is incomplete as its policy forbids, reporting what it
 // lacks each tick until an admin lets it run unconfined; false when it is stopped first (D450 §1).
 func waitWhileLocked(
-	ctx context.Context, config Config, confinement []confine.State, tick <-chan time.Time, logger *slog.Logger,
+	ctx context.Context, config Config, credentials *agent.Credentials, confinement []confine.State,
+	tick <-chan time.Time, logger *slog.Logger,
 ) bool {
 	logger.ErrorContext(ctx, "node.confinement_policy forbids running without a mechanism that is not in "+
 		"force: this node reads no media and runs no FFmpeg until an admin lets it run without it on "+
@@ -168,7 +169,23 @@ func waitWhileLocked(
 	report := nodeproto.LockedReport{
 		Name: config.Node.Name, Build: thisBuild(), Confinement: confinementReport(confinement),
 	}
-	return agent.WaitForLeave(ctx, config.Node.CoreSocket, report, tick, logger)
+	return agent.WaitForLeave(ctx, config.Node.CoreSocket, credentials, report, tick, logger)
+}
+
+// openCredentials opens what the node proves itself to its core by (D894 §1): the secret its
+// persistent directory keeps, and the pairing code it trades for one until it has it, node.pairing_code
+// or else the core's local code beside the core's socket. The returned func closes the directory.
+func openCredentials(config Config) (*agent.Credentials, func(), error) {
+	stateDir, err := os.OpenRoot(config.Instance.PersistentDir) //nolint:forbidigo // the node's state, no media root
+	if err != nil {
+		return nil, nil, fmt.Errorf("open the node's persistent directory for its secret: %w", err)
+	}
+	credentials, err := agent.OpenCredentials(stateDir, config.Node.PairingCode, config.Node.CoreSocket)
+	if err != nil {
+		_ = stateDir.Close() //nolint:errcheck // the read's error is the one to report
+		return nil, nil, err
+	}
+	return credentials, func() { _ = stateDir.Close() }, nil //nolint:errcheck // nothing was written unsynced
 }
 
 // shimPathFor is the shim every FFmpeg run is started through: this binary, re-executed to confine it
@@ -229,8 +246,13 @@ func runNodeStart(ctx context.Context, config Config, log processLog, seams node
 	logger := log.logger
 	ticker, setStatusEvery := statusTicker(seams)
 	defer ticker.Stop()
+	credentials, closeCredentials, err := openCredentials(config)
+	if err != nil {
+		return err
+	}
+	defer closeCredentials()
 	confinement, isLocked := checkConfinement(ctx, config, logger, seams)
-	if isLocked && !waitWhileLocked(ctx, config, confinement, ticker.C, logger) {
+	if isLocked && !waitWhileLocked(ctx, config, credentials, confinement, ticker.C, logger) {
 		return nil
 	}
 	opened := openNodeRoots(ctx, config, logger)
@@ -250,19 +272,9 @@ func runNodeStart(ctx context.Context, config Config, log processLog, seams node
 		return err
 	}
 	scanner := newScanner(config, opened.roots, runner, hello, opened.disks)
-	// A node that cannot use its prepared directory still scans and serves files as they are; it
-	// says why it makes no chunks, and each run it is asked for is refused with that reason.
-	directory, err := openPreparedDirectory(config, runner, detected.encoderChoice.Chosen, hello, logger)
-	if err != nil {
-		logger.ErrorContext(ctx, "this node cannot make chunks; it serves files as they are",
-			slogx.EventKey, "chunkMakingUnavailable", "err", err)
-	} else {
-		defer directory.shut()
-		if _, evictErr := directory.shelf.Evict(ctx); evictErr != nil {
-			logger.WarnContext(ctx, "could not bring the prepared directory within its budget",
-				slogx.EventKey, "preparedBudgetEvictFailed", "err", evictErr)
-		}
-	}
+	directory, shutDirectory := openPreparedOrServeAsIs(ctx, config, runner, detected.encoderChoice.Chosen, hello,
+		logger)
+	defer shutDirectory()
 	heldResults, hashes := agent.NewHeldResults(), namedfile.NewHashes()
 	// One index of the core's folder ids: the agent takes them, and its lines, the watcher's and the
 	// byte socket's name a folder by them (proposals-2026-12-02 E1).
@@ -280,7 +292,7 @@ func runNodeStart(ctx context.Context, config Config, log processLog, seams node
 	hello.ByteSocketPath = byteSocketPath
 	slowest := hello.Capacity.SlowestReadBytesPerSecond
 	workers := agent.Workers{
-		Scanner: seams.scannerOf(scanner), Artworker: deriver, StillTaker: deriver,
+		Credentials: credentials, Scanner: seams.scannerOf(scanner), Artworker: deriver, StillTaker: deriver,
 		Subtitler: subtitle.NewExtractor(runner, slowest), ThroughReader: readthrough.NewReader(runner, slowest),
 		SoundFingerprinter: fingerprint.NewFingerprinter(runner), Trickplayer: trickplay.NewMaker(runner, slowest),
 		HeldResults: heldResults, Hashes: hashes, Stuck: stuckOf(runner), SetStatusEvery: setStatusEvery,
@@ -288,10 +300,7 @@ func runNodeStart(ctx context.Context, config Config, log processLog, seams node
 		SystemVideoMaker: systemVideoMaker(runner, opened.systemFolder), SetLogLevel: nodeLogLevelSetter(log),
 		Folders: folders,
 	}
-	prober := probe.NewProber(runner, time.Duration(config.Node.ProbeTimeoutSeconds)*time.Second)
-	workers.FieldSampler, workers.ProbeReader = prober, prober
-	workers.EndedWorkKept, workers.ReadStallWindow = workPacing(config)
-	workers.ReadStallWindow = cmp.Or(seams.readStallWindow, workers.ReadStallWindow)
+	withProbingAndPacing(&workers, config, runner, seams)
 	withPreparedDirectory(&workers, directory)
 	workers.FindDevices = devicesOf(ctx, opened.roots, workers.PreparedDirectory, opened.disks)
 	watcher, stopWatching := startWatching(ctx, config, opened.roots, workers.FindDevices, folders, logger)
@@ -300,6 +309,35 @@ func runNodeStart(ctx context.Context, config Config, log processLog, seams node
 	return runAgent(ctx, &choiceRetaker{
 		config: config, runner: runner, hello: hello, detected: detected, directory: directory, logger: logger,
 	}, opened.roots, workers, settings, ticker.C)
+}
+
+// withProbingAndPacing gives workers the prober, bounded by node.probe_timeout_seconds, and how long
+// ended work is kept and a read may stall.
+func withProbingAndPacing(workers *agent.Workers, config Config, runner *execx.Runner, seams nodeSeams) {
+	prober := probe.NewProber(runner, time.Duration(config.Node.ProbeTimeoutSeconds)*time.Second)
+	workers.FieldSampler, workers.ProbeReader = prober, prober
+	workers.EndedWorkKept, workers.ReadStallWindow = workPacing(config)
+	workers.ReadStallWindow = cmp.Or(seams.readStallWindow, workers.ReadStallWindow)
+}
+
+// openPreparedOrServeAsIs opens the node's prepared directory, within its budget, and the func that
+// shuts it. A node that cannot use its prepared directory still scans and serves files as they are; it
+// says why it makes no chunks, and each run it is asked for is refused with that reason.
+func openPreparedOrServeAsIs(
+	ctx context.Context, config Config, runner *execx.Runner, encoder encode.Encoding, hello nodeproto.Hello,
+	logger *slog.Logger,
+) (preparedDirectory, func()) {
+	directory, err := openPreparedDirectory(config, runner, encoder, hello, logger)
+	if err != nil {
+		logger.ErrorContext(ctx, "this node cannot make chunks; it serves files as they are",
+			slogx.EventKey, "chunkMakingUnavailable", "err", err)
+		return directory, func() {}
+	}
+	if _, evictErr := directory.shelf.Evict(ctx); evictErr != nil {
+		logger.WarnContext(ctx, "could not bring the prepared directory within its budget",
+			slogx.EventKey, "preparedBudgetEvictFailed", "err", evictErr)
+	}
+	return directory, directory.shut
 }
 
 // runAgent runs the node's agent with workers over roots until ctx ends, trying meanwhile, where its

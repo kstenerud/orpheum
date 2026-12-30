@@ -335,8 +335,9 @@ func TestRemoveNode_ARetiredNodeIsToldToSayHelloAgainAndItsNameEnrolsANewNode(t 
 		harness.service.IsConnected(ctx, retired) {
 		t.Errorf("a retired node is %s, want %s and not connected", connection, AwaitingHello)
 	}
-	if _, status := harness.poll(t, retired, 0); status != http.StatusConflict {
-		t.Errorf("a retired node's poll answered %d, want %d: say hello first", status, http.StatusConflict)
+	if _, status := harness.poll(t, retired, 0); status != http.StatusUnauthorized {
+		t.Errorf("a retired node's poll answered %d, want %d: its secret is forgotten (D894)", status,
+			http.StatusUnauthorized)
 	}
 	if enrolled := harness.hello(t, nodeproto.Hello{Name: "local"}).NodeID; enrolled == retired {
 		t.Errorf("its name said hello again as node %d, the retired one; want a new node", enrolled)
@@ -374,6 +375,7 @@ func (harness *fixture) pollCommands(t *testing.T, nodeID int64) <-chan int {
 			return
 		}
 		request.Header.Set(NodeIDHeader, strconv.FormatInt(nodeID, 10))
+		harness.carrySecret(request, nodeID)
 		// On a connection of its own: one reused would be tried again, unseen, once the handler failed.
 		client := &http.Client{Transport: &http.Transport{DisableKeepAlives: true}}
 		response, err := client.Do(request)
@@ -407,7 +409,9 @@ func TestHello_ANodeOnAnotherProtocolIsRefusedAndItsWorkWaitsUntilItIsUpdated(t 
 	ctx := t.Context()
 	settingstest.Set(t, harness.settings, settings.ShouldScanOnNodeHello, "false")
 	connected := harness.hello(t, nodeproto.Hello{Name: "local"})
-	older := nodeproto.Hello{Name: "local", ProtocolVersion: nodeproto.ProtocolVersion + 1}
+	older := nodeproto.Hello{
+		Name: "local", ProtocolVersion: nodeproto.ProtocolVersion + 1, PairingCode: harness.localCode(),
+	}
 	encoded, err := json.Marshal(older)
 	if err != nil {
 		t.Fatal(err)

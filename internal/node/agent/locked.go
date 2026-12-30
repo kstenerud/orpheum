@@ -3,12 +3,8 @@
 package agent
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
-	"fmt"
 	"log/slog"
-	"net/http"
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/nodeproto"
@@ -20,11 +16,11 @@ import (
 // report to the core at once and then each tick, until the core answers that an admin lets it run
 // without the confinement it lacks. It is true then, and false when ctx ends first.
 func WaitForLeave(
-	ctx context.Context, socketPath string, report nodeproto.LockedReport, tick <-chan time.Time,
-	logger *slog.Logger,
+	ctx context.Context, socketPath string, credentials *Credentials, report nodeproto.LockedReport,
+	tick <-chan time.Time, logger *slog.Logger,
 ) bool {
 	report.ProtocolVersion = nodeproto.ProtocolVersion
-	locked := &Agent{client: unixsocket.Client(socketPath, 0)}
+	locked := &Agent{client: unixsocket.Client(socketPath, 0), credentials: credentials, logger: logger}
 	for {
 		reply, err := locked.postLocked(ctx, report)
 		switch {
@@ -47,11 +43,8 @@ func WaitForLeave(
 
 // postLocked posts a locked node's report and reads the core's answer.
 func (agent *Agent) postLocked(ctx context.Context, report nodeproto.LockedReport) (nodeproto.LockedReply, error) {
-	encoded, err := json.Marshal(report)
-	if err != nil {
-		return nodeproto.LockedReply{}, fmt.Errorf("encode the locked report: %w", err)
-	}
-	var reply nodeproto.LockedReply
-	err = agent.exchange(ctx, http.MethodPost, nodeproto.PathLocked, 0, bytes.NewReader(encoded), &reply)
-	return reply, err
+	report.PairingCode = agent.credentials.pairingCode()
+	return trading(ctx, agent, nodeproto.PathLocked, report, func(reply nodeproto.LockedReply) string {
+		return reply.Secret
+	})
 }

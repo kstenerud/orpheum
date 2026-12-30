@@ -46,9 +46,8 @@ func (service *Service) takeLocked(writer http.ResponseWriter, request *http.Req
 		http.Error(writer, "a locked report names its node", http.StatusBadRequest)
 		return
 	}
-	node, err := enrol(ctx, service.database, service.clock, report.Name)
-	if err != nil {
-		service.fail(ctx, writer, "enrol the node", err)
+	node, secret, isAdmitted := service.admit(ctx, writer, request, report.Name, report.PairingCode)
+	if !isAdmitted {
 		return
 	}
 	if !service.speaksThisProtocol(node.ID, report.ProtocolVersion) {
@@ -72,7 +71,7 @@ func (service *Service) takeLocked(writer http.ResponseWriter, request *http.Req
 			slogx.EventKey, "nodeLocked", "nodeName", report.Name, "nodeId", node.ID,
 			"confinement", report.Confinement, "build", report.Build.String())
 	}
-	writeJSON(writer, nodeproto.LockedReply{MayRunUnconfined: isAllowed})
+	writeJSON(writer, nodeproto.LockedReply{MayRunUnconfined: isAllowed, Secret: secret})
 }
 
 // UnconfinedLeave is the admin's leave for a node to run without the confinement its kernel lacks;

@@ -45767,4 +45767,11 @@ plan's proposal.
 The order of the work is the plan's §5: enrolment by code and the per-node secret on the Unix socket
 first, then the TCP carrier, then the node version window, then a walk on a second machine.
 
-**Status:** decided (2026-12-30); not built.
+**Status:** built in part (2026-12-30), §2–§5 not built: step 1, the secret made at enrolment by a one-time pairing
+code and carried as a bearer token on every request over the Unix socket; a node on the core's machine
+trades the core's local code, kept beside its socket mode 0600, with no admin's step. TLS and its
+pinned certificate are step 2.
+
+**Proven by:**
+
+- 1: TestEnrolment_AHelloWithNeitherSecretNorCodeIsRefusedAndRecorded, TestEnrolment_AnAdminsCodeIsTradedForASecretOnce, TestEnrolment_AnAdminsCodeExpires, TestEnrolment_TheLocalCodeIsRenewedAfterEachTrade, TestEnrolment_ARequestWithoutItsNodesSecretIsRefused, TestEnrolment_ARestartedCoreKnowsTheSecretsItTraded, TestCredentials_TheSecretIsKeptMode0600AndSurvivesARestart, TestCredentials_TheConfiguredCodeElseTheCoresLocalOneIsTraded, TestCredentials_TheHelloTradesTheCodeAndEachRequestAfterCarriesTheSecret, TestNodeEnrolment_AnAdminMakesANodesPairingCode, TestNodeEnrolment_ThisMachineShowsTheRefusedNodeRequests

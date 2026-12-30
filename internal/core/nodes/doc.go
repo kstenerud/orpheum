@@ -7,6 +7,16 @@
 //
 // # Invariants
 //
+//   - A node is served only with the secret its enrolment made (D894 §1): its hello or locked report
+//     trades a one-time pairing code, an admin's for its name or the core's local one, for a secret
+//     whose SHA-256 alone persistent.db keeps, and every other request carries it as a bearer token.
+//     A request without a secret the core knows, or with another node's, is refused 401 and recorded for
+//     the machines page. Enforced by TestEnrolment_AHelloWithNeitherSecretNorCodeIsRefusedAndRecorded,
+//     TestEnrolment_AnAdminsCodeIsTradedForASecretOnce, TestEnrolment_AnAdminsCodeExpires,
+//     TestEnrolment_TheLocalCodeIsRenewedAfterEachTrade,
+//     TestEnrolment_ARequestWithoutItsNodesSecretIsRefused and
+//     TestEnrolment_ARestartedCoreKnowsTheSecretsItTraded.
+//
 //   - A folder on a node has one id, FolderID, made the first time the core meets its node and path,
 //     never deleted nor reused; a line at INFO or above names a folder by it as rootId, never by its
 //     path, and the DEBUG line folderIs says the path beside it; every library folder added has one

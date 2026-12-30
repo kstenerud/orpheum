@@ -68,11 +68,15 @@ func restartedFixture(t *testing.T, before *fixture) *fixture {
 		Database: before.database, Clock: before.clock, Settings: before.settings,
 		Destinations: before.destinations, Logger: slog.New(slog.DiscardHandler), PollHold: time.Second,
 	})
+	// The node keeps the secrets it traded for; the core recovers them from persistent.db (D894 §1).
+	if err := service.KeepLocalPairingCode(before.credentials.keepLocalCode); err != nil {
+		t.Fatal(err)
+	}
 	server := httptest.NewServer(service.Handler())
 	t.Cleanup(server.Close)
 	return &fixture{
 		database: before.database, settings: before.settings, service: service, destinations: before.destinations,
-		server: server, clock: before.clock,
+		server: server, clock: before.clock, credentials: before.credentials,
 	}
 }
 

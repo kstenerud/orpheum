@@ -57,6 +57,7 @@ func resultsFromFakeCore(t *testing.T, socket string, command nodeproto.Command)
 	var isSent atomic.Bool
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST "+nodeproto.PathHello, func(writer http.ResponseWriter, _ *http.Request) {
+		//nolint:gosec // G117: a test's reply to a node, its secret the test's own
 		_ = json.NewEncoder(writer).Encode(nodeproto.HelloReply{NodeID: 1}) //nolint:errcheck // the node says if not
 	})
 	mux.HandleFunc("GET "+nodeproto.PathCommands, func(writer http.ResponseWriter, request *http.Request) {

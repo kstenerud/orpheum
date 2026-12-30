@@ -150,6 +150,9 @@ func (agent *Agent) exchange(ctx context.Context, method, path string, nodeID in
 	if nodeID != 0 {
 		request.Header.Set(nodeHeader, strconv.FormatInt(nodeID, 10))
 	}
+	if secret := agent.credentials.bearer(); secret != "" {
+		request.Header.Set(nodeproto.HeaderAuthorization, nodeproto.BearerPrefix+secret)
+	}
 	response, err := agent.client.Do(request)
 	if err != nil {
 		return fmt.Errorf("%s %s: %w", method, path, err)

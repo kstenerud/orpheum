@@ -240,7 +240,11 @@ const (
 type NodeConfig struct {
 	Name string `toml:"name"`
 	// CoreSocket is the core's socket, which the node dials (D242 §7).
-	CoreSocket          string   `toml:"core_socket"`
+	CoreSocket string `toml:"core_socket"`
+	// PairingCode is the one-time code an admin made for this node, which its first hello trades for
+	// the secret it keeps (D894 §1); "" for a node on the core's machine, which reads the core's local
+	// code beside its socket.
+	PairingCode         string   `toml:"pairing_code"`
 	RootPaths           []string `toml:"root_paths"`
 	FFmpegDir           string   `toml:"ffmpeg_dir"`
 	ConfinementPolicy   string   `toml:"confinement_policy"`
