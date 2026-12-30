@@ -25,6 +25,26 @@ holds one, names the entry under the failure (`known_flakes.py`;
 
 ## Entries
 
+### F41 — `web/apps/web/src/sw.test.ts`, "takes a booting page's own file from the discovery at once, never waiting on a path it cannot say yet"
+
+**Seen as:** `expected undefined to be 200` at `sw.test.ts:147`, the answer `settledOver` returned.
+
+**Occurrences:**
+- 2026-12-30 about 18:55 UTC, a whole `npm --prefix web test` run beside three runs of F29's file
+  (F29's next step), load average about 15; 1 of 6347 tests failed. Nothing in the web had changed
+  since the last passing run.
+
+**Likely cause, not yet shown:** the worker checks the kept file's hash with `sha256Of`
+(`crypto.subtle.digest`), which Node answers from its thread pool in real time. `settledOver`
+(`test-service-worker.ts`) advances the fake clock in 100 ms steps with one `setImmediate` between
+them, so the work gets about 16 turns of the event loop, not a span of real time: a loaded machine
+can leave the digest unfinished when the steps run out.
+
+**Next step:** confirm by making the digest slow in a run of this test alone (wrap `sha256Of` with
+a real delay of a few ms); if it fails so, let `settledOver` wait between steps until the real work
+it started has had its turn (a bounded real wait per step, not a count of turns), and check every
+other `settledOver` caller still passes.
+
 ### F40 — `web/apps/web/src/repoint-root.test.tsx`, "saying a folder moved > opens the file picker at once at the folder's own place, with no dialog before it"
 
 **Seen as:** `.toHaveProperty() expects to receive a valid object, but got undefined`, the picker's
@@ -185,10 +205,19 @@ not to a request the page never stops making.
   along with the session". The change is in the core's hub and in comments in the web, and none of
   it is on this test's path. Load average 21; 1 of 460 tests in the run failed. Passed alone at
   once after: the test took 0.9 s.
+- 2026-12-30 18:47 UTC, `make check` after "test(node): the status tests move beside the others, and
+  the map lists node_pairing_code" (Go tests and a doc row; nothing in the web). Same message; the
+  file took 16.4 s, load average about 18 over the quarter hour before. Twice now.
 
-**Next step:** run it under a parallel load (`npm test` of the
-whole web beside it); if it fails there, find which screen's import is still pending
-(`stillWaitingOn` names it) and whether the test can import it before the page asks for it.
+**Under load (2026-12-30 about 18:55 UTC):** three runs of the file beside a whole `npm --prefix web
+test` passed, 2 tests each; so a whole web run alone does not bring it out. Both failures came
+under `make check` with Go's tests beside it. Likely the lazily loaded Play screen (`play.tsx`,
+`later-screens.tsx`), whose first transform under vitest is large; the play tests that pass
+import `play.tsx` up front, and this file does not.
+
+**Next step:** run the file three times beside `go test ./...` as well as the web run; if it fails,
+see that `stillWaitingOn`'s screen is Play, and import `./play.tsx` up front in the file, as the play
+tests do.
 
 ### F2 — `play-castee-overlay.test.tsx`: a `settleUntil` timed out under load
 
