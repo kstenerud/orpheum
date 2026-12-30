@@ -242,6 +242,19 @@ Raise the limit on the host (a container shares its host's): add
 `fs.pipe-user-pages-soft = 65536` (256 MiB) to `/etc/sysctl.d/90-orpheum-pipes.conf`, then run
 `sysctl --system`. The node logs this once per start.
 
+## A restore from the web waits, or says "Look at the server"
+
+**Restore** in **Updates and backups** stops the server, puts the backup in place and starts it
+again; the page waits for it to answer, and says whether the backup's server came back or the one
+from before. Where nothing starts the server again by itself (it was started by hand, not by
+Docker's restart policy or a service), the question and the page say so: start it again by hand,
+as you started it before, and it finishes the restore as it starts.
+
+After ten minutes with no answer, the page says to look at the server. Read the core's log (for
+Docker, `docker compose logs orpheum-core`): it says what the restore is doing, or why it stopped.
+A restore that fails puts back what was there, so starting the server again brings back the server
+from before, and **Updates and backups** then says why.
+
 ## Installed from the one compose file, or on OpenMediaVault
 
 These are for a server installed from OpenMediaVault's `orpheum-omv.yaml`

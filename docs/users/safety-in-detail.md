@@ -107,6 +107,9 @@ DNS token for certificates, and each person's Trakt link if they make one.
   are logged with any secret in them hidden.
 - Backups leave your keys out unless you ask. A backup holds secrets only encrypted. Restore one
   without its keys and you simply re-enter those secrets; nothing else is lost.
+- A restore from the web asks for the admin's own password each time, and for the backups password
+  where the backup's keys are sealed by it. Neither is kept: the backups password opens the sealed
+  keys for that restore alone, and no password manager is offered it to fill.
 - Problem reports stay with you. A problem report is made on your server and kept for your admin.
   Nothing is sent anywhere automatically. Its shareable version replaces titles, file paths, names,
   addresses and e-mails with meaningless tags before you send it to anyone.

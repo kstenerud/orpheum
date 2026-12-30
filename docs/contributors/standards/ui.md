@@ -119,6 +119,11 @@ These are two different things (D408), and each behaves its own way.
 - A main action that fails keeps the dialog open and says why, next to the cause.
 - A dialog whose task becomes a result is replaced by the next dialog, not changed in place.
 - A choice of one from a list is a pop-up at its opener. A task of several steps is a page.
+- **A restore's question holds two passwords** (plans/file-picker.md §9.1), the one exception to a
+  confirm's one field, its reason written in `restore-question.tsx`: the owner asked for exactly one
+  confirmation of a restore. As Restore is asked, a press outside, Escape and Back do nothing
+  (`ConfirmDialog`'s `isBusy`), so neither password is lost to a stray press, and a wrong one is
+  said at its field with the question kept.
 
 - **The file picker departs from this rule where its plan says** (D881, plans/file-picker.md §3).
   It is a large dialog (48rem, D539 §6). It opens on the row it came from, else the first, never on
@@ -310,6 +315,9 @@ Every page answers a question someone asks, and shows nothing nobody would act o
   is in trouble.
   The file picker's head says "On nas" only with several machines, and with one names none
   (`file-picker.test.tsx`, "names the machine it is on only where there are two").
+- **A restore's picker shows the backups first** (plans/file-picker.md §9.1): the four names a
+  backup has are listed, newest first, and any other file is hidden until asked for, as nobody
+  would restore it (`restore-flow.ts`'s `isBackupName`).
 
 *Enforced by:* review.
 
@@ -341,7 +349,8 @@ named yet.
 | Navigation rail, its panel and the Account menu | `navigation-rail.tsx`, `navigation-place-items.tsx`, `navigation-panel.tsx`, `account-menu.tsx` | The places of a window wider than a phone's that is no television's: the rail at the left, the panel over the content at Menu, Server and You at its foot, You the person's circle leading to their own pages (D722, D755 §1). Every form's items and rows are the one drawing, `navigation-place-items.tsx` and `navigation-panel.tsx` (D729) |
 | Navigation tabs | `navigation-tabs.tsx`, `navigation-place-items.tsx` | The places of a phone held upright: a bar of three tabs at the bottom, Home, Libraries and You, no drawer, the list of libraries as a sheet over it (D722, D755 §1) |
 | Stepper | `number-input.tsx`, becoming the Stepper | A small whole number in a range (D538 §9) |
-| Confirm | `confirm-button.tsx`, until batch 2 | Today's ask-first for what cannot be undone (rule 8) |
+| Confirm | `confirm-button.tsx`, until batch 2 | Today's ask-first for what cannot be undone (rule 8). Its named options, each tested in `confirm-button.browser.test.tsx`: `isBusy`, open and busy until its action answers; `hasFields`, starting on Cancel though it holds fields; `isWide`; `isDescribedByConsequence`, a screen reader told its consequence alone. A restore's question uses all four (`restore-question.tsx`) |
+| Restore a backup | `restore-backup.tsx`, `restore-question.tsx`, `restore-code.tsx` | Updates and backups' Restore a backup…: the file picker in the backups folder, the one question, then the wait for the server (plans/file-picker.md §9.1–§9.3); its code loads as its button is pointed at or focused |
 | IconButton | `icon-button.tsx` | A button that is an icon alone, with its accessible name; round at 56, 64, 72 and 96 px where asked, as the overlay's larger play is (D548 §11); bare on the page's ground at the pad's 48 px, and 60 px for its play (R43) |
 | SessionChip | `session-chip.tsx` | Where the film plays and who watches with this person: the bar's one pill, "On ‹screen› · Alone" or "· Together", opening the session's sheet at its top (D766 §3), and the full-screen overlay's two chips, each opening it at its section (R13); grey at the default, lit in the status blue away from here or together; 36 px tall, 30 px on a phone, pressed over 44 px |
 | CastHandOverNote | `cast-hand-over-note.tsx` | A hand-over to a screen: waiting, with its countdown, hint and Cancel; unanswered or refused, on the same card, with Pick another and Try again (R33, R34) |

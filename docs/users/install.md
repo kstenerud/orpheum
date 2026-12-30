@@ -447,7 +447,15 @@ by uninstalling Docker Desktop; `docker compose down` alone keeps it. Your media
 open the server's secrets and its certificate among them, so a restore from it brings everything
 back. Keep the folder as private as the PC itself: whoever has a copy has the server.
 
-**To put a backup back**, in the compose file's folder, on the same PC or a new one:
+**To put a backup back from the web**, while the server runs: as an admin, open **Updates and
+backups** and press **Restore a backup…**. It lists the server's backups and the copies in the
+`backups` folder, newest first; a backup made elsewhere goes in that `backups` folder first. Choose
+one and press **Use this backup**; the server reads it and asks once, **Restore this backup?**,
+saying what it brings back, with your own password (and the backups password, where its keys are
+sealed). Press **Restore**: the server keeps a backup of what is there now, restarts with the
+chosen one, and the page says which came back. Everyone signs in again.
+
+**To put a backup back** from a terminal, in the compose file's folder, on the same PC or a new one:
 
 1. **On a new PC or after the volume was deleted**, install as in steps 1 to 6, with the
    `backups` folder beside `compose.yaml`, and let it start once. Skip this when the server is
