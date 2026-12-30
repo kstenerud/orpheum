@@ -1,18 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { ladderAudioRenditionIndex, playTrackChosen, soundChoiceCause } from "@orpheum/player";
+import { playTrackChosen } from "@orpheum/player";
 import { useMemo, type JSX, type ReactNode } from "react";
 
-import { useAudioChoice } from "./audio-tracks.tsx";
-import { hasACentre, useHasOwnAudioTracks, useOwnTrackChoice } from "./ladder-sound.ts";
-import { useOwnChoice, useSoundRangeModeChoice } from "./sound.tsx";
-import { useThisDeviceSoundTiming } from "./sound-delay.tsx";
+import { useAudioChoice } from "./audio-tracks.ts";
+import { useHasOwnAudioTracks, useOwnTrackChoice } from "./ladder-sound.ts";
+import { useSoundRangeModeChoice } from "./sound-hooks.ts";
+import { useThisDeviceSoundTiming } from "./sound-delay-hooks.ts";
 import type { GuestSoundOf } from "./together-sound.ts";
 import type { PlaybackDecision } from "./watching.ts";
 import { useSubtitleChoice, useSubtitlesWorkedByARemote } from "./subtitle-choice.ts";
 import type { FilmParts } from "./film-parts.ts";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
-import type { OwnChoiceState } from "./own-sound-keeping.ts";
+
+import { useGuestsBoost } from "./together-guest-tracks-hooks.ts";
 
 /**
  * The guest's own sound and subtitles (D471), held around the guest's stage for the Play page's
@@ -90,41 +91,6 @@ export function GuestTracksProvider(
     [subtitles, audio, canSwitch, own.level, boost, soundRangeMode],
   );
   return <PlayerTracksContext value={tracks}>{props.children}</PlayerTracksContext>;
-}
-
-/**
- * The guest's dialogue boost, as a person's own film offers it (LadderTracks, OwnFileTracks): on the
- * ladder where the track playing has a boosted mix, switched in place; over the film's own sound
- * where it has a centre to raise, starting off, and turned on, its session asking for the film again
- * (chooseSound). Undefined where it is not offered.
- */
-function useGuestsBoost(
-  decision: PlaybackDecision,
-  ladder: FilmParts["ladder"],
-  sound: GuestSoundOf,
-): OwnChoiceState | undefined {
-  const playing = ladder?.sound;
-  const isOffered =
-    ladder === undefined
-      ? hasACentre(decision)
-      : playing !== undefined &&
-        ladderAudioRenditionIndex(decision.tracks, { ...playing, isBoosted: true }) !== undefined;
-  const boost = useOwnChoice("isDialogueBoostOn", {
-    isInitiallyOn: ladder === undefined ? false : decision.preferences.isDialogueBoostOn,
-    onSwitched: (isOn) => {
-      if (ladder !== undefined && playing !== undefined) {
-        const boosted = { audioTrackIndex: playing.audioTrackIndex, isBoosted: isOn };
-        ladder.playSound(boosted, soundChoiceCause(boosted));
-      }
-    },
-    // Its session asks for the film again where its playback has no boosted mix (chooseSound).
-    onKept: (isOn) => {
-      sound.onKept({ kind: "boost", isOn });
-    },
-    keep: (isOn) => sound.keeper.keep({ isDialogueBoostOn: isOn }),
-    isOffered,
-  });
-  return isOffered ? boost : undefined;
 }
 
 /** What a guest's choice that cannot play in place does: nothing, the film playing on as it is. */

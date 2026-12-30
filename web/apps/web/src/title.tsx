@@ -35,7 +35,8 @@ import { useReadAgainAsCastEnds } from "./read-again-as-cast-ends.ts";
 import { TitleProgress, TitleStarts } from "./title-starts.tsx";
 import { useEpisodeReached } from "./episode-page-reached.ts";
 import { i18n } from "./i18n.ts";
-import { UpTrail, useLibraryContext } from "./up-trail.tsx";
+import { UpTrail } from "./up-trail.tsx";
+import { useLibraryContext } from "./up-trail-hooks.ts";
 import {
   episodePageUpward,
   libraryCrumb,

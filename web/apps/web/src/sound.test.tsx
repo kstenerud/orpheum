@@ -9,10 +9,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resumes } from "./router.ts";
 import { heldUpright, soundRangesOpened } from "./test-castee.tsx";
 import { choosing, opened, openedSubmenu } from "./test-player-menus.tsx";
-
 import type { PlaybackDecision } from "./watching.ts";
 import { Play } from "./play.tsx";
-import { BoostBox, useOwnChoice, type OwnChoiceWays } from "./sound.tsx";
+import { BoostBox } from "./sound.tsx";
+import { useOwnChoice, type OwnChoiceWays } from "./sound-hooks.ts";
 import {
   bodyField,
   click,

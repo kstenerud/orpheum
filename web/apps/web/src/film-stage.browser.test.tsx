@@ -12,7 +12,8 @@ import "./film-player.css";
 
 import { describe, expect, it } from "vitest";
 
-import { FilmShapeContext, FilmStage } from "./film-stage.tsx";
+import { FilmStage } from "./film-stage.tsx";
+import { FilmShapeContext } from "./film-stage-hooks.ts";
 import { measuredAtRest } from "./test-at-rest.ts";
 import { mount } from "./test-dom.tsx";
 

@@ -18,7 +18,8 @@ import {
   LocalDevicesShown,
   localDevicesAnswer,
 } from "./test-local-devices.tsx";
-import { PlayOrSendOn, sendingKnownWithinMs } from "./play-or-send-on.tsx";
+import { PlayOrSendOn } from "./play-or-send-on.tsx";
+import { sendingKnownWithinMs } from "./play-or-send-on-hooks.ts";
 import { LiveProvider } from "./live.tsx";
 import {
   buttonWithText,

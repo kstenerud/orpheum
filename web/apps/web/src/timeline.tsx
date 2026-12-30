@@ -6,14 +6,11 @@ import { useRef, type CSSProperties, type JSX, type KeyboardEvent, type RefObjec
 import { useTranslation } from "react-i18next";
 
 import { clockText } from "./date-time-text.ts"; // the one way a film's clock is written
-import { fractionAlong, useTouchAnywhere } from "./range-touch.ts";
 import { useShownPlace, type Place } from "./timeline-shown-place.ts";
 import { useSteppedElsewhere } from "./timeline-stepped.ts";
 import { ScrubPicture, scrubCellAt, shownPictureWidthPx } from "./scrub-pictures.tsx";
 import type { ScrubPictures } from "@orpheum/sdk/trickplay";
-
-/** How finely a drag along a timeline moves the film: a second. */
-const dragStepMs = 1000;
+import { useTouchSeeks, dragStepMs } from "./timeline-hooks.ts";
 
 /** Where the film stands and its length, "1:01 / 10:00"; where it alone while its length is not known. */
 export function ClockTimes(props: {
@@ -28,20 +25,6 @@ export function ClockTimes(props: {
         ? `${clockText(positionMs, language)} / ${clockText(durationMs, language)}`
         : clockText(positionMs, language)}
     </span>
-  );
-}
-
-/** A touch anywhere along the slider seeks to there, in the drag's steps (useTouchAnywhere). */
-function useTouchSeeks(
-  inputRef: RefObject<HTMLInputElement | null>,
-  mostMs: number,
-  onSeek: (positionMs: number) => void,
-): void {
-  useTouchAnywhere(
-    inputRef,
-    (clientX, rect) =>
-      Math.round((fractionAlong(clientX, rect) * mostMs) / dragStepMs) * dragStepMs,
-    onSeek,
   );
 }
 

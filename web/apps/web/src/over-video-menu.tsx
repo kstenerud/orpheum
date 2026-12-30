@@ -8,7 +8,8 @@ import { useTranslation } from "react-i18next";
 import { DropDown } from "./drop-down.tsx";
 import { ListEntry, ListOption, ListSubmenu } from "./list-box.tsx";
 import { MutedIcon, SettingsIcon, SoundIcon, SubtitlesIcon } from "./player-icons.tsx";
-import { currentLabelOf, type ActionChoice } from "./route-chooser.tsx";
+import { currentLabelOf } from "./route-chooser.tsx";
+import type { ActionChoice } from "./route-chooser-model.ts";
 
 /**
  * The menus over a film (D407 §8, D538 §8, R61) and their parts, the player's (player-menus.tsx,

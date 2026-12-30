@@ -403,7 +403,7 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // now-playing-words.ts). What the entry gained is the bar's place and the card's state
 // (now-playing.tsx, session-panel-open.ts), a little more than the tray's signs it lost. The rest is
 // no code at all: the bar shares the transport, the remote's source and the film of a cast with the
-// Play page (player-controls.tsx, remote-source.ts, castee-film.tsx), so the bundler gives each a
+// Play page (player-controls.tsx, remote-source.ts, castee-film.ts), so the bundler gives each a
 // chunk of its own where the Play page's chunk held them, and several small chunks compress worse
 // than one (about 5 kB of the page that plays). Meant: the alternative is a second copy of the transport
 // in the bar's chunk, which a person with a cast on would load twice.

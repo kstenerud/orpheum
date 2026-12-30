@@ -15,7 +15,8 @@ import { page, userEvent } from "vitest/browser";
 
 import { deviceDataCaps, limitedNetworkCapKbpsKey } from "./data-cap.ts";
 import { startInput } from "./input-commands.ts";
-import { PlayerMenus, PlayerMenusContext, type PlayerMenusWays } from "./player-menus.tsx";
+import { PlayerMenus, PlayerMenusContext } from "./player-menus.tsx";
+import type { PlayerMenusWays } from "./player-menus-hooks.ts";
 import { forgetSoundOffsetSetInThisTab } from "./sound-delay.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { focusedName, isRingShown, tapOn } from "./test-parts.ts";

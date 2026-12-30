@@ -7,12 +7,8 @@ import { act, createRef, useRef, type JSX, type RefObject } from "react";
 
 import { commandEventName } from "./input-commands.ts";
 
-import {
-  PlayerMenus,
-  PlayerMenusContext,
-  SoundMenu,
-  type PlayerMenusWays,
-} from "./player-menus.tsx";
+import { PlayerMenus, PlayerMenusContext, SoundMenu } from "./player-menus.tsx";
+import type { PlayerMenusWays } from "./player-menus-hooks.ts";
 import type { PlayerSound } from "./playback-target.ts";
 import type { Control } from "./control-set.ts";
 import { SubtitleControls } from "./subtitles.tsx";

@@ -224,7 +224,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   plays, its poster, its title and under it where it stands, its length and when it ends, one press
   that leads to its Play page, or the cast's remote; the transport, ⏮, play or pause and ⏭ for an
   episode, play or pause alone for a film (D766 §2), the same `PlayerControls` over the same source
-  as the Play page's remote (`src/now-playing-read.tsx`, `src/castee-film.tsx`, `remote-source.ts`),
+  as the Play page's remote (`src/now-playing-read.ts`, `src/castee-film.ts`, `remote-source.ts`),
   so a press there is a press here; then Talk while in a session, and the pill, "On ‹screen› ·
   Alone" or "· Together" (D766 §3, `src/now-playing-chips.tsx`), which opens the session sheet over
   the page, which never moves (`src/session-panel-open.ts`, one for the tab, closed as the page
@@ -768,7 +768,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   shows no leader (D554 §4). With a film playing, the sign _‹film› · Playing on ‹Device›_, Up next only at
   the episode's end, with a ✕ that puts it away on this device (D548 §3), the signs over the film (Watch Together's, and Cast's, whose dialog holds Stop
   casting, the one way to bring the film back, D388: the page has no Stop of its own); the timeline
-  and the bar (`useRemoteSource`, `src/now-playing-read.tsx`), working the session the tab hosts while
+  and the bar (`useRemoteSource`, `src/now-playing-read.ts`), working the session the tab hosts while
   Watch Together is on too; Talk, 🔊, 💬 Audio & subtitles and ⚙ over the receiver's, ⚙ with no
   Start over, and in the Debug drawer How it plays read-only (`src/how-it-plays.tsx`, which shows
   this device's own playback there too, R72). The Play page's keys work the castee as its
@@ -1462,7 +1462,7 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   the one focused as it moves (D408 §3); and its opening and closing never move the page. A library's
   page's sort and its files' Show are choosers too (`ActionChooser`), and so, where a
   native `<select>` was, which a television's browser cannot work (the 2026-10-27 widget audit;
-  plans/toolkit.md step 6), are the audio and subtitle menus under the film, Find subtitles' Language and a series' Order (`src/audio-tracks.tsx`,
+  plans/toolkit.md step 6), are the audio and subtitle menus under the film, Find subtitles' Language and a series' Order (`src/audio-tracks.ts`,
   `src/subtitles.tsx`, `src/subtitle-search.tsx`, `src/series.tsx`; `src/subtitles.test.tsx`, `src/play.test.tsx`, `src/sound.test.tsx`, `src/subtitle-search.test.tsx`, `src/episode-orderings.test.tsx`; VQ253). **Every modal dialog closes on the browser's own Back** (D367
   §10), a Fire TV's remote Back in Silk being a step of the history: an entry held over the page's
   while it is open (`navigation.ts`'s `holdBack`), which a close another way takes away and a choice
@@ -1974,7 +1974,7 @@ for anything a person sees, [standards/ui.md](../../../docs/contributors/standar
   `convenience-area.tsx` (the offers and when the film ends), `play-up.tsx` (Up and the trail),
   `timeline.tsx`, `icon-button.tsx` and `player-icons.tsx`; every other icon is in `icons.tsx`), `autoplay-setting.tsx` (the person's autoplay, on their account), `upward.ts` (where each page sits, D367), `up-trail.tsx` (the trail and Up), `episode-reached.ts` (the episode a series' page returns to), `route-chooser.tsx` (a drop-down of routes, or of choices a page keeps), `drop-down-place.ts` (where a drop-down's list opens), `phone-width.ts` (a phone's width, the stylesheets' breakpoint), `drop-down.tsx` (the one drop-down: a chooser's and the menu's, a pop-up holding a list), `popover.tsx` (a pop-up at its button, as wide as what it holds, with no Close, D408 §2), `stepper.tsx` (the one way to set a number: a field between − and +, D538 §9), `switch.tsx` (a setting applied at once), `checkbox.tsx` (a form's checkbox and radio rows), `ui-gallery-forms.tsx` (the gallery's form parts), `test-parts.ts` (what the form parts' browser tests share), `list-box.tsx` (a pop-up's list and its options, a place of context either side of the one focused, D408 §3), `copy-button.tsx` (the one Copy: its button, and its note saying the text was copied or the copy refused), `layout.tsx` (the layout primitives, `Stack` and `Cluster`, their gaps from the space scale), `page.tsx`, `section.tsx` and `action-row.tsx` (the layout parts: a page, its sections, the buttons that end them, D538 §1), `pill.tsx` and `offer-card.tsx` (a note and an offer over a film), `button.tsx` (a button with a named look), `card.tsx` (a record on the surface), `record-row.tsx` (a record in a list, one row), `grid-list.tsx` (a list whose rows share lined-up columns, each one pressable), `modal-layer.ts` (what a dialog and a pop-up share: the browser's modal, its closes, focus given back), `sort-choices.ts` (each sort either way, D366 §2), `watched-mark.tsx` (the watched check, and marking by hand with its Undo, D370), `watching.ts` (the film a tab watches: its page's warm-up
   and letting go of the last film's playbacks, D258), `sound.tsx` (the person's own sound choices: the boost's switch and the dynamic range),
-  `audio-tracks.tsx` (the audio track menu, D230), `ladder-sound.ts` (each ladder sound's level, the boost's centre, and a track chosen in a file played as it is; which ladder sound plays is the player's), `watch-together.tsx` (the host's Watch Together
+  `audio-tracks.ts` (the audio track menu, D230), `ladder-sound.ts` (each ladder sound's level, the boost's centre, and a track chosen in a file played as it is; which ladder sound plays is the player's), `watch-together.tsx` (the host's Watch Together
   controls, in the session sheet's Watching with: links with notes, members, ending it), `play-join.tsx` (a guest's way in by their link, around
   their Play page), `play-group.tsx` and `play-group-film.tsx` (the Play page of the group's film, a guest's), `together-what-plays.tsx` (asking a guest's session what it plays),
   `together-leave.tsx` (a guest's Leave), `together-host.tsx` (the host's player in their session), `together-news.tsx` and

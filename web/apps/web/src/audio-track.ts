@@ -2,7 +2,7 @@
 
 /**
  * A file's own audio tracks as a playback's decision lists them, and the one it starts with
- * (audio-tracks.tsx draws the choice among them).
+ * (audio-tracks.ts draws the choice among them).
  */
 
 import type { components } from "@orpheum/sdk/gen/api";

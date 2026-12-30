@@ -3,19 +3,15 @@
 import "./subtitles.css";
 import "./play-words.ts";
 
-import { subtitleTrackKey } from "@orpheum/sdk/subtitle-track";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Stepper } from "./stepper.tsx";
 import { tenthsText } from "./number-text.ts";
-import { ActionChooser, currentLabelOf, type ActionChoice } from "./route-chooser.tsx";
+import { ActionChooser, currentLabelOf } from "./route-chooser.tsx";
 import { StatusNote } from "./status-note.tsx";
-import {
-  useTrackLabel,
-  useSubtitlesWorkedByARemote,
-  type SubtitleChoice,
-} from "./subtitle-choice.ts";
+import { useSubtitlesWorkedByARemote, type SubtitleChoice } from "./subtitle-choice.ts";
+import { useSubtitleChoices, useSubtitleStyleChoices } from "./subtitles-hooks.ts";
 
 /** How far one press of the offset buttons moves the subtitles, in milliseconds. */
 const offsetStepMs = 100;
@@ -40,62 +36,6 @@ export function SubtitleControls(props: { readonly choice: SubtitleChoice }): JS
       )}
     </div>
   );
-}
-
-/**
- * The choices of the subtitles: Off first, then each track by its name, the chosen one current. Under
- * the film (TrackMenu) and over it, 💬 (player-menus.tsx), alike.
- */
-export function useSubtitleChoices(choice: SubtitleChoice): readonly ActionChoice[] {
-  const { t } = useTranslation();
-  const labelOf = useTrackLabel();
-  const { tracks, chosenTrackKey, choose } = choice;
-  const off: ActionChoice = {
-    key: "off",
-    label: t("play.subtitles.off"),
-    isCurrent: chosenTrackKey === undefined,
-    onChoose: () => {
-      choose(undefined);
-    },
-  };
-  const trackChoices = tracks.map((track): ActionChoice => {
-    const key = subtitleTrackKey(track);
-    const label = labelOf(track);
-    return {
-      key: key ?? label,
-      label,
-      isCurrent: key !== undefined && key === chosenTrackKey,
-      onChoose: () => {
-        choose(key);
-      },
-    };
-  });
-  return [off, ...trackChoices];
-}
-
-/**
- * The styles a chosen text track can be drawn in (D616 §1), Automatic first, the current one marked:
- * under the film (StyleMenu) and in 💬 (player-menus.tsx) alike, and none while subtitles are off.
- */
-export function useSubtitleStyleChoices(choice: SubtitleChoice): readonly ActionChoice[] {
-  const { t } = useTranslation();
-  const { chosenTrackKey, style, chooseStyle } = choice;
-  if (chosenTrackKey === undefined) {
-    return [];
-  }
-  const labels = {
-    automatic: t("play.subtitles.styleAutomatic"),
-    simple: t("play.subtitles.styleSimple"),
-    full: t("play.subtitles.styleFull"),
-  } as const;
-  return (["automatic", "simple", "full"] as const).map((each) => ({
-    key: each,
-    label: labels[each],
-    isCurrent: each === style,
-    onChoose: () => {
-      chooseStyle(each);
-    },
-  }));
 }
 
 /** The chosen track's style under the film (D616 §1), beside its track; none while subtitles are off. */

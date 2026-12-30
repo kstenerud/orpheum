@@ -5,11 +5,12 @@ import "./play-words.ts";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useAudioChoices } from "./audio-tracks.tsx";
+import { useAudioChoices } from "./audio-tracks.ts";
 import { FindSubtitlesOption } from "./find-subtitles-dialog.tsx";
 import { ChoicesSubmenu, KeptOpen, SubtitlesMenuOf } from "./over-video-menu.tsx";
 import type { PlayerTracks } from "./player-tracks-context.ts";
-import { OffsetControl, useSubtitleChoices, useSubtitleStyleChoices } from "./subtitles.tsx";
+import { OffsetControl } from "./subtitles.tsx";
+import { useSubtitleChoices, useSubtitleStyleChoices } from "./subtitles-hooks.ts";
 
 /**
  * 💬 Audio & subtitles (R61): the film's audio tracks and its subtitles in one menu, one tap away:

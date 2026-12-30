@@ -9,10 +9,9 @@ import type { CastSending } from "@orpheum/sdk/live-messages";
 import { use, useMemo, type ComponentProps, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { tabStorage } from "./browser-storage.ts";
 import { useReceiverHeard } from "./cast-remote-heard.ts";
 import type { Cast } from "./cast.ts";
-import { filmOn, useHostedPanel, useRemoteTitle, type CastOn } from "./castee-film.tsx";
+import { filmOn, useHostedPanel, type CastOn } from "./castee-film.ts";
 import {
   isServerLostIn,
   useEpisodesMovedTo,
@@ -42,7 +41,6 @@ import {
   useCasteePad,
 } from "./cast-page.tsx";
 import { CasteeCentre } from "./castee-start.tsx";
-import { useFilmInTheBar } from "./play-way-back.ts";
 import { useHoldsRemote } from "./session-store.ts";
 import { useCasteeStart } from "./castee-starting.ts";
 import {
@@ -59,11 +57,11 @@ import { OverlayBack } from "./play-up.tsx";
 import { parentOf } from "./upward.ts";
 import { useLeavesForThePageAbove } from "./up-next.tsx";
 import { useHasControlsOverThePicture } from "./upright.ts";
-import { useMembership, useViewerMembership } from "./together-membership.ts";
 import { TogetherBehindTheRemote } from "./together-on-the-remote.tsx";
 import type { AroundFile } from "./around-file.ts";
 import type { Resource } from "./use-resource.ts";
 import { useShowsACasteesVolume, useVolumeShown } from "./volume-shown.ts";
+import { useIsInASession, useCastTitlePlayed } from "./play-castee-hooks.ts";
 
 /**
  * The Play page while its device casts the cast castId (D555 §8, the rework plan's phase 4 item 3):
@@ -158,30 +156,6 @@ function CasteePlayOf(props: {
       <TogetherBehindTheRemote />
     </>
   );
-}
-
-/** Whether this tab takes part in a Watch Together session, as its host or a signed-in guest. */
-function useIsInASession(): boolean {
-  const isHosting = useMembership(tabStorage, "host") !== undefined;
-  const isViewing = useViewerMembership() !== undefined;
-  return isHosting || isViewing;
-}
-
-/**
- * The cast's title (useRemoteTitle), put in the bar as this device's film, each episode as the cast
- * moves on, as the player puts its own (D787 §1); not a signed-in guest's, whose bar has the host's
- * (D787 §6); with it the bar's way back, as where the film plays here (useFilmInTheBar).
- */
-function useCastTitlePlayed(
-  casts: Resource<readonly Cast[]>,
-  sent: CastOn,
-): ReturnType<typeof useRemoteTitle> {
-  const title = useRemoteTitle(casts, sent);
-  const isAGuest = useViewerMembership() !== undefined;
-  useFilmInTheBar({ fileId: sent.fileId, itemId: title.itemId }, title.upward, {
-    isPlayedHere: !isAGuest,
-  });
-  return title;
 }
 
 /**

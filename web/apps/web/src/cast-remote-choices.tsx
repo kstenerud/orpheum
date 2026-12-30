@@ -13,7 +13,6 @@ import type {
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { audioTrackLabel } from "./audio-tracks.tsx";
 import { useDataSaverFromTheRemote } from "./cast-remote-data-saver.tsx";
 import { useRenameFromTheRemote } from "./cast-remote-rename.tsx";
 import { useReportFromTheRemote } from "./cast-remote-report.tsx";
@@ -28,7 +27,7 @@ import {
   SoundMenuOf,
   SubtitlesMenuOf,
 } from "./over-video-menu.tsx";
-import type { ActionChoice } from "./route-chooser.tsx";
+import type { ActionChoice } from "./route-chooser-model.ts";
 import { useSessionVoice } from "./session-voice.ts";
 import { SoundRangeModeEntries, SoundTimingHeading } from "./sound-menu.tsx";
 import { VolumeEntries } from "./volume-row.tsx";
@@ -41,6 +40,7 @@ import { useKeptByTheSender, type ReceiverChoices } from "./cast-remote-keep.ts"
 import { StatusNote } from "./status-note.tsx";
 import { useLive } from "./page-live.ts";
 import type { PlayerSound, RemoteReport } from "./playback-target.ts";
+import { useReceiverAudioChoices } from "./cast-remote-choices-hooks.ts";
 
 /** The remote has no overlay to hold shown while a menu is open, as the film's has. */
 export function noOverlay(): void {
@@ -167,27 +167,6 @@ function ReceiverChoicesMenus(props: {
       onFind={fileId === 0 || picture === undefined ? undefined : onFindSubtitles}
     />
   );
-}
-
-/** The receiver's sound tracks as 💬's Sound track lists them, none until it says them. */
-function useReceiverAudioChoices(
-  sound: PlaybackSound | undefined,
-  connection: CarriesSoundChoices,
-): readonly ActionChoice[] {
-  const { t, i18n } = useTranslation();
-  const words = {
-    unknownLanguage: t("play.audio.unknownLanguage"),
-    commentary: t("play.audio.commentary"),
-    described: t("play.audio.described"),
-  };
-  return (sound?.audioTracks ?? []).map((track) => ({
-    key: String(track.streamId),
-    label: audioTrackLabel(track, i18n.language, words),
-    isCurrent: track.streamId === sound?.audioStreamId,
-    onChoose: () => {
-      connection.chooseSound({ kind: "audioTrack", streamId: track.streamId });
-    },
-  }));
 }
 
 /**

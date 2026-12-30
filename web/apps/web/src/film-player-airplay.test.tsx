@@ -6,7 +6,8 @@ import "./i18n.ts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { airPlayHere } from "./airplay-here.ts";
-import { FilmPlayer, type FilmComposition } from "./film-player.tsx";
+import { FilmPlayer } from "./film-player.tsx";
+import type { FilmComposition } from "./film-player-hooks.ts";
 import { mount, servedBy, type Mounted } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";

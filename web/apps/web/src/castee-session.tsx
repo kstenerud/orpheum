@@ -4,7 +4,7 @@
  * The cast this device sends as the Play page works it, apart from what draws it: the cast held
  * through its end, how it ended, where its castee last stood, and its moves (D555 §5, §8). The Play
  * page over the castee (play-castee.tsx) reads it; what the cast plays and the session this tab
- * hosts are castee-film.tsx's, which the bar of what plays elsewhere reads too.
+ * hosts are castee-film.ts's, which the bar of what plays elsewhere reads too.
  */
 
 import type { CastSending } from "@orpheum/sdk/live-messages";

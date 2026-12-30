@@ -12,7 +12,7 @@ import { arrivalMark } from "./focus-navigation.ts";
 import { useNotesArrival } from "./notes-arrival.ts";
 import { Link } from "./link.tsx";
 import { WideArt } from "./poster.tsx";
-import { useLibraryContext } from "./up-trail.tsx";
+import { useLibraryContext } from "./up-trail-hooks.ts";
 import { libraryCrumb, type LibraryName } from "./upward.ts";
 
 /**

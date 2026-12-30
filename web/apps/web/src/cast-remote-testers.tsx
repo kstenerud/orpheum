@@ -7,10 +7,10 @@ import type { PlaybackReport } from "@orpheum/sdk/together";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { audioTrackLabel } from "./audio-tracks.tsx";
 import { HowItPlays } from "./how-it-plays.tsx";
 import { ListOption } from "./list-box.tsx";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
+import { useSoundTrackPlayed } from "./cast-remote-testers-hooks.ts";
 
 /**
  * ⚙'s For testers on the cast's remote (D851 §1), the player's own (player-menus.tsx) over the device
@@ -74,21 +74,6 @@ function TelevisionPlays(props: { readonly playback: PlaybackReport }): JSX.Elem
       )}
     </>
   );
-}
-
-/** The sound track the television plays, named as 💬 names it; undefined where it does not say. */
-function useSoundTrackPlayed(playback: PlaybackReport): string | undefined {
-  const { t, i18n } = useTranslation();
-  const { sound } = playback;
-  const track = sound?.audioTracks.find((each) => each.streamId === sound.audioStreamId);
-  if (track === undefined) {
-    return undefined;
-  }
-  return audioTrackLabel(track, i18n.language, {
-    unknownLanguage: t("play.audio.unknownLanguage"),
-    commentary: t("play.audio.commentary"),
-    described: t("play.audio.described"),
-  });
 }
 
 /** The subtitles the television shows by their label, "" for none; undefined where it does not say. */

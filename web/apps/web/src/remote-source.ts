@@ -2,7 +2,7 @@
 
 /**
  * A Watch Together remote's bar's source: where the session says its film stands, moved on by the
- * clock while it plays, and its seeks and plays sent to the session (now-playing-read.tsx reads it
+ * clock while it plays, and its seeks and plays sent to the session (now-playing-read.ts reads it
  * for the bar).
  */
 
@@ -23,7 +23,7 @@ export type RemoteSource = PlayerSource & { readonly reportedPositionMs: number 
 
 /**
  * A session's film as a remote's bar plays it (remoteSource), from what the session says and the
- * clock: the bar's (now-playing-read.tsx), and the castee's through the session (useCasteeTarget).
+ * clock: the bar's (now-playing-read.ts), and the castee's through the session (useCasteeTarget).
  */
 export function useRemoteSource(remote: {
   readonly snapshot: TogetherSnapshot | undefined;

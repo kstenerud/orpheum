@@ -7,7 +7,8 @@ import { act, createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { forgetFileSoundOffsetFailure } from "./file-sound-offset.tsx";
-import { PlayerMenus, PlayerMenusContext, type PlayerMenusWays } from "./player-menus.tsx";
+import { PlayerMenus, PlayerMenusContext } from "./player-menus.tsx";
+import type { PlayerMenusWays } from "./player-menus-hooks.ts";
 import { PlayerTracksProvider } from "./player-tracks.tsx";
 import { soundOffsetKeptAfterMs } from "./device-sound-offset-keeping.ts";
 import { forgetSoundOffsetSetInThisTab } from "./sound-delay.tsx";

@@ -8,6 +8,7 @@ import { DropDown } from "./drop-down.tsx";
 import { ChevronDownIcon } from "./icons.tsx";
 import { ListOption } from "./list-box.tsx";
 import type { Route } from "./router.ts";
+import type { ActionChoice } from "./route-chooser-model.ts";
 
 /** One choice among several, each a route: a view, a sort. */
 export interface Choice {
@@ -19,21 +20,6 @@ export interface Choice {
   readonly spoken?: string;
   readonly to: Route;
   readonly isCurrent: boolean;
-}
-
-/**
- * One choice among several that changes a page's view in place, kept by the page, not its address:
- * the Films and Series pages' sort, a library's files' filing.
- */
-export interface ActionChoice {
-  readonly key: string;
-  readonly label: string;
-  /** A mark drawn before the label: a sort's arrow. */
-  readonly mark?: ReactNode;
-  /** The choice as a screen reader says it, where the mark says part of it. */
-  readonly spoken?: string;
-  readonly isCurrent: boolean;
-  readonly onChoose: () => void;
 }
 
 /** What a chooser's button shows: its current choice's label, else its first's, else nothing. */

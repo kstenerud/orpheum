@@ -8,10 +8,9 @@ import { useTranslation } from "react-i18next";
 import { beforeArrivalMark } from "./focus-navigation.ts";
 import { useBackTarget } from "./input-told.ts";
 import { routeHref } from "./router.ts";
-import { useServices } from "./services.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { UpLink, UpToParent } from "./up-link.tsx";
-import { parentOf, type Crumb, type LibraryContext, type Upward } from "./upward.ts";
+import { parentOf, type Crumb, type Upward } from "./upward.ts";
 
 /**
  * Where the page is and the way up (D367 §8): on a computer or a phone a trail, "Series › Show
@@ -47,11 +46,4 @@ function CrumbTrail(props: { readonly upward: Upward; readonly parent: Crumb }):
       </ol>
     </nav>
   );
-}
-
-/** What a page needs to name its crumbs and find them behind it in the app's history. */
-export function useLibraryContext(): LibraryContext {
-  const { t } = useTranslation();
-  const { navigation } = useServices();
-  return { t, behind: navigation.behind() };
 }

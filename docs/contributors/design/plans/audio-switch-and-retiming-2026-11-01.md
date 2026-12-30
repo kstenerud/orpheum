@@ -47,7 +47,7 @@ way to make this more seamless?"
   (`internal/core/together/doc.go`). A leader's track change does not reach followers, and should
   not. Today it does disturb them indirectly: the leader's player reloads. A cast's receiver carries
   out a remote's track choice as its own press (`useTracksWorkedByARemote`,
-  `web/apps/web/src/audio-tracks.tsx`), so it takes whichever path the Play page takes.
+  `web/apps/web/src/audio-tracks.ts`), so it takes whichever path the Play page takes.
 - **The service worker and the loader** pass a chunk through unchanged (`web/apps/web/src/sw.ts`):
   an in-place switch asks for different chunks by the same route.
 - **Where it cannot switch in place.** The element's own HLS (iPhone below iOS 17.1, the only

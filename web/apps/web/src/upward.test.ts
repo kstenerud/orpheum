@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { i18n } from "./i18n.ts";
 import { folderUpward } from "./library-browse.tsx";
 import { createNavigation, type Navigation } from "./navigation.ts";
-import { playUpward } from "./play-up.tsx";
+import { playUpward } from "./play-up-hooks.ts";
 import { resumes, routeHref, type Route } from "./router.ts";
 import { fakePlace, type FakePlace } from "./test-services.tsx";
 import { titleUpward, type TitleDetail } from "./title.tsx";

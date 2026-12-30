@@ -13,7 +13,7 @@
 import { ladderAudioRenditionIndex, playTrackChosen, soundChoiceCause } from "@orpheum/player";
 import { useMemo, type JSX, type ReactNode, type RefObject } from "react";
 
-import { useAudioChoice } from "./audio-tracks.tsx";
+import { useAudioChoice } from "./audio-tracks.ts";
 import { hasACentre, ladderSoundLevel, useOwnTrackChoice } from "./ladder-sound.ts";
 import {
   useLevelGain,
@@ -21,8 +21,8 @@ import {
   useRaiseLeftToTheLadder,
   type SoundLevel,
 } from "./level-gain.ts";
-import { useOwnChoice, useSoundRangeModeChoice, type OwnChoiceWays } from "./sound.tsx";
-import { usePlayedSoundTiming } from "./sound-delay.tsx";
+import { useOwnChoice, useSoundRangeModeChoice, type OwnChoiceWays } from "./sound-hooks.ts";
+import { usePlayedSoundTiming } from "./sound-delay-hooks.ts";
 import { useSoundPart } from "./sound-panel.ts";
 import { useIsGuest } from "./play-guest.ts";
 import { playsOwnFile, type PlaybackDecision } from "./watching.ts";

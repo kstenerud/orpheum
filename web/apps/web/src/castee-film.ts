@@ -2,7 +2,7 @@
 
 /**
  * The film a cast this device sends plays, as its remote and the bar of what plays elsewhere show it
- * (play-castee.tsx, now-playing-read.tsx): the film its session moved a guest's cast on to, its
+ * (play-castee.tsx, now-playing-read.ts): the film its session moved a guest's cast on to, its
  * title, and the session this tab hosts, whose controls the cast's remote works (D555 §5, D364 §11).
  * Apart from the remote's own parts (castee-session.tsx), which hold the player's choices of sound
  * and subtitles: the bar, drawn on every page, loads no player (home-imports.test.ts).
@@ -11,12 +11,11 @@
 import type { components } from "@orpheum/sdk/gen/api";
 import type { CastSending } from "@orpheum/sdk/live-messages";
 import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
-
 import { tabStorage } from "./browser-storage.ts";
 import type { Cast } from "./cast.ts";
 import type { WorkedSession } from "./castee-target.ts";
 import { useMyCastsReadAgain } from "./my-casts-read.ts";
-import { playsOf, usePlayUpward } from "./play-up.tsx";
+import { playsOf, usePlayUpward } from "./play-up-hooks.ts";
 import { useToken } from "./services.ts";
 import { useTitleReadIfAny } from "./title-read.ts";
 import { useMembership } from "./together-membership.ts";
@@ -25,6 +24,7 @@ import { useTogether } from "./use-together.ts";
 
 /** A title's pictures, as its detail names them. */
 type ArtBody = components["schemas"]["ArtBody"];
+
 type TitleBody = components["schemas"]["ItemBody"];
 
 /** A cast as its remote shows it: as sent, or on the film its session moved on to (filmOn). */

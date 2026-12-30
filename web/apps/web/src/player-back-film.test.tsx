@@ -7,7 +7,8 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { i18n } from "./i18n.ts";
 import { createNavigation } from "./navigation.ts";
-import { BackArrow, wayBackLine } from "./player-back.tsx";
+import { BackArrow } from "./player-back.tsx";
+import { wayBackLine } from "./player-back-model.ts";
 import { click, mount, servedBy, type Heard, type Mounted } from "./test-dom.tsx";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { titleCrumb } from "./upward.ts";

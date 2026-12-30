@@ -2616,7 +2616,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   opens each as a list on its current choice, an entry either side in view, the arrows move in it,
   OK on another chooses it (the sound or subtitles change, the search asks in that language, the
   series shows in that order), and Back closes it without choosing, focus back on its button.
-  (`web/apps/web/src/audio-tracks.tsx`, `subtitles.tsx`, `subtitle-search.tsx`, `series.tsx`)
+  (`web/apps/web/src/audio-tracks.ts`, `subtitles.tsx`, `subtitle-search.tsx`, `series.tsx`)
 - [ ] **VQ255** — a chunk the server cannot make is skipped (plans/toolkit.md, the owner's look at
   the batch, 2026-11-03). In Chromium driven against staging as lead-tests, play a film with its
   chunk requests for one stretch answered 422 by the browser: first one chunk, then eight in a row

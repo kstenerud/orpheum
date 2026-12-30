@@ -3,37 +3,24 @@
 import "./play-words.ts";
 
 import type { TFunction } from "i18next";
-import { reportFailure } from "@orpheum/sdk/problem";
-import { use, useState, useSyncExternalStore, type JSX, type RefObject } from "react";
+
+import { use, useState, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useFilePreferenceWrites, type FilePreferenceWrites } from "./file-preferences.ts";
-import { latestWrite, useSendsWhatWaitsAsItCloses } from "./latest-write.ts";
+import { useFilePreferenceWrites } from "./file-preferences.ts";
+
 import { KeptOpen } from "./over-video-menu.tsx";
+import { heldToLongest, useDeviceSoundOffsetMs } from "./device-sound-offset-keeping.ts";
+import { setFileSoundOffsetInThisTab } from "./sound-delay.tsx";
 import {
-  heldToLongest,
-  soundOffsetKeptAfterMs,
-  tabValue,
-  useDeviceSoundOffsetMs,
-} from "./device-sound-offset-keeping.ts";
-import {
-  setFileSoundOffsetInThisTab,
   useFileSoundOffset,
   type PlaybackSoundOffsets,
   type FileOffsetOf,
-} from "./sound-delay.tsx";
+} from "./sound-delay-hooks.ts";
 import { SoundOffsetInput, TimingNotes } from "./sound-offset-input.tsx";
 import { isEarlierRefusedFor } from "./sound-offset-applied.ts";
 import { IsAdminContext } from "./is-admin.ts";
-
-/** What failed last in keeping a file's timing for everyone. */
-interface FileOffsetFailure {
-  readonly fileId: number;
-  readonly cause: unknown;
-}
-
-/** The failure this tab last met in keeping a file's timing, held past the menu's closing. */
-const failureInThisTab = tabValue<FileOffsetFailure | undefined>(undefined);
+import { useFailureOf, failureInThisTab, useEveryonesKept } from "./file-sound-offset-hooks.ts";
 
 /** Forgets the failure this tab met for a file's timing, for a test. */
 export function forgetFileSoundOffsetFailure(): void {
@@ -55,16 +42,6 @@ export function FileSoundOffsetEntries(props: {
 }): JSX.Element | null {
   const isAdmin = use(IsAdminContext);
   return isAdmin ? <FileTiming {...props} /> : null;
-}
-
-/** This tab's last failure to keep a file's offset, where it is this file's. */
-function useFailureOf(fileId: number): ReturnType<typeof failureInThisTab.get> | undefined {
-  const failure = useSyncExternalStore(
-    failureInThisTab.hear,
-    failureInThisTab.get,
-    failureInThisTab.get,
-  );
-  return failure?.fileId === fileId ? failure : undefined;
 }
 
 function FileTiming(props: {
@@ -111,36 +88,6 @@ function FileTiming(props: {
 /** The sound's timings a playback started with, as the overlay's menus are given them. */
 export function soundOffsetsOf(decision: PlaybackSoundOffsets): PlaybackSoundOffsets {
   return { soundOffsetMs: decision.soundOffsetMs, fileSoundOffsetMs: decision.fileSoundOffsetMs };
-}
-
-/**
- * Keeps a file's offset for everyone as presses settle, one write at a time, as the device's is
- * (device-sound-offset-keeping.ts's useKeptOnDevice); a press still waiting is kept as the menu closes.
- */
-function useEveryonesKept(preferences: FilePreferenceWrites): {
-  readonly write: (offset: { readonly fileId: number; readonly ms: number }) => void;
-} {
-  const [writes] = useState(() =>
-    latestWrite<{ readonly fileId: number; readonly ms: number }>(
-      async ({ fileId, ms }) => {
-        try {
-          await preferences.keepEveryonesSoundOffset(fileId, ms);
-        } catch (cause: unknown) {
-          failureInThisTab.set({ fileId, cause });
-          throw cause;
-        }
-      },
-      soundOffsetKeptAfterMs,
-      {
-        kept: () => {
-          failureInThisTab.set(undefined);
-        },
-        failed: reportFailure,
-      },
-    ),
-  );
-  useSendsWhatWaitsAsItCloses(writes);
-  return writes;
 }
 
 /** What the file's timing says while not 0: how much later or earlier the file's sound plays. */

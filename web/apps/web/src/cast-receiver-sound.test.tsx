@@ -7,10 +7,10 @@ import "./i18n.ts";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { useAudioChoice } from "./audio-tracks.tsx";
+import { useAudioChoice } from "./audio-tracks.ts";
 import { CastReceiver } from "./cast-receiver.tsx";
 import { newSoundPanel, SoundPanelContext } from "./sound-panel.ts";
-import { useOwnChoice, type OwnChoiceWays } from "./sound.tsx";
+import { useOwnChoice, type OwnChoiceWays } from "./sound-hooks.ts";
 import { mount, servedBy, type Heard, type Mounted } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";

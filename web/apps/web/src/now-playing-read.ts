@@ -8,15 +8,13 @@
 
 import "./now-playing-words.ts";
 import "./cast-words.ts";
-
 import type { CastSending } from "@orpheum/sdk/live-messages";
 import type { TFunction } from "i18next";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-
 import { useReceiverHeard } from "./cast-remote-heard.ts";
 import { useCastSession } from "./castee-cast-end.ts";
-import { filmOn, useHostedPanel, useRemoteTitle, type CastOn } from "./castee-film.tsx";
+import { filmOn, useHostedPanel, useRemoteTitle, type CastOn } from "./castee-film.ts";
 import { useLive } from "./page-live.ts";
 import type { PlayerSource } from "./playback-target.ts";
 import { useRemoteSource } from "./remote-source.ts";
@@ -40,6 +38,7 @@ import type { SequenceMoves } from "./player-control.ts";
 import { useTogether } from "./use-together.ts";
 
 /** The Watch Together session's part of what plays: whose it is and who is in it. */
+
 interface TogetherPart {
   readonly membership: Membership;
   /** Whether this tab hosts it; a guest's otherwise. */

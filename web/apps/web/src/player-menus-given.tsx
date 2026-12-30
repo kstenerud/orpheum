@@ -3,7 +3,8 @@
 import { useMemo, type JSX, type ReactNode, type RefObject } from "react";
 
 import { usePlaybackHere } from "./playback-here.ts";
-import { PlayerDebugTools, PlayerMenusContext, type PlayerMenusWays } from "./player-menus.tsx";
+import { PlayerDebugTools, PlayerMenusContext } from "./player-menus.tsx";
+import type { PlayerMenusWays } from "./player-menus-hooks.ts";
 
 /**
  * Gives children the page's ways for the overlay's menus (PlayerMenusContext), with how the film

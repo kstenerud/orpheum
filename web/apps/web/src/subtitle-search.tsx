@@ -10,7 +10,8 @@ import { useTranslation } from "react-i18next";
 import { timeText } from "./date-time-text.ts";
 import { ApiProblem, providerProblemText } from "./problem.ts";
 import { RequestWait } from "./request-wait.tsx";
-import { ActionChooser, currentLabelOf, type ActionChoice } from "./route-chooser.tsx";
+import { ActionChooser, currentLabelOf } from "./route-chooser.tsx";
+import type { ActionChoice } from "./route-chooser-model.ts";
 import { useSubtitleFinding, type SubtitleOffer } from "./subtitle-finding.ts";
 import { StatusNote } from "./status-note.tsx";
 

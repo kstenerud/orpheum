@@ -35,18 +35,18 @@ import {
   useGuestPlaying,
   useHostPlaying,
   type Playing,
-} from "./now-playing-read.tsx";
+} from "./now-playing-read.ts";
 import { useLive } from "./page-live.ts";
 import { usePlayWayBack } from "./play-way-back.ts";
 import { BackArrow } from "./player-back.tsx";
 import { PlayerControls } from "./player-controls.tsx";
 import { resumes, startAtOrResume, type Route } from "./router.ts";
-import { useRoute } from "./services.ts";
 import { useGuestsLeaving } from "./together-guest-held.tsx";
 import type { GuestLeaving } from "./together-leaving.ts";
 import { useMembership, useViewerMembership } from "./together-membership.ts";
 import type { Membership } from "./together-storage.ts";
 import { SessionTalk } from "./together-voice.tsx";
+import { useIsOnThePlayerOf } from "./now-playing-bar-hooks.ts";
 
 /** The bar's form, and whether its idle form may show this device's film (now-playing.tsx). */
 interface BarPlace {
@@ -228,17 +228,6 @@ function WayBack(props: {
       }}
     />
   );
-}
-
-/**
- * Whether the page is the Play page of fileId, the film the bar plays, here or on a cast's receiver
- * through its remote. There the player's controls are the bar expanded (R40): its own transport,
- * timeline and menus, so the bar draws Talk and its pill alone, and the page has one transport, not
- * the player's and the bar's (the revamp's final measurement, 2026-12-20; D766, Unchanged).
- */
-function useIsOnThePlayerOf(fileId: number): boolean {
-  const route = useRoute();
-  return route.screen === "play" && route.fileId === fileId;
 }
 
 /**

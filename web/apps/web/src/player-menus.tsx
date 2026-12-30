@@ -5,30 +5,25 @@ import { NowPlayingBarDrawnContext } from "./now-playing-bar-drawn.ts";
 import { useSessionVoice } from "./session-voice.ts";
 import "./play-words.ts";
 
-import type { PlaybackReport } from "@orpheum/sdk/together";
 import { createContext, use, useState, type Context, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ForTestersContext, ForTestersShown } from "./for-testers.tsx";
-import { DataSaverDialog, DataSaverOption, useIsWithinCap } from "./data-cap-choices.tsx";
+import { DataSaverDialog, DataSaverOption } from "./data-cap-choices.tsx";
+import { useIsWithinCap } from "./data-cap-choices-hooks.ts";
 import { InDebugDrawer } from "./debug-tools.tsx";
 import { HowItPlays } from "./how-it-plays.tsx";
 import { ListOption } from "./list-box.tsx";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import { LinkDebugTools } from "./link-debug-tools.tsx";
 import { OriginalMovedTo, OriginalWaits, PlayOriginal } from "./play-original.tsx";
-import { IsAdminContext } from "./is-admin.ts";
 import type { PlayerSound } from "./playback-target.ts";
 import type { Control } from "./control-set.ts";
 import { ProblemReportDialog } from "./problem-report.tsx";
 import type { ReportedPlayback } from "./reported-playback.ts";
 import { useReportOpeners } from "./player-menu-actions.ts";
-import {
-  SoundRows,
-  soundRowsOf,
-  type SoundMenuTiming,
-  type SoundRowsShown,
-} from "./sound-menu.tsx";
+import { SoundRows } from "./sound-menu.tsx";
+import type { SoundRowsShown } from "./sound-menu-model.ts";
 import { MoreMenuOf, SoundMenuOf } from "./over-video-menu.tsx";
 import { FindSubtitlesDialog } from "./find-subtitles-dialog.tsx";
 import { AudioAndSubtitlesMenu } from "./audio-and-subtitles-menu.tsx";
@@ -36,52 +31,7 @@ import { SessionTalk } from "./together-voice.tsx";
 import { VolumeEntries } from "./volume-row.tsx";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
 import { useDialogEndedAtFullScreen, useMenuOpenTold, type OpenMenu } from "./player-menu-open.ts";
-
-/**
- * What the page playing gives the overlay's menus beside the film's tracks (PlayerTracksContext):
- * the file, the device's sound timing it started with, how the film plays here (the Debug drawer's
- * How it plays, D444, R72), and what follows a subtitle fetched, the original chosen and the bare
- * player asked for (the last two where they are offered).
- */
-export interface PlayerMenusWays {
-  readonly fileId: number;
-  /** The playback, by the number the core's log lines name it by, which a problem report carries. */
-  readonly playbackId?: number | undefined;
-  readonly soundOffsetMs: number;
-  /** The file's own sound offset as the playback started (D537 §4); undefined where not given. */
-  readonly fileSoundOffsetMs?: number | undefined;
-  /** The film's own file's rate, kbit/s, which a data cap offers its original under (D491); 0 or absent where not known. */
-  readonly fileBitRateKbps?: number | undefined;
-  readonly playback?: PlaybackReport | undefined;
-  /**
-   * What follows a subtitle fetched; undefined where the page offers no Find subtitles: a Watch
-   * Together guest by link, a fetch being kept as the person who fetched it.
-   */
-  readonly onSubtitleFetched: (() => void) | undefined;
-  /**
-   * Whether ⚙ offers Report a problem; undefined is yes. A Watch Together guest by link is offered
-   * none, a report being kept as its person's and held to their hourly limit.
-   */
-  readonly isReportOffered?: boolean | undefined;
-  /**
-   * The headers Find subtitles asks by: a Watch Together guest's membership's, which reach the group's
-   * film whatever the guest's own person reaches (D754 §6); undefined, the page's sign-in.
-   */
-  readonly headers?: Readonly<Record<string, string>> | undefined;
-  readonly onOriginalChosen?: (() => void) | undefined;
-  /**
-   * The height of the rung the film plays while the original chosen waits on the ladder for the link
-   * to carry it (the decision's isOriginalWaitingForTheLink): the Debug drawer then says so in place
-   * of offering it (D501 §3). Undefined while it does not wait.
-   */
-  readonly originalWaitsAtHeight?: number | undefined;
-  /**
-   * Whether the film moved up to the original chosen once the link carried it: the Debug drawer then
-   * says so (D501 §3).
-   */
-  readonly isOnTheOriginal?: boolean | undefined;
-  readonly onBare?: (() => void) | undefined;
-}
+import { useSoundRows, type PlayerMenusWays } from "./player-menus-hooks.ts";
 
 /** The page's ways for the overlay's menus; undefined where the page gives none, a cast's receiver. */
 export const PlayerMenusContext: Context<PlayerMenusWays | undefined> = createContext<
@@ -165,18 +115,6 @@ export function PlayerMenus(props: {
   );
 }
 
-/** 🔊's Sound rows, where the overlay shows Sound and the film has tracks. */
-function useSoundRows(
-  shown: readonly Control[],
-  tracks: PlayerTracks | undefined,
-  ways: PlayerMenusWays | undefined,
-): ReturnType<typeof soundRowsOf> | undefined {
-  const isAdmin = use(IsAdminContext);
-  return shown.includes("sound") && tracks !== undefined
-    ? soundRowsOf(tracks, isAdmin, soundMenuTiming(ways))
-    : undefined;
-}
-
 /**
  * The session's Talk over the film, but where the shell's bar of what plays is drawn under it and
  * the film is not full screen: the bar has it then, and one is enough (D782 §2).
@@ -255,20 +193,6 @@ function TrackMenus(props: {
       ) : null}
     </>
   );
-}
-
-/**
- * 🔊's file timing: the page's, where it plays a film of its own, This file from its ways;
- * none for a Watch Together guest or on a cast's receiver.
- */
-function soundMenuTiming(ways: PlayerMenusWays | undefined): SoundMenuTiming | undefined {
-  if (ways?.fileSoundOffsetMs === undefined) {
-    return undefined;
-  }
-  return {
-    deviceInitialMs: ways.soundOffsetMs,
-    file: { fileId: ways.fileId, initialMs: ways.fileSoundOffsetMs },
-  };
 }
 
 /**

@@ -10,18 +10,13 @@ import { useTranslation } from "react-i18next";
 import { ButtonByRole } from "./button-by-role.tsx";
 import { RadioRows } from "./checkbox.tsx";
 
-import {
-  deviceDataCaps,
-  gbPerHourOf,
-  isWithinCap,
-  rungUnderCap,
-  type DataCaps,
-} from "./data-cap.ts";
+import { deviceDataCaps, gbPerHourOf, rungUnderCap, type DataCaps } from "./data-cap.ts";
 import { ListOption } from "./list-box.tsx";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { Switch } from "./switch.tsx";
 import { useCapNow, useOfferedRungs } from "./quality-choices.ts";
+import { useRungWords } from "./data-cap-choices-hooks.ts";
 
 /**
  * ⚙'s Data saver (D538 §10, D769; the owner, 2026-12-21): one row, "Data saver: Off" where the
@@ -222,23 +217,4 @@ function rowsOf(
     }
   }
   return rows;
-}
-
-/** How a rung's row is said, its height first where its playlist gives one ("1080p · 0.9 GB per hour", D774 §5). */
-function useRungWords(): (rung: OfferedRung) => string {
-  const { t } = useTranslation();
-  return (rung: OfferedRung): string => {
-    const perHour = t("play.quality.perHour", { gb: gbPerHourOf(rung.kbps).toFixed(1) });
-    return rung.height === undefined
-      ? perHour
-      : t("play.quality.rung", { height: rung.height, perHour });
-  };
-}
-
-/**
- * Whether the cap now lets a film's own file of fileKbps play (isWithinCap): the original is offered
- * only then (D488 §4, D491).
- */
-export function useIsWithinCap(fileKbps: number, caps: DataCaps = deviceDataCaps()): boolean {
-  return isWithinCap(fileKbps, useCapNow(caps).capKbps);
 }

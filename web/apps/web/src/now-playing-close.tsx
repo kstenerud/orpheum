@@ -16,17 +16,15 @@ import type { TFunction } from "i18next";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { stopCastingQuestion, useCastEnding } from "./cast-ending.ts";
+import { stopCastingQuestion } from "./cast-ending.ts";
 import { ConfirmDialog } from "./confirm-button.tsx";
-import { emptyDeviceFilm } from "./device-film.ts";
-import type { Playing } from "./now-playing-read.tsx";
+
+import type { Playing } from "./now-playing-read.ts";
 import { IconButton } from "./icon-button.tsx";
 import { CloseIcon } from "./player-icons.tsx";
-import { ApiProblem, problemText } from "./problem.ts";
 import { StatusNote } from "./status-note.tsx";
-import { useHostRequests } from "./together-hosting.ts";
-import { noteEndingHere, useHostsSessionOver } from "./together-session-end.ts";
-import { useRequest } from "./use-request.ts";
+
+import { useClose } from "./now-playing-close-hooks.ts";
 
 /**
  * What closing does to the others of a session its host closes: "Ada is watching with you…", one
@@ -106,52 +104,4 @@ export function CloseButton(props: { readonly playing: Playing }): JSX.Element {
       )}
     </>
   );
-}
-
-/** Closing what plays: whether it is asked now, why it last failed, and the close itself. */
-interface Closing {
-  readonly isBusy: boolean;
-  readonly problem: string | undefined;
-  readonly close: () => void;
-}
-
-/** How × closes playing (B11), by what is on. */
-function useClose(playing: Playing): Closing {
-  const { t } = useTranslation();
-  const describe = (cause: unknown): string => problemText(t, cause);
-  const castEnding = useCastEnding(playing.cast?.castId ?? 0, "stopped");
-  const ending = useRequest(describe);
-  const { end } = useHostRequests();
-  const hostsOver = useHostsSessionOver();
-  const { cast, together } = playing;
-  const isBusy = castEnding.isBusy || ending.isBusy;
-  const problem = castEnding.problem ?? ending.problem;
-  const close = (): void => {
-    // Closing empties the bar: the film it played is not offered back as this device's (D787 §3).
-    emptyDeviceFilm(playing.fileId);
-    if (together?.isHost === true) {
-      const id = together.membership.sessionId;
-      ending.runRequest(async () => {
-        noteEndingHere(id, true);
-        try {
-          await end(id);
-        } catch (cause) {
-          // A session the server no longer has is ended, as Watch Together's End takes it.
-          if (!(cause instanceof ApiProblem && cause.code === "notFound")) {
-            noteEndingHere(id, false);
-            throw cause;
-          }
-        }
-        hostsOver(id, "hostEnded");
-        if (cast !== undefined) {
-          castEnding.end();
-        }
-      });
-      return;
-    }
-    if (cast !== undefined) {
-      castEnding.end();
-    }
-  };
-  return { isBusy, problem, close };
 }

@@ -1,17 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import "./play-words.ts";
-
 import type { components } from "@orpheum/sdk/gen/api";
 import type { SoundTrack } from "@orpheum/sdk/playback-sound";
 import { languageName } from "@orpheum/sdk/subtitle-track";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-
 import { useIsGuest } from "./play-guest.ts";
 import { useFilePreferenceWrites } from "./file-preferences.ts";
 import { problemText } from "./problem.ts";
-import type { ActionChoice } from "./route-chooser.tsx";
+import type { ActionChoice } from "./route-chooser-model.ts";
 import { useSoundPart } from "./sound-panel.ts";
 import type { AudioTrack } from "./audio-track.ts";
 import type { AudioChoice } from "./audio-track.ts";

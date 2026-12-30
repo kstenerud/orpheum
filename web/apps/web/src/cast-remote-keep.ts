@@ -31,7 +31,7 @@ export interface KeptChoices {
 
 /**
  * The receiver's choices, each one the cast's remote sends to a guest receiver (a Chromecast, D465
- * §1) kept for the person here, as the Play page keeps it (sound.tsx, audio-tracks.tsx,
+ * §1) kept for the person here, as the Play page keeps it (sound.tsx, audio-tracks.ts,
  * subtitles.tsx): a guest receiver is refused the person's routes (D465 §2), so the sender, signed in
  * as the person, keeps them. A receiver signed in as the person (D469) keeps each choice itself, as
  * its own press would, so the sender keeps none of its: each choice has one keeper, and no two saves

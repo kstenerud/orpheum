@@ -6,7 +6,6 @@ import "./play-words.ts";
 
 import {
   use,
-  useRef,
   useState,
   type ComponentProps,
   type JSX,
@@ -42,6 +41,7 @@ import { useIsFullScreen } from "./full-screen.ts";
 import { useSessionPanelOpen } from "./session-panel-open.ts";
 import { SideTapsContext } from "./side-taps.ts";
 import type { FilmParts } from "./film-parts.ts";
+import { useOverlayRefs } from "./player-overlay-hooks.ts";
 
 /**
  * The player's full-screen overlay (D407 §1–§7; plans/player-overlay.md): over the film inside its
@@ -214,21 +214,6 @@ function OverlayOver(props: {
       </div>
     </>
   );
-}
-
-/** The overlay's own refs, with the video, the picture it lies over and its ▶ if given (OverlayOver). */
-function useOverlayRefs(
-  videoRef: RefObject<HTMLVideoElement | null>,
-  pictureRef: RefObject<HTMLElement | null>,
-  givenPlayRef: RefObject<HTMLDivElement | null> | undefined,
-): OverlayRefs {
-  const overlayRef = useRef<HTMLDivElement>(null);
-  const ownPlayRef = useRef<HTMLDivElement>(null);
-  const playRef = givenPlayRef ?? ownPlayRef;
-  const scrubRef = useRef<HTMLInputElement>(null);
-  const buttonsRef = useRef<HTMLDivElement>(null);
-  const convenienceRef = useRef<HTMLDivElement>(null);
-  return { overlayRef, playRef, scrubRef, buttonsRef, videoRef, pictureRef, convenienceRef };
 }
 
 /**

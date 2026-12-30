@@ -17,10 +17,12 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 
-import { OpeningTop, PlayTop, playsOf, usePlayUpward } from "./play-up.tsx";
+import { OpeningTop, PlayTop } from "./play-up.tsx";
+import { playsOf, usePlayUpward } from "./play-up-hooks.ts";
 import { useOpenedAs, useTitleOpenedFrom } from "./around-file.ts";
 import { useFilmInTheBar } from "./play-way-back.ts";
-import { FilmPlayer, type FilmComposition, deliveryOf, heightOf } from "./film-player.tsx";
+import { FilmPlayer, deliveryOf, heightOf } from "./film-player.tsx";
+import type { FilmComposition } from "./film-player-hooks.ts";
 import { problemText } from "./problem.ts";
 import { StatusNote } from "./status-note.tsx";
 import { ReopeningNote } from "./reopening-note.tsx";
@@ -54,7 +56,7 @@ import { usePanel } from "./for-testers-panel.ts";
 import { FrameTimingNote } from "./frame-timing-note.tsx";
 import { soundOffsetsOf } from "./file-sound-offset.tsx";
 import { LadderTracks, OwnFileTracks } from "./player-tracks.tsx";
-import type { PlayerMenusWays } from "./player-menus.tsx";
+import type { PlayerMenusWays } from "./player-menus-hooks.ts";
 import { PlayerMenusGiven } from "./player-menus-given.tsx";
 import {
   newPicturePanel,

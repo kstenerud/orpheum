@@ -19,7 +19,8 @@ import { NoLibraryNote } from "./roles-section.tsx";
 import { usePeopleChanges } from "./people-changes.ts";
 import { useRequest } from "./use-request.ts";
 import { StatusNote } from "./status-note.tsx";
-import { ActionChooser, currentLabelOf, type ActionChoice } from "./route-chooser.tsx";
+import { ActionChooser, currentLabelOf } from "./route-chooser.tsx";
+import type { ActionChoice } from "./route-chooser-model.ts";
 
 /** The roles a person may be given, for a form's chooser: their names, and the roles themselves. */
 export interface RoleChoices {

@@ -38,7 +38,8 @@ import { useLibrariesManagedRead } from "./libraries-reached.ts";
 import { Page } from "./page.tsx";
 import { adminLibrariesCrumb } from "./upward.ts";
 import { StatusNote, useSaveState, type SaveTold } from "./status-note.tsx";
-import { ActionChooser, currentLabelOf, type ActionChoice } from "./route-chooser.tsx";
+import { ActionChooser, currentLabelOf } from "./route-chooser.tsx";
+import type { ActionChoice } from "./route-chooser-model.ts";
 import type { Place } from "./node-folders.ts";
 
 type Root = components["schemas"]["RootBody"];

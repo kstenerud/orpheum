@@ -9,13 +9,13 @@ import { uprightQuery } from "./input-mode.ts";
 import { cancelHandOver, playHereFrom, startHandOver } from "./session-store.ts";
 
 import { i18n } from "./i18n.ts";
-import { playbackFailureText } from "./film-player.tsx";
+import { playbackFailureText } from "./film-player-hooks.ts";
 import { ladderSoundLevel } from "./ladder-sound.ts";
 import type { PlaybackDecision } from "@orpheum/sdk/playback-request";
 import { Play } from "./play.tsx";
 import { positionToMoveFrom } from "./play-video.ts";
 import { resumes, routeHref } from "./router.ts";
-import { playUpward } from "./play-up.tsx";
+import { playUpward } from "./play-up-hooks.ts";
 import { usePlayWayBack } from "./play-way-back.ts";
 import { failOnUnexpectedRequests, mount, servedBy, type Heard } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";

@@ -2,7 +2,7 @@
 
 /**
  * The remote's ⏮ and ⏭, which the Play page over the castee (play-castee.tsx) and the bar of what
- * plays elsewhere (now-playing-read.tsx) both draw. Apart from the remote's menus
+ * plays elsewhere (now-playing-read.ts) both draw. Apart from the remote's menus
  * (cast-remote-choices.tsx), which reach the player's entry and hls.js: the bar, loaded on every
  * page, loads neither (home-imports.test.ts).
  */

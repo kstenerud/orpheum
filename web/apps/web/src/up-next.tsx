@@ -24,7 +24,7 @@ import type { PlaybackTarget } from "./playback-target.ts";
 import { sequenceRouteOf, useAroundFile, type Previous, type UpNext } from "./around-file.ts";
 import { useCastMoves, type Receiving } from "./cast-receiver-moves.ts";
 import { useWarmsUpNext } from "./film-warm-up.ts";
-import type { FilmPiece } from "./film-player.tsx";
+import type { FilmPiece } from "./film-player-hooks.ts";
 import type { MediaTracks } from "./input-commands.ts";
 import { useCommands } from "./input-told.ts";
 import { useAtTheEndWithNothingNext } from "./film-end.ts";
