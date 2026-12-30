@@ -58,6 +58,9 @@ place of the paid one, for the owner to decide (2026-11-30).
 **Proposed: [household-relay.md](household-relay.md)**, a household's own relay with either
 discovery, for the owner to decide (2026-11-30).
 
+**Proposed: [native-media-over-webrtc-2026-12-30.md](native-media-over-webrtc-2026-12-30.md)**,
+how a native client's player receives media over WebRTC, for the owner to decide (2026-12-30).
+
 **Cut A: [cut-a.md](cut-a.md).** Cut A — the owner at home and one person remote,
 watching together with subtitles ([D178](../../decisions/working-notes.md)) — is the first
 release, and `cut-a.md` is its build contract: the topology and byte path, the repository
