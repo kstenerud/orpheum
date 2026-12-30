@@ -312,8 +312,10 @@ var wireShapeByVersion = map[int]string{
 	// the folder, volume; and its request names kinds of file and extensions (D884 §5–§7).
 	102: "cf2e518569890d558875e3a5c86266a0687706b3d1bab55dfc0734e53f56526d",
 	// 103: the byte socket answers the folder search a page at a time, FolderNamesPage (file-picker.md
-	// §6): a node of 102 answers the search's page 404.
-	103: "2a5521290ffaf5cdda4e5d62c52d876dd2463c7b5fcdc218931ab5a473740199",
+	// §6): a node of 102 answers the search's page 404. Before its release a poll's answer also
+	// names its configuration's generation, configGeneration, and leaves out a configuration the node
+	// holds (D891 §2): a node or core without it sends or takes the configuration whole, as before.
+	103: "c34ef4ad9cce3be9a746d0b288366c8b3acaa1d09c7856acf12c2361f5479ab8",
 }
 
 // TestProtocolVersion_IsRaisedWithAnyChangeToTheWire holds that the messages' shape is the one this

@@ -4,6 +4,9 @@ package nodes
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -28,6 +31,7 @@ func (service *Service) serveCommands(writer http.ResponseWriter, request *http.
 			http.StatusBadRequest)
 		return
 	}
+	heldGeneration := request.URL.Query().Get(nodeproto.QueryConfigGeneration)
 	service.notePoll(request.Context(), nodeID, 1)
 	defer service.notePoll(request.Context(), nodeID, -1)
 	hold := service.clock.NewTimer(service.pollHold)
@@ -41,12 +45,21 @@ func (service *Service) serveCommands(writer http.ResponseWriter, request *http.
 				slogx.EventKey, "readerLimitsUnreadable",
 				"nodeId", nodeID, "err", err)
 		}
-		writeJSON(writer, nodeproto.Commands{
+		answered := nodeproto.Commands{
 			Commands: pending, DeviceReaderLimits: limits, StoreTiers: service.storeTiersNow(ctx, nodeID),
 			Tuning: service.tuning(ctx), WatchFolders: service.watchFoldersNow(ctx, nodeID),
 			Folders:   service.foldersNow(ctx, nodeID),
 			NamedCard: service.namedCardNow(ctx, nodeID),
-		})
+		}
+		if err == nil {
+			// A configuration with the reader limits unread is sent without a generation, so it is never
+			// the one the node holds and the next answer sends it whole.
+			answered.ConfigGeneration = configGeneration(answered)
+		}
+		if answered.ConfigGeneration != "" && answered.ConfigGeneration == heldGeneration {
+			answered = nodeproto.Commands{Commands: pending, ConfigGeneration: heldGeneration}
+		}
+		writeJSON(writer, answered)
 	}
 	for {
 		pending, wake, isKnown := service.dropAckedAndListPending(nodeID, ackedSeq)
@@ -72,6 +85,22 @@ func (service *Service) serveCommands(writer http.ResponseWriter, request *http.
 			return
 		}
 	}
+}
+
+// configGeneration names an answer's configuration, every field of it but its commands: the first 16
+// bytes of the SHA-256 of their JSON, in hex. The encoder writes a map's keys sorted, so the same
+// configuration is always the same generation, and the core keeps no record of what it sent (D891 §2).
+func configGeneration(answer nodeproto.Commands) string {
+	answer.Commands = nil
+	answer.ConfigGeneration = ""
+	encoded, err := json.Marshal(answer)
+	if err != nil {
+		// Its fields are maps of strings, strings and numbers, which always encode; were one not to, the
+		// answer goes without a generation, and so whole.
+		return ""
+	}
+	sum := sha256.Sum256(encoded)
+	return hex.EncodeToString(sum[:16])
 }
 
 // dropAckedAndListPending drops the commands a node has acknowledged and returns those after

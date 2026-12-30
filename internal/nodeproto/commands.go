@@ -112,6 +112,11 @@ type Commands struct {
 	// NamedCard is the card an admin named for the node's VAAPI encodes, as the core keeps it now
 	// (HelloReply.NamedCard): a change reaches the node with the next answer.
 	NamedCard string `json:"namedCard"`
+	// ConfigGeneration names the configuration above, DeviceReaderLimits to NamedCard, as the core
+	// computed it for this answer. When it is the one the node named in its poll
+	// (QueryConfigGeneration), the core left the configuration out, every field of it zero, and the
+	// node keeps what it took last (D891 §2). Empty, the configuration is in the answer, and taken.
+	ConfigGeneration string `json:"configGeneration,omitempty"`
 }
 
 // MediaFile is the file of the node's media a command reads, and whether it reads one: the device it

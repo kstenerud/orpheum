@@ -89,6 +89,11 @@ type fakeCore struct {
 	// namedCard is the card for VAAPI the reply to a hello and each poll's answer name (D599 §2).
 	// Guarded by mutex.
 	namedCard string
+	// configGeneration, when set, names each poll's configuration, which is left out of the answer to a
+	// poll naming it, as the core's is (D891 §2). Guarded by mutex.
+	configGeneration string
+	// pollsHolding is sent on at each poll, while it has room, with the generation the poll named.
+	pollsHolding chan string
 }
 
 // sendsTokenless has the core send job's commands naming no attempt.
@@ -151,7 +156,7 @@ func startFakeCore(t *testing.T) (*fakeCore, string) {
 		refusals: make(chan nodeproto.Result, 4), held: make(chan nodeproto.Result, 4),
 		scans: make(chan nodeproto.Result, 4), changes: make(chan nodeproto.Changed, 4),
 		stopped: make(chan struct{}), endSession: make(chan struct{}), helloHeard: make(chan struct{}, 8),
-		lockedReports: make(chan nodeproto.LockedReport, 4),
+		lockedReports: make(chan nodeproto.LockedReport, 4), pollsHolding: make(chan string, 8),
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST "+nodeproto.PathHello, func(writer http.ResponseWriter, request *http.Request) {
@@ -174,28 +179,7 @@ func startFakeCore(t *testing.T) (*fakeCore, string) {
 			t.Error(err)
 		}
 	})
-	mux.HandleFunc("GET "+nodeproto.PathCommands, func(writer http.ResponseWriter, request *http.Request) {
-		select {
-		case command := <-core.commands:
-			// Work and its cancel name an attempt, as the core's do: job N's one attempt, unless the
-			// test named another.
-			core.mutex.Lock()
-			answer := nodeproto.Commands{WatchFolders: core.watchFolders, NamedCard: core.namedCard}
-			answer.Folders = core.folders
-			if command.AttemptToken == "" && !core.tokenlessJobIDs[command.JobID] {
-				command.AttemptToken = tokenOf(command.JobID)
-			}
-			core.mutex.Unlock()
-			answer.Commands = []nodeproto.Command{command}
-			if err := json.NewEncoder(writer).Encode(answer); err != nil {
-				t.Error(err)
-			}
-		case <-core.endSession:
-			writer.WriteHeader(http.StatusServiceUnavailable)
-		case <-request.Context().Done():
-		case <-core.stopped:
-		}
-	})
+	mux.HandleFunc("GET "+nodeproto.PathCommands, core.answerPoll(t))
 	mux.HandleFunc("POST "+nodeproto.PathLocked, core.receiveLocked(t))
 	mux.HandleFunc("POST "+nodeproto.PathStatus, core.receiveStatus(t))
 	mux.HandleFunc("POST "+nodeproto.PathResult, core.receiveResult(t))
@@ -210,6 +194,42 @@ func startFakeCore(t *testing.T) (*fakeCore, string) {
 	})
 	socket := core.serve(t, mux)
 	return core, socket
+}
+
+// answerPoll answers a poll with the next command the test sends, its configuration left out when the
+// poll names the generation the fake holds (D891 §2), or with the session's end.
+func (core *fakeCore) answerPoll(t *testing.T) http.HandlerFunc {
+	t.Helper()
+	return func(writer http.ResponseWriter, request *http.Request) {
+		holding := request.URL.Query().Get(nodeproto.QueryConfigGeneration)
+		select {
+		case core.pollsHolding <- holding:
+		default:
+		}
+		select {
+		case command := <-core.commands:
+			// Work and its cancel name an attempt, as the core's do: job N's one attempt, unless the
+			// test named another.
+			core.mutex.Lock()
+			answer := nodeproto.Commands{WatchFolders: core.watchFolders, NamedCard: core.namedCard}
+			answer.Folders = core.folders
+			if answer.ConfigGeneration = core.configGeneration; holding != "" && holding == answer.ConfigGeneration {
+				answer = nodeproto.Commands{ConfigGeneration: holding}
+			}
+			if command.AttemptToken == "" && !core.tokenlessJobIDs[command.JobID] {
+				command.AttemptToken = tokenOf(command.JobID)
+			}
+			core.mutex.Unlock()
+			answer.Commands = []nodeproto.Command{command}
+			if err := json.NewEncoder(writer).Encode(answer); err != nil {
+				t.Error(err)
+			}
+		case <-core.endSession:
+			writer.WriteHeader(http.StatusServiceUnavailable)
+		case <-request.Context().Done():
+		case <-core.stopped:
+		}
+	}
 }
 
 // receiveStatus hands the test each status the node posts, refusing the first statusesToRefuse.

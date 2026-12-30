@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	"maps"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -581,17 +582,26 @@ func (agent *Agent) rootID(ctx context.Context, path string) int64 {
 func (agent *Agent) pollCommands(ctx, nodeCtx context.Context, nodeID int64, chosenBy string) error {
 	var lastTakenCommandSeq int64
 	agent.takenCommandSeq.Store(0)
+	// heldGeneration is the configuration the agent took last from an answer in this session, which
+	// the core leaves out of an answer while it is unchanged (D891 §2); a session begins holding none.
+	heldGeneration := ""
 	for {
 		var answer nodeproto.Commands
-		path := nodeproto.PathCommands + "?" + nodeproto.QueryAfterCommandSeq + "=" +
-			strconv.FormatInt(lastTakenCommandSeq, 10)
+		query := url.Values{nodeproto.QueryAfterCommandSeq: {strconv.FormatInt(lastTakenCommandSeq, 10)}}
+		if heldGeneration != "" {
+			query.Set(nodeproto.QueryConfigGeneration, heldGeneration)
+		}
+		path := nodeproto.PathCommands + "?" + query.Encode()
 		if err := agent.exchange(ctx, http.MethodGet, path, nodeID, http.NoBody, &answer); err != nil {
 			return err
 		}
-		if err := cardNamedOtherThan(answer.NamedCard, chosenBy); err != nil {
-			return err
+		if answer.ConfigGeneration == "" || answer.ConfigGeneration != heldGeneration {
+			if err := cardNamedOtherThan(answer.NamedCard, chosenBy); err != nil {
+				return err
+			}
+			agent.takeAnswersSettings(ctx, answer)
+			heldGeneration = answer.ConfigGeneration
 		}
-		agent.takeAnswersSettings(ctx, answer)
 		for _, command := range answer.Commands {
 			if !agent.takeOrder(ctx, nodeCtx, command) {
 				agent.holdCommand(ctx, nodeCtx, nodeID, command)

@@ -23,6 +23,11 @@ const (
 // the node took, so the core answers with the ones after it.
 const QueryAfterCommandSeq = "afterCommandSeq"
 
+// QueryConfigGeneration is the commands long-poll's other parameter: the ConfigGeneration of the
+// last answer whose configuration the node took, so the core leaves out a configuration that has not
+// changed since (D891 §2). Absent or empty, the core sends it.
+const QueryConfigGeneration = "configGeneration"
+
 // ProtocolVersion is the version of the node protocol this build speaks: its paths, commands,
 // records and results. It is raised with any change a node or core of another build would misread,
 // so the two refuse each other at hello instead (D233 §9). Core and node ship as one build today,

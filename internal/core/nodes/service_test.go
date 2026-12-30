@@ -135,7 +135,14 @@ func (harness *fixture) hello(t *testing.T, hello nodeproto.Hello) nodeproto.Hel
 
 func (harness *fixture) poll(t *testing.T, nodeID, after int64) (nodeproto.Commands, int) {
 	t.Helper()
-	url := fmt.Sprintf("%s%s?%s=%d", harness.server.URL, nodeproto.PathCommands, nodeproto.QueryAfterCommandSeq, after)
+	return harness.pollHolding(t, nodeID, after, "")
+}
+
+// pollHolding is a long-poll from a node holding the configuration of generation, "" for none.
+func (harness *fixture) pollHolding(t *testing.T, nodeID, after int64, generation string) (nodeproto.Commands, int) {
+	t.Helper()
+	url := fmt.Sprintf("%s%s?%s=%d&%s=%s", harness.server.URL, nodeproto.PathCommands,
+		nodeproto.QueryAfterCommandSeq, after, nodeproto.QueryConfigGeneration, generation)
 	request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, url, http.NoBody)
 	if err != nil {
 		t.Fatal(err)
@@ -159,13 +166,21 @@ func (harness *fixture) poll(t *testing.T, nodeID, after int64) (nodeproto.Comma
 // which runs on the core's clock, until the poll answers.
 func (harness *fixture) pollThroughHold(t *testing.T, nodeID, after int64) (nodeproto.Commands, int) {
 	t.Helper()
+	return harness.pollThroughHoldHolding(t, nodeID, after, "")
+}
+
+// pollThroughHoldHolding is pollThroughHold from a node holding the configuration of generation.
+func (harness *fixture) pollThroughHoldHolding(t *testing.T, nodeID, after int64,
+	generation string,
+) (nodeproto.Commands, int) {
+	t.Helper()
 	type answer struct {
 		commands nodeproto.Commands
 		status   int
 	}
 	answered := make(chan answer, 1)
 	go func() {
-		commands, status := harness.poll(t, nodeID, after)
+		commands, status := harness.pollHolding(t, nodeID, after, generation)
 		answered <- answer{commands, status}
 	}()
 	for len(answered) == 0 {
