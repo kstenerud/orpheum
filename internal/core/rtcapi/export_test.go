@@ -79,7 +79,9 @@ func RequestsInFlight(server *Server) int {
 	defer server.mutex.Unlock()
 	count := 0
 	for _, held := range server.held {
-		count += held.inFlight.howMany()
+		held.inFlight.mutex.Lock()
+		count += held.inFlight.count
+		held.inFlight.mutex.Unlock()
 	}
 	return count
 }

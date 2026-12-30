@@ -68,13 +68,6 @@ func (requests *requestsInFlight) startIdle(now time.Time) {
 	}
 }
 
-// howMany is how many requests are in flight.
-func (requests *requestsInFlight) howMany() int {
-	requests.mutex.Lock()
-	defer requests.mutex.Unlock()
-	return requests.count
-}
-
 // wasClosedIdle is whether the connection was closed as idle.
 func (requests *requestsInFlight) wasClosedIdle() bool {
 	requests.mutex.Lock()
