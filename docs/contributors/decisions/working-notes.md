@@ -45662,3 +45662,39 @@ socket's own limit). §3's first change: `test_a_web_files_browser_verdict_outli
 - 4: `file-browser.test.tsx`'s "says on the folder open whether the add would be refused, in a note beside a plain Use, and which library keeps a folder inside it (D671, D890 §4)"; `add-root-evidence.test.ts`'s "doubts another library's folder, in a note saying why (D890 §4)"
 
 **Status:** decided; built (2026-12-30).
+
+## D891 — The API and networking audit's batch is built whole; a private server's scale makes memory the first home of small hot state
+
+**Decided by the owner** (2026-12-30), answering the lead's summary of the API and networking audit
+(design/research/audit-api-networking-2026-12-30.md): "Yes I want all of this", and on scale: "There
+will be very few nodes: maybe max 5, 10 at the most. There will be very few users: likely never more
+than 20, and more than 100 would be unheard of, as these are private servers. That means that caching
+in memory is cheap, so we shouldn't need many db reads for this kind of thing. In fact, given the
+numbers of things we're realistically dealing with, there are probably many things that can just be
+memory with db-backing to recover it after a restart."
+
+1. **The scale a design assumes:** at most 10 nodes and 100 people on a server, 20 the expected
+   most. State that grows with people, devices, sign-ins or nodes fits in memory whole.
+2. **Memory first, the database to recover.** Such state is read from memory; the database holds it
+   so a restart recovers it. Every write goes through the one owner of the state, which updates
+   memory and the database together, so no write can leave memory stale by construction; a
+   time-to-live is no substitute. The first is who is asking (the audit's recommendation 4): no
+   authenticated request reads SQLite to learn its principal.
+3. **The audit's recommendations 2–9 and 11–15 are built:** a hidden tab's background poller
+   pauses and asks once on show; strong ETags with `If-None-Match` → 304 on `GET /api/v1/*` and
+   playlists; a client freshness window removing repeat reads; one loop for art that becomes
+   available; `total` on the first `/items` page only; node poll answers omit unchanged
+   configuration; `POST /pairings/state` and `POST /together/join/check` become GETs; `/start`
+   drops `AnswerV1`; reconnect jitter, a default GET timeout and one retry for GET and keyed POST;
+   grant-bearing media paths redacted in every log; cursor paging for `/problem-reports`. Within
+   protocol core 16 / node 103, re-recorded (no raise while main is unreleased). Recommendation 5
+   was D889 §2's.
+4. **A client compatibility window (recommendation 1):** removing or renaming anything on the
+   client wire fails a test unless `OldestProtocolVersion` is raised in the same change, so a break
+   is always a stated one. In the beta Oldest still follows the current version (API breaks are
+   fine); the window opens to N−2 when the first client the server does not serve itself ships.
+5. **Nodes on other machines (recommendation 10) are a goal.** The lead writes the plan —
+   transport, node authentication, a node version window, whether bytes go to clients from the node
+   directly — for the owner's decisions before anything is built.
+
+**Status:** decided (2026-12-30).
