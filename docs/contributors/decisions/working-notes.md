@@ -45709,7 +45709,7 @@ server is put to the owner (design/research/memory-first-inventory-2026-12-30.md
 - 3: `TestETag_AnUnchangedAnswerIsNotSentAgain`, `TestETag_APlaylistIsTaggedAndAChunkPassesThrough`, `TestList_TheFirstPageAloneHoldsTheWholeListsTotal`, `TestList_PagesTheReportsNewestFirst`, `TestHandler_APanickingRequestsPathIsSaidAsTheServerSaysIt`, `TestLoggingSlow_SaysAPathWithoutTheTokenItCarries`; client-answers.test.ts, answer-freshness.test.ts, use-pages.test.ts, poster.test.tsx, polling.test.ts, together-connection-reconnect.test.ts, system-problem-reports.test.tsx
 - 4: `TestProtocol_AClientOfTheOldestVersionLosesNothingItReliesOn`, `TestProtocol_TheWindowsJudgeTellsABreakFromAnAddition`
 
-**Status:** built in part (2026-12-30): §1 and §5 are not built, one a premise and the other a plan (plans/separate-nodes-2026-12-30.md); nor is §2's principal, above; the two POSTs stay POSTs by D892.
+**Status:** built in part (2026-12-30): §1 and §5 are not built, one a premise and the other a plan (plans/separate-nodes-2026-12-30.md); §2's principal is built as D893 amends it; the two POSTs stay POSTs by D892.
 
 ## D892 — `POST /pairings/state` and `POST /together/join/check` stay POSTs; amends D891 §3
 
@@ -45742,7 +45742,12 @@ immediately?"
 3. **Every other request reads memory** (D891 §2), written through by the one owner of the state
    (internal/core/auth) and corrected within a second of a write from outside by §1.
 
-**Status:** decided (2026-12-30).
+**Proven by:**
+- 1: `TestFollowOutsideWrites_ReadsAgainAtTheLookAfterAnOutsideWrite`, `TestFollowOutsideWrites_ReadsNothingAgainAfterTheServersOwnWrite`, `TestDataVersion_MovesAtAnotherConnectionsCommitAlone`
+- 2: `TestRequireAdmin_RefusesAnAdministratorDemotedOutsideTheServerAtOnce`, `TestRequireAdmin_RefusesASessionEndedOutsideTheServerAtOnce`, `TestAuthenticateFromDatabase_SeesAnOutsideWriteAtOnce`
+- 3: `TestAuthenticate_ReadsNoDatabaseOnceHeld`, `TestAuthenticate_SeesEachChangeAtTheNextRequest`, `TestService_WritesOnlyThroughWrite`
+
+**Status:** built (2026-12-30).
 
 ## D894 — A node on another machine: a per-node secret over pinned TLS, bytes relayed by the core, one node version behind, one network, the confinement kept; amends D891 §5
 

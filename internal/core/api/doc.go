@@ -123,6 +123,12 @@
 //     administer from. Enforced by TestRights_AGuestSignedInBrowsesNoLibraryUntilTheSessionEndsForThem
 //     and TestRights_AdministeringIsAnAdminsRight.
 //
+//   - A request that needs an administrator, requireAdmin's and an activation for someone else, reads
+//     its session, person and role from the database as they stand (principalNow), never memory's
+//     copy, so a demoted administrator or an ended session is refused at once (D893 §2). Enforced by
+//     TestRequireAdmin_RefusesAnAdministratorDemotedOutsideTheServerAtOnce and
+//     TestRequireAdmin_RefusesASessionEndedOutsideTheServerAtOnce.
+//
 //   - Every operation declares who may call it where it is registered (callableBy, access.go): its
 //     capability as x-orpheum-capability (signedIn, admin, accountSecurity, editMetadata,
 //     hostTogether, member, media, or none for a secret in the request itself) and

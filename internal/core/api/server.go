@@ -728,12 +728,17 @@ func roleRefusal(err error) *Error {
 	return nil
 }
 
-// requireAdmin is requireSignedIn for an administrator.
+// requireAdmin is requireSignedIn for an administrator, who is read from the database as they stand
+// (principalNow), not from memory: a demoted administrator or an ended session is refused at once
+// (D893 §2).
 func (server *Server) requireAdmin(ctx context.Context, authorization string) (
 	*Dependencies, auth.Principal, error,
 ) {
 	dependencies, principal, err := server.requireSignedIn(ctx, authorization)
 	if err != nil {
+		return nil, principal, err
+	}
+	if principal, err = server.principalNow(ctx, dependencies, authorization); err != nil {
 		return nil, principal, err
 	}
 	if !principal.IsAdmin() {
@@ -746,6 +751,19 @@ func (server *Server) requireAdmin(ctx context.Context, authorization string) (
 				server.thisMachineHint())
 	}
 	return dependencies, principal, nil
+}
+
+// principalNow is who the request's session belongs to as the database has it now, its person and
+// their role, not memory's copy: the one way a request that needs an administrator learns whether it
+// has one (D893 §2). Such requests are rare, so the read costs nothing worth keeping.
+func (server *Server) principalNow(
+	ctx context.Context, dependencies *Dependencies, authorization string,
+) (auth.Principal, error) {
+	principal, err := dependencies.Auth.AuthenticateFromDatabase(ctx, bearerToken(authorization))
+	if err != nil {
+		return auth.Principal{}, server.authError(ctx, "authenticate an administrator", err)
+	}
+	return principal, nil
 }
 
 // requireAccountManager is requireSignedIn for a session that may change the account's security: its

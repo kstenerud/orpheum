@@ -192,8 +192,13 @@ func (server *Server) enterPairingCode(ctx context.Context, input *ActivationInp
 	forUserID := principal.UserID
 	if input.Body.UserID != 0 && input.Body.UserID != forUserID {
 		// Administering here, not the role alone: a stolen admin session away from home must not
-		// plant devices as others (the Plex-chain review's T1).
-		if !server.administersHere(ctx, principal) {
+		// plant devices as others (the Plex-chain review's T1). The role as the database has it now, not
+		// memory's copy (D893 §2).
+		var current auth.Principal
+		if current, err = server.principalNow(ctx, dependencies, input.Authorization); err != nil {
+			return nil, err
+		}
+		if !server.administersHere(ctx, current) {
 			return nil, newError(http.StatusForbidden, CodeForbidden,
 				"only an administrator may activate a device for someone else")
 		}
