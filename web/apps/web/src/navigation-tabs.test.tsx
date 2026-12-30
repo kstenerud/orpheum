@@ -6,7 +6,8 @@ import "./i18n.ts";
 import { act, type JSX } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AppShell, type AppShellProps } from "./app-shell.tsx";
+import { AppShell } from "./app-shell.tsx";
+import type { AppShellProps } from "./app-shell-hooks.ts";
 import { ShellReadContext, type ShellBody } from "./shell-read.ts";
 import { click, fire, mount, type Mounted } from "./test-dom.tsx";
 import { atPhoneWidth } from "./test-phone-width.ts";

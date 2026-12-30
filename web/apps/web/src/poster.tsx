@@ -11,19 +11,6 @@ import { useArtShown } from "./art-shown.ts";
 import { posterTileSizes, tileSizes } from "./art-shown.ts";
 
 /**
- * Whether an item of kind with this poster shows its 16:9 picture alone in the poster's place, with
- * no "No poster" card: an other video with no poster, wherever it is drawn, the place deciding only
- * its centring and size. A film or series with none shows the "No poster" card with its still in it
- * (Poster). The owner, 2026-11-16: *"If it's type other, it displays only the screenshot if there's
- * no poster"* (D496).
- */
-export function isPictureAlone<
-  Item extends { readonly kind: string; readonly posterSha256?: string | undefined },
->(item: Item): item is Item & { readonly kind: "other" } {
-  return item.kind === "other" && item.posterSha256 === undefined;
-}
-
-/**
  * A poster, or a named blank where there is none, or where its image does not load: one not yet
  * made in the sizes for screens answers "no such image" (the owner, Fire TV, 2026-10-25: a series'
  * seasons showed broken images while their art waited its turn). The card's own text names the item.

@@ -8,12 +8,12 @@ import { focusContainerAttribute, sideAttribute } from "./focus-engine.ts";
 import { keepingFocusedItemWhole, useFavoritesRoom, useOpenParts } from "./navigation-behaviour.ts";
 import { NavigationFrame, NavigationLibrariesList } from "./navigation-frame.tsx";
 import { NavigationPanel } from "./navigation-panel.tsx";
+import { MenuButton } from "./navigation-parts.tsx";
 import {
-  MenuButton,
   type NavigationDrawn,
   useNavigationDrawn,
   type NavigationProps,
-} from "./navigation-parts.tsx";
+} from "./navigation-parts-hooks.ts";
 import { RailPlaces } from "./navigation-place-items.tsx";
 
 /**

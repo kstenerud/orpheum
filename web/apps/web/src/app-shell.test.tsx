@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { AppShell } from "./app-shell.tsx";
-import { isNoteDismissedKey } from "./local-network-note.tsx";
+import { isNoteDismissedKey } from "./local-network-note.ts";
 import { NowPlayingBarDrawnContext } from "./now-playing-bar-drawn.ts";
 import { buttonNamed, buttonWithText, click, mount, settleUntil } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";

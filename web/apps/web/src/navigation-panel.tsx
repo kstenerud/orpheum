@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "./link.tsx";
 import { wordmark } from "./logo.ts";
 import { useRailPanel } from "./navigation-behaviour.ts";
-import type { NavigationDrawn, NavigationProps } from "./navigation-parts.tsx";
+import type { NavigationDrawn, NavigationProps } from "./navigation-parts-hooks.ts";
 import { PanelPlaces } from "./navigation-place-items.tsx";
 import { productName } from "./product-name.ts";
 

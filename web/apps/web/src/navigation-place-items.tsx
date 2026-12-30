@@ -19,9 +19,8 @@ import {
   librariesShown,
   ServerPlaceIcon,
   serverSaid,
-  type NavigationDrawn,
-  type NavigationProps,
 } from "./navigation-parts.tsx";
+import type { NavigationDrawn, NavigationProps } from "./navigation-parts-hooks.ts";
 import type { Route } from "./router.ts";
 
 /**

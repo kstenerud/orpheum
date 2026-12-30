@@ -15,7 +15,8 @@ import type { JSX, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import { AppShell, type AppShellProps } from "./app-shell.tsx";
+import { AppShell } from "./app-shell.tsx";
+import type { AppShellProps } from "./app-shell-hooks.ts";
 import { thisDeviceKey, putDeviceFilm } from "./device-film.ts";
 import { ShellReadContext, type ShellBody } from "./shell-read.ts";
 import { mount, type Mounted } from "./test-dom.tsx";

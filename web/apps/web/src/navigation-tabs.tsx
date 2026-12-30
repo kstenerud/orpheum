@@ -13,7 +13,7 @@ import {
   type NavigationDrawn,
   useNavigationDrawn,
   type NavigationProps,
-} from "./navigation-parts.tsx";
+} from "./navigation-parts-hooks.ts";
 import { MainPlaces, YouPlace } from "./navigation-place-items.tsx";
 
 /**

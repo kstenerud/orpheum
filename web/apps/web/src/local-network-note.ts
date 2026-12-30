@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { useTranslation } from "react-i18next";
-
 import { useDismissed } from "./browser-flags.ts";
 import { useServices } from "./services.ts";
 import { isFireTv } from "./input-mode.ts";

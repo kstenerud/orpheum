@@ -8,12 +8,7 @@ import { useTranslation } from "react-i18next";
 import { AccountIcon, ServerIcon, SortIcon, ThisDeviceIcon } from "./icons.tsx";
 import type { AccountRow } from "./navigation-places.ts";
 import type { Route } from "./router.ts";
-
-/** What the rows of the person's own do that is no page: each asked of the shell, which answers. */
-export interface AccountActions {
-  readonly onSignOutAsked: () => void;
-  readonly onReportProblem: () => void;
-}
+import type { AccountActions } from "./account-menu-model.ts";
 
 /**
  * A row of the person's own as it is drawn: its name, its icon where it has one, and what it does;

@@ -5,7 +5,7 @@ import { Page } from "./page.tsx";
 import { useTranslation } from "react-i18next";
 
 import { AccountWho } from "./account-menu.tsx";
-import { useHousehold } from "./app-shell.tsx";
+import { useHousehold } from "./app-shell-hooks.ts";
 import { AutoplaySetting } from "./autoplay-setting.tsx";
 import { FormRow } from "./form-row.tsx";
 import { useFormFields } from "./form-fields.ts";

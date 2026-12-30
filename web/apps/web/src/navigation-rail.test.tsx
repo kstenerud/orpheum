@@ -6,7 +6,8 @@ import "./i18n.ts";
 import type { JSX } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { AppShell, type AppShellProps } from "./app-shell.tsx";
+import { AppShell } from "./app-shell.tsx";
+import type { AppShellProps } from "./app-shell-hooks.ts";
 import { ShellReadContext, type ShellBody } from "./shell-read.ts";
 import { buttonNamed, click, fire, mount, type Mounted } from "./test-dom.tsx";
 import { withInputLayer } from "./test-input-layer.tsx";

@@ -17,7 +17,7 @@ import {
   type NavigationDrawn,
   useNavigationDrawn,
   type NavigationProps,
-} from "./navigation-parts.tsx";
+} from "./navigation-parts-hooks.ts";
 import { RailPlaces } from "./navigation-place-items.tsx";
 import { useTelevisionNavigation } from "./navigation-television-input.ts";
 import { useServices } from "./services.ts";

@@ -6,7 +6,7 @@ import { i18n } from "./i18n.ts";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { rowName, type EpisodeNaming } from "./continue-watching.tsx";
+import { rowName, type EpisodeNaming } from "./continue-watching-hooks.ts";
 import { SeriesView, type SeriesDetail } from "./series.tsx";
 import { buttonNamed, click, mount, servedBy, type Heard } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";

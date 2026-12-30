@@ -12,7 +12,8 @@ import "./i18n.ts";
 import { act, type JSX } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AppShell, type AppShellProps } from "./app-shell.tsx";
+import { AppShell } from "./app-shell.tsx";
+import type { AppShellProps } from "./app-shell-hooks.ts";
 import { createNavigation } from "./navigation.ts";
 import type { Services } from "./services.ts";
 import { ShellReadContext, type ShellBody } from "./shell-read.ts";

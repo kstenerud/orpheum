@@ -5,7 +5,8 @@ import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { tabStorage } from "./browser-storage.ts";
-import { PageCanClose, useDeadEnd } from "./dead-end.tsx";
+import { PageCanClose } from "./dead-end.tsx";
+import { useDeadEnd } from "./dead-end-hooks.ts";
 import { problemText } from "./problem.ts";
 import { useWhoIsHere } from "./who-is-here.ts";
 import { SessionEndedDialog } from "./together-ended-code.tsx";

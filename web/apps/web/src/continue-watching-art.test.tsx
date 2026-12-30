@@ -12,7 +12,8 @@ import "./i18n.ts";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { ContinueWatchingView, type ContinueWatchingRow } from "./continue-watching.tsx";
+import { ContinueWatchingView } from "./continue-watching.tsx";
+import type { ContinueWatchingRow } from "./continue-watching-hooks.ts";
 import { withServices } from "./test-services.tsx";
 
 const row = (

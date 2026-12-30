@@ -4,8 +4,8 @@ import type { JSX } from "react";
 
 import { Banners } from "./banner.tsx";
 import { useLinkCapNotice } from "./link-debug-tools-hooks.ts";
-import { useLocalNetworkNotice } from "./local-network-note.tsx";
-import { usePlainHttpNotice } from "./plain-http-note.tsx";
+import { useLocalNetworkNotice } from "./local-network-note.ts";
+import { usePlainHttpNotice } from "./plain-http-note.ts";
 import { useSecurityUpdateNotice } from "./security-update-note.tsx";
 import { useWithdrawnNotice } from "./withdrawn-note.tsx";
 import { useWorkerBypassedNotice } from "./worker-bypassed-note.ts";

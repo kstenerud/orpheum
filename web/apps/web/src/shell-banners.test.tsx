@@ -5,8 +5,8 @@ import "./i18n.ts";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { isNoteDismissedKey as isLocalNetworkNoteDismissedKey } from "./local-network-note.tsx";
-import { isNoteDismissedKey as isPlainHttpNoteDismissedKey } from "./plain-http-note.tsx";
+import { isNoteDismissedKey as isLocalNetworkNoteDismissedKey } from "./local-network-note.ts";
+import { isNoteDismissedKey as isPlainHttpNoteDismissedKey } from "./plain-http-note.ts";
 import { LinkGuestsBanners, ShellBanners } from "./shell-banners.tsx";
 import { buttonNamed, click, mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
 import { snoozedKey, withdrawnSnoozedKey } from "./update.tsx";

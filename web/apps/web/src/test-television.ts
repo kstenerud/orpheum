@@ -6,7 +6,7 @@ import { applyDisplayCalibrationHere } from "./display-calibration.ts";
 
 /**
  * An LG television's user agent, webOS's: a television's (input-mode.ts) and no Fire TV's, which
- * differs from the rest in what its Silk asks (local-network-note.tsx).
+ * differs from the rest in what its Silk asks (local-network-note.ts).
  */
 const televisionAgent =
   "Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/87.0.4280.88 Safari/537.36 WebAppManager";

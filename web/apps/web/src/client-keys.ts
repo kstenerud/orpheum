@@ -107,9 +107,9 @@ const clientKeys = new Set([
   // tab's showing was counted (card-menu-hint.ts, D597 §4).
   "orpheum.cardMenu.hint",
   "orpheum.cardMenu.isHintCounted",
-  // That the note on the browser's local-network prompt was dismissed (local-network-note.tsx).
+  // That the note on the browser's local-network prompt was dismissed (local-network-note.ts).
   "orpheum.localNetwork.isNoteDismissed",
-  // That the note on what a page over plain http cannot do was dismissed (plain-http-note.tsx).
+  // That the note on what a page over plain http cannot do was dismissed (plain-http-note.ts).
   "orpheum.plainHttp.isNoteDismissed",
   // Until when, and for which fix, the admin snoozed the security update's banner (update.tsx
   // snoozedKey).

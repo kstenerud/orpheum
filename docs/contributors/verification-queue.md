@@ -1153,7 +1153,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   title focused and in view. (9) "The note about the browser asking for permission is persistently
   showing so I've dismissed it", which came back after each reload: on the Fire TV through the
   discovery, the note on the browser's local-network prompt, once dismissed, stays away after a
-  reload and on every page (`web/apps/web/src/local-network-note.tsx`).
+  reload and on every page (`web/apps/web/src/local-network-note.ts`).
 - [ ] **VQ92** — a remote's commands reach its receiver at once, on staging. Passes when, with the Mac's
   Firefox casting to the Mac's Chrome and Watch Together on (the receiver the host's player), the
   receiver's window behind or beside the remote's: (1) the remote's Pause pauses the receiver's
@@ -1895,7 +1895,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   when "Your browser is asking to reach devices on your network" never shows, and the page reaches
   the server as before; on the Mac's Chrome, with the site's local-network permission reset, the note
   still shows while Chrome's prompt is up. Before this change the note showed on the Fire TV, where
-  Silk asks nothing (the owner, 2026-10-28). (`web/apps/web/src/local-network-note.tsx`)
+  Silk asks nothing (the owner, 2026-10-28). (`web/apps/web/src/local-network-note.ts`)
 - [x] **VQ161** — a title's and a series' rarely used actions under a vertical "…", on staging.
   (1) On the Mac's Chrome as admin, a film's page: Play is its first button, then Mark as watched and
   the "…"; the page shows no "Identified incorrectly", "Rescan this" or "Report filed wrongly" of its

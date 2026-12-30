@@ -27,28 +27,7 @@ import {
 } from "./list-box-focus.ts";
 import { keepsOpenAttribute } from "./popover-closing.ts";
 import type { Route } from "./router.ts";
-
-/**
- * Which submenu (ListSubmenu) holds its list's place, by its id, undefined for none, and the way to
- * open one or return from it: each list's own, and each open submenu's for its entries.
- */
-interface SubmenuShown {
-  readonly openId: string | undefined;
-  readonly setOpenId: (id: string | undefined) => void;
-}
-
-const SubmenuShownContext = createContext<SubmenuShown>({
-  openId: undefined,
-  setOpenId: () => undefined,
-});
-
-/**
- * Whether an entry is hidden, a submenu of its list holding the list's place (ListSubmenu, D490):
- * hidden, not taken away, so a stepper's or a switch's state stays as it was when the list returns.
- */
-function useIsUnderASubmenu(): boolean {
-  return use(SubmenuShownContext).openId !== undefined;
-}
+import { useIsUnderASubmenu, SubmenuShownContext } from "./list-box-hooks.ts";
 
 /**
  * Whether entries are a picker screen's (PickerScreen), a submenu's open list: a menu has at most

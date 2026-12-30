@@ -166,7 +166,7 @@ The owner agreed every other answer and recommendation above (2026-10-27).
 - **Later (the owner, 2026-10-28, "Some other issues to deal with later"):**
   - "When I first connect with a fire tv, I get a message 'Your browser is asking to reach devices on
     your network', but the browser doesn't surface anything asking for permissions." The local-network
-    note (local-network-note.tsx, D354) shows on Silk, which asks nothing: the note should show only
+    note (local-network-note.ts, D354) shows on Silk, which asks nothing: the note should show only
     where the browser will ask (or say what to do on a browser that asks nothing).
   - "Adding a device should be a role privilege." (To settle when taken up: which act it means, signing
     a new device in by a code or a link, and the default for each role.)
@@ -4754,7 +4754,7 @@ first on a mergerfs pool. It worked in the end, at home and through orpheum.cc. 
   guide's prose: one action a step, the expected result after each, plainer words.
 - **Small code fixes, no answer needed:** W5, the first-admin link said on its own line, plainly, at
   INFO, besides the structured WARN (`cmd/orpheum/serve.go`). W7, the plain-HTTP note's Dismiss is
-  `useState` only (`web/apps/web/src/plain-http-note.tsx`), so it is back at every load: remember it
+  `useState` only (`web/apps/web/src/plain-http-note.ts`), so it is back at every load: remember it
   in localStorage. W4's other half, the healthcheck saying the health endpoint's reason, so compose
   and OMV show why.
 - **To check:** the node's hello logged the NFS share with an empty `WhenGone`, though `whenGone`

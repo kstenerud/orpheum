@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useAccountRowsDrawn, type AccountRowDrawn } from "./account-menu.tsx";
 import { ListedPagesFrame } from "./listed-pages-frame.tsx";
 import { AttentionPlace, ListedPageRow } from "./listed-page.tsx";
-import type { NavigationProps } from "./navigation-parts.tsx";
+import type { NavigationProps } from "./navigation-parts-hooks.ts";
 import {
   accountRows,
   isListedByManage,

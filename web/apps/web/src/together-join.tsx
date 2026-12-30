@@ -5,7 +5,8 @@ import { useTranslation } from "react-i18next";
 
 import { ConfirmDialog } from "./confirm-button.tsx";
 import { CredentialsForm, CredentialsNotice } from "./credentials-form.tsx";
-import { PageCanClose, useDeadEnd } from "./dead-end.tsx";
+import { PageCanClose } from "./dead-end.tsx";
+import { useDeadEnd } from "./dead-end-hooks.ts";
 import { TextField } from "./field.tsx";
 import { TogetherIcon } from "./icons.tsx";
 import { missingText, useFormFields, type FormFields } from "./form-fields.ts";

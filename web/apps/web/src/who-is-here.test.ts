@@ -17,7 +17,7 @@ const ownChecks: Readonly<Record<string, number>> = {
   // The one place.
   "who-is-here.ts": 1,
   // The token's change itself, a new session or none, which the tab's held reads are forgotten at.
-  "app.tsx": 1,
+  "app-hooks.ts": 1,
   // A request's Authorization header, made only with a token to put in it.
   "core-start.ts": 1,
   "kept-path.ts": 1,

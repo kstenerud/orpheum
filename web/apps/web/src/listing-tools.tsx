@@ -10,7 +10,7 @@ import { ButtonByRole } from "./button-by-role.tsx";
 import { SortArrowIcon, SortIcon } from "./icons.tsx";
 import { ListChips } from "./list-chips.tsx";
 import { clearToTheField, type ShownCriteria } from "./list-criteria.ts";
-import { criteriaSummary, isNarrowed } from "./list-filters.ts";
+import { isNarrowed } from "./list-filters.ts";
 import { keepsOpenAttribute } from "./popover-closing.ts";
 import { PopoverButton } from "./popover.tsx";
 import { ActionChooser } from "./route-chooser.tsx";
@@ -22,6 +22,7 @@ import {
   sortFieldLabel,
   type SortChoice,
 } from "./sort-choices.ts";
+import { useSummary } from "./listing-tools-hooks.ts";
 
 /**
  * A listing page's tools, at the right of its top line beside its name (the owner, 2026-10-30): its
@@ -35,14 +36,6 @@ export function ListingTools(props: { readonly children: ReactNode }): JSX.Eleme
       <Cluster space="3">{props.children}</Cluster>
     </div>
   );
-}
-
-/** A list's criteria's few words (criteriaSummary), the chosen genre named once its name is read. */
-function useSummary(criteria: ShownCriteria): string {
-  const { t } = useTranslation();
-  const { genre } = criteria.shown.filters;
-  const genreName = criteria.genres.find((each) => each.id === genre)?.name;
-  return criteriaSummary(t, criteria.shown, genreName);
 }
 
 /**

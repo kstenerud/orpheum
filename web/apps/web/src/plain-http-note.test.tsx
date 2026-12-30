@@ -7,7 +7,7 @@ import type { JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { Banners } from "./banner.tsx";
-import { isNoteDismissedKey, usePlainHttpNotice } from "./plain-http-note.tsx";
+import { isNoteDismissedKey, usePlainHttpNotice } from "./plain-http-note.ts";
 import { buttonNamed, click, mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 

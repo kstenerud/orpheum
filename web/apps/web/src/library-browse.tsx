@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { TFunction } from "i18next";
-import { use, useCallback, useRef, type JSX, type RefObject } from "react";
+import { use, useRef, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AlphabetRail } from "./alphabet-rail.tsx";
@@ -15,7 +15,8 @@ import {
   type LetterJump,
   type SayLetters,
 } from "./rail-letters.ts";
-import { listsKept, PosterGrid } from "./browse.tsx";
+import { PosterGrid } from "./browse.tsx";
+import { listsKept } from "./browse-hooks.ts";
 import { EndOfList } from "./end-of-list.tsx";
 import { topLineAttribute } from "./focus-containers.ts";
 import { Loaded } from "./loaded.tsx";
@@ -23,41 +24,24 @@ import { useListDrawsToFocusNoted } from "./input-told.ts";
 import { useItemsInView } from "./items-in-view.ts";
 import { LibraryFolders } from "./library-folders.tsx";
 import type { Upward } from "./upward.ts";
-import {
-  itemRoute,
-  routeHref,
-  type LibrarySort,
-  type ListFilters,
-  type Route,
-  type SortOrder,
-} from "./router.ts";
+import { itemRoute, routeHref, type LibrarySort, type ListFilters, type Route } from "./router.ts";
 import { IsAdminContext } from "./is-admin.ts";
 import { routeFor, useAutoSelectFirstLibrary, type BrowseState } from "./library-browse-route.ts";
 import { useLibrariesReached, sortedLibraries, type LibraryBody } from "./libraries-reached.ts";
-import {
-  chipsOf,
-  criteriaKey,
-  filtersKey,
-  filtersQuery,
-  hasFilters,
-  kindsQuery,
-  type ChipsKind,
-  type Genre,
-  type ListedKind,
-  type ListCriteria,
-} from "./list-filters.ts";
+import { criteriaKey, filtersKey, hasFilters, type Genre } from "./list-filters.ts";
 import { RouteChooser, type Choice } from "./route-chooser.tsx";
-import { useListCriteria, type ShownCriteria } from "./list-criteria.ts";
+import type { ShownCriteria } from "./list-criteria.ts";
 import { ListCriteriaButton, ListingTools } from "./listing-tools.tsx";
 import { useServices } from "./services.ts";
-import { isByName, isSameChoice, orderOf, orderQuery, type SortChoice } from "./sort-choices.ts";
-import { useItemsPages, type ItemsQuery, type Entry } from "./items-pages.ts";
-import { itemsToCome, type Pages } from "./use-pages.ts";
-
-/** A subfolder of an other library's folder, as the server sends it. */
-
-/** Which titles a list asks for: a library's own kind, or every kind for a kind this client does not know. */
-type TitlesKind = ListedKind;
+import { isByName, orderOf, type SortChoice } from "./sort-choices.ts";
+import type { Entry } from "./items-pages.ts";
+import { itemsToCome } from "./use-pages.ts";
+import {
+  useLibraryCriteria,
+  type TitlesKind,
+  type ResolvedBrowse,
+  useTitlesPages,
+} from "./library-browse-hooks.ts";
 
 /** The kind of titles a library's own page lists (D349 §9.2); every kind before its library is read. */
 function titlesKindOf(kind: LibraryBody["kind"] | undefined): TitlesKind {
@@ -88,40 +72,6 @@ function sortOptionsFor(kind: TitlesKind): readonly [LibrarySort, ...LibrarySort
     case "all":
       return ["name", "added"];
   }
-}
-
-/**
- * What the address changes for a list's criteria: its text trimmed and its chips; its sort and way
- * only where another is chosen than the page's, so a list on its own sort keeps an address naming
- * none.
- */
-function criteriaOverrides(criteria: ListCriteria, resolved: SortChoice): Partial<BrowseState> {
-  const { choice } = criteria;
-  return {
-    query: criteria.query.trim(),
-    filters: criteria.filters,
-    ...(isSameChoice(choice, resolved)
-      ? {}
-      : { sort: choice.sort, order: orderQuery(choice).order }),
-  };
-}
-
-/** The kind whose genres a library's chips offer: a films' or a series' library's alone. */
-function chipsKindOf(kind: TitlesKind): ChipsKind | undefined {
-  return kind === "film" || kind === "series" ? kind : undefined;
-}
-
-/** What a library chosen settles for the page: its kind, sort and view. */
-interface ResolvedBrowse {
-  readonly kind: TitlesKind;
-  readonly sort: LibrarySort;
-  /** The way the sort runs: the address's, or the sort's own. */
-  readonly order: SortOrder;
-  readonly sortOptions: readonly LibrarySort[];
-  readonly showsFolders: boolean;
-  readonly view: "all" | "folders";
-  readonly libraryId: number | undefined;
-  readonly currentLabel: string;
 }
 
 /** The chosen library, found in sorted; undefined for none chosen or one not reached (D349 §9.1, §9.2). */
@@ -214,41 +164,6 @@ function withFirstLibrary(state: BrowseState, sorted: readonly LibraryBody[]): B
   return state.library === undefined && first !== undefined
     ? { ...state, library: first.id }
     : state;
-}
-
-/**
- * A library's criteria (useListCriteria): its text, its sort and, a films' or a series' library's,
- * its chips (D417 §1), kept in the address; with the page's state and its library's as the list is
- * asked for them.
- */
-function useLibraryCriteria(
-  fromAddress: BrowseState,
-  resolved: ResolvedBrowse,
-): {
-  readonly criteria: ShownCriteria;
-  readonly state: BrowseState;
-  readonly listedResolved: ResolvedBrowse;
-} {
-  const { navigation } = useServices();
-  const chipsKind = chipsKindOf(resolved.kind);
-  const criteria = useListCriteria(
-    {
-      query: fromAddress.query,
-      choice: { sort: resolved.sort, order: resolved.order },
-      filters: chipsKind === undefined ? {} : (fromAddress.filters ?? {}),
-    },
-    // The library's own genres, as its list names them (D480 §1), not another library's.
-    { kind: chipsKind, scope: `${String(chipsKind)}/${String(resolved.libraryId)}` },
-    (next) => {
-      navigation.replace(routeFor(fromAddress, criteriaOverrides(next, resolved)));
-    },
-  );
-  const { listed } = criteria;
-  return {
-    criteria,
-    state: { ...fromAddress, query: listed.query.trim(), filters: listed.filters },
-    listedResolved: { ...resolved, sort: listed.choice.sort, order: listed.choice.order },
-  };
 }
 
 /**
@@ -396,33 +311,6 @@ function LibraryBrowseBody(props: {
   );
 }
 
-/**
- * A library's list as GET /items is asked for it: its criteria, its search one of them, and no
- * limit, the whole list in one answer (D475).
- */
-function titlesQuery(
-  list: {
-    readonly kind: TitlesKind;
-    readonly library: number | undefined;
-    readonly sort: LibrarySort;
-    readonly order: SortOrder;
-    readonly search: string;
-    readonly filters: ListFilters;
-  },
-  cursor: string,
-) {
-  const { kind, library, sort, order, search } = list;
-  return {
-    kind: kindsQuery(kind),
-    sort,
-    ...orderQuery({ sort, order }),
-    ...(library === undefined ? {} : { library }),
-    ...(search === "" ? {} : { query: search }),
-    ...filtersQuery(list.filters),
-    ...(cursor === "" ? {} : { cursor }),
-  };
-}
-
 /** Why a library's list is empty: nothing its search matches, nothing its chips keep, or nothing yet. */
 function emptyText(t: TFunction, search: string, filters: ListFilters): string {
   if (search !== "") {
@@ -433,47 +321,6 @@ function emptyText(t: TFunction, search: string, filters: ListFilters): string {
 
 /** The address an entry's poster leads to, by the entry's own kind, as PosterGrid draws it. */
 const entryHref = (entry: Entry): string => routeHref(itemRoute(entry.kind, entry.id));
-
-/** A library's list's pages, as GET /items reads them for its kind, library, search, chips and sort. */
-function useTitlesPages(list: {
-  readonly kind: TitlesKind;
-  readonly library: number | undefined;
-  readonly search: string;
-  readonly filters: ListFilters;
-  readonly choice: SortChoice;
-  readonly listKey: string;
-  readonly onGenres: ((genres: readonly Genre[]) => void) | undefined;
-}): Pages<Entry> {
-  const { kind, library, search, filters, onGenres } = list;
-  const { sort, order } = list.choice;
-  const { genre, decade, isUnwatchedOnly } = filters;
-  const queryOf = useCallback(
-    (cursor: string): ItemsQuery => {
-      const query = titlesQuery(
-        {
-          kind,
-          library,
-          sort,
-          order,
-          search,
-          filters: chipsOf({ genre, decade, isUnwatchedOnly }),
-        },
-        cursor,
-      );
-      // The first page names the chips' genres, which read none of their own (D480 §1).
-      const isNamingGenres = onGenres !== undefined && cursor === "";
-      return isNamingGenres ? { ...query, genres: true } : query;
-    },
-    [kind, library, sort, order, search, genre, decade, isUnwatchedOnly, onGenres],
-  );
-  return useItemsPages({
-    queryOf,
-    kept: listsKept,
-    listKey: list.listKey,
-    onGenres,
-    isCounted: true,
-  });
-}
 
 /**
  * One library's list, in one order, read whole, moved to a letter as the alphabet rail asks (D349

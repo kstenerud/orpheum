@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { KeyRefused, proofRefusal } from "@orpheum/sdk/discovery";
 import type { DeadEndCause } from "@orpheum/sdk/discovery-dead-end";
-import { useMemo, useState, type JSX, type ReactNode } from "react";
+import { useState, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CopyWhatHappened } from "./what-happened.tsx";
@@ -21,12 +20,12 @@ import type { OneReach, Phase } from "./discovery-reach.ts";
 import { Button } from "./button.tsx";
 import {
   type GateParts,
-  deadEndOf,
   useRealmSend,
   useReach,
   useGoneOnceNotFound,
   useReachingAtOnce,
 } from "./discovery-reach.ts";
+import { useDeadEndTold } from "./discovery-gate-hooks.ts";
 
 /** What the realm sign-in says above its button, by the phase it shows in. */
 const realmProblems: Partial<Record<Phase, RealmProblem>> = {
@@ -90,13 +89,6 @@ function firstPhase(start: Start, parts: GateParts): Phase {
   return start.kind === "none" && start.keyRefusedBy !== undefined ? "realmKeyRefused" : "realm";
 }
 
-/** What happened, for its person to copy, when a client origin sent the page here for a refused key. */
-function happenedAtStart(start: Start): string | undefined {
-  return start.kind === "none" && start.keyRefusedBy !== undefined
-    ? deadEndOf(start.keyRefusedBy, undefined, new KeyRefused(proofRefusal))
-    : undefined;
-}
-
 /**
  * The page a discovery's origin opens on, until the core is reached (webrtc-transport.md W4c): a
  * link's core or a remembered one is reached at once, a link spent by nothing done here (D767); with
@@ -145,33 +137,6 @@ export function DiscoveryGate(props: {
       after={after}
     />
   );
-}
-
-/**
- * What the last dead end told, and the parts that hear it: what happened, for its person to copy and
- * send (K16), and the cause its page names (D398 §3).
- */
-function useDeadEndTold(
-  start: Start,
-  given: GateParts,
-): {
-  readonly happened: string | undefined;
-  readonly cause: DeadEndCause;
-  readonly parts: GateParts;
-} {
-  const [happened, setHappened] = useState<string | undefined>(() => happenedAtStart(start));
-  const [cause, setCause] = useState<DeadEndCause>("unknown");
-  const parts = useMemo(
-    () => ({
-      ...given,
-      onDeadEnd: (told: string, toldCause: DeadEndCause) => {
-        setHappened(told);
-        setCause(toldCause);
-      },
-    }),
-    [given],
-  );
-  return { happened, cause, parts };
 }
 
 /** What the realm sign-in's page is given; after comes below its form (CredentialsForm's after). */

@@ -5,13 +5,12 @@ import "./i18n.ts";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { ContinueWatchingView, watchedPercent } from "./continue-watching.tsx";
 import {
-  ContinueWatchingView,
   rowName,
-  watchedPercent,
   type EpisodeNaming,
   type ContinueWatchingRow,
-} from "./continue-watching.tsx";
+} from "./continue-watching-hooks.ts";
 import { failOnUnexpectedRequests } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 

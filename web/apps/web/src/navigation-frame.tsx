@@ -4,7 +4,7 @@ import { use, type JSX, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { LibrariesList } from "./libraries-list.tsx";
-import type { NavigationDrawn, NavigationProps } from "./navigation-parts.tsx";
+import type { NavigationDrawn, NavigationProps } from "./navigation-parts-hooks.ts";
 import type { LibraryOrder, NavigationForm } from "./navigation-places.ts";
 import { useRoute } from "./services.ts";
 import { ShellReadContext } from "./shell-read.ts";

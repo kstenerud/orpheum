@@ -1690,7 +1690,7 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
 - **What we do:** on a Fire TV the page reads the permission as one it cannot know (`neverAsked` in
   `web/apps/web/src/local-network.ts`), so the LAN name is raced as in a browser with no such
   permission, and no note is shown. Until 2026-12-03 only the note was hidden
-  (`web/apps/web/src/local-network-note.tsx`): the LAN name was still asked apart and left out of
+  (`web/apps/web/src/local-network-note.ts`): the LAN name was still asked apart and left out of
   every race, so a stick at home never took the direct path and played over WebRTC.
 - **Evidence:** the owner's Fire TV, staging, 2026-10-28 and 2026-10-29. The owner's Fire TV on
   production, 2026-12-03: `pagePathChosen` with `localNetwork=prompt`, the LAN name "left out: asked

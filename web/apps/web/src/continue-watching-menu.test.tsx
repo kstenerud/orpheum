@@ -12,7 +12,8 @@ import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { cardHoldOpensAfterMs } from "./card-hold.ts";
-import { ContinueWatchingView, type ContinueWatchingRow } from "./continue-watching.tsx";
+import { ContinueWatchingView } from "./continue-watching.tsx";
+import type { ContinueWatchingRow } from "./continue-watching-hooks.ts";
 import { keyEvent, mount, type KeyEventInit, type Mounted } from "./test-dom.tsx";
 import { withInputLayer } from "./test-input-layer.tsx";
 import { testServices } from "./test-services.tsx";

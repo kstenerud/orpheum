@@ -2,7 +2,7 @@
 
 import "./browse.css";
 
-import { memo, use, useMemo, useRef, type JSX, type RefObject } from "react";
+import { memo, use, useMemo, useRef, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 
@@ -21,33 +21,19 @@ import { dateText } from "./date-time-text.ts";
 import { unavailableText } from "./problem.ts";
 import { StatusTray } from "./status-cues.tsx";
 import { PosterCard, PosterDetail } from "./poster-card.tsx";
-import { isPictureAlone, PosterWaiting, Still } from "./poster.tsx";
+import { PosterWaiting, Still } from "./poster.tsx";
+import { isPictureAlone } from "./poster-model.ts";
 import { itemRoute } from "./router.ts";
 import { useAskedWhenNear } from "./asked-when-near.ts";
 import { useTilesInView } from "./tile-interest.ts";
-import type { Remembered } from "./remembered.ts";
-import { rememberedInTheSession } from "./remembered.ts";
-import type { ReadPage } from "./use-pages.ts";
 import { useRovingTabStop } from "./roving-tab-stop.ts";
 import { usePostersFilledAhead, type ArtAhead } from "./posters-filled-ahead.ts";
-import { rowsWithPosters, useGridColumns } from "./grid-columns.ts";
 import { IsAdminContext } from "./is-admin.ts";
 import type { Entry } from "./items-pages.ts";
+import { useBesidePoster, isUprightCard } from "./browse-hooks.ts";
 
 /** Which titles a row or a grid holds all of: films or series (Home's rows). */
 export type BrowseKind = "film" | "series";
-
-/**
- * How many lists the tab keeps, each read whole (D475): a few, as a list of a thousand is a few
- * hundred kilobytes, where a film's page is a few.
- */
-const listsKeptAtMost = 5;
-
-/**
- * The lists read whole kept in the tab, by what each lists: a library's page's, so Back draws one at
- * once, its focus put back, while it is read again (D475).
- */
-export const listsKept: Remembered<ReadPage<Entry>[]> = rememberedInTheSession(listsKeptAtMost);
 
 /**
  * A grid of films, series or other videos, each a poster or a 16:9 tile with its name and year or
@@ -180,35 +166,6 @@ const GridPoster = memo(function GridPoster(props: {
   const { entry, kind, watch, isBesidePoster } = props;
   return <EntryPoster kind={kind} entry={entry} watch={watch} isBesidePoster={isBesidePoster} />;
 });
-
-/**
- * For each entry of the grid, by its place, whether its row holds an upright poster (D495 §4): a
- * poster still to come is one, as it is drawn upright until its entry comes.
- */
-function useBesidePoster(
-  gridRef: RefObject<HTMLElement | null>,
-  entries: readonly Entry[],
-  toCome: number,
-): readonly boolean[] {
-  const columns = useGridColumns(gridRef);
-  return useMemo(
-    () =>
-      rowsWithPosters(
-        [...entries.map(isUprightCard), ...Array.from({ length: toCome }, () => true)],
-        columns,
-      ),
-    [entries, toCome, columns],
-  );
-}
-
-/**
- * Whether an entry's card is an upright poster: a film's and a series' always, with or without a
- * poster, and an other video's where it has one; an other video with none is its 16:9 still alone
- * (D495, D496).
- */
-function isUprightCard(entry: Entry): boolean {
-  return !isPictureAlone(entry);
-}
 
 /**
  * A film's, a series' or an other video's poster as every list shows it: its page, its year or

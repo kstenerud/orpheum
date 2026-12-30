@@ -9,6 +9,7 @@ import type { DevicePlaying } from "./my-playing.ts";
 import { StatusNote } from "./status-note.tsx";
 import "./take-over-words.ts";
 import { useMove } from "./take-over.ts";
+import { useTakenOverWords } from "./taken-over-dialog-hooks.ts";
 
 /**
  * Said on the device whose film another device of the person's took over (D872 §5), home by then:
@@ -40,13 +41,6 @@ export function TakenOverDialog(props: {
       <p>{t("takeOver.takenOver.explained")}</p>
     </ModalDialog>
   );
-}
-
-function useTakenOverWords(device: string | undefined): string {
-  const { t } = useTranslation();
-  return device === undefined || device === ""
-    ? t("takeOver.takenOver.byAnother")
-    : t("takeOver.takenOver.by", { device });
 }
 
 function TakeBackDialog(props: {

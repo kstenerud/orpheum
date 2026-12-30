@@ -3,7 +3,7 @@
 import "./series.css";
 
 import type { components } from "@orpheum/sdk/gen/api";
-import { use, useRef, useState, type JSX, type MouseEvent, type ReactNode } from "react";
+import { use, useRef, type JSX, type MouseEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 
@@ -41,12 +41,14 @@ import { useEpisodesNotInOrder, useSeasonEpisodes } from "./season-episodes.ts";
 import { EndOfList } from "./end-of-list.tsx";
 import { useItemsInView } from "./items-in-view.ts";
 import { groupName, placeCode } from "./episode-place.ts";
-import { OrderingFetching, useOrderingActions, type OrderingActions } from "./series-orderings.tsx";
+import { OrderingFetching } from "./series-orderings.tsx";
+import { useOrderingActions, type OrderingActions } from "./series-orderings-hooks.ts";
 import { useWarmsUpOnPress } from "./warm-on-press.ts";
 import { MarkWatched, WatchedRowMark } from "./watched-mark.tsx";
 import type { Episode } from "./season-episodes.ts";
 import { Loaded } from "./loaded.tsx";
 import { IsAdminContext } from "./is-admin.ts";
+import { useMarksCounted } from "./series-hooks.ts";
 
 /** A series with its seasons, as the server sends it; each season's episodes are read apart. */
 export type SeriesDetail = components["schemas"]["SeriesBody"];
@@ -203,26 +205,6 @@ function SeriesMoreActions(props: {
     );
   }
   return <MoreActions actions={actions} />;
-}
-
-/**
- * How many marks by hand a series' page has made, and what it is told of each: a mark changes the
- * episodes' rows too, so each reads the season's episodes again (D370 §4). Undefined is no marking.
- */
-function useMarksCounted(
-  onWatchedChanged: (() => void) | undefined,
-): readonly [number, (() => void) | undefined] {
-  const [marks, setMarks] = useState(0);
-  if (onWatchedChanged === undefined) {
-    return [marks, undefined];
-  }
-  return [
-    marks,
-    (): void => {
-      setMarks((count) => count + 1);
-      onWatchedChanged();
-    },
-  ];
 }
 
 /** A whole series' Mark as watched, in its head (D370 §4). */

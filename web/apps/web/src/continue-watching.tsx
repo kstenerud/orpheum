@@ -3,8 +3,6 @@
 import { fromTheStart, resumes, type Route } from "./router.ts";
 import "./continue-watching.css";
 
-import type { OrderingPlace } from "@orpheum/sdk/episode-place";
-import type { components } from "@orpheum/sdk/gen/api";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -13,11 +11,8 @@ import { PosterCard, PosterDetail } from "./poster-card.tsx";
 import { PosterRow } from "./poster-row.tsx";
 import type { Resource } from "./use-resource.ts";
 import { useWarmsUpOnPress } from "./warm-on-press.ts";
-import { placeCode } from "./episode-place.ts";
 import type { HomeRows } from "./home-read.ts";
-
-/** One row of Continue Watching or Next Up, as the server sends it. */
-export type ContinueWatchingRow = components["schemas"]["InProgressBody"];
+import { useRowNamer, type ContinueWatchingRow } from "./continue-watching-hooks.ts";
 
 /**
  * Which of Home's rows of things to play at once (D188): Continue Watching, what the person stopped
@@ -40,59 +35,6 @@ export function watchedPercent(
     return undefined;
   }
   return Math.min(100, Math.round((row.positionMs * 100) / row.durationMs));
-}
-
-/** An episode's series, place and own name, for naming its row. */
-export interface EpisodeNaming {
-  readonly seriesName: string;
-  readonly seasonNumber: number;
-  readonly episodeNumber: number;
-  readonly episodeName: string;
-  /**
-   * Its place in the ordering the person watches its series in, "Disc 2 · 3", when that is not
-   * aired and holds it (episode-orderings.md §7 Q8); else the aired season and number name it.
-   */
-  readonly place?: string | undefined;
-}
-
-/** What a row is called: a film's name, or an episode's series, place and name. */
-export function rowName(
-  row: Pick<ContinueWatchingRow, "name" | "episode">,
-  formatEpisodeName: (episode: EpisodeNaming) => string,
-  formatPlace: (ordering: string, place: OrderingPlace) => string = () => "",
-): string {
-  if (row.episode === undefined) {
-    return row.name;
-  }
-  const { seriesName, seasonNumber, episodeNumber, ordering, inOrdering } = row.episode;
-  const place =
-    ordering === undefined || inOrdering === undefined
-      ? undefined
-      : formatPlace(ordering, inOrdering);
-  return formatEpisodeName({
-    seriesName,
-    seasonNumber,
-    episodeNumber,
-    episodeName: row.name,
-    place,
-  });
-}
-
-/**
- * How a row is named where it is shown, Continue Watching's card and the idle bar's last played
- * (now-playing-idle.tsx): its film's name, or its series, place in the watched ordering and name.
- */
-function useRowNamer(): (row: ContinueWatchingRow) => string {
-  const { t } = useTranslation();
-  return (row) =>
-    rowName(
-      row,
-      (episode) =>
-        episode.place === undefined
-          ? t("continueWatching.episode", { ...episode })
-          : t("continueWatching.episodeInOrdering", { ...episode }),
-      (ordering, place) => placeCode(t, ordering, place),
-    );
 }
 
 /**
