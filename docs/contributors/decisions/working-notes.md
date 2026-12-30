@@ -45697,4 +45697,16 @@ memory with db-backing to recover it after a restart."
    transport, node authentication, a node version window, whether bytes go to clients from the node
    directly — for the owner's decisions before anything is built.
 
-**Status:** decided (2026-12-30).
+**Two parts wait** (the lead, 2026-12-30). §3's `POST /pairings/state` and
+`POST /together/join/check` stay POSTs: each body carries a secret (the pairing secret, the link
+secret), which a GET would put in a URL and so in logs and history; put to the owner. §2's first
+case, who is asking held in memory, is built on a branch but held: `orpheum reset-admin` writes the
+database beside a running server, which memory would not see until a restart; how it reaches the
+server is put to the owner (design/research/memory-first-inventory-2026-12-30.md).
+
+**Proven by:**
+- 2: `TestCommands_LeaveOutAConfigurationTheNodeHolds`, `TestAgent_KeepsTheConfigurationAnAnswerLeavesOut`
+- 3: `TestETag_AnUnchangedAnswerIsNotSentAgain`, `TestETag_APlaylistIsTaggedAndAChunkPassesThrough`, `TestList_TheFirstPageAloneHoldsTheWholeListsTotal`, `TestList_PagesTheReportsNewestFirst`, `TestHandler_APanickingRequestsPathIsSaidAsTheServerSaysIt`, `TestLoggingSlow_SaysAPathWithoutTheTokenItCarries`; client-answers.test.ts, answer-freshness.test.ts, use-pages.test.ts, poster.test.tsx, polling.test.ts, together-connection-reconnect.test.ts, system-problem-reports.test.tsx
+- 4: `TestProtocol_AClientOfTheOldestVersionLosesNothingItReliesOn`, `TestProtocol_TheWindowsJudgeTellsABreakFromAnAddition`
+
+**Status:** built in part (2026-12-30): §1 and §5 are not built, one a premise and the other a plan (plans/separate-nodes-2026-12-30.md); nor are the two POSTs and §2's principal, above.
