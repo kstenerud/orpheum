@@ -7,16 +7,25 @@
  * one it opens, a page of finds each.
  */
 
+import { useMemo } from "react";
+
 import type { Api } from "@orpheum/sdk/client";
 
 import type { SearchedHost } from "./file-picker-finding.ts";
 import type { FoundFolders } from "./file-picker-state.ts";
+import { useServices } from "./services.ts";
+
+/** Browse's search's machines: its library alone, named name, kept while the library is the same. */
+export function useLibraryFoldersHosts(libraryId: number, name: string): readonly SearchedHost[] {
+  const { api } = useServices();
+  return useMemo(() => [libraryFoldersHost(api, libraryId, name)], [api, libraryId, name]);
+}
 
 /**
  * The library's folders as search's machine, named name, its paths written from the library's top
  * ("/2024/Summer"), as Browse's path field writes them.
  */
-export function libraryFoldersHost(api: Api, libraryId: number, name: string): SearchedHost {
+function libraryFoldersHost(api: Api, libraryId: number, name: string): SearchedHost {
   return {
     name,
     isAnswering: true,

@@ -3,15 +3,7 @@
 import "./file-picker-words.ts";
 import "./library-folders.css";
 
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type JSX,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import { useId, useRef, useState, type JSX, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { SearchedHost } from "./file-picker-finding.ts";
@@ -29,6 +21,7 @@ import { SearchBody, SearchField, SearchToggle } from "./file-picker-search-view
 import { IconButton } from "./icon-button.tsx";
 import { FolderIcon, RowArrowIcon, VideoFileIcon, WatchedIcon } from "./icons.tsx";
 import { useCommands } from "./input-told.ts";
+import { useRest } from "./library-folders-rest.ts";
 import { MoreActions, type MoreAction } from "./more-actions.tsx";
 import { openMoreOf } from "./more-actions-open.ts";
 import { StatusNote, type StatusNoteTold } from "./status-note.tsx";
@@ -63,9 +56,6 @@ export type BrowseShown =
       readonly empty: StatusNoteTold;
     }
   | { readonly kind: "told"; readonly told: StatusNoteTold };
-
-/** How long focus rests on a row before the side panel shows it (D539 §5). */
-const sidePanelRestMs = 150;
 
 /**
  * Browse (D539 §3), drawn from the file picker's set (file-picker.md §12): ‹, the path field and the
@@ -331,21 +321,4 @@ function RowDetails(props: { readonly row: BrowseRow; readonly id: string }): JS
       ) : null}
     </span>
   );
-}
-
-/** A row focus rested on for sidePanelRestMs, told to onRested; a move before then starts again. */
-function useRest<Row>(onRested: (row: Row | undefined) => void): (row: Row) => void {
-  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(
-    () => () => {
-      clearTimeout(timerRef.current);
-    },
-    [],
-  );
-  return (row) => {
-    clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => {
-      onRested(row);
-    }, sidePanelRestMs);
-  };
 }

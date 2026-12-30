@@ -2,14 +2,14 @@
 
 import "./file-picker-words.ts";
 
-import { useMemo, useState, type JSX } from "react";
+import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 
 import type { components } from "@orpheum/sdk/gen/api";
 
 import { inNaturalOrder } from "./natural-order.ts";
-import { libraryFoldersHost } from "./library-folders-search.ts";
+import { useLibraryFoldersHosts } from "./library-folders-search.ts";
 import { BrowseFolder, type BrowseRow, type BrowseShown } from "./library-folders-view.tsx";
 import { useLibraryFolder, type LibraryFolder } from "./library-folder-read.ts";
 import type { MoreAction } from "./more-actions.tsx";
@@ -155,7 +155,7 @@ export function LibraryFolders(props: {
   readonly folderRoute: (folder: string | undefined) => Route;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { api, navigation } = useServices();
+  const { navigation } = useServices();
   const { upward, libraryId } = props;
   const [result, reload] = useLibraryFolder(libraryId, props.folder, props.choice);
   const parent = upward.crumbs.at(-1);
@@ -169,10 +169,7 @@ export function LibraryFolders(props: {
     navigation.go(route);
   };
   const libraryName = upward.crumbs[0]?.label ?? upward.here;
-  const searchHosts = useMemo(
-    () => [libraryFoldersHost(api, libraryId, libraryName)],
-    [api, libraryId, libraryName],
-  );
+  const searchHosts = useLibraryFoldersHosts(libraryId, libraryName);
   const at: FolderAt = { libraryId, go, folderRoute: props.folderRoute, t };
   const videos = result.state === "loaded" ? result.value.videos : [];
   return (
