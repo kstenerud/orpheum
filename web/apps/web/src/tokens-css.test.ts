@@ -3,16 +3,12 @@
 import { describe, expect, it } from "vitest";
 
 import { generatedLine, tokensCss, valueLines } from "./tokens-css.ts";
-import { sourceHere } from "./test-sources.ts";
 import { tokenSheet } from "./tokens.ts";
 
+// That the committed tokens.css is what tokens.ts writes is make check-generated-tokens's to hold.
 describe("tokens.css is written from tokens.ts (audit-client-2026-12-30.md §2.3 (c))", () => {
-  it("is what tokens.ts writes, so neither is edited without the other", () => {
-    expect(tokensCss()).toBe(sourceHere("tokens.css"));
-  });
-
   it("says under its licence that it is written, not edited", () => {
-    expect(sourceHere("tokens.css").split("\n")[1]).toBe(generatedLine);
+    expect(tokensCss().split("\n")[1]).toBe(generatedLine);
   });
 
   it("holds every token of :root as data a native theme can read", () => {
