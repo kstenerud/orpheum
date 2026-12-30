@@ -45590,17 +45590,19 @@ a hidden name, a backup being written and a name of another ending **before open
 copies the file aside with the bounds it always had and answers its time as `madeAtMs`. Admin-only,
 or setup-code-only before the first account, as before.
 
-**Proven by:** `TestCheckAbsolutePath_RefusesARelativePathAndAnyStepOut`,
-`TestSplitChosenFile_RefusesAHiddenFileAndABackupBeingMade`,
-`TestListFolder_ListsAnyFolderAndCountsWhatItLeavesOut`, `TestListFolder_SaysAFolderMissingOrNotAllowed`
-(instancedir); `TestCheckBackup_ReadsABackupOutsideTheBackupsFolder`,
-`TestCheckBackup_RefusesALinkAPathOutAndANameOfAnotherEnding` (backup);
-`TestRestore_ThePickerBrowsesAnyFolderByAnAbsolutePathAlone`,
-`TestRestore_ACheckTakesAnAbsolutePathWithABackupsEnding`,
-`TestSetupRestore_ANewServerRestoresABackupByTheSetupCode`,
-`TestSetupRestore_AWrongCodeIsRefusedBeforeAnyFileAndIsLimited` (api); restore-backup.test.tsx "goes up
-past the backups folder, lets Use be pressed by a backup's ending alone, and checks by the path";
-point 3 by restore-backup.test.tsx's existing question tests. On a device: VQ630.
+**Proven by:**
+- 1: `TestCheckAbsolutePath_RefusesARelativePathAndAnyStepOut`, `TestListFolder_ListsAnyFolderAndCountsWhatItLeavesOut`,
+  `TestListFolder_SaysAFolderMissingOrNotAllowed` (instancedir);
+  `TestRestore_ThePickerBrowsesAnyFolderByAnAbsolutePathAlone`,
+  `TestSetupRestore_ANewServerRestoresABackupByTheSetupCode`,
+  `TestSetupRestore_AWrongCodeIsRefusedBeforeAnyFileAndIsLimited` (api); on a device, VQ630
+- 2: `TestSplitChosenFile_RefusesAHiddenFileAndABackupBeingMade` (instancedir);
+  `TestCheckBackup_ReadsABackupOutsideTheBackupsFolder`,
+  `TestCheckBackup_RefusesALinkAPathOutAndANameOfAnotherEnding` (backup);
+  `TestRestore_ACheckTakesAnAbsolutePathWithABackupsEnding` (api); `restore-backup.test.tsx`'s "goes up
+  past the backups folder, lets Use be pressed by a backup's ending alone, and checks by the path (D888)"
+- 3: `restore-backup.test.tsx`'s "says a wrong password at its field and keeps the question, what was
+  typed in it", the question already built as the confirmation
 
 **Status:** built (2026-12-30).
 
