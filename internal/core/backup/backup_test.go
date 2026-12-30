@@ -643,11 +643,8 @@ func TestWrite_LeavesTheSnapshotOfAnotherBackupInTheSameSecondAlone(t *testing.T
 	if !errors.Is(err, store.ErrCopyExists) {
 		t.Errorf("a backup whose snapshot's name is taken: %v, want store.ErrCopyExists", err)
 	}
-	files, err := instance.directories.ListBackups()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !slices.ContainsFunc(files, func(file instancedir.BackupFile) bool { return file.Name == snapshotName }) {
-		t.Errorf("the refused backup removed the other's snapshot %s: %+v", snapshotName, files)
+	// A snapshot is a backup being made, which no list shows: the file itself is looked for.
+	if _, statErr := os.Stat(othersPath); statErr != nil {
+		t.Errorf("the refused backup removed the other's snapshot %s: %v", snapshotName, statErr)
 	}
 }

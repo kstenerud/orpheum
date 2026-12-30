@@ -260,6 +260,33 @@ func TestListBackups_ListsNewestFirst(t *testing.T) {
 	}
 }
 
+// A backup still being made, its snapshot and SQLite's side files beside it, is in no list: the
+// picker and GET /backups showed it, and a test took its journal as the newest backup (F39).
+func TestListBackups_LeavesOutABackupBeingMade(t *testing.T) {
+	t.Parallel()
+	directories := prepareTemporaryDirectories(t)
+	made := "orpheum-backup-2026-12-30-0100-hourly.tar.gz"
+	stem := "orpheum-backup-2026-12-30-0200-hourly" + SnapshotSuffix
+	for _, name := range []string{made, stem, stem + "-journal", stem + "-wal", stem + "-shm"} {
+		if err := os.WriteFile(filepath.Join(directories.BackupDirectory(), name), []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	listed, err := directories.ListBackups()
+	if err != nil {
+		t.Fatal(err)
+	}
+	inFolder, err := ListFilesIn(directories.BackupDirectory())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, files := range [][]BackupFile{listed, inFolder} {
+		if len(files) != 1 || files[0].Name != made {
+			t.Errorf("listed %+v; want %s alone", files, made)
+		}
+	}
+}
+
 func TestDiscardCacheDatabase_RemovesTheFileAndItsJournalsOnly(t *testing.T) {
 	t.Parallel()
 	directories := prepareTemporaryDirectories(t)

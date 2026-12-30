@@ -34,10 +34,9 @@ holds one, names the entry under the failure (`known_flakes.py`;
   that was the journal of the hourly backup's snapshot, still being written: the check then refused
   it as not a backup. It passed five times when re-run alone.
 
-**Next step:** the cause is known: `instancedir.ListBackups` lists every regular file in the backups
-directory, a backup still being made included, so a person could see and pick one too. Propose to the
-owner that the list leave out a backup being written (its `.snapshot.sqlite` and its journal), with a
-test that lists while a snapshot is made; the test's wait then needs no change.
+**Fixed** (2026-12-30): `instancedir`'s lists leave out a backup being made, its snapshot
+(`SnapshotSuffix`) and SQLite's side files beside it, so neither the picker nor `GET /backups` shows
+one; `TestListBackups_LeavesOutABackupBeingMade` holds it. The test's wait needed no change.
 
 ### F38 — `cmd/orpheum/stall_test.go`, `TestPlayback_AGPUNodesFilmIsCutAtTheHardwareLadderAndItsStartNamesItsPictures`
 

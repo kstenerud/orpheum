@@ -123,7 +123,7 @@ func write(
 	if err != nil {
 		return Written{}, err
 	}
-	snapshotName := stem + ".snapshot.sqlite"
+	snapshotName := stem + instancedir.SnapshotSuffix
 	snapshotPath, err := directories.BackupPath(snapshotName)
 	if err != nil {
 		return Written{}, err

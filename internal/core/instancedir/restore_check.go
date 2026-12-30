@@ -166,6 +166,22 @@ func ListFilesIn(folder string) ([]BackupFile, error) {
 	return listRegularFiles(folder, func(name string) bool { return checkPlainFileName(name) == nil })
 }
 
+// SnapshotSuffix ends the name of the database snapshot a backup writes into the backups directory
+// and archives, removed once the archive is written. It and its side files are a backup being made,
+// which no list shows (isBeingMade).
+const SnapshotSuffix = ".snapshot.sqlite"
+
+// isBeingMade says whether name is a backup's snapshot still being written, or one of SQLite's side
+// files beside it: a list that showed it let a person, or a test, take a half-written backup (F39).
+func isBeingMade(name string) bool {
+	for _, side := range []string{"", "-journal", "-wal", "-shm"} {
+		if strings.HasSuffix(name, SnapshotSuffix+side) {
+			return true
+		}
+	}
+	return false
+}
+
 // listRegularFiles lists folder's regular files whose names keep says to, newest first.
 func listRegularFiles(folder string, keep func(name string) bool) ([]BackupFile, error) {
 	entries, err := os.ReadDir(folder)
@@ -174,7 +190,7 @@ func listRegularFiles(folder string, keep func(name string) bool) ([]BackupFile,
 	}
 	files := []BackupFile{}
 	for _, entry := range entries {
-		if !entry.Type().IsRegular() || !keep(entry.Name()) {
+		if !entry.Type().IsRegular() || isBeingMade(entry.Name()) || !keep(entry.Name()) {
 			continue
 		}
 		info, infoErr := entry.Info()
