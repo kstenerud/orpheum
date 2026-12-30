@@ -17,9 +17,9 @@ export interface Page<T> {
   readonly items: readonly T[];
   readonly nextCursor: string;
   /**
-   * How many items the whole list holds, as its pages say it, where its server counts them: a view
-   * sizes the list by it before the other pages come, and each page read says where the list's end
-   * now is (the owner, 2026-11-11).
+   * How many items the whole list holds, as its first page says it, where its server counts them: a
+   * view sizes the list by it before the other pages come (the owner, 2026-11-11); a later page says
+   * none (D891 §3), and a poll of the first says it anew.
    */
   readonly total?: number | undefined;
 }

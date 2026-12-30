@@ -158,9 +158,9 @@ func otherFactsOf(recordedAt *int64, recordedFrom, fileName *string) *OtherFacts
 type Page struct {
 	Entries    []Entry
 	NextCursor string
-	// Total is how many entries the whole list holds, counted on every page but one asked from a name
-	// (From), so a client sizes the list before its other pages come and sees, page by page, where its
-	// end now is (the owner, 2026-11-11); 0 on a page from a name.
+	// Total is how many entries the whole list holds, counted on its first page alone, so a client
+	// sizes the list before its other pages come (the owner, 2026-11-11); 0 on a later page, which
+	// would cost a count each (D891 §3), and on a page from a name (From).
 	Total int64
 	// seriesByEpisode is, for a page holding episodes (Continue Watching's), each one's series, whose
 	// poster it shows (posterArts).
@@ -283,7 +283,7 @@ func (browser *Browser) List(ctx context.Context, query ListQuery) (Page, error)
 	if err != nil {
 		return Page{}, err
 	}
-	if query.From == "" {
+	if query.From == "" && query.Cursor == "" {
 		if page.Total, err = browser.countListed(ctx, query); err != nil {
 			return Page{}, err
 		}
