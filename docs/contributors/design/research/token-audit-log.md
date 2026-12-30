@@ -45,7 +45,7 @@ A period's length differs, so the rate is what compares.
 | 12-27 07:10 to 12-27 23:40 | 16.5 | 37.1M | 2.2M | 87% | 2,565 | 155 | not counted | 45 | not counted over the period |
 | 12-27 23:40 to 12-28 10:00 | 10.3 | 7.2M | 0.7M | 80% | 403 | 39 | not counted | 9 | not counted over the period |
 | 12-28 10:00 to 12-29 07:00 | 21 | 34.0M | 1.6M | 66% | 1,877 | 89 | not counted | 30 | not counted over the period |
-| 12-29 07:00 to 12-30 00:30 | 17.5 | 59.3M | 3.4M | 23% | 1,157 | 66 | not counted | not counted | not counted over the period |
+| 12-29 07:00 to 12-30 00:15 | 17.25 | 59.3M | 3.4M | 23% | 1,157 | 66 | not counted | not counted | not counted over the period |
 
 The first period's work was uneven, 71% of it on 12-13, so its rate understates a working day's.
 
@@ -408,7 +408,7 @@ brief, and seven of 24 agents passed their budgets (below).
 
 ## 2026-12-30
 
-**Found:** 59.3M weighted tokens in 17.5 hours, 3.4M an hour, twice the day before. Agents took
+**Found:** 59.3M weighted tokens in 17.25 hours, 3.4M an hour, twice the day before. Agents took
 77%: 24 of them, building the file picker's slices 1 to 9 through the owner's night, plus the two
 independent audits. Seven passed their budgets: slice 6's first build 553 tool calls of 300, slice
 5's 429 of 220, slice 2b's 307 of 250, and four by under 10%; none passed twice its first budget.
