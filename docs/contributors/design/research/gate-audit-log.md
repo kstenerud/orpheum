@@ -879,3 +879,22 @@ leaves none and does not spend the day's mark.
   run's log. Proposal for the
   owner: a run that widens for a file the map does not hold rewrites the map at its end, so the next
   run narrows.
+
+### 2026-12-30: make check-pr
+
+- **Runs:** 14 in the day, median 264 s, 7 failed. The slowest, 1164 s against a budget of 630 s
+  (2026-12-30 02:41, main checkout, failed on revert-red), at a load of 6.9 to 9.5: revert-red's code
+  half 694 s, its browser half 163 s, the browser tier 157 s, web-lint-full 81 s.
+- **Needed, or tossed?** The batch was large (130 files, slices 3 to 9 cherry-picked from agents'
+  worktrees), and most of revert-red's time was needed: 53 files had no verdict yet and 13 were never
+  probed, because the background probe did not keep up with commits landing by cherry-pick minutes
+  apart. Two verdicts were thrown away for want of knowing what a probe reads: `file-picker.css`'s
+  GREEN went stale for Go changes alone (`cmd/orpheum/start.go`, `internal/core/backup/…`) and its
+  re-probe spent 283 s, 261 s of it the related browser tests; `dev_seed.go`'s went stale for backup
+  and instancedir changes its package's tests do reach, so that one was needed. The browser tier ran in
+  full because `cmd/orpheum/bugreport.go` changed since the browser map's commit and the map cannot
+  place it, the same widening as the day's check-browser entry. Proposals for the owner: a web
+  file's revert-red verdict goes stale only for changes under `web/` (saves the re-probe of a
+  stylesheet or a web module after a Go-only commit, about 280 s here); and the browser map
+  places a Go file outside the server's web-serving packages as reaching no spec, so a node or
+  command change does not widen the tier (about 100 s a run).
