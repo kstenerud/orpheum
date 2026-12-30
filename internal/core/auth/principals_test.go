@@ -6,9 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"os"
-	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
@@ -281,31 +278,6 @@ func TestAuthenticate_LeavesOutADeletedLibraryOnceTold(t *testing.T) {
 	}
 }
 
-// D891 §2: every write of the service goes through write, which reads what is held again; a write
-// of its database elsewhere would leave memory stale. EndSignInsAfterRestore is the one exception: it
-// writes a restored database no service is open on.
-func TestService_WritesOnlyThroughWrite(t *testing.T) {
-	t.Parallel()
-	sources, err := filepath.Glob("*.go")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, source := range sources {
-		if strings.HasSuffix(source, "_test.go") {
-			continue
-		}
-		content, err := os.ReadFile(source)
-		if err != nil {
-			t.Fatal(err)
-		}
-		count := strings.Count(string(content), "database.Write(")
-		want := map[string]int{"principals.go": 1, "restore.go": 1}[source]
-		if count != want {
-			t.Errorf("%s calls database.Write %d times, want %d: write through service.write", source, count, want)
-		}
-	}
-}
-
 // outsideWrite promotes the partner to an administrator and ends their phone's session, on a
 // connection of its own: a write from outside the server, as orpheum reset-admin or sqlite3 makes,
 // which the service is never told of.
@@ -339,9 +311,10 @@ func (world heldWorld) heldNowPointer() *held {
 	return world.service.principals.held
 }
 
-// D893 §1: a write from outside the server made before the loop took the count it compares with is
-// seen as it starts, not at the server's next write of its own: the server's first read of who is
-// asking comes before the loop does, and the write between them moves nothing the loop compares.
+// D893 §1: a write from outside the server is not read without the loop, and one made before the loop
+// took the count it compares with is seen as it starts, not at the server's next write of its own: the
+// server's first read of who is asking comes before the loop does, and the write between them moves
+// nothing the loop compares.
 func TestFollowOutsideWrites_SeesAWriteFromBeforeItStarted(t *testing.T) {
 	t.Parallel()
 	world := newHeldWorld(t)
@@ -349,6 +322,9 @@ func TestFollowOutsideWrites_SeesAWriteFromBeforeItStarted(t *testing.T) {
 		t.Fatal(err)
 	}
 	world.outsideWrite(t)
+	if principal, err := world.service.Authenticate(t.Context(), world.token); err != nil || principal.IsAdmin() {
+		t.Fatalf("before the loop: %+v, %v; want the partner as held, no administrator", principal, err)
+	}
 	world.followOutsideWrites(t)
 	if _, err := world.service.Authenticate(t.Context(), world.phoneToken); !errors.Is(err, ErrSessionEnded) {
 		t.Errorf("the phone's session ended before the loop started: %v, want ErrSessionEnded", err)
@@ -358,8 +334,10 @@ func TestFollowOutsideWrites_SeesAWriteFromBeforeItStarted(t *testing.T) {
 	}
 }
 
-// D893 §1: a write from outside the server reaches what is held at the next look, and not before: the
-// partner promoted is an administrator and their phone's ended session is refused.
+// D893 §1: a write from outside the server reaches what is held at the next look: the partner promoted
+// is an administrator and their phone's ended session is refused. That nothing is read again without
+// a look is TestFollowOutsideWrites_SeesAWriteFromBeforeItStarted's, where no loop runs: here the
+// start's second tick leaves a look running as look returns, which may see the write at any moment.
 func TestFollowOutsideWrites_ReadsAgainAtTheLookAfterAnOutsideWrite(t *testing.T) {
 	t.Parallel()
 	world := newHeldWorld(t)
@@ -368,9 +346,6 @@ func TestFollowOutsideWrites_ReadsAgainAtTheLookAfterAnOutsideWrite(t *testing.T
 	}
 	look := world.followOutsideWrites(t)
 	world.outsideWrite(t)
-	if principal, err := world.service.Authenticate(t.Context(), world.token); err != nil || principal.IsAdmin() {
-		t.Fatalf("before a look: %+v, %v; want the partner as held, no administrator", principal, err)
-	}
 	world.clock.Advance(OutsideWritesEvery)
 	look()
 	if principal, err := world.service.Authenticate(t.Context(), world.token); err != nil || !principal.IsAdmin() {

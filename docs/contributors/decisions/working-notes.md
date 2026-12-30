@@ -45745,7 +45745,7 @@ immediately?"
 **Proven by:**
 - 1: `TestFollowOutsideWrites_ReadsAgainAtTheLookAfterAnOutsideWrite`, `TestFollowOutsideWrites_ReadsNothingAgainAfterTheServersOwnWrite`, `TestDataVersion_MovesAtAnotherConnectionsCommitAlone`, `TestFollowOutsideWrites_SeesAWriteFromBeforeItStarted`, `TestStartUpkeep_ASessionEndedFromOutsideTheServerIsRefusedWithoutARestart`
 - 2: `TestRequireAdmin_RefusesAnAdministratorDemotedOutsideTheServerAtOnce`, `TestRequireAdmin_RefusesASessionEndedOutsideTheServerAtOnce`, `TestAuthenticateFromDatabase_SeesAnOutsideWriteAtOnce`
-- 3: `TestAuthenticate_ReadsNoDatabaseOnceHeld`, `TestAuthenticate_SeesEachChangeAtTheNextRequest`, `TestService_WritesOnlyThroughWrite`
+- 3: `TestAuthenticate_ReadsNoDatabaseOnceHeld`, `TestAuthenticate_SeesEachChangeAtTheNextRequest`, `TestArch_AuthWritesOnlyThroughWrite`
 
 **Status:** built (2026-12-30).
 

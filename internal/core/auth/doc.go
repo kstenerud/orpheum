@@ -89,7 +89,7 @@
 //     Enforced by TestAuthenticate_ReadsNoDatabaseOnceHeld,
 //     TestAuthenticate_SeesEachChangeAtTheNextRequest, TestAuthenticate_SeesARoleChangeAtTheNextRequest,
 //     TestAuthenticate_SeesAPurgeAtTheNextRequest, TestAuthenticate_RefusesASessionARestoreEnded,
-//     TestAuthenticate_LeavesOutADeletedLibraryOnceTold and TestService_WritesOnlyThroughWrite.
+//     TestAuthenticate_LeavesOutADeletedLibraryOnceTold and TestArch_AuthWritesOnlyThroughWrite.
 //
 //   - A write of the database from outside the server (`orpheum reset-admin`, a person at sqlite3)
 //     reaches what is held within a second (D893 §1): FollowOutsideWrites reads SQLite's
