@@ -48,6 +48,8 @@ GENERATED_PATTERNS = (
     r"^internal/store/cachegen/",
     r"^web/packages/sdk/src/gen/",
     r"^api/openapi\.json$",
+    # The design tokens' stylesheet, written from tokens.ts (make generate-tokens).
+    r"^web/apps/web/src/tokens\.css$",
     # Each route's compose file, from internal/deployment/templates/household.yaml (D462 §10.2).
     r"^deploy/(omv|synology|portainer|docker|mac|windows)/compose\.yaml$",
     r"^deploy/catalogue/casaos/docker-compose\.yml$",

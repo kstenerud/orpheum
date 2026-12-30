@@ -424,7 +424,8 @@ class Generated(unittest.TestCase):
         return set(listed.splitlines())
 
     def test_each_generator_is_checked_on_what_it_reads_and_sqlc_not_on_the_go_or_the_sdk(self):
-        reads = {"generate-sql": self.read_by("GENERATED_SQL_READ"), "generate-api": self.read_by("GENERATED_API_READ")}
+        reads = {"generate-sql": self.read_by("GENERATED_SQL_READ"), "generate-api": self.read_by("GENERATED_API_READ"),
+                 "generate-tokens": self.read_by("GENERATED_TOKENS_READ")}
         for target, paths in cg.GENERATED_BY.items():
             for rel in paths:
                 self.assertTrue(any(path == rel or path.startswith(rel + "/") for path in reads[target]),
@@ -434,6 +435,7 @@ class Generated(unittest.TestCase):
                          set(), "sqlc reads no Go but its own output, and nothing of the web")
         self.assertIn("internal/core/api/doc.go", reads["generate-api"])
         self.assertNotIn("web/packages/sdk/src/client.ts", reads["generate-api"], "the SDK's own sources are not its input")
+        self.assertIn("web/apps/web/src/tokens.ts", reads["generate-tokens"], "the tokens' stylesheet is written from them")
 
 
     def test_the_go_format_check_runs_again_on_any_go_file_or_its_settings_and_on_nothing_else(self):

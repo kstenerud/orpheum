@@ -38,6 +38,7 @@ GENERATED_BY = {
                      "deploy/synology/compose.yaml", "deploy/portainer/compose.yaml", "deploy/docker/compose.yaml",
                      "deploy/mac/compose.yaml", "deploy/windows/compose.yaml",
                      "deploy/catalogue/casaos/docker-compose.yml"),
+    "generate-tokens": ("web/apps/web/src/tokens.css",),
 }
 GENERATED = tuple(path for paths in GENERATED_BY.values() for path in paths)
 

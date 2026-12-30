@@ -244,8 +244,8 @@ go-tidy: ## Fail if go.mod or go.sum is not tidy
 go-speculative: ## Fail on declarations whose only callers are tests
 	@$(PYTHON) scripts/lint_speculative_api.py
 
-.PHONY: check-generated check-generated-sql check-generated-api
-check-generated: check-generated-sql check-generated-api ## Fail if committed generated code differs from what its source generates; each generator not again while nothing it reads changed since it passed
+.PHONY: check-generated check-generated-sql check-generated-api check-generated-tokens
+check-generated: check-generated-sql check-generated-api check-generated-tokens ## Fail if committed generated code differs from what its source generates; each generator not again while nothing it reads changed since it passed
 # Each generator on what it reads alone: as one, sqlc ran on every Go or SDK change, 77 s of a make
 # check under the load beside it for queries nothing had touched (the owner's go, 2026-11-21).
 check-generated-sql:
@@ -253,6 +253,8 @@ check-generated-sql:
 # After sqlc, when both run: the Go it builds compiles what sqlc writes.
 check-generated-api: check-generated-sql
 	@$(PYTHON) scripts/area_stamp.py check-generated-api $(GENERATED_API_READ) -- $(PYTHON) scripts/check_generated.py generate-api
+check-generated-tokens:
+	@$(PYTHON) scripts/area_stamp.py check-generated-tokens $(GENERATED_TOKENS_READ) -- $(PYTHON) scripts/check_generated.py generate-tokens
 
 # What each generator reads, and the files it writes (a hand edit fails), and how it runs (the
 # Makefile, check_generated.py); no test file is built. sqlc: the migrations and queries, its config
@@ -265,6 +267,10 @@ GENERATED_SQL_READ := internal/store/migrations internal/store/queries internal/
 # embeds; the SDK's types: that document, the generator's pin in the lockfile, and the types it wrote.
 GENERATED_API_READ := cmd internal pkg api deploy go.mod go.sum Makefile scripts/check_generated.py \
   web/package.json web/package-lock.json web/packages/sdk/package.json web/packages/sdk/src/gen $(GENERATED_UNREAD)
+# The design tokens' stylesheet: the tokens as data and the code that writes them (the client audit's (c)).
+GENERATED_TOKENS_READ := web/apps/web/src/tokens.ts web/apps/web/src/tokens-colour.ts \
+  web/apps/web/src/token-sheet.ts web/apps/web/src/tokens-css.ts web/apps/web/src/write-tokens-css.ts \
+  web/apps/web/src/tokens.css Makefile scripts/check_generated.py
 
 .PHONY: check-web check-web-parallel
 check-web: check-web-parallel ## Typecheck, lint, format, dependency rules and tests for web/, the browser-mode tests last
@@ -744,10 +750,13 @@ build: web-deps ## Build the web apps into their dist/, then the server binary, 
 	@$(WEB_BUILD)
 	@$(call EMBEDDING_BUILD,-trimpath -ldflags "-s -w" -o bin/orpheum ./cmd/orpheum)
 
-.PHONY: generate generate-sql generate-api
-generate: ## Regenerate committed generated code (sqlc for persistent.db and cache.db, the OpenAPI document, the SDK's TS types, the compose files)
+.PHONY: generate generate-sql generate-api generate-tokens
+generate: ## Regenerate committed generated code (sqlc for persistent.db and cache.db, the OpenAPI document, the SDK's TS types, the compose files, the tokens' stylesheet)
 	@$(MAKE) --no-print-directory generate-sql
 	@$(MAKE) --no-print-directory generate-api
+	@$(MAKE) --no-print-directory generate-tokens
+generate-tokens: ## Regenerate web/apps/web/src/tokens.css from tokens.ts
+	@node web/apps/web/src/write-tokens-css.ts
 generate-sql: ## Regenerate sqlc's Go for persistent.db and cache.db
 	@if ls internal/store/queries/*.sql >/dev/null 2>&1; then \
 	  $(PYTHON) scripts/fetch_tools.py; \
