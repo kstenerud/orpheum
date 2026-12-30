@@ -226,6 +226,50 @@ func TestListFolders_AsksTheNodesByteSocket(t *testing.T) {
 	}
 }
 
+// folderNamer is the folder search's view of the byte socket client: the library service takes it
+// only where the client answers it (assembly's foldersThrough).
+type folderNamer interface {
+	FolderNames(
+		ctx context.Context, nodeID int64, request nodeproto.FolderNamesRequest,
+	) (nodeproto.FolderNamesPage, error)
+}
+
+// The core asks a node for a page of its folders' paths on its byte socket, with the page's cursor,
+// and takes its answer; a refusal is an error (file-picker.md §6).
+func TestFolderNames_AsksTheNodesByteSocket(t *testing.T) {
+	t.Parallel()
+	harness := newFixture(t, time.Second)
+	socketDir := filepath.Join(testutil.SocketDirectory(t), "run")
+	reply := harness.hello(t, nodeproto.Hello{Name: "local", ByteSocketPath: filepath.Join(socketDir, "node.sock")})
+	listener, err := unixsocket.Listen(socketDir, "node.sock")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET "+nodeproto.PathBytesFolderNames, func(writer http.ResponseWriter, request *http.Request) {
+		if request.URL.Query().Get(nodeproto.QueryCursor) != "/media/a" {
+			http.Error(writer, "not a cursor of ours", http.StatusBadRequest)
+			return
+		}
+		page := nodeproto.FolderNamesPage{Paths: []string{"/media/b"}, IsDone: true}
+		_ = json.NewEncoder(writer).Encode(page) //nolint:errcheck // the test reads what arrives
+	})
+	server := &http.Server{Handler: mux, ReadHeaderTimeout: time.Second}
+	go func() { _ = server.Serve(listener) }() //nolint:errcheck // closed at cleanup
+	t.Cleanup(func() { _ = server.Close() })   //nolint:errcheck // as above
+	namer, isNamer := any(NewByteSocketClient(harness.service, nil)).(folderNamer)
+	if !isNamer {
+		t.Fatal("the byte socket client asks no node for its folders' paths, so the folder search has none")
+	}
+	page, err := namer.FolderNames(t.Context(), reply.NodeID, nodeproto.FolderNamesRequest{Cursor: "/media/a"})
+	if err != nil || !page.IsDone || !slices.Equal(page.Paths, []string{"/media/b"}) {
+		t.Errorf("the page = %+v, %v; want /media/b, and done", page, err)
+	}
+	if _, err := namer.FolderNames(t.Context(), reply.NodeID, nodeproto.FolderNamesRequest{}); err == nil {
+		t.Error("a page the node refused was taken")
+	}
+}
+
 // The core probes a node's root on its byte socket, outside every queue, and takes its answer; a
 // node that does not answer in time leaves the probe failed, not waited on (D327).
 func TestProbeRoot_AsksTheNodesByteSocket(t *testing.T) {

@@ -463,6 +463,80 @@ func TestRunNode_SaysAListedFolderIsAMountedVolume(t *testing.T) {
 	}
 }
 
+// runNodeServingBytes runs a node from config, keeping its recent log in recent, until the test ends,
+// and is its byte socket's path once it serves it.
+func runNodeServingBytes(t *testing.T, config Config, recent *slogx.Recent) string {
+	t.Helper()
+	const listening = "byteSocketServing"
+	captured := newCapturedLog(listening)
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	log := processLog{logger: captured.logger, recent: recent}
+	go func() { done <- runNodeWith(ctx, config, log, fakeFFmpegSeams) }()
+	t.Cleanup(func() {
+		cancel()
+		if stopped := testutil.Receive(t, done, "the node to stop"); stopped != nil {
+			t.Errorf("runNode returned %v", stopped)
+		}
+	})
+	select {
+	case <-captured.signals[listening]:
+	case early := <-done:
+		t.Fatalf("runNode returned before serving the byte socket: %v\n%s", early, captured)
+	}
+	return filepath.Join(config.Instance.RunDir, nodeSocketName)
+}
+
+// The folder search walks the node's media roots and passes over its system folder, which it serves
+// as a root of its own but keeps for itself (file-picker.md §6).
+func TestRunNode_TheFolderSearchPassesOverTheSystemFolder(t *testing.T) {
+	t.Parallel()
+	config, _ := testConfig(t)
+	fake := testutil.InstallFakeFFmpeg(t, testutil.FakeReply{Stdout: "ffprobe version test"})
+	media := t.TempDir()
+	if err := os.Mkdir(filepath.Join(media, "Films"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	config.Node.RootPaths, config.Node.FFmpegDir = []string{media}, fake.Directory
+	socket := runNodeServingBytes(t, config, nil)
+	var paths []string
+	request := nodeproto.FolderNamesRequest{}
+	for range 100 {
+		page := askFolderNames(t, socket, request)
+		paths = append(paths, page.Paths...)
+		if page.IsDone {
+			break
+		}
+		request.Cursor = page.NextCursor
+	}
+	systemFolder := filepath.Join(config.Instance.PersistentDir, "system-videos")
+	if slices.ContainsFunc(paths, func(path string) bool { return strings.Contains(path, "system-videos") }) {
+		t.Errorf("the folder search gave %q; want none in the system folder %s", paths, systemFolder)
+	}
+	if !slices.ContainsFunc(paths, func(path string) bool { return strings.HasSuffix(path, "/Films") }) {
+		t.Errorf("the folder search gave %q; want the media root's Films", paths)
+	}
+}
+
+// askFolderNames asks the node's byte socket at socket for a page of its folders' paths.
+func askFolderNames(t *testing.T, socket string, asked nodeproto.FolderNamesRequest) nodeproto.FolderNamesPage {
+	t.Helper()
+	request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://node"+asked.Target(), http.NoBody)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response, err := unixsocket.Client(socket, 0).Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = response.Body.Close() }() //nolint:errcheck // read to the end below
+	var page nodeproto.FolderNamesPage
+	if err = json.NewDecoder(response.Body).Decode(&page); err != nil || response.StatusCode != http.StatusOK {
+		t.Fatalf("the byte socket answered %d (%v); want 200 with a page of folders", response.StatusCode, err)
+	}
+	return page
+}
+
 // A running node's byte socket answers with the recent log it was given, every line kept whatever its
 // level, for the core's problem report (D524 §3).
 func TestRunNode_AnswersWithItsRecentLogOnTheByteSocket(t *testing.T) {
@@ -476,24 +550,7 @@ func TestRunNode_AnswersWithItsRecentLogOnTheByteSocket(t *testing.T) {
 		t.Fatal(err)
 	}
 	keeping.DebugContext(t.Context(), "a detail the log does not write")
-	const listening = "byteSocketServing"
-	captured := newCapturedLog(listening)
-	ctx, cancel := context.WithCancel(t.Context())
-	done := make(chan error, 1)
-	log := processLog{logger: captured.logger, recent: recent}
-	go func() { done <- runNodeWith(ctx, config, log, fakeFFmpegSeams) }()
-	defer func() {
-		cancel()
-		if stopped := testutil.Receive(t, done, "the node to stop"); stopped != nil {
-			t.Errorf("runNode returned %v", stopped)
-		}
-	}()
-	select {
-	case <-captured.signals[listening]:
-	case early := <-done:
-		t.Fatalf("runNode returned before serving the byte socket: %v\n%s", early, captured)
-	}
-	socket := filepath.Join(config.Instance.RunDir, nodeSocketName)
+	socket := runNodeServingBytes(t, config, recent)
 	request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://node"+nodeproto.PathBytesRecentLog,
 		http.NoBody)
 	if err != nil {
