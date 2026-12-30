@@ -67,5 +67,6 @@ web/apps/web/src/agent-help-page.test.tsx | reads index.html, the page as shippe
 web/apps/web/src/control-contrast.test.ts | the contrast of the tokens as shipped; CSS has no other reader
 web/apps/web/src/logo.test.tsx | the logo file's own box against the size drawn
 web/apps/web/src/page-viewport.test.ts | reads index.html, the page as shipped
+web/apps/web/src/storage-through-services.test.ts | who imports browserStorage; an import has no other reader
 web/apps/web/src/stylesheet-choices.test.ts | declarations of the sheets as shipped; CSS has no other reader
 web/apps/web/src/too-old.test.ts | reads index.html and runs public/too-old.js by its file

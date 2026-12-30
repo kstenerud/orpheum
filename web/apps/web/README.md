@@ -1937,6 +1937,12 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   window, else from its place (`startPlaceOf`). A cast received asks from its sender's place as a
   place picked (`castOver`, `firstAskOf`). `src/play.test.tsx`, `src/play-start-timing.test.ts`,
   `src/cast-remote-play-here.test.tsx`.
+- **What the device keeps is reached through the services** (`Services.storage`, D895): the
+  assembly (`src/client-start.ts`) makes the one storage and hands it to the services, and hooks and
+  components take it from `useServices()`, so a native client can supply its own. An import of
+  `browserStorage` anywhere else fails, but in the files listed beside the test as not yet moved,
+  each with why; a file listed that no longer imports it fails too.
+  `src/storage-through-services.test.ts`.
 
 ## Read before changing
 
