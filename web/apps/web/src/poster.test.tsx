@@ -13,7 +13,7 @@ import { Poster, Still, WideArt } from "./poster.tsx";
 import { mount, servedBy, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { forgetMembership, keepMembership } from "./together-storage.ts";
-import { posterTileSizes } from "./art-shown.ts";
+import { artAskedAtOnce, posterTileSizes } from "./art-shown.ts";
 
 /** Draws tree on a page someone is signed in to. */
 function mountSignedIn(tree: ReactNode): Promise<Mounted> {
@@ -226,6 +226,91 @@ describe("a poster's or a still's image that does not load (the owner, Fire TV, 
     mounted.unmount();
     mounted = undefined;
     expect(poll.stopped()).toBe(1);
+  });
+
+  // The API audit, 2026-12-30: a library page of 100 posters blank while its node was down ran 100
+  // loops, each asking at its own wait (D891 §3).
+  it("asks for every image that did not load by one loop, an image shown twice once", async () => {
+    const probes = stubImages();
+    const poll = handPoller();
+    mounted = await mountSignedIn(
+      <BackgroundChangesContext value={poll.poller}>
+        <Poster sourceSha256="ef56" />
+        <Poster sourceSha256="ef56" />
+        <Poster sourceSha256="ab12" />
+      </BackgroundChangesContext>,
+    );
+    act(() => {
+      for (const image of mounted?.container.querySelectorAll("img") ?? []) {
+        image.dispatchEvent(new Event("error"));
+      }
+    });
+    expect(poll.started()).toBe(1);
+    const outcomes: string[] = [];
+    act(() => {
+      poll.ask((outcome) => outcomes.push(outcome));
+    });
+    expect(probes.map((probe) => probe.src).sort()).toEqual([
+      "/api/v1/bytes/art/ab12/portrait-m.webp?again=1",
+      "/api/v1/bytes/art/ef56/portrait-m.webp?again=1",
+    ]);
+    await act(async () => {
+      probes.find((probe) => probe.src.includes("ef56"))?.answer(true);
+      probes.find((probe) => probe.src.includes("ab12"))?.answer(false);
+      await Promise.resolve();
+    });
+    expect(
+      [...mounted.container.querySelectorAll("img")].map((image) => image.getAttribute("src")),
+    ).toEqual([
+      "/api/v1/bytes/art/ef56/portrait-m.webp?again=1",
+      "/api/v1/bytes/art/ef56/portrait-m.webp?again=1",
+    ]);
+    expect(outcomes).toEqual(["changed"]);
+    expect(poll.stopped()).toBe(0);
+    act(() => {
+      poll.ask(() => undefined);
+    });
+    expect(probes.at(-1)?.src).toBe("/api/v1/bytes/art/ab12/portrait-m.webp?again=2");
+    await act(async () => {
+      probes.at(-1)?.answer(true);
+      await Promise.resolve();
+    });
+    expect(poll.started()).toBe(1);
+    expect(poll.stopped()).toBe(1);
+  });
+
+  it("asks at once for no more than a few images, those asked longest ago first", async () => {
+    const probes = stubImages();
+    const poll = handPoller();
+    const shas = Array.from({ length: artAskedAtOnce + 2 }, (_, at) => `c${String(at)}`);
+    mounted = await mountSignedIn(
+      <BackgroundChangesContext value={poll.poller}>
+        {shas.map((sha) => (
+          <Poster key={sha} sourceSha256={sha} />
+        ))}
+      </BackgroundChangesContext>,
+    );
+    act(() => {
+      for (const image of mounted?.container.querySelectorAll("img") ?? []) {
+        image.dispatchEvent(new Event("error"));
+      }
+    });
+    act(() => {
+      poll.ask(() => undefined);
+    });
+    expect(probes).toHaveLength(artAskedAtOnce);
+    await act(async () => {
+      for (const probe of probes) {
+        probe.answer(false);
+      }
+      await Promise.resolve();
+    });
+    act(() => {
+      poll.ask(() => undefined);
+    });
+    expect(probes.slice(artAskedAtOnce, artAskedAtOnce + 2).map((probe) => probe.src)).toEqual(
+      shas.slice(artAskedAtOnce).map((sha) => `/api/v1/bytes/art/${sha}/portrait-m.webp?again=2`),
+    );
   });
 });
 
