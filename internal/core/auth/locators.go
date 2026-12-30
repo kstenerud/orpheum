@@ -162,7 +162,7 @@ func (service *Service) FreshLocator(ctx context.Context, principal Principal) (
 		return "", err
 	}
 	now := service.clock.Now()
-	err = service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	err = service.write(ctx, func(queries *sqlcgen.Queries) error {
 		if setErr := setLocator(ctx, queries, session, locator, now.UnixMilli()); setErr != nil {
 			return setErr
 		}
@@ -268,7 +268,7 @@ func (service *Service) RevokeOwnLink(ctx context.Context, userID int64) error {
 	if _, err := liveUser(ctx, service.database.Read(), userID); err != nil {
 		return err
 	}
-	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	err := service.write(ctx, func(queries *sqlcgen.Queries) error {
 		return queries.RevokeLiveGrantsOfUser(ctx, sqlcgen.RevokeLiveGrantsOfUserParams{
 			RevokedAtMs: new(service.clock.Now().UnixMilli()), UserID: &userID, Kind: grantKindLink,
 			Scope: grantScopeOwn,

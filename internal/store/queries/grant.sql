@@ -41,6 +41,13 @@ WHERE user_id = sqlc.arg(user_id) AND kind = 'issued_secret' AND scope = 'regist
 ORDER BY expires_at_ms DESC
 LIMIT 1;
 
+-- name: ListSessionGrants :many
+-- Every session, live or ended and not yet deleted: what the auth service holds in memory, so no
+-- request reads the database to learn who is asking (D891 section 2).
+SELECT secret_sha256, user_id, scope, issued_at_ms, expires_at_ms, last_used_at_ms, revoked_at_ms, device_id
+FROM "grant"
+WHERE kind = 'session';
+
 -- name: GetGrantState :one
 -- A grant whatever its state: why a session no longer works, when one does not.
 SELECT kind, revoked_at_ms, expires_at_ms, last_used_at_ms, issued_at_ms FROM "grant" WHERE secret_sha256 = sqlc.arg(secret_sha256);

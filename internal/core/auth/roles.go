@@ -106,7 +106,7 @@ func (service *Service) CreateRole(ctx context.Context, change RoleChange) (int6
 		return 0, err
 	}
 	var id int64
-	err = service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	err = service.write(ctx, func(queries *sqlcgen.Queries) error {
 		if takenErr := refuseTakenRoleName(ctx, queries, name, 0); takenErr != nil {
 			return takenErr
 		}
@@ -129,7 +129,7 @@ func (service *Service) UpdateRole(ctx context.Context, roleID int64, change Rol
 	if err != nil {
 		return err
 	}
-	return service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	return service.write(ctx, func(queries *sqlcgen.Queries) error {
 		role, readErr := store.OrNotFound(queries.GetRole(ctx, roleID))
 		if errors.Is(readErr, store.ErrNotFound) {
 			return ErrNoRole
@@ -172,7 +172,7 @@ func updateBuiltinRole(
 
 // DeleteRole deletes a role the admin made that no one holds.
 func (service *Service) DeleteRole(ctx context.Context, roleID int64) error {
-	return service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	return service.write(ctx, func(queries *sqlcgen.Queries) error {
 		role, err := store.OrNotFound(queries.GetRole(ctx, roleID))
 		if errors.Is(err, store.ErrNotFound) {
 			return ErrNoRole
@@ -210,7 +210,7 @@ func (service *Service) DeleteRole(ctx context.Context, roleID int64) error {
 // SetPersonsRole gives a person the role named roleName, their whole access (D243 §4): what they
 // may reach changes at their next request.
 func (service *Service) SetPersonsRole(ctx context.Context, userID int64, roleName string) error {
-	return service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	return service.write(ctx, func(queries *sqlcgen.Queries) error {
 		if _, err := liveUser(ctx, queries, userID); err != nil {
 			return err
 		}

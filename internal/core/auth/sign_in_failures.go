@@ -26,7 +26,7 @@ func (service *Service) OnSignInFailed(onFailed func(ctx context.Context, name, 
 func (service *Service) recordSignInFailure(ctx context.Context, userID int64, name, address string) error {
 	service.tellSignInFailed(ctx, name, address)
 	failedAtMs := service.clock.Now().UnixMilli()
-	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	err := service.write(ctx, func(queries *sqlcgen.Queries) error {
 		return queries.RecordSignInFailure(ctx, sqlcgen.RecordSignInFailureParams{
 			ID: userID, FailedAtMs: &failedAtMs, Address: ptr.NilIfZero(address),
 		})

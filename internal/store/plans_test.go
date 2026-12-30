@@ -279,7 +279,11 @@ func wholeReadsAllowed() map[string]string {
 			"linking being sent, once (D622 section 9)",
 		"ListRoles":         few + "roles and people; the admin lists them (D243 section 4)",
 		"ListRoleLibraries": few + "roles' libraries; the admin lists them (D243 section 4)",
-		"DeleteRole":        few + "people, whose roles a removed role's check reads",
+		"ListSessionGrants": "the grants, a few per person's device, which the auth service holds whole " +
+			"and reads again only at its writes (D891 section 2)",
+		"ListLivePeopleWithRoles": few + "people, whom the auth service holds whole and reads again only " +
+			"at its writes (D891 section 2)",
+		"DeleteRole": few + "people, whose roles a removed role's check reads",
 		// Removing a person, which is rare, reads these once (D305).
 		"ClearSettingsSetByRemovedUser":      few + "settings, a hundred or so",
 		"ClearSecretsSetByRemovedUser":       few + "keys",
@@ -346,7 +350,6 @@ func wholeReadsAllowed() map[string]string {
 		"ListLibraryRootStates": few + "roots and nodes",
 		"ListLiveRealmKeys":     few + "people, whose realm keys a discovery lists",
 		"ListLivePersonKeys":    few + "people, whose away-from-home keys a sign-in from away is matched against",
-		"ListLibraryIDsOfRole":  few + "libraries",
 		"ListLibrarySeries":     "a library's series, which are few, read whole by the statistics",
 		"ListLibraryUnnumberedEpisodePaths": "the series' orderings, which are few, each searched for its " +
 			"unnumbered positions; a pass reads it once (D307 section 2)",

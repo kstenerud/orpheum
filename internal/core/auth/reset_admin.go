@@ -34,7 +34,7 @@ func (service *Service) ResetAdmin(ctx context.Context, name, password string) (
 	}
 	var reset AdminReset
 	var ended events.SessionsEnded
-	err = service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	err = service.write(ctx, func(queries *sqlcgen.Queries) error {
 		demoted, demoteErr := queries.DemoteAdministrators(ctx)
 		if demoteErr != nil {
 			return fmt.Errorf("demote the administrators: %w", demoteErr)

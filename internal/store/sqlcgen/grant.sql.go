@@ -364,6 +364,57 @@ func (q *Queries) ListSealedGrantLinks(ctx context.Context) ([]ListSealedGrantLi
 	return items, nil
 }
 
+const listSessionGrants = `-- name: ListSessionGrants :many
+SELECT secret_sha256, user_id, scope, issued_at_ms, expires_at_ms, last_used_at_ms, revoked_at_ms, device_id
+FROM "grant"
+WHERE kind = 'session'
+`
+
+type ListSessionGrantsRow struct {
+	SecretSha256 []byte
+	UserID       *int64
+	Scope        string
+	IssuedAtMs   int64
+	ExpiresAtMs  *int64
+	LastUsedAtMs *int64
+	RevokedAtMs  *int64
+	DeviceID     *int64
+}
+
+// Every session, live or ended and not yet deleted: what the auth service holds in memory, so no
+// request reads the database to learn who is asking (D891 section 2).
+func (q *Queries) ListSessionGrants(ctx context.Context) ([]ListSessionGrantsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listSessionGrants)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListSessionGrantsRow{}
+	for rows.Next() {
+		var i ListSessionGrantsRow
+		if err := rows.Scan(
+			&i.SecretSha256,
+			&i.UserID,
+			&i.Scope,
+			&i.IssuedAtMs,
+			&i.ExpiresAtMs,
+			&i.LastUsedAtMs,
+			&i.RevokedAtMs,
+			&i.DeviceID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markGrantRevoked = `-- name: MarkGrantRevoked :exec
 UPDATE "grant" SET revoked_at_ms = ?1
 WHERE secret_sha256 = ?2 AND revoked_at_ms IS NULL

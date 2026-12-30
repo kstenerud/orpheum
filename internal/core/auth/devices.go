@@ -197,7 +197,7 @@ func (service *Service) SignOutHere(ctx context.Context, principal Principal, to
 func (service *Service) SignOutElsewhere(ctx context.Context, userID int64, keepToken string) (int64, error) {
 	var sessionsEnded [][]byte
 	var told events.SessionsEnded
-	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	err := service.write(ctx, func(queries *sqlcgen.Queries) error {
 		var revokeErr error
 		sessionsEnded, revokeErr = queries.RevokeSessionsOfUserExceptSession(ctx,
 			sqlcgen.RevokeSessionsOfUserExceptSessionParams{
@@ -221,7 +221,7 @@ func (service *Service) SignOutElsewhere(ctx context.Context, userID int64, keep
 func (service *Service) onOwnDevice(
 	ctx context.Context, userID, deviceID int64, change func(*sqlcgen.Queries) error,
 ) error {
-	return service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	return service.write(ctx, func(queries *sqlcgen.Queries) error {
 		if _, err := liveDevice(ctx, queries, userID, deviceID); err != nil {
 			return err
 		}

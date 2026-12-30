@@ -74,7 +74,7 @@ func (service *Service) keepRealmKey(
 	if err := service.hashing.run(ctx, func() { key = proof.PersonKey(keySalt, name, password) }); err != nil {
 		return err
 	}
-	return service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	return service.write(ctx, func(queries *sqlcgen.Queries) error {
 		if err := queries.SetPersonKey(ctx, sqlcgen.SetPersonKeyParams{
 			UserID: userID, Key: key, MadeAtMs: service.clock.Now().UnixMilli(),
 		}); err != nil {

@@ -31,6 +31,14 @@ FROM user
 JOIN role ON role.id = user.role_id
 WHERE user.id = ? AND user.removed_at_ms IS NULL;
 
+-- name: ListLivePeopleWithRoles :many
+-- Every live person with their role: what the auth service holds in memory, so no request reads the
+-- database to learn who is asking (D891 section 2).
+SELECT user.id, user.name, user.role_id, role.name AS role_name, role.capabilities
+FROM user
+JOIN role ON role.id = user.role_id
+WHERE user.removed_at_ms IS NULL;
+
 -- name: UpdateUserPasswordHash :exec
 UPDATE user SET revision = revision + 1, password_hash = sqlc.arg(password_hash)
 WHERE id = sqlc.arg(id) AND removed_at_ms IS NULL;
@@ -67,13 +75,6 @@ UPDATE user SET revision = revision + 1, admin_note = sqlc.narg(admin_note) WHER
 
 -- name: RenameUser :exec
 UPDATE user SET revision = revision + 1, name = sqlc.arg(name) WHERE id = sqlc.arg(id);
-
--- name: ListLibraryIDsOfRole :many
--- The live libraries a role lists, which its members may browse and play (D243 section 4).
-SELECT role_library.library_id FROM role_library
-JOIN library ON library.id = role_library.library_id AND library.removed_at_ms IS NULL
-WHERE role_library.role_id = sqlc.arg(role_id)
-ORDER BY role_library.library_id;
 
 -- A person removed (S40, D305 section 1): what was theirs is deleted, and their row stays only as
 -- a nameless tombstone, so ids are never reused and their name is free for someone new.

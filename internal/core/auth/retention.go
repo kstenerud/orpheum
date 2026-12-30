@@ -21,7 +21,7 @@ func (service *Service) PurgeEndedCredentials(ctx context.Context) (int, error) 
 	}
 	endedBefore := service.clock.Now().Add(-kept).UnixMilli()
 	var deleted int64
-	err = service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	err = service.write(ctx, func(queries *sqlcgen.Queries) error {
 		if locatorsErr := queries.DeleteLocatorsOfEndedGrants(ctx, &endedBefore); locatorsErr != nil {
 			return fmt.Errorf("delete the locators of ended credentials: %w", locatorsErr)
 		}

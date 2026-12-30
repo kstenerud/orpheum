@@ -4,15 +4,13 @@ package auth
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"net/netip"
 	"sync"
 	"time"
-
-	"github.com/kstenerud/orpheum/internal/store"
-	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 )
 
 // AirPlayGrantLife is how long an AirPlay grant serves its playback's media, unless its sender
@@ -266,29 +264,24 @@ func (service *Service) AirPlayGrantOf(ctx context.Context, grant string, addres
 // page waits, which uses the session not at all.
 func (service *Service) isSessionLive(ctx context.Context, sessionKey string, now time.Time) (bool, error) {
 	// A principal's key is always its session's hash in hex (sessionPrincipal), so one that is not is
-	// a fault, not a session ended.
+	// a fault, not a session ended. It answers from what the service holds (D891 §2).
 	session, err := hex.DecodeString(sessionKey)
 	if err != nil {
 		return false, fmt.Errorf("read an AirPlay grant's session key: %w", err)
 	}
-	queries := service.database.Read()
-	grant, err := store.OrNotFound(queries.GetLiveGrant(ctx, sqlcgen.GetLiveGrantParams{
-		SecretSha256: session, Now: new(now.UnixMilli()),
-	}))
-	if errors.Is(err, store.ErrNotFound) {
+	if len(session) != sha256.Size {
 		return false, nil
 	}
+	memory, err := service.heldNow(ctx)
 	if err != nil {
 		return false, fmt.Errorf("look up an AirPlay grant's session: %w", err)
 	}
-	if grant.Kind != grantKindSession || grant.UserID == nil {
+	grant, found := memory.sessions[[sha256.Size]byte(session)]
+	if !found || !grant.isLiveAt(now.UnixMilli()) || grant.userID == nil {
 		return false, nil
 	}
-	_, err = liveUser(ctx, queries, *grant.UserID)
-	if errors.Is(err, ErrNoUser) {
-		return false, nil
-	}
-	return err == nil, err
+	_, isPresent := memory.people[*grant.userID]
+	return isPresent, nil
 }
 
 // RevokeAirPlayGrants revokes every AirPlay grant the sender's session made, as its page's Stop and

@@ -5,7 +5,6 @@ package auth
 import (
 	"context"
 	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -198,6 +197,9 @@ type Service struct {
 	linkSealer LinkSealer
 	// uses are the sessions used since their use was last written (FlushSessionUses).
 	uses sessionUses
+	// principals are the sessions, people and reaches Authenticate answers from (D891 §2), read again
+	// after each write (write).
+	principals principals
 	// realm is the realm the core is found by at its discovery (SetRealm), a string; none, or empty,
 	// and no realm sign-in is taken.
 	realm atomic.Value
@@ -258,7 +260,7 @@ type NewUser struct {
 // CreateUser adds a user with an argon2id password hash and returns its id.
 func (service *Service) CreateUser(ctx context.Context, user NewUser) (int64, error) {
 	var id int64
-	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	err := service.write(ctx, func(queries *sqlcgen.Queries) error {
 		var insertErr error
 		id, insertErr = service.insertUser(ctx, queries, user)
 		return insertErr
@@ -382,7 +384,7 @@ func (service *Service) signIn(
 		return Issued{}, errors.Join(ErrBadCredentials, err)
 	}
 	if user.SignInFailures != 0 {
-		if err = service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+		if err = service.write(ctx, func(queries *sqlcgen.Queries) error {
 			return queries.ResetSignInFailures(ctx, user.ID)
 		}); err != nil {
 			return Issued{}, fmt.Errorf("forget the failed sign-ins: %w", err)
@@ -459,7 +461,7 @@ func (service *Service) rehash(ctx context.Context, userID int64, password strin
 	if err != nil {
 		return err
 	}
-	return service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	return service.write(ctx, func(queries *sqlcgen.Queries) error {
 		return queries.UpdateUserPasswordHash(ctx, sqlcgen.UpdateUserPasswordHashParams{
 			ID: userID, PasswordHash: []byte(hash),
 		})
@@ -595,7 +597,7 @@ func (service *Service) issueSession(
 	}
 	now := service.clock.Now().UnixMilli()
 	var deviceID int64
-	err = service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	err = service.write(ctx, func(queries *sqlcgen.Queries) error {
 		var deviceErr error
 		deviceID, deviceErr = resumeOrMakeDevice(ctx, queries, userID, device, now)
 		if deviceErr != nil {
@@ -634,9 +636,10 @@ func replaceDeviceSecret(
 	})
 }
 
-// Authenticate returns the principal a session token belongs to. It reads the session, its person
-// and their reach in one read transaction (D303, M2), and writes nothing: the session's use is
-// remembered, and FlushSessionUses writes it later (D303 §4, DL10).
+// Authenticate returns the principal a session token belongs to. It answers from what the service
+// holds (D891 §2), reading the database only when nothing is held, and writes nothing: the session's
+// use is remembered, and FlushSessionUses writes it later (D303 §4, DL10). Whether the session has
+// expired is judged against the clock at each request.
 func (service *Service) Authenticate(ctx context.Context, token string) (Principal, error) {
 	if token == "" {
 		return Principal{}, ErrNotAuthenticated
@@ -647,70 +650,16 @@ func (service *Service) Authenticate(ctx context.Context, token string) (Princip
 	if err != nil {
 		return Principal{}, err
 	}
-	var principal Principal
-	err = service.database.ReadTx(ctx, func(queries *sqlcgen.Queries) error {
-		var readErr error
-		principal, readErr = service.sessionPrincipal(ctx, queries, hash, now, idleExpiry)
-		return readErr
-	})
+	memory, err := service.heldNow(ctx)
+	if err != nil {
+		return Principal{}, fmt.Errorf("look up the session: %w", err)
+	}
+	principal, err := service.heldPrincipal(memory, hash, now, idleExpiry)
 	if err != nil {
 		return Principal{}, err
 	}
 	service.uses.note(hash, principal.DeviceID, now.UnixMilli())
 	return principal, nil
-}
-
-// sessionPrincipal is who the live session hash belongs to, read through queries, or why there is
-// no one: not a session, ended, or unused for longer than idleExpiry by the later of its stored
-// and its remembered use.
-func (service *Service) sessionPrincipal(
-	ctx context.Context, queries *sqlcgen.Queries, hash []byte, now time.Time, idleExpiry time.Duration,
-) (Principal, error) {
-	grant, err := store.OrNotFound(queries.GetLiveGrant(ctx, sqlcgen.GetLiveGrantParams{
-		SecretSha256: hash, Now: new(now.UnixMilli()),
-	}))
-	if errors.Is(err, store.ErrNotFound) {
-		return Principal{}, whyNotLive(ctx, queries, hash)
-	}
-	if err == nil && (grant.Kind != grantKindSession || grant.UserID == nil) {
-		return Principal{}, ErrNotAuthenticated
-	}
-	if err != nil {
-		return Principal{}, fmt.Errorf("look up the session: %w", err)
-	}
-	lastUsedAtMs := grant.LastUsedAtMs
-	if remembered, ok := service.uses.latest(hash); ok && (lastUsedAtMs == nil || remembered > *lastUsedAtMs) {
-		lastUsedAtMs = &remembered
-	}
-	if !isSessionAlive(grant.IssuedAtMs, lastUsedAtMs, now, idleExpiry) {
-		return Principal{}, ErrSessionExpired
-	}
-	user, err := liveUser(ctx, queries, *grant.UserID)
-	if errors.Is(err, ErrNoUser) {
-		// A session whose person is gone is no session: the client is signed out, not told of a
-		// missing person.
-		return Principal{}, ErrNotAuthenticated
-	}
-	if err != nil {
-		return Principal{}, err
-	}
-	isDeviceScoped, isGuestReceiver := grant.Scope == grantScopeDevice, grant.Scope == grantScopeGuestReceiver
-	capabilities := sessionCapabilities(user.Capabilities, isDeviceScoped)
-	if isGuestReceiver {
-		capabilities = []string{}
-	}
-	// The role's reach, not the session's: a device scope takes away administering, never the
-	// libraries an admin's role reaches by it (D292 §4; the production NAS's TV, 2026-10-20, saw none).
-	reach, err := reachOfRole(ctx, queries, user.RoleID, strings.Split(user.Capabilities, ","))
-	if err != nil {
-		return Principal{}, err
-	}
-	return Principal{
-		UserID: user.ID, Name: user.Name, Role: Role(user.RoleName),
-		Capabilities: capabilities, Reach: reach,
-		DeviceID: ptr.ValueOrZero(grant.DeviceID), SessionKey: hex.EncodeToString(hash),
-		isDeviceScoped: isDeviceScoped, isGuestReceiver: isGuestReceiver,
-	}, nil
 }
 
 // sessionCapabilities are a session's capabilities: its role's, stored, but in a device-scoped
@@ -727,26 +676,12 @@ func sessionCapabilities(stored string, isDeviceScoped bool) []string {
 	return capabilities
 }
 
-// whyNotLive says why a token finds no live session: ended, expired, or never one of ours.
-func whyNotLive(ctx context.Context, queries *sqlcgen.Queries, hash []byte) error {
-	state, err := store.OrNotFound(queries.GetGrantState(ctx, hash))
-	switch {
-	case errors.Is(err, store.ErrNotFound) || (err == nil && state.Kind != grantKindSession):
-		return ErrNotAuthenticated
-	case err != nil:
-		return fmt.Errorf("look up the session: %w", err)
-	case state.RevokedAtMs != nil:
-		return ErrSessionEnded
-	}
-	return ErrSessionExpired
-}
-
 // SignOut revokes a session; revoking one already gone is not an error. A live session's person is
 // told it ended (TellsSessionsEndedTo).
 func (service *Service) SignOut(ctx context.Context, token string) error {
 	hash, now := tokenHash(token), service.clock.Now().UnixMilli()
 	var ended events.SessionsEnded
-	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	err := service.write(ctx, func(queries *sqlcgen.Queries) error {
 		live, lookErr := store.OrNotFound(queries.GetLiveGrant(ctx, sqlcgen.GetLiveGrantParams{
 			SecretSha256: hash, Now: &now,
 		}))

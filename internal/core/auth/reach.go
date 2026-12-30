@@ -5,12 +5,8 @@ package auth
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"slices"
-	"strings"
-
-	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 )
 
 // Reach is which libraries a caller may browse and play (D243 §4): every one, for a role that
@@ -86,28 +82,17 @@ func (reach Reach) libraryIDsJSON() string {
 	return string(encoded)
 }
 
-// reachOfRole is a role's reach: every library when it administers, else the libraries it lists.
-func reachOfRole(ctx context.Context, queries *sqlcgen.Queries, roleID int64, capabilities []string) (Reach, error) {
-	if slices.Contains(capabilities, capabilityAdminister) {
-		return EveryLibrary(), nil
-	}
-	libraryIDs, err := queries.ListLibraryIDsOfRole(ctx, roleID)
-	if err != nil {
-		return Reach{}, fmt.Errorf("read role %d's libraries: %w", roleID, err)
-	}
-	return LibrariesOnly(libraryIDs...), nil
-}
-
 // ReachOfUser is the libraries a person reaches now, by their role (D243 §4): what Authenticate
 // reads for a request, read for someone who is not the one asking, a Watch Together session's
-// host. A person not there reaches none.
+// host, from what the service holds (D891 §2). A person not there reaches none.
 func (service *Service) ReachOfUser(ctx context.Context, userID int64) (Reach, error) {
-	user, err := liveUser(ctx, service.database.Read(), userID)
-	if errors.Is(err, ErrNoUser) {
+	memory, err := service.heldNow(ctx)
+	if err != nil {
+		return Reach{}, fmt.Errorf("read person %d's reach: %w", userID, err)
+	}
+	person, found := memory.people[userID]
+	if !found {
 		return Reach{}, nil
 	}
-	if err != nil {
-		return Reach{}, err
-	}
-	return reachOfRole(ctx, service.database.Read(), user.RoleID, strings.Split(user.Capabilities, ","))
+	return memory.reachOf(person), nil
 }

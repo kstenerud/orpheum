@@ -92,7 +92,7 @@ func (service *Service) FlushSessionUses(ctx context.Context) error {
 	if len(taken) == 0 {
 		return nil
 	}
-	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	err := service.write(ctx, func(queries *sqlcgen.Queries) error {
 		for _, use := range taken {
 			err := queries.UpdateGrantLastUsed(ctx, sqlcgen.UpdateGrantLastUsedParams{
 				SecretSha256: use.hash, LastUsedAtMs: new(use.atMs),

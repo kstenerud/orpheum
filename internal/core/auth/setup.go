@@ -84,7 +84,7 @@ func (service *Service) CompleteSetup(
 	}
 	admin.Role = RoleAdmin
 	var id int64
-	err = service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	err = service.write(ctx, func(queries *sqlcgen.Queries) error {
 		count, countErr := countUsers(ctx, queries)
 		if countErr != nil {
 			return countErr

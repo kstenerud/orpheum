@@ -74,10 +74,23 @@
 //
 //   - Authenticating writes nothing: a session's use is remembered and written in a batch by
 //     FlushSessionUses, which never moves a stored use back; the idle check and a person's devices
-//     read the later of the stored and the remembered use (D303 §4, DL10). Its reads are one read
-//     transaction (M2). Enforced by TestAuthenticate_WritesNothingAndTheFlushWritesTheUse,
+//     read the later of the stored and the remembered use (D303 §4, DL10). Enforced by
+//     TestAuthenticate_WritesNothingAndTheFlushWritesTheUse,
 //     TestFlushSessionUses_NeverMovesAStoredUseBack and
 //     TestDevices_ADeviceWasLastUsedWhenItsLatestSessionWasIssuedOrUsed.
+//
+//   - Who is asking comes from memory (D891 §2): the service holds every session, every live person
+//     with their role and every role's live libraries, read in one read transaction at the first
+//     request, so a request, an AirPlay grant's session check and a host's reach read nothing from
+//     the database. Every write of the service goes through write, which reads what is held again
+//     once its transaction ends, so a session ended, a person removed or a role changed is what the
+//     very next request sees; a deleted library, written by the library package, is told by
+//     LibraryDeleted. Whether a session has expired is judged against the clock at each request.
+//     A write of the database from outside the server (`orpheum reset-admin`) is seen at the
+//     service's next write or the next start. Enforced by TestAuthenticate_ReadsNoDatabaseOnceHeld,
+//     TestAuthenticate_SeesEachChangeAtTheNextRequest, TestAuthenticate_SeesARoleChangeAtTheNextRequest,
+//     TestAuthenticate_SeesAPurgeAtTheNextRequest, TestAuthenticate_RefusesASessionARestoreEnded,
+//     TestAuthenticate_LeavesOutADeletedLibraryOnceTold and TestService_WritesOnlyThroughWrite.
 //
 //   - A session a device code activated carries the device scope: the role without administering
 //     and without changing the account's security (CanManageAccount); a password sign-in carries the
@@ -375,8 +388,9 @@
 //
 //   - docs/contributors/design/plans/auth.md.
 //
-//   - A principal's reach, the libraries it may browse and play, is its role's, read as each request
-//     is authenticated, so a library given or taken back counts from the next request; a role that
+//   - A principal's reach, the libraries it may browse and play, is its role's, held in memory and
+//     read again at each change (D891 §2), so a library given or taken back counts from the next
+//     request; a role that
 //     administers reaches every library, and a reach never read reaches none (D243 §4).
 //     TestReach_FailsClosedAndIsWhatTheRoleLists,
 //     TestAuthenticate_ReadsTheRolesLibrariesAtEachRequest.
@@ -387,6 +401,8 @@
 //
 // # Where to change
 //
+//   - principals.go: what Authenticate answers from, held in memory, and write, the one way the
+//     service writes (D891 §2).
 //   - reach.go: a principal's reach. roles.go: the roles, their capabilities and libraries, and a
 //     person's role.
 //   - password.go: argon2id, PHC strings and hash slots, a twin in orpheum-connect; hashing.go: the

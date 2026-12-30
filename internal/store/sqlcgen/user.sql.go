@@ -277,27 +277,42 @@ func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) (int64, 
 	return id, err
 }
 
-const listLibraryIDsOfRole = `-- name: ListLibraryIDsOfRole :many
-SELECT role_library.library_id FROM role_library
-JOIN library ON library.id = role_library.library_id AND library.removed_at_ms IS NULL
-WHERE role_library.role_id = ?1
-ORDER BY role_library.library_id
+const listLivePeopleWithRoles = `-- name: ListLivePeopleWithRoles :many
+SELECT user.id, user.name, user.role_id, role.name AS role_name, role.capabilities
+FROM user
+JOIN role ON role.id = user.role_id
+WHERE user.removed_at_ms IS NULL
 `
 
-// The live libraries a role lists, which its members may browse and play (D243 section 4).
-func (q *Queries) ListLibraryIDsOfRole(ctx context.Context, roleID int64) ([]int64, error) {
-	rows, err := q.db.QueryContext(ctx, listLibraryIDsOfRole, roleID)
+type ListLivePeopleWithRolesRow struct {
+	ID           int64
+	Name         string
+	RoleID       int64
+	RoleName     string
+	Capabilities string
+}
+
+// Every live person with their role: what the auth service holds in memory, so no request reads the
+// database to learn who is asking (D891 section 2).
+func (q *Queries) ListLivePeopleWithRoles(ctx context.Context) ([]ListLivePeopleWithRolesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listLivePeopleWithRoles)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []int64{}
+	items := []ListLivePeopleWithRolesRow{}
 	for rows.Next() {
-		var library_id int64
-		if err := rows.Scan(&library_id); err != nil {
+		var i ListLivePeopleWithRolesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.RoleID,
+			&i.RoleName,
+			&i.Capabilities,
+		); err != nil {
 			return nil, err
 		}
-		items = append(items, library_id)
+		items = append(items, i)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err

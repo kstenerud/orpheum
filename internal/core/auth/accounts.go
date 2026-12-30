@@ -124,7 +124,7 @@ func (service *Service) IssueRegistrationInvitation(
 	}
 	now := service.clock.Now()
 	expires := now.Add(life)
-	err = service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	err = service.write(ctx, func(queries *sqlcgen.Queries) error {
 		// A reset link is passed on by the admin in person, and the one just made is the one that
 		// counts (D466 §2); a first registration's links stay live, each for its own life (D318 §1).
 		if isReset {
@@ -173,7 +173,7 @@ func (service *Service) ResetLinkExpiresAt(ctx context.Context, userID int64) (t
 // they are.
 func (service *Service) CancelRegistrationLinks(ctx context.Context, userID int64) error {
 	now := service.clock.Now().UnixMilli()
-	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	err := service.write(ctx, func(queries *sqlcgen.Queries) error {
 		if _, err := liveUser(ctx, queries, userID); err != nil {
 			return err
 		}
@@ -216,7 +216,7 @@ func (service *Service) Register(
 	// A new password from a registration link ends every session the person had: the link is how
 	// someone who lost their password, or had it taken, gets back in (the second audit's K1).
 	var ended events.SessionsEnded
-	err = service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	err = service.write(ctx, func(queries *sqlcgen.Queries) error {
 		if updateErr := queries.UpdateUserPasswordHash(ctx, sqlcgen.UpdateUserPasswordHashParams{
 			ID: userID, PasswordHash: hash,
 		}); updateErr != nil {
@@ -297,7 +297,7 @@ func (service *Service) ChangePassword(
 		return err
 	}
 	var ended events.SessionsEnded
-	err = service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	err = service.write(ctx, func(queries *sqlcgen.Queries) error {
 		if updateErr := queries.UpdateUserPasswordHash(ctx, sqlcgen.UpdateUserPasswordHashParams{
 			ID: userID, PasswordHash: hash,
 		}); updateErr != nil {
@@ -326,7 +326,7 @@ func (service *Service) spend(ctx context.Context, secret, scope string) (sqlcge
 	now := service.clock.Now().UnixMilli()
 	hash := linkSecretHash(secret)
 	var grant sqlcgen.GetLiveGrantRow
-	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	err := service.write(ctx, func(queries *sqlcgen.Queries) error {
 		found, lookErr := store.OrNotFound(queries.GetLiveGrant(ctx, sqlcgen.GetLiveGrantParams{
 			SecretSha256: hash,
 			Now:          &now,
@@ -398,7 +398,7 @@ func (service *Service) RenameUser(
 			return false, passwordErr
 		}
 	}
-	err = service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	err = service.write(ctx, func(queries *sqlcgen.Queries) error {
 		if _, liveErr := liveUser(ctx, queries, userID); liveErr != nil {
 			return liveErr
 		}
@@ -452,7 +452,7 @@ func (service *Service) RemoveUser(ctx context.Context, byUserID, userID int64, 
 	now := service.clock.Now().UnixMilli()
 	var ended [][]byte
 	var devices []int64
-	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	err := service.write(ctx, func(queries *sqlcgen.Queries) error {
 		removed, err := queries.RemoveUser(ctx, sqlcgen.RemoveUserParams{RemovedAtMs: &now, ID: userID})
 		if err != nil {
 			return fmt.Errorf("remove user %d: %w", userID, err)

@@ -105,7 +105,7 @@ func (service *Service) issueInvitationLink(
 	}
 	now := service.clock.Now()
 	expires := now.Add(life)
-	err = service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	err = service.write(ctx, func(queries *sqlcgen.Queries) error {
 		invitationID, ofErr := invitationOf(queries, now)
 		if ofErr != nil {
 			return ofErr
@@ -200,7 +200,7 @@ func (service *Service) liveInvitationLinks(ctx context.Context, now *int64) (ma
 // on (D318 §3), and it leaves the list. A used one is refused, as it made its account.
 func (service *Service) WithdrawInvitation(ctx context.Context, id int64) error {
 	now := service.clock.Now().UnixMilli()
-	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	err := service.write(ctx, func(queries *sqlcgen.Queries) error {
 		invitation, err := store.OrNotFound(queries.GetInvitation(ctx, id))
 		switch {
 		case errors.Is(err, store.ErrNotFound):
@@ -306,7 +306,7 @@ func (service *Service) acceptInvitation(
 	now := service.clock.Now().UnixMilli()
 	secretHash := linkSecretHash(secret)
 	var userID int64
-	err = service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	err = service.write(ctx, func(queries *sqlcgen.Queries) error {
 		grant, invitation, lookErr := liveInvitationOf(ctx, queries, secretHash, now)
 		if lookErr != nil {
 			return lookErr
@@ -388,7 +388,7 @@ func spendInvitation(ctx context.Context, queries *sqlcgen.Queries, spent spentL
 // SetAdminNote changes the admin's note of who a person is for; empty removes it (D246 §2).
 func (service *Service) SetAdminNote(ctx context.Context, userID int64, note string) error {
 	note = textindex.Line(note)
-	return service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	return service.write(ctx, func(queries *sqlcgen.Queries) error {
 		if _, err := liveUser(ctx, queries, userID); err != nil {
 			return err
 		}
