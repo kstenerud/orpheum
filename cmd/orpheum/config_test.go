@@ -20,6 +20,7 @@ import (
 	"github.com/kstenerud/orpheum/discovery/discoveryproto"
 	"github.com/kstenerud/orpheum/internal/core/certificate"
 	"github.com/kstenerud/orpheum/internal/core/home"
+	"github.com/kstenerud/orpheum/internal/core/instancedir"
 	"github.com/kstenerud/orpheum/internal/core/rtcapi"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
@@ -593,5 +594,31 @@ func TestLoggingReaderWrites_SaysAnAllowedWriteOnceAnHourWithItsCount(t *testing
 	if len(lines) != 2 || !strings.Contains(lines[0], "writes=1") || !strings.Contains(lines[1], "writes=3") {
 		t.Errorf("four writes over an hour logged\n%s\nwant the first at once, then the three since an hour on",
 			logged.String())
+	}
+}
+
+// Any command that loads a core's config first finishes a restore's swap a stop left part way, as
+// the full config is in the persistent directory being swapped (file-picker.md §9.3): a server
+// started by compose's `serve`, not by `start`, comes up on the restored data.
+func TestLoadInstanceConfig_FinishesARestoresSwapFirst(t *testing.T) {
+	t.Parallel()
+	config, dir := testConfig(t)
+	persistent := config.Instance.PersistentDir
+	restore := instancedir.RestoreDirectoryBeside(persistent)
+	staged := filepath.Join(restore, "persistent.new")
+	if err := os.CopyFS(staged, os.DirFS(persistent)); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(staged, "restored"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(restore, "order.json"), []byte(`{"state":"swapping"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := loadInstanceConfig(dir, kindCore); err != nil {
+		t.Fatalf("loading the config with a swap left part way: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(persistent, "restored")); err != nil {
+		t.Errorf("after the config was loaded, the restored data is not in place: %v", err)
 	}
 }
