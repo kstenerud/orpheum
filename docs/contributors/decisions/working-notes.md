@@ -45705,7 +45705,7 @@ database beside a running server, which memory would not see until a restart; ho
 server is put to the owner (design/research/memory-first-inventory-2026-12-30.md).
 
 **Proven by:**
-- 2: `TestCommands_LeaveOutAConfigurationTheNodeHolds`, `TestAgent_KeepsTheConfigurationAnAnswerLeavesOut`
+- 2: `TestLibraryAdminOf_ADeletedLibraryLeavesTheReachesHeldInMemory`, `TestCommands_LeaveOutAConfigurationTheNodeHolds`, `TestAgent_KeepsTheConfigurationAnAnswerLeavesOut`
 - 3: `TestETag_AnUnchangedAnswerIsNotSentAgain`, `TestETag_APlaylistIsTaggedAndAChunkPassesThrough`, `TestList_TheFirstPageAloneHoldsTheWholeListsTotal`, `TestList_PagesTheReportsNewestFirst`, `TestHandler_APanickingRequestsPathIsSaidAsTheServerSaysIt`, `TestLoggingSlow_SaysAPathWithoutTheTokenItCarries`; client-answers.test.ts, answer-freshness.test.ts, use-pages.test.ts, poster.test.tsx, polling.test.ts, together-connection-reconnect.test.ts, system-problem-reports.test.tsx
 - 4: `TestProtocol_AClientOfTheOldestVersionLosesNothingItReliesOn`, `TestProtocol_TheWindowsJudgeTellsABreakFromAnAddition`
 
@@ -45743,7 +45743,7 @@ immediately?"
    (internal/core/auth) and corrected within a second of a write from outside by §1.
 
 **Proven by:**
-- 1: `TestFollowOutsideWrites_ReadsAgainAtTheLookAfterAnOutsideWrite`, `TestFollowOutsideWrites_ReadsNothingAgainAfterTheServersOwnWrite`, `TestDataVersion_MovesAtAnotherConnectionsCommitAlone`
+- 1: `TestFollowOutsideWrites_ReadsAgainAtTheLookAfterAnOutsideWrite`, `TestFollowOutsideWrites_ReadsNothingAgainAfterTheServersOwnWrite`, `TestDataVersion_MovesAtAnotherConnectionsCommitAlone`, `TestFollowOutsideWrites_SeesAWriteFromBeforeItStarted`, `TestStartUpkeep_ASessionEndedFromOutsideTheServerIsRefusedWithoutARestart`
 - 2: `TestRequireAdmin_RefusesAnAdministratorDemotedOutsideTheServerAtOnce`, `TestRequireAdmin_RefusesASessionEndedOutsideTheServerAtOnce`, `TestAuthenticateFromDatabase_SeesAnOutsideWriteAtOnce`
 - 3: `TestAuthenticate_ReadsNoDatabaseOnceHeld`, `TestAuthenticate_SeesEachChangeAtTheNextRequest`, `TestService_WritesOnlyThroughWrite`
 
