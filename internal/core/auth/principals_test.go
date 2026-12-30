@@ -339,6 +339,25 @@ func (world heldWorld) heldNowPointer() *held {
 	return world.service.principals.held
 }
 
+// D893 §1: a write from outside the server made before the loop took the count it compares with is
+// seen as it starts, not at the server's next write of its own: the server's first read of who is
+// asking comes before the loop does, and the write between them moves nothing the loop compares.
+func TestFollowOutsideWrites_SeesAWriteFromBeforeItStarted(t *testing.T) {
+	t.Parallel()
+	world := newHeldWorld(t)
+	if _, err := world.service.Authenticate(t.Context(), world.phoneToken); err != nil {
+		t.Fatal(err)
+	}
+	world.outsideWrite(t)
+	world.followOutsideWrites(t)
+	if _, err := world.service.Authenticate(t.Context(), world.phoneToken); !errors.Is(err, ErrSessionEnded) {
+		t.Errorf("the phone's session ended before the loop started: %v, want ErrSessionEnded", err)
+	}
+	if principal, err := world.service.Authenticate(t.Context(), world.token); err != nil || !principal.IsAdmin() {
+		t.Errorf("the partner promoted before the loop started: %+v, %v; want an administrator", principal, err)
+	}
+}
+
 // D893 §1: a write from outside the server reaches what is held at the next look, and not before: the
 // partner promoted is an administrator and their phone's ended session is refused.
 func TestFollowOutsideWrites_ReadsAgainAtTheLookAfterAnOutsideWrite(t *testing.T) {

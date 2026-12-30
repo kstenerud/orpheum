@@ -174,7 +174,9 @@ const OutsideWritesEvery = time.Second
 // server's writer (store.Database.DataVersion), and at one reads what is held again, until ctx ends
 // (D893 §1). The server's own writes never move the count: write reads them already. A tick that
 // panics is logged and the next goes on; a look that fails is said once a minute while it lasts, and
-// what is held stays as it was.
+// what is held stays as it was. Once it has the count it compares with, it reads what is held again: a
+// write from outside between the server's first read and that count moves nothing it compares, and
+// would otherwise wait for the server's next write of its own to be seen.
 func (service *Service) FollowOutsideWrites(ctx context.Context, tick <-chan time.Time, logger *slog.Logger) {
 	var seen int64
 	isSeen := false
@@ -182,6 +184,7 @@ func (service *Service) FollowOutsideWrites(ctx context.Context, tick <-chan tim
 	if version, err := service.database.DataVersion(ctx); err == nil {
 		seen, isSeen = version, true
 	}
+	service.readHeldAgain(ctx)
 	for {
 		var tickedAt time.Time
 		select {
