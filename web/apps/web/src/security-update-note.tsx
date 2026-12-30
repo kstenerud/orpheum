@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next";
 
 import { useSnoozed } from "./browser-flags.ts";
 import { Link } from "./link.tsx";
-import { snoozedKey, useUpdate } from "./update.tsx";
+import { snoozedKey } from "./update.tsx";
+import { useUpdate } from "./update-hooks.ts";
 import type { BannerNotice } from "./banner-notice.ts";
 
 /**

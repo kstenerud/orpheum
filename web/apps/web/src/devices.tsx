@@ -5,16 +5,15 @@ import "./devices-words.ts";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { registrationUrl } from "./accounts.ts";
 import { ActivateDevice } from "./device-activation.tsx";
 import { HomeAddress } from "./home-address.tsx";
 import { useMyDevices } from "./my-devices.ts";
-import { useOwnLink } from "./own-account.ts";
 import { Page } from "./page.tsx";
 import { QrCode } from "./qr-code.tsx";
 import { useServices } from "./services.ts";
 import { useMe } from "./signed-in-me.ts";
 import { YourDevices } from "./your-devices.tsx";
+import { useOwnLinkText } from "./devices-hooks.ts";
 
 /**
  * The person's devices and the ways to add one (D838 K72): a television's, by the code it shows
@@ -101,21 +100,4 @@ function AddPhoneOrComputer(props: {
       )}
     </section>
   );
-}
-
-/**
- * The link this person registered by, which leads any device of theirs back to the server and signs
- * no one in (D292 §4, D290 §10); undefined while they have none the server kept, or where it is not
- * theirs to show.
- */
-function useOwnLinkText(isAsked: boolean): string | undefined {
-  const { navigation } = useServices();
-  const own = useOwnLink();
-  if (!isAsked || own.state !== "loaded" || own.value?.secret === undefined) {
-    return undefined;
-  }
-  return registrationUrl(navigation.origin(), {
-    secret: own.value.secret,
-    link: own.value.link,
-  });
 }

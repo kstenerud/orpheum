@@ -7,7 +7,7 @@ import { everyRight, startingTuning, type RosterDevice } from "@orpheum/sdk/toge
 import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { describe, expect, it } from "vitest";
 
-import { DebugToolsContext } from "./debug-tools.tsx";
+import { DebugToolsContext } from "./debug-tools-hooks.ts";
 import { debugPanelIf, mount } from "./test-dom.tsx";
 import { TogetherDebug } from "./together-debug.tsx";
 

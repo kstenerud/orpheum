@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { createContext, use, useMemo, type JSX, type ReactNode } from "react";
+import { useMemo, type JSX, type ReactNode } from "react";
 
-import { useKeptUpdateRead, useOwnUpdateRead, type UpdateRead } from "./update-read.ts";
-import type { Resource } from "./use-resource.ts";
+import { useKeptUpdateRead } from "./update-read.ts";
 import type { Update } from "./update-read.ts";
+import { SharedUpdateContext } from "./update-hooks.ts";
 
 /** The command that pulls the release a compose-file server follows and starts it (D450 §2). */
 export const composeUpdateCommand = "docker compose pull && docker compose up -d";
@@ -32,9 +32,6 @@ export const snoozedKey = "orpheum.securityUpdate.snoozed";
  */
 export const withdrawnSnoozedKey = "orpheum.update.withdrawnSnoozed";
 
-/** The update state the shell reads for an admin and keeps current, and how to read it again now. */
-const SharedUpdateContext = createContext<UpdateRead | undefined>(undefined);
-
 /**
  * Reads the update state once for everything within, for an admin: again each time the page is
  * shown and every ten minutes, so the menu's mark comes without a page change (D462 §10.9). A read
@@ -50,26 +47,6 @@ export function UpdateProvider(props: {
   const shared = useMemo(() => ({ update, readAgain }), [update, readAgain]);
   return <SharedUpdateContext value={shared}>{props.children}</SharedUpdateContext>;
 }
-
-/**
- * What the server knows of an update, for an admin: the shell's (UpdateProvider) within it, else
- * read once; nothing is asked for anyone else, whom the server would refuse.
- */
-export function useUpdate(isAdmin: boolean): Resource<Update | undefined> {
-  const shared = use(SharedUpdateContext);
-  const update = useOwnUpdateRead(isAdmin && shared === undefined);
-  if (!isAdmin) {
-    return update;
-  }
-  return shared?.update ?? update;
-}
-
-/** Has the shell read the update state again now, as after Check now; nothing outside a shell. */
-export function useReadUpdateAgain(): () => void {
-  return use(SharedUpdateContext)?.readAgain ?? noReadAgain;
-}
-
-const noReadAgain = (): void => undefined;
 
 /** Whether update says a newer release is out, which Manage's list marks with its "Update" pill (D462 §8, D722 §9). */
 export function isUpdateKnown(update: Update | undefined): boolean {

@@ -3,7 +3,7 @@
 import type { JSX } from "react";
 
 import { Banners } from "./banner.tsx";
-import { useLinkCapNotice } from "./link-debug-tools.tsx";
+import { useLinkCapNotice } from "./link-debug-tools-hooks.ts";
 import { useLocalNetworkNotice } from "./local-network-note.tsx";
 import { usePlainHttpNotice } from "./plain-http-note.tsx";
 import { useSecurityUpdateNotice } from "./security-update-note.tsx";

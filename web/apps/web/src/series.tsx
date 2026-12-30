@@ -19,9 +19,11 @@ import { unavailableText } from "./problem.ts";
 import { seriesKey } from "./item-detail.ts";
 import { useSeriesRead } from "./series-read.ts";
 import { identifiedCorrectlyAction, identifiedIncorrectlyAction } from "./match-correction.tsx";
-import { lookAgainAction, LookAgainNotes, useLookAgain, type LookingAgain } from "./look-again.tsx";
+import { lookAgainAction, LookAgainNotes } from "./look-again.tsx";
+import { useLookAgain, type LookingAgain } from "./look-again-hooks.ts";
 import { rescanAction } from "./rescan-action.tsx";
-import { MoreActions, type MoreAction } from "./more-actions.tsx";
+import { MoreActions } from "./more-actions.tsx";
+import type { MoreAction } from "./more-actions-model.ts";
 import { StatusNotes, StatusTray } from "./status-cues.tsx";
 // A series' people fold under Cast as a title's do (D796, amending D791 §2).
 import { TitleCast } from "./credits.tsx";

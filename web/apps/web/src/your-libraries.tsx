@@ -8,18 +8,18 @@ import { useTranslation } from "react-i18next";
 
 import { useLibrariesSorted, type LibraryBody } from "./libraries-reached.ts";
 import { LibraryKindGlyph } from "./library-kind.tsx";
-import { favoriteToggledOrder, isFavorite, steppedOrder } from "./library-move.ts";
 import { rowMoreClass, useLibraryOrderInput } from "./library-order-input.ts";
 import { LibraryOrderMovingContext, type LibraryOrderMoving } from "./library-order-moving.ts";
 import { libraryRowAttribute, rowLinkClass } from "./library-row-marks.ts";
 import { LibraryRowsInOrder } from "./library-rows.tsx";
 import { useLibraryShownChoice } from "./library-shown-choice.ts";
 import { Link } from "./link.tsx";
-import { MoreActions, type MoreAction } from "./more-actions.tsx";
+import { MoreActions } from "./more-actions.tsx";
 import { Page } from "./page.tsx";
 import { problemText } from "./problem.ts";
 import { StatusNote } from "./status-note.tsx";
 import { Switch } from "./switch.tsx";
+import { useKindWords, useRowActions } from "./your-libraries-hooks.ts";
 
 /**
  * Your libraries (the owner, 2026-12-15: "make an edit button at the top that brings you to a
@@ -76,17 +76,6 @@ function YourLibrariesOf(props: { readonly moving: LibraryOrderMoving }): JSX.El
   );
 }
 
-/** A library's kind in words, where this client knows it; nothing for a kind it does not. */
-function useKindWords(kind: string): string | undefined {
-  const { t } = useTranslation();
-  const words = new Map([
-    ["film", t("libraries.kindMovies")],
-    ["series", t("libraries.kindShows")],
-    ["other", t("yourLibraries.kindOther")],
-  ]);
-  return words.get(kind);
-}
-
 /**
  * A library's row: its link, by its kind's icon, its name and its kind; its Show on Home; and the
  * "…" that holds what moves it without a pointer.
@@ -135,55 +124,4 @@ function LibraryRow(props: {
       )}
     </li>
   );
-}
-
-/**
- * What a row's menu holds: Move, which hands the row to the arrow keys, and the named actions that
- * need neither a pointer nor a held key (D722 §5). A step the row has no room for is left out.
- */
-function useRowActions(libraryId: number, moving: LibraryOrderMoving): readonly MoreAction[] {
-  const { t } = useTranslation();
-  const { order } = moving;
-  const index = order.libraryIds.indexOf(libraryId);
-  const isFavoriteNow = isFavorite(order, libraryId);
-  const canStepUp = index > 0 || !isFavoriteNow;
-  const canStepDown = index < order.libraryIds.length - 1 || isFavoriteNow;
-  return [
-    {
-      key: "move",
-      label: t("nav.move"),
-      onChoose: () => {
-        moving.take(libraryId, "keys");
-      },
-    },
-    ...(canStepUp
-      ? [
-          {
-            key: "up",
-            label: t("nav.moveUp"),
-            onChoose: () => {
-              moving.change((now) => steppedOrder(now, libraryId, "up"));
-            },
-          },
-        ]
-      : []),
-    ...(canStepDown
-      ? [
-          {
-            key: "down",
-            label: t("nav.moveDown"),
-            onChoose: () => {
-              moving.change((now) => steppedOrder(now, libraryId, "down"));
-            },
-          },
-        ]
-      : []),
-    {
-      key: "favorite",
-      label: isFavoriteNow ? t("nav.removeFromFavorites") : t("nav.addToFavorites"),
-      onChoose: () => {
-        moving.change((now) => favoriteToggledOrder(now, libraryId));
-      },
-    },
-  ];
 }

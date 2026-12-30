@@ -7,7 +7,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { App } from "./app.tsx";
-import { isToolsShownKey, DebugToolsContext, InDebugDrawer } from "./debug-tools.tsx";
+import { InDebugDrawer } from "./debug-tools.tsx";
+import { isToolsShownKey, DebugToolsContext } from "./debug-tools-hooks.ts";
 import { click, mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
 import { createNavigation } from "./navigation.ts";
 import { fakePlace, testServices, withServices } from "./test-services.tsx";

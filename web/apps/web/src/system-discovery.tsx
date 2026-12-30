@@ -17,24 +17,18 @@ import { dateTimeText } from "./date-time-text.ts";
 import { i18n } from "./i18n.ts";
 import { useDiscoveryRequests, useDiscoveryStanding, type DiscoveryStanding } from "./discovery.ts";
 import { Loaded } from "./loaded.tsx";
-import { isRefusedAt, problemText } from "./problem.ts";
-import { ConnectSection, useLink } from "./system-discovery-connect.tsx";
-import {
-  issuerProblem,
-  typedName,
-  useConnecting,
-  type Asked,
-  type Connecting,
-} from "./discovery-connecting.ts";
+import { ConnectSection } from "./system-discovery-connect.tsx";
+import { useLink } from "./system-discovery-connect-hooks.ts";
+import { typedName, type Connecting } from "./discovery-connecting.ts";
 import { ConfirmIdentity } from "./system-discovery-connecting.tsx";
 import { NetworkWarnings } from "./network-warnings.tsx";
-import { useRequest } from "./use-request.ts";
 import { StatusNote } from "./status-note.tsx";
 import { ChangeKey } from "./system-rekey.tsx";
 import { TextField } from "./field.tsx";
 import { missingText, useFormFields } from "./form-fields.ts";
 import { PasswordField } from "./password-field.tsx";
 import { SubmitButton } from "./submit-button.tsx";
+import { useEnrolling, useClaim, type Claiming } from "./system-discovery-hooks.ts";
 
 type Standing = DiscoveryStanding;
 type PortMapping = components["schemas"]["PortMappingBody"];
@@ -116,16 +110,6 @@ export function SystemDiscovery(props: NetworkParts = {}): JSX.Element {
   );
 }
 
-/** Connecting the core to a discovery by the admin's password alone, enrolling it unlinked (D391 §3). */
-function useEnrolling(reload: () => void): Connecting {
-  const { enrol } = useDiscoveryRequests();
-  return useConnecting(async (asked, identity, idempotencyKey) => {
-    const { issuer, password } = asked;
-    await enrol({ issuer, password, identity }, idempotencyKey);
-    reload();
-  }, connectProblem);
-}
-
 /**
  * Linking the way it was before Connect, behind "Link another way" (D527 §2.3), while the server is
  * yet to be linked: connecting with the admin's password, and then the operator's code and the key
@@ -192,17 +176,6 @@ function Unconnected(props: {
       />
     </>
   );
-}
-
-/**
- * Why connecting failed: the password's and the issuer's own refusals in their words, the suggested
- * discovery's when this build knows none of its root keys, any other failure as every request's.
- */
-function connectProblem(t: TFunction, cause: unknown, asked: Asked): string {
-  if (isRefusedAt(cause, "body.password")) {
-    return t("system.discovery.wrongPasswordToConnect");
-  }
-  return issuerProblem(t, cause, asked) ?? problemText(t, cause);
 }
 
 /**
@@ -439,37 +412,6 @@ function AccountLink(props: { readonly standing: Standing }): JSX.Element | null
       </a>
     </p>
   );
-}
-
-/**
- * Claiming by the account's key and the admin's password: the key's and the password's own refusals
- * in their words, any other failure as every request's, and the standing read again after.
- */
-function useClaim(reload: () => void): Claiming {
-  const { t } = useTranslation();
-  const { claim: sendClaim } = useDiscoveryRequests();
-  const claiming = useRequest((cause) =>
-    isRefusedAt(cause, "body.password")
-      ? t("system.discovery.wrongPassword")
-      : problemText(t, cause, {
-          invalidRequest: t("system.discovery.wrongKey"),
-          conflict: t("system.discovery.notPending"),
-        }),
-  );
-  const claim = (key: string, password: string): void => {
-    claiming.runRequest(async (idempotencyKey) => {
-      await sendClaim(key, password, idempotencyKey);
-      reload();
-    });
-  };
-  return { isBusy: claiming.isBusy, problem: claiming.problem, onClaim: claim };
-}
-
-/** Claiming by the account's key: whether a claim is under way, why the last failed, and making one. */
-interface Claiming {
-  readonly isBusy: boolean;
-  readonly problem: string | undefined;
-  readonly onClaim: (key: string, password: string) => void;
 }
 
 /**

@@ -10,15 +10,15 @@ import { CredentialsForm } from "./credentials-form.tsx";
 import { TextField } from "./field.tsx";
 import { missingText, useFormFields, type FieldProblem, type FieldState } from "./form-fields.ts";
 import { PasswordField } from "./password-field.tsx";
-import { failedFields, fieldProblemText, type FormWords } from "./problem.ts";
+import { failedFields } from "./problem.ts";
 import { preloadRestore, RestoreBackup } from "./restore-code.tsx";
 import { LaterScreen } from "./screen-load.tsx";
 import { useLinkedCode } from "./set-up-link.ts";
 import { useServices } from "./services.ts";
 import { useSigningIn } from "./signing-in.ts";
 import { SubmitButton } from "./submit-button.tsx";
-import { useRequest } from "./use-request.ts";
 import { StatusNote } from "./status-note.tsx";
+import { useRestoreByCode, codeMissing, useSetUpRequest, setUpWords } from "./set-up-hooks.ts";
 
 /**
  * Setting up a server no one can sign in to yet: the one-time setup code it printed, and the first
@@ -96,35 +96,6 @@ export function SetUp(props: {
   );
 }
 
-/**
- * Restore from a backup's press: the setup code alone said at its field where it is empty, then
- * checked by the new server; the code the restore runs under once it is right (file-picker.md §9.4).
- */
-function useRestoreByCode(
-  setupCode: string,
-  fields: ReturnType<typeof useFormFields>,
-  runRequest: ReturnType<typeof useRequest>["runRequest"],
-): { readonly code: string | undefined; readonly restore: () => void; readonly stop: () => void } {
-  const { t } = useTranslation();
-  const { checkRestoreCode } = useSigningIn();
-  const [code, setCode] = useState<string>();
-  return {
-    code,
-    restore: () => {
-      if (!fields.check([codeMissing(t, setupCode)])) {
-        return;
-      }
-      runRequest(async () => {
-        await checkRestoreCode(setupCode);
-        setCode(setupCode);
-      });
-    },
-    stop: () => {
-      setCode(undefined);
-    },
-  };
-}
-
 /** The setup page's buttons: Create the admin, Restore from a backup… beside it, and Back. */
 function SetUpActions(props: {
   readonly isBusy: boolean;
@@ -191,11 +162,6 @@ function SetUpExplanation(props: {
   );
 }
 
-/** The setup code, said at its field where it is left empty: all a restore from a backup asks here. */
-function codeMissing(t: TFunction, setupCode: string): FieldProblem {
-  return ["body.setupCode", missingText(t, t("setUp.code"), setupCode)];
-}
-
 /** What a setup sent now would lack: each field it needs left empty, to be said at that field. */
 function missingOf(
   t: TFunction,
@@ -239,29 +205,6 @@ function CodeAndAdmin(props: {
       <PasswordField label={t("signIn.password")} autoComplete="new-password" {...props.password} />
     </>
   );
-}
-
-/** How a refused setup is told: its fields, and a wrong code (forbidden) about the code's. */
-function setUpWords(t: TFunction, isCodeInLogAlone: boolean): FormWords {
-  return {
-    fields: {
-      "body.setupCode": t("setUp.code"),
-      "body.name": t("signIn.name"),
-      "body.password": t("signIn.password"),
-      "body.addressAtHome": t("setUp.addressAtHome"),
-    },
-    overrides: {
-      forbidden: t(isCodeInLogAlone ? "setUp.wrongCodeInLog" : "setUp.wrongCode"),
-      conflict: t("setUp.alreadySetUp"),
-    },
-    codeFields: { forbidden: ["body.setupCode"] },
-  };
-}
-
-/** The setup request, its refusals in words naming the field or saying what went wrong. */
-function useSetUpRequest(isCodeInLogAlone: boolean): ReturnType<typeof useRequest> {
-  const { t } = useTranslation();
-  return useRequest((cause) => fieldProblemText(t, cause, setUpWords(t, isCodeInLogAlone)));
 }
 
 /**

@@ -6,7 +6,7 @@ import "./system.css";
 import { useState, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { usePageAttention } from "./attention-list.tsx";
+import { usePageAttention } from "./attention-list-hooks.ts";
 import {
   useBackupMaking,
   useBackupsRead,

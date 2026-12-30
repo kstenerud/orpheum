@@ -5,7 +5,7 @@ import "./i18n.ts";
 
 import { afterEach, expect, it } from "vitest";
 
-import type { Library } from "./libraries.tsx";
+import type { Library } from "./libraries-model.ts";
 import { ChangeDetectionChoice } from "./library-manage.tsx";
 import type { ChangeDetection } from "./library-requests.ts";
 import { chooseIn, enter, fire, mount, settleAnswers, submit, type Mounted } from "./test-dom.tsx";

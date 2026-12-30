@@ -3,7 +3,7 @@
 import "./settings.css";
 import "./settings-words.ts";
 
-import { memo, useCallback, useMemo, useRef, type JSX } from "react";
+import { memo, useCallback, useRef, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ConfirmButton } from "./confirm-button.tsx";
@@ -26,6 +26,7 @@ import {
   type Setting,
   type SettingValue,
 } from "./setting-values.ts";
+import { useScaled, type SettingScale } from "./server-settings-hooks.ts";
 
 /** The part of Settings a setting is listed in. */
 type Section = SettingsSection;
@@ -149,57 +150,6 @@ export function SettingControl(props: {
     return <SettingStepper {...props} setting={setting} value={setting.value} />;
   }
   return <SettingTextField {...props} />;
-}
-
-/**
- * A setting shown in a larger unit than the one it is kept in, the short page's sign-in lapse in days
- * where it is kept in hours (the plan's answer 2.2, D836): its label's key, naming the unit, and how
- * many of the kept unit make one shown.
- */
-export interface SettingScale {
-  readonly label: string;
-  readonly storedUnitsPerShownUnit: number;
-}
-
-/** The setting in the larger unit: its value and start rounded, its bounds kept inside its own. */
-function scaledSetting(setting: Setting, storedUnitsPerShownUnit: number): Setting {
-  const shown = (value: unknown): unknown =>
-    typeof value === "number" ? Math.round(value / storedUnitsPerShownUnit) : value;
-  return {
-    ...setting,
-    value: shown(setting.value),
-    startingValue: shown(setting.startingValue),
-    ...(setting.minimum === undefined
-      ? {}
-      : { minimum: Math.ceil(setting.minimum / storedUnitsPerShownUnit) }),
-    ...(setting.maximum === undefined
-      ? {}
-      : { maximum: Math.floor(setting.maximum / storedUnitsPerShownUnit) }),
-  };
-}
-
-/** The setting in the unit it is shown in, and what saves a value shown in that unit. */
-function useScaled(
-  kept: Setting,
-  scale: SettingScale | undefined,
-  onSave: (key: string, value: SettingValue) => void,
-): { setting: Setting; save: (key: string, value: SettingValue) => void } {
-  const setting = useMemo(
-    () => (scale === undefined ? kept : scaledSetting(kept, scale.storedUnitsPerShownUnit)),
-    [kept, scale],
-  );
-  const save = useCallback(
-    (key: string, value: SettingValue): void => {
-      onSave(
-        key,
-        scale !== undefined && typeof value === "number"
-          ? value * scale.storedUnitsPerShownUnit
-          : value,
-      );
-    },
-    [onSave, scale],
-  );
-  return { setting, save };
 }
 
 /** A number or text not yet answered says so; a switch says so itself (SettingSwitch). */

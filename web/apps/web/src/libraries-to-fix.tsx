@@ -6,7 +6,8 @@ import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { attentionLine } from "./attention-lines.ts";
-import { AttentionList, usePageAttention } from "./attention-list.tsx";
+import { AttentionList } from "./attention-list.tsx";
+import { usePageAttention } from "./attention-list-hooks.ts";
 import type { AttentionItem } from "./attention-pages.ts";
 import { FilingReportsToFix } from "./filing-report.tsx";
 import { useFilingReports, type FilingReportEntry } from "./filing-reports.ts";

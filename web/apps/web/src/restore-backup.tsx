@@ -20,7 +20,7 @@ import {
   type RestoreStep,
 } from "./restore-flow.ts";
 import { RestoreQuestion } from "./restore-question.tsx";
-import { useUpdate } from "./update.tsx";
+import { useUpdate } from "./update-hooks.ts";
 import { Button } from "./button.tsx";
 
 /** Where the install keeps the backups folder, said by its route (file-picker.md §9.1). */

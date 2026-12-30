@@ -9,7 +9,7 @@ import { heldUpright } from "./test-castee.tsx";
 import { openPlaybackSession } from "@orpheum/player";
 import type { PlaybackDecision } from "@orpheum/sdk/playback-request";
 
-import { DebugToolsContext } from "./debug-tools.tsx";
+import { DebugToolsContext } from "./debug-tools-hooks.ts";
 import { OriginalTries, OriginalTriesContext } from "./original-waits.ts";
 import { Play, PlayView } from "./play.tsx";
 import { resumes } from "./router.ts";

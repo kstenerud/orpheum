@@ -5,7 +5,7 @@ import "./i18n.ts";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { DebugToolsContext } from "./debug-tools.tsx";
+import { DebugToolsContext } from "./debug-tools-hooks.ts";
 import { Diagnostics } from "./diagnostics.tsx";
 import { IsAdminContext } from "./is-admin.ts";
 import { SystemVideos } from "./system-videos.tsx";

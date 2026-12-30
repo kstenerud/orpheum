@@ -5,10 +5,10 @@ import "./libraries-words.ts";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { identifyProblemText } from "./candidate-chooser.tsx";
+import { identifyProblemText } from "./candidate-chooser-model.ts";
 import { ConfirmDialog } from "./confirm-button.tsx";
 import { useItemRescan } from "./item-rescan.ts";
-import type { MoreAction } from "./more-actions.tsx";
+import type { MoreAction } from "./more-actions-model.ts";
 import { showNotice } from "./notice.ts";
 import { discardQuery } from "./item-rescan.ts";
 

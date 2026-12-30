@@ -45,7 +45,8 @@ import type { PickerRows } from "./file-picker-rows.ts";
 import { IconButton } from "./icon-button.tsx";
 import { FolderIcon, MachineIcon, RowArrowIcon, VideoFileIcon } from "./icons.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
-import { StatusNote, type StatusNoteTold } from "./status-note.tsx";
+import { StatusNote } from "./status-note.tsx";
+import type { StatusNoteTold } from "./status-note-hooks.ts";
 
 export type { FilePickerProps, PickerWants } from "./file-picker-hooks.ts";
 

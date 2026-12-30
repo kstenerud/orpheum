@@ -7,11 +7,12 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 
 import { camelKey } from "./catalogue-key.ts";
-import type { MoreAction, MoreSubmenu } from "./more-actions.tsx";
+import type { MoreAction, MoreSubmenu } from "./more-actions-model.ts";
 import { problemText } from "./problem.ts";
 import { useFilesOrderingChoice, useViewingOrderingChoice } from "./series-ordering-choice.ts";
 import { useServices } from "./services.ts";
-import { StatusNote, type SaveTold } from "./status-note.tsx";
+import { StatusNote } from "./status-note.tsx";
+import type { SaveTold } from "./status-note-hooks.ts";
 import { IsAdminContext } from "./is-admin.ts";
 
 /**

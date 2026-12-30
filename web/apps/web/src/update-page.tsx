@@ -14,13 +14,8 @@ import { problemText } from "./problem.ts";
 import { Section } from "./section.tsx";
 import { useServerSettings, useSettingChanges } from "./server-config.ts";
 import { SettingRowsView } from "./server-settings.tsx";
-import {
-  composeUpdateCommand,
-  composeUpdateCommandWindows,
-  exampleFolder,
-  useReadUpdateAgain,
-  useUpdate,
-} from "./update.tsx";
+import { composeUpdateCommand, composeUpdateCommandWindows, exampleFolder } from "./update.tsx";
+import { useReadUpdateAgain, useUpdate } from "./update-hooks.ts";
 import { UpdateBackups } from "./update-backups.tsx";
 import { WithdrawnAdvice } from "./withdrawn-advice.tsx";
 import { useUpdateCheck, type Update } from "./update-read.ts";

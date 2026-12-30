@@ -6,7 +6,7 @@ import { noRight, startingTuning } from "@orpheum/sdk/together";
 import { act, Profiler, type JSX } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DebugToolsContext } from "./debug-tools.tsx";
+import { DebugToolsContext } from "./debug-tools-hooks.ts";
 import {
   debugPanelIf,
   buttonWithText,

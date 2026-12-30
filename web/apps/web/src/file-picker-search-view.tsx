@@ -19,7 +19,8 @@ import { FileRowButton } from "./file-picker-parts.tsx";
 import { placeText, type PickerPlace } from "./file-picker-path.ts";
 import { IconButton } from "./icon-button.tsx";
 import { FolderIcon, SearchIcon } from "./icons.tsx";
-import { StatusNote, type StatusNoteTold } from "./status-note.tsx";
+import { StatusNote } from "./status-note.tsx";
+import type { StatusNoteTold } from "./status-note-hooks.ts";
 
 /** The magnifier beside the path: search on, and off again (§2). It acts at once. */
 export function SearchToggle(props: {

@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { DataSaverDialog, DataSaverOption } from "./data-cap-choices.tsx";
 import { DataCaps, deviceDataCaps, limitedNetworkCapKbpsKey } from "./data-cap.ts";
-import { DebugToolsContext } from "./debug-tools.tsx";
+import { DebugToolsContext } from "./debug-tools-hooks.ts";
 
 import { ListBox } from "./list-box.tsx";
 import type { Navigation } from "./navigation.ts";

@@ -15,16 +15,19 @@ import {
   usePickerKeys,
 } from "./file-picker-focus.ts";
 import { usePickerSearch, type PickerSearch } from "./file-picker-search-keys.ts";
-import { FileRowButton, PathField, type PathFieldDraft } from "./file-picker-parts.tsx";
-import { cleanPath } from "./file-picker-path.ts";
+import { FileRowButton, PathField } from "./file-picker-parts.tsx";
+import type { PathFieldDraft } from "./file-picker-parts-model.ts";
 import { SearchBody, SearchField, SearchToggle } from "./file-picker-search-view.tsx";
 import { IconButton } from "./icon-button.tsx";
 import { FolderIcon, RowArrowIcon, VideoFileIcon, WatchedIcon } from "./icons.tsx";
 import { useCommands } from "./input-told.ts";
 import { useRest } from "./library-folders-rest.ts";
-import { MoreActions, type MoreAction } from "./more-actions.tsx";
+import { MoreActions } from "./more-actions.tsx";
+import type { MoreAction } from "./more-actions-model.ts";
 import { openMoreOf } from "./more-actions-open.ts";
-import { StatusNote, type StatusNoteTold } from "./status-note.tsx";
+import { StatusNote } from "./status-note.tsx";
+import type { StatusNoteTold } from "./status-note-hooks.ts";
+import { useBrowsePath, folderOf } from "./library-folders-view-hooks.ts";
 
 /** One row of Browse: a folder or a video file (D539 §1). */
 export interface BrowseRow {
@@ -157,40 +160,6 @@ function BrowseBar(props: {
       <SearchToggle isOn={search.isOn} isBusy={false} onToggle={search.onToggle} />
     </div>
   );
-}
-
-/** A path from the library's top, "/2024/Summer", as the folder its route names; "/" the top. */
-function folderOf(path: string): string | undefined {
-  const folder = cleanPath(path).slice(1);
-  return folder === "" ? undefined : folder;
-}
-
-/** Browse's path field: the folder's path from the library's top, until something else is typed. */
-function useBrowsePath(
-  folder: string | undefined,
-  onOpen: (folder: string | undefined) => void,
-): PathFieldDraft & { readonly isEdited: boolean; readonly clear: () => void } {
-  const shownPath = `/${folder ?? ""}`;
-  // What is typed, kept while the folder it was typed at is the one shown.
-  const [typed, setTyped] = useState<{ readonly at: string; readonly text: string }>();
-  const edited = typed?.at === shownPath ? typed.text : undefined;
-  const clear = (): void => {
-    setTyped(undefined);
-  };
-  return {
-    text: edited ?? shownPath,
-    isEdited: edited !== undefined,
-    edit: (text) => {
-      setTyped({ at: shownPath, text });
-    },
-    submit: () => {
-      clear();
-      onOpen(folderOf(edited ?? shownPath));
-    },
-    tab: () => undefined,
-    leave: clear,
-    clear,
-  };
 }
 
 /** The list, or the state in its place, and the side panel beside them. */

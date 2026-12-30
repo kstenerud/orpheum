@@ -20,12 +20,8 @@ import { useBackgroundChangesPoller } from "./polling.ts";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { identifiedCorrectlyAction, identifiedIncorrectlyAction } from "./match-correction.tsx";
 import { rescanAction } from "./rescan-action.tsx";
-import {
-  MoreActions,
-  type MoreAction,
-  type MoreChoice,
-  type MoreSubmenu,
-} from "./more-actions.tsx";
+import { MoreActions } from "./more-actions.tsx";
+import type { MoreAction, MoreChoice, MoreSubmenu } from "./more-actions-model.ts";
 import { StatusNotes } from "./status-cues.tsx";
 import { isPictureAlone, Poster, WideArt } from "./poster.tsx";
 import { GenreLinks, TitleHead } from "./title-head.tsx";
@@ -63,7 +59,8 @@ import {
   type WatchedMarking,
 } from "./watched-mark.tsx";
 import { IsAdminContext } from "./is-admin.ts";
-import { lookAgainAction, LookAgainNotes, useLookAgain, type LookingAgain } from "./look-again.tsx";
+import { lookAgainAction, LookAgainNotes } from "./look-again.tsx";
+import { useLookAgain, type LookingAgain } from "./look-again-hooks.ts";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 
 // Where they were before a screen that shows no title used them: a title's page loads with the player

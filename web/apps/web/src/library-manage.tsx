@@ -8,8 +8,6 @@ import { libraryFileKinds } from "./library-file-kinds.ts";
 import { useTranslation } from "react-i18next";
 
 import { AddRoot } from "./add-root.tsx";
-import { attentionLine } from "./attention-lines.ts";
-import { usePageAttention } from "./attention-list.tsx";
 import { BusyGroup } from "./busy-group.tsx";
 import { Card } from "./card.tsx";
 import { ChangeConfirm } from "./change-confirm.tsx";
@@ -21,7 +19,8 @@ import { folderNesting, type FolderNesting } from "./folder-nesting.ts";
 import { useLibraryActions, type RootAnswer, type Settled } from "./library-actions.ts";
 import { ConfirmButton, ConfirmDialog } from "./confirm-button.tsx";
 import { arrivalMark } from "./focus-navigation.ts";
-import { FilingCounts, LibrarySummary, RescanProgress, type Library } from "./libraries.tsx";
+import { FilingCounts, LibrarySummary, RescanProgress } from "./libraries.tsx";
+import type { Library } from "./libraries-model.ts";
 import { HoursStepper } from "./hours-stepper.tsx";
 import { WarningIcon } from "./icons.tsx";
 import { boundedHours } from "./library-draft.ts";
@@ -29,7 +28,8 @@ import { Link } from "./link.tsx";
 import { Loaded } from "./loaded.tsx";
 import { onlyMachineName, useNodesRead, type LibraryNode } from "./nodes-read.ts";
 import type { ChangeDetection } from "./library-requests.ts";
-import { MoreActions, type MoreAction } from "./more-actions.tsx";
+import { MoreActions } from "./more-actions.tsx";
+import type { MoreAction } from "./more-actions-model.ts";
 import { RepointDialog } from "./repoint-root.tsx";
 import { RescanQuestion } from "./rescan-action.tsx";
 import { RootStates } from "./library-root-states.tsx";
@@ -37,10 +37,11 @@ import { RootWarning } from "./root-warning.tsx";
 import { useLibrariesManagedRead } from "./libraries-reached.ts";
 import { Page } from "./page.tsx";
 import { adminLibrariesCrumb } from "./upward.ts";
-import { StatusNote, useSaveState, type SaveTold } from "./status-note.tsx";
+import { StatusNote } from "./status-note.tsx";
 import { ActionChooser, currentLabelOf } from "./route-chooser.tsx";
 import type { ActionChoice } from "./route-chooser-model.ts";
 import type { Place } from "./node-folders.ts";
+import { useSentOnce, useRescanGaveUpLines } from "./library-manage-hooks.ts";
 
 type Root = components["schemas"]["RootBody"];
 
@@ -389,37 +390,6 @@ export function ChangeDetectionChoice(props: {
 }
 
 /**
- * Sending a way of noticing changes as it is chosen, not the one last sent again; a refused one may
- * be sent again.
- */
-function useSentOnce(
-  library: Library,
-  onSave: (choice: ChangeDetection) => Promise<void>,
-): { readonly told: SaveTold; readonly send: (choice: ChangeDetection) => void } {
-  const { told, save } = useSaveState();
-  const [sent, setSent] = useState(() => choiceKey(library));
-  const send = (choice: ChangeDetection): void => {
-    if (choiceKey(choice) === sent) {
-      return;
-    }
-    setSent(choiceKey(choice));
-    void save(async () => {
-      await onSave(choice);
-    }).then((isSaved) => {
-      if (!isSaved) {
-        setSent("");
-      }
-    });
-  };
-  return { told, send };
-}
-
-/** A way of noticing changes as one string, to tell whether it is the one last sent. */
-function choiceKey(choice: ChangeDetection): string {
-  return `${choice.changeDetection}:${String(choice.checkEveryHours)}`;
-}
-
-/**
  * Adding a folder to the library, where the page offers it, the picker weighing each folder open
  * against every library's folders (add-root-evidence.ts).
  */
@@ -609,17 +579,6 @@ function placesOf(nodes: readonly LibraryNode[]): Place[] {
   return nodes
     .filter((node) => node.isConnected)
     .flatMap((node) => (node.rootPaths ?? []).map((path) => ({ nodeName: node.name, path })));
-}
-
-/**
- * The lines of a library's rescan that gave up, which lead here and so are said beside its Rescan
- * (D832 §1), in the words Overview says them in.
- */
-function useRescanGaveUpLines(libraryId: number): readonly string[] {
-  const { t, i18n } = useTranslation();
-  return usePageAttention("librarySetup")
-    .filter((item) => item.kind === "rescanGaveUp" && item.libraryId === libraryId)
-    .map((item) => attentionLine(t, item, i18n.language)?.text ?? "");
 }
 
 /**

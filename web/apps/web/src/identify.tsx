@@ -12,7 +12,7 @@ import { Loaded } from "./loaded.tsx";
 import { adminLibrariesCrumb } from "./upward.ts";
 import { CandidateChooser } from "./candidate-chooser.tsx";
 import { useWaitingLists, type WaitingLists } from "./identify-requests.ts";
-import { useLookAgain } from "./look-again.tsx";
+import { useLookAgain } from "./look-again-hooks.ts";
 import type { WaitingItem } from "./identify-requests.ts";
 
 /** Which items to show: those with several matches, or those with none. */

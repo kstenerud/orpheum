@@ -17,12 +17,8 @@ import { castSenderScript, type CastChannel } from "./cast-sdk.ts";
 import { isCastSessionLost } from "./cast-session-lost.ts";
 import { currentNotice } from "./notice.ts";
 import { LocalDevicesShown } from "./test-local-devices.tsx";
-import {
-  isCastLogTickedKey,
-  DebugDrawer,
-  DebugToolsContext,
-  isCastLogTicked,
-} from "./debug-tools.tsx";
+import { isCastLogTickedKey, DebugDrawer, isCastLogTicked } from "./debug-tools.tsx";
+import { DebugToolsContext } from "./debug-tools-hooks.ts";
 import { castReceiverAppIdOf } from "./discovery-page.ts";
 import {
   askGuestCastGrantOf,

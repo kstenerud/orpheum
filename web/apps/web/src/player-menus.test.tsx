@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { PlayerSound } from "./playback-target.ts";
 import { PlayerDebugTools, PlayerMenus, PlayerMenusContext } from "./player-menus.tsx";
-import { DebugToolsContext } from "./debug-tools.tsx";
+import { DebugToolsContext } from "./debug-tools-hooks.ts";
 import { ForTestersContext } from "./for-testers.tsx";
 import { IsGuestContext } from "./play-guest.ts";
 import {

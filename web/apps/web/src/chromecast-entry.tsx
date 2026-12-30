@@ -10,7 +10,8 @@ import "./cast-words.ts";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { isCastLogTicked, useShowsDebugTools } from "./debug-tools.tsx";
+import { isCastLogTicked } from "./debug-tools.tsx";
+import { useShowsDebugTools } from "./debug-tools-hooks.ts";
 import { FindDevicesIcon } from "./icons.tsx";
 import { useServices } from "./services.ts";
 

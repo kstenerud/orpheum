@@ -2,7 +2,7 @@
 
 import "./file-picker-words.ts";
 
-import { useState, type JSX } from "react";
+import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 
@@ -12,7 +12,7 @@ import { inNaturalOrder } from "./natural-order.ts";
 import { useLibraryFoldersHosts } from "./library-folders-search.ts";
 import { BrowseFolder, type BrowseRow, type BrowseShown } from "./library-folders-view.tsx";
 import { useLibraryFolder, type LibraryFolder } from "./library-folder-read.ts";
-import type { MoreAction } from "./more-actions.tsx";
+import type { MoreAction } from "./more-actions-model.ts";
 import { Still } from "./poster.tsx";
 import { fromTheStart, itemRoute, resumes, type PlayStart, type Route } from "./router.ts";
 import { useServices } from "./services.ts";
@@ -20,6 +20,7 @@ import type { SortChoice } from "./sort-choices.ts";
 import { useTitleRead } from "./title-read.ts";
 import type { Upward } from "./upward.ts";
 import type { Resource } from "./resource.ts";
+import { useCameFrom } from "./library-folders-hooks.ts";
 
 type FolderVideo = components["schemas"]["FolderVideoBody"];
 
@@ -186,27 +187,6 @@ export function LibraryFolders(props: {
       side={(row) => <SidePanel row={row} videos={videos} />}
     />
   );
-}
-
-/**
- * The row focus arrives on in folder: the folder it came up from, where the one shown before was
- * below it, so going up and down again keeps a person's place (file-picker.md §2).
- */
-function useCameFrom(folder: string | undefined): string | undefined {
-  const [seen, setSeen] = useState({ folder, before: folder });
-  if (seen.folder !== folder) {
-    setSeen({ folder, before: seen.folder });
-  }
-  const before = seen.folder === folder ? seen.before : seen.folder;
-  if (before === undefined || before === folder) {
-    return undefined;
-  }
-  const above = folder === undefined ? "" : `${folder}/`;
-  if (!before.startsWith(above)) {
-    return undefined;
-  }
-  const next = before.slice(above.length).split("/")[0] ?? "";
-  return `folder:${above}${next}`;
 }
 
 /** What Browse shows of a folder's answer: loading, a problem to try again, or its rows. */

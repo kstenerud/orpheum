@@ -18,7 +18,8 @@ import { Link } from "./link.tsx";
 import { useNeedsAttention } from "./needs-attention-read.ts";
 import { useAttentionCount } from "./attention-count.ts";
 import type { Route } from "./router.ts";
-import { isUpdateKnown, useUpdate } from "./update.tsx";
+import { isUpdateKnown } from "./update.tsx";
+import { useUpdate } from "./update-hooks.ts";
 
 /** One of the pages a frame's list names, Admin's or Manage's (listed-pages-frame.tsx), as the list draws it. */
 interface ListedPageTold {

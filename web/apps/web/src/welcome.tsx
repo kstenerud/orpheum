@@ -11,9 +11,9 @@ import { Link } from "./link.tsx";
 import { LibraryOffer } from "./library-offer.tsx";
 import { stepAfter } from "./library-offer-kinds.ts";
 import type { WelcomeStep } from "./router.ts";
-import { useServices } from "./services.ts";
 import { useReadLibrariesAgain } from "./libraries-reached.ts";
 import { typedName } from "./discovery-connecting.ts";
+import { useGoOn } from "./welcome-hooks.ts";
 
 /**
  * The first-time pages the first admin meets after being made (D527 §3), in order: libraries, then
@@ -23,14 +23,6 @@ import { typedName } from "./discovery-connecting.ts";
  */
 export function Welcome(props: { readonly step: WelcomeStep | undefined }): JSX.Element {
   return props.step === "discovery" ? <DiscoveryStep /> : <LibrariesStep />;
-}
-
-/** Goes on to the page after step, in its place, so Back does not return to one already done. */
-function useGoOn(step: WelcomeStep | undefined): () => void {
-  const { navigation } = useServices();
-  return () => {
-    navigation.replace(stepAfter(step));
-  };
 }
 
 /** The first page: a library for each folder of the media folder, or one of a whole folder. */

@@ -10,18 +10,10 @@ import { TextField } from "./field.tsx";
 import { missingText, useFormFields } from "./form-fields.ts";
 import { submitWith } from "./form-row.tsx";
 import { useChooserSearchedOnOpen } from "./identify-requests.ts";
-import { providerProblemText } from "./problem.ts";
 import { RequestWait } from "./request-wait.tsx";
 import { StatusNote } from "./status-note.tsx";
 import type { Candidate } from "./identify-requests.ts";
-
-/**
- * Why looking up or choosing a match failed, in words a person can act on: the metadata
- * provider's reason (no key, a refused key, not answering) says who can fix it.
- */
-export function identifyProblemText(t: TFunction, cause: unknown): string {
-  return providerProblemText(t, cause, "identify.providerReason");
-}
+import { identifyProblemText } from "./candidate-chooser-model.ts";
 
 /**
  * Why looking up or choosing a match failed, as identifyProblemText says, but a pasted link that

@@ -6,9 +6,9 @@ import "./i18n.ts";
 import type { JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { DebugToolsContext } from "./debug-tools.tsx";
+import { DebugToolsContext } from "./debug-tools-hooks.ts";
 import { Banners } from "./banner.tsx";
-import { useLinkCapNotice } from "./link-debug-tools.tsx";
+import { useLinkCapNotice } from "./link-debug-tools-hooks.ts";
 import { LinkDebug } from "./link-debug.ts";
 import { PlayerDebugTools } from "./player-menus.tsx";
 import { debugPanelIf, buttonWithText, chooseIn, click, mount, type Mounted } from "./test-dom.tsx";

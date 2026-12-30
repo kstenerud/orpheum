@@ -9,12 +9,13 @@
 import "./file-picker.css";
 import "./file-picker-words.ts";
 
-import type { FocusEvent, JSX, MouseEvent, ReactNode, RefObject } from "react";
+import type { JSX, MouseEvent, ReactNode, RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { actsAtOnceMark } from "./file-picker-focus.ts";
 import { shownName } from "./file-picker-path.ts";
 import { arrivalMark } from "./focus-navigation.ts";
+import type { PathFieldDraft } from "./file-picker-parts-model.ts";
 
 /**
  * One row: a button that opens what it names, its name drawn as a name (`<bdi>`, a control character
@@ -102,17 +103,6 @@ function RowName(props: {
       </bdi>
     </span>
   );
-}
-
-/** What the path field shows and does: the path-field half of the picker's PathDraft. */
-export interface PathFieldDraft {
-  readonly text: string;
-  readonly edit: (text: string) => void;
-  /** Enter: the typed path opened. */
-  readonly submit: () => void;
-  /** Tab: the typed path completed, where it can be. */
-  readonly tab: () => void;
-  readonly leave: (event: FocusEvent) => void;
 }
 
 /** The path field: a typed path opened at Enter, Tab completing it (§3.1). */

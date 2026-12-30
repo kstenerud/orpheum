@@ -6,7 +6,7 @@ import { realmName } from "@orpheum/sdk/realm";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { Device, Rename, UserPageBody } from "./accounts.ts";
+import type { Rename, UserPageBody } from "./accounts.ts";
 import { BusyGroup } from "./busy-group.tsx";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { dateText, dateTimeText } from "./date-time-text.ts";
@@ -14,24 +14,23 @@ import { SignInFailures } from "./sign-in-failures.tsx";
 import { ActivateDevice } from "./device-activation.tsx";
 import { TextField } from "./field.tsx";
 import { FormRow } from "./form-row.tsx";
-import { IssuedInvitationView, type IssuedInvitation } from "./users.tsx";
-import { personWords, registrationText } from "./person-words.ts";
-import { fieldProblemText } from "./problem.ts";
+import { IssuedInvitationView } from "./users.tsx";
+import { registrationText } from "./person-words.ts";
 import { useMe } from "./signed-in-me.ts";
 import { rolesListedOf, useRolesRead } from "./roles.ts";
 import { useSectionGiven, UserSectionsContext } from "./page-sections.ts";
 import { Page } from "./page.tsx";
 import { RoleChooser } from "./people-dialogs.tsx";
-import { usePersonChanges, type PersonChanges } from "./person-changes.ts";
+import { usePersonChanges } from "./person-changes.ts";
 import { usePersonRead } from "./person-read.ts";
 import { NoLibraryNote } from "./roles-section.tsx";
 import { PasswordField } from "./password-field.tsx";
-import { useServices } from "./services.ts";
 import { Loaded } from "./loaded.tsx";
-import { useRequest } from "./use-request.ts";
 import { RecentDevices } from "./your-devices.tsx";
-import { StatusNote, useSaveState } from "./status-note.tsx";
+import { StatusNote } from "./status-note.tsx";
+import { useSaveState } from "./status-note-hooks.ts";
 import { SubmitButton } from "./submit-button.tsx";
+import { usePersonActions, type PersonActions } from "./user-hooks.ts";
 
 /**
  * One person, for the admin: their name, which can be changed; a reset password link, one at a
@@ -101,98 +100,6 @@ export function UserPage(props: { readonly userId: number }): JSX.Element {
       </BusyGroup>
     </UserSectionsContext>
   );
-}
-
-/** What the admin does to a person. */
-interface PersonActions {
-  /** Renames them, with the admin's own password renaming themselves: whether their key was dropped. */
-  readonly rename: (rename: Rename) => Promise<boolean>;
-  readonly setNote: (note: string) => Promise<void>;
-  readonly giveRole: (role: string) => Promise<void>;
-  readonly issueLink: (name: string, isReset: boolean) => void;
-  readonly cancelResetLink: () => void;
-  readonly remove: (device: Device) => void;
-  readonly removeUser: () => void;
-  readonly revokeOwnLink: () => void;
-}
-
-/**
- * The person's settings saved at once: each field says how it went (StatusNote), and the page is
- * read again.
- */
-function savedSettings(
-  changes: PersonChanges,
-  reloadUser: () => void,
-): Pick<PersonActions, "rename" | "setNote" | "giveRole"> {
-  const saved = async <Answer,>(request: Promise<Answer>): Promise<Answer> => {
-    const answer = await request;
-    reloadUser();
-    return answer;
-  };
-  return {
-    rename: (rename: Rename) => saved(changes.rename(rename)),
-    setNote: (note: string) => saved(changes.setNote(note)),
-    giveRole: (role: string) => saved(changes.giveRole(role)),
-  };
-}
-
-/** What the admin does to a person, one request at a time, and what it issued and why one failed. */
-function usePersonActions(
-  changes: PersonChanges,
-  reloads: { readonly reloadUser: () => void; readonly reloadDevices: () => void },
-): {
-  readonly actions: PersonActions;
-  readonly issued: IssuedInvitation | undefined;
-  readonly isBusy: boolean;
-  readonly problem: string | undefined;
-} {
-  const { t } = useTranslation();
-  const { navigation } = useServices();
-  const [issued, setIssued] = useState<IssuedInvitation | undefined>(undefined);
-  const { isBusy, problem, runRequest } = useRequest((cause) =>
-    fieldProblemText(t, cause, personWords(t)),
-  );
-  // A change to the person, after which their page is read again.
-  const change = (request: () => Promise<void>): void => {
-    runRequest(async () => {
-      await request();
-      reloads.reloadUser();
-    });
-  };
-  const actions = {
-    ...savedSettings(changes, reloads.reloadUser),
-    // A reset link replaces the outstanding one (D466 §2); the page, read again, says until when.
-    issueLink: (name: string, isReset: boolean): void => {
-      runRequest(async (idempotencyKey) => {
-        const invitation = await changes.issueLink(idempotencyKey);
-        setIssued({ name, invitation, isReset });
-        reloads.reloadUser();
-      });
-    },
-    // The link shown, cancelled, no longer works, so it is no longer shown (D466 §4).
-    cancelResetLink: (): void => {
-      change(async () => {
-        await changes.cancelLinks();
-        setIssued(undefined);
-      });
-    },
-    remove: (device: Device): void => {
-      runRequest(async () => {
-        await changes.removeDevice(device.id);
-        reloads.reloadDevices();
-      });
-    },
-    revokeOwnLink: (): void => {
-      change(changes.revokeOwnLink);
-    },
-    removeUser: (): void => {
-      runRequest(async () => {
-        await changes.remove();
-        navigation.go({ screen: "users" });
-      });
-    },
-  };
-  return { actions, issued, isBusy, problem };
 }
 
 /**

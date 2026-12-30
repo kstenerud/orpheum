@@ -6,11 +6,13 @@ import "./settings-words.ts";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { pageNeedsYou, usePageAttention } from "./attention-list.tsx";
+import { pageNeedsYou } from "./attention-list.tsx";
+import { usePageAttention } from "./attention-list-hooks.ts";
 import { Link } from "./link.tsx";
 import { Loaded } from "./loaded.tsx";
 import { Page } from "./page.tsx";
-import { SettingRowsView, type SettingScale } from "./server-settings.tsx";
+import { SettingRowsView } from "./server-settings.tsx";
+import type { SettingScale } from "./server-settings-hooks.ts";
 import { useServerSettings, useSettingChanges } from "./server-config.ts";
 import { useKeyChanges, useSecrets, type Secrets } from "./server-secrets.ts";
 import { AdvancedSettings } from "./settings-advanced.tsx";

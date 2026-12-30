@@ -5,11 +5,12 @@ import "./libraries-words.ts";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { CandidateChooser, identifyProblemText } from "./candidate-chooser.tsx";
+import { CandidateChooser } from "./candidate-chooser.tsx";
+import { identifyProblemText } from "./candidate-chooser-model.ts";
 import { FilingReportButton } from "./filing-report.tsx";
 import { arrivalMark } from "./focus-navigation.ts";
 import { ModalDialog } from "./modal-dialog.tsx";
-import type { MoreAction } from "./more-actions.tsx";
+import type { MoreAction } from "./more-actions-model.ts";
 import { useMatchConfirming } from "./match-confirm.ts";
 
 /**

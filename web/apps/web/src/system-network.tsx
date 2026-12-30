@@ -13,7 +13,8 @@ import {
   type NetworkState,
 } from "./network-settings.ts";
 import { isRefusedAt, problemText } from "./problem.ts";
-import { StatusNote, type SaveTold } from "./status-note.tsx";
+import { StatusNote } from "./status-note.tsx";
+import type { SaveTold } from "./status-note-hooks.ts";
 import { TextField } from "./field.tsx";
 import { SubmitButton } from "./submit-button.tsx";
 

@@ -59,13 +59,8 @@ import {
   type LoadedAhead,
   usePreloadsSignIn,
 } from "./later-screens.tsx";
-import {
-  DebugDrawer,
-  DebugSwitchContext,
-  DebugToolsContext,
-  debugPanelClass,
-  useDebugSwitch,
-} from "./debug-tools.tsx";
+import { DebugDrawer, DebugSwitchContext, debugPanelClass } from "./debug-tools.tsx";
+import { DebugToolsContext, useDebugSwitch } from "./debug-tools-hooks.ts";
 import { usePanel } from "./for-testers-panel.ts";
 import { chipsOf } from "./list-filters.ts";
 import { BackgroundChangesContext } from "./polling.ts";

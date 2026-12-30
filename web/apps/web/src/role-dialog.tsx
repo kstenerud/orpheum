@@ -2,7 +2,7 @@
 
 import "./people-words.ts";
 
-import { useState, type JSX } from "react";
+import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { BusyGroup } from "./busy-group.tsx";
@@ -26,6 +26,7 @@ import { useRequest, type RequestState } from "./use-request.ts";
 import type { Resource } from "./use-resource.ts";
 import { WarningSign } from "./warning-sign.tsx";
 import { StatusNote } from "./status-note.tsx";
+import { useDraft } from "./role-dialog-hooks.ts";
 
 /**
  * The one dialog for a role (D403, revising D399): with no roleId it makes a role, its name,
@@ -165,50 +166,6 @@ function RoleForm(props: {
       <RoleEnd role={role} onDelete={props.onDelete} />
     </FormRow>
   );
-}
-
-/**
- * What a role's form holds: the role as it is, or empty for a new one, and what the admin changes.
- * A listed role is saved as it stands, with only what the admin changed replaced, each choice at
- * once and the name once its field is left; a new one is made by Add the role, all at once.
- */
-function useDraft(role: Role | undefined, onSave: (change: RoleChange) => void) {
-  const [name, setName] = useState(role?.name ?? "");
-  const [capabilities, setCapabilities] = useState<readonly string[]>(role?.capabilities ?? []);
-  const [libraryIds, setLibraryIds] = useState<readonly number[]>(
-    (role?.libraries ?? []).map((library) => library.libraryId),
-  );
-  const asChange = (change: Partial<RoleChange>): RoleChange => ({
-    name,
-    capabilities: [...capabilities],
-    libraries: libraryIds.map((libraryId) => ({ libraryId })),
-    ...change,
-  });
-  const saveNow = (change: Partial<RoleChange>): void => {
-    if (role !== undefined) {
-      onSave(asChange({ name: role.name, ...change }));
-    }
-  };
-  return {
-    name,
-    setName,
-    capabilities,
-    libraryIds,
-    asChange,
-    saveName: (): void => {
-      if (role !== undefined && name !== role.name && name !== "") {
-        saveNow({ name });
-      }
-    },
-    chooseCapabilities: (chosen: readonly string[]): void => {
-      setCapabilities(chosen);
-      saveNow({ capabilities: [...chosen] });
-    },
-    chooseLibraries: (chosen: readonly number[]): void => {
-      setLibraryIds(chosen);
-      saveNow({ libraries: chosen.map((libraryId) => ({ libraryId })) });
-    },
-  };
 }
 
 /** What a role may do, to tick; fixed for a built-in role. */

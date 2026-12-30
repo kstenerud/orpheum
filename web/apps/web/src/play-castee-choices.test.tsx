@@ -7,7 +7,7 @@ import "./i18n.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CasteePlay } from "./play-castee.tsx";
-import { DebugToolsContext } from "./debug-tools.tsx";
+import { DebugToolsContext } from "./debug-tools-hooks.ts";
 import { LiveProvider } from "./live.tsx";
 import {
   debugPanelIf,

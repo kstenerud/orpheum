@@ -14,16 +14,8 @@ import { WarningIcon } from "./icons.tsx";
 import { Loaded } from "./loaded.tsx";
 import type { Resource } from "./use-resource.ts";
 import type { UnknownFailuresReport } from "./unknown-failures-read.ts";
-
-type Kind = components["schemas"]["UnknownFailureKindBody"];
+import { reportedKinds, type Kind } from "./unknown-failures-model.ts";
 type Failure = components["schemas"]["UnknownFailureBody"];
-
-/** The kinds the report lists; none while it is not read. */
-export function reportedKinds(
-  report: Resource<UnknownFailuresReport | undefined>,
-): readonly Kind[] {
-  return report.state === "loaded" ? (report.value?.kinds ?? []) : [];
-}
 
 /**
  * The Overview page's failures of unknown cause (D509 §4, D511 §6), for an admin: one entry

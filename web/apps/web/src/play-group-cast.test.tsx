@@ -10,7 +10,7 @@ import { SessionSheet } from "./session-sheet.tsx";
 import { MeContext } from "./signed-in-me.ts";
 import { castToDevice, idleDevice, localDevicesAnswer, signedIn } from "./test-local-devices.tsx";
 import { heldUpright, openedMenu, soundOpened, soundRangesOpened } from "./test-castee.tsx";
-import { DebugToolsContext } from "./debug-tools.tsx";
+import { DebugToolsContext } from "./debug-tools-hooks.ts";
 import { LiveProvider } from "./live.tsx";
 import { createNavigation } from "./navigation.ts";
 import {

@@ -10,7 +10,8 @@ import { useTranslation } from "react-i18next";
 import { camelKey } from "./catalogue-key.ts";
 import { useNodeCardNaming } from "./node-card.ts";
 import { ValueChooser } from "./route-chooser.tsx";
-import { StatusNote, useSaveState } from "./status-note.tsx";
+import { StatusNote } from "./status-note.tsx";
+import { useSaveState } from "./status-note-hooks.ts";
 
 type Hardware = components["schemas"]["HardwareBody"];
 

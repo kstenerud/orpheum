@@ -21,7 +21,7 @@ import { page, userEvent } from "vitest/browser";
 import { startInput, type Input } from "./input-commands.ts";
 import { useRoute } from "./services.ts";
 import { Settings } from "./settings.tsx";
-import { isAdvancedWarningSkippedKey } from "./settings-advanced.tsx";
+import { isAdvancedWarningSkippedKey } from "./settings-advanced-hooks.ts";
 import {
   bodyField,
   mount,

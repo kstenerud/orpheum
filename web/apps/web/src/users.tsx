@@ -26,14 +26,7 @@ import { Section } from "./section.tsx";
 import { Share } from "./share.tsx";
 import type { Resource } from "./use-resource.ts";
 import { Button } from "./button.tsx";
-
-/** What the admin last issued, to pass on: a person's link or a device's code. */
-export interface IssuedInvitation {
-  readonly name: string;
-  readonly invitation: components["schemas"]["IssuedSecretBody"];
-  /** A registered person's reset password link (D466), headed as one. */
-  readonly isReset?: boolean;
-}
+import type { IssuedInvitation } from "./users-model.ts";
 
 /**
  * The dialog the page has open, if any: one of the three that make something, a role's (a new one

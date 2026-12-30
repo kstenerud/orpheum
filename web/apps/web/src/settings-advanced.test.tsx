@@ -9,7 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { camelKey } from "./catalogue-key.ts";
 import { routeOfHref } from "./router.ts";
 import { Settings } from "./settings.tsx";
-import { AdvancedView, isAdvancedWarningSkippedKey } from "./settings-advanced.tsx";
+import { AdvancedView } from "./settings-advanced.tsx";
+import { isAdvancedWarningSkippedKey } from "./settings-advanced-hooks.ts";
 import { sectionOrder } from "./settings-pages.ts";
 import type { Setting } from "./setting-values.ts";
 import {

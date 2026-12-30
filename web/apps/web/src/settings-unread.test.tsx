@@ -6,7 +6,7 @@ import "./i18n.ts";
 import { afterEach, beforeEach, expect, it } from "vitest";
 
 import { Settings } from "./settings.tsx";
-import { isAdvancedWarningSkippedKey } from "./settings-advanced.tsx";
+import { isAdvancedWarningSkippedKey } from "./settings-advanced-hooks.ts";
 import {
   buttonWithText,
   click,

@@ -20,17 +20,7 @@ import { useServices } from "./services.ts";
 import { useRequest } from "./use-request.ts";
 import { StatusNote } from "./status-note.tsx";
 import { SubmitButton } from "./submit-button.tsx";
-
-/**
- * Where an activation stands on this device: being entered, being checked, done, or, cast to instead
- * (D469 §1), waiting for the device's page to take the cast, or given up on.
- */
-type Step =
-  | { readonly kind: "entering" }
-  | { readonly kind: "checking"; readonly code: string; readonly activation: Activation }
-  | { readonly kind: "done"; readonly isActivated: boolean; readonly deviceName: string }
-  | { readonly kind: "casting"; readonly deviceName: string }
-  | { readonly kind: "notCast"; readonly deviceName: string };
+import { useCastTo, type Step } from "./device-activation-hooks.ts";
 
 /** What ActivateDevice is given: for whom, and whom to tell as the device is signed in. */
 interface ActivateDeviceProps {
@@ -253,31 +243,6 @@ function CheckCode(props: {
       </Cluster>
     </div>
   );
-}
-
-/**
- * Casts to the device whose code was entered (D469 §1): signed in for one cast, it is cast to once its
- * page connects; onCastStarted is told once it took the cast, and the step says when it did not.
- */
-function useCastTo(
-  setStep: (step: Step) => void,
-  onCastStarted: (() => void) | undefined,
-): (code: string) => (idempotencyKey: string) => Promise<void> {
-  const requests = useActivationRequests();
-  return (code) => async (idempotencyKey) => {
-    const made = await requests.castTo(code, idempotencyKey);
-    setStep({ kind: "casting", deviceName: made.deviceName });
-    try {
-      if (!(await requests.castOnceItConnects(made.deviceId))) {
-        setStep({ kind: "notCast", deviceName: made.deviceName });
-        return;
-      }
-    } catch (cause) {
-      setStep({ kind: "notCast", deviceName: made.deviceName });
-      throw cause;
-    }
-    onCastStarted?.();
-  };
 }
 
 /** The activation's every step but the check code's: the cast going, or the code to enter. */

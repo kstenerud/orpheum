@@ -6,7 +6,8 @@ import "./i18n.ts";
 import { useEffect, type JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { StatusNote, useSaveState } from "./status-note.tsx";
+import { StatusNote } from "./status-note.tsx";
+import { useSaveState } from "./status-note-hooks.ts";
 import { mount, settleAnswers, type Mounted } from "./test-dom.tsx";
 
 let shown: Mounted | undefined;

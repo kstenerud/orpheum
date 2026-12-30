@@ -8,7 +8,8 @@ import { Page } from "./page.tsx";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
-import { AttentionList, usePageAttention } from "./attention-list.tsx";
+import { AttentionList } from "./attention-list.tsx";
+import { usePageAttention } from "./attention-list-hooks.ts";
 import { Section } from "./section.tsx";
 import { BusyGroup } from "./busy-group.tsx";
 import { Card } from "./card.tsx";

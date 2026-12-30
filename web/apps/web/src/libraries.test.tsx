@@ -14,7 +14,7 @@ import {
   hasARoot,
   withChangeDetection,
 } from "./create-library.tsx";
-import type { Library } from "./libraries.tsx";
+import type { Library } from "./libraries-model.ts";
 import { blankLibrary, libraryToCreate } from "./library-draft.ts";
 import { rootAnswerRequest } from "./library-actions.ts";
 import { LibraryManagement, RootLine } from "./library-manage.tsx";

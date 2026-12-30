@@ -7,7 +7,6 @@ import type { TFunction } from "i18next";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useFlag } from "./browser-flags.ts";
 import { camelKey } from "./catalogue-key.ts";
 import { ConfirmDialog } from "./confirm-button.tsx";
 import { Field } from "./field.tsx";
@@ -28,23 +27,7 @@ import { Switch } from "./switch.tsx";
 import { useUnreadSettings } from "./unread-settings.ts";
 import type { Upward } from "./upward.ts";
 import { isFound, settingDescription, settingLabel, type Setting } from "./setting-values.ts";
-
-/**
- * Where this browser keeps that Advanced settings opens without its warning, the person having
- * unticked "Ask me each time" (ruling K51): "1", or absent to ask.
- */
-export const isAdvancedWarningSkippedKey = "orpheum.settings.isAdvancedWarningSkipped";
-
-/** Whether this browser shouldAsk before showing Advanced settings, and what changes that. */
-function useAsksEachTime(): readonly [boolean, (shouldAsk: boolean) => void] {
-  const [isSkipped, skip] = useFlag(isAdvancedWarningSkippedKey);
-  return [
-    !isSkipped,
-    (shouldAsk: boolean): void => {
-      skip(!shouldAsk);
-    },
-  ];
-}
+import { useAsksEachTime } from "./settings-advanced-hooks.ts";
 
 /** A section's name in the person's words. */
 function sectionName(t: TFunction, section: SettingsSection): string {

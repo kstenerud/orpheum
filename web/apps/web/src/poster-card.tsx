@@ -8,7 +8,8 @@ import { useTranslation } from "react-i18next";
 import { useCardMenu, useCardPlace } from "./card-menu-hint.ts";
 import { tabOnlyAttribute } from "./focus-engine.ts";
 import { Link } from "./link.tsx";
-import { MoreActions, type MoreAction } from "./more-actions.tsx";
+import { MoreActions } from "./more-actions.tsx";
+import type { MoreAction } from "./more-actions-model.ts";
 import { Poster } from "./poster.tsx";
 import type { Route } from "./router.ts";
 

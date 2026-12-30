@@ -4,7 +4,6 @@ import "./libraries-words.ts";
 
 import "./libraries.css";
 
-import type { components } from "@orpheum/sdk/gen/api";
 import type { TFunction } from "i18next";
 import { useState, type JSX, type ReactNode } from "react";
 import { Page } from "./page.tsx";
@@ -21,9 +20,7 @@ import { Link } from "./link.tsx";
 import { Loaded } from "./loaded.tsx";
 import { RecordRow } from "./record-row.tsx";
 import { useLibrariesManagedRead } from "./libraries-reached.ts";
-
-/** A library, as an admin sees it. */
-export type Library = components["schemas"]["LibraryBody"];
+import type { Library } from "./libraries-model.ts";
 
 /** What a library holds, in a word or two, by its kind. */
 const kindKeys = {

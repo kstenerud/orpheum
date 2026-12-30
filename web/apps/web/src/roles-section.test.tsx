@@ -5,7 +5,7 @@ import "./i18n.ts";
 
 import { afterEach, expect, it } from "vitest";
 
-import type { Library } from "./libraries.tsx";
+import type { Library } from "./libraries-model.ts";
 import { LibrariesReachedContext } from "./libraries-reached.ts";
 import { Users } from "./users.tsx";
 import { UserPage } from "./user.tsx";
