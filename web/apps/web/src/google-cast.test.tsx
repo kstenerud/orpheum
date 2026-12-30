@@ -56,6 +56,7 @@ import {
   underTheLoader,
 } from "./test-google-cast.ts";
 import { withServices } from "./test-services.tsx";
+import { browserStorage } from "./browser-storage.ts";
 import { fakeTogetherServer } from "./test-together.ts";
 
 /** The picker's row of the browser's own list (D740 §1). */
@@ -660,7 +661,7 @@ describe("the Debug drawer's Show cast log (the owner, 2026-11-12; R72)", () => 
       await click(box);
     });
     expect(ticked.handed).toMatchObject({ showsLog: true });
-    expect(isCastLogTicked()).toBe(true);
+    expect(isCastLogTicked(browserStorage())).toBe(true);
     const untickedAgain = await castWithLogChoice(true, async (box) => {
       expect(box?.checked).toBe(true);
       await click(box);

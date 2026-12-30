@@ -17,6 +17,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
 import { isFlagOn, useFlag } from "./browser-flags.ts";
+import type { StringStorage } from "./browser-storage.ts";
 import { useKeepsThePanelAtHome, useShowsThePanelHere } from "./for-testers-panel.ts";
 import { ControllersSeen, KeysHeard } from "./keys-heard.tsx";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
@@ -34,8 +35,8 @@ export const isCastLogTickedKey = "orpheum.debug.isCastLogTicked";
  * Whether Show cast log is ticked in this browser: off until ticked, kept per browser
  * (the owner, 2026-11-12), and of effect only while debug tools are shown (ChromecastEntry).
  */
-export function isCastLogTicked(): boolean {
-  return isFlagOn(isCastLogTickedKey);
+export function isCastLogTicked(storage: StringStorage): boolean {
+  return isFlagOn(isCastLogTickedKey, storage);
 }
 
 /** The debug switch of this browser, as Server › Developer shows and turns it. */

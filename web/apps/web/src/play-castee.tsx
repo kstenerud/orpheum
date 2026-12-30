@@ -9,7 +9,7 @@ import type { CastSending } from "@orpheum/sdk/live-messages";
 import { use, useMemo, type ComponentProps, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { browserStorage, tabStorage } from "./browser-storage.ts";
+import { tabStorage } from "./browser-storage.ts";
 import { useReceiverHeard } from "./cast-remote-heard.ts";
 import type { Cast } from "./cast.ts";
 import { filmOn, useHostedPanel, useRemoteTitle, type CastOn } from "./castee-film.tsx";
@@ -59,7 +59,7 @@ import { OverlayBack } from "./play-up.tsx";
 import { parentOf } from "./upward.ts";
 import { useLeavesForThePageAbove } from "./up-next.tsx";
 import { useHasControlsOverThePicture } from "./upright.ts";
-import { useMembership } from "./together-membership.ts";
+import { useMembership, useViewerMembership } from "./together-membership.ts";
 import { TogetherBehindTheRemote } from "./together-on-the-remote.tsx";
 import type { AroundFile } from "./around-file.ts";
 import type { Resource } from "./use-resource.ts";
@@ -163,7 +163,7 @@ function CasteePlayOf(props: {
 /** Whether this tab takes part in a Watch Together session, as its host or a signed-in guest. */
 function useIsInASession(): boolean {
   const isHosting = useMembership(tabStorage, "host") !== undefined;
-  const isViewing = useMembership(browserStorage, "viewer") !== undefined;
+  const isViewing = useViewerMembership() !== undefined;
   return isHosting || isViewing;
 }
 
@@ -177,7 +177,7 @@ function useCastTitlePlayed(
   sent: CastOn,
 ): ReturnType<typeof useRemoteTitle> {
   const title = useRemoteTitle(casts, sent);
-  const isAGuest = useMembership(browserStorage, "viewer") !== undefined;
+  const isAGuest = useViewerMembership() !== undefined;
   useFilmInTheBar({ fileId: sent.fileId, itemId: title.itemId }, title.upward, {
     isPlayedHere: !isAGuest,
   });

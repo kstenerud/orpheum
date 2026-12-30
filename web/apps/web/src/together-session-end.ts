@@ -5,7 +5,7 @@ import type { TFunction } from "i18next";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { browserStorage, tabStorage } from "./browser-storage.ts";
+import { tabStorage, type StringStorage } from "./browser-storage.ts";
 import type { Navigation } from "./navigation.ts";
 import { reloadsForRefusedHello } from "./newer-client.ts";
 import { homeTold, showNotice } from "./notice.ts";
@@ -65,7 +65,7 @@ export interface SessionEnd {
  */
 export function useSessionEnd(isSignedIn: boolean, secret: string | undefined): SessionEnd {
   const { t } = useTranslation();
-  const { navigation } = useServices();
+  const { navigation, storage } = useServices();
   const [before] = useState(() => endedBefore(!isSignedIn && secret === undefined));
   const [endReason, setEndReason] = useState<TogetherEndReason | undefined>(before.reason);
   const [endWords, setEndWords] = useState<string | undefined>(undefined);
@@ -94,10 +94,10 @@ export function useSessionEnd(isSignedIn: boolean, secret: string | undefined): 
       }
       // Read before the membership goes: who ended it, and how far the group watched (board 38),
       // and the membership of a place moved away, for Take back (D870).
-      const ended = reason === "hostEnded" ? endedHereOf() : undefined;
-      const moved = movedAwayOf(reason);
-      notedIfTakenFrom(isSignedIn, reason);
-      forgetMembership(browserStorage(), "viewer");
+      const ended = reason === "hostEnded" ? endedHereOf(storage) : undefined;
+      const moved = movedAwayOf(storage, reason);
+      notedIfTakenFrom(storage, isSignedIn, reason);
+      forgetMembership(storage, "viewer");
       if (isSignedIn && reason === "left") {
         showNotice(t("together.overNotice.left")); // the page stays: their own leaving (R25)
         return;
@@ -122,7 +122,7 @@ export function useSessionEnd(isSignedIn: boolean, secret: string | undefined): 
         setEndReason(undefined);
       },
     };
-  }, [isSignedIn, navigation, t]);
+  }, [isSignedIn, navigation, storage, t]);
   return { endReason, endWords, ...endedAs, over };
 }
 
@@ -164,8 +164,8 @@ const reasonsSaidAgain: readonly TogetherEndReason[] = [
  * The membership this browser's guest held, the link they joined by and its locator, read as their
  * place moves away, which Take back presents (D870) and binds again (D871 §3).
  */
-function movedAwayOf(reason: TogetherEndReason): MovedAway | undefined {
-  const kept = reason === "movedAway" ? readMembership(browserStorage(), "viewer") : undefined;
+function movedAwayOf(storage: StringStorage, reason: TogetherEndReason): MovedAway | undefined {
+  const kept = reason === "movedAway" ? readMembership(storage, "viewer") : undefined;
   if (kept === undefined) {
     return undefined;
   }
@@ -181,15 +181,19 @@ function movedAwayOf(reason: TogetherEndReason): MovedAway | undefined {
  * membership is forgotten. Take back itself is offered by the notice at home, by the membership held
  * here, whoever holds the place now (D870).
  */
-function notedIfTakenFrom(isSignedIn: boolean, reason: TogetherEndReason): void {
+function notedIfTakenFrom(
+  storage: StringStorage,
+  isSignedIn: boolean,
+  reason: TogetherEndReason,
+): void {
   if (isSignedIn && reason === "movedAway") {
-    noteGuestPlaceTakenFrom();
+    noteGuestPlaceTakenFrom(storage);
   }
 }
 
 /** The session this browser's guest is in, read as its host ends it (EndedSession), where it is known. */
-function endedHereOf(): EndedSession | undefined {
-  const credential = readMembership(browserStorage(), "viewer")?.credential;
+function endedHereOf(storage: StringStorage): EndedSession | undefined {
+  const credential = readMembership(storage, "viewer")?.credential;
   return endedSessionOf(readSessionState(credential), monotonicMs());
 }
 
@@ -264,7 +268,7 @@ export function useHostsSessionOver(): (
   about?: HostsEnd,
 ) => void {
   const { t } = useTranslation();
-  const { navigation } = useServices();
+  const { navigation, storage } = useServices();
   return useCallback(
     (sessionId: number, reason: TogetherEndReason, about: HostsEnd = {}) => {
       const hosted = readMembership(tabStorage(), "host");
@@ -289,7 +293,7 @@ export function useHostsSessionOver(): (
       }
       forgetMembership(tabStorage(), "host");
       if (reason === "movedAway") {
-        keepHeldHere(browserStorage(), hosted); // moved back here, bound again (D871 §2)
+        keepHeldHere(storage, hosted); // moved back here, bound again (D871 §2)
         staysAsTheSessionMoves(t, sessionId, about.movedTo);
         return;
       }
@@ -298,7 +302,7 @@ export function useHostsSessionOver(): (
       }
       homeToldOfEnd(navigation, t, { reason, lostFilm: about.lostFilm });
     },
-    [navigation, t],
+    [navigation, storage, t],
   );
 }
 

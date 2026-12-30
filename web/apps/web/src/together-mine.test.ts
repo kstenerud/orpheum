@@ -16,6 +16,7 @@ import {
   moveHostingHere,
   noteGuestPlaceTakenFrom,
 } from "./together-mine.ts";
+import { browserStorage } from "./browser-storage.ts";
 import { noteHostedElsewhere, readHostedElsewhere } from "./session-store.ts";
 import { forgetEveryAnswer } from "./use-resource.ts";
 
@@ -183,7 +184,7 @@ describe("having back the sessions a signed-in person is in (D267 §2)", () => {
       "orpheum.together.viewer",
       JSON.stringify({ sessionId: 7, credential: "was-here", locator: "held-locator" }),
     );
-    noteGuestPlaceTakenFrom();
+    noteGuestPlaceTakenFrom(browserStorage());
     window.localStorage.removeItem("orpheum.together.viewer");
     const heard: Heard[] = [];
     const { api } = servedBy(
@@ -278,7 +279,7 @@ describe("Take back, for a signed-in guest whose place moved away from this devi
       "orpheum.together.viewer",
       JSON.stringify({ sessionId: 7, credential: "was-here", link: "the-link" }),
     );
-    noteGuestPlaceTakenFrom();
+    noteGuestPlaceTakenFrom(browserStorage());
     window.localStorage.removeItem("orpheum.together.viewer");
   }
 

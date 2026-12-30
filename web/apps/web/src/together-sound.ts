@@ -191,10 +191,10 @@ export interface GuestSoundOf {
  * as their preferences where the page is signed in, else in this browser.
  */
 export function useGuestSound(): GuestSoundKeeper {
-  const { api } = useServices();
+  const { api, storage } = useServices();
   const isSignedIn = useWhoIsHere() === "signedIn";
-  return useMemo(
-    () => (isSignedIn ? preferencesKeptSound(api) : browserKeptSound()),
-    [api, isSignedIn],
-  );
+  return useMemo(() => {
+    const storageHere = (): StringStorage => storage;
+    return isSignedIn ? preferencesKeptSound(api, storageHere) : browserKeptSound(storageHere);
+  }, [api, isSignedIn, storage]);
 }

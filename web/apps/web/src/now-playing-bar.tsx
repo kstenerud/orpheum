@@ -16,7 +16,7 @@ import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useNotesTheBarPlays } from "./bar-plays.ts";
-import { browserStorage, tabStorage } from "./browser-storage.ts";
+import { tabStorage } from "./browser-storage.ts";
 import type { CastFilm } from "./cast.ts";
 import { useControlSet } from "./control-set-here.ts";
 import { Link } from "./link.tsx";
@@ -44,7 +44,7 @@ import { resumes, startAtOrResume, type Route } from "./router.ts";
 import { useRoute } from "./services.ts";
 import { useGuestsLeaving } from "./together-guest-held.tsx";
 import type { GuestLeaving } from "./together-leaving.ts";
-import { useMembership } from "./together-membership.ts";
+import { useMembership, useViewerMembership } from "./together-membership.ts";
 import type { Membership } from "./together-storage.ts";
 import { SessionTalk } from "./together-voice.tsx";
 
@@ -62,7 +62,7 @@ export function NowPlaying(props: BarPlace): JSX.Element {
   const { sending } = useLive();
   const cast = sending?.isAccepted === true ? sending : undefined;
   const hosting = useMembership(tabStorage, "host");
-  const viewing = useMembership(browserStorage, "viewer");
+  const viewing = useViewerMembership();
   return barOf({ cast, hosting, viewing, place: props });
 }
 

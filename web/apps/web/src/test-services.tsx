@@ -4,6 +4,7 @@ import { createApi } from "@orpheum/sdk/client";
 import type { JSX, ReactNode } from "react";
 
 import { endingFreshnessAtWrites } from "./answer-freshness.ts";
+import { browserStorage } from "./browser-storage.ts";
 import { createNavigation } from "./navigation.ts";
 import type { Place } from "./navigation-held-entries.ts";
 import { createSession } from "./session.ts";
@@ -229,6 +230,8 @@ export function testServices(
       }
       return await send(new Request(new URL(url, testOrigin), init));
     },
+    // The test environment's own storage, which a test seeds and reads through browserStorage too.
+    storage: browserStorage(),
   };
 }
 

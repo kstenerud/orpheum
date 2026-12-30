@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useMemo, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 
-import { browserStorage, tabStorage, type StringStorage } from "./browser-storage.ts";
+import { tabStorage, type StringStorage } from "./browser-storage.ts";
+import { useServices } from "./services.ts";
 import { companyOf, readLinks, type Company } from "./session-company.ts";
 import { subscribeToTogether, useSessionState, type SessionState } from "./session-store.ts";
 import {
@@ -34,6 +35,16 @@ export function useMembership(
 }
 
 /**
+ * The membership this browser keeps as a guest (the viewer's), in the services' storage, re-rendering
+ * as one is kept or forgotten anywhere in the tab (useMembership).
+ */
+export function useViewerMembership(): Membership | undefined {
+  const { storage } = useServices();
+  const storageHere = useCallback(() => storage, [storage]);
+  return useMembership(storageHere, "viewer");
+}
+
+/**
  * The session this page is in, as the store holds it (useSessionState): the one this tab hosts, or
  * the one this browser is a guest in; undefined in none, or until the store is fed.
  */
@@ -47,7 +58,7 @@ export function useSessionHere(): SessionState | undefined {
  */
 export function useCredentialHere(): string | undefined {
   const hosting = useMembership(tabStorage, "host");
-  const viewing = useMembership(browserStorage, "viewer");
+  const viewing = useViewerMembership();
   return (hosting ?? viewing)?.credential;
 }
 
@@ -57,7 +68,7 @@ export function useCredentialHere(): string | undefined {
  */
 export function useCompany(): Company {
   const hosting = useMembership(tabStorage, "host");
-  const viewing = useMembership(browserStorage, "viewer");
+  const viewing = useViewerMembership();
   const state = useSessionState((hosting ?? viewing)?.credential);
   const readHostedLinks = (): ReturnType<typeof readLinks> => readLinks(hosting?.sessionId);
   const links = useSyncExternalStore(subscribeToTogether, readHostedLinks, readHostedLinks);

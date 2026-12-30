@@ -37,7 +37,12 @@ import {
   startedUnlessRefused,
 } from "./compat-asked.ts";
 import { pageClientName } from "./page-build.ts";
-import { storageIfAllowed, tabStorage } from "./browser-storage.ts";
+import {
+  browserStorage,
+  storageIfAllowed,
+  tabStorage,
+  type StringStorage,
+} from "./browser-storage.ts";
 import { sendFailuresToCore } from "./failure-reports.ts";
 import { firstReadHanded } from "./first-read.ts";
 import { askGuestCastGrantOf } from "./google-cast.ts";
@@ -102,10 +107,16 @@ interface PageParts {
   readonly linkDebug: LinkDebug;
   /** What the page draws. */
   readonly views: ClientViews;
+  /** This browser's storage, the one every part of the client keeps in (Services.storage). */
+  readonly storage: StringStorage;
 }
 
 /** Makes the page's parts on mountedOn, and starts what watches the page itself. */
-function pagePartsOn(mountedOn: HTMLElement, views: ClientViews): PageParts {
+function pagePartsOn(
+  mountedOn: HTMLElement,
+  views: ClientViews,
+  storage: StringStorage,
+): PageParts {
   // A film plays as a video app's, the silent switch not muting it, and the session is healed as the
   // page comes back from the background (page-audio.ts).
   keepPageAudio(document);
@@ -137,7 +148,7 @@ function pagePartsOn(mountedOn: HTMLElement, views: ClientViews): PageParts {
     },
     window,
   );
-  return { navigation, root, hiddenNeed: createHiddenNeed(document), linkDebug, views };
+  return { navigation, root, hiddenNeed: createHiddenNeed(document), linkDebug, views, storage };
 }
 
 /**
@@ -208,6 +219,7 @@ function mountApp(parts: PageParts, sessionGiven: Session, given: Reaches): Api 
     canFollowAGroup,
     voiceDevices: browserVoiceDevices,
     fetchMedia: browserFetch,
+    storage: parts.storage,
     realm: reaches.realm,
     // Under a discovery's loader, what the lab's cast page hands its receiver to reach the core from
     // away; only a Chromecast away from home shows it whole (VQ256).
@@ -317,16 +329,18 @@ function start(mountedOn: HTMLElement, views: ClientViews): void {
   applyMagnificationHere();
   // And at this device's display calibration (display-calibration.ts, the owner, 2026-12-23).
   applyDisplayCalibrationHere();
+  // The one storage the client keeps in, which its services hand every part (Services.storage).
+  const storage = browserStorage();
   const found = loaderFoundOn(window);
   if (found.kind === "none") {
-    startOnOwnOrigin(mountedOn, views);
+    startOnOwnOrigin(mountedOn, views, storage);
     return;
   }
   const refused = loaderStartRefusal(found);
   if (refused !== undefined) {
     drawStartRefused(createRoot(mountedOn), views, refused);
   } else if (found.kind === "loader") {
-    mountUnderLoader(pagePartsOn(mountedOn, views), found.loader);
+    mountUnderLoader(pagePartsOn(mountedOn, views, storage), found.loader);
   }
 }
 
@@ -336,8 +350,12 @@ function start(mountedOn: HTMLElement, views: ClientViews): void {
  * page; a core too old to answer, no answer in time (compatWaitMs) or a network that answers
  * nothing, as for a page its service worker started offline, starts it as before.
  */
-function startOnOwnOrigin(mountedOn: HTMLElement, views: ClientViews): void {
-  const parts = pagePartsOn(mountedOn, views);
+function startOnOwnOrigin(
+  mountedOn: HTMLElement,
+  views: ClientViews,
+  storage: StringStorage,
+): void {
+  const parts = pagePartsOn(mountedOn, views, storage);
   void startedUnlessRefused(
     askCoreCompat(undefined, {
       role: "web-client",

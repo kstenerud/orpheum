@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 
-import { browserStorage, tabStorage, type StringStorage } from "./browser-storage.ts";
+import { tabStorage, type StringStorage } from "./browser-storage.ts";
 import { linkOf, useCardHold } from "./card-hold.ts";
 import { useInputMode } from "./input-mode.ts";
+import { useServices } from "./services.ts";
 
 /*
  * The hint a focused card shows where a remote presses, "Hold OK for more" (D597 §4): shown the first
@@ -87,8 +88,9 @@ export function useCardMenu(cardRef: RefObject<HTMLLIElement | null>, hasMore: b
   const [isHintDue, setIsHintDue] = useState(false);
   const isRemote = useInputMode() === "remote";
   const isHinting = hasMore && isRemote;
+  const { storage } = useServices();
   useCardHold(cardRef, hasMore, () => {
-    noteCardMenuHeld(browserStorage());
+    noteCardMenuHeld(storage);
     setIsHintDue(false);
     cardRef.current?.querySelector<HTMLElement>(".poster-card__more")?.click();
   });
@@ -98,8 +100,8 @@ export function useCardMenu(cardRef: RefObject<HTMLLIElement | null>, hasMore: b
       return undefined;
     }
     const focused = (): void => {
-      noteCardMenuHintShown(browserStorage(), tabStorage());
-      setIsHintDue(isCardMenuHintDue(browserStorage(), tabStorage()));
+      noteCardMenuHintShown(storage, tabStorage());
+      setIsHintDue(isCardMenuHintDue(storage, tabStorage()));
     };
     const left = (): void => {
       setIsHintDue(false);
@@ -110,7 +112,7 @@ export function useCardMenu(cardRef: RefObject<HTMLLIElement | null>, hasMore: b
       link.removeEventListener("focus", focused);
       link.removeEventListener("blur", left);
     };
-  }, [cardRef, isHinting]);
+  }, [cardRef, isHinting, storage]);
   return {
     moreClass: isRemote ? "poster-card__more poster-card__more--undrawn" : "poster-card__more",
     linkSays: isHinting ? menuNaming : undefined,

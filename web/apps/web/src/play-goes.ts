@@ -5,10 +5,10 @@
  * and the film of a session this tab is in.
  */
 
-import { browserStorage, tabStorage } from "./browser-storage.ts";
+import { tabStorage } from "./browser-storage.ts";
 import { useChromecastConnecting } from "./google-cast-connecting.ts";
 import { useSessionOutput, useSessionState } from "./session-store.ts";
-import { useMembership } from "./together-membership.ts";
+import { useMembership, useViewerMembership } from "./together-membership.ts";
 
 /** What is on now: a cast this device sends (castTo), and the film a session this tab is in plays. */
 export interface PlayGoes {
@@ -46,7 +46,7 @@ export function usePlayGoes(): PlayGoes {
 /** The film the session this tab hosts, or else is a guest in, plays; 0 for none. */
 function useSessionFileId(): number {
   const hosting = useMembership(tabStorage, "host");
-  const viewing = useMembership(browserStorage, "viewer");
+  const viewing = useViewerMembership();
   const session = useSessionState((hosting ?? viewing)?.credential);
   return session?.position?.fileId ?? 0;
 }

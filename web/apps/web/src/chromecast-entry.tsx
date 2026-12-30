@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 
 import { isCastLogTicked, useShowsDebugTools } from "./debug-tools.tsx";
 import { FindDevicesIcon } from "./icons.tsx";
+import { useServices } from "./services.ts";
 
 /**
  * After the person's devices, a separator, then a magnifying glass and Find Chromecast… (D465
@@ -25,6 +26,7 @@ export function ChromecastEntry(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const showsDebugTools = useShowsDebugTools();
+  const { storage } = useServices();
   return (
     <>
       <hr className="cast-to__separator" />
@@ -33,7 +35,7 @@ export function ChromecastEntry(props: {
         disabled={props.isStale}
         onClick={() => {
           // Read as the person casts: the drawer's box may have changed since this was drawn.
-          props.onCast(showsDebugTools && isCastLogTicked());
+          props.onCast(showsDebugTools && isCastLogTicked(storage));
         }}
       >
         <FindDevicesIcon />

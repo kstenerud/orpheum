@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { browserStorage, tabStorage } from "./browser-storage.ts";
+import { tabStorage } from "./browser-storage.ts";
 import { useCastingAddressLeft, useTogetherAddressLeft } from "./old-address-leaving.ts";
 import { useToken } from "./services.ts";
-import { useMembership } from "./together-membership.ts";
+import { useMembership, useViewerMembership } from "./together-membership.ts";
 import { useTogether } from "./use-together.ts";
 import { useLive } from "./page-live.ts";
 
@@ -27,7 +27,7 @@ export function CastingLeft(): null {
  */
 export function TogetherLeft(): null {
   const hosting = useMembership(tabStorage, "host");
-  const viewing = useMembership(browserStorage, "viewer");
+  const viewing = useViewerMembership();
   const membership = hosting ?? viewing;
   const { snapshot } = useTogether({
     credential: membership?.credential,

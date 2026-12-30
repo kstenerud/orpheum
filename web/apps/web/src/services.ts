@@ -4,6 +4,7 @@ import type { Api } from "@orpheum/sdk/client";
 import type { components } from "@orpheum/sdk/gen/api";
 import type { CastSending } from "@orpheum/sdk/live-messages";
 import type { PlayableFormats } from "@orpheum/sdk/playable-formats";
+import type { StringStorage } from "@orpheum/sdk/steps";
 import type { OpenTogetherSocket } from "@orpheum/sdk/together";
 import type { BrowserVoiceDevices } from "@orpheum/sdk-web";
 import { createContext, use, useSyncExternalStore, type Context } from "react";
@@ -71,6 +72,12 @@ export interface Services {
    * media cookie: the browser's fetch, or a test's server, so no test reaches the network.
    */
   readonly fetchMedia: (url: string, init: RequestInit) => Promise<Response>;
+  /**
+   * What this device keeps across loads, a text at a key: a person's choices about the page, a
+   * guest's place in a session, a film played here. The browser's storage (browserStorage), or a
+   * native client's own; a read or write it refuses keeps nothing rather than throws.
+   */
+  readonly storage: StringStorage;
   /**
    * The realm this page's person signed in to the server by at a paid discovery, shown in the
    * banner so they know which server they are on (D297 §5); undefined anywhere else.

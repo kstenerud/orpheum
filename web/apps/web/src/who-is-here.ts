@@ -9,10 +9,9 @@
  * live connection's, still reads the token (services.ts's useToken).
  */
 
-import { browserStorage } from "./browser-storage.ts";
 import type { Route } from "./router.ts";
 import { useRoute, useToken } from "./services.ts";
-import { useMembership } from "./together-membership.ts";
+import { useViewerMembership } from "./together-membership.ts";
 import type { Membership } from "./together-storage.ts";
 
 /** Who is here (the module's comment). */
@@ -39,7 +38,7 @@ export function whoIsHereOf(
 export function useWhoIsHere(): WhoIsHere {
   const token = useToken();
   const route = useRoute();
-  const viewing = useMembership(browserStorage, "viewer");
+  const viewing = useViewerMembership();
   return whoIsHereOf(token, route, viewing);
 }
 
@@ -57,5 +56,5 @@ export function isSignedInOrMemberOf(
 
 /** Whether the page holds a sign-in or a membership (isSignedInOrMemberOf), as either comes or goes. */
 export function useIsSignedInOrMember(): boolean {
-  return isSignedInOrMemberOf(useToken(), useMembership(browserStorage, "viewer"));
+  return isSignedInOrMemberOf(useToken(), useViewerMembership());
 }

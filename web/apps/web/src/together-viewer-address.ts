@@ -4,7 +4,6 @@ import { useEffect, useSyncExternalStore } from "react";
 
 import { secretFromHash } from "./accounts.ts";
 import { resumes } from "./router.ts";
-import { browserStorage } from "./browser-storage.ts";
 import { useRoute, useServices } from "./services.ts";
 import { forgetMembership, readMembership, type Membership } from "./together-storage.ts";
 
@@ -34,20 +33,20 @@ export function useIsTheJoinAsked(): boolean {
  * again: the new link is joined in place of whatever this browser was in, unless it is the same.
  */
 export function usePastedLinks(setSecret: (secret: string) => void, again: () => void): void {
-  const { navigation } = useServices();
+  const { navigation, storage } = useServices();
   useEffect(
     () =>
       navigation.subscribe(() => {
         const pasted = secretFromHash(navigation.fragment());
         if (pasted !== undefined) {
-          if (readMembership(browserStorage(), "viewer")?.link !== pasted) {
-            forgetMembership(browserStorage(), "viewer");
+          if (readMembership(storage, "viewer")?.link !== pasted) {
+            forgetMembership(storage, "viewer");
           }
           setSecret(pasted);
           again();
         }
       }),
-    [navigation, setSecret, again],
+    [navigation, storage, setSecret, again],
   );
 }
 

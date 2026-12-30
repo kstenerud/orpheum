@@ -4,7 +4,7 @@ import { useCallback, useState, type JSX, type ReactNode } from "react";
 import type { BrowserVoiceDevices } from "@orpheum/sdk-web";
 
 import { secretFromHash } from "./accounts.ts";
-import { browserStorage, tabStorage } from "./browser-storage.ts";
+import { tabStorage } from "./browser-storage.ts";
 import { LinkGuestContext, type LinkGuest } from "./play-guest.ts";
 import { useHeldLinkGuest } from "./play-join-guest.ts";
 import { WithKeptPage } from "./kept-page.tsx";
@@ -16,7 +16,7 @@ import type { LinkGuestsFrame } from "./app-shell.tsx";
 import { groupPlaysOf, type GroupPlays } from "./together-group-plays.ts";
 import { JoinForm } from "./together-join.tsx";
 import { useTakeBack } from "./together-joining.ts";
-import { useMembership } from "./together-membership.ts";
+import { useViewerMembership } from "./together-membership.ts";
 import { useGoneFromUnder, useSessionEnd, type SessionEnd } from "./together-session-end.ts";
 import { forgetEndedHere, keepMembership, type Membership } from "./together-storage.ts";
 import { useKeptVideo, useViewerVoiceDevices } from "./together-tap.ts";
@@ -44,9 +44,9 @@ import { AsksWhatPlays } from "./together-what-plays.tsx";
  * session, their kept video and their end across the films the group plays.
  */
 export function GuestsWayIn(props: { readonly frame: LinkGuestsFrame }): JSX.Element {
-  const { navigation } = useServices();
+  const { navigation, storage } = useServices();
   const [secret, setSecret] = useState(() => secretFromHash(navigation.fragment()));
-  const kept = useMembership(browserStorage, "viewer");
+  const kept = useViewerMembership();
   // The membership this browser keeps, unless a link other than the one it joined by was opened:
   // the same link opened again comes back as the same member (D267 §1).
   const membership = secret === undefined || kept?.link === secret ? kept : undefined;
@@ -95,7 +95,7 @@ export function GuestsWayIn(props: { readonly frame: LinkGuestsFrame }): JSX.Ele
           }}
           onJoined={(joined) => {
             // Kept with its link in this browser: closing the page does not lose it (D267 §1).
-            keepMembership(browserStorage(), "viewer", { ...joined, link: secret });
+            keepMembership(storage, "viewer", { ...joined, link: secret });
             forgetEndedHere(tabStorage());
             // The secret is spent: it stays in neither the address nor the history (D243 §3).
             navigation.replace({ screen: "together" });

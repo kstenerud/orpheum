@@ -12,14 +12,13 @@
 
 import { useMemo, type JSX, type ReactNode } from "react";
 
-import { browserStorage } from "./browser-storage.ts";
 import { useBrowserBackAnswered } from "./navigation-behaviour.ts";
 import { useLinkGuest } from "./play-guest.ts";
 import { routeHref } from "./router.ts";
 import { useHeldToTheGuestsPage } from "./together-guest-hold.ts";
 import { useLeaveQuestion } from "./together-leave.tsx";
 import type { GuestLeaving } from "./together-leaving.ts";
-import { useMembership } from "./together-membership.ts";
+import { useViewerMembership } from "./together-membership.ts";
 import { useSessionEnd } from "./together-session-end.ts";
 import type { Membership } from "./together-storage.ts";
 
@@ -28,7 +27,7 @@ import type { Membership } from "./together-storage.ts";
  * they are with none kept.
  */
 export function GuestHeld(props: { readonly children: ReactNode }): ReactNode {
-  const viewing = useMembership(browserStorage, "viewer");
+  const viewing = useViewerMembership();
   return viewing === undefined ? (
     props.children
   ) : (

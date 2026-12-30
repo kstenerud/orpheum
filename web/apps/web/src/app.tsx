@@ -8,7 +8,7 @@ import { ReloadWhenOutdated } from "./reload-when-outdated.tsx";
 import { AppShell, linkGuestsFrame } from "./app-shell.tsx";
 import { useLibraryOrderWrite } from "./library-order-moving.ts";
 import type { LibraryOrder } from "./navigation-places.ts";
-import { browserStorage, tabStorage } from "./browser-storage.ts";
+import { tabStorage } from "./browser-storage.ts";
 import { Home } from "./home.tsx";
 import { IsGuestContext } from "./play-guest.ts";
 import { InputLayer } from "./input-layer.tsx";
@@ -170,11 +170,12 @@ function RoutedApp(props: { readonly route: ReturnType<typeof useRoute> }): JSX.
  * guest by link's page holding them (P16, D787 §7).
  */
 function useTheSessionForgottenAsItChanges(token: string | undefined): void {
+  const { storage } = useServices();
   const [heldOf, setHeldOf] = useState(token);
   if (token !== heldOf) {
     forgetTheSession();
     if (token === undefined) {
-      forgetMembership(browserStorage(), "viewer");
+      forgetMembership(storage, "viewer");
     }
     setHeldOf(token);
   }

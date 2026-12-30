@@ -2,7 +2,7 @@
 
 import { Suspense, type JSX } from "react";
 
-import { browserStorage, tabStorage } from "./browser-storage.ts";
+import { tabStorage } from "./browser-storage.ts";
 import { usePrefetchedHostedDetails } from "./hosted-details.ts";
 import { NowPlaying } from "./now-playing-code.tsx";
 import { IdleBar, type BarForm } from "./now-playing-idle.tsx";
@@ -14,7 +14,7 @@ import {
   useSessionSheetOpen,
 } from "./session-panel-open.ts";
 import { SessionSheet } from "./start-dialog-code.tsx";
-import { useMembership } from "./together-membership.ts";
+import { useMembership, useViewerMembership } from "./together-membership.ts";
 
 /**
  * The bar of what plays (D722 §6, D752), on every page, a television's too, the computer's (D777), the Play page's
@@ -35,7 +35,7 @@ export function NowPlayingPlace(props: {
 }): JSX.Element {
   const { sending } = useLive();
   const isHosting = useMembership(tabStorage, "host") !== undefined;
-  const isViewing = useMembership(browserStorage, "viewer") !== undefined;
+  const isViewing = useViewerMembership() !== undefined;
   usePrefetchedHostedDetails(); // the company chip opens the session's dialog with them at hand
   const isOn = sending?.isAccepted === true || isHosting || isViewing;
   useClosesThePanelOnceNothingIsOn(isHosting || isViewing);

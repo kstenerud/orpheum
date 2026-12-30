@@ -7,14 +7,14 @@ import type { TogetherEndReason } from "@orpheum/sdk/together";
 import { useCallback, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { browserStorage, tabStorage } from "./browser-storage.ts";
+import { tabStorage } from "./browser-storage.ts";
 import { useLinkGuest } from "./play-guest.ts";
 import { problemText } from "./problem.ts";
 import { useToken } from "./services.ts";
 import { useOverWhenEnded } from "./together-group-plays.ts";
 import { GuestsSessionPanel } from "./together-guest-panel.tsx";
 import { LeaveButton } from "./together-leave.tsx";
-import { useMembership } from "./together-membership.ts";
+import { useMembership, useViewerMembership } from "./together-membership.ts";
 import { OwnSessionControls } from "./together-host-elsewhere.tsx";
 import { useCastsBackOnTakeBack } from "./together-cast-back-press.ts";
 import { CastAgainOffer } from "./together-cast-back-offer.tsx";
@@ -43,7 +43,7 @@ export function WatchingWith(props: {
   readonly onInvite: () => void;
 }): JSX.Element {
   const isHosting = useMembership(tabStorage, "host") !== undefined;
-  const viewing = useMembership(browserStorage, "viewer");
+  const viewing = useViewerMembership();
   const isGuest = viewing !== undefined && !isHosting;
   const elsewhere = useHostedElsewhereHere();
   // The host's other device looks as it would with no session (D867 §14); where the session moved

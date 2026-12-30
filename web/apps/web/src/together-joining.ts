@@ -10,7 +10,7 @@ import type { components } from "@orpheum/sdk/gen/api";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { browserStorage, tabStorage } from "./browser-storage.ts";
+import { tabStorage } from "./browser-storage.ts";
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
 import { ApiProblem, dataOrThrow, problemText } from "./problem.ts";
 import { useServices } from "./services.ts";
@@ -204,6 +204,7 @@ export function useTakeBack(
 ): TakeBack | undefined {
   const { t } = useTranslation();
   const { takeBack } = useJoinRequests();
+  const { storage } = useServices();
   const { isBusy, problem, runRequest } = useRequest((cause) =>
     cause instanceof ApiProblem && cause.code === "notFound"
       ? t("together.ended.takeBackGone")
@@ -220,7 +221,7 @@ export function useTakeBack(
         const taken = await takeBack(moved.credential, idempotencyKey);
         // The membership held here before, bound again: the server makes no new locator (D871 §3).
         const locator = taken.locator === "" ? (moved.locator ?? "") : taken.locator;
-        keepMembership(browserStorage(), "viewer", {
+        keepMembership(storage, "viewer", {
           ...membershipOf({ ...taken, locator }),
           ...(moved.link === undefined ? {} : { link: moved.link }),
         });

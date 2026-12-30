@@ -4,12 +4,12 @@ import type { Api } from "@orpheum/sdk/client";
 import type { components } from "@orpheum/sdk/gen/api";
 import { useEffect } from "react";
 
-import { browserStorage, tabStorage } from "./browser-storage.ts";
+import { browserStorage, tabStorage, type StringStorage } from "./browser-storage.ts";
 import { idempotent } from "./idempotent.ts";
 import { ApiProblem, dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.ts";
 import { offerCastAgain } from "./together-cast-back.ts";
-import { useMembership } from "./together-membership.ts";
+import { useMembership, useViewerMembership } from "./together-membership.ts";
 import { readUnlessFresh, rememberAnswer } from "./use-resource.ts";
 import {
   noteHostedElsewhere,
@@ -38,7 +38,7 @@ type MyTogether = components["schemas"]["MyTogetherBody"];
 export function useHostedElsewhereHere(): HostedElsewhere | undefined {
   const elsewhere = useHostedElsewhere();
   const isHosting = useMembership(tabStorage, "host") !== undefined;
-  const isViewing = useMembership(browserStorage, "viewer") !== undefined;
+  const isViewing = useViewerMembership() !== undefined;
   return isHosting || isViewing || elsewhere?.isGuest === true ? undefined : elsewhere;
 }
 
@@ -61,10 +61,10 @@ export function useMoveHere(
  * the seat's screen says it moved and offers it back (together-seat.tsx, D867 §14): read before the
  * membership is forgotten.
  */
-export function noteGuestPlaceTakenFrom(): void {
-  const kept = readMembership(browserStorage(), "viewer");
+export function noteGuestPlaceTakenFrom(storage: StringStorage): void {
+  const kept = readMembership(storage, "viewer");
   if (kept !== undefined) {
-    keepHeldHere(browserStorage(), kept); // moved back here, bound again (D871 §2)
+    keepHeldHere(storage, kept); // moved back here, bound again (D871 §2)
     noteHostedElsewhere({
       sessionId: kept.sessionId,
       deviceName: undefined,

@@ -9,9 +9,8 @@ import {
 } from "./play-upward.ts";
 import type { WayBackFilm } from "./play-upward.ts";
 import { wayBackLine } from "./player-back.tsx";
-import { browserStorage } from "./browser-storage.ts";
 import { useGuestsLeaving } from "./together-guest-held.tsx";
-import { useMembership } from "./together-membership.ts";
+import { useViewerMembership } from "./together-membership.ts";
 import type { Membership } from "./together-storage.ts";
 import "./together-viewer.css";
 
@@ -344,7 +343,7 @@ interface GuestFilm {
 
 /** Gives children the guest's leaving (PlayLeavingContext), where this browser keeps their membership. */
 function GuestsWayOut(props: { readonly children: ReactNode }): ReactNode {
-  const membership = useMembership(browserStorage, "viewer");
+  const membership = useViewerMembership();
   return membership === undefined ? (
     props.children
   ) : (

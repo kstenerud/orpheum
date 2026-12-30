@@ -16,6 +16,7 @@ import type { StartCause } from "@orpheum/sdk/start-window";
 import { NextWarmUp, playOnWarmUp, type WarmUp } from "@orpheum/sdk/warm-up";
 
 import { isFlagOn } from "./browser-flags.ts";
+import { browserStorage } from "./browser-storage.ts";
 import { deviceDataCapKbps, deviceDataCaps } from "./data-cap.ts";
 import { noteDecisionTimes } from "./decision-times.ts";
 import type { LadderOffer, startOn } from "./moving-down.ts";
@@ -152,7 +153,7 @@ export const shouldStartOnFilmsPictureKey = "orpheum.debug.shouldStartOnFilmsPic
  * test of Firefox on macOS, 2026-10-18).
  */
 function startsOnFilmsPicture(): boolean {
-  return isFlagOn(shouldStartOnFilmsPictureKey);
+  return isFlagOn(shouldStartOnFilmsPictureKey, browserStorage());
 }
 
 /** The start rate that puts a player on a ladder's top quality. */

@@ -11,13 +11,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { browserStorage, tabStorage } from "./browser-storage.ts";
+import { tabStorage } from "./browser-storage.ts";
 import { wasReceiving } from "./cast-receiving-mark.ts";
 import { dismissNotice, type Notice } from "./notice.ts";
 import type { Route } from "./router.ts";
 import { useServices } from "./services.ts";
 import { useCastReceived, useHostedElsewhere, type HostedElsewhere } from "./session-store.ts";
-import { useMembership } from "./together-membership.ts";
+import { useViewerMembership } from "./together-membership.ts";
 import { moveGuestPartHere, moveOf } from "./together-mine.ts";
 
 /**
@@ -33,7 +33,7 @@ export function useSeatElsewhere(): HostedElsewhere | undefined {
 
 /** Whether this browser holds a session's place, or this device receives a cast: no seat's device. */
 function useIsPlaceHere(): boolean {
-  const isViewing = useMembership(browserStorage, "viewer") !== undefined;
+  const isViewing = useViewerMembership() !== undefined;
   const isReceiving = useCastReceived() !== undefined || wasReceiving(tabStorage());
   return isViewing || isReceiving;
 }
