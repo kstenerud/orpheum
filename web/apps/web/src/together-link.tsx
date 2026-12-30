@@ -11,7 +11,8 @@ import { QrCode } from "./qr-code.tsx";
 import { useInviteFocused } from "./together-invite-focus.ts";
 import { useServices } from "./services.ts";
 import type { Issued } from "./together-inviting.ts";
-import { canShareLinks, shareLink } from "./web-share.ts";
+import { useLinkActionsLayout } from "./together-link-hooks.ts";
+import { shareLink } from "./web-share.ts";
 
 /**
  * The link a person joins by: its origin, /t, and the secret after # so no request carries it (D243
@@ -22,37 +23,56 @@ function togetherUrl(origin: string, issued: Pick<Issued, "secret" | "link">): s
   return issued.link ?? `${origin}/${linkKinds.together}#${issued.secret}`;
 }
 
-/** Copy link, and Share… where the device can send it itself; onRefused told where either is refused. */
+/**
+ * Copy link, and Share… where the device can send it itself, first and the main one on a touch
+ * screen, one over the other on a phone (useLinkActionsLayout); onRefused told where either is
+ * refused.
+ */
 function LinkActions(props: { readonly url: string; readonly onRefused: () => void }): JSX.Element {
   const { t } = useTranslation();
+  const { canShare, isShareFirst, isStacked } = useLinkActionsLayout();
+  const copy = (
+    <CopyButton
+      text={props.url}
+      label={t("watchTogether.copyLink")}
+      copiedNote={t("share.copied")}
+      refusedNote={t("watchTogether.copyRefused")}
+      onRefused={props.onRefused}
+      className={
+        isShareFirst ? "watch-together__copy" : "watch-together__copy watch-together__main"
+      }
+    />
+  );
+  const share = canShare ? (
+    <button
+      type="button"
+      className={
+        isShareFirst ? "watch-together__share watch-together__main" : "watch-together__share"
+      }
+      onClick={() => {
+        shareLink(props.url, props.onRefused);
+      }}
+    >
+      {t("watchTogether.share")}
+    </button>
+  ) : null;
   return (
-    <div className="watch-together__link-actions">
-      <CopyButton
-        text={props.url}
-        label={t("watchTogether.copyLink")}
-        copiedNote={t("share.copied")}
-        refusedNote={t("watchTogether.copyRefused")}
-        onRefused={props.onRefused}
-        className="watch-together__copy"
-      />
-      {canShareLinks() ? (
-        <button
-          type="button"
-          className="watch-together__share"
-          onClick={() => {
-            shareLink(props.url, props.onRefused);
-          }}
-        >
-          {t("watchTogether.share")}
-        </button>
-      ) : null}
+    <div
+      className={
+        isStacked
+          ? "watch-together__link-actions watch-together__link-actions--stacked"
+          : "watch-together__link-actions"
+      }
+    >
+      {isShareFirst ? share : copy}
+      {isShareFirst ? copy : share}
     </div>
   );
 }
 
 /**
  * A link to pass on, just made or shown again (D740's slice 5): as a QR code a phone's camera opens,
- * Copy link, and Share… where the device can send it itself, the main one on a touch screen (CSS);
+ * Copy link, and Share… where the device can send it itself, the main one on a touch screen (LinkActions);
  * the text itself folded away, unfolded where the browser refuses the copy or the share so it can be
  * selected, and until when it admits whoever it is for (D346). Drawn in place of the invite (InviteInline);
  * under it Invite someone else, which goes back to the invite, and Done.

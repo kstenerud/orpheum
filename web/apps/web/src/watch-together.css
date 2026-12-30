@@ -46,27 +46,24 @@
 }
 
 /* On a phone, one over the other, each the column's width (the boards' PhoneFlowLink). */
-:where([data-form="phone"]) .watch-together__link-actions {
+.watch-together__link-actions--stacked {
   flex-direction: column;
   align-items: stretch;
 }
 
-.watch-together__copy,
-:root[data-input="touch"] .watch-together__share {
+/* The main one of the two: Copy link, or Share… first on a touch screen (useLinkActionsLayout). */
+.watch-together__main {
   border-color: var(--color-accent);
   background: var(--color-accent);
   color: var(--color-on-accent);
 }
 
-:where(:root:not([data-input="touch"])) .watch-together__copy:hover {
+:where(:root:not([data-input="touch"])) .watch-together__main:hover {
   background: var(--color-accent-hover);
 }
 
-:root[data-input="touch"] .watch-together__share {
-  order: -1;
-}
-
-:root[data-input="touch"] .watch-together__copy:has(~ .watch-together__share) {
+/* Copy link after Share…, the second of the two. */
+.watch-together__share + .watch-together__copy {
   border-color: var(--color-border);
   background: var(--color-surface);
   color: inherit;
