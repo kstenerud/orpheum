@@ -45588,8 +45588,14 @@ request a confirmation first."
    revert-red verdict goes stale only for a change under `web/`, and a Go file outside what the web
    client is served by does not widen the browser tier (gate-audit-log.md, 2026-12-30).
 
+**§3's second change is held** (the lead, 2026-12-30): as worded it lets a batch changing only the node
+or the core's Go skip every playback spec, the tier's main job, since the tier runs the core and the node
+from the one binary. The case that prompted it was a CLI subcommand the tier never runs
+(`cmd/orpheum/bugreport.go`). Put to the owner instead: only a command's file the tier's runs never
+execute reaches no spec.
+
 **Proven by:** §2: `TestLive_TheSilenceLimitIsFiveOfTheClientsPings`,
 `TestLive_ADeviceIsListedWhileItsSocketIsOpenAndGoneAfterTheSilenceLimit` (which shortens the live
-socket's own limit).
+socket's own limit). §3's first change: `test_a_web_files_browser_verdict_outlives_a_server_change_and_not_a_web_one`.
 
 **Status:** decided; building (2026-12-30).
