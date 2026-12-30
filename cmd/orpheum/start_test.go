@@ -16,6 +16,7 @@ import (
 
 	"github.com/BurntSushi/toml"
 
+	"github.com/kstenerud/orpheum/internal/core/instancedir"
 	"github.com/kstenerud/orpheum/internal/deployment"
 	"github.com/kstenerud/orpheum/internal/testutil"
 )
@@ -424,6 +425,42 @@ func TestStart_TakesTheNetworkSettingsOnceFromTheValuesFileThenKeepsThem(t *test
 		router != "" {
 		t.Errorf("the core's HTTPS listen and router after the Network page set them = %v, %q; want :9544 and none, "+
 			"not the values file's", listen, router)
+	}
+}
+
+// A restore a stop left part way through its swap is finished before the start reads the kept network
+// settings, which are in the persistent directory being swapped: the start writes the restored
+// data's, not the replaced data's (file-picker.md §9.3).
+func TestStart_FinishesARestoresSwapBeforeItReadsTheKeptNetworkSettings(t *testing.T) {
+	t.Parallel()
+	dir, runDir := t.TempDir(), filepath.Join(testutil.SocketDirectory(t), "run")
+	if err := startIn(dir, runDir, "nas", startOptionsFrom(t)); err != nil {
+		t.Fatal(err)
+	}
+	replaced := deployment.Network{HTTPSPort: 9544, WebRTCPort: 9545}
+	if err := deployment.WriteNetwork(deployment.NetworkPath(dir), replaced); err != nil {
+		t.Fatal(err)
+	}
+	persistent := filepath.Dir(deployment.NetworkPath(dir))
+	restore := instancedir.RestoreDirectoryBeside(persistent)
+	staged := filepath.Join(restore, "persistent.new")
+	if err := os.CopyFS(staged, os.DirFS(persistent)); err != nil {
+		t.Fatal(err)
+	}
+	restored := deployment.Network{HTTPSPort: 9644, WebRTCPort: 9645}
+	if err := deployment.WriteNetwork(filepath.Join(staged, deployment.NetworkFile), restored); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(restore, "order.json"), []byte(`{"state":"swapping"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := startIn(dir, runDir, "nas", startOptionsFrom(t)); err != nil {
+		t.Fatal(err)
+	}
+	coreConfig, _ := writtenConfig(t, filepath.Join(dir, "core"), kindCore)
+	if listen := coreConfig["https"]["listen"]; listen != ":9644" {
+		t.Errorf("the core's HTTPS listen after a start that finished a restore's swap = %v; want the restored "+
+			"data's :9644", listen)
 	}
 }
 

@@ -75,7 +75,7 @@ export type RestoreStep =
     };
 
 /** What the question's fields hold as Restore is pressed. */
-export interface RestoreAsked {
+interface RestoreAsked {
   readonly ownPassword: string;
   readonly keysPassword: string;
   /** Whether the tick to restore without the keys is set. */

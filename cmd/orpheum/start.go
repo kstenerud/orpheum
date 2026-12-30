@@ -90,12 +90,6 @@ func commandStart(ctx context.Context, call invocation) int {
 	if err != nil {
 		return call.fail(fmt.Errorf("this machine's host name: %w", err))
 	}
-	// The kept network.toml startDeployment reads is in the persistent directory a restore swaps.
-	if instance, loadErr := loadInstance(filepath.Join(deploymentMount, string(kindCore)), kindCore); loadErr == nil {
-		if err = finishSwap(instance); err != nil {
-			return call.fail(err)
-		}
-	}
 	fellBack, err := startDeployment(deploymentMount, deploymentRun, hostName, options, portBinds)
 	if err != nil {
 		return call.fail(err)
@@ -203,6 +197,12 @@ var errNoDeployment = errors.New("the deployment's directory is not there; the c
 func startDeployment(dir, runDir, hostName string, options startOptions, binds func(Ports) error) ([]string, error) {
 	if info, err := os.Stat(dir); err != nil || !info.IsDir() {
 		return nil, fmt.Errorf("%w: %s", errNoDeployment, dir)
+	}
+	// The kept network.toml read below is in the persistent directory a restore swaps.
+	if instance, loadErr := loadInstance(filepath.Join(dir, string(kindCore)), kindCore); loadErr == nil {
+		if err := finishSwap(instance); err != nil {
+			return nil, err
+		}
 	}
 	values := deployment.StartingValues(deployment.Release)
 	values.HTTP.Port = options.httpPort

@@ -7,11 +7,14 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/kstenerud/orpheum/discovery/proof"
 	"github.com/kstenerud/orpheum/internal/core/identity"
+	"github.com/kstenerud/orpheum/internal/core/instancedir"
 )
 
 // checkPersonKey fails the test unless the instance holds name's away-from-home key made from
@@ -84,6 +87,18 @@ func TestResetAdmin_FromTheCommandLineMakesOnePersonTheOnlyAdmin(t *testing.T) {
 		t.Fatalf("reset-admin = %+v; want rescue made the admin and owner demoted", done)
 	}
 	checkPersonKey(t, config, "rescue", "rescue-password")
+	// What a reset changes, a restore that waits for the next start would replace (file-picker.md §9.3).
+	restore := instancedir.RestoreDirectoryBeside(config.Instance.PersistentDir)
+	if err := os.MkdirAll(restore, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(restore, "order.json"), []byte(`{"state":"asked"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if refused := reset("later-password\n", "--name", "later"); refused.status == exitSuccess ||
+		!strings.Contains(refused.stderr, "a restore waits for the next start") {
+		t.Errorf("a reset while a restore waits = %+v; want it refused, saying the restore waits", refused)
+	}
 	if !isAdminAt(t, server.baseURL, "rescue", "rescue-password") ||
 		isAdminAt(t, server.baseURL, "owner", ownerPassword) {
 		t.Error("after the reset, want rescue alone the admin, and owner still able to sign in")
