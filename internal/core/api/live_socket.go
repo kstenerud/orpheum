@@ -131,7 +131,7 @@ func (server *Server) serveLiveSocket(
 				append(device, slogx.EventKey, "liveUnknownKey", "err", "the key "+strconv.QuoteToASCII(key))...)
 		}),
 	}
-	ended := readLive(ctx, connection, send, heard, time.Duration(server.togetherSilence.Load()), server.logger)
+	ended := readLive(ctx, connection, send, heard, time.Duration(server.liveSilence.Load()), server.logger)
 	dependencies.Live.Disconnect(registered) // nothing is sent to it after this
 	server.logger.DebugContext(ctx, "live: a device disconnected",
 		append([]any{slogx.EventKey, "liveDeviceDisconnected"}, append(device, "why", ended.Error())...)...)

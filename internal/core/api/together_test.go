@@ -533,6 +533,17 @@ func TestTogether_TheSilenceLimitIsThreeOfTheClientsPings(t *testing.T) {
 	}
 }
 
+// A device's live socket is taken for gone after five of the web client's pings, more than a minute:
+// a hidden tab's timers run about once a minute in Chrome, and three pings dropped it (D889 §2).
+func TestLive_TheSilenceLimitIsFiveOfTheClientsPings(t *testing.T) {
+	t.Parallel()
+	web := time.Duration(readTogetherClient(t).PingEveryMs) * time.Millisecond
+	if web != 15*time.Second || api.LiveSilenceLimit != 5*web || api.LiveSilenceLimit <= time.Minute {
+		t.Errorf("the client pings every %v and the live socket waits %v; want five pings, over a minute",
+			web, api.LiveSilenceLimit)
+	}
+}
+
 // togetherClient is testdata/together-client.json: how the web client's Watch Together connection
 // pings and the protocol it speaks, the shared vectors its own tests hold it to (D642).
 type togetherClient struct {

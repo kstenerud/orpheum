@@ -21,6 +21,7 @@ const (
 	CacheForADay             = cacheForADay
 	ClientPingEvery          = clientPingEvery
 	IdempotentAnswerKept     = idempotentAnswerKept
+	LiveSilenceLimit         = liveSilenceLimit
 	ProblemBodySchemaName    = problemBodySchemaName
 	SchemaRefPrefix          = schemaRefPrefix
 	SilenceLimit             = silenceLimit
@@ -72,6 +73,9 @@ func (server *Server) NamedLoaderOrigin() *atomic.Pointer[string] { return &serv
 
 // TogetherSilence is how long a Watch Together device may send nothing, in nanoseconds.
 func (server *Server) TogetherSilence() *atomic.Int64 { return &server.togetherSilence }
+
+// LiveSilence is the live socket's silence limit, which a test shortens.
+func (server *Server) LiveSilence() *atomic.Int64 { return &server.liveSilence }
 
 // TogetherTuning is how a device follows its group, as the settings say now.
 func (server *Server) TogetherTuning(ctx context.Context, dependencies *Dependencies) (together.Tuning, error) {

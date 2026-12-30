@@ -256,6 +256,9 @@ type Server struct {
 	// togetherSilence is how long a Watch Together device may send nothing, in nanoseconds:
 	// silenceLimit, which a test shortens.
 	togetherSilence atomic.Int64
+	// liveSilence is how long a device's live socket may send nothing, in nanoseconds:
+	// liveSilenceLimit, which a test shortens.
+	liveSilence atomic.Int64
 	// togetherRefusals are the Watch Together links refused, checked or joined by, said at debug one
 	// line a minute at most across the process (logTogetherRefusal; D780 §3).
 	togetherRefusals slogx.Failing
@@ -336,7 +339,7 @@ func newServer(logger *slog.Logger, schemas huma.Registry) *Server {
 	config := documentConfig(schemas)
 	mux := http.NewServeMux()
 	server := &Server{mux: mux, logger: logger.With("component", "api")}
-	server.togetherSilence.Store(int64(silenceLimit))
+	server.storeSilenceLimits()
 	config.Transformers = append(config.Transformers, server.logErrorAnswer)
 	server.humaAPI = humago.NewWithPrefix(mux, Prefix, config)
 	server.health.status = StatusStarting
@@ -379,6 +382,12 @@ func newServer(logger *slog.Logger, schemas huma.Registry) *Server {
 	mux.HandleFunc(Prefix+"/", answerNoSuchRoute)
 	openResponses(server.humaAPI.OpenAPI(), schemas == nil)
 	return server
+}
+
+// storeSilenceLimits sets how long a device may send nothing on each socket, which a test shortens.
+func (server *Server) storeSilenceLimits() {
+	server.togetherSilence.Store(int64(silenceLimit))
+	server.liveSilence.Store(int64(liveSilenceLimit))
 }
 
 // registerWhatPagesLog registers what pages send for the server's log alone: a page's failure, and

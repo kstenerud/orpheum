@@ -56,6 +56,11 @@ const clientPingEvery = 15 * time.Second
 // until the operating system gives up on it, many minutes later (staging, 2026-10-06).
 const silenceLimit = 3 * clientPingEvery
 
+// liveSilenceLimit is how long a device's live (presence) socket may send nothing before the device is
+// taken for gone: five pings, more than a minute, as a hidden tab's timers run about once a minute in
+// Chrome and three pings dropped it every few minutes (D889 §2; idiosyncrasies.md).
+const liveSilenceLimit = 5 * clientPingEvery
+
 // errSilent is the cause a read's context ends with when the device stayed silent.
 var errSilent = errors.New("the device stayed silent")
 

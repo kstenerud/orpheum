@@ -194,7 +194,7 @@ func TestLive_ADeviceIsListedWhileItsSocketIsOpenAndGoneAfterTheSilenceLimit(t *
 	phoneToken := harness.createAdminAndSignIn(t)
 	tvToken := harness.signIn(t, "owner", "owner-password")
 	phone, tv := harness.thisDevice(t, phoneToken), harness.thisDevice(t, tvToken)
-	harness.server.TogetherSilence().Store(int64(300 * time.Millisecond))
+	harness.server.LiveSilence().Store(int64(300 * time.Millisecond))
 	phoneSocket := harness.dialLive(t, phoneToken)
 	phoneSocket.keepAlive(50 * time.Millisecond)
 	phoneSocket.awaitDevices(phone)

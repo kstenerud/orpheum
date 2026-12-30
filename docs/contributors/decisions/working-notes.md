@@ -45588,4 +45588,8 @@ request a confirmation first."
    revert-red verdict goes stale only for a change under `web/`, and a Go file outside what the web
    client is served by does not widen the browser tier (gate-audit-log.md, 2026-12-30).
 
+**Proven by:** §2: `TestLive_TheSilenceLimitIsFiveOfTheClientsPings`,
+`TestLive_ADeviceIsListedWhileItsSocketIsOpenAndGoneAfterTheSilenceLimit` (which shortens the live
+socket's own limit).
+
 **Status:** decided; building (2026-12-30).
