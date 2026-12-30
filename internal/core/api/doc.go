@@ -251,6 +251,15 @@
 //     offered none. TestHomeAddress_TheSetupPageIsOfferedTheGuessFromHome,
 //     TestHomeAddress_TheSetupPageIsOfferedTheAddressTheBrowserReachedItAt.
 //
+//   - A restore onto a new server (restore_setup.go, file-picker.md §9.4) is the admin's restore
+//     (restore.go), the same functions behind a different first step: the setup code, from the body
+//     alone, checked under a limit of its own before any file is opened, and refused once any
+//     account exists; its order is written while still none does, and the setup code goes with it.
+//     TestSetupRestore_ANewServerRestoresABackupByTheSetupCode,
+//     TestSetupRestore_AWrongCodeIsRefusedBeforeAnyFileAndIsLimited,
+//     TestSetupRestore_EachRefusesOnceAnAccountExists,
+//     TestSetupRestore_TheCodeIsNeverTakenFromTheAddress.
+//
 //   - The Network page is told a guessed address at home may be wrong once a direct request from home
 //     named the server by a private IPv4 address no interface of it holds (D588 §2).
 //     TestHomeAddress_TheSystemPageIsToldTheGuessMayBeWrong.
@@ -712,7 +721,8 @@
 //     config.go, secrets.go, health.go, identification.go, libraries.go, browse.go, item.go (one
 //     item of any kind, D416 §2), art.go, doctor.go, system.go, playback.go, subtitle.go,
 //     subtitle_fetch.go, preferences.go, report.go, home.go, watched.go (marking by hand, D370),
-//     accounts.go, devices.go and jobs.go.
+//     accounts.go, devices.go and jobs.go. restore.go is a restore an admin asks, and
+//     restore_setup.go the same restore asked by the setup code on a new server.
 //   - access.go: who may call an operation, its capability and security schemes (callableBy, D425 §6).
 //   - server.go holds the readiness gate and the authentication helpers: requireSignedIn,
 //     requireAdmin and requireAccountManager; requireMetadataEditor is in identification.go,

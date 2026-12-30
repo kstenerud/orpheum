@@ -2573,6 +2573,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/setup/backups/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Before the first account, end a check of a backup and remove its copy (file-picker.md §9.4) */
+        post: operations["endSetupRestoreCheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/setup/backups/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Before the first account, copy a backup aside and check it for a restore (file-picker.md §9.4) */
+        post: operations["checkSetupRestore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/setup/backups/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Before the first account, list each place a restore may take a backup from (file-picker.md §9.4) */
+        post: operations["listSetupRestoreFiles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/setup/backups/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Before the first account, ask for the restore of a checked backup; the server then restarts, or halts until started again (file-picker.md §9.4) */
+        post: operations["askSetupRestore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/start": {
         parameters: {
             query?: never;
@@ -6998,6 +7066,25 @@ export interface components {
         SettingsOutputBody: {
             settings: components["schemas"]["SettingBody"][] | null;
         };
+        SetupAskRestoreInputBody: {
+            checkId: string;
+            keysPassword?: string;
+            /** @description The one-time code the server logged at start */
+            setupCode: string;
+            withoutKeys?: boolean;
+        };
+        SetupCheckRestoreInputBody: {
+            name: string;
+            /** @enum {string} */
+            place: "backups" | "copies";
+            /** @description The one-time code the server logged at start */
+            setupCode: string;
+        };
+        SetupEndRestoreCheckInputBody: {
+            checkId: string;
+            /** @description The one-time code the server logged at start */
+            setupCode: string;
+        };
         SetupInputBody: {
             addressAtHome?: string;
             name: string;
@@ -7011,6 +7098,10 @@ export interface components {
             /** @description No one can sign in until the first admin is made with the setup code */
             isRequired: boolean;
             isSetupCodeInLogAlone?: boolean;
+        };
+        SetupRestoreFilesInputBody: {
+            /** @description The one-time code the server logged at start */
+            setupCode: string;
         };
         ShellBody: {
             /**
@@ -13951,6 +14042,136 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    endSetupRestoreCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetupEndRestoreCheckInputBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    checkSetupRestore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetupCheckRestoreInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckRestoreOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listSetupRestoreFiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetupRestoreFilesInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreFilesOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    askSetupRestore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetupAskRestoreInputBody"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskRestoreOutputBody"];
                 };
             };
             /** @description Error */

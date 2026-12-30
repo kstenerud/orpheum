@@ -10,6 +10,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/core/backup"
 	"github.com/kstenerud/orpheum/internal/core/instancedir"
 	"github.com/kstenerud/orpheum/internal/core/secrets"
@@ -120,6 +121,7 @@ func (server *Server) registerRestore() {
 			"again (file-picker.md §9.2, §9.3)",
 		Extensions: callableBy(capabilityAdmin),
 	}, server.askRestore)
+	server.registerSetupRestore()
 }
 
 func (server *Server) listRestoreFiles(ctx context.Context, input *AuthorizationHeader) (*RestoreFilesOutput, error) {
@@ -127,6 +129,12 @@ func (server *Server) listRestoreFiles(ctx context.Context, input *Authorization
 	if err != nil {
 		return nil, err
 	}
+	return server.restoreFiles(ctx, dependencies)
+}
+
+// restoreFiles lists each place a restore may take a backup from, for a caller already let through: an
+// admin, or the setup code on a new server.
+func (server *Server) restoreFiles(ctx context.Context, dependencies *Dependencies) (*RestoreFilesOutput, error) {
 	output := &RestoreFilesOutput{}
 	output.Body.Places = []RestorePlaceBody{}
 	for _, place := range []string{backup.PlaceBackups, backup.PlaceCopies} {
@@ -155,7 +163,15 @@ func (server *Server) checkRestore(ctx context.Context, input *CheckRestoreInput
 	if err != nil {
 		return nil, err
 	}
-	check, err := dependencies.Backups.CheckBackup(ctx, input.Body.Place, input.Body.Name)
+	return server.checkForRestore(ctx, dependencies, input.Body.Place, input.Body.Name, isFromHome(ctx))
+}
+
+// checkForRestore copies the backup name in place aside and checks it, for a caller already let through;
+// fromHome is whether that caller asks from home, which only says whether they may be locked out.
+func (server *Server) checkForRestore(
+	ctx context.Context, dependencies *Dependencies, place, name string, fromHome bool,
+) (*CheckRestoreOutput, error) {
+	check, err := dependencies.Backups.CheckBackup(ctx, place, name)
 	if err != nil {
 		if refused := checkRefusal(err); refused != nil {
 			return nil, refused
@@ -163,14 +179,14 @@ func (server *Server) checkRestore(ctx context.Context, input *CheckRestoreInput
 		return nil, server.logInternalError(ctx, "check a backup for a restore", err)
 	}
 	output := &CheckRestoreOutput{}
-	output.Body.CheckID, output.Body.Name, output.Body.SizeBytes = check.ID, input.Body.Name, check.SizeBytes
+	output.Body.CheckID, output.Body.Name, output.Body.SizeBytes = check.ID, name, check.SizeBytes
 	output.Body.MadeBy, output.Body.SchemaVersion = check.Plan.MadeBy(), check.Plan.SourceState.Version
 	output.Body.IsDatabaseOnly = check.Plan.IsDatabaseOnly
 	output.Body.NeedsKeysPassword = check.Plan.NeedsKeysPassword()
 	output.Body.RestartsBySelf, output.Body.Summary = dependencies.RestoreRestartsBySelf, check.Plan.Describe()
 	output.Body.IsReachChanged, output.Body.RestoredAddress = check.Plan.IsReachChanged, check.Plan.RestoredAddress
 	output.Body.IsCertificateNewWithoutKeys = check.Plan.NeedsKeysPassword() // Plan.Describe: a new certificate
-	output.Body.MayLockOutFromAway = !isFromHome(ctx) && !check.Plan.AdministersFromAway
+	output.Body.MayLockOutFromAway = !fromHome && !check.Plan.AdministersFromAway
 	return output, nil
 }
 
@@ -205,7 +221,12 @@ func (server *Server) endRestoreCheck(ctx context.Context, input *EndRestoreChec
 	if err != nil {
 		return nil, err
 	}
-	err = dependencies.Backups.EndCheck(input.CheckID)
+	return server.endCheck(ctx, dependencies, input.CheckID)
+}
+
+// endCheck ends the check checkID and removes its copy, for a caller already let through.
+func (server *Server) endCheck(ctx context.Context, dependencies *Dependencies, checkID string) (*struct{}, error) {
+	err := dependencies.Backups.EndCheck(checkID)
 	if errors.Is(err, backup.ErrCheckGone) {
 		return nil, newError(http.StatusNotFound, CodeCheckExpired, err.Error())
 	}
@@ -227,10 +248,24 @@ func (server *Server) askRestore(ctx context.Context, input *AskRestoreInput) (*
 	if err = dependencies.Auth.CheckPassword(ctx, principal.UserID, input.Body.OwnPassword); err != nil {
 		return nil, ownPasswordRefusal(err, "ownPassword", "check the admin's password for a restore")
 	}
+	choice := backup.RestoreChoice{KeysPassword: keysPassword, WithoutKeys: input.Body.WithoutKeys}
+	return server.orderRestore(ctx, dependencies, input.Body.CheckID, choice, func(write func() error) error {
+		return write()
+	})
+}
+
+// orderRestore writes the order to restore the check checkID as choice says, for a caller already let
+// through, within guard, which runs the writing or refuses it; once the answer is sent, the server
+// restarts or halts (Dependencies.ExitForRestore).
+func (server *Server) orderRestore(
+	ctx context.Context, dependencies *Dependencies, checkID string, choice backup.RestoreChoice,
+	guard func(write func() error) error,
+) (*AskRestoreOutput, error) {
 	restoreID := rand.Text()
-	err = dependencies.Backups.AskRestore(ctx, input.Body.CheckID,
-		backup.RestoreChoice{KeysPassword: keysPassword, WithoutKeys: input.Body.WithoutKeys}, restoreID)
+	err := guard(func() error { return dependencies.Backups.AskRestore(ctx, checkID, choice, restoreID) })
 	switch {
+	case errors.Is(err, auth.ErrSetupComplete):
+		return nil, server.authError(ctx, "order a restore onto a new server", err)
 	case errors.Is(err, backup.ErrCheckGone):
 		return nil, newError(http.StatusNotFound, CodeCheckExpired, err.Error())
 	case errors.Is(err, backup.ErrKeysPasswordNeeded), errors.Is(err, secrets.ErrWrongKeysPassword):

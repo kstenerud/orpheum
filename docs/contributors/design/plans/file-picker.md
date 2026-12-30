@@ -657,9 +657,9 @@ replace the server's data before its owner arrives.
   once an account exists, checked again as the order is written. A wrong code counts in a limiter of its
   own, and is judged before any file is opened.
 - The code is typed on that page once, before the picker opens. A wrong one is said at its field.
-- The setup code's file is in the run directory, which every compose file gives the node to read, as
-  the first admin's making is today. Move the file into the core's data folder, beside
-  `persistent`, in slice 8, so a node taken over can neither make the first admin nor restore.
+- The setup code's file was in the run directory, which every compose file gives the node to read.
+  Slice 8 moved it into the core's `restore/`, beside `persistent`, so a node taken over can neither
+  make the first admin nor restore.
 - There is no own password to ask. After the restore the accounts are the backup's; the setup code's
   file is removed if they hold an admin.
 
@@ -715,8 +715,17 @@ copy whose database is unpacked into `restore/`, never the run directory, and th
 check at a time, a new one ending the one before); the exit a supervisor restarts on after `Ask`
 (web-restore.md §4.5) and, where none does, the halt that answers only `/health` and the waiting
 words, tested end to end; and §9.3's answers in the check, `isReachChanged`, `restoredAddress`,
-`isCertificateNewWithoutKeys` and `mayLockOutFromAway`. Not built: the setup endpoints of §9.4 and
-the web's showing of §9.3's answers.
+`isCertificateNewWithoutKeys` and `mayLockOutFromAway`. Not built: the web's showing of §9.3's
+answers.
+
+**Slice 8 stands at** (2026-12-30): the server half is built. The four endpoints of §9.4 are the
+admin's restore behind the setup code instead of a session; the code is checked under a limiter of
+its own with one key for the whole server (before the first admin there is nobody to count by, and a
+key for each network would give guesses from many addresses each a limit of their own), and the order
+is written under the lock that making the first admin takes, the setup code removed with it, so no
+first admin can be made before the restart. At the next start, a restore that brought any account,
+admin or not, leaves no setup code, as a start always has; one that brought none is given a new one.
+The setup code's file is in `restore/`. Not built: the first page's "Restore from a backup".
 
 **Documentation goes with its slice:** `internal/core/backup/doc.go` says a restore is "never an
 endpoint" (6); `backup-restore.md`'s "Restore" and

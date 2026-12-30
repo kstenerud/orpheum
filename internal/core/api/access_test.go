@@ -80,8 +80,13 @@ var secretsChecked = map[string]string{
 	"getClientManifest": "none: the served client's signed manifest, public by design (D195)",
 	"getRekeys":         "none: the chain of the server's key changes, which its discovery serves to anyone (D618 §4)",
 	"setup":             "the setup code from the server's log (Auth.CompleteSetup)",
-	"signIn":            "the name and password (Auth.SignIn)",
-	"register":          "the invitation's or registration link's secret (Auth.Register)",
+	// A restore onto a new server (file-picker.md §9.4).
+	"listSetupRestoreFiles": "the setup code, while no account exists (Auth.CheckSetupCode)",
+	"checkSetupRestore":     "the setup code, while no account exists (Auth.CheckSetupCode)",
+	"endSetupRestoreCheck":  "the setup code, while no account exists (Auth.CheckSetupCode)",
+	"askSetupRestore":       "the setup code, while no account exists (Auth.CheckSetupCode, Auth.WithNoAccount)",
+	"signIn":                "the name and password (Auth.SignIn)",
+	"register":              "the invitation's or registration link's secret (Auth.Register)",
 	"proveKeyByLink": "the link's locate hash, which no live link has unless the caller holds its secret " +
 		"(Discovery.ProveKeyByLink)",
 	"getLinkKind":    "the invitation's or registration link's secret (Auth.KindOfLink)",

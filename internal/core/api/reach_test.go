@@ -255,6 +255,8 @@ func TestReach_EveryOperationChecksReachIsAnAdminsOrHoldsNoLibraryContent(t *tes
 		"getHealth", "setup", "getSetup", "signIn", "signOut", "register", "getLinkKind",
 		"requestPairing", "getPairingState", "takePairedSession", "handOffSession", "redeemSession",
 		"getClientManifest", "getRekeys",
+		// A restore onto a new server, by the setup code: backups' files and their check, no library.
+		"listSetupRestoreFiles", "checkSetupRestore", "endSetupRestoreCheck", "askSetupRestore",
 		// A Watch Together session's own management: a link is the grant (D117, D246 §3), and the host
 		// puts on only what they reach (D122, TestHub_TheHostChangesWhatPlaysOnlyToAFilmTheyMayPlay).
 		"openTogether", "getTogether", "addTogetherLink", "removeTogetherLink",

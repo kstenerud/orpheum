@@ -10289,6 +10289,81 @@
         ],
         "type": "object"
       },
+      "SetupAskRestoreInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "checkId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "keysPassword": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "setupCode": {
+            "description": "The one-time code the server logged at start",
+            "minLength": 1,
+            "type": "string",
+            "writeOnly": true
+          },
+          "withoutKeys": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "setupCode",
+          "checkId"
+        ],
+        "type": "object"
+      },
+      "SetupCheckRestoreInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "place": {
+            "enum": [
+              "backups",
+              "copies"
+            ],
+            "type": "string"
+          },
+          "setupCode": {
+            "description": "The one-time code the server logged at start",
+            "minLength": 1,
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "setupCode",
+          "place",
+          "name"
+        ],
+        "type": "object"
+      },
+      "SetupEndRestoreCheckInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "checkId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "setupCode": {
+            "description": "The one-time code the server logged at start",
+            "minLength": 1,
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "setupCode",
+          "checkId"
+        ],
+        "type": "object"
+      },
       "SetupInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -10335,6 +10410,21 @@
         },
         "required": [
           "isRequired"
+        ],
+        "type": "object"
+      },
+      "SetupRestoreFilesInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "setupCode": {
+            "description": "The one-time code the server logged at start",
+            "minLength": 1,
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "setupCode"
         ],
         "type": "object"
       },
@@ -22633,6 +22723,171 @@
         },
         "security": [],
         "summary": "Create the first admin with the one-time setup code from the log",
+        "tags": [
+          "Setup and auth"
+        ],
+        "x-orpheum-capability": "none"
+      }
+    },
+    "/setup/backups/cancel": {
+      "post": {
+        "operationId": "endSetupRestoreCheck",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetupEndRestoreCheckInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [],
+        "summary": "Before the first account, end a check of a backup and remove its copy (file-picker.md §9.4)",
+        "tags": [
+          "Setup and auth"
+        ],
+        "x-orpheum-capability": "none"
+      }
+    },
+    "/setup/backups/check": {
+      "post": {
+        "operationId": "checkSetupRestore",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetupCheckRestoreInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckRestoreOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [],
+        "summary": "Before the first account, copy a backup aside and check it for a restore (file-picker.md §9.4)",
+        "tags": [
+          "Setup and auth"
+        ],
+        "x-orpheum-capability": "none"
+      }
+    },
+    "/setup/backups/files": {
+      "post": {
+        "operationId": "listSetupRestoreFiles",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetupRestoreFilesInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoreFilesOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [],
+        "summary": "Before the first account, list each place a restore may take a backup from (file-picker.md §9.4)",
+        "tags": [
+          "Setup and auth"
+        ],
+        "x-orpheum-capability": "none"
+      }
+    },
+    "/setup/backups/restore": {
+      "post": {
+        "operationId": "askSetupRestore",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetupAskRestoreInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskRestoreOutputBody"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [],
+        "summary": "Before the first account, ask for the restore of a checked backup; the server then restarts, or halts until started again (file-picker.md §9.4)",
         "tags": [
           "Setup and auth"
         ],

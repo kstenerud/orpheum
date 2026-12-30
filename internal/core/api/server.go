@@ -617,7 +617,8 @@ func signInRefusal(err error) (string, bool) {
 	switch {
 	case errors.Is(err, auth.ErrBadCredentials):
 		return outcomeBadCredentials, true
-	case errors.Is(err, auth.ErrRateLimited), errors.Is(err, auth.ErrTooManyPasswordChecks):
+	case errors.Is(err, auth.ErrRateLimited), errors.Is(err, auth.ErrTooManyPasswordChecks),
+		errors.Is(err, auth.ErrTooManySetupCodes):
 		return outcomeRateLimited, true
 	case errors.Is(err, auth.ErrBadInvitation):
 		return outcomeBadInvitation, true
@@ -670,6 +671,7 @@ func (server *Server) authError(ctx context.Context, action string, err error) e
 	}
 	for _, refusal := range []func(error) *Error{
 		linkRefusal, roleRefusal, pairingRefusal, handOffRefusal, guestRefusal, passwordChecksRefusal,
+		setupCodesRefusal,
 	} {
 		if refused := refusal(err); refused != nil {
 			return refused
