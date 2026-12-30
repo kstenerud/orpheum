@@ -25,6 +25,25 @@ func writeFiles(t *testing.T, directory string, files map[string]string) {
 	}
 }
 
+// wantUnpackedWhereNoNodeReads wants the database at extracted, with every password's hash, unpacked
+// where no node can read it, never the run directory, which every node is given, and removed by a
+// start's RemoveChecks (file-picker.md §9.2).
+func wantUnpackedWhereNoNodeReads(t *testing.T, source *Directories, extracted string) {
+	t.Helper()
+	if filepath.Dir(extracted) != source.restoreDirectory {
+		t.Errorf("the database was unpacked to %s; want the restore directory", extracted)
+	}
+	if running, readErr := os.ReadDir(source.runDirectory); readErr != nil || len(running) != 0 {
+		t.Errorf("the run directory after the database was unpacked holds %v, %v; want nothing", running, readErr)
+	}
+	if err := source.RemoveChecks(); err != nil {
+		t.Fatal(err)
+	}
+	if _, statErr := os.Stat(extracted); !errors.Is(statErr, os.ErrNotExist) {
+		t.Errorf("an unpacked database after a start's RemoveChecks: %v; want it removed", statErr)
+	}
+}
+
 // A backup archive holds the persistent directory's files, the database as its snapshot rather
 // than the live file and its WAL, and leaves out what it is told to; a restore writes them back,
 // keeping a file the archive does not hold (D242 §5).
@@ -48,10 +67,11 @@ func TestBackupArchive_HoldsThePersistentFilesAndRestoresThem(t *testing.T) {
 	if err != nil || !slices.Equal(names, []string{"config.toml", "persistent.db"}) {
 		t.Errorf("the archive holds %v, %v; want the config and the database, not the WAL or the key", names, err)
 	}
-	extracted, err := source.ExtractBackupDatabase(t.Context(), archivePath, "restoring.db")
+	extracted, err := source.ExtractBackupDatabase(t.Context(), archivePath, "inspection-1")
 	if got, readErr := os.ReadFile(extracted); err != nil || readErr != nil || string(got) != "snapshot" {
 		t.Errorf("the extracted database is %q, %v, %v; want the snapshot", got, err, readErr)
 	}
+	wantUnpackedWhereNoNodeReads(t, source, extracted)
 	target := prepareTemporaryDirectories(t)
 	writeFiles(t, target.persistentDirectory, map[string]string{
 		"persistent.db": "old", "persistent.db-wal": "old wal", "secret.key": "this machine's key",
@@ -263,7 +283,7 @@ func TestListBackupArchive_EndsWhenItsContextIsCancelled(t *testing.T) {
 		t.Errorf("a cancelled list: %v, want context.Canceled alone", err)
 	}
 	target := prepareTemporaryDirectories(t)
-	if _, err := target.ExtractBackupDatabase(ctx, archivePath, "inspecting.db"); !errors.Is(err, context.Canceled) {
+	if _, err := target.ExtractBackupDatabase(ctx, archivePath, "inspection-1"); !errors.Is(err, context.Canceled) {
 		t.Errorf("a cancelled extraction: %v, want context.Canceled", err)
 	}
 }

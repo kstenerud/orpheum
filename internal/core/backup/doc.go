@@ -105,6 +105,17 @@
 //     Enforced by TestCheckBackup_ReadsACopyAndRemovesItPastItsTime,
 //     TestAskRestore_AsksOnlyTheCheckTheServerHoldsAndEndsIt and
 //     TestCheckBackup_RefusesALinkAPathOutAndAPlaceThereIsNot.
+//   - A check unpacks the backup's database, which holds password hashes, into the restore folder,
+//     never the run directory a node can read, and removes it with the copy. The copy goes on Cancel,
+//     on refusal, past CheckKeptFor and at a start no order names it; a new check ends the one before,
+//     even one still being made. Enforced by TestCheckBackup_NeverWritesTheDatabaseWhereANodeCanRead,
+//     TestCheckBackup_ARefusedFileLeavesNoCopy, TestRemoveChecks_ByAStartLeavesNoCheckCopy and
+//     TestCheckBackup_ANewCheckEndsTheOneBeingMade.
+//   - A check says whether the restore changes where the server is reached, by the config.toml and
+//     network.toml the backup holds against the present ones, the address it is reached at then, and
+//     the backup's shouldAdministerFromAway (D866), off when it keeps none (file-picker.md §9.3).
+//     Enforced by TestCheckBackup_SaysWhenTheRestoredServerIsReachedElsewhere and
+//     TestCheckBackup_ReadsTheBackupsAdministeringFromAway.
 //
 // # Read before changing
 //

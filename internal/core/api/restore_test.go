@@ -5,6 +5,7 @@ package api_test
 import (
 	"encoding/json"
 	"net/http"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/backup"
+	"github.com/kstenerud/orpheum/internal/core/home"
 )
 
 // An admin lists the places a restore may take a backup from, checks one, and asks for its restore by
@@ -78,6 +80,31 @@ func TestRestore_AnEndedCheckIsNotRestored(t *testing.T) {
 		api.CodeCheckExpired)
 	if exits := harness.restoreExits.Load(); exits != 0 {
 		t.Errorf("an ended check's restore told the server to exit %d times", exits)
+	}
+}
+
+// A check asked from away of a backup whose settings have administering from away off says that the
+// admin may be locked out until at home; asked from home, it does not (D866, file-picker.md §9.3).
+func TestRestore_ACheckFromAwaySaysTheAdminMayBeLockedOut(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	harness.server.SetHome(home.Listed(netip.MustParsePrefix("127.0.0.0/8"), netip.MustParsePrefix("::1/128")))
+	harness.do(t, http.MethodPost, "/backups", admin, map[string]bool{"includesKey": false})
+	harness.runBackups(t)
+	name := harness.listBackups(t, admin).Backups[0].Name
+	if check := harness.checkForRestore(t, admin, name); check.Body.MayLockOutFromAway || check.Body.IsReachChanged {
+		t.Errorf("a check from home of the server's own backup = %+v; want no warning", check.Body)
+	}
+	if set := harness.do(t, http.MethodPut, "/config", admin, map[string]any{
+		"valuesByKey": map[string]any{"shouldAdministerFromAway": true},
+	}); set.status != http.StatusOK {
+		t.Fatalf("turning shouldAdministerFromAway on: PUT /config = %d %s", set.status, set.body)
+	}
+	harness.server.SetHome(home.Listed(netip.MustParsePrefix("192.168.1.0/24")))
+	if check := harness.checkForRestore(t, admin, name); !check.Body.MayLockOutFromAway {
+		t.Errorf("a check from away of a backup with administering from away off = %+v; want the warning",
+			check.Body)
 	}
 }
 

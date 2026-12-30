@@ -113,6 +113,28 @@ func InspectBackup(ctx context.Context, path string) (inspected BackupDescriptio
 	return inspected, nil
 }
 
+// ReadBackupSetting is the JSON value of the setting key in the backup at path, which InspectBackup has
+// vouched for, read without changing it; false when the backup keeps no row for it, as one made before
+// the setting was.
+func ReadBackupSetting(ctx context.Context, path, key string) (value []byte, isKept bool, err error) {
+	if strings.Contains(path, "?") {
+		return nil, false, fmt.Errorf("backup %q: a path may not contain '?'", path)
+	}
+	pool, err := sql.Open("sqlite", readOnlyURI(path)+"&_pragma=query_only(1)")
+	if err != nil {
+		return nil, false, fmt.Errorf("open backup %q: %w", path, err)
+	}
+	defer func() { err = errors.Join(err, errs.WrapIf("close backup", pool.Close())) }()
+	err = pool.QueryRowContext(ctx, "SELECT value_json FROM setting WHERE key = ?", key).Scan(&value)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, fmt.Errorf("backup %q: read the setting %s: %w", path, key, err)
+	}
+	return value, true, nil
+}
+
 // CopyBackup writes a fresh copy of the backup at source into target with VACUUM INTO, after
 // InspectBackup has vouched for it. The target must not exist yet.
 func CopyBackup(ctx context.Context, source, target string) (err error) {

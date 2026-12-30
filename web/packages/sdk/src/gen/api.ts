@@ -3767,15 +3767,23 @@ export interface components {
         };
         CheckRestoreOutputBody: {
             checkId: string;
+            /** @description Restored without its keys, the server is issued a new certificate: the page may not come back by itself; open restoredAddress */
+            isCertificateNewWithoutKeys: boolean;
             /** @description It holds the database alone */
             isDatabaseOnly: boolean;
+            /** @description After the restore the server is reached at other names or ports than now: the page may not come back by itself; open restoredAddress */
+            isReachChanged: boolean;
             /** @description Which server made it */
             madeBy: string;
+            /** @description The restored settings have administering from away off (D866), and this admin asks from away: they may be locked out until at home */
+            mayLockOutFromAway: boolean;
             name: string;
             /** @description Its keys are sealed: restore names their password, or withoutKeys */
             needsKeysPassword: boolean;
             /** @description The server starts again by itself after the restore is asked; else it halts */
             restartsBySelf: boolean;
+            /** @description The address the restored server is reached at, by the settings it restores; empty when they name none */
+            restoredAddress: string;
             /** Format: int64 */
             schemaVersion: number;
             /**

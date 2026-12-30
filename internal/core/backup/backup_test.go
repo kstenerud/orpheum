@@ -165,7 +165,7 @@ func archiveHolding(t *testing.T, databasePath string, manifest []byte) string {
 // databaseOf is the database a backup archive holds, written out where a test can change it.
 func databaseOf(t *testing.T, archivePath string) string {
 	t.Helper()
-	path, err := emptyInstance(t).ExtractBackupDatabase(t.Context(), archivePath, "persistent.db")
+	path, err := emptyInstance(t).ExtractBackupDatabase(t.Context(), archivePath, "inspection-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -364,7 +364,7 @@ func TestMakePlan_RefusesABackupOlderThanTheBaseline(t *testing.T) {
 	}
 }
 
-// MakePlan reads the backup's database from a copy in the run directory and removes it: a plan
+// MakePlan reads the backup's database from a copy in the restore directory and removes it: a plan
 // changes nothing the instance keeps.
 func TestMakePlan_LeavesNothingBehind(t *testing.T) {
 	t.Parallel()
@@ -377,8 +377,11 @@ func TestMakePlan_LeavesNothingBehind(t *testing.T) {
 	if _, err = MakePlan(t.Context(), target, written.Path, testTime, localtime.UTC()); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = target.ReadRunFile(inspectingName); !errors.Is(err, instancedir.ErrNotFound) {
-		t.Errorf("the plan left its copy of the database in the run directory: %v", err)
+	restoreDirectory := filepath.Dir(target.RestoreCopyPath())
+	for _, directory := range []string{restoreDirectory, filepath.Join(filepath.Dir(restoreDirectory), "run")} {
+		if left, readErr := os.ReadDir(directory); readErr != nil || len(left) != 0 {
+			t.Errorf("the plan left %v, %v in %s; want nothing", left, readErr, directory)
+		}
 	}
 	if exists, existsErr := target.PersistentDatabaseExists(); existsErr != nil || exists {
 		t.Errorf("the plan wrote persistent.db (%v)", existsErr)

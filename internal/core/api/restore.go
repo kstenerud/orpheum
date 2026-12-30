@@ -60,6 +60,11 @@ type CheckRestoreOutput struct {
 		NeedsKeysPassword bool   `doc:"Its keys are sealed: restore names their password, or withoutKeys" json:"needsKeysPassword"`        //nolint:lll // one tag
 		RestartsBySelf    bool   `doc:"The server starts again by itself after the restore is asked; else it halts" json:"restartsBySelf"` //nolint:lll // one tag
 		Summary           string `doc:"What the restore does, in words" json:"summary"`
+		// What the page says before the restore is asked, of its coming back (file-picker.md §9.3).
+		IsReachChanged              bool   `doc:"After the restore the server is reached at other names or ports than now: the page may not come back by itself; open restoredAddress" json:"isReachChanged"`       //nolint:lll // one tag
+		IsCertificateNewWithoutKeys bool   `doc:"Restored without its keys, the server is issued a new certificate: the page may not come back by itself; open restoredAddress" json:"isCertificateNewWithoutKeys"` //nolint:lll // one tag
+		RestoredAddress             string `doc:"The address the restored server is reached at, by the settings it restores; empty when they name none" json:"restoredAddress"`                                     //nolint:lll // one tag
+		MayLockOutFromAway          bool   `doc:"The restored settings have administering from away off (D866), and this admin asks from away: they may be locked out until at home" json:"mayLockOutFromAway"`     //nolint:lll // one tag
 	}
 }
 
@@ -163,12 +168,17 @@ func (server *Server) checkRestore(ctx context.Context, input *CheckRestoreInput
 	output.Body.IsDatabaseOnly = check.Plan.IsDatabaseOnly
 	output.Body.NeedsKeysPassword = check.Plan.NeedsKeysPassword()
 	output.Body.RestartsBySelf, output.Body.Summary = dependencies.RestoreRestartsBySelf, check.Plan.Describe()
+	output.Body.IsReachChanged, output.Body.RestoredAddress = check.Plan.IsReachChanged, check.Plan.RestoredAddress
+	output.Body.IsCertificateNewWithoutKeys = check.Plan.NeedsKeysPassword() // Plan.Describe: a new certificate
+	output.Body.MayLockOutFromAway = !isFromHome(ctx) && !check.Plan.AdministersFromAway
 	return output, nil
 }
 
 // checkRefusal is the API's error for a backup a check refuses, or nil for a failure of the server's.
 func checkRefusal(err error) *Error {
 	switch {
+	case errors.Is(err, backup.ErrCheckGone): // ended by the next check before it answered
+		return newError(http.StatusNotFound, CodeCheckExpired, err.Error())
 	case errors.Is(err, backup.ErrNoSuchPlace):
 		return invalidRequestAt(http.StatusUnprocessableEntity, "body.place", err.Error())
 	case errors.Is(err, instancedir.ErrNotAPlainName):

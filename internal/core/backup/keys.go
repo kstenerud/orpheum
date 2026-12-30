@@ -4,6 +4,7 @@ package backup
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"errors"
 	"fmt"
@@ -153,11 +154,12 @@ func (plan Plan) OpenKeys(password secrets.Value) (Plan, error) {
 func checkKeysForCopy(
 	ctx context.Context, directories *instancedir.Directories, databaseSHA256 [sha256.Size]byte,
 ) (err error) {
-	if _, err = directories.ExtractBackupDatabase(ctx, directories.RestoreCopyPath(), inspectingName); err != nil {
+	inspectionID := rand.Text()
+	if _, err = directories.ExtractBackupDatabase(ctx, directories.RestoreCopyPath(), inspectionID); err != nil {
 		return err
 	}
-	defer func() { err = errors.Join(err, directories.RemoveRunFile(inspectingName)) }()
-	copied, err := directories.RunFileSHA256(ctx, inspectingName)
+	defer func() { err = errors.Join(err, directories.RemoveInspection(inspectionID)) }()
+	copied, err := directories.InspectionSHA256(ctx, inspectionID)
 	if err != nil {
 		return err
 	}

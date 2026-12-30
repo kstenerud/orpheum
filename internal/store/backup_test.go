@@ -90,6 +90,26 @@ func TestBackup_ARestoredCopyReproducesEveryTable(t *testing.T) {
 	}
 }
 
+// A backup's setting is read as kept, and one it keeps no row for is said so, never an error.
+func TestReadBackupSetting_ReadsTheKeptValueAndSaysWhenNoneIs(t *testing.T) {
+	t.Parallel()
+	source := openMigrated(t)
+	execRaw(t, source, `INSERT OR REPLACE INTO setting (key, value_json, set_at_ms) `+
+		`VALUES ('shouldAdministerFromAway', 'true', 1)`)
+	backup := filepath.Join(t.TempDir(), "backup.sqlite")
+	if err := source.BackupInto(t.Context(), backup); err != nil {
+		t.Fatal(err)
+	}
+	value, isKept, err := ReadBackupSetting(t.Context(), backup, "shouldAdministerFromAway")
+	if err != nil || !isKept || string(value) != "true" {
+		t.Errorf("a kept setting = %q, %t, %v; want true, kept", value, isKept, err)
+	}
+	value, isKept, err = ReadBackupSetting(t.Context(), backup, "noSuchSetting")
+	if err != nil || isKept || value != nil {
+		t.Errorf("a setting with no row = %q, %t, %v; want none kept", value, isKept, err)
+	}
+}
+
 func TestInspectBackup_RefusesAMissingOrForeignFile(t *testing.T) {
 	t.Parallel()
 	directory := t.TempDir()

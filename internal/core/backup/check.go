@@ -67,24 +67,68 @@ func (service *Service) FolderOf(place string) (string, error) {
 
 // CheckBackup copies name, in place, into the restore directory with the keys' file beside it, makes
 // the plan of the copy, and holds it as the server's one check, ending the one before: the copy is
-// removed after CheckKeptFor unless a restore of it was asked first (file-picker.md §9.2). A copy whose
-// plan fails is removed at once.
+// removed after CheckKeptFor unless a restore of it was asked first (file-picker.md §9.2). A check still
+// being made is ended, and waited for, first. A copy whose plan fails, or whose check is ended before
+// it answers, is removed at once.
 func (service *Service) CheckBackup(ctx context.Context, place, name string) (Check, error) {
 	folder, err := service.FolderOf(place)
 	if err != nil {
 		return Check{}, err
 	}
+	ctx, making := service.startMaking(ctx)
+	defer service.doneMaking(making)
 	service.checkMutex.Lock()
 	defer service.checkMutex.Unlock()
 	if endErr := service.endCheckLocked(); endErr != nil {
 		return Check{}, endErr
 	}
+	check, err := service.checkBackupLocked(ctx, folder, name)
+	if err != nil && ctx.Err() != nil { // ended by the next check, or its request gone
+		return Check{}, fmt.Errorf("%w: %w", ErrCheckGone, err)
+	}
+	return check, err
+}
+
+// checkMakingNow is the check being made: end ends it.
+type checkMakingNow struct {
+	end context.CancelFunc
+}
+
+// startMaking ends the check being made, if any, and makes ctx's the one: ctx, cancelled by the next.
+func (service *Service) startMaking(ctx context.Context) (context.Context, *checkMakingNow) {
+	ctx, end := context.WithCancel(ctx)
+	making := &checkMakingNow{end: end}
+	service.makingMutex.Lock()
+	defer service.makingMutex.Unlock()
+	if service.making != nil {
+		service.making.end()
+	}
+	service.making = making
+	return ctx, making
+}
+
+// doneMaking ends making's context, and forgets it unless the next check has begun since.
+func (service *Service) doneMaking(making *checkMakingNow) {
+	making.end()
+	service.makingMutex.Lock()
+	defer service.makingMutex.Unlock()
+	if service.making == making {
+		service.making = nil
+	}
+}
+
+// checkBackupLocked is CheckBackup once the check before is ended, its caller holding checkMutex.
+func (service *Service) checkBackupLocked(ctx context.Context, folder, name string) (Check, error) {
 	id := rand.Text()
-	copied, err := service.directories.CopyForCheck(ctx, folder, name, KeysFileName, id)
+	copyForCheck := service.copyForCheck
+	if copyForCheck == nil {
+		copyForCheck = service.directories.CopyForCheck
+	}
+	copied, err := copyForCheck(ctx, folder, name, KeysFileName, id)
 	if err != nil {
 		return Check{}, err
 	}
-	plan, err := MakePlan(ctx, service.directories, copied.Path, service.clock.Now(), service.Zone(ctx))
+	plan, err := makePlan(ctx, service.directories, copied.Path, id, service.clock.Now(), service.Zone(ctx))
 	if err != nil {
 		return Check{}, errors.Join(err, service.directories.RemoveCheck(id))
 	}

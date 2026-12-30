@@ -705,14 +705,18 @@ something. A slice is a branch or a set of commits as the lead sees fit. Sizes a
 
 Slices 4 and 5 don't depend on each other. Slice 6 can go beside 2 to 5.
 
-**Slice 6 stands at** (2026-12-29): built are `CheckPassword`'s limit; the Argon2 cap, the refused
+**Slice 6 stands at** (2026-12-30): built are `CheckPassword`'s limit; the Argon2 cap, the refused
 names and the unpacking's bounds; the order with all its states, the swap and what ends, for the
 command line; the names, the mark and the keys sealed inside; `Ask`, which writes a request's order
 with its keys sealed by `secret.key` for its `restoreId`; a start that halts, not exits, on an order it
-must not pass; and `GET /health`'s `restore`. Not built: the exit a supervisor restarts on after `Ask`
-and the flag that says one does (web-restore.md §4.5), the unsupervised halt that answers only its
-waiting, the four endpoints of §9.2 and the setup ones of §9.4, and `internal/core/backup/doc.go`'s
-"never an endpoint" with them.
+must not pass; `GET /health`'s `restore`; the four endpoints of §9.2, the check reading a private
+copy whose database is unpacked into `restore/`, never the run directory, and the copy's lifetime
+(removed on Cancel, on refusal, ten minutes after its check, and at a start no order names; one
+check at a time, a new one ending the one before); the exit a supervisor restarts on after `Ask`
+(web-restore.md §4.5) and, where none does, the halt that answers only `/health` and the waiting
+words, tested end to end; and §9.3's answers in the check, `isReachChanged`, `restoredAddress`,
+`isCertificateNewWithoutKeys` and `mayLockOutFromAway`. Not built: the setup endpoints of §9.4 and
+the web's showing of §9.3's answers.
 
 **Documentation goes with its slice:** `internal/core/backup/doc.go` says a restore is "never an
 endpoint" (6); `backup-restore.md`'s "Restore" and

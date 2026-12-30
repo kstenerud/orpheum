@@ -215,22 +215,62 @@ func ListBackupArchive(ctx context.Context, archivePath string) ([]string, error
 	return names, nil
 }
 
-// ExtractBackupDatabase writes the persistent.db a backup archive holds into the run directory as
-// target, for a restore to inspect before it changes anything, and returns its path.
-func (directories *Directories) ExtractBackupDatabase(ctx context.Context, archivePath, target string) (string, error) {
-	if err := checkPlainFileName(target); err != nil {
+// A backup's database is unpacked to be read, its schema and its SHA-256, into the restore directory,
+// which no node is given, never the run directory, which every node can read: it holds every
+// password's hash (file-picker.md §9.2). Its name is inspectionPrefix, an id and inspectionSuffix: a
+// check's id, so that it goes with the check's copy, or an id of its own.
+const (
+	inspectionPrefix = "inspecting-"
+	inspectionSuffix = ".db"
+)
+
+// inspectionName is the name in the restore directory of the database inspectionID unpacks.
+func inspectionName(inspectionID string) (string, error) {
+	if err := checkPlainFileName(inspectionID); err != nil {
 		return "", err
 	}
-	if err := removeFileIn(directories.runDirectory, target); err != nil {
+	return inspectionPrefix + inspectionID + inspectionSuffix, nil
+}
+
+// ExtractBackupDatabase writes the persistent.db a backup archive holds into the restore directory
+// under inspectionID's name, for a restore to inspect before it changes anything, and returns its
+// path. RemoveInspection removes it.
+func (directories *Directories) ExtractBackupDatabase(
+	ctx context.Context, archivePath, inspectionID string,
+) (string, error) {
+	target, err := inspectionName(inspectionID)
+	if err != nil {
 		return "", err
 	}
-	err := directories.extractInto(ctx, archivePath, directories.runDirectory, func(name string) (string, bool) {
+	if removeErr := removeFileIn(directories.restoreDirectory, target); removeErr != nil {
+		return "", removeErr
+	}
+	err = directories.extractInto(ctx, archivePath, directories.restoreDirectory, func(name string) (string, bool) {
 		return target, name == persistentDatabaseName
 	})
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(directories.runDirectory, target), nil
+	return filepath.Join(directories.restoreDirectory, target), nil
+}
+
+// InspectionSHA256 is the SHA-256 of the database inspectionID unpacked (ExtractBackupDatabase).
+// Cancelling ctx ends the reading.
+func (directories *Directories) InspectionSHA256(ctx context.Context, inspectionID string) ([sha256.Size]byte, error) {
+	name, err := inspectionName(inspectionID)
+	if err != nil {
+		return [sha256.Size]byte{}, err
+	}
+	return fileSHA256(ctx, directories.restoreDirectory, name)
+}
+
+// RemoveInspection removes the database inspectionID unpacked; one already gone is not an error.
+func (directories *Directories) RemoveInspection(inspectionID string) error {
+	name, err := inspectionName(inspectionID)
+	if err != nil {
+		return err
+	}
+	return removeFileIn(directories.restoreDirectory, name)
 }
 
 // RestorePersistentFromArchive writes every file a backup archive holds into the persistent
@@ -339,6 +379,31 @@ func ReadBackupManifest(ctx context.Context, archivePath string) ([]byte, error)
 	return manifest, nil
 }
 
+// ReadBackupFiles is the files of names a backup archive holds, by name, each no larger than ceiling
+// bytes; a name it does not hold is absent. It reads the whole archive, refusing one that is not a
+// backup (ErrNotABackupArchive), and a named file larger than ceiling (ErrFileTooLarge). Cancelling
+// ctx ends the reading.
+func ReadBackupFiles(
+	ctx context.Context, archivePath string, names []string, ceiling int64,
+) (map[string][]byte, error) {
+	files := map[string][]byte{}
+	err := readArchive(ctx, archivePath, nil, func(name string, size int64, contents io.Reader) error {
+		if !slices.Contains(names, name) {
+			return nil
+		}
+		if size > ceiling {
+			return fmt.Errorf("%s holds %s, %d bytes: %w", archivePath, name, size, ErrFileTooLarge)
+		}
+		read, readErr := io.ReadAll(io.LimitReader(contents, ceiling))
+		files[name] = read
+		return errs.WrapIf("read "+name, readErr)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return files, nil
+}
+
 // readArchive reads a gzipped tar, calling each with every file's name in the persistent directory,
 // its size and its contents, and manifest, when not nil, with the manifest's contents. It refuses,
 // as ErrNotABackupArchive, an entry that is not a regular file, whose name is not a plain name under
@@ -440,12 +505,6 @@ func (reading contextReader) Read(buffer []byte) (int, error) {
 // a backup's manifest holds. Cancelling ctx ends the reading.
 func (directories *Directories) BackupFileSHA256(ctx context.Context, name string) ([sha256.Size]byte, error) {
 	return fileSHA256(ctx, directories.backupsDirectory, name)
-}
-
-// RunFileSHA256 is the SHA-256 of the file name in the run directory: a backup's database, unpacked
-// there to be inspected. Cancelling ctx ends the reading.
-func (directories *Directories) RunFileSHA256(ctx context.Context, name string) ([sha256.Size]byte, error) {
-	return fileSHA256(ctx, directories.runDirectory, name)
 }
 
 // fileSHA256 is the SHA-256 of the file name in directory.

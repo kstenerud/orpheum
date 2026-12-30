@@ -124,7 +124,8 @@ func copyPlainFile(ctx context.Context, source, target *os.Root, name string, ce
 	return size, nil
 }
 
-// RemoveCheck removes checkID's copy and its folder; one already gone is not an error.
+// RemoveCheck removes checkID's copy and its folder, and the database its check unpacked
+// (ExtractBackupDatabase); one already gone is not an error.
 func (directories *Directories) RemoveCheck(checkID string) error {
 	if err := checkPlainFileName(checkID); err != nil {
 		return err
@@ -132,11 +133,15 @@ func (directories *Directories) RemoveCheck(checkID string) error {
 	if err := directories.removeAll(filepath.Join(directories.restoreDirectory, checkPrefix+checkID)); err != nil {
 		return fmt.Errorf("remove the check's copy: %w", err)
 	}
+	if err := directories.RemoveInspection(checkID); err != nil {
+		return fmt.Errorf("remove the check's database: %w", err)
+	}
 	return nil
 }
 
-// RemoveChecks removes every check's copy, which a start does: no order names one, as an order keeps
-// its own copy (CopyIntoRestore).
+// RemoveChecks removes every check's copy and every database unpacked to be inspected, which a start
+// does: no order names one, as an order keeps its own copy (CopyIntoRestore), and nothing inspects
+// one before the start is done.
 func (directories *Directories) RemoveChecks() error {
 	entries, err := os.ReadDir(directories.restoreDirectory)
 	if err != nil {
@@ -146,6 +151,10 @@ func (directories *Directories) RemoveChecks() error {
 	for _, entry := range entries {
 		if checkID, isCheck := strings.CutPrefix(entry.Name(), checkPrefix); isCheck {
 			removeErrs = append(removeErrs, directories.RemoveCheck(checkID))
+		}
+		inspected, isInspection := strings.CutPrefix(entry.Name(), inspectionPrefix)
+		if inspectionID, isDatabase := strings.CutSuffix(inspected, inspectionSuffix); isInspection && isDatabase {
+			removeErrs = append(removeErrs, directories.RemoveInspection(inspectionID))
 		}
 	}
 	return errors.Join(removeErrs...)

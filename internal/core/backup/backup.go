@@ -4,6 +4,7 @@ package backup
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"errors"
 	"fmt"
@@ -36,10 +37,6 @@ const persistentDatabaseName = "persistent.db"
 
 // restoringName is where a restore writes its database before moving it into place.
 const restoringName = "persistent.db.restoring"
-
-// inspectingName is where a restore's plan puts the backup's database, in the run directory, to
-// read its schema without changing anything the instance keeps.
-const inspectingName = "restore-inspecting.db"
 
 // ErrNoKeyToInclude is a backup asked to include secret.key on an instance that has none yet.
 var ErrNoKeyToInclude = errors.New("there is no secret.key to include; the server writes one at its first start")
@@ -215,6 +212,14 @@ type Plan struct {
 	// checked that this server made it: another server's, one planted or altered, one made before the
 	// mark, or a database alone (file-picker.md §10). It warns; it refuses nothing.
 	MadeHere string
+	// IsReachChanged is a restore after which the server is reached at other names or ports than now,
+	// by the config and network settings it restores; RestoredAddress is the address to open then,
+	// empty when they name none (file-picker.md §9.3).
+	IsReachChanged  bool
+	RestoredAddress string
+	// AdministersFromAway is the restored database's setting shouldAdministerFromAway (D866): off, an
+	// admin away from home administers nothing until at home.
+	AdministersFromAway bool
 }
 
 // NeedsKeysPassword says whether the backup's keys, sealed inside it or in the keys' file beside it,
@@ -280,17 +285,26 @@ func (plan Plan) Describe() string {
 }
 
 // MakePlan checks a backup and says what restoring it would do, changing nothing the instance
-// keeps: it reads the backup's database from a copy in the run directory, and removes it. Names are
-// read and written in zone, the server's (web-restore.md §5).
+// keeps: it reads the backup's database from a copy in the restore directory, and removes it. Names
+// are read and written in zone, the server's (web-restore.md §5).
 func MakePlan(
 	ctx context.Context, directories *instancedir.Directories, sourcePath string, now time.Time,
+	zone localtime.Zone,
+) (Plan, error) {
+	return makePlan(ctx, directories, sourcePath, rand.Text(), now, zone)
+}
+
+// makePlan is MakePlan, the backup's database copied under inspectionID's name: a check's id, so that
+// its copy goes with the check's (file-picker.md §9.2).
+func makePlan(
+	ctx context.Context, directories *instancedir.Directories, sourcePath, inspectionID string, now time.Time,
 	zone localtime.Zone,
 ) (Plan, error) {
 	sourcePath, chosenFrom, err := newestIfFolder(sourcePath, zone)
 	if err != nil {
 		return Plan{}, err
 	}
-	source, err := inspectSource(ctx, directories, sourcePath)
+	source, err := inspectSource(ctx, directories, sourcePath, inspectionID)
 	if err != nil {
 		return Plan{}, err
 	}
@@ -316,6 +330,10 @@ func MakePlan(
 		TargetDirectory: directories.PersistentDirectory(), ReplacesExistingDatabase: databaseExists,
 		InstallsKey: slices.Contains(source.names, secrets.KeyFileName), BinarySchemaVersion: binaryVersion,
 		MadeHere: source.madeHere, databaseSHA256: source.databaseSHA256,
+		AdministersFromAway: source.administersFromAway,
+	}
+	if reachErr := planReach(ctx, directories, &plan); reachErr != nil {
+		return Plan{}, reachErr
 	}
 	if !plan.InstallsKey && len(source.manifest.Keys) > 0 {
 		plan.HasKeysInside, plan.keysInside = true, source.manifest.Keys
@@ -362,13 +380,15 @@ type inspectedSource struct {
 	databaseSHA256 [sha256.Size]byte
 	manifest       manifest
 	madeHere       string
+	// administersFromAway is its database's setting shouldAdministerFromAway (D866).
+	administersFromAway bool
 }
 
 // inspectSource reads what a restore's source holds: a backup, or a database snapshot alone, as the
 // migration runner keeps before it migrates (pre-migrate-vN.sqlite). A backup's database is read
-// from a copy in the run directory, removed after.
+// from a copy in the restore directory under inspectionID's name, removed after.
 func inspectSource(
-	ctx context.Context, directories *instancedir.Directories, sourcePath string,
+	ctx context.Context, directories *instancedir.Directories, sourcePath, inspectionID string,
 ) (source inspectedSource, err error) {
 	names, archiveErr := instancedir.ListBackupArchive(ctx, sourcePath)
 	if errors.Is(archiveErr, instancedir.ErrNotABackupArchive) {
@@ -377,22 +397,28 @@ func inspectSource(
 			return source, fmt.Errorf("%s is neither a backup nor a database snapshot: %w",
 				sourcePath, errors.Join(archiveErr, inspectErr))
 		}
-		return inspectedSource{names: []string{persistentDatabaseName}, inspected: inspected, isDatabaseOnly: true},
-			nil
+		isOn, settingErr := administersFromAway(ctx, sourcePath)
+		return inspectedSource{
+			names: []string{persistentDatabaseName}, inspected: inspected, isDatabaseOnly: true,
+			administersFromAway: isOn,
+		}, settingErr
 	}
 	if archiveErr != nil {
 		return source, archiveErr
 	}
-	inspecting, err := directories.ExtractBackupDatabase(ctx, sourcePath, inspectingName)
+	inspecting, err := directories.ExtractBackupDatabase(ctx, sourcePath, inspectionID)
 	if err != nil {
 		return source, err
 	}
-	defer func() { err = errors.Join(err, directories.RemoveRunFile(inspectingName)) }()
+	defer func() { err = errors.Join(err, directories.RemoveInspection(inspectionID)) }()
 	source = inspectedSource{names: names}
 	if source.inspected, err = store.InspectBackup(ctx, inspecting); err != nil {
 		return source, err
 	}
-	if source.databaseSHA256, err = directories.RunFileSHA256(ctx, inspectingName); err != nil {
+	if source.databaseSHA256, err = directories.InspectionSHA256(ctx, inspectionID); err != nil {
+		return source, err
+	}
+	if source.administersFromAway, err = administersFromAway(ctx, inspecting); err != nil {
 		return source, err
 	}
 	read, isRead, err := readManifest(ctx, sourcePath)
@@ -482,6 +508,13 @@ type Service struct {
 	// server holds, nil for none (CheckBackup).
 	checkMutex sync.Mutex
 	check      *heldCheck
+	// makingMutex guards making, the check being made, nil when none is: the next check ends it, so a
+	// tab closed on a check locks no one out (file-picker.md §9.2).
+	makingMutex sync.Mutex
+	making      *checkMakingNow
+	// copyForCheck copies a backup for a check, instancedir.Directories.CopyForCheck when nil; a test
+	// sets one that waits.
+	copyForCheck func(ctx context.Context, folder, name, keysName, checkID string) (instancedir.CheckCopy, error)
 }
 
 // NewService returns the backup service of the server whose database and directories these are.

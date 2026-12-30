@@ -1157,13 +1157,25 @@
           "checkId": {
             "type": "string"
           },
+          "isCertificateNewWithoutKeys": {
+            "description": "Restored without its keys, the server is issued a new certificate: the page may not come back by itself; open restoredAddress",
+            "type": "boolean"
+          },
           "isDatabaseOnly": {
             "description": "It holds the database alone",
+            "type": "boolean"
+          },
+          "isReachChanged": {
+            "description": "After the restore the server is reached at other names or ports than now: the page may not come back by itself; open restoredAddress",
             "type": "boolean"
           },
           "madeBy": {
             "description": "Which server made it",
             "type": "string"
+          },
+          "mayLockOutFromAway": {
+            "description": "The restored settings have administering from away off (D866), and this admin asks from away: they may be locked out until at home",
+            "type": "boolean"
           },
           "name": {
             "type": "string"
@@ -1175,6 +1187,10 @@
           "restartsBySelf": {
             "description": "The server starts again by itself after the restore is asked; else it halts",
             "type": "boolean"
+          },
+          "restoredAddress": {
+            "description": "The address the restored server is reached at, by the settings it restores; empty when they name none",
+            "type": "string"
           },
           "schemaVersion": {
             "format": "int64",
@@ -1199,7 +1215,11 @@
           "isDatabaseOnly",
           "needsKeysPassword",
           "restartsBySelf",
-          "summary"
+          "summary",
+          "isReachChanged",
+          "isCertificateNewWithoutKeys",
+          "restoredAddress",
+          "mayLockOutFromAway"
         ],
         "type": "object"
       },
