@@ -420,6 +420,28 @@ func TestWant_AChunkGivenUpOnIsRefusedThoughNoInterestWantsItsRun(t *testing.T) 
 	}
 }
 
+// D904's file 14660: a run planned from before a chunk given up on stops before it, as FFmpeg would
+// fail there again and the run be counted failed once more for nothing.
+func TestWant_ARunPlannedBeforeAChunkGivenUpOnStopsBeforeIt(t *testing.T) {
+	t.Parallel()
+	queue := newFakeQueue()
+	service, _ := chunksFixture(t, queue, fakeNode{})
+	picture := Stream{Kind: nodeproto.StreamPicture}
+	ensured(t, service, picture, 3)
+	dir := testStoreDir(t, service, picture, mustGrid(t, service).ID())
+	service.runs.madeThrough(dir, 3, 32)
+	service.runs.forget(dir, 3) // the run ended, every chunk made
+	for range runFailuresToGiveUp {
+		service.runs.failed(dir, 35, "raw 00035.mp4 holds 2020 to 2698 ms of the run")
+	}
+	ensured(t, service, picture, 33)
+	runs := queue.runs(t, service)
+	if len(runs) != 2 || runs[1].firstChunk != 33 || runs[1].lastChunk != 34 {
+		t.Fatalf("the runs asked for = %+v; want a second from chunk 33 through 34, before 35, given up on",
+			runs)
+	}
+}
+
 // D247 §10: a run made faster than it is played is made long before the player reaches its end; a
 // chunk the node serves from it looks a minute ahead, so the next run is on its way before the
 // player asks for its first chunk. After a restart nothing past a served chunk is known, and no run

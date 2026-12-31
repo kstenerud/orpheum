@@ -204,7 +204,9 @@ func (tracker *runTracker) uncut(ahead stoppedRun) {
 	}
 }
 
-// planLocked is planCuttingAhead's plan, its tracker locked.
+// planLocked is planCuttingAhead's plan, its tracker locked. A run stops before a chunk given up on
+// (isGivenUpLocked): FFmpeg would fail there again, and the run be counted failed once more for
+// nothing; that chunk is refused its player when asked for (refuseGivenUp).
 func (known *storeRuns) planLocked(
 	timing chunkTiming, grid Grid, wanted int, wants wantedness, now time.Time,
 ) (first, last int, isPlanned bool) {
@@ -224,7 +226,8 @@ func (known *storeRuns) planLocked(
 	}
 	spanUntilMs := grid.StartsMs[first] + timing.runSpanMs
 	last = first
-	for last < grid.lastChunk() && grid.StartsMs[last+1] < spanUntilMs && !known.isCoveredLocked(last+1) {
+	for last < grid.lastChunk() && grid.StartsMs[last+1] < spanUntilMs && !known.isCoveredLocked(last+1) &&
+		!known.isGivenUpLocked(last+1) {
 		last++
 	}
 	planned := &run{first: first, last: last, madeThrough: first - 1}

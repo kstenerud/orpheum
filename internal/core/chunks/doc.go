@@ -428,7 +428,9 @@
 //     TestStartOnLadder_AStartSkipsTheChunksOfItsPictureGivenUpOn,
 //     TestStartOnLadder_AStartAtAChunkMadeIsNotRefusedForOneGivenUpOnAhead,
 //     TestStartOnLadder_AStartWhoseEveryChunkAheadIsGivenUpCannotBeMade and
-//     TestPlayback_AStartWithEveryChunkGivenUpCannotBeConverted (internal/core/api). A
+//     TestPlayback_AStartWithEveryChunkGivenUpCannotBeConverted (internal/core/api). A run
+//     planned stops before a chunk given up on, never making it again to fail once more. Enforced
+//     by TestWant_ARunPlannedBeforeAChunkGivenUpOnStopsBeforeIt. A
 //     track whose copy is so given up on is offered no more copied meanwhile: a playback started anew
 //     plays the top with the sound the server makes; one offered the copy before keeps it, its player
 //     refused the chunk given up, ErrCannotBeMade, not ErrNoStream, so it starts the playback again

@@ -51,11 +51,18 @@ func (tracker *runTracker) failed(dir string, chunk int, why string) int {
 func (tracker *runTracker) givenUp(dir string, chunk int) (why string, isGivenUp bool) {
 	tracker.mutex.Lock()
 	defer tracker.mutex.Unlock()
-	failure, found := tracker.storeLocked(dir).failureByChunk[chunk]
-	if !found || failure.count < runFailuresToGiveUp {
+	known := tracker.storeLocked(dir)
+	if !known.isGivenUpLocked(chunk) {
 		return "", false
 	}
-	return failure.why, true
+	return known.failureByChunk[chunk].why, true
+}
+
+// isGivenUpLocked is whether the store's runs failed at chunk often enough that no other is made
+// there (givenUp), its tracker locked.
+func (known *storeRuns) isGivenUpLocked(chunk int) bool {
+	failure, found := known.failureByChunk[chunk]
+	return found && failure.count >= runFailuresToGiveUp
 }
 
 // notGivenUpFrom is the first chunk of the store at dir, at or after from, that its runs have not
@@ -69,7 +76,7 @@ func (tracker *runTracker) notGivenUpFrom(dir string, from int) int {
 		return from
 	}
 	for n := from; n <= known.grid.lastChunk(); n++ {
-		if failure, found := known.failureByChunk[n]; !found || failure.count < runFailuresToGiveUp {
+		if !known.isGivenUpLocked(n) {
 			return n
 		}
 	}
@@ -85,8 +92,8 @@ func (tracker *runTracker) hasGivenUp(dir string) bool {
 	if !found {
 		return false
 	}
-	for _, failure := range known.failureByChunk {
-		if failure.count >= runFailuresToGiveUp {
+	for chunk := range known.failureByChunk {
+		if known.isGivenUpLocked(chunk) {
 			return true
 		}
 	}
