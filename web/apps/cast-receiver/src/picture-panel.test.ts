@@ -267,6 +267,23 @@ describe("a Chromecast's subtitles, as its cast's remote works them", () => {
     expect(fetched).not.toHaveBeenCalled();
   });
 
+  // Its remote sends every press, the subtitles showing too (D905 §6): only it knows what it shows.
+  it("reads nothing again for a choice of the subtitles it shows (D903 §3, D905 §6)", async () => {
+    const { panel, video, read } = panelOn(twoSubtitles({}));
+    panel.choose({ kind: "subtitles", key: undefined });
+    panel.choose({ kind: "subtitles", key: "s4" });
+    await vi.waitFor(() => {
+      expect(video.querySelectorAll("track")).toHaveLength(1);
+    });
+    const reads = read.length;
+    panel.choose({ kind: "subtitles", key: "s4" });
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+    expect(read).toHaveLength(reads);
+    expect(video.querySelectorAll("track")).toHaveLength(1);
+  });
+
   it("says nothing to choose for a film with no tracks, as from an older core", () => {
     expect(panelOn({}).panel.read()).toBeUndefined();
   });

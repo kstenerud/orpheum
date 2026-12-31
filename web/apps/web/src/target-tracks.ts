@@ -102,8 +102,8 @@ export interface CasteeTracksFrom {
  * each named by labelOf in this viewer's language (D905 §2), and which plays as it last reported,
  * each choice sent to it through the connection: its audio tracks where it says its sound, its
  * subtitles where it says its picture; none of either before it says it, nor while there is no
- * connection to send a choice over (D555 §10). A choice of the track or subtitle it says it plays
- * sends nothing (D903 §3).
+ * connection to send a choice over (D555 §10). Every choice is sent, even of the track it says it
+ * plays: its report lags a press, and the castee ignores a choice of what it plays (D905 §6).
  */
 export function casteeTracksOf(
   from: CasteeTracksFrom,
@@ -145,9 +145,7 @@ function casteeAudioOf(
         tracks,
         currentStreamId: sound.audioStreamId,
         choose: (streamId) => {
-          if (streamId !== sound.audioStreamId) {
-            connection.chooseSound({ kind: "audioTrack", streamId });
-          }
+          connection.chooseSound({ kind: "audioTrack", streamId });
         },
       };
 }
@@ -165,9 +163,7 @@ function casteeSubtitlesOf(
         currentKey: picture.subtitleKey,
         offsetMs: picture.subtitleOffsetMs ?? 0,
         choose: (key) => {
-          if (key !== picture.subtitleKey) {
-            connection.choosePicture({ kind: "subtitles", key });
-          }
+          connection.choosePicture({ kind: "subtitles", key });
         },
         setOffsetMs: (ms) => {
           connection.choosePicture({ kind: "subtitleOffset", ms });

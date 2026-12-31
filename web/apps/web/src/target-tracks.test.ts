@@ -256,22 +256,23 @@ describe("a castee's tracks as the core lists them and it reports them (casteeTr
     ]);
   });
 
-  // A press repeated, a choice the castee already shows: nothing goes, so it switches nothing and its
-  // sender keeps nothing (D903 §3).
-  it("sends nothing for a choice of the audio track or subtitles the castee says it plays (D903 §3)", () => {
+  // The report lags a press: a press back to the track it says, made before it says the press
+  // before, must still go. The castee ignores a choice of what it plays (D905 §6).
+  it("sends every choice, of the audio track or subtitles the castee says it plays too (D905 §6)", () => {
     const sent: string[] = [];
     const tracks = tracksOf(report, connectionNoting(sent), undefined);
-    const off = tracksOf(
-      { ...report, picture: { canPlayOriginal: false } },
-      connectionNoting(sent),
-      undefined,
-    );
 
+    tracks.audio?.choose(80, "menu");
     tracks.audio?.choose(81, "menu");
+    tracks.subtitles?.choose("s7", "remote");
     tracks.subtitles?.choose("s5", "remote");
-    off.subtitles?.choose(undefined, "menu");
 
-    expect(sent).toEqual([]);
+    expect(sent).toEqual([
+      JSON.stringify({ kind: "audioTrack", streamId: 80 }),
+      JSON.stringify({ kind: "audioTrack", streamId: 81 }),
+      JSON.stringify({ kind: "subtitles", key: "s7" }),
+      JSON.stringify({ kind: "subtitles", key: "s5" }),
+    ]);
   });
 
   it("holds no tracks before the castee reports, nor the audio or subtitles it does not say (D555 §10)", () => {

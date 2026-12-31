@@ -224,8 +224,8 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
    */
   private chooseTrack(streamId: number): void {
     const track = (this.decision.audioTracks ?? []).find((each) => each.streamId === streamId);
-    if (track === undefined) {
-      return;
+    if (track === undefined || track.audioTrackIndex === this.playing.audioTrackIndex) {
+      return; // the track playing chosen again does nothing (D903 §3, D905 §6)
     }
     const { audioTrackIndex } = track;
     const { tracks } = this.decision;

@@ -67,6 +67,14 @@ function decisionPlaying(playing: Playing): SoundDecision {
   } as unknown as SoundDecision;
 }
 
+/** Whether choice is of the audio track playing. */
+function isTrackPlaying(playing: Playing, choice: SoundChoice): boolean {
+  const track = shared.audioTracks.find(
+    (each) => choice.kind === "audioTrack" && each.streamId === choice.streamId,
+  );
+  return track?.audioTrackIndex === playing.audioTrackIndex;
+}
+
 /** A panel on the shared film, none of its Web Audio made. */
 function panelOf(playing: Playing): ReceiverSoundPanel {
   return new ReceiverSoundPanel(
@@ -92,7 +100,9 @@ describe("the sound a Chromecast plays, held to the vectors the web app's are (s
       };
       panel.plays(playback);
       panel.choose(choice);
-      expect(switched).toEqual(switches);
+      // The vectors say what a track chosen plays (playTrackChosen); the panel switches nothing for
+      // the track playing chosen again, its remote sending every press (D903 §3, D905 §6).
+      expect(switched).toEqual(isTrackPlaying(playing, choice) ? [] : switches);
     },
   );
 });

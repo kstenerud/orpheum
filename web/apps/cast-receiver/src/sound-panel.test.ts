@@ -121,6 +121,16 @@ describe("a Chromecast's sound, as its cast's remote works it", () => {
     fetched.mockRestore();
   });
 
+  // Its remote sends every press, the track playing too (D905 §6): only it knows what it plays.
+  it("switches nothing for a choice of the track it plays (D903 §3, D905 §6)", () => {
+    const { panel, playback, switched } = panelOn(twoTracks({ isDialogueBoostOn: false }));
+    panel.plays(playback);
+    panel.choose({ kind: "audioTrack", streamId: 2 });
+    panel.choose({ kind: "audioTrack", streamId: 3 });
+    panel.choose({ kind: "audioTrack", streamId: 3 });
+    expect(switched).toEqual(["3 trackChosen"]);
+  });
+
   it("levels the sound by a gain after the volume, less what its mix carries, made only once needed", () => {
     const { panel, playback, gains } = panelOn(twoTracks({ isDialogueBoostOn: false }));
     panel.plays(playback);

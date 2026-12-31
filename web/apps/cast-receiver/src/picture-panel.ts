@@ -120,10 +120,11 @@ export class ReceiverPicturePanel implements RemotesPanel<PictureChoice> {
   readonly choose = (choice: PictureChoice): void => {
     if (choice.kind === "subtitles") {
       if (
-        choice.key !== undefined &&
-        !this.tracks.some((each) => subtitleTrackKey(each) === choice.key)
+        choice.key === this.key ||
+        (choice.key !== undefined &&
+          !this.tracks.some((each) => subtitleTrackKey(each) === choice.key))
       ) {
-        return;
+        return; // the subtitles showing chosen again load nothing again (D903 §3, D905 §6)
       }
       this.key = choice.key;
       this.text = undefined;
