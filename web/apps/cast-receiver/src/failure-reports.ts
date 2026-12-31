@@ -2,6 +2,7 @@
 
 import type { PlaybackFailure } from "@orpheum/player";
 import type { Api } from "@orpheum/sdk/client";
+import { newIdempotencyKey } from "@orpheum/sdk/idempotent";
 import { archiveSendOver, keepLogEntry, uploadLogEveryHalfMinute } from "@orpheum/sdk/log-archive";
 import { clientProblemOf, reportFailure, sendFailuresTo } from "@orpheum/sdk/problem";
 import type { StringStorage } from "@orpheum/sdk/steps";
@@ -19,11 +20,6 @@ function receiverStorage(): StringStorage | undefined {
   } catch {
     return undefined;
   }
-}
-
-/** A new Idempotency-Key for an upload. */
-function newKey(): string {
-  return crypto.getRandomValues(new Uint32Array(4)).join("-");
 }
 
 /**
@@ -50,7 +46,7 @@ export function reportFailuresThrough(api: Api): () => void {
       uploadLogEveryHalfMinute({
         storage,
         send: () => (reportsTo === undefined ? undefined : archiveSendOver(reportsTo)),
-        newKey,
+        newKey: newIdempotencyKey,
       });
     }
   }

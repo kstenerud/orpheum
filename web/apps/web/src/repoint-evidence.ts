@@ -18,7 +18,7 @@ import { useTranslation } from "react-i18next";
 
 import type { Evidence, EvidenceOf } from "./file-picker-evidence.ts";
 import type { PickerPlace } from "./file-picker-path.ts";
-import { idempotent, newIdempotencyKey } from "./idempotent.ts";
+import { idempotent, newIdempotencyKey } from "@orpheum/sdk/idempotent";
 import { isAtOrInside } from "./folder-nesting.ts";
 import type { Place } from "./node-folders.ts";
 import { dataOrThrow, problemText } from "./problem.ts";

@@ -5,7 +5,7 @@
  * "Identified correctly" dialog's one request: sent once a click, however often (D244 §4).
  */
 
-import { idempotent } from "./idempotent.ts";
+import { idempotent } from "@orpheum/sdk/idempotent";
 import { throwIfRefused } from "./problem.ts";
 import { useServices } from "./services.ts";
 import { useRequest } from "./use-request.ts";

@@ -40,7 +40,7 @@ import { tellCastSessionLinked, tellCastSessionLost } from "./cast-session-lost.
 import { tellsOfVersionStop } from "./cast-version-stop.ts";
 import { chromecastSendingNow } from "./google-cast-connecting.ts";
 import { GuestCastFailure, readyHeard, type HearGuestReady } from "./google-cast-ready.ts";
-import { idempotent, newIdempotencyKey } from "./idempotent.ts";
+import { idempotent, newIdempotencyKey } from "@orpheum/sdk/idempotent";
 import { dataOrThrow } from "./problem.ts";
 import { useServices, type AskGuestCastGrant, type Services } from "./services.ts";
 import { membershipHeaders } from "./together-storage.ts";

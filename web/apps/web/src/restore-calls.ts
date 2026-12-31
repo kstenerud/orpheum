@@ -10,7 +10,7 @@
 
 import type { components } from "@orpheum/sdk/gen/api";
 
-import { idempotent, newIdempotencyKey } from "./idempotent.ts";
+import { idempotent, newIdempotencyKey } from "@orpheum/sdk/idempotent";
 import { dataOrThrow, throwIfRefused } from "./problem.ts";
 import type { useServices } from "./services.ts";
 

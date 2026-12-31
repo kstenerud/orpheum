@@ -8,7 +8,7 @@
 
 import type { Api } from "@orpheum/sdk/client";
 
-import { idempotent } from "./idempotent.ts";
+import { idempotent } from "@orpheum/sdk/idempotent";
 import { throwIfRefused } from "./problem.ts";
 
 /** Where an answer goes and what it sends: the folder's node, and the path the answer names. */

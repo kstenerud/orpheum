@@ -11,7 +11,7 @@ import { isPathLost } from "@orpheum/sdk/failure-verdict";
 import { reportFailure } from "@orpheum/sdk/problem";
 
 import { pathLostRetryAfterMs } from "./discovery-retry.ts";
-import { newIdempotencyKey } from "./idempotent.ts";
+import { newIdempotencyKey } from "@orpheum/sdk/idempotent";
 import { ApiProblem } from "./problem.ts";
 
 /** The most reports the queue keeps waiting: a report sent with this many waiting is dropped. */

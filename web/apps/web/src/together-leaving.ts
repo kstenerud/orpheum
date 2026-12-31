@@ -11,7 +11,7 @@ import type { Api } from "@orpheum/sdk/client";
 import type { TogetherEndReason } from "@orpheum/sdk/together";
 import { use } from "react";
 
-import { idempotent } from "./idempotent.ts";
+import { idempotent } from "@orpheum/sdk/idempotent";
 import { ApiProblem, throwIfRefused } from "./problem.ts";
 import { useServices } from "./services.ts";
 import { FilmUnderTheMembershipContext } from "./together-film-membership.ts";

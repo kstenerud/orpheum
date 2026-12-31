@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { idempotent, newIdempotencyKey } from "./idempotent.ts";
+import { idempotent, newIdempotencyKey } from "@orpheum/sdk/idempotent";
 
 /** Every source file of the app, as text, tests left out, by its path. */
 // Untyped at the call: vitest keeps no cached transform of a file holding "import.meta.glob(", whose

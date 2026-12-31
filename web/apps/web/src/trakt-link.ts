@@ -16,7 +16,7 @@ import {
   unlinkTrakt,
   type TraktLink,
 } from "./accounts.ts";
-import { newIdempotencyKey } from "./idempotent.ts";
+import { newIdempotencyKey } from "@orpheum/sdk/idempotent";
 import { shownAndEveryPoller, useBackgroundChangesPoller } from "./polling.ts";
 import { useServices } from "./services.ts";
 import { useResource, type Resource } from "./use-resource.ts";

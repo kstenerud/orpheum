@@ -11,7 +11,7 @@ import type { components } from "@orpheum/sdk/gen/api";
 import { reportFailure } from "@orpheum/sdk/problem";
 import { useRef } from "react";
 
-import { idempotent } from "./idempotent.ts";
+import { idempotent } from "@orpheum/sdk/idempotent";
 import { shownAndEveryPoller } from "./polling.ts";
 import { dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.ts";

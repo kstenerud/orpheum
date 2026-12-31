@@ -11,7 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { tabStorage } from "./browser-storage.ts";
-import { idempotent, newIdempotencyKey } from "./idempotent.ts";
+import { idempotent, newIdempotencyKey } from "@orpheum/sdk/idempotent";
 import { ApiProblem, dataOrThrow, problemText } from "./problem.ts";
 import { useServices } from "./services.ts";
 import { noteHostedElsewhere } from "./session-store.ts";

@@ -9,7 +9,7 @@
 import type { Api } from "@orpheum/sdk/client";
 import type { components } from "@orpheum/sdk/gen/api";
 
-import { idempotent } from "./idempotent.ts";
+import { idempotent } from "@orpheum/sdk/idempotent";
 import { throwIfRefused } from "./problem.ts";
 import { createProblemReportQueue, type ProblemReportQueue } from "./problem-report-queue.ts";
 import { useServices } from "./services.ts";

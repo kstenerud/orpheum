@@ -14,7 +14,7 @@ import type { components } from "@orpheum/sdk/gen/api";
 import { useMemo } from "react";
 
 import type { ChangePreview } from "./change-preview.ts";
-import { idempotent, newIdempotencyKey } from "./idempotent.ts";
+import { idempotent, newIdempotencyKey } from "@orpheum/sdk/idempotent";
 import { dataOrThrow, throwIfRefused } from "./problem.ts";
 import { type RootAnswerRequest, sendRootAnswer } from "./root-answers.ts";
 import { useServices } from "./services.ts";

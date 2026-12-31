@@ -3156,7 +3156,7 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
 - **Symptom:** at `http://devnas.example:5173` every click threw before it sent anything, and sign-in "did
   nothing". `navigator.mediaDevices` is `undefined`, a TypeError rather than a permission error. Its sibling
   `crypto.getRandomValues` is *not* restricted.
-- **What we do:** keys come from `getRandomValues` (`web/apps/web/src/idempotent.ts:13-22`), and a source scan
+- **What we do:** keys come from `getRandomValues` (`web/packages/sdk/src/idempotent.ts:13-22`), and a source scan
   bans `randomUUID`. The microphone check throws `NotSupportedError` with a clear message
   (`web/packages/sdk/src/together-voice-browser.ts:31-38`). Playwright reproduces this with
   `--host-resolver-rules`. The guest's voice needs a public HTTPS name (D243).

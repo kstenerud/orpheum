@@ -5,7 +5,7 @@ import type { components } from "@orpheum/sdk/gen/api";
 import { useEffect } from "react";
 
 import { browserStorage, tabStorage, type StringStorage } from "./browser-storage.ts";
-import { idempotent } from "./idempotent.ts";
+import { idempotent } from "@orpheum/sdk/idempotent";
 import { ApiProblem, dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.ts";
 import { offerCastAgain } from "./together-cast-back.ts";

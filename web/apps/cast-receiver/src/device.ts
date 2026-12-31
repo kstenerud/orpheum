@@ -12,6 +12,7 @@ import {
 import { castPlaysNothing } from "@orpheum/sdk/cast-plays-nothing";
 import type { Api } from "@orpheum/sdk/client";
 import type { components } from "@orpheum/sdk/gen/api";
+import { idempotent, newIdempotencyKey } from "@orpheum/sdk/idempotent";
 import { createLiveConnection } from "@orpheum/sdk/live-connection";
 import type { CastToReceive } from "@orpheum/sdk/live-messages";
 import type { PlayableFormats } from "@orpheum/sdk/playable-formats";
@@ -327,7 +328,7 @@ export class CastDevice {
         await api.POST("/me/casts/{id}/end", {
           params: { path: { id: castId } },
           body: { reason: why, ...place },
-          headers: { "Idempotency-Key": crypto.getRandomValues(new Uint32Array(4)).join("-") },
+          ...idempotent(newIdempotencyKey()),
         }),
       );
       note(`ended cast ${String(castId)} at the core: ${why}`);
@@ -372,7 +373,7 @@ export class CastDevice {
     void api
       .POST("/me/casts/{id}/accept", {
         params: { path: { id: handed.castId } },
-        headers: { "Idempotency-Key": crypto.getRandomValues(new Uint32Array(4)).join("-") },
+        ...idempotent(newIdempotencyKey()),
       })
       .then(dataOrThrow)
       .catch((cause: unknown) => {

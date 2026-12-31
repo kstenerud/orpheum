@@ -12,7 +12,7 @@ import type { Api } from "@orpheum/sdk/client";
 import type { components } from "@orpheum/sdk/gen/api";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
-import { idempotent, newIdempotencyKey } from "./idempotent.ts";
+import { idempotent, newIdempotencyKey } from "@orpheum/sdk/idempotent";
 import { ApiProblem, dataOrThrow } from "./problem.ts";
 import type { ReopenAt } from "./reopen.ts";
 import { startPositionMsOf, type PlayStart } from "./router.ts";

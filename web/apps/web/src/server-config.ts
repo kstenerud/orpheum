@@ -9,7 +9,7 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { idempotent, newIdempotencyKey } from "./idempotent.ts";
+import { idempotent, newIdempotencyKey } from "@orpheum/sdk/idempotent";
 import { dataOrThrow, fieldProblemText } from "./problem.ts";
 import { useServices } from "./services.ts";
 import { useResource, type Resource } from "./use-resource.ts";

@@ -7,7 +7,7 @@
 
 import type { components } from "@orpheum/sdk/gen/api";
 
-import { idempotent } from "./idempotent.ts";
+import { idempotent } from "@orpheum/sdk/idempotent";
 import { dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.ts";
 import { useRequest, type RequestState } from "./use-request.ts";

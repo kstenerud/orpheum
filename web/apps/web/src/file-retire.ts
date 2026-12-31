@@ -2,7 +2,7 @@
 
 /** Retiring a file of a title (POST /files/{id}/retire), one request at a time. */
 
-import { idempotent } from "./idempotent.ts";
+import { idempotent } from "@orpheum/sdk/idempotent";
 import { throwIfRefused } from "./problem.ts";
 import { useServices } from "./services.ts";
 import { useRequest } from "./use-request.ts";

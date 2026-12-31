@@ -14,7 +14,7 @@ import type { components } from "@orpheum/sdk/gen/api";
 import type { TFunction } from "i18next";
 import { useMemo } from "react";
 
-import { idempotent } from "./idempotent.ts";
+import { idempotent } from "@orpheum/sdk/idempotent";
 import { dataOrThrow, throwIfRefused } from "./problem.ts";
 import { useServices } from "./services.ts";
 import { useResource, type Given, type Resource } from "./use-resource.ts";

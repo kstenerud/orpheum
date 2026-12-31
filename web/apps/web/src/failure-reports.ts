@@ -22,7 +22,7 @@ import { reportUncaught, type UncaughtTarget } from "@orpheum/sdk/uncaught";
 
 import { builtScriptOf } from "./app-update.ts";
 import { browserStorage } from "./browser-storage.ts";
-import { newIdempotencyKey } from "./idempotent.ts";
+import { newIdempotencyKey } from "@orpheum/sdk/idempotent";
 import { buildOfPage } from "./page-build.ts";
 import type { Session } from "./session.ts";
 import { membershipHeaders, readMembership } from "./together-storage.ts";

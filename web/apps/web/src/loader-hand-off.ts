@@ -14,7 +14,7 @@ import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
 
 import { thisDevice } from "./device.ts";
 import type { Reached } from "./discovery-start.ts";
-import { idempotent, newIdempotencyKey } from "./idempotent.ts";
+import { idempotent, newIdempotencyKey } from "@orpheum/sdk/idempotent";
 import type { Session } from "./session.ts";
 
 /** What sends a request on the path a realm sign-in reached. */

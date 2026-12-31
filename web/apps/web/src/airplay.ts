@@ -27,7 +27,7 @@ import type {
   AirPlayGrants,
   Log,
 } from "./airplay-types.ts";
-import { idempotent, newIdempotencyKey } from "./idempotent.ts";
+import { idempotent, newIdempotencyKey } from "@orpheum/sdk/idempotent";
 import { useLatest } from "./latest.ts";
 import { dataOrThrow } from "./problem.ts";
 import { useServices, type PathMoves } from "./services.ts";

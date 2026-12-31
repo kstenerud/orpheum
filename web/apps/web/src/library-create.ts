@@ -19,7 +19,7 @@ import {
 } from "./change-preview.ts";
 import { blankLibrary, libraryToCreate, type NewLibrary } from "./library-draft.ts";
 import type { OfferRow } from "./library-offer-kinds.ts";
-import { idempotent, newIdempotencyKey } from "./idempotent.ts";
+import { idempotent, newIdempotencyKey } from "@orpheum/sdk/idempotent";
 import { useReadLibrariesAgain } from "./libraries-reached.ts";
 import { listFolders } from "./node-folders.ts";
 import { dataOrThrow } from "./problem.ts";

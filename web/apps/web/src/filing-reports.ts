@@ -11,7 +11,7 @@ import type { components } from "@orpheum/sdk/gen/api";
 import { allPages } from "@orpheum/sdk/pages";
 import { useState } from "react";
 
-import { idempotent } from "./idempotent.ts";
+import { idempotent } from "@orpheum/sdk/idempotent";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { dataOrThrow, throwIfRefused } from "./problem.ts";
 import { useServices } from "./services.ts";

@@ -16,7 +16,7 @@ import { useTranslation } from "react-i18next";
 
 import { useAirPlayHere } from "./airplay-here.ts";
 import { useGuestCast } from "./google-cast.ts";
-import { idempotent } from "./idempotent.ts";
+import { idempotent } from "@orpheum/sdk/idempotent";
 import { adoptOwnSession, type DevicePlaying } from "./my-playing.ts";
 import { dataOrThrow, problemText } from "./problem.ts";
 import { resumes, startAt, type Route } from "./router.ts";

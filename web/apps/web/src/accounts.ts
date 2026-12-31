@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { idempotent, newIdempotencyKey } from "./idempotent.ts";
+import { idempotent, newIdempotencyKey } from "@orpheum/sdk/idempotent";
 import type { Api } from "@orpheum/sdk/client";
 import type { components } from "@orpheum/sdk/gen/api";
 import { linkKinds, readSecret } from "@orpheum/sdk/link";

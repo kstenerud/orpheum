@@ -10,7 +10,7 @@ import { useMemo } from "react";
 
 import { grantAt, grantBody } from "./airplay.ts";
 import type { AirPlayGrants } from "./airplay-types.ts";
-import { idempotent, newIdempotencyKey } from "./idempotent.ts";
+import { idempotent, newIdempotencyKey } from "@orpheum/sdk/idempotent";
 import { dataOrThrow } from "./problem.ts";
 import { membershipHeaders } from "./together-storage.ts";
 

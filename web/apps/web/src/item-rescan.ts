@@ -8,7 +8,7 @@
 
 import type { paths } from "@orpheum/sdk/gen/api";
 
-import { idempotent, newIdempotencyKey } from "./idempotent.ts";
+import { idempotent, newIdempotencyKey } from "@orpheum/sdk/idempotent";
 import { dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.ts";
 
