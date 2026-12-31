@@ -118,7 +118,9 @@ func TestReconcile_AStatusReadBeforeItsWorkEndedArrivingAfterItsResultBreaksNoth
 	if err != nil {
 		t.Fatalf("node 1's result was refused: %v", err)
 	}
-	testutil.Receive(t, resolved, "job 7's answer")
+	if answer := testutil.Receive(t, resolved, "job 7's answer"); answer != nil {
+		t.Fatalf("job 7 was resolved with %v, want its result", answer)
+	}
 	stale := []nodeproto.HeldAttempt{{JobID: 7, AttemptToken: sent.AttemptToken, State: nodeproto.HeldRunning}}
 	bench.exchanges.Reconcile(t.Context(), 1, stale, nil)
 	if count := bench.exchanges.BrokenInvariants(1); count != 0 {
