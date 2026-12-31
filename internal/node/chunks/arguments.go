@@ -186,10 +186,26 @@ func pictureToItsRunsEnd(command nodeproto.MakeChunks) string {
 // packets, seconds off. A second setts after the first an encode has moves the muxer's cuts, so an
 // encode's is given in its own (encodeStartDecodeTimes; idiosyncrasies.md). A setts given no pts
 // and dts sets both to the decode time, so pictureToItsRunsEnd names them.
+//
+// Every other packet lasts to the next one's shown time where that is later than its own end, so a
+// hole in a picture is the picture before it held over it: a hole ending at a keyframe, a chunk's
+// bound, left the chunk before the bound short of it, its last picture lasting its own frame's length,
+// where its container (RealMedia, Matroska) times a picture by its frame rate alone; the run was
+// refused as cut elsewhere and the chunk given up on (file 14660 on production, 2026-12-31). Shown
+// times, not decode times: an encoder with B-frames decodes the keyframe after a hole a picture or two
+// after the one before it, its decode times leaving no gap there. A packet before one shown earlier,
+// as B-frames are, or with no gap after it, keeps its own length; one lasting past the next is only
+// ever within its chunk, whose last packet is decoded just before its next chunk's keyframe. A
+// re-timed copy's packets keep their own length: dts2pts guesses a keyframe's shown time late until it
+// has read some pictures past it, so the packet before it would last past the chunk's bound.
 func heldPictureLength(command nodeproto.MakeChunks) string {
 	end := "(STARTDTS+" + seconds(command.BoundsMs[len(command.BoundsMs)-1]-runStartMs(command)) + "/TB)"
-	return `if(eq(NEXT_DTS\,NOPTS)*gt(` + end + `-DTS-DURATION\,` + seconds(heldPictureMinimumMs) +
-		`/TB)\,` + end + `-DTS\,DURATION)`
+	isLastHeld := `gt(` + end + `-DTS-DURATION\,` + seconds(heldPictureMinimumMs) + `/TB)`
+	if isRetimed(command) && command.Stream.Kind == nodeproto.StreamPicture {
+		return `if(eq(NEXT_DTS\,NOPTS)*` + isLastHeld + `\,` + end + `-DTS\,DURATION)`
+	}
+	return `if(eq(NEXT_DTS\,NOPTS)\,if(` + isLastHeld + `\,` + end + `-DTS\,DURATION)\,` +
+		`if(eq(PTS\,NOPTS)+eq(NEXT_PTS\,NOPTS)\,DURATION\,max(DURATION\,NEXT_PTS-PTS)))`
 }
 
 // heldPictureMinimumMs is how much earlier than its run's end a picture's last packet must end to be

@@ -40,6 +40,7 @@ User-Agent (D263; the User-Agent is logged only).
 
 | Symptom | Entry |
 |---|---|
+| A copied or encoded picture's run was refused "cut elsewhere", its raw file a second or more short of its chunk, and the chunk given up on; the film (RealMedia) had no picture for that second before the next chunk's keyframe. | [A picture timed by each frame's own length leaves a hole before a keyframe out of the chunk before it, where MP4 spans it](#a-picture-timed-by-each-frames-own-length-leaves-a-hole-before-a-keyframe-out-of-the-chunk-before-it-where-mp4-spans-it) |
 | Buttons in a grid column at the right were drawn 0 px wide, each word on its own line, the main one a tall coloured bar. | [A query container is no wider than nothing to the layout around it, so an `auto` grid column holding one gets none](#a-query-container-is-no-wider-than-nothing-to-the-layout-around-it-so-an-auto-grid-column-holding-one-gets-none) |
 | On an iPhone in Safari, a poster stayed blank, the core logging a 401 on the nearest size it redirected to. | [Safari on an iPhone met a 401 at the end of the core's same-origin 307 to an image's nearest size](#safari-on-an-iphone-met-a-401-at-the-end-of-the-cores-same-origin-307-to-an-images-nearest-size) |
 | Back from a film in Firefox, Home stood 14 px lower in its window than it was left; its page was 14 px shorter while the rows above the window were skipped. | [Firefox drops a skipped scroll container's own padding from its height](#firefox-drops-a-skipped-scroll-containers-own-padding-from-its-height) |
@@ -4848,6 +4849,29 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
   `00040.mp4,4.379000,10.927000`, a file whose cut was at 14.68 s.
   `TestMake_NeverMakesAChunkOfAFileNotCutAtItsBounds`. **[web]** no public report found (searched
   GitHub issues of Kyoo and Jellyfin, 2026-10-08).
+
+### A picture timed by each frame's own length leaves a hole before a keyframe out of the chunk before it, where MP4 spans it
+
+- **Symptom:** the 180p encode's runs of file 14660 (production, 2026-12-31) cut chunk 259 short
+  twice, its raw file holding 1125 ms of the 2732 planned, and the chunk was given up on; a playback
+  stopped there.
+- **Cause:** the file's picture has holes: no frame from 1607.157 s to the keyframe at 1608.764 s,
+  that chunk's bound. RealMedia, as Matroska does, times each picture by its frame's own length
+  (0.125 s at 8 frames a second), so the last picture before the hole ends at the hole's start, and
+  the `segment` muxer lists the file as ending at its packets' latest end (`segment.c`,
+  `end_time = max(pts + duration)`): the run's span check reads the short file as a cut elsewhere. An
+  MP4's sample lasts to the next one's decode time, so the same hole is spanned. An encoder with
+  B-frames hides the hole from decode times too: the keyframe after it is decoded a picture or two
+  after the one before it.
+- **What we do:** each picture packet lasts to the next one's shown time where that is later than its
+  own end, so the picture before a hole is held over it (D904; `heldPictureLength`,
+  `internal/node/chunks/arguments.go`); not in a copy re-timed by `dts2pts`, whose guessed shown
+  times near a run's end would hold a picture past its chunk's bound.
+- **Evidence:** **[measured]** ffprobe of file 14660 on production, read-only; a Matroska film with a
+  hole cut by `select` before a keyframe at 4 s listed its raw file at 2000 to 3333 ms of chunk 1's
+  2000 to 4000 with FFmpeg 8.1.3, copied and encoded alike; held, both at 4000.
+  `TestMake_AHoleInAPictureBeforeAChunksBoundIsThePictureBeforeItHeld`. **[web]** not searched: the
+  muxer's own source says it.
 
 ### An encoder's B-frames move every packet later for the segment muxer by as long as its first pictures' gap
 

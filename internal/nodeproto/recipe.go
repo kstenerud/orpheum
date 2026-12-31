@@ -20,16 +20,19 @@ package nodeproto
 // that brought them in made nothing again (D536).
 const (
 	// PictureRecipe is the copied picture's. 2 holds its last picture to its run's end, so a picture
-	// ending before its film keeps its last frame to the film's end (D578).
-	PictureRecipe = 2
+	// ending before its film keeps its last frame to the film's end (D578). 3 holds the picture before a
+	// hole in it over the hole, where its container times each picture by its own length (D904; file
+	// 14660).
+	PictureRecipe = 3
 	// QualityRecipe is an encoded quality's, on every encoder, counted from the core's encodeRecipe
 	// "sourceTimeBase" (D392 §3). 2 starts an encode's times at its first picture, so its keyframes
 	// fall where the segment muxer cuts on a film whose picture starts after its sound (file 1282). 3
 	// decodes and scales a VAAPI node's picture on the GPU where the card can (encode.Decoding). 4 holds
 	// its last picture to its run's end, as the copied picture's 2 does (D578). 5 changes no argument:
 	// it makes every quality's store anew, once, as a node choosing VAAPI over Quick Sync (D663 §1)
-	// would otherwise continue the stores its old encoder made, and the key names no encoder.
-	QualityRecipe = 5
+	// would otherwise continue the stores its old encoder made, and the key names no encoder. 6 holds
+	// the picture before a hole over it, as the copied picture's 3 does (D904).
+	QualityRecipe = 6
 	// SoundRecipe is a sound's, a track's mix encoded as stereo AAC, its gaps filled (D533 §1). 2 pads
 	// it with silence to its run's end, so a sound ending before its film has every chunk (D577; file
 	// 18306).

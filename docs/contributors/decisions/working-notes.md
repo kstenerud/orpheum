@@ -46033,3 +46033,25 @@ holds them until someone signs in.
    since the server's choice (D24, D230) holds it.
 
 **Status:** decided (2026-12-31).
+
+## D904 — A hole in a picture is the picture before it held over it
+
+**Asked by the owner** (2026-12-31), choosing between holding a picture over a hole at a chunk's end
+and stepping over the chunk: "option 1", hold it, as a film's picture that ends before its sound is
+held to the film's end (D578).
+
+1. **Each picture packet, copied or encoded, lasts to the next one's shown time** where that is later
+   than its own end, so the picture before a hole in a film's picture is shown until the picture
+   after it, and a chunk whose picture ends in a hole before its bound reaches its bound. Its sound
+   plays on. Before, a container that times each picture by its own length (RealMedia, Matroska) left
+   such a chunk short, its run was refused as cut elsewhere and the chunk given up on (file 14660 on
+   production; idiosyncrasies.md).
+2. **Shown times, not decode times**: an encoder's B-frames decode the keyframe after a hole a
+   picture or two after the one before it, leaving no gap in decode times. A copy re-timed by
+   `dts2pts` is left as it was: the filter guesses a keyframe's shown time late near a run's end, and
+   the picture before it would be held past its chunk's bound.
+3. **The copied and encoded pictures' recipes are raised** (pictureRecipe 3, qualityRecipe 6) for
+   the containers that time a picture by its own length, so a chunk given up on there is made again;
+   an MP4 already spans a hole, and its chunks are kept. The node protocol stays at 103, unreleased.
+
+**Status:** decided (2026-12-31).

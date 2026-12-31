@@ -318,8 +318,9 @@ var wireShapeByVersion = map[int]string{
 	// Before its release too, a hello and a locked report carry a pairing code, pairingCode, and their
 	// replies the secret it was traded for, secret (D894 §1). And a command carries the core's seal of
 	// its work for the node, workSeal, which its result echoes: a node without it is refused every
-	// result (the API integrity audit of 2026-12-31, H1).
-	103: "84e3321bcdbb5657d110beb18a2effd8ef55131f267470244c31b70f61c612d4",
+	// result (the API integrity audit of 2026-12-31, H1). And PictureRecipe 3 and QualityRecipe 6 hold
+	// the picture before a hole in it over the hole (D904): a node without them refuses such a chunk.
+	103: "d8e451a14967952e07cec46c634142493d857ae5f2419dcbc5d7958496940736",
 }
 
 // TestProtocolVersion_IsRaisedWithAnyChangeToTheWire holds that the messages' shape is the one this

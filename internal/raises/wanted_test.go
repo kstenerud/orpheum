@@ -51,14 +51,18 @@ func TestWanted_AFileARaiseConcernsWantsIt(t *testing.T) {
 			t.Errorf("%s: wanted = %d; want 3, the raise concerning it", name, got)
 		}
 	}
-	// The shipped raises concern every file, so each is wanted at the newest, and owes below it.
-	facts := mustFacts(t, pictureProbe("h264", "progressive", "mov,mp4"))
+	// The shipped raises concern every Matroska file, so each is wanted at the newest, and owes below
+	// it; an MP4 file is not concerned by the newest, which holds a hole in a picture (D904).
+	facts := mustFacts(t, pictureProbe("h264", "progressive", "matroska,webm"))
 	newest := Newest(QualityRecipe)
 	if got := Wanted(QualityRecipe, facts); got != newest {
 		t.Errorf("Wanted(quality) = %d; want the newest, %d", got, newest)
 	}
 	if !Owed(QualityRecipe, facts, newest-1) || Owed(QualityRecipe, facts, newest) {
 		t.Error("Owed: want a file owing below the newest and nothing at it")
+	}
+	if got := Wanted(QualityRecipe, mustFacts(t, pictureProbe("h264", "progressive", "mov,mp4"))); got != newest-1 {
+		t.Errorf("Wanted(quality) of an MP4 file = %d; want %d, the newest concerning it", got, newest-1)
 	}
 	// A sound's work sees the sound asked of.
 	sound := mustRead(t, `"loudnessRecipe": {"what": "w", "of": "sound", "raises": [{"version": 1, "why": "a"}, `+

@@ -18,11 +18,26 @@ import (
 // for a fixture with each raise that concerns it, and never changed after.
 var argumentsByFixture = map[nodeproto.ChunkStreamKind]map[string]map[int]string{
 	nodeproto.StreamPicture: {
-		"H.264, the first chunks":     {2: "6dc10f25d95b070e1df2f16984cc640311c29f45a1e484c7f571ec112c13bd25"},
-		"H.264, later chunks":         {2: "ab6cbf1068dc60d2e96e1031120d6e9ea1cbe86ac6c6a763b63af79b64e69e41"},
-		"H.264, led in":               {2: "42b63a0f755a6f5757bca8905e8cf08c5fbda7fdfbd59dfeef63c649760ed927"},
-		"HEVC re-timed, later chunks": {2: "95210813d9036c8d0d2975062a0f16923401ae50ac84e449414550ba5464e16b"},
-		"HEVC re-timed, led in":       {2: "88b74859ebbdfa271955312b001288c4707210592944172bbfeb3038a7dd13dc"},
+		"H.264, the first chunks": {
+			2: "6dc10f25d95b070e1df2f16984cc640311c29f45a1e484c7f571ec112c13bd25",
+			3: "d9cf9cf2f6ca487fbcda1c3ffb61a7195293f6046897cba2a5f9604e462faefa",
+		},
+		"H.264, later chunks": {
+			2: "ab6cbf1068dc60d2e96e1031120d6e9ea1cbe86ac6c6a763b63af79b64e69e41",
+			3: "c5645ce5dcabd35bb9cd8f7e3ecb386deb5a26555ab3a76181ccde4ff7b84a92",
+		},
+		"H.264, led in": {
+			2: "42b63a0f755a6f5757bca8905e8cf08c5fbda7fdfbd59dfeef63c649760ed927",
+			3: "684711d5bbd6812908f2b5d2de182d6102cb4bdb97a285bd6cd00aed2c5e4144",
+		},
+		"HEVC re-timed, later chunks": {
+			2: "95210813d9036c8d0d2975062a0f16923401ae50ac84e449414550ba5464e16b",
+			3: "95210813d9036c8d0d2975062a0f16923401ae50ac84e449414550ba5464e16b",
+		},
+		"HEVC re-timed, led in": {
+			2: "88b74859ebbdfa271955312b001288c4707210592944172bbfeb3038a7dd13dc",
+			3: "88b74859ebbdfa271955312b001288c4707210592944172bbfeb3038a7dd13dc",
+		},
 	},
 	// 5 changes no argument and concerns every file: every quality's store is made anew, once, as a node
 	// whose encoder changes would continue its old encoder's stores (D663 §1). Its hashes, and 4's, were
@@ -32,18 +47,22 @@ var argumentsByFixture = map[nodeproto.ChunkStreamKind]map[string]map[int]string
 		"H.264, the first chunks": {
 			4: "a8e69a6a852b60d6587457b4287d6978f4cdc5c46910424f937d35392744f4dc",
 			5: "a8e69a6a852b60d6587457b4287d6978f4cdc5c46910424f937d35392744f4dc",
+			6: "f04c063afd1d87ea7438ad7fe312276352389c966915c68b8e31c5cacf4ea27f",
 		},
 		"H.264, later chunks": {
 			4: "5f1f64cde906362ace3090062bf96b1304dc13b7814a068dd4a4821b5e448030",
 			5: "5f1f64cde906362ace3090062bf96b1304dc13b7814a068dd4a4821b5e448030",
+			6: "b61efe43f7070a1b3edfa16e50e6f80c6be7bbb97cc9ffafa142ffc62ac4d83e",
 		},
 		"H.264, led in": {
 			4: "3b62ba749a0ba8e3314a6d7ff18fb7812158d1dcabe32cc8f2e574d8fad38006",
 			5: "3b62ba749a0ba8e3314a6d7ff18fb7812158d1dcabe32cc8f2e574d8fad38006",
+			6: "5e44796f08a815f5b7df46aca385311873315f8bf08819589be32a53059b2ed2",
 		},
 		"HEVC re-timed, later chunks": {
 			4: "4e6e3f15560bd8ce389f29c61a8ba8b6ab2e891be04269f1fc1a490d0b56cc1d",
 			5: "4e6e3f15560bd8ce389f29c61a8ba8b6ab2e891be04269f1fc1a490d0b56cc1d",
+			6: "3b189e5f2967aa333b19e5d45f608940f4f09a544bdfdcb929fc5d90b94116f7",
 		},
 	},
 	nodeproto.StreamSound: {
