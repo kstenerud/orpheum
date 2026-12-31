@@ -13,11 +13,14 @@ import type {
 import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useKeptByTheSender } from "./cast-remote-keep.ts";
 import { ownCasteePlaybackIn, type CasteeTarget } from "./castee-target.ts";
+import { useLive } from "./page-live.ts";
 import { useIsGuest } from "./play-guest.ts";
 import { problemText } from "./problem.ts";
 import { useReceiverFilmSound } from "./receiver-film-sound.ts";
 import { useRemoteSource, type RemoteSource } from "./remote-source.ts";
+import { casteeTracksOf } from "./target-tracks.ts";
 
 /** The guest's session as their cast's remote works it: the group's controls, and the device's sound and subtitles. */
 export type GuestsRemote = TogetherConnection & CarriesSoundChoices & CarriesPictureChoices;
@@ -37,7 +40,9 @@ export interface GuestsCast {
  * play, pause and seeks sent through it (useRemoteSource) where the guest's rights give them, none
  * drawn where not (R24), the length the group's; its film's level
  * and its choices the guest's device's, as it says them in the session (ownCasteePlaybackIn). A range
- * chosen is kept first, and sent only once kept (useKeptFirst). ⚙'s Report a problem is a signed-in
+ * chosen is kept first, and sent only once kept (useKeptFirst), and each choice the person keeps
+ * kept where the castee cannot keep it (useKeptByTheSender); its tracks as it reports them
+ * (casteeTracksOf, D903 §1). ⚙'s Report a problem is a signed-in
  * guest's alone: a guest by link is refused the person's routes (D469 §4).
  */
 export function useGuestsCastTarget(cast: GuestsCast): {
@@ -50,6 +55,8 @@ export function useGuestsCastTarget(cast: GuestsCast): {
   const playback = ownCasteePlaybackIn(snapshot);
   const sound = useReceiverFilmSound(playback?.sound?.channels?.[0], connection);
   const { kept, problem } = useKeptFirst(connection, cast.keepRange);
+  // Each choice the person keeps, kept here where the receiver cannot keep it (cast-remote-keep.ts).
+  const keeping = useKeptByTheSender(kept, useLive().sending);
   const isGuest = useIsGuest();
   const fileId = group?.fileId ?? 0;
   const target: CasteeTarget = {
@@ -59,9 +66,10 @@ export function useGuestsCastTarget(cast: GuestsCast): {
     choices: {
       kind: "castee",
       playback,
-      connection: kept,
+      connection: keeping.connection,
       report: isGuest ? undefined : { fileId, snapshot },
     },
+    tracks: casteeTracksOf(playback, keeping.connection, keeping.problem),
   };
   return { target, problem };
 }

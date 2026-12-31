@@ -16,6 +16,7 @@ import { tracksNoting, ways } from "./test-player-menus.tsx";
 import { withServices } from "./test-services.tsx";
 import type { VoiceInUse } from "./use-voice.ts";
 import { PlayerTracksContext } from "./player-tracks-context.ts";
+import { noTracks } from "./target-tracks.ts";
 import { setVoicesBalance, voicesBalance, voicesGainAt } from "./voices-balance.ts";
 
 let mounted: Mounted | undefined;
@@ -52,6 +53,7 @@ function targetOf(
     sound: filmSound.length === 0 ? sound : filmSound[0],
     kind: choices.kind,
     choices,
+    tracks: noTracks,
   };
 }
 

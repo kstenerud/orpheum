@@ -7,6 +7,9 @@ import { createContext, use, type Context, type RefObject } from "react";
 import { isChromecastConnecting, useChromecastConnecting } from "./google-cast-connecting.ts";
 import { answerPlayerCommand, type CommandRights } from "./player-commands.ts";
 import type { PlaybackTarget } from "./playback-target.ts";
+import { PlayerTracksContext } from "./player-tracks-context.ts";
+import { useTrackLabel } from "./subtitle-choice.ts";
+import { hereTracksOf } from "./target-tracks.ts";
 import { askedByOf, seekAimedEvent } from "./seek-ahead.ts";
 import { seekAheadOf } from "./seek-ahead-video.ts";
 import { useVideoStanding, type StandingTaken, type VideoStanding } from "./video-standing.ts";
@@ -39,7 +42,8 @@ export const CommandRightsContext: Context<CommandRights> = createContext<Comman
  * The video in videoRef as the playback target here (PlaybackTarget, D555 §8): where it stands, read
  * at its own events, and at each timeupdate only while the bar shows (isHidden false), or where a
  * seek chosen on it sends it (seekAheadOf); play or pause and seeks made on it at once; its sound;
- * and its choices, the film's tracks around its stage (HereChoices). While a Google Cast device is
+ * and its choices, the film's tracks around its stage (HereChoices), its tracks those mapped
+ * (hereTracksOf, D903 §1). While a Google Cast device is
  * being connected it is not ready (D570 §2): its play, seeks and moves wait, its sound does not.
  */
 export function useVideoTarget(
@@ -50,10 +54,12 @@ export function useVideoTarget(
   const sound = useVideoSound(videoRef);
   const rights = use(CommandRightsContext);
   const isReady = useChromecastConnecting() === undefined;
+  const tracks = hereTracksOf(use(PlayerTracksContext), useTrackLabel());
   return {
     ...stand,
     kind: "here",
     choices: { kind: "here", videoRef },
+    tracks,
     isReady,
     canSeek: rights.canSeek,
     canPlayPause: rights.canPlayPause,

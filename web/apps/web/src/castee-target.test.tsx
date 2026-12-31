@@ -16,6 +16,7 @@ import {
 } from "./castee-target.ts";
 import { unansweredChoiceMs } from "./receiver-film-sound.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
+import { withServices } from "./test-services.tsx";
 
 /** The castee's say of how it plays: its film's level, a sound track and a subtitle. */
 const playback = {
@@ -98,7 +99,7 @@ async function targetOf(castee: CasteeOf): Promise<() => CasteeTarget> {
     latest = useCasteeTarget(castee);
     return <span />;
   }
-  mounted = await mount(<Probe />);
+  mounted = await mount(withServices(<Probe />));
   return () => {
     if (latest === undefined) {
       throw new Error("the probe did not render");

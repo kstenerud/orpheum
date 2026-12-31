@@ -38,7 +38,7 @@ function useTracksWorkedByARemote(
 }
 
 /** A track as a remote names it, its stream and what labels it (audioTrackLabel). */
-function soundTrackOf(track: AudioTrack): SoundTrack {
+export function soundTrackOf(track: AudioTrack): SoundTrack {
   return {
     streamId: track.streamId,
     language: track.language,

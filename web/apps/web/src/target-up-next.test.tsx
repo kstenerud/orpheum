@@ -11,6 +11,7 @@ import type { PlaybackTarget, TargetChoices } from "./playback-target.ts";
 import { buttonNamed, click, mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { TargetUpNext } from "./up-next.tsx";
+import { noTracks } from "./target-tracks.ts";
 
 let mounted: Mounted | undefined;
 
@@ -44,6 +45,7 @@ function targetAt(positionMs: number, choices: TargetChoices): PlaybackTarget {
     seekTo: () => undefined,
     kind: choices.kind,
     choices,
+    tracks: noTracks,
   };
 }
 

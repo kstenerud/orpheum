@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import type { SubtitleStyle } from "@orpheum/player";
+import type { SubtitleOption } from "@orpheum/sdk/playback-picture";
+import type { SoundTrack } from "@orpheum/sdk/playback-sound";
 import type { PlaybackReport } from "@orpheum/sdk/together";
 import type {
   CarriesPictureChoices,
@@ -69,7 +72,53 @@ export interface PlaybackTarget extends PlayerSource {
   readonly reportedPositionMs: number;
   /** What the menus choose over (TargetMenus, target-menus.tsx). */
   readonly choices: TargetChoices;
+  /**
+   * The film's audio and subtitle tracks as the target holds them (D903 §1): here mapped from the
+   * page's tracks (hereTracksOf), a castee's from its report (casteeTracksOf), target-tracks.ts.
+   */
+  readonly tracks: TargetTracks;
 }
+
+/**
+ * The film's audio and subtitle choices as a target holds them (D903 §1), in the shapes a castee
+ * already reports (SoundTrack, SubtitleOption): a new value when a list, a current choice or the
+ * problem changes, as the rest of the target is.
+ */
+export interface TargetTracks {
+  /** Its audio tracks; undefined until the target says them, and then no row of them is drawn. */
+  readonly audio: TargetAudio | undefined;
+  /** Its subtitle tracks; undefined until the target says them. */
+  readonly subtitles: TargetSubtitles | undefined;
+  /** Why keeping or sending the last choice failed, in the viewer's words; undefined while nothing has. */
+  readonly problem: string | undefined;
+}
+
+/** A target's audio tracks, the one playing, and the way to choose another. */
+export interface TargetAudio {
+  readonly tracks: readonly SoundTrack[];
+  /** The track playing: here, the one chosen, else the first; a castee's, the one it last said. */
+  readonly currentStreamId: number | undefined;
+  readonly choose: (streamId: number, askedBy: TrackAskedBy) => void;
+}
+
+/** A target's subtitle tracks, each by its key and name, the one showing, and their timing. */
+export interface TargetSubtitles {
+  readonly tracks: readonly SubtitleOption[];
+  /** The track showing; undefined, they are off. */
+  readonly currentKey: string | undefined;
+  /** Their timing, in ms, later for a positive one. */
+  readonly offsetMs: number;
+  /** Shows the track of key; undefined turns them off. */
+  readonly choose: (key: string | undefined, askedBy: TrackAskedBy) => void;
+  readonly setOffsetMs: (ms: number) => void;
+  /** The style they are drawn in, here only: a castee says none. */
+  readonly style?:
+    | { readonly current: SubtitleStyle; readonly choose: (style: SubtitleStyle) => void }
+    | undefined;
+}
+
+/** Who asked for a track (D903 §3): a menu's press, a cast's remote, or a key. */
+export type TrackAskedBy = "menu" | "remote" | "keyboard";
 
 /** The device a target plays on: this one ("here"), or the castee it passes the playing to. */
 type TargetKind = "here" | "castee";

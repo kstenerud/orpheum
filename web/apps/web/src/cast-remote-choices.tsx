@@ -36,7 +36,7 @@ import { useAsPressed } from "./as-pressed.ts";
 import { Switch } from "./switch.tsx";
 import { FindSubtitlesDialog, FindSubtitlesOption } from "./find-subtitles-dialog.tsx";
 import { RemoteSubtitleTiming } from "./cast-remote-subtitle-timing.tsx";
-import { useKeptByTheSender, type ReceiverChoices } from "./cast-remote-keep.ts";
+import type { ReceiverChoices } from "./cast-remote-keep.ts";
 import { StatusNote } from "./status-note.tsx";
 import { useLive } from "./page-live.ts";
 import type { PlayerSound, RemoteReport } from "./playback-target.ts";
@@ -68,7 +68,10 @@ export function noOverlay(): void {
  */
 export function RemoteMenus(props: {
   readonly playback: PlaybackReport | undefined;
+  /** The connection each choice is sent and kept through (useKeptByTheSender, the target's). */
   readonly connection: ReceiverChoices | undefined;
+  /** Why keeping the last choice failed, in the viewer's words (the target's tracks' problem). */
+  readonly problem?: string | undefined;
   /** The film and session ⚙'s Report a problem takes the receiver's playback from (D524 §2). */
   readonly report?: RemoteReport | undefined;
   /** The castee's film level as this page sets it, which 🔊's volume sets beside the voices'. */
@@ -76,7 +79,7 @@ export function RemoteMenus(props: {
   /** Told whether 🔊 is open, for an overlay to hold its time (D407 §6). */
   readonly onOpenChange?: ((isOpen: boolean) => void) | undefined;
 }): JSX.Element {
-  const { playback } = props;
+  const { playback, connection, problem } = props;
   const reporting = useReportFromTheRemote(props.report, playback);
   const testing = useTestersFromTheRemote(playback);
   // Find subtitles, the one dialog a remote's menu opens.
@@ -85,8 +88,6 @@ export function RemoteMenus(props: {
   const saving = useDataSaverFromTheRemote();
   const renaming = useRenameFromTheRemote();
   const fileId = sending?.fileId ?? 0;
-  // Each choice the person keeps, kept here where the receiver cannot keep it (cast-remote-keep.ts).
-  const { connection, problem } = useKeptByTheSender(props.connection, sending);
   const closed = (): void => {
     setIsFinding(false);
   };

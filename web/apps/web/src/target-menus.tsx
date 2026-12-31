@@ -41,6 +41,7 @@ export function TargetMenus(props: {
       <RemoteMenus
         playback={choices.playback}
         connection={choices.connection}
+        problem={target.tracks.problem}
         report={choices.report}
         sound={target.sound}
         onOpenChange={onOpenChange}

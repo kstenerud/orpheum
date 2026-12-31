@@ -111,6 +111,8 @@ import { ForTestersContext } from "./for-testers.tsx";
 import { usePanel } from "./for-testers-panel.ts";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
 import { useGalleryVoice } from "./ui-gallery-hooks.ts";
+import { useTrackLabel } from "./subtitle-choice.ts";
+import { hereTracksOf } from "./target-tracks.ts";
 
 /** The poster tones the cues are shown over: a pale poster, a mid one, a dark one and a busy one. */
 const tones = ["light", "medium", "dark", "busy"] as const;
@@ -690,6 +692,7 @@ function GalleryOverlayRows(): JSX.Element {
   const areaRef = useRef<HTMLDivElement | null>(null);
   // A film of one's own offers For testers in ⚙, as the Play page does, so ⚙ is drawn (D754 §7).
   const testers = usePanel("for-testers");
+  const tracks = hereTracksOf(galleryTracks, useTrackLabel());
   return (
     <SessionVoiceContext value={voice}>
       <ForTestersContext value={testers}>
@@ -703,6 +706,7 @@ function GalleryOverlayRows(): JSX.Element {
                     kind: "here",
                     reportedPositionMs: galleryFilm.positionMs,
                     choices: { kind: "here", videoRef },
+                    tracks,
                   }}
                   isTv={false}
                   refs={{ playRef, scrubRef, buttonsRef, videoRef }}
