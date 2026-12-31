@@ -18,7 +18,10 @@ changed spec whole. It is measured from the nearest tree this step passed on (it
 web_tests.py keeps its own), or, before any pass, from the map's commit; what the map cannot place
 runs the whole tier, as check-pr's does, but a file only unit tests and their helpers load, which no
 build takes in and no spec loads, runs none (the owner, 2026-12-28). The run is the browser tier's (`make browser-tier`), both
-passes, side by side and timed, and records no map.
+passes, side by side and timed. A narrowed run records no map; a whole one on a clean tree records
+it, as check-pr's whole run does: a file the map could not place had every make check run the whole
+tier until a check-pr came, four times in two days for one new file (the owner, 2026-12-31, after
+the gate audit's make check-browser entry).
 """
 
 from __future__ import annotations
@@ -27,11 +30,13 @@ import fnmatch
 from dataclasses import asdict
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import browser_map  # noqa: E402
 import gate_audit  # noqa: E402
 import impact  # noqa: E402
 from area_stamp import stamp_path  # noqa: E402
@@ -87,16 +92,49 @@ def scope(tree: str, trees: list[str], scope_of=impact.browser_scope,
     return scope_of(paths=changes, since=since)
 
 
-def run(tests: list[str] | None) -> int:
-    """The browser tier's two passes over tests (None: every one); its exit status."""
+def _clean_head() -> str | None:
+    """HEAD's commit when the working tree holds nothing uncommitted; None otherwise."""
+    status = subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True, check=False)
+    head = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
+    if status.returncode != 0 or status.stdout.strip() or head.returncode != 0:
+        return None
+    return head.stdout.strip()
+
+
+def _take_map(made: Path, map_dir: Path, commit: str) -> None:
+    """Stamps the map made with commit and puts it in map_dir's place, emptying the folder and keeping
+    it, as the Makefile's test-browser does: in check-pr's tree it is a link to the working tree's."""
+    (made / browser_map.COMPLETE).write_text(commit + "\n")
+    map_dir.mkdir(parents=True, exist_ok=True)
+    for each in map_dir.iterdir():
+        if each.is_dir() and not each.is_symlink():
+            shutil.rmtree(each)
+        else:
+            each.unlink()
+    for each in made.iterdir():
+        each.rename(map_dir / each.name)
+    made.rmdir()
+
+
+def run(tests: list[str] | None, map_dir: Path = browser_map.BROWSER_MAP) -> int:
+    """The browser tier's two passes over tests (None: every one); its exit status. A whole run that
+    passes on a clean tree, at the commit it began at, records the browser map."""
     env = dict(os.environ)
     env.pop("ORPHEUM_BROWSER_MAP_DIR", None)  # a narrowed or dirty tree's run is no map
+    commit = _clean_head() if tests is None else None
+    made = map_dir.with_name(map_dir.name + ".next")
     if tests is not None:
         env["ORPHEUM_E2E_ONLY"] = json.dumps(tests)
+    elif commit is not None:
+        shutil.rmtree(made, ignore_errors=True)
+        made.mkdir(parents=True)
+        env["ORPHEUM_BROWSER_MAP_DIR"] = str(made)
     for target in ("browsers", "browser-tier"):
         done = subprocess.run(["make", "--no-print-directory", target], env=env, check=False)
         if done.returncode != 0:
             return done.returncode
+    if commit is not None and _clean_head() == commit:
+        _take_map(made, map_dir, commit)
     return 0
 
 

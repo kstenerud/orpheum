@@ -109,7 +109,9 @@ class E2EReached(unittest.TestCase):
     def test_the_run_is_the_browser_tiers_both_passes_narrowed_to_the_reached_tests(self) -> None:
         ran = []
 
-        def run(command, env, check):  # type: ignore[no-untyped-def]
+        def run(command, env=None, check=False, **_):  # type: ignore[no-untyped-def]
+            if command[0] == "git":  # a dirty tree: the whole run records no map
+                return mock.Mock(returncode=0, stdout=" M web/apps/web/src/title.tsx\n")
             ran.append((command[-1], env.get("ORPHEUM_E2E_ONLY"), "ORPHEUM_BROWSER_MAP_DIR" in env))
             return mock.Mock(returncode=0)
         with mock.patch.object(e2e_reached.subprocess, "run", run), \
@@ -119,6 +121,55 @@ class E2EReached(unittest.TestCase):
         self.assertEqual(ran, [("browsers", json.dumps(["chromium title"]), False),
                                ("browser-tier", json.dumps(["chromium title"]), False),
                                ("browsers", None, False), ("browser-tier", None, False)])
+
+
+class RecordsTheMap(unittest.TestCase):
+    """A file the map could not place had every make check run the whole tier until a check-pr came
+    (the owner, 2026-12-31)."""
+
+    def setUp(self) -> None:
+        self.repo = Repo({CLIENT: "export const a = 1;\n", ".gitignore": ".dev/\n"})
+        self.repo.commit("chore: base")
+        self.map_dir = self.repo.root / ".dev" / "browser-map"
+        self.map_dir.mkdir(parents=True)
+        (self.map_dir / "complete").write_text("old\n")
+        (self.map_dir / "modules-old.json").write_text("{}")
+
+    def run_tier(self, tests: list[str] | None, status: int = 0, dirty_during: bool = False) -> list:
+        envs = []
+        real = e2e_reached.subprocess.run
+
+        def run(command, *args, **kwargs):  # type: ignore[no-untyped-def]
+            if command[0] != "make":
+                return real(command, *args, **kwargs)
+            env = kwargs["env"]
+            envs.append(env.get("ORPHEUM_BROWSER_MAP_DIR"))
+            if command[-1] == "browser-tier" and env.get("ORPHEUM_BROWSER_MAP_DIR"):
+                (Path(env["ORPHEUM_BROWSER_MAP_DIR"]) / "modules-new.json").write_text("{}")
+                if dirty_during:
+                    self.repo.write({CLIENT: "export const a = 2;\n"})
+            return mock.Mock(returncode=status)
+        with self.repo.cwd(), mock.patch.object(e2e_reached.subprocess, "run", run):
+            self.assertEqual(e2e_reached.run(tests, self.map_dir), status)
+        return envs
+
+    def held(self) -> list[str]:
+        return sorted(each.name for each in self.map_dir.iterdir())
+
+    def test_a_whole_run_that_passes_on_a_clean_tree_replaces_the_map_stamped_with_its_commit(self) -> None:
+        envs = self.run_tier(None)
+        self.assertEqual(envs[-1], str(self.map_dir.with_name("browser-map.next")))
+        self.assertEqual(self.held(), ["complete", "modules-new.json"])
+        self.assertEqual((self.map_dir / "complete").read_text().strip(), self.repo.git("rev-parse", "HEAD").strip())
+        self.assertFalse(self.map_dir.with_name("browser-map.next").exists())
+
+    def test_a_narrowed_failed_or_dirty_run_keeps_the_map_it_had(self) -> None:
+        self.assertEqual(self.run_tier(["chromium title"]), [None, None])
+        self.run_tier(None, status=1)
+        self.run_tier(None, dirty_during=True)
+        self.assertEqual(self.held(), ["complete", "modules-old.json"])
+        self.assertEqual(self.run_tier(None), [None, None], "begun on a dirty tree: no map")
+        self.assertEqual((self.map_dir / "complete").read_text(), "old\n")
 
 
 class Wiring(unittest.TestCase):
