@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore, type RefObject 
 import { controlsBeyondThePageOf, pageThatPausesWhenHidden } from "./handheld.ts";
 import { useDiagnosisNotes } from "./together-diagnosis.ts";
 import { monotonicMs } from "./use-together.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /**
  * What a viewer's video follows: the session's connection. Its volume is the video's own, which the
@@ -51,7 +52,7 @@ function useLeadRights(connection: TogetherConnection): {
  * long after their Join (playedMutedEvent).
  */
 export function useFollowing(
-  videoRef: RefObject<HTMLVideoElement | null>,
+  videoRef: RefObject<VideoElement | null>,
   film: {
     readonly fileId: number;
     readonly following: Following;

@@ -25,6 +25,7 @@ import {
 } from "./together-storage.ts";
 import { monotonicMs } from "./use-together.ts";
 import { versionRefusalWords } from "./version-words.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /** Why the page reloads, for the core's log, as the core refuses its Watch Together hello's version. */
 const helloRefused = "the core refused its Watch Together hello for its protocol version";
@@ -444,7 +445,7 @@ export function useHostLeavesAsTheSessionEnds(
  * host's devices: the page stays, and the film plays on there, not here too (D740 §4).
  */
 export function usePausesAsTheSessionMovesAway(
-  video: HTMLVideoElement | null,
+  video: VideoElement | null,
   hostedId: number | undefined,
 ): void {
   const elsewhere = useHostedElsewhere();

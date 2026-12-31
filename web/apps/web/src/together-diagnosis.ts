@@ -8,6 +8,7 @@ import {
   playerMovedItselfEvent,
 } from "@orpheum/sdk/together-player-events";
 import { useEffect, type RefObject } from "react";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /** The page's clock, in ms. */
 const pageNowMs = (): number => performance.now();
@@ -50,7 +51,7 @@ export const diagnoseAtMostEveryMs = 5000;
  * hls.js placed that chunk is what says whether the jump was a wrong placing (the sync review).
  */
 export function useDiagnosisNotes(
-  videoRef: RefObject<HTMLVideoElement | null>,
+  videoRef: RefObject<VideoElement | null>,
   connection: Pick<TogetherConnection, "note">,
   nowMs: () => number = pageNowMs,
 ): void {

@@ -7,16 +7,14 @@ import { loseOwnSession } from "./my-playing.ts";
 import type { Navigation } from "./navigation.ts";
 import { useServices } from "./services.ts";
 import { openTakenOver } from "./session-panel-open.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /**
  * Pauses video once the device's own session is let go (OwnPlays, D829 §3). The session is told
  * nothing of it: its group plays another film by then, whose events a leader never sends
  * (followGroup).
  */
-export function usePausesOnceLetGo(
-  letGo: number | undefined,
-  video: HTMLVideoElement | null,
-): void {
+export function usePausesOnceLetGo(letGo: number | undefined, video: VideoElement | null): void {
   useEffect(() => {
     if (letGo !== undefined) {
       video?.pause();
@@ -57,7 +55,7 @@ export function useLetsGoAsAnotherTabReplacesIt(seen: {
 export function useGoesHomeOnceTakenOver(seen: {
   readonly snapshot: TogetherSnapshot | undefined;
   readonly sessionId: number;
-  readonly video: HTMLVideoElement | null;
+  readonly video: VideoElement | null;
 }): void {
   const { navigation } = useServices();
   const { snapshot, sessionId, video } = seen;
@@ -81,7 +79,7 @@ export function useGoesHomeOnceTakenOver(seen: {
  */
 export function useGoesHomeOnceFilmTaken(seen: {
   readonly snapshot: TogetherSnapshot | undefined;
-  readonly video: HTMLVideoElement | null;
+  readonly video: VideoElement | null;
 }): void {
   const { navigation } = useServices();
   const { snapshot, video } = seen;
