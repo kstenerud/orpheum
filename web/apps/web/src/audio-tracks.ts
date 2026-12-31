@@ -13,6 +13,7 @@ import type { ActionChoice } from "./route-chooser-model.ts";
 import { useSoundPart } from "./sound-panel.ts";
 import type { AudioTrack } from "./audio-track.ts";
 import type { AudioChoice } from "./audio-track.ts";
+import type { TargetAudio } from "./playback-target.ts";
 
 /** The server's decision on how a file plays, as play.tsx names it. */
 type PlaybackDecision = components["schemas"]["StartPlaybackOutputBody"];
@@ -108,24 +109,25 @@ export function useAudioChoice(props: AudioChoiceWays): AudioChoice {
 }
 
 /**
- * The choices of a file's audio tracks, the one playing current: the chosen, else the first, which
- * the playback plays with no choice marked: the Sound menu's (player-menus.tsx).
+ * The rows of a target's audio tracks (D903 §2), the one playing current, each choosing its track
+ * as a menu's press: 💬's Sound track, here and on a castee alike; none before the target says them.
  */
-export function useAudioChoices(choice: AudioChoice): readonly ActionChoice[] {
+export function useAudioRows(audio: TargetAudio | undefined): readonly ActionChoice[] {
   const { t, i18n } = useTranslation();
-  const { tracks, chosenStreamId, choose } = choice;
+  if (audio === undefined) {
+    return [];
+  }
   const words = {
     unknownLanguage: t("play.audio.unknownLanguage"),
     commentary: t("play.audio.commentary"),
     described: t("play.audio.described"),
   };
-  const playingId = chosenStreamId ?? tracks[0]?.streamId;
-  return tracks.map((track): ActionChoice => ({
+  return audio.tracks.map((track): ActionChoice => ({
     key: String(track.streamId),
     label: audioTrackLabel(track, i18n.language, words),
-    isCurrent: track.streamId === playingId,
+    isCurrent: track.streamId === audio.currentStreamId,
     onChoose: () => {
-      choose(track);
+      audio.choose(track.streamId, "menu");
     },
   }));
 }

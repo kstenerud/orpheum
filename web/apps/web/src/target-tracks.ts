@@ -10,6 +10,7 @@
 import type { PlaybackReport } from "@orpheum/sdk/together";
 import { subtitleTrackKey } from "@orpheum/sdk/subtitle-track";
 
+import { useAsPressed } from "./as-pressed.ts";
 import { soundTrackOf } from "./audio-tracks.ts";
 import type { ReceiverChoices } from "./cast-remote-keep.ts";
 import type { TargetAudio, TargetSubtitles, TargetTracks } from "./playback-target.ts";
@@ -56,7 +57,11 @@ function hereAudioOf(audio: PlayerTracks["audio"]): TargetAudio {
   };
 }
 
-function hereSubtitlesOf(
+/**
+ * The page's subtitles as a target holds them, each track named by labelOf, a track with no key left
+ * out (D903 §2): 💬's, and the chooser's under the film (subtitles.tsx).
+ */
+export function hereSubtitlesOf(
   subtitles: PlayerTracks["subtitles"],
   labelOf: (track: SubtitleTrack) => string,
 ): TargetSubtitles {
@@ -121,4 +126,24 @@ export function casteeTracksOf(
           },
     problem,
   };
+}
+
+/**
+ * A castee's tracks (casteeTracksOf), its subtitle timing shown as pressed until it says it
+ * (useAsPressed): two quick steps send two values, each from the one before, never both from the
+ * castee's slower word, as its other steppers are; the rest moves on its report alone (D903 §4).
+ */
+export function useCasteeTracks(
+  playback: PlaybackReport | undefined,
+  connection: ReceiverChoices | undefined,
+  problem: string | undefined,
+): TargetTracks {
+  const tracks = casteeTracksOf(playback, connection, problem);
+  const { subtitles } = tracks;
+  const [offsetMs, press] = useAsPressed(subtitles?.offsetMs ?? 0, (ms) => {
+    subtitles?.setOffsetMs(ms);
+  });
+  return subtitles === undefined
+    ? tracks
+    : { ...tracks, subtitles: { ...subtitles, offsetMs, setOffsetMs: press } };
 }

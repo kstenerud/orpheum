@@ -7,7 +7,7 @@ import { leaderOf } from "@orpheum/sdk/together-roster";
 import { useKeptByTheSender } from "./cast-remote-keep.ts";
 import { useLive } from "./page-live.ts";
 import type { CasteeChoices, PlaybackTarget } from "./playback-target.ts";
-import { casteeTracksOf } from "./target-tracks.ts";
+import { useCasteeTracks } from "./target-tracks.ts";
 import type { useTogether } from "./use-together.ts";
 import { useReceiverFilmSound } from "./receiver-film-sound.ts";
 import { useRemoteSource } from "./remote-source.ts";
@@ -44,7 +44,7 @@ export interface CasteeOf {
  * through the cast's session alone (D563), undefined where it says none; and its choices, what it
  * says of its sound and its picture, sent to it as its own presses (CasteeChoices, D434), each the
  * person keeps kept where the castee cannot keep it (useKeptByTheSender); and its tracks, as it
- * reports them (casteeTracksOf, D903 §1).
+ * reports them (useCasteeTracks, D903 §1).
  */
 export function useCasteeTarget(castee: CasteeOf): CasteeTarget {
   const { worked, cast } = castee;
@@ -67,7 +67,7 @@ export function useCasteeTarget(castee: CasteeOf): CasteeTarget {
       connection,
       report: { fileId: castee.sent.fileId, snapshot: worked.snapshot },
     },
-    tracks: casteeTracksOf(playback, connection, problem),
+    tracks: useCasteeTracks(playback, connection, problem),
   };
 }
 

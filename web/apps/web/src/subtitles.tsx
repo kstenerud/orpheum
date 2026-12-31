@@ -10,8 +10,14 @@ import { Stepper } from "./stepper.tsx";
 import { tenthsText } from "./number-text.ts";
 import { ActionChooser, currentLabelOf } from "./route-chooser.tsx";
 import { StatusNote } from "./status-note.tsx";
-import { useSubtitlesWorkedByARemote, type SubtitleChoice } from "./subtitle-choice.ts";
-import { useSubtitleChoices, useSubtitleStyleChoices } from "./subtitles-hooks.ts";
+import type { TargetSubtitles } from "./playback-target.ts";
+import {
+  useSubtitlesWorkedByARemote,
+  useTrackLabel,
+  type SubtitleChoice,
+} from "./subtitle-choice.ts";
+import { useSubtitleRows, useSubtitleStyleChoices } from "./subtitles-hooks.ts";
+import { hereSubtitlesOf } from "./target-tracks.ts";
 
 /** How far one press of the offset buttons moves the subtitles, in milliseconds. */
 const offsetStepMs = 100;
@@ -21,13 +27,14 @@ export function SubtitleControls(props: { readonly choice: SubtitleChoice }): JS
   const { t } = useTranslation();
   const { tracks, offsetMs, shiftOffset, failure } = props.choice;
   useSubtitlesWorkedByARemote(props.choice);
+  const subtitles = hereSubtitlesOf(props.choice, useTrackLabel());
   if (tracks.length === 0) {
     return null;
   }
   return (
     <div className="subtitles">
-      <TrackMenu choice={props.choice} />
-      <StyleMenu choice={props.choice} />
+      <TrackMenu subtitles={subtitles} />
+      <StyleMenu subtitles={subtitles} />
       <OffsetControl offsetMs={offsetMs} onMove={shiftOffset} />
       {failure === undefined ? null : (
         <StatusNote
@@ -39,9 +46,9 @@ export function SubtitleControls(props: { readonly choice: SubtitleChoice }): JS
 }
 
 /** The chosen track's style under the film (D616 §1), beside its track; none while subtitles are off. */
-function StyleMenu(props: { readonly choice: SubtitleChoice }): JSX.Element | null {
+function StyleMenu(props: { readonly subtitles: TargetSubtitles }): JSX.Element | null {
   const { t } = useTranslation();
-  const options = useSubtitleStyleChoices(props.choice);
+  const options = useSubtitleStyleChoices(props.subtitles);
   if (options.length === 0) {
     return null;
   }
@@ -59,9 +66,9 @@ function StyleMenu(props: { readonly choice: SubtitleChoice }): JSX.Element | nu
  * remote works, where a native select was, which a television's browser does not (the 2026-10-27
  * widget audit; plans/toolkit.md step 6).
  */
-function TrackMenu(props: { readonly choice: SubtitleChoice }): JSX.Element {
+function TrackMenu(props: { readonly subtitles: TargetSubtitles }): JSX.Element {
   const { t } = useTranslation();
-  const options = useSubtitleChoices(props.choice);
+  const options = useSubtitleRows(props.subtitles);
   return (
     <ActionChooser
       fieldLabel={t("play.subtitles.label")}

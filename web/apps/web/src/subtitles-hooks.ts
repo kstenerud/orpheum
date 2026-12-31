@@ -3,55 +3,52 @@
 /** The behaviour hooks of subtitles.tsx, kept apart from its view so that another view layer can take them (D895). */
 
 import "./play-words.ts";
-import { subtitleTrackKey } from "@orpheum/sdk/subtitle-track";
 import { useTranslation } from "react-i18next";
+import type { TargetSubtitles } from "./playback-target.ts";
 import type { ActionChoice } from "./route-chooser-model.ts";
-import { useTrackLabel, type SubtitleChoice } from "./subtitle-choice.ts";
 
 /**
- * The choices of the subtitles: Off first, then each track by its name, the chosen one current, a
- * track with no key left out, as a remote's list leaves it (D903 §2). Under the film (TrackMenu) and
- * over it, 💬 (player-menus.tsx), alike.
+ * The rows of a target's subtitles (D903 §2): Off first, then each track by its name, the one showing
+ * current, each choosing as a menu's press. A track with no key is not among them, as a remote's list
+ * leaves it out (hereTracksOf). Under the film (TrackMenu) and over it, 💬, here and on a castee
+ * alike; none before the target says them.
  */
-export function useSubtitleChoices(choice: SubtitleChoice): readonly ActionChoice[] {
+export function useSubtitleRows(subtitles: TargetSubtitles | undefined): readonly ActionChoice[] {
   const { t } = useTranslation();
-  const labelOf = useTrackLabel();
-  const { tracks, chosenTrackKey, choose } = choice;
+  if (subtitles === undefined) {
+    return [];
+  }
+  const { tracks, currentKey, choose } = subtitles;
   const off: ActionChoice = {
     key: "off",
     label: t("play.subtitles.off"),
-    isCurrent: chosenTrackKey === undefined,
+    isCurrent: currentKey === undefined,
     onChoose: () => {
-      choose(undefined);
+      choose(undefined, "menu");
     },
   };
-  const trackChoices = tracks.flatMap((track): ActionChoice[] => {
-    const key = subtitleTrackKey(track);
-    if (key === undefined) {
-      return []; // nothing to choose it by: chosen, it was Off (D903 §2)
-    }
-    return [
-      {
-        key,
-        label: labelOf(track),
-        isCurrent: key === chosenTrackKey,
-        onChoose: () => {
-          choose(key);
-        },
-      },
-    ];
-  });
-  return [off, ...trackChoices];
+  const trackRows = tracks.map((track): ActionChoice => ({
+    key: track.key,
+    label: track.label,
+    isCurrent: track.key === currentKey,
+    onChoose: () => {
+      choose(track.key, "menu");
+    },
+  }));
+  return [off, ...trackRows];
 }
 
 /**
  * The styles a chosen text track can be drawn in (D616 §1), Automatic first, the current one marked:
- * under the film (StyleMenu) and in 💬 (player-menus.tsx) alike, and none while subtitles are off.
+ * under the film (StyleMenu) and in 💬 alike, and none while subtitles are off nor where the target
+ * draws no style of its own, as a castee draws none.
  */
-export function useSubtitleStyleChoices(choice: SubtitleChoice): readonly ActionChoice[] {
+export function useSubtitleStyleChoices(
+  subtitles: TargetSubtitles | undefined,
+): readonly ActionChoice[] {
   const { t } = useTranslation();
-  const { chosenTrackKey, style, chooseStyle } = choice;
-  if (chosenTrackKey === undefined) {
+  const style = subtitles?.style;
+  if (subtitles?.currentKey === undefined || style === undefined) {
     return [];
   }
   const labels = {
@@ -62,9 +59,9 @@ export function useSubtitleStyleChoices(choice: SubtitleChoice): readonly Action
   return (["automatic", "simple", "full"] as const).map((each) => ({
     key: each,
     label: labels[each],
-    isCurrent: each === style,
+    isCurrent: each === style.current,
     onChoose: () => {
-      chooseStyle(each);
+      style.choose(each);
     },
   }));
 }

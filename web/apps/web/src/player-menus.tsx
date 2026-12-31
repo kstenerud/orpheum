@@ -30,6 +30,8 @@ import { AudioAndSubtitlesMenu } from "./audio-and-subtitles-menu.tsx";
 import { SessionTalk } from "./together-voice.tsx";
 import { VolumeEntries } from "./volume-row.tsx";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
+import { useTrackLabel } from "./subtitle-choice.ts";
+import { hereTracksOf } from "./target-tracks.ts";
 import { useDialogEndedAtFullScreen, useMenuOpenTold, type OpenMenu } from "./player-menu-open.ts";
 import { useSoundRows, type PlayerMenusWays } from "./player-menus-hooks.ts";
 
@@ -172,11 +174,12 @@ function TrackMenus(props: {
   readonly onDataSaver: () => void;
 }): JSX.Element {
   const { tracks, shown, toldOf } = props;
+  const targetTracks = hereTracksOf(tracks, useTrackLabel());
   return (
     <>
       {shown.includes("subtitles") || shown.includes("audio") ? (
         <AudioAndSubtitlesMenu
-          tracks={tracks}
+          tracks={targetTracks}
           onFind={props.onFind}
           onOpenChange={toldOf("subtitles")}
         />

@@ -14,6 +14,7 @@ import type { PlayerSound } from "./playback-target.ts";
 import { NowPlayingBarDrawnContext } from "./now-playing-bar-drawn.ts";
 import { PlayerMenus } from "./player-menus.tsx";
 import { RemoteMenus } from "./cast-remote-choices.tsx";
+import { noTracks } from "./target-tracks.ts";
 import { fire, mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { feedSession } from "./session-store.ts";
@@ -285,7 +286,7 @@ describe("Talk among the overlay's buttons (D440 §3)", () => {
       mounted = await mount(
         withServices(
           <SessionVoiceContext value={voiceNoting([])}>
-            <RemoteMenus playback={undefined} connection={undefined} />
+            <RemoteMenus playback={undefined} connection={undefined} tracks={noTracks} />
           </SessionVoiceContext>,
         ),
       );

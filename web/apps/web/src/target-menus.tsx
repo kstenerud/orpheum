@@ -19,9 +19,10 @@ const noControls: readonly Control[] = [];
  * Voices ↔ Film slider while this page is in a Watch Together session with others' voices to mix
  * (the owner, 2026-11-26: "merged into the volume button in the bottom bar"), the film's slider alone
  * otherwise; then the receiver's Sound rows. A choice the target has no use for is not
- * drawn, and a menu with nothing the castee says is not drawn. The two bodies stay two until the
- * video here says its sound and picture as a castee does, which the receiver's command core moving
- * into a package gives (the rework plan, phase 3).
+ * drawn, and a menu with nothing the castee says is not drawn. 💬 is one body over the target's
+ * tracks (AudioAndSubtitlesMenu, D903 §2); the rest stay two until the video here says its sound
+ * and picture as a castee does, which the receiver's command core moving into a package gives (the
+ * rework plan, phase 3).
  */
 export function TargetMenus(props: {
   readonly target: PlaybackTarget;
@@ -41,7 +42,7 @@ export function TargetMenus(props: {
       <RemoteMenus
         playback={choices.playback}
         connection={choices.connection}
-        problem={target.tracks.problem}
+        tracks={target.tracks}
         report={choices.report}
         sound={target.sound}
         onOpenChange={onOpenChange}

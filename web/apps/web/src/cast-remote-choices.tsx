@@ -3,7 +3,6 @@
 import "./play-words.ts";
 import "./cast-words.ts";
 
-import type { PlaybackPicture } from "@orpheum/sdk/playback-picture";
 import type { PlaybackSound, PlayerSoundRangeMode } from "@orpheum/sdk/playback-sound";
 import type { PlaybackReport } from "@orpheum/sdk/together";
 import type {
@@ -20,27 +19,19 @@ import { useTestersFromTheRemote } from "./cast-remote-testers.tsx";
 import { ListEntry } from "./list-box.tsx";
 import { PlayOriginal } from "./play-original.tsx";
 import { InDebugDrawer } from "./debug-tools.tsx";
-import {
-  ChoicesSubmenu,
-  KeptOpen,
-  MoreMenuOf,
-  SoundMenuOf,
-  SubtitlesMenuOf,
-} from "./over-video-menu.tsx";
-import type { ActionChoice } from "./route-chooser-model.ts";
+import { KeptOpen, MoreMenuOf, SoundMenuOf } from "./over-video-menu.tsx";
 import { useSessionVoice } from "./session-voice.ts";
 import { SoundRangeModeEntries, SoundTimingHeading } from "./sound-menu.tsx";
 import { VolumeEntries } from "./volume-row.tsx";
 import { deviceTimingText, SoundOffsetInput } from "./sound-offset-input.tsx";
 import { useAsPressed } from "./as-pressed.ts";
 import { Switch } from "./switch.tsx";
-import { FindSubtitlesDialog, FindSubtitlesOption } from "./find-subtitles-dialog.tsx";
-import { RemoteSubtitleTiming } from "./cast-remote-subtitle-timing.tsx";
+import { FindSubtitlesDialog } from "./find-subtitles-dialog.tsx";
+import { AudioAndSubtitlesMenu } from "./audio-and-subtitles-menu.tsx";
 import type { ReceiverChoices } from "./cast-remote-keep.ts";
 import { StatusNote } from "./status-note.tsx";
 import { useLive } from "./page-live.ts";
-import type { PlayerSound, RemoteReport } from "./playback-target.ts";
-import { useReceiverAudioChoices } from "./cast-remote-choices-hooks.ts";
+import type { PlayerSound, RemoteReport, TargetTracks } from "./playback-target.ts";
 
 /** The remote has no overlay to hold shown while a menu is open, as the film's has. */
 export function noOverlay(): void {
@@ -55,8 +46,8 @@ export function noOverlay(): void {
  * Sound rows (the dialogue boost, Dynamic range and, under Sound timing, That device's timing, the
  * receiver having no settings page of its own; D774 §12), under the film's level on the receiver
  * wherever it says a film channel, the Voices ↔ Film slider while this page's session has others'
- * voices to mix (ReceiverSoundMenu, D820 §1); 💬 Audio & subtitles, the receiver's
- * sound tracks, subtitle tracks, their timing while a subtitle is on, and Find subtitles (R61); ⚙,
+ * voices to mix (ReceiverSoundMenu, D820 §1); 💬 Audio & subtitles, the player's one body over
+ * the castee's tracks (AudioAndSubtitlesMenu, D903 §2), and Find subtitles (R61); ⚙,
  * Data saver over the receiver (D850 §3), For testers, Report a problem and Rename this screen… where
  * it is one of the person's own devices (D817 §1), with no Sound (D774 §12). Each choice is sent to
  * the receiver in the cast's session (D434), which carries it out as its own press and says how it stands after: a Fire TV's
@@ -70,8 +61,8 @@ export function RemoteMenus(props: {
   readonly playback: PlaybackReport | undefined;
   /** The connection each choice is sent and kept through (useKeptByTheSender, the target's). */
   readonly connection: ReceiverChoices | undefined;
-  /** Why keeping the last choice failed, in the viewer's words (the target's tracks' problem). */
-  readonly problem?: string | undefined;
+  /** The castee's tracks, 💬's body (D903 §2), and why keeping the last choice failed. */
+  readonly tracks: TargetTracks;
   /** The film and session ⚙'s Report a problem takes the receiver's playback from (D524 §2). */
   readonly report?: RemoteReport | undefined;
   /** The castee's film level as this page sets it, which 🔊's volume sets beside the voices'. */
@@ -79,7 +70,7 @@ export function RemoteMenus(props: {
   /** Told whether 🔊 is open, for an overlay to hold its time (D407 §6). */
   readonly onOpenChange?: ((isOpen: boolean) => void) | undefined;
 }): JSX.Element {
-  const { playback, connection, problem } = props;
+  const { playback, connection, tracks } = props;
   const reporting = useReportFromTheRemote(props.report, playback);
   const testing = useTestersFromTheRemote(playback);
   // Find subtitles, the one dialog a remote's menu opens.
@@ -103,16 +94,17 @@ export function RemoteMenus(props: {
         castee={props.sound}
         onOpenChange={props.onOpenChange ?? noOverlay}
       />
-      {connection === undefined ? null : (
-        <ReceiverChoicesMenus
-          playback={playback}
-          connection={connection}
-          fileId={fileId}
-          onFindSubtitles={() => {
-            setIsFinding(true);
-          }}
-        />
-      )}
+      <AudioAndSubtitlesMenu
+        tracks={tracks}
+        onFind={
+          fileId === 0 || tracks.subtitles === undefined
+            ? undefined
+            : () => {
+                setIsFinding(true);
+              }
+        }
+        onOpenChange={noOverlay}
+      />
       <ReceiverMore
         playback={playback}
         connection={connection}
@@ -121,7 +113,9 @@ export function RemoteMenus(props: {
         report={reporting.entry}
         rename={renaming.entry}
       />
-      {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
+      {tracks.problem === undefined ? null : (
+        <StatusNote told={{ kind: "problem", text: tracks.problem }} />
+      )}
       {connection === undefined || !isFinding ? null : (
         <RemoteFindSubtitles fileId={fileId} connection={connection} onClose={closed} />
       )}
@@ -142,30 +136,6 @@ function RemoteFindSubtitles(props: {
         props.connection.choosePicture({ kind: "subtitleFetched" });
       }}
       onClose={props.onClose}
-    />
-  );
-}
-
-/** 💬 over what the receiver says of its picture and its sound tracks, where it says them. */
-function ReceiverChoicesMenus(props: {
-  readonly playback: PlaybackReport | undefined;
-  readonly connection: ReceiverChoices;
-  /** The receiver's file, 0 while the remote knows none. */
-  readonly fileId: number;
-  readonly onFindSubtitles: () => void;
-}): JSX.Element | null {
-  const { connection, fileId, onFindSubtitles } = props;
-  const picture = props.playback?.picture;
-  const audio = useReceiverAudioChoices(props.playback?.sound, connection);
-  if (picture === undefined && audio.length < 2) {
-    return null;
-  }
-  return (
-    <ReceiverSubtitles
-      picture={picture}
-      connection={connection}
-      audio={audio}
-      onFind={fileId === 0 || picture === undefined ? undefined : onFindSubtitles}
     />
   );
 }
@@ -217,61 +187,6 @@ function ReceiverMore(props: {
       )}
     </>
   );
-}
-
-/**
- * 💬 Audio & subtitles over the receiver's tracks as its own menus name them, as the player's is
- * (audio-and-subtitles-menu.tsx, R61): its sound tracks where it has more than one; its subtitles,
- * Off first; their timing while one is on; and Find subtitles where the remote knows the file;
- * nothing where it offers no choice and none can be found.
- */
-function ReceiverSubtitles(props: {
-  /** What the receiver says of its picture, undefined until it says it: then no subtitles. */
-  readonly picture: PlaybackPicture | undefined;
-  readonly connection: CarriesPictureChoices;
-  /** The receiver's sound tracks, none where they are not the remote's to choose. */
-  readonly audio?: readonly ActionChoice[];
-  readonly onFind: (() => void) | undefined;
-}): JSX.Element | null {
-  const { t } = useTranslation();
-  const { picture, connection, onFind } = props;
-  const audio = props.audio ?? [];
-  const options = subtitleChoices(picture, connection, t("play.subtitles.off"));
-  if (audio.length < 2 && options.length < 2 && onFind === undefined) {
-    return null;
-  }
-  return (
-    <SubtitlesMenuOf onOpenChange={noOverlay}>
-      <ChoicesSubmenu name={t("play.audio.menu")} choices={audio} />
-      <ChoicesSubmenu name={t("play.subtitles.label")} choices={options} />
-      {picture?.subtitleKey === undefined ? null : (
-        <RemoteSubtitleTiming offsetMs={picture.subtitleOffsetMs} connection={connection} />
-      )}
-      {onFind === undefined ? null : <FindSubtitlesOption onFind={onFind} />}
-    </SubtitlesMenuOf>
-  );
-}
-
-/** The receiver's subtitles as 💬's Subtitles lists them, Off first; none before it says them. */
-function subtitleChoices(
-  picture: PlaybackPicture | undefined,
-  connection: CarriesPictureChoices,
-  offLabel: string,
-): ActionChoice[] {
-  if (picture === undefined) {
-    return [];
-  }
-  const choose = (key: string | undefined) => (): void => {
-    connection.choosePicture({ kind: "subtitles", key });
-  };
-  return [
-    { key: "", label: offLabel, isCurrent: picture.subtitleKey === undefined },
-    ...picture.subtitles.map((each) => ({
-      key: each.key,
-      label: each.label,
-      isCurrent: each.key === picture.subtitleKey,
-    })),
-  ].map((each) => ({ ...each, onChoose: choose(each.key === "" ? undefined : each.key) }));
 }
 
 /**

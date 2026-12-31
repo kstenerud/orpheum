@@ -20,7 +20,7 @@ import { useIsGuest } from "./play-guest.ts";
 import { problemText } from "./problem.ts";
 import { useReceiverFilmSound } from "./receiver-film-sound.ts";
 import { useRemoteSource, type RemoteSource } from "./remote-source.ts";
-import { casteeTracksOf } from "./target-tracks.ts";
+import { useCasteeTracks } from "./target-tracks.ts";
 
 /** The guest's session as their cast's remote works it: the group's controls, and the device's sound and subtitles. */
 export type GuestsRemote = TogetherConnection & CarriesSoundChoices & CarriesPictureChoices;
@@ -42,7 +42,7 @@ export interface GuestsCast {
  * and its choices the guest's device's, as it says them in the session (ownCasteePlaybackIn). A range
  * chosen is kept first, and sent only once kept (useKeptFirst), and each choice the person keeps
  * kept where the castee cannot keep it (useKeptByTheSender); its tracks as it reports them
- * (casteeTracksOf, D903 §1). ⚙'s Report a problem is a signed-in
+ * (useCasteeTracks, D903 §1). ⚙'s Report a problem is a signed-in
  * guest's alone: a guest by link is refused the person's routes (D469 §4).
  */
 export function useGuestsCastTarget(cast: GuestsCast): {
@@ -69,7 +69,7 @@ export function useGuestsCastTarget(cast: GuestsCast): {
       connection: keeping.connection,
       report: isGuest ? undefined : { fileId, snapshot },
     },
-    tracks: casteeTracksOf(playback, keeping.connection, keeping.problem),
+    tracks: useCasteeTracks(playback, keeping.connection, keeping.problem),
   };
   return { target, problem };
 }
