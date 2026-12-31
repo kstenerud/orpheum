@@ -31,10 +31,11 @@ import { linkNoter } from "./link-estimate.ts";
 export type SoundChoiceCause = "boostOn" | "boostOff" | "trackChosen";
 
 /**
- * Who asked for a track (D903 §3): a menu's press, a remote's choice or a key. Its note names it, so
- * a sound lost after a switch can be matched to a person's or a remote's choice, or ruled out.
+ * Who asked for a track (D903 §3): a menu's press or a remote's choice. Its note names it, so a sound
+ * lost after a switch can be matched to a person's or a remote's choice, or ruled out. No key chooses
+ * a track, so none is named (D905 §7).
  */
-export type SoundAskedBy = "menu" | "remote" | "keyboard";
+export type SoundAskedBy = "menu" | "remote";
 
 /**
  * Chooses the audio rendition at index, in the master playlist's order, for cause; how.onHeard,
