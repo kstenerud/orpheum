@@ -47,6 +47,6 @@ func (current *session) takeRole(ctx context.Context, now time.Time, who *member
 func (each *device) startsPlayingAfresh() {
 	each.buffering, each.suspended, each.hasBeenReady, each.cannotKeepUp = false, "", false, nil
 	each.playing, each.playerChangedAt, each.playback, each.playerFileID = false, time.Time{}, nil, 0
-	each.stalledSince, each.catchingUpSince = time.Time{}, time.Time{}
+	each.stalledSince, each.catchingUpSince, each.isSwitchingSound = time.Time{}, time.Time{}, false
 	each.hasContended, each.place = false, devicePlace{}
 }

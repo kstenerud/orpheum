@@ -373,6 +373,9 @@ type device struct {
 	// which the group does not wait for (D373 §1); zero while it plays on, and once the group stops
 	// playing, its loading then the start's (takeStall).
 	stalledSince time.Time
+	// isSwitchingSound is whether its stall began, and has stayed, its player's refill after a seek
+	// it made to switch its sound (Inbound.IsSwitchingSound), which is given soundSwitchGrace (D906).
+	isSwitchingSound bool
 	// playerFileID is the film its player has loaded, as its latest state said, or as it put it on
 	// itself; 0 while it has none: not yet loaded, its player gone, or its film handed to a cast's
 	// receiver. Only a device whose player has the session's film contends for the lead (D374 §1).

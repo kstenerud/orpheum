@@ -3698,6 +3698,7 @@
     "message together.Inbound.isPageHidden bool",
     "message together.Inbound.isPlaying bool",
     "message together.Inbound.isSendingVoice bool",
+    "message together.Inbound.isSwitchingSound bool",
     "message together.Inbound.itemId int64",
     "message together.Inbound.link together.Link",
     "message together.Inbound.loadsFaster float64",

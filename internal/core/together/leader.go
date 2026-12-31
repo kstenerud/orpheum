@@ -99,6 +99,24 @@ const passedOverPanel = "panel"
 // further behind its group than a follower nudges across as it catches up (D374).
 const stalledLeaderGrace = 3 * time.Second
 
+// soundSwitchGrace is how long a stall its player says is its refill after a seek it made to switch
+// its sound (Inbound.IsSwitchingSound) lasts, while its group plays, before its run ends and, leading,
+// it is gone for the lead, in place of stalledLeaderGrace (D906). A person switching tracks again
+// and again refills again at each switch: a Chromecast held its stall past 3 s and handed its lead to
+// a guest's device, which took its remote's menus with it (the owner's cast, staging, 2026-12-31).
+// Ten seconds outlasts a refill of the switch's chunks on a link that carries the film, as
+// stalledLeaderGrace outlasts one chunk's, and still hands on the lead of a switch that hung.
+const soundSwitchGrace = 10 * time.Second
+
+// stallGrace is how long the device's stall lasts, while its group plays, before it is gone for the
+// lead and its run ends: soundSwitchGrace for a sound switch's refill, else stalledLeaderGrace.
+func (each *device) stallGrace() time.Duration {
+	if each.isSwitchingSound {
+		return soundSwitchGrace
+	}
+	return stalledLeaderGrace
+}
+
 // runLayout is how the start of a device's run is logged: the core's clock to the microsecond.
 const runLayout = "2006-01-02T15:04:05.000000Z07:00"
 
@@ -333,11 +351,14 @@ func (current *session) placeByNewLeader(now time.Time, leading *device, why str
 	}
 }
 
+// goneBecauseAttribute names, in a leaderChanged line, why the leader before was gone (leadsBecause).
+const goneBecauseAttribute = "goneBecause"
+
 // leadsBecause is why a leader leads, as the roster says it: why, and the goneBecause extra names
 // after a colon, when it names one.
 func leadsBecause(why string, extra []any) string {
 	for index := 0; index+1 < len(extra); index += 2 {
-		if extra[index] == "goneBecause" {
+		if extra[index] == goneBecauseAttribute {
 			if because, isText := extra[index+1].(string); isText {
 				return why + ":" + because
 			}
@@ -436,7 +457,7 @@ func (current *session) handOn(now time.Time, wasHost bool, because GoneBecause)
 	previous := current.leaderID
 	// The leader gone is detached, removed, hidden or plays the film no more: it never contends.
 	who, next, passedOver := current.nextLeader(current.whyPassedOver)
-	gone := []any{"goneBecause", string(because), "goneLeaderWasHost", wasHost, "passedOver", passedOver}
+	gone := []any{goneBecauseAttribute, string(because), "goneLeaderWasHost", wasHost, "passedOver", passedOver}
 	if next != nil {
 		current.lead(now, who, next, leadLeaderGone, gone...)
 		return true
@@ -508,11 +529,12 @@ func (current *session) passStalledLead(now time.Time) {
 	if leading == nil {
 		return
 	}
-	since, because := leading.stalledSince, goneStalled
+	since, because, grace := leading.stalledSince, goneStalled, leading.stallGrace()
 	if since.IsZero() && !leading.playing && !leading.buffering && !leading.playerChangedAt.IsZero() {
-		since, because = leading.playerChangedAt, gonePaused // its own pause, not a person's (D377 §5)
+		// Its own pause, not a person's (D377 §5).
+		since, because, grace = leading.playerChangedAt, gonePaused, stalledLeaderGrace
 	}
-	if since.IsZero() || now.Sub(since) < stalledLeaderGrace {
+	if since.IsZero() || now.Sub(since) < grace {
 		return
 	}
 	who, next, passedOver := current.nextLeader(func(each *device) string {
@@ -531,8 +553,14 @@ func (current *session) passStalledLead(now time.Time) {
 		return
 	}
 	current.endRun(leaderMember, leading, string(because))
-	current.lead(now, who, next, leadLeaderGone, "goneBecause", string(because),
-		"goneLeaderWasHost", leaderMember.isHost, "stalledMs", now.Sub(since).Milliseconds(), "passedOver", passedOver)
+	attributes := []any{
+		goneBecauseAttribute, string(because), "goneLeaderWasHost", leaderMember.isHost,
+		"stalledMs", now.Sub(since).Milliseconds(), "passedOver", passedOver,
+	}
+	if because == goneStalled && leading.isSwitchingSound {
+		attributes = append(attributes, "forSoundSwitch", true) // D906
+	}
+	current.lead(now, who, next, leadLeaderGone, attributes...)
 	current.sendRoster()
 }
 
@@ -541,7 +569,7 @@ func (current *session) passStalledLead(now time.Time) {
 func (current *session) endStalledRuns(now time.Time) {
 	for _, each := range current.members {
 		for _, attached := range each.devices {
-			if !attached.stalledSince.IsZero() && now.Sub(attached.stalledSince) >= stalledLeaderGrace {
+			if !attached.stalledSince.IsZero() && now.Sub(attached.stalledSince) >= attached.stallGrace() {
 				current.endRun(each, attached, string(goneStalled))
 			}
 		}

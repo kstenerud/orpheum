@@ -45,17 +45,24 @@ export interface PlayerState {
    * more: what plays next the server finds. Absent where it has not.
    */
   readonly isAtTheEnd?: boolean;
+  /**
+   * Whether it buffers as it refills after a seek its player made itself to hear another of the
+   * film's sounds where it plays (movedItselfByOf, "soundSwitch"): a person's choice of track, not a
+   * stall, which the server gives a longer grace before it hands on the lead (D906). Absent otherwise.
+   */
+  readonly isSwitchingSound?: boolean;
 }
 
 /**
  * A state's flags as the server reads them, by their names on the wire, each sent only while it
- * holds: isPageHidden, remembersPlace, isAtTheEnd.
+ * holds: isPageHidden, remembersPlace, isAtTheEnd, isSwitchingSound.
  */
 export function stateFlagsOf(state: PlayerState): Readonly<Record<string, true>> {
   return {
     ...(state.isPageHidden === true ? { isPageHidden: true } : {}),
     ...(state.isPlaceRemembered === true ? { remembersPlace: true } : {}),
     ...(state.isAtTheEnd === true ? { isAtTheEnd: true } : {}),
+    ...(state.isSwitchingSound === true ? { isSwitchingSound: true } : {}),
   };
 }
 

@@ -9,6 +9,8 @@
  * 2026-10-17).
  */
 
+import { movedItselfByOf } from "@orpheum/sdk/together-player-events";
+
 import { diagnosisOf } from "./diagnosis.ts";
 import type { MediaSessionAction } from "./media-session.ts";
 import { bufferedTextMost, type PlayEventContext } from "./report.ts";
@@ -60,6 +62,5 @@ export function eventContextOf(
  * sound switched in (seekWhereItPlays); undefined for any other.
  */
 export function skippedByOf(event: Event): SkippedBy | undefined {
-  const detail: unknown = event instanceof CustomEvent ? event.detail : undefined;
-  return detail === "hole" || detail === "nudge" || detail === "soundSwitch" ? detail : undefined;
+  return movedItselfByOf(event);
 }

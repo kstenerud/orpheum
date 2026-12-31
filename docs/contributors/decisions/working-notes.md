@@ -46109,3 +46109,29 @@ route returning them ("ok then we go with your recommendations"). Amends D371 §
 - 5: hub_roster_test.go "TestHub_TheRosterCarriesNoDevicesRoundTrip"; protocol-surface.json and protocol-oldest-surface.json, re-recorded with the version still 16
 - 6: target-tracks.test.ts "sends every choice, of the audio track or subtitles the castee says it plays too (D905 §6)"; sound-panel.test.ts "switches nothing for a choice of the track it plays (D903 §3, D905 §6)"; picture-panel.test.ts "reads nothing again for a choice of the subtitles it shows (D903 §3, D905 §6)"
 - 7: the type check: PlayerMenus' `tracks` is required, and `SoundAskedBy` is `"menu" | "remote"`
+
+## D906 — A player tells the core its stall is a sound switch's refill, which keeps the lead longer
+
+**Asked by the owner** (2026-12-31), after switching a Chromecast's language again and again in
+Watch Together, when the remote's volume, subtitle and settings buttons went for about 30 s: "Can't
+the chromecast send a message to the core saying "I'm switching this thing" so that the core has a
+better understanding of what it's doing", then "yes. an API change is fine. I want it implemented
+properly rather than a quick hack." Amends D373 §2 and D377 §2 for this stall; builds on D905.
+
+1. **A player's state says `isSwitchingSound`** while it buffers after a seek its player made to hear
+   another sound (seekWhereItPlays, the `playerMovedItselfEvent` `"soundSwitch"`), until it plays or
+   its seek ends without a stall. It is true or absent; a buffering state without it ends it, so a
+   switch's refill that goes on as a plain stall is one.
+2. **The core gives such a stall `soundSwitchGrace` (10 s)** in place of `stalledLeaderGrace` (3 s)
+   before it ends the device's run and, leading, hands its lead on. Before, each switch's refill on a
+   Chromecast could pass 3 s, the lead went to a guest's device, and the remote's menus, then read
+   from the leader, went with it (the remote's side fixed by "a cast's remote keeps its menus while
+   another member's device leads Watch Together"). A switch that hangs past 10 s still hands it on.
+3. **The log says it:** a run ended or a lead passed for such a stall carries `forSoundSwitch=true`.
+
+**Status:** decided (2026-12-31).
+
+**Proven by** (all built):
+
+- 1: together-lead.test.ts "says its refill is a sound switch's while the seek its player made to hear another sound loads, and no longer once it plays"; protocol-surface.json and protocol-oldest-surface.json, re-recorded with the version still 16
+- 2, 3: leader_test.go "TestHub_ASoundSwitchsRefillKeepsTheLeadUntilItsOwnGrace"

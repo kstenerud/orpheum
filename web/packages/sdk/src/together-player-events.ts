@@ -20,6 +20,18 @@ import type { SoundMovedBy } from "./together-notes.ts";
 export const playerMovedItselfEvent = "orpheumplayermoveditself";
 
 /**
+ * What moved a video itself, as playerMovedItselfEvent's detail says: hls.js over a hole or by a
+ * nudge, or a sound switched in, sought where it plays (the player's seekWhereItPlays).
+ */
+export type MovedItselfBy = "hole" | "nudge" | "soundSwitch";
+
+/** What moved the video itself, from the playerMovedItselfEvent it moved it by; undefined for any other. */
+export function movedItselfByOf(event: Event): MovedItselfBy | undefined {
+  const detail: unknown = event instanceof CustomEvent ? event.detail : undefined;
+  return detail === "hole" || detail === "nudge" || detail === "soundSwitch" ? detail : undefined;
+}
+
+/**
  * The event a player fires at its video as the first chunk of each of its playlists, the picture's
  * ("main") and the sound's ("audio"), is in its buffer: the follower's page notes what the player
  * holds then and how hls.js placed it, since an iPhone that jumped 10 s at its start, the chunks'

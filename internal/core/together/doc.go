@@ -67,6 +67,9 @@
 //     TestHub_ALeaderStalledPastItsGracePassesTheLeadAndTheGroupPlaysOn,
 //     TestHub_ALeadersStallWithinItsGraceKeepsTheLead,
 //     TestHub_TheHostsStalledPlayerTakesTheLeadBackInStepAndAGuestsFollows,
+//     TestHub_ASoundSwitchsRefillKeepsTheLeadUntilItsOwnGrace (a stall its player says is its refill
+//     after a seek it made to switch its sound has soundSwitchGrace in place of stalledLeaderGrace,
+//     the log saying forSoundSwitch, D906),
 //     TestHub_ACastingSenderNeverLeadsAndItsReceiverDoes and
 //     TestHub_AGuestsLeadingPlayerCarriesTheClockOnly.
 //   - With no one left who can lead, a Watch Together group with a film on is held Paused where it

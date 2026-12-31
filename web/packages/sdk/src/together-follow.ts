@@ -15,7 +15,7 @@ import {
   otherPlayersOf,
 } from "./together-roster.ts";
 import type { PlaybackReport } from "./together.ts";
-import { GroupJumpsTold, type ChunkLoaded } from "./together-player-events.ts";
+import { GroupJumpsTold, movedItselfByOf, type ChunkLoaded } from "./together-player-events.ts";
 import {
   GroupLeader,
   isCaughtUp,
@@ -71,6 +71,11 @@ export class GroupFollower {
   readonly #recentEvents = new RecentEvents();
   /** Whether it has once been where the group is: until then it holds no one up (D246 §6). */
   #hasCaughtUp = false;
+  /**
+   * Whether its player sought itself to switch its sound and has not yet played on since: its
+   * buffering until then is the switch's refill (PlayerState.isSwitchingSound, D906).
+   */
+  #isSwitchingSound = false;
   /** Whether it played the film with its group on this page: a position of its own (D377 §3, §4). */
   #hasPlayedAlong = false;
   /** Its wait, on each new connection, to hear of its group's leader (D377 §3). */
@@ -200,8 +205,18 @@ export class GroupFollower {
       ...remembered,
       // Its film played to its end, which its leader's stops a group with nothing next (D516).
       ...(this.#media.ended ? { isAtTheEnd: true } : {}),
+      ...this.#switchingSound(isBuffering),
     };
   };
+
+  /**
+   * Says, for its state, whether it buffers for its player's seek to hear another sound (D906): until
+   * it plays, or its seek ends with nothing to load.
+   */
+  #switchingSound(isBuffering: boolean): { readonly isSwitchingSound?: true } {
+    this.#isSwitchingSound &&= isBuffering || this.#media.seeking;
+    return this.#isSwitchingSound && isBuffering ? { isSwitchingSound: true } : {};
+  }
 
   /**
    * Notes that it played along, ready and playing as its group plays, or as its leader, and says,
@@ -588,9 +603,15 @@ export class GroupFollower {
     this.#loadSpeed.chunkLoaded(loaded);
   };
 
-  /** The player moves the video itself: the seeking that follows is not its person's. */
-  readonly playerMovedItself = (): void => {
+  /**
+   * The player moves the video itself: the seeking that follows is not its person's; moved to switch
+   * its sound, its refill after is the switch's, not a stall (D906).
+   */
+  readonly playerMovedItself = (event: Event): void => {
     this.#ownMoves.mark("seek", this.#options.monotonicMs());
+    if (movedItselfByOf(event) === "soundSwitch") {
+      this.#isSwitchingSound = true;
+    }
   };
 
   /** Stops what is pending, as the follower stops. */

@@ -265,6 +265,79 @@ func TestHub_ALeaderStalledPastItsGracePassesTheLeadAndTheGroupPlaysOn(t *testin
 	}
 }
 
+// switchSound says attachment's player buffers where its group is, refilling after a seek it made to
+// switch its sound (Inbound.IsSwitchingSound, D906).
+func (stage sessionStage) switchSound(t *testing.T, attachment Attachment) {
+	t.Helper()
+	stage.hub.Handle(t.Context(), attachment, Inbound{
+		Type: MessageState, PositionMs: stage.groupPositionMs(attachment.SessionID), IsPlaying: true,
+		IsBuffering: true, IsSwitchingSound: true, RTTMs: 40, FileID: stage.filmOn(attachment.SessionID),
+	})
+}
+
+// A leader refilling after its own seek for a sound switch keeps the lead and its run past
+// stalledLeaderGrace, the group playing on (D906): a Chromecast switched again and again handed its
+// lead to a guest's device (the owner's cast, staging, 2026-12-31). Past soundSwitchGrace the switch
+// hung, and the lead passes as for a stall, the log saying it was a sound switch's; and a switch's
+// refill that goes on saying it buffers for nothing more is a stall, its grace stalledLeaderGrace.
+func TestHub_ASoundSwitchsRefillKeepsTheLeadUntilItsOwnGrace(t *testing.T) {
+	t.Parallel()
+	stage := withGuests(t, 1)
+	_, watchBox := stage.attach(t, stage.opened.MembershipCredential, RolePanel)
+	guest := stage.guests[0]
+	stage.clock.Advance(10 * time.Second)
+	stage.switchSound(t, stage.host)
+	for elapsed := time.Second; elapsed < soundSwitchGrace; elapsed += time.Second {
+		stage.clock.Advance(time.Second)
+		stage.switchSound(t, stage.host)
+		stage.report(t, guest, stage.groupPositionMs(stage.opened.SessionID), true, false)
+		if leader := rosterLeader(watchBox); leader != stage.host.DeviceID {
+			t.Fatalf("device %d leads, the host's player refilling for a sound switch %s; want the host's still",
+				leader, elapsed)
+		}
+	}
+	if strings.Contains(stage.logs.String(), "why=stalled") {
+		t.Errorf("a run ended within a sound switch's grace: %q", logLineWith(stage.logs.String(), "why=stalled"))
+	}
+	stage.clock.Advance(time.Second)
+	stage.switchSound(t, stage.host)
+	if leader := rosterLeader(watchBox); leader != guest.DeviceID {
+		t.Errorf("device %d leads, the host's sound switch refilling past its grace; want %d, the guest's",
+			leader, guest.DeviceID)
+	}
+	if line := logLineWith(stage.logs.String(), "goneBecause=stalled"); !strings.Contains(line,
+		"stalledMs=10000") || !strings.Contains(line, "forSoundSwitch=true") {
+		t.Errorf("the hung sound switch's passing logged as %q; want how long, and that it was a sound switch's", line)
+	}
+
+	guestsRunEnded := func() bool {
+		for line := range strings.Lines(stage.logs.String()) {
+			if strings.Contains(line, fmt.Sprintf("memberDeviceId=%d logEvent=%s why=stalled", guest.DeviceID,
+				eventRunEnded)) {
+				return true
+			}
+		}
+		return false
+	}
+	stage.clock.Advance(time.Second)
+	stage.report(t, stage.host, stage.groupPositionMs(stage.opened.SessionID), true, false) // plays again
+	// The guest's own switch, which a plain stall then continues.
+	stage.switchSound(t, guest)
+	stage.clock.Advance(time.Second)
+	stage.stall(t, guest)
+	stage.clock.Advance(stalledLeaderGrace - time.Second - time.Millisecond)
+	stage.stall(t, guest)
+	if guestsRunEnded() {
+		t.Fatalf("the guest's run ended within %s of its switch gone on as a stall", stalledLeaderGrace)
+	}
+	stage.clock.Advance(time.Millisecond)
+	stage.stall(t, guest)
+	if !guestsRunEnded() {
+		t.Errorf("the guest's switch gone on as a stall for %s kept its run; want it ended at stalledLeaderGrace",
+			stalledLeaderGrace)
+	}
+}
+
 // A leader's stall shorter than stalledLeaderGrace, as a quality switch's, keeps the lead, so the
 // lead is not handed back and forth; the group plays on through it (D373 §2), and the leader playing
 // again behind it catches up to it, the group never stepping back for the stall, and leads from where

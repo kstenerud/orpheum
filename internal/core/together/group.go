@@ -332,7 +332,9 @@ func (current *session) leaderCatchesUp(
 func (current *session) takeStall(ctx context.Context, now time.Time, who *member, from *device, message Inbound) {
 	switch {
 	case message.IsBuffering && current.group.state == GroupPlaying && from.stalledSince.IsZero():
-		from.stalledSince = now
+		from.stalledSince, from.isSwitchingSound = now, message.IsSwitchingSound
+	case message.IsBuffering && !message.IsSwitchingSound:
+		from.isSwitchingSound = false // a sound switch's stall that goes on as a stall is one (D906)
 	case !message.IsBuffering && !from.stalledSince.IsZero():
 		isLeader := from.id == current.leaderID
 		attributes := append(current.deviceAttributes(who, from), slogx.EventKey, eventStallNotWaitedFor,
@@ -343,9 +345,12 @@ func (current *session) takeStall(ctx context.Context, now time.Time, who *membe
 			behind := current.positionAt(now) - current.reportedPosition(from, message)
 			attributes = append(attributes, "catchesUp", true, "behindGroupMs", behind.Milliseconds())
 		}
+		if from.isSwitchingSound {
+			attributes = append(attributes, "forSoundSwitch", true) // D906
+		}
 		current.logger.InfoContext(ctx, "watch together: the group played on through a player's stall",
 			attributes...)
-		from.stalledSince = time.Time{}
+		from.stalledSince, from.isSwitchingSound = time.Time{}, false
 	}
 }
 
@@ -403,6 +408,7 @@ func (current *session) endStalls() {
 	for _, each := range current.members {
 		for _, attached := range each.devices {
 			attached.stalledSince, attached.catchingUpSince = time.Time{}, time.Time{}
+			attached.isSwitchingSound = false
 		}
 	}
 }

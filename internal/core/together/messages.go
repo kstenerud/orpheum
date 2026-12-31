@@ -527,9 +527,14 @@ type Inbound struct {
 	// leader's, of the group's film, is acted on: where nothing plays after it in the host's
 	// ordering, the group stops as the host's stop stops it (D516). The player says no more: what
 	// plays next the hub finds (isNothingNext), and stopping stays the host's right otherwise.
-	IsAtTheEnd bool        `json:"isAtTheEnd,omitempty"`
-	Command    CommandKind `json:"command,omitempty"`
-	Rate       float64     `json:"rate,omitempty"`
+	IsAtTheEnd bool `json:"isAtTheEnd,omitempty"`
+	// IsSwitchingSound, in a state that says it buffers, is the device's player saying it refills
+	// after a seek it made itself to hear another of the film's sounds where it plays, a person's
+	// choice of track, not a stall: its stall is given soundSwitchGrace, not stalledLeaderGrace
+	// (D906). Said only while it buffers so.
+	IsSwitchingSound bool        `json:"isSwitchingSound,omitempty"`
+	Command          CommandKind `json:"command,omitempty"`
+	Rate             float64     `json:"rate,omitempty"`
 	// FileID is a changeItem's film to put on (a next's or a previous's, found by the hub); in a
 	// state, the film the device's player has loaded, 0 when it has none: its player gone, its film
 	// handed to a cast's receiver, or not yet loaded. Only a device whose player has the session's

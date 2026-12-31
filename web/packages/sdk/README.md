@@ -246,6 +246,11 @@ events, streams and `WebSocket`.
   it tells as it ends, host's or guest's, leading or following; nothing before. The server stops the
   group where it leads and nothing plays next. `src/together-film-end.test.ts`,
   `src/together-connection-state.test.ts`.
+- **A refill after a seek a player made to hear another sound says so** (`isSwitchingSound`, D906):
+  a player that marks its own seek as a sound switch (`playerMovedItselfEvent`, `"soundSwitch"`)
+  says it in each buffering state until it plays or stops seeking, and in none other; the server
+  gives such a stall a longer grace before it hands the lead on. A `"hole"` or `"nudge"` says
+  nothing. `src/together-lead.test.ts`.
 - **Every state a player tells says the film it has** (`fileId`), by which the server counts it a
   contender for its session's lead; a page whose film went to a cast's receiver, its connection
   kept, says it has none (`tellsNoFilmHere`), so it never leads in its receiver's place (D374 §1).

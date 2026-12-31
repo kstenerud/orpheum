@@ -269,6 +269,44 @@ describe("a leading player's person's moves", () => {
     expect(commands).toEqual([]);
   });
 
+  // A track switch's refill was taken for a stall and the lead left the cast (the owner's cast,
+  // staging, 2026-12-31): the core gives it its own grace once told (D906).
+  it("says its refill is a sound switch's while the seek its player made to hear another sound loads, and no longer once it plays", () => {
+    const media = new FakeMedia();
+    const { connection, reports } = fakeConnection({ ...paused, state: "playing" });
+    followGroup(media, connection, {
+      fileId: 5,
+      leads: everyRight,
+      monotonicMs,
+    });
+    media.fire("seeked"); // the follower's own seek to the group's position
+    const switchesSound = (movedBy: string): void => {
+      media.fire(
+        playerMovedItselfEvent,
+        new CustomEvent(playerMovedItselfEvent, { detail: movedBy }),
+      );
+      media.seeking = true;
+      media.readyState = 1;
+      media.fire("seeking");
+      vi.advanceTimersByTime(checkDriftEveryMs);
+    };
+    const plays = (): void => {
+      media.seeking = false;
+      media.readyState = 4;
+      media.fire("seeked");
+      media.fire("playing");
+      vi.advanceTimersByTime(checkDriftEveryMs);
+    };
+    switchesSound("soundSwitch");
+    expect(reports.at(-1)).toMatchObject({ isBuffering: true, isSwitchingSound: true });
+    plays();
+    expect(reports.at(-1)?.isBuffering).toBe(false);
+    expect(reports.at(-1)?.isSwitchingSound).toBeUndefined();
+    switchesSound("hole");
+    expect(reports.at(-1)?.isBuffering).toBe(true);
+    expect(reports.at(-1)?.isSwitchingSound).toBeUndefined();
+  });
+
   it("sends the host's seek as its person makes it, before the place has loaded, once per drag", () => {
     const media = new FakeMedia();
     const { connection, commands, reports } = fakeConnection({ ...paused, state: "playing" });
