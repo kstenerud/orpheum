@@ -45981,4 +45981,12 @@ holds them until someone signs in.
    A discovery's loader (D591), which never holds a session, keeps its stranger report.
 5. **`POST /client-problems` is removed**; the cast receiver uploads as the web client does.
 
-**Status:** decided (2026-12-31).
+**Status:** built (2026-12-31).
+
+**Proven by:**
+
+- 1: TestClientLogArchives_EachEntryIsLoggedAsItsOwnLineWithWhenTheDeviceMetIt; TestClientLogArchives_AnUploadOfNoEntriesOrMoreThanFiftyOrABadOneIsRefused; TestClientLogArchives_AnUploadResentWithItsKeyIsLoggedOnce
+- 2: failure-reports.test.ts "reach the core's log with a player's failure's code, what failed and its file"; failure-reports.test.ts "send a note at the debug level, one made signed out once the page signs in"
+- 3: log-archive.test.ts "are kept at most entriesWaitingMost, the oldest dropped and counted, the count going with the next upload"; log-archive.test.ts "are uploaded every 30 s, at most archiveEntriesMost an upload, each taken removed"; log-archive.test.ts "are kept when an upload does not arrive, and sent again as the same request under the same key"; log-archive.test.ts "are uploaded by one page of the browser at a time, under the browser's lock"; failure-reports.test.ts "met by the page before it loaded again are uploaded by the page that follows"; failures.spec.ts "a failure the page meets is sent to the core, with the page's path"
+- 4: log-archive.test.ts "wait while the page has no way to upload, and go once it has one (D901 §4)"; failure-reports.test.ts "send no stranger's report signed out, and wait in full for a session"; failure-reports.test.ts "reach Connect too when the loader's page did not catch them"
+- 5: the cast receiver's failure-reports.test.ts "met between casts wait in storage and are uploaded by the next cast's session every 30 s"; the cast receiver's guest.test.ts "asks for no route the core refuses a guest's membership, and sends its failures by it"
