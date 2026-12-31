@@ -316,6 +316,10 @@ in "on a computer or a device on its side, draws the remote's pad under the cast
   after, 2 tests. Five times.
 - 2026-12-30 21:24 UTC, `make check` at the end of a turn, held by the test lock behind an agent's
   run, in "held upright, draws the remote's pad…"; passed alone after. Six times.
+- 2026-12-31 about 19:59 UTC, a vitest run of `apps/web/src/play-castee*` and `castee*` (17 files)
+  on the remote-menu fix's fixtures, in "held upright, draws the remote's pad…", a `settleUntil`
+  timing out at 12 s; passed alone at once after. Seven times, the first since the next step below:
+  that step did not end it.
 
 **Next step taken (2026-12-30):** the wait read the session's *last* message, and the fake socket
 records every message the connection sends, its ping each 15 s (`pingEveryMs`) included: on a
