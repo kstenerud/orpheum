@@ -85,7 +85,6 @@ func TestHub_TheRosterSaysWhatEachPlayerShows(t *testing.T) {
 	picture := PlaybackPicture{
 		SubtitleKey:      "f7",
 		SubtitleOffsetMs: 2500,
-		Subtitles:        []SubtitleOption{{Key: "s3", Label: "English"}, {Key: "f7", Label: "Deutsch (fetched)"}},
 		CanPlayOriginal:  true,
 	}
 	stage.hub.Handle(t.Context(), receiver, Inbound{
@@ -95,10 +94,7 @@ func TestHub_TheRosterSaysWhatEachPlayerShows(t *testing.T) {
 		t.Fatalf("the remote's roster says the receiver shows %+v; want %+v", got, picture)
 	}
 	for _, past := range []PlaybackPicture{
-		{Subtitles: []SubtitleOption{{Key: "", Label: "No key"}}},
-		{Subtitles: []SubtitleOption{{Key: "s1", Label: strings.Repeat("x", subtitleLabelMost+1)}}},
 		{SubtitleKey: strings.Repeat("s", subtitleKeyMost+1)},
-		{Subtitles: make([]SubtitleOption, pictureSubtitlesMost+1)},
 		{SubtitleOffsetMs: -subtitleOffsetMostMs - 1},
 	} {
 		stage.hub.Handle(t.Context(), receiver, Inbound{

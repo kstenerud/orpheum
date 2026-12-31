@@ -75,6 +75,9 @@ const (
 	// MessageFilmTaken tells the host's devices that the device named Device took the film back from
 	// their Watch Together session, which plays nothing now, its guests staying (D875 §6).
 	MessageFilmTaken MessageType = "filmTaken"
+	// MessageTracks tells a cast's session the tracks of the playback its castee plays, once for each
+	// playback and to a device joining while it plays, for its remote to list (D905 §1).
+	MessageTracks MessageType = "tracks"
 )
 
 // Versions is the range of versions of the protocol a side speaks, its lowest and its highest, both
@@ -564,6 +567,10 @@ type Inbound struct {
 	// isNothingNext is, for a leader's state IsAtTheEnd of the group's film, that nothing plays
 	// after it in the host's ordering: the hub finds it before it is held (Handle); never on the wire.
 	isNothingNext bool
+	// listed is, for a state or a playback naming its playback, that playback's tracks
+	// (findTracks), which a castee's remote is sent once (takeTracks): the hub finds them before it
+	// is held (Handle); never on the wire.
+	listed *FoundTracks
 }
 
 // Outbound is one message the server sends.
@@ -616,6 +623,8 @@ type Outbound struct {
 	Picture *PictureChoice `json:"picture,omitempty"`
 	// Tuning is welcome's: how the device follows the group, from the settings (D250 §1).
 	Tuning *Tuning `json:"tuning,omitempty"`
+	// Tracks is a tracks message's: a castee's playback's tracks (D905 §1).
+	Tracks *PlaybackTracks `json:"tracks,omitempty"`
 	// encoded is a broadcast's JSON, made by the first device's writer and shared by the rest: a
 	// roster went to every device, each encoding its own copy (the audit of 2026-10-25, R2). Nil for
 	// a message sent to one device.

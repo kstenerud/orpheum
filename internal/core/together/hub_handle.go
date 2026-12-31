@@ -23,6 +23,7 @@ func (hub *Hub) Handle(ctx context.Context, attachment Attachment, message Inbou
 	hub.findFilmName(ctx, attachment, &message)
 	hub.findNothingNext(ctx, attachment, &message)
 	hub.findKeyframe(ctx, attachment, &message)
+	hub.findTracks(&message)
 	movedAlong := hub.handleHeld(ctx, attachment, message)
 	for _, each := range movedAlong {
 		hub.onCastMovedAlong(each)
@@ -75,7 +76,7 @@ func (hub *Hub) handleHeld(ctx context.Context, attachment Attachment, message I
 	case MessageRole:
 		handled.takeRole(ctx, now, sender, from, message)
 	case MessageHello, MessageWelcome, MessagePong, MessageGroup, MessageRoster, MessageError, MessageEnded,
-		MessageHostMoved, MessageFilmTaken:
+		MessageHostMoved, MessageFilmTaken, MessageTracks:
 		from.send(Refusal(codeInvalid, "a message only the server sends", 0))
 	default:
 		// A type this server does not know, from a page of another build: refused, so the sender is
@@ -122,6 +123,7 @@ func (current *session) takeState(ctx context.Context, now time.Time, who *membe
 			append([]any{slogx.EventKey, "togetherDeviceCannotKeepUp"}, append(current.deviceAttributes(who, from),
 				"linkKbps", from.cannotKeepUp.LinkKbps, "lowestKbps", from.cannotKeepUp.LowestKbps)...)...)
 	}
+	current.takeTracks(who, from, message)
 	current.sendRosterIfChanged()
 }
 

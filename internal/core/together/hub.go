@@ -118,6 +118,8 @@ type Hub struct {
 	neighbour Neighbour
 	// namesFilm finds what a film put on is called (NamesFilmsBy); unset, nameNoFilm.
 	namesFilm NamesFilm
+	// listsTracks finds a castee's playback's tracks (ListsTracksBy); unset, listNoTracks.
+	listsTracks ListsTracks
 	// logger hears every change of each session's group (the owner, 2026-10-06).
 	logger *slog.Logger
 	// onLinksChanged is told when a link or a locator is made (OnLinksChanged); unset,
@@ -175,6 +177,7 @@ func NewHub(clockSource clock.Clock, random io.Reader, mayPlay MayPlay, logger *
 		clock: clockSource, random: random, mayPlay: mayPlay, logger: logger, sessions: map[int64]*session{},
 		casts: map[int64]*casting{}, own: map[int64]int64{},
 		keyframeAtOrBefore: snapToNoKeyframe, neighbour: findNoNeighbour, namesFilm: nameNoFilm,
+		listsTracks:    listNoTracks,
 		onLinksChanged: tellNoLinksChanged,
 		onCastMoved:    tellNoCastMoved, onCastMovedAlong: tellNoCastMovedAlong,
 		onPartChanged: tellNoPartChanged, onPlayingChanged: tellNoPlayingChanged, lastID: clockSource.Now().UnixMicro(),
@@ -351,6 +354,9 @@ type device struct {
 	// playback is how its player last said it plays the film: delivered as it is or converted, at
 	// which quality, on what link (D371 §4); nil until it says.
 	playback *Playback
+	// tracks are the tracks of the playback it, a castee, last named, as its session was sent them
+	// (takeTracks, D905 §1); nil until then, and for any other device.
+	tracks *PlaybackTracks
 	// runSince is the start of its current run, its place in line for the lead: when the core first
 	// heard it playing or ready with the session's film since its last run ended, by the core's clock
 	// at microsecond resolution; zero while it has none (D377 §2; takeRun).
@@ -407,7 +413,7 @@ func (each *device) takeState(message Inbound) {
 	case MessageHello, MessagePing, MessageCommand, MessageRTC, MessageNote, MessageStanding, MessageSound,
 		MessagePicture, MessageCastState, MessageLink, MessageVoiceSending, MessageCasting, MessageRole, MessageWelcome,
 		MessagePong, MessageGroup, MessageRoster, MessageError, MessageEnded, MessageHostMoved,
-		MessageFilmTaken:
+		MessageFilmTaken, MessageTracks:
 	}
 }
 
@@ -675,6 +681,7 @@ func (hub *Hub) Attach(
 		IsOpen: attached.isParty(), Tuning: &tuning,
 	})
 	attached.sendRoster()
+	attached.sendTracksTo(attachedDevice)
 	return Attachment{
 		SessionID: attached.id, MemberID: attachedMember.id, DeviceID: hub.lastID, Person: attachedMember.person,
 	}, nil

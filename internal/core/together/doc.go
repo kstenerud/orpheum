@@ -122,12 +122,20 @@
 //     far behind the leader it was, and the leader is named at each change of the group and of who
 //     leads (D371). Enforced by TestHub_LogsEachFollowersCatchUpAndHowFarBehindItsLeader and
 //     TestHub_LogsEachChangeOfTheGroupAndWhoLeadsIt.
-//   - Each player's state may say how it plays the film, its delivery, quality and link, which the
-//     roster shows everyone, a cast's remote among them (D371 §4), and how its film sounds, the
+//   - A castee's state may say how it plays the film, its delivery, quality and link, which the
+//     roster shows everyone, its cast's remote among them (D371 §4), and how its film sounds, the
 //     dialogue boost, the audio track among the file's own, each channel's level and
 //     mute, the film's alone so far (D440 §2), and the range its device plays sound at, one of the
-//     preferences package's (D598 §3). Enforced by
-//     TestHub_TheRosterSaysHowEachPlayerPlaysTheFilm and TestHub_TheRosterSaysHowEachPlayersFilmSounds.
+//     preferences package's (D598 §3). The roster carries a castee's playback alone, none of any other
+//     device's (D905 §3). Enforced by TestHub_TheRosterSaysHowEachPlayerPlaysTheFilm,
+//     TestHub_TheRosterSaysHowEachPlayersFilmSounds and TestHub_OnlyACasteesPlaybackIsInTheRoster.
+//   - A playback's report names no list of tracks: the core sends its cast's session, once for each
+//     playback, the audio tracks and subtitles the playbacks kept as it started (MessageTracks, by
+//     ListsTracksBy), each cut to its bound and never dropped, as a castee's report first names the
+//     playback of the session's film, and to a device joining while it plays (D905 §1). Enforced by
+//     TestHub_ACasteesTracksAreSentOnceForEachPlayback, TestHub_ADeviceJoiningACastIsSentItsTracks,
+//     TestHub_NoTracksAreSentForAPlaybackNotTheSessionsFilms and
+//     TestTextBounds_TheCoreCutsTheTracksItSends.
 //   - The roster gives each member their place in the order the session's people joined it, the
 //     host's 0, given once as they are admitted and kept while they are in, whoever leaves, so every
 //     device colours each person alike (D740 §2). Enforced by TestHub_TheRosterKeepsEachMembersJoinOrder.
@@ -164,7 +172,7 @@
 //     alone (MessagePlayback), so the remote works it in the one session the cast is in, its own or
 //     its person's Watch Together session. Enforced by TestCast_TheRemoteChoosesTheReceiversSound and
 //     TestCast_TheRemoteWorksTheReceiverInTheCastWhileItLeadsWatchTogether.
-//   - A player's playback may say what it shows that its person may choose, its subtitles and the
+//   - A player's playback may say what it shows, its subtitle and whether it may play the
 //     original, and its person's choice of them on a cast's remote (MessagePicture) is relayed as a
 //     sound's is, to their own other devices that play it, and to no one else's; a picture or a
 //     choice past the bounds is refused (D440 §5). Enforced by
@@ -247,7 +255,7 @@
 //     TestOnPlayingChanged_TellsThePersonWhatTheirDevicesPlayAsItChanges.
 //   - Every hook the hub asks or tells outside it is set by a setter, since what it calls is made after
 //     the hub, and starts as a named no-op (hooks.go), so no call site checks for an unset one. Those
-//     the server needs, SnapSeeksBy, MovesAlongBy, NamesFilmsBy, OnCastMoved, OnCastMovedAlong,
+//     the server needs, SnapSeeksBy, MovesAlongBy, NamesFilmsBy, ListsTracksBy, OnCastMoved, OnCastMovedAlong,
 //     OnPartChanged, OnPlayingChanged and TellsCastsEndedTo, are named by Unwired while unset, and the server's
 //     wiring leaves none: enforced by TestBuild_WiresEveryHookTheServerNeeds in
 //     internal/core/assembly. One is optional:

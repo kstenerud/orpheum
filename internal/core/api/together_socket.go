@@ -39,9 +39,9 @@ const channelTogether = "together"
 // network, with room for a slow phone.
 const helloWait = 10 * time.Second
 
-// maxTogetherMessageBytes bounds one message a device sends, against abuse: the largest is a
-// playback at every bound the hub holds it to, its texts counted in characters, four bytes each at
-// most, some 39 KB, so it fits a data channel's 64 KiB too
+// maxTogetherMessageBytes bounds one message a device sends, against abuse: a playback at every
+// bound the hub holds it to, its texts counted in characters, four bytes each at most, is under a
+// kilobyte since it lists no tracks (D905 §1), and fits a data channel's 64 KiB too
 // (TestTogetherMessage_APlaybackAtEveryBoundFitsInOneChannelMessage); voice signalling's
 // SDP is a few kilobytes. A message past it closes the device's connection.
 const maxTogetherMessageBytes = 256 << 10

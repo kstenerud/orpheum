@@ -11,33 +11,21 @@ import (
 
 // PlaybackPicture is what a player shows over and of its film that its person may choose, as its
 // page offers: the subtitle track showing, by the key its page names it by ("" for none), among the
-// tracks the film offers, each with the name its page gives it; and whether its page offers the
+// tracks the core sends its remote (PlaybackTracks, D905 §1); and whether its page offers the
 // film's own file in place of its ladder (D418 §4), the one quality its person chooses. A cast's
 // remote shows and changes them, the receiver carrying each choice out as its own press
 // (PictureChoice; D440 §5). SubtitleOffsetMs is how far its subtitles are moved from the film, later
 // when positive, as the player's subtitle timing sets it.
 type PlaybackPicture struct {
-	SubtitleKey      string           `json:"subtitleKey,omitempty"`
-	SubtitleOffsetMs int64            `json:"subtitleOffsetMs,omitempty"`
-	Subtitles        []SubtitleOption `json:"subtitles,omitempty"`
-	CanPlayOriginal  bool             `json:"canPlayOriginal,omitempty"`
+	SubtitleKey      string `json:"subtitleKey,omitempty"`
+	SubtitleOffsetMs int64  `json:"subtitleOffsetMs,omitempty"`
+	CanPlayOriginal  bool   `json:"canPlayOriginal,omitempty"`
 }
 
-// SubtitleOption is one subtitle track a player offers, as a remote names it: its page's key for it
-// and the name its page gives it, in its person's language.
-type SubtitleOption struct {
-	Key   string `json:"key"`
-	Label string `json:"label"`
-}
-
-// The bounds of a picture a player may say, far past any film's: its subtitle tracks, a key's
-// length and a name's, in characters, not bytes, as a sound's (soundTrackTitleMost). A receiver cuts
-// a longer name to the bound and keeps the first pictureSubtitlesMost tracks before it says them
-// (web/apps/cast-receiver's picture-panel.ts).
+// The bounds of a picture a player may say: a subtitle key's length, in characters, not bytes, as
+// a sound's (soundTrackTitleMost), far past any key's.
 const (
-	pictureSubtitlesMost = 64
-	subtitleKeyMost      = 40
-	subtitleLabelMost    = 40
+	subtitleKeyMost = 40
 	// The furthest a film's subtitles move either way, as the server keeps a file's subtitle
 	// offset (the web's longestSubtitleOffsetMs, held to it by testdata/offset-bounds.json).
 	subtitleOffsetMostMs = 600_000
@@ -48,17 +36,7 @@ func (picture *PlaybackPicture) isKnown() bool {
 	if picture == nil {
 		return true
 	}
-	if !chars.AtMost(picture.SubtitleKey, subtitleKeyMost) || len(picture.Subtitles) > pictureSubtitlesMost ||
-		!isSubtitleOffset(picture.SubtitleOffsetMs) {
-		return false
-	}
-	for _, each := range picture.Subtitles {
-		if each.Key == "" || !chars.AtMost(each.Key, subtitleKeyMost) ||
-			!chars.AtMost(each.Label, subtitleLabelMost) {
-			return false
-		}
-	}
-	return true
+	return chars.AtMost(picture.SubtitleKey, subtitleKeyMost) && isSubtitleOffset(picture.SubtitleOffsetMs)
 }
 
 // PictureChoiceKind is what of a film's picture a choice changes.

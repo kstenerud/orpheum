@@ -3,6 +3,7 @@
 package assembly
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -533,6 +534,37 @@ func neighbourFor(dependencies *api.Dependencies) together.Neighbour {
 	}
 }
 
+// tracksListedBy finds a castee's playback's tracks as the playbacks kept them from its start, the one
+// place they are made, for its remote (D905 §1): a subtitle's title its container's, else a fetched
+// one's release.
+func tracksListedBy(dependencies *api.Dependencies) together.ListsTracks {
+	return func(playbackID int64) (together.FoundTracks, bool) {
+		listed, isFound := dependencies.Playback.ListedOf(playbackID)
+		if !isFound {
+			return together.FoundTracks{}, false
+		}
+		found := together.FoundTracks{
+			FileID:      listed.FileID,
+			AudioTracks: make([]together.SoundTrack, 0, len(listed.AudioTracks)),
+			Subtitles:   make([]together.SubtitleTrack, 0, len(listed.Subtitles)),
+		}
+		for _, track := range listed.AudioTracks {
+			found.AudioTracks = append(found.AudioTracks, together.SoundTrack{
+				StreamID: track.StreamID, Language: track.Language, ContainerTitle: track.ContainerTitle,
+				Kind: string(track.Kind),
+			})
+		}
+		for _, track := range listed.Subtitles {
+			found.Subtitles = append(found.Subtitles, together.SubtitleTrack{
+				StreamID: track.StreamID, FetchedSubtitleID: track.FetchedSubtitleID, Language: track.Language,
+				Title: cmp.Or(track.ContainerTitle, track.ReleaseName), IsForced: track.IsForced,
+				IsHearingImpaired: track.IsHearingImpaired,
+			})
+		}
+		return found, true
+	}
+}
+
 // filmNameFor names a film a session puts on as its host's libraries call it, with its title's poster,
 // for a guest who cannot read the title (D762).
 func filmNameFor(dependencies *api.Dependencies) together.NamesFilm {
@@ -687,6 +719,7 @@ func (services *Services) wireJobsInto(ctx context.Context, parts Parts) error {
 	dependencies.Together.SnapSeeksBy(dependencies.Chunks.KeyframeAtOrBefore)
 	dependencies.Together.MovesAlongBy(neighbourFor(dependencies))
 	dependencies.Together.NamesFilmsBy(filmNameFor(dependencies))
+	dependencies.Together.ListsTracksBy(tracksListedBy(dependencies))
 	// Which of each person's devices are open now, and the casts between them (D337).
 	// A cast's receiver keeps its credential while its cast stays in its session, and plays the Watch
 	// Together session its person is in, if any (D364 §11, D555 §7).

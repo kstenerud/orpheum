@@ -6,7 +6,6 @@ import (
 	"context"
 	"time"
 
-	"github.com/kstenerud/orpheum/internal/platform/chars"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
@@ -32,7 +31,8 @@ type Playback struct {
 
 // PlaybackSound is how a player's film sounds and what its person may choose of it, as its page
 // offers: the dialogue boost, on or off, nil where the film has no boosted mix to switch to (D222,
-// D336); and the audio track playing among the file's own (D230 §5). A Fire TV's
+// D336); and the audio track playing among the file's own (D230 §5), which the core sends its remote
+// (PlaybackTracks, D905 §1). A Fire TV's
 // own controls are hidden while it is controlled, so its sound could only be changed after taking
 // control back (the owner, VQ116's run). SoundOffsetMs is how far the device moves its sound from
 // its picture, later when positive, which a remote moves for a TV that plays one of them late (the
@@ -42,7 +42,6 @@ type Playback struct {
 type PlaybackSound struct {
 	IsBoostOn     *bool          `json:"isBoostOn,omitempty"`
 	AudioStreamID int64          `json:"audioStreamId,omitempty"`
-	AudioTracks   []SoundTrack   `json:"audioTracks,omitempty"`
 	SoundOffsetMs *int64         `json:"soundOffsetMs,omitempty"`
 	Channels      []SoundChannel `json:"channels,omitempty"`
 	// SoundRangeMode is the range the player's device plays sound at (D336 §2, §5), which a cast's remote
@@ -89,9 +88,9 @@ func (channel SoundChannel) isKnown() bool {
 	return channel.Channel == ChannelFilm && channel.Level >= 0 && channel.Level <= 1
 }
 
-// SoundTrack is one of a file's own audio tracks as a remote names it: its stream, its language
-// (BCP 47, empty where nothing names one), its container's title, and its kind ("plain",
-// "commentary" or "described").
+// SoundTrack is one of a file's own audio tracks as the core sends a remote it (PlaybackTracks): its
+// stream, its language (BCP 47, empty where nothing names one), its container's title, and its kind
+// (one of the preferences package's: "plain", "commentary", "described" and the like).
 type SoundTrack struct {
 	StreamID       int64  `json:"streamId"`
 	Language       string `json:"language,omitempty"`
@@ -99,19 +98,15 @@ type SoundTrack struct {
 	Kind           string `json:"kind,omitempty"`
 }
 
-// The bounds of a sound a player may say, far past any file's: a film's tracks, a language tag's
-// length and a container title's, in characters, not bytes (the owner, 2026-12-07: "For text,
+// The bounds of a film's sound the core sends a remote, far past any file's: its tracks, a language
+// tag's length and a container title's, in characters, not bytes (the owner, 2026-12-07: "For text,
 // restrict on characters not bytes"): a title of 40 CJK letters is as long as one of 40 ASCII ones.
-// A receiver cuts a longer title to the bound and keeps the first soundTracksMost tracks before it
-// says them (web/apps/cast-receiver's sound-panel.ts), so its remote still gets its choices; a
-// playback past them is a malformed one, dropped whole.
+// The core cuts a longer title to the bound and keeps the first soundTracksMost tracks before it
+// sends them (FoundTracks.cut), so its remote still gets its choices.
 const (
-	soundTracksMost      = 64
-	soundLanguageMost    = 35
-	soundTrackTitleMost  = 40
-	soundTrackKindPlain  = "plain"
-	soundTrackCommentary = "commentary"
-	soundTrackDescribed  = "described"
+	soundTracksMost     = 64
+	soundLanguageMost   = 35
+	soundTrackTitleMost = 40
 	// The furthest a device's sound moves from its picture either way, as a
 	// device's own setting is bounded (PUT /me/devices/{id}); the player's longestSoundOffsetMs
 	// reads it from testdata/offset-bounds.json too.
@@ -123,7 +118,7 @@ func (sound *PlaybackSound) isKnown() bool {
 	if sound == nil {
 		return true
 	}
-	if sound.AudioStreamID < 0 || len(sound.AudioTracks) > soundTracksMost {
+	if sound.AudioStreamID < 0 {
 		return false
 	}
 	if !sound.isTimingAndRangeKnown() || len(sound.Channels) > soundChannelsMost {
@@ -131,17 +126,6 @@ func (sound *PlaybackSound) isKnown() bool {
 	}
 	for _, channel := range sound.Channels {
 		if !channel.isKnown() {
-			return false
-		}
-	}
-	for _, track := range sound.AudioTracks {
-		switch track.Kind {
-		case "", soundTrackKindPlain, soundTrackCommentary, soundTrackDescribed:
-		default:
-			return false
-		}
-		if track.StreamID < 0 || !chars.AtMost(track.Language, soundLanguageMost) ||
-			!chars.AtMost(track.ContainerTitle, soundTrackTitleMost) {
 			return false
 		}
 	}
@@ -244,6 +228,7 @@ func (current *session) takeAside(ctx context.Context, now time.Time, who *membe
 		current.relayPicture(ctx, who, from, message.Picture)
 	case MessagePlayback:
 		from.takeState(message)
+		current.takeTracks(who, from, message)
 		current.sendRosterIfChanged()
 	case MessageLink:
 		current.takeLink(ctx, who, from, message.Link)
@@ -253,7 +238,7 @@ func (current *session) takeAside(ctx context.Context, now time.Time, who *membe
 		current.takeCasting(ctx, who, from, message.Casting)
 	case MessageHello, MessagePing, MessageState, MessageCommand, MessageSuspend, MessageResume, MessageCastState,
 		MessageRole, MessageRTC, MessageWelcome, MessagePong, MessageGroup, MessageRoster, MessageError, MessageEnded,
-		MessageHostMoved, MessageFilmTaken:
+		MessageHostMoved, MessageFilmTaken, MessageTracks:
 		// Handle takes these itself, never here.
 	}
 }

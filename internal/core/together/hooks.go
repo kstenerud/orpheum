@@ -22,6 +22,9 @@ func findNoNeighbour(context.Context, int64, Played, bool) (Played, bool) { retu
 // nameNoFilm names no film: a guest's bar calls it a film (NamesFilmsBy).
 func nameNoFilm(context.Context, int64, Played) FilmName { return FilmName{} }
 
+// listNoTracks finds no playback's tracks: a castee's remote lists none (ListsTracksBy).
+func listNoTracks(int64) (FoundTracks, bool) { return FoundTracks{}, false }
+
 // tellNoLinksChanged tells no one a link or a locator was made (OnLinksChanged).
 func tellNoLinksChanged() {}
 
@@ -49,6 +52,7 @@ func (hub *Hub) Unwired() []string {
 		{"SnapSeeksBy", isNoOp(hub.keyframeAtOrBefore, snapToNoKeyframe)},
 		{"MovesAlongBy", isNoOp(hub.neighbour, findNoNeighbour)},
 		{"NamesFilmsBy", isNoOp(hub.namesFilm, nameNoFilm)},
+		{"ListsTracksBy", isNoOp(hub.listsTracks, listNoTracks)},
 		{"OnCastMoved", isNoOp(hub.onCastMoved, tellNoCastMoved)},
 		{"OnCastMovedAlong", isNoOp(hub.onCastMovedAlong, tellNoCastMovedAlong)},
 		{"OnPartChanged", isNoOp(hub.onPartChanged, tellNoPartChanged)},

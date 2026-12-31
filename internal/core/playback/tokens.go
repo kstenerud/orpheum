@@ -86,6 +86,8 @@ type tokenPlayback struct {
 	lastReportSeq int64
 	// used is what the playback started with, which its file keeps once a report says it is started.
 	used usedTracks
+	// listed is what a cast's remote lists of its tracks (ListedOf, D905 §1).
+	listed Listed
 	// startingAudio is the audio track the playback started with, nil for a file with no sound: its
 	// chunks' master playlist starts with that track's standard mix (D247 §10).
 	startingAudio *AudioTrack

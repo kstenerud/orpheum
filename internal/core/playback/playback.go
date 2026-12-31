@@ -361,6 +361,7 @@ func (service *Service) issued(
 	if started.Tracks, err = service.tracksOf(ctx, playback, probe, started); err != nil {
 		return Started{}, err
 	}
+	playback.listed = listedOf(playback.fileID, started)
 	if started.Token, err = service.issueToken(playback, idle); err != nil {
 		return Started{}, err
 	}

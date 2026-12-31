@@ -373,6 +373,11 @@
 //     TestMoveCopiesOf_APlayCopyingAPictureFoundInterlacedIsGoneAtItsNextReport; through the API,
 //     internal/core/api's TestReport_ADirectPlayDroppingFramesWithItsBufferFullAsksForAFieldSample.
 //
+//   - A playback keeps, from its start to its token's end, what a cast's remote lists of it (ListedOf):
+//     the file's audio tracks its ladder has a standard mix of, and its subtitles that have a key,
+//     each by its facts and never a label; the together hub sends them once (D905 §1). Enforced by
+//     TestListedOf_AnIssuedPlaybackKeepsTheTracksARemoteLists.
+//
 // # Read before changing
 //
 //   - D217: the menu, the media token, and what M3 decided about playback.

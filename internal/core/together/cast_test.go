@@ -434,7 +434,7 @@ func TestCast_TheRemoteWorksTheReceiverInTheCastWhileItLeadsWatchTogether(t *tes
 }
 
 // A player's state may say how its film sounds, which the roster shows its remote; a sound past the
-// bounds, or of a kind no player says, is not taken, the last known kept.
+// bounds is not taken, the last known kept.
 func TestHub_TheRosterSaysHowEachPlayersFilmSounds(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
@@ -458,10 +458,6 @@ func TestHub_TheRosterSaysHowEachPlayersFilmSounds(t *testing.T) {
 	earlier, pastTheBound := int64(-200), int64(2050)
 	sound := PlaybackSound{
 		IsBoostOn: &isOn, AudioStreamID: 2, SoundOffsetMs: &earlier,
-		AudioTracks: []SoundTrack{
-			{StreamID: 1, Language: "en", Kind: "plain"},
-			{StreamID: 2, Language: "de", ContainerTitle: "Director", Kind: "commentary"},
-		},
 		Channels:       []SoundChannel{{Channel: ChannelFilm, Level: 0.35, IsMuted: true}},
 		SoundRangeMode: "light",
 	}
@@ -474,11 +470,11 @@ func TestHub_TheRosterSaysHowEachPlayersFilmSounds(t *testing.T) {
 		t.Fatalf("the remote's roster says the receiver sounds %+v; want %+v", got, sound)
 	}
 	refused := map[string]PlaybackSound{
-		"a track of a kind no player says": {AudioTracks: []SoundTrack{{StreamID: 1, Kind: "whispered"}}},
-		"a sound offset past the bound":    {SoundOffsetMs: &pastTheBound},
-		"a film louder than full":          {Channels: []SoundChannel{{Channel: ChannelFilm, Level: 1.2}}},
-		"a channel no player mixes":        {Channels: []SoundChannel{{Channel: "louder", Level: 0.5}}},
-		"a range no device plays at":       {SoundRangeMode: "louder"},
+		"a sound offset past the bound": {SoundOffsetMs: &pastTheBound},
+		"a film louder than full":       {Channels: []SoundChannel{{Channel: ChannelFilm, Level: 1.2}}},
+		"a channel no player mixes":     {Channels: []SoundChannel{{Channel: "louder", Level: 0.5}}},
+		"a range no device plays at":    {SoundRangeMode: "louder"},
+		"a track no file has":           {AudioStreamID: -1},
 	}
 	// A file's offset is the person's own page's (D537): a player's sound says none, so a remote is
 	// told none even where an older page says one.

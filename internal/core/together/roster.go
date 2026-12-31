@@ -28,12 +28,19 @@ func (current *session) roster() []MemberView {
 			if isLeader {
 				leadsBecause = current.leadsBecause
 			}
+			isCastee := each.isCastee(attached)
+			// A castee's playback alone, which its remote shows and changes: no one else is shown
+			// another's (D905 §3).
+			var playback *Playback
+			if isCastee {
+				playback = attached.playback
+			}
 			view.Devices = append(view.Devices, DeviceView{
 				ID: attached.id, Role: attached.role, IsBuffering: attached.buffering,
 				Suspended: attached.suspended, RTTMs: attached.rttMs, CannotKeepUp: attached.cannotKeepUp,
 				Status: attached.status(current.group.fileID != 0, isLeader), IsLeader: isLeader,
-				Playback: attached.playback, LeadsBecause: leadsBecause, CastState: attached.castState(),
-				IsLinkPoor: attached.isLinkPoor, IsCastee: each.isCastee(attached),
+				Playback: playback, LeadsBecause: leadsBecause, CastState: attached.castState(),
+				IsLinkPoor: attached.isLinkPoor, IsCastee: isCastee,
 				IsSendingVoice: attached.isSendingVoice,
 			})
 		}
