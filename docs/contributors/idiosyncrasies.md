@@ -2521,6 +2521,30 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
 - **Evidence:** the lead's recorder in the staging receiver through its debugging port, ten
   minutes of the walk film, 2026-12-09 (the plan's "Item 2 measured on the Chromecast").
 
+### A Chromecast plays on the old audio track after a switch
+
+- **Technology:** a third-generation Chromecast's receiver page (Chrome 90, CrKey), playing
+  through Media Source Extensions with hls.js 1.7.4; 2026-12-31.
+- **Symptom:** another audio track chosen from the cast's remote, the new language came in
+  distorted, mixed with the old, then the old alone for a while, then the new one clean; on another
+  switch the old language played on about 30 s before the new was heard. The receiver's own notes
+  said the new track was appended and heard at once.
+- **Cause:** the device's audio pipeline keeps the samples it has already decoded and queued when
+  the page removes them from the SourceBuffer: hls.js flushes all the loaded sound at a switch of
+  track (`flushAudioIfNeeded`) and never seeks, so what plays next is the old track's queue, then
+  the new track's chunks. dash.js and Shaka Player meet the same on Chromecast and seek the video to
+  its own time after a track switch, which makes the decoder start again from the buffer
+  (dash.js merge request 3265 on the Fraunhofer FOKUS GitLab; Shaka Player's issue on audio tracks
+  switching on Chromecast; hls.js issue 5756, open, on a switch heard late).
+- **What we do:** the cast receiver seeks the video to where it plays once another track chosen is
+  heard (hls.js's AUDIO_TRACK_SWITCHED), told first as the player's own move so Watch Together takes
+  it for no person's seek and its report names it `skippedBy: soundSwitch`
+  (`packages/player/src/sound-switch-seek.ts`, `apps/cast-receiver/src/sound-panel.ts`). The seek
+  costs a brief wait at the choice, which a track's switch already makes (D400). The boost's switch,
+  the same language, is left as it was. VQ642.
+- **Evidence:** the owner's Chromecast on staging, film 215, 2026-12-31: the receiver fetched the
+  new track's chunks from its init on and noted it heard, while the old language played on.
+
 ### A Chromecast keeps its receiver page running after a cast is stopped, so a new receiver build does not load
 
 - **Technology:** a third-generation Chromecast running our Cast receiver application, launched

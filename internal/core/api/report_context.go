@@ -21,10 +21,10 @@ import (
 type EventContextBody struct {
 	IsPageHidden       bool   `json:"isPageHidden,omitempty"       required:"false"`
 	HasFocus           bool   `json:"hasFocus,omitempty"           required:"false"`
-	IsUserActive       bool   `doc:"The person's gesture is active (navigator.userActivation)" json:"isUserActive,omitempty" required:"false"`                                                                    //nolint:lll // one struct tag
-	MediaSessionAction string `doc:"A media-session action of the last second" enum:"play,pause" json:"mediaSessionAction,omitempty" required:"false"`                                                            //nolint:lll // one struct tag
-	SkippedBy          string `doc:"What hls.js moved the video over itself" enum:"hole,nudge" json:"skippedBy,omitempty" required:"false"`                                                                       //nolint:lll // one struct tag
-	SoughtBy           string `doc:"What on the page asked a seek: its command and where it came from, as seekBack-media" json:"soughtBy,omitempty" maxLength:"40" pattern:"^[A-Za-z]+-[a-z]+$" required:"false"` //nolint:lll // one struct tag
+	IsUserActive       bool   `doc:"The person's gesture is active (navigator.userActivation)" json:"isUserActive,omitempty" required:"false"`                                                                                                        //nolint:lll // one struct tag
+	MediaSessionAction string `doc:"A media-session action of the last second" enum:"play,pause" json:"mediaSessionAction,omitempty" required:"false"`                                                                                                //nolint:lll // one struct tag
+	SkippedBy          string `doc:"What moved the video itself: hls.js over a hole or by a nudge, or a Chromecast to where it plays at a sound switched in (soundSwitch)" enum:"hole,nudge,soundSwitch" json:"skippedBy,omitempty" required:"false"` //nolint:lll // one struct tag
+	SoughtBy           string `doc:"What on the page asked a seek: its command and where it came from, as seekBack-media" json:"soughtBy,omitempty" maxLength:"40" pattern:"^[A-Za-z]+-[a-z]+$" required:"false"`                                     //nolint:lll // one struct tag
 	ReadyState         int64  `json:"readyState,omitempty"         maximum:"4"       minimum:"0" required:"false"`
 	VideoBuffered      string `json:"videoBuffered,omitempty"      maxLength:"400"   required:"false"`
 	AudioBuffered      string `json:"audioBuffered,omitempty"      maxLength:"400"   required:"false"`

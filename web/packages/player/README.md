@@ -309,7 +309,11 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   choice's `onHeard` is told only once its sound switched in, so a gain of its own is applied then,
   never to the old sound still playing; the element's own HLS says it cannot switch in place
   (`canSwitchSoundInPlace`), and the page asks again (audio-switch-and-retiming-2026-11-01.md §1.2).
-  `hls.test.ts`.
+  A Chromecast's receiver seeks to where it plays as another track is heard, its decoder otherwise
+  playing on the old track's sound it had queued, told first as the player's own move so Watch
+  Together takes it for no person's (`seekWhereItPlays`, `src/sound-switch-seek.ts`; the owner's
+  Chromecast, staging, 2026-12-31; idiosyncrasies.md). `hls.test.ts`, `sound-switch-seek.test.ts`,
+  the receiver's `sound-panel.test.ts`.
 - **Which of a film's ladder sounds plays is decided here, once, for every view** (`src/ladder-sound.ts`,
   playback-assembled-once.md phase 4): a sound is its ladder rendition by its place among the
   decision's sounds, each track's standard mix then its boosted one, the original's none; a film

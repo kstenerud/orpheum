@@ -6,6 +6,7 @@ import {
   ladderAudioRenditionIndex,
   ladderStartingAudio,
   playTrackChosen,
+  seekWhereItPlays,
   soundChoiceCause,
   soundOffset,
   type Gain,
@@ -241,7 +242,8 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
   }
 
   /**
-   * Plays sound in place, levelled once it is heard, where the ladder has it and the player can
+   * Plays sound in place, levelled once it is heard, and another track sought where it plays then, as
+   * a Chromecast's decoder plays on the old one otherwise (seekWhereItPlays), where the ladder has it and the player can
    * switch in place (chooseSoundInPlace); whether it did. The sound playing is the chosen one only
    * where it did.
    */
@@ -258,6 +260,9 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
       askedBy,
       heard: () => {
         this.level();
+        if (cause === "trackChosen") {
+          seekWhereItPlays(this.ways.video, this.ways.note);
+        }
       },
     });
     if (!isInPlace) {

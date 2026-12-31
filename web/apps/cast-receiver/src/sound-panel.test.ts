@@ -3,6 +3,7 @@
 
 import type { SwitchesSound } from "@orpheum/player";
 import type { PlaybackSound } from "@orpheum/sdk/playback-sound";
+import { playerMovedItselfEvent } from "@orpheum/sdk/together-player-events";
 import { describe, expect, it, vi } from "vitest";
 
 import { ReceiverSoundPanel, type SoundDecision } from "./sound-panel.ts";
@@ -55,9 +56,10 @@ function panelOn(decision: SoundDecision) {
   const switched: string[] = [];
   const gains: number[] = [];
   const offsets: number[] = [];
+  const video = document.createElement("video");
   const panel = new ReceiverSoundPanel(
     decision,
-    { video: document.createElement("video"), note: () => undefined },
+    { video, note: () => undefined },
     {
       gainOf: () => ({ setDb: (db) => gains.push(db) }),
       offsetOf: () => ({ setMs: (ms) => offsets.push(ms) }),
@@ -70,7 +72,7 @@ function panelOn(decision: SoundDecision) {
       how?.onHeard?.();
     },
   };
-  return { panel, playback, switched, gains, offsets };
+  return { panel, playback, switched, gains, offsets, video };
 }
 
 describe("a Chromecast's sound, as its cast's remote works it", () => {
@@ -139,6 +141,20 @@ describe("a Chromecast's sound, as its cast's remote works it", () => {
     panel.choose({ kind: "audioTrack", streamId: 2 });
     expect(switched).toEqual(["1 boostOff", "3 trackChosen", "1 trackChosen"]);
     expect(panel.read()?.isBoostOn).toBe(false);
+  });
+
+  // A Chromecast played the old track over the new after a switch (the owner, staging, 2026-12-31).
+  it("seeks to where it plays as another track is heard, and not for the boost", () => {
+    const { panel, playback, video } = panelOn(twoTracks({ isDialogueBoostOn: false }));
+    const moved: unknown[] = [];
+    video.addEventListener(playerMovedItselfEvent, (event) => {
+      moved.push((event as CustomEvent).detail);
+    });
+    panel.plays(playback);
+    panel.choose({ kind: "boost", isOn: true });
+    expect(moved).toEqual([]);
+    panel.choose({ kind: "audioTrack", streamId: 3 });
+    expect(moved).toEqual(["soundSwitch"]);
   });
 
   // Its remote sends every press, the track playing too (D905 §6): only it knows what it plays.

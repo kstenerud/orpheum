@@ -45,6 +45,7 @@ export {
 } from "./ladder-sound.ts";
 export type { DecidedTracks, PlayingSound, SwitchesSound } from "./ladder-sound.ts";
 export { ownAudioTracksOf, switchOwnTrack } from "./own-tracks.ts";
+export { seekWhereItPlays } from "./sound-switch-seek.ts";
 export type { OwnAudioTrack, OwnAudioTracks } from "./own-tracks.ts";
 export { shapeChunkLoads } from "./link-shaping.ts";
 export type { LinkShaping } from "./link-shaping.ts";

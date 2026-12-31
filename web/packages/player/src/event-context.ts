@@ -55,8 +55,11 @@ export function eventContextOf(
   };
 }
 
-/** What hls.js said it moved the video over, from the event it moved it by; undefined for any other. */
+/**
+ * What moved the video itself, from the event it moved it by: hls.js over a hole or by a nudge, or a
+ * sound switched in (seekWhereItPlays); undefined for any other.
+ */
 export function skippedByOf(event: Event): SkippedBy | undefined {
   const detail: unknown = event instanceof CustomEvent ? event.detail : undefined;
-  return detail === "hole" || detail === "nudge" ? detail : undefined;
+  return detail === "hole" || detail === "nudge" || detail === "soundSwitch" ? detail : undefined;
 }

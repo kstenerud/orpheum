@@ -5852,6 +5852,7 @@
     "value EventContextBody.mediaSessionAction=play",
     "value EventContextBody.skippedBy=hole",
     "value EventContextBody.skippedBy=nudge",
+    "value EventContextBody.skippedBy=soundSwitch",
     "value EventContextBody.startedAfter=play",
     "value EventContextBody.startedAfter=seeking",
     "value EventContextBody.startedAfter=waiting",

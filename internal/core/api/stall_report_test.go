@@ -457,6 +457,10 @@ func TestReport_APausesContextAndThePagesPathMovesAreLogged(t *testing.T) {
 		map[string]any{"kind": "seeked", "positionMs": 4_000, "happenedMonoMs": 991_200, "context": map[string]any{
 			"soughtBy": "seekBack-media",
 		}},
+		// A Chromecast's seek to where it plays as another track is heard (staging, 2026-12-31).
+		map[string]any{"kind": "seeked", "positionMs": 4_000, "happenedMonoMs": 991_400, "context": map[string]any{
+			"skippedBy": "soundSwitch",
+		}},
 		// A Fire TV's second start 0.6 s after its first, and what it played on from (2026-10-28).
 		map[string]any{"kind": "started", "positionMs": 9_300, "happenedMonoMs": 991_600, "context": map[string]any{
 			"readyState": 4, "startedAfter": "waiting", "stoodMs": 180,
@@ -470,7 +474,7 @@ func TestReport_APausesContextAndThePagesPathMovesAreLogged(t *testing.T) {
 	for _, want := range []string{
 		`"kind":"paused","positionMs":9000,"isPageHidden":true`, `"mediaSessionAction":"pause"`,
 		`"audioBuffered":"8.000-12.000"`, `"kind":"seeked","positionMs":9251`, `"skippedBy":"hole"`,
-		`"kind":"seeked","positionMs":4000`, `"soughtBy":"seekBack-media"`,
+		`"kind":"seeked","positionMs":4000`, `"soughtBy":"seekBack-media"`, `"skippedBy":"soundSwitch"`,
 		`"kind":"started","positionMs":9300`, `"startedAfter":"waiting","stoodMs":180`,
 		testutil.EventInJSON("pathMoved"), `"to":"WebRTC","happenedMonoMs":989500`,
 	} {

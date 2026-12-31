@@ -36,6 +36,7 @@ describe("a pause's or a move's context", () => {
   it("reads what hls.js moved the video over from its event, and nothing from any other", () => {
     expect(skippedByOf(new CustomEvent("moved", { detail: "nudge" }))).toBe("nudge");
     expect(skippedByOf(new CustomEvent("moved", { detail: "hole" }))).toBe("hole");
+    expect(skippedByOf(new CustomEvent("moved", { detail: "soundSwitch" }))).toBe("soundSwitch");
     expect(skippedByOf(new CustomEvent("moved", { detail: "elsewhere" }))).toBeUndefined();
     expect(skippedByOf(new Event("moved"))).toBeUndefined();
   });

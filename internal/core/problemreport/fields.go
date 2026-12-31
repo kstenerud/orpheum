@@ -42,7 +42,7 @@ func shapeKey(key string) bool {
 		"notDirectReasons",   // why a file is not played directly: decide's reasons
 		"networkKind",        // a device's network as its browser says: wifi, mobile, unknown
 		"mediaSessionAction", // a media-session action the API checks: play, pause
-		"skippedBy",          // what hls.js moved a video over, the API checks: hole, nudge
+		"skippedBy",          // what moved a video itself, the API checks: hole, nudge, soundSwitch
 		"soughtBy",           // what asked a seek, as command-source, the API checks
 		"aimedBy",            // what a catch-up seek's aim rested on, a known note word
 		"fromWhy",            // what had moved a sound before, a known note word

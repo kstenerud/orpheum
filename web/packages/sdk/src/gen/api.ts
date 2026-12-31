@@ -4485,10 +4485,10 @@ export interface components {
             /** Format: int64 */
             readyState?: number;
             /**
-             * @description What hls.js moved the video over itself
+             * @description What moved the video itself: hls.js over a hole or by a nudge, or a Chromecast to where it plays at a sound switched in (soundSwitch)
              * @enum {string}
              */
-            skippedBy?: "hole" | "nudge";
+            skippedBy?: "hole" | "nudge" | "soundSwitch";
             /** @description What on the page asked a seek: its command and where it came from, as seekBack-media */
             soughtBy?: string;
             /**

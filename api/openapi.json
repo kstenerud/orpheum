@@ -2788,10 +2788,11 @@
             "type": "integer"
           },
           "skippedBy": {
-            "description": "What hls.js moved the video over itself",
+            "description": "What moved the video itself: hls.js over a hole or by a nudge, or a Chromecast to where it plays at a sound switched in (soundSwitch)",
             "enum": [
               "hole",
-              "nudge"
+              "nudge",
+              "soundSwitch"
             ],
             "type": "string"
           },
