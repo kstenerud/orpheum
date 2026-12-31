@@ -929,3 +929,23 @@ leaves none and does not spend the day's mark.
   browser tests ran only what the changes reach. The other long steps are load: a load of 75 with
   three agents' runs beside it. Twenty failures of 34 are the agents' work in progress, which is what
   the gate is for.
+
+### 2026-12-31: make check-pr
+
+- **Runs:** 14 in the day, median 534 s, 6 failed. The slowest, 956 s against a budget of 1080 s
+  (2026-12-30 21:35, the main checkout, failed), at a load of 5.5 to 0.6: `check-revert-red-code`
+  653 s, the browser tier 157 s, acceptance at home 77 s, integration 52 s, the full web lint 51 s.
+- **Needed, or tossed?** Revert-red's 653 s are two probes of 630 s each, of
+  `internal/core/assembly/nodes.go` and `internal/node/agent/working.go`, run side by side. In each,
+  the tests that name the change, and the package, took under 10 s; then "go test, its dependents"
+  ran 602 s and failed. 602 s is `go test`'s own default `-timeout` of 10 minutes: with the change
+  reverted, a dependent's test hung until Go killed it. The verdict, red, is right; it is bought with
+  about 590 s of waiting on a hang. The unreverted run of the same tests took 5 to 12 s.
+  **Proposal for the owner** (a gate change): a probe's `go test` runs carry a `-timeout` drawn from
+  that run's unreverted time (say ten times it, 60 s at least), since a hang under a revert is red
+  either way. Here that is about 560 s of the run's 956 s. The browser tier widened again because
+  `internal/core/api/rtc.go` "changed since the browser map's commit, and the map cannot place it":
+  the map-rewrite proposal of the 12-30 and 12-31 `make check` entries, a third time. The integration
+  tier ran 9 of 14 packages and the web lint the 685 files an export's changed type reaches, which is
+  what they are for. The six failures are runs on trees with work in progress, which is what the
+  gate is for.
