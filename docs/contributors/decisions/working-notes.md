@@ -45940,4 +45940,11 @@ periodically with backoff. If the server responds with a permanent failure/rejec
 4. **Nothing is shown** of a report sent, failed or dropped: no "Sent" dialog, no failure. The
    console says each drop.
 
-**Status:** decided (2026-12-31); not built.
+**Status:** built (2026-12-31).
+
+**Proven by:**
+
+- 1: problem-report.test.tsx "closes at Send, before the server answers, and shows nothing when it is refused"; problem-report.test.tsx "has Cancel and Send at its foot, Send never disabled, and says at the field that nothing is written"
+- 2: problem-report-queue.test.ts "sends one at a time, oldest first, the next once the first is taken"; problem-report-queue.test.ts "keeps three waiting and drops a fourth"; problem-report-queue.test.ts "gives each report a key of its own"
+- 3: problem-report-queue.test.ts "sends a report again when %s, by the same key, waiting longer each time"; problem-report-queue.test.ts "drops a report the server refuses for good, and sends the next"
+- 4: problem-report.test.tsx "closes at Send, before the server answers, and shows nothing when it is refused"
