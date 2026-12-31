@@ -15,7 +15,7 @@ import { page, userEvent } from "vitest/browser";
 
 import { deviceDataCaps, limitedNetworkCapKbpsKey } from "./data-cap.ts";
 import { startInput } from "./input-commands.ts";
-import { PlayerMenus, PlayerMenusContext } from "./player-menus.tsx";
+import { PlayerMenusContext } from "./player-menus.tsx";
 import type { PlayerMenusWays } from "./player-menus-hooks.ts";
 import { forgetSoundOffsetSetInThisTab } from "./sound-delay.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
@@ -24,6 +24,7 @@ import { withInputLayer } from "./test-input-layer.tsx";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
 import { IsAdminContext } from "./is-admin.ts";
 import type { SoundRangeMode } from "./own-sound-keeping.ts";
+import { HereMenus } from "./test-player-menus.tsx";
 
 /** The screens the menus are driven on: a phone upright and on its side, a computer's, a television's. */
 const screens = [
@@ -132,7 +133,7 @@ async function drawnOn(screen: (typeof screens)[number], hasRanges = false): Pro
         <IsAdminContext value>
           <PlayerTracksContext value={tracksNoting(noted, hasRanges)}>
             <PlayerMenusContext value={ways}>
-              <PlayerMenus
+              <HereMenus
                 videoRef={videoOnTheLadder()}
                 shown={["sound", "audio", "more"]}
                 onOpenChange={() => undefined}

@@ -12,7 +12,6 @@ import { afterEach, describe, expect, it } from "vitest";
 import { commandEventName } from "./input-commands.ts";
 import type { PlayerSound } from "./playback-target.ts";
 import { NowPlayingBarDrawnContext } from "./now-playing-bar-drawn.ts";
-import { PlayerMenus } from "./player-menus.tsx";
 import { RemoteMenus } from "./cast-remote-choices.tsx";
 import { noTracks } from "./target-tracks.ts";
 import { fire, mount, type Mounted } from "./test-dom.tsx";
@@ -21,6 +20,7 @@ import { feedSession } from "./session-store.ts";
 import type { VoiceInUse } from "./use-voice.ts";
 import { SessionTalk } from "./together-voice.tsx";
 import { setVoicesBalance } from "./voices-balance.ts";
+import { HereMenus } from "./test-player-menus.tsx";
 
 let mounted: Mounted | undefined;
 let detach: (() => void) | undefined;
@@ -113,7 +113,7 @@ async function openedRow(
   const on = await mount(
     withServices(
       <SessionVoiceContext value={voice}>
-        <PlayerMenus
+        <HereMenus
           videoRef={createRef()}
           shown={["volume"]}
           sound={sound}
@@ -224,7 +224,7 @@ describe("Talk among the overlay's buttons (D440 §3)", () => {
     mounted = await mount(
       withServices(
         <SessionVoiceContext value={voice}>
-          <PlayerMenus videoRef={createRef()} shown={[]} onOpenChange={() => undefined} />
+          <HereMenus videoRef={createRef()} shown={[]} onOpenChange={() => undefined} />
         </SessionVoiceContext>,
       ),
     );
@@ -264,7 +264,7 @@ describe("Talk among the overlay's buttons (D440 §3)", () => {
         withServices(
           <NowPlayingBarDrawnContext value>
             <SessionVoiceContext value={voiceNoting([])}>
-              <PlayerMenus videoRef={createRef()} shown={[]} onOpenChange={() => undefined} />
+              <HereMenus videoRef={createRef()} shown={[]} onOpenChange={() => undefined} />
             </SessionVoiceContext>
           </NowPlayingBarDrawnContext>,
         ),
@@ -306,7 +306,7 @@ describe("Talk among the overlay's buttons (D440 §3)", () => {
       mounted = await mount(
         withServices(
           <SessionVoiceContext value={voiceNoting([])}>
-            <PlayerMenus
+            <HereMenus
               videoRef={createRef()}
               shown={["volume"]}
               sound={soundNoting([])}

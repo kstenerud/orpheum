@@ -30,7 +30,6 @@ import { AudioAndSubtitlesMenu } from "./audio-and-subtitles-menu.tsx";
 import { SessionTalk } from "./together-voice.tsx";
 import { VolumeEntries } from "./volume-row.tsx";
 import type { TargetTracks } from "./playback-target.ts";
-import { useHereTracks } from "./video-target.ts";
 import { useDialogEndedAtFullScreen, useMenuOpenTold, type OpenMenu } from "./player-menu-open.ts";
 import { useSoundRows, type PlayerMenusWays } from "./player-menus-hooks.ts";
 
@@ -48,8 +47,8 @@ export const PlayerMenusContext: Context<PlayerMenusWays | undefined> = createCo
  * what lies under the film on a device held upright out of full screen, hidden there wherever these
  * menus are drawn (overlay-held.tsx), with no Sound (D774 §12). Each opens on its
  * current choice with a choice either side in view where there are (DropDown, D408 §3). 💬 reads and
- * chooses the target's tracks alone (tracks, D903 §2), the video here's where none are given
- * (useHereTracks), so a choice here is the one under the film; 🔊's rows read the page's sound
+ * chooses the target's tracks alone (tracks, D903 §2), those of the target the menus are drawn for,
+ * so a choice here is the one under the film; 🔊's rows read the page's sound
  * (useSoundRows). onOpenChange is told whether one is open, for the overlay to hold its time and
  * leave its presses to it (D407 §6). Find subtitles is a dialog of its own, which a change of full
  * screen closes, as it does a menu. No track's menu is drawn where the target says no tracks.
@@ -60,12 +59,11 @@ export function PlayerMenus(props: {
   readonly shown: readonly Control[];
   /** The film's sound, which 🔊's volume sets. */
   readonly sound?: PlayerSound | undefined;
-  /** The target's tracks, 💬's; the video here's where not given (useHereTracks). */
-  readonly tracks?: TargetTracks | undefined;
+  /** The target's tracks, 💬's: the target drawn for gives them (D905 §7). */
+  readonly tracks: TargetTracks;
   readonly onOpenChange: (isOpen: boolean) => void;
 }): JSX.Element {
-  const hereTracks = useHereTracks();
-  const tracks = props.tracks ?? hereTracks;
+  const { tracks } = props;
   const ways = use(PlayerMenusContext);
   const [open, setOpen] = useState<OpenMenu | undefined>(undefined);
   const { onOpenChange, sound } = props;

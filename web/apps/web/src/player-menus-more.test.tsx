@@ -13,7 +13,7 @@ import { DebugToolsContext } from "./debug-tools-hooks.ts";
 
 import { ListBox } from "./list-box.tsx";
 import type { Navigation } from "./navigation.ts";
-import { PlayerDebugTools, PlayerMenus, PlayerMenusContext } from "./player-menus.tsx";
+import { PlayerDebugTools, PlayerMenusContext } from "./player-menus.tsx";
 import { buttonWithText, debugPanelIf, fire, mount, type Mounted } from "./test-dom.tsx";
 import { FakeConnection, heldStorage, unlimitedHere } from "./test-data-cap.ts";
 import { withInputLayer } from "./test-input-layer.tsx";
@@ -31,6 +31,7 @@ import {
   drawnOnTheLadder,
   focusedText,
   offered,
+  HereMenus,
 } from "./test-player-menus.tsx";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
 
@@ -148,7 +149,7 @@ describe("⚙'s Data saver (D488, D769; the owner, 2026-12-21)", () => {
         <DebugToolsContext value={debugPanelIf(true)}>
           <PlayerTracksContext value={tracksNoting({ subtitles: [], audio: [] })}>
             <PlayerMenusContext value={{ ...ways, onOriginalChosen: () => undefined }}>
-              <PlayerMenus
+              <HereMenus
                 videoRef={videoOnTheDefaultLadder()}
                 shown={everyMenu}
                 onOpenChange={() => undefined}
@@ -239,7 +240,7 @@ describe("⚙'s Data saver (D488, D769; the owner, 2026-12-21)", () => {
       <DebugToolsContext value={panel}>
         <PlayerTracksContext value={tracksNoting({ subtitles: [], audio: [] })}>
           <PlayerMenusContext value={{ ...ways, onOriginalChosen: () => chosen.push("original") }}>
-            <PlayerMenus
+            <HereMenus
               videoRef={videoOnTheDefaultLadder()}
               shown={everyMenu}
               onOpenChange={() => undefined}
@@ -276,7 +277,7 @@ describe("⚙'s Data saver (D488, D769; the owner, 2026-12-21)", () => {
             <PlayerMenusContext
               value={{ ...ways, playback: { delivery: "converted", qualityKbps: 4200 } }}
             >
-              <PlayerMenus
+              <HereMenus
                 videoRef={videoOnTheDefaultLadder()}
                 shown={everyMenu}
                 onOpenChange={() => undefined}
@@ -308,7 +309,7 @@ describe("⚙'s Data saver (D488, D769; the owner, 2026-12-21)", () => {
       withInputLayer(
         <PlayerTracksContext value={tracksNoting({ subtitles: [], audio: [] })}>
           <PlayerMenusContext value={ways}>
-            <PlayerMenus videoRef={videoRef} shown={everyMenu} onOpenChange={() => undefined} />
+            <HereMenus videoRef={videoRef} shown={everyMenu} onOpenChange={() => undefined} />
           </PlayerMenusContext>
         </PlayerTracksContext>,
       ),
@@ -397,7 +398,7 @@ describe("⚙'s Data saver (D488, D769; the owner, 2026-12-21)", () => {
             <PlayerMenusContext
               value={{ ...ways, fileBitRateKbps: 9096, onOriginalChosen: () => undefined }}
             >
-              <PlayerMenus
+              <HereMenus
                 videoRef={videoOnTheDefaultLadder(8000)}
                 shown={everyMenu}
                 onOpenChange={() => undefined}

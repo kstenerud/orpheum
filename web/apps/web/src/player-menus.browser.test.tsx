@@ -13,7 +13,7 @@ import { page, userEvent } from "vitest/browser";
 import { startInput } from "./input-commands.ts";
 import { IsAdminContext } from "./is-admin.ts";
 import type { PlayerSound } from "./playback-target.ts";
-import { PlayerMenus, PlayerMenusContext } from "./player-menus.tsx";
+import { PlayerMenusContext } from "./player-menus.tsx";
 import type { PlayerMenusWays } from "./player-menus-hooks.ts";
 import { forgetSoundOffsetSetInThisTab } from "./sound-delay.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
@@ -21,6 +21,7 @@ import { withInputLayer } from "./test-input-layer.tsx";
 import type { SubtitleTrack } from "./subtitle-choice.ts";
 import type { AudioTrack } from "./audio-track.ts";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
+import { HereMenus } from "./test-player-menus.tsx";
 
 /** A film's sound at half, which the test never sets. */
 const sound: PlayerSound = {
@@ -49,7 +50,7 @@ describe("the overlay's pop-ups, laid out by a real browser", () => {
     mounted = await mount(
       withInputLayer(
         <div style={{ position: "fixed", right: "16px", bottom: "16px" }}>
-          <PlayerMenus
+          <HereMenus
             videoRef={createRef()}
             shown={["volume"]}
             sound={sound}
@@ -83,7 +84,7 @@ describe("the overlay's pop-ups, laid out by a real browser", () => {
       withInputLayer(
         <PlayerTracksContext value={subtitledTracks}>
           <PlayerMenusContext value={ways}>
-            <PlayerMenus
+            <HereMenus
               videoRef={createRef()}
               shown={["subtitles"]}
               onOpenChange={() => undefined}
@@ -261,7 +262,7 @@ describe("🔊 under a mouse and a finger (D774 §8)", () => {
         <>
           {far}
           <div style={{ position: "fixed", right: "16px", bottom: "16px" }}>
-            <PlayerMenus
+            <HereMenus
               videoRef={createRef()}
               shown={["volume"]}
               sound={sound}
@@ -348,7 +349,7 @@ describe("Subtitles and Sound track, opened by a remote's OK", () => {
       withInputLayer(
         <div style={{ position: "fixed", right: "16px", bottom: "16px" }}>
           <PlayerTracksContext value={tracks}>
-            <PlayerMenus
+            <HereMenus
               videoRef={createRef()}
               shown={["subtitles", "audio"]}
               onOpenChange={() => undefined}
@@ -496,7 +497,7 @@ async function openSound(): Promise<void> {
       <IsAdminContext value>
         <PlayerTracksContext value={{ ...subtitledTracks, boost: boostOff }}>
           <PlayerMenusContext value={{ ...ways, fileSoundOffsetMs: 0 }}>
-            <PlayerMenus
+            <HereMenus
               videoRef={createRef()}
               shown={["more", "sound"]}
               onOpenChange={() => undefined}
@@ -582,7 +583,7 @@ function LiveSubtitleOffset(): JSX.Element {
   return (
     <PlayerTracksContext value={tracks}>
       <PlayerMenusContext value={ways}>
-        <PlayerMenus videoRef={videoRef} shown={["subtitles"]} onOpenChange={() => undefined} />
+        <HereMenus videoRef={videoRef} shown={["subtitles"]} onOpenChange={() => undefined} />
       </PlayerMenusContext>
     </PlayerTracksContext>
   );

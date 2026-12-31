@@ -20,9 +20,9 @@ import { page, userEvent } from "vitest/browser";
 import { DropDown } from "./drop-down.tsx";
 import { ListOption } from "./list-box.tsx";
 import type { PlayerSound } from "./playback-target.ts";
-import { PlayerMenus } from "./player-menus.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withInputLayer } from "./test-input-layer.tsx";
+import { HereMenus } from "./test-player-menus.tsx";
 
 /**
  * The room a pop-up keeps from the screen's edge (tokens.css's --screen-edge-room, 0.5rem), where a
@@ -163,7 +163,7 @@ describe.each(screens)("a pop-up on $name screen", ({ width, height }) => {
       mounted = await mount(
         withInputLayer(
           <div style={{ position: "fixed", ...spot }}>
-            <PlayerMenus
+            <HereMenus
               videoRef={createRef()}
               shown={["volume"]}
               sound={sound}
@@ -202,7 +202,7 @@ async function volumeOpenedAt(spot: Readonly<Record<string, string>>): Promise<{
   mounted = await mount(
     withInputLayer(
       <div style={{ position: "fixed", ...spot }}>
-        <PlayerMenus
+        <HereMenus
           videoRef={createRef()}
           shown={["volume"]}
           sound={sound}
@@ -249,7 +249,7 @@ describe("🔊's pop-up, laid out by a real browser", () => {
     mounted = await mount(
       withInputLayer(
         <div style={{ position: "fixed", left: "0px", top: "0px" }}>
-          <PlayerMenus
+          <HereMenus
             videoRef={createRef()}
             shown={["volume"]}
             sound={sound}

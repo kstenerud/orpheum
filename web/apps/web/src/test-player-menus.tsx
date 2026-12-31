@@ -3,7 +3,7 @@
 import "./i18n.ts";
 
 import { tellOfferedRungs } from "@orpheum/player";
-import { act, createRef, useRef, type JSX, type RefObject } from "react";
+import { act, createRef, useRef, type ComponentProps, type JSX, type RefObject } from "react";
 
 import { commandEventName } from "./input-commands.ts";
 
@@ -13,6 +13,7 @@ import type { PlayerSound } from "./playback-target.ts";
 import type { Control } from "./control-set.ts";
 import { SubtitleControls } from "./subtitles.tsx";
 import { fire, mount, type Mounted } from "./test-dom.tsx";
+import { useHereTracks } from "./video-target.ts";
 import { withInputLayer } from "./test-input-layer.tsx";
 
 import { testServices, withServices } from "./test-services.tsx";
@@ -91,13 +92,18 @@ export const ways: PlayerMenusWays = {
 
 export const everyMenu: readonly Control[] = ["subtitles", "audio", "more", "sound"];
 
+/** The overlay's menus (PlayerMenus) for the video here's tracks, as the page's give them (useHereTracks). */
+export function HereMenus(props: Omit<ComponentProps<typeof PlayerMenus>, "tracks">): JSX.Element {
+  return <PlayerMenus {...props} tracks={useHereTracks()} />;
+}
+
 /** Draws the overlay's menus over tracks, telling told each opening and closing. */
 export async function drawnMenus(tracks: PlayerTracks, told: boolean[] = []): Promise<Mounted> {
   return await mount(
     withServices(
       <PlayerTracksContext value={tracks}>
         <PlayerMenusContext value={ways}>
-          <PlayerMenus
+          <HereMenus
             videoRef={createRef()}
             shown={everyMenu}
             onOpenChange={(isOpen) => told.push(isOpen)}
@@ -204,7 +210,7 @@ export async function drawnOnTheLadder(
     withInputLayer(
       <PlayerTracksContext value={tracksNoting({ subtitles: [], audio: [] })}>
         <PlayerMenusContext value={ways}>
-          <PlayerMenus
+          <HereMenus
             videoRef={videoOnTheDefaultLadder()}
             shown={everyMenu}
             onOpenChange={() => undefined}

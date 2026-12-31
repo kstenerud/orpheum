@@ -7,7 +7,7 @@ import { act, createRef, type RefObject } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { PlayerSound } from "./playback-target.ts";
-import { PlayerDebugTools, PlayerMenus, PlayerMenusContext } from "./player-menus.tsx";
+import { PlayerDebugTools, PlayerMenusContext } from "./player-menus.tsx";
 import { DebugToolsContext } from "./debug-tools-hooks.ts";
 import { ForTestersContext } from "./for-testers.tsx";
 import { IsGuestContext } from "./play-guest.ts";
@@ -35,6 +35,7 @@ import {
   places,
   openedSubmenu,
   choosing,
+  HereMenus,
 } from "./test-player-menus.tsx";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
 
@@ -61,7 +62,7 @@ describe("the overlay's menus (D407 §8)", () => {
       withServices(
         <PlayerTracksContext value={tracksNoting({ subtitles: [], audio: [] })}>
           <PlayerMenusContext value={ways}>
-            <PlayerMenus videoRef={videoRef} shown={everyMenu} onOpenChange={() => undefined} />
+            <HereMenus videoRef={videoRef} shown={everyMenu} onOpenChange={() => undefined} />
           </PlayerMenusContext>
         </PlayerTracksContext>,
         servedBy({ "POST /problem-reports": [201, { id: 1 }] }, heard),
@@ -129,11 +130,7 @@ describe("the overlay's menus (D407 §8)", () => {
         <ForTestersContext value={document.createElement("div")}>
           <PlayerTracksContext value={tracksNoting({ subtitles: [], audio: [] })}>
             <PlayerMenusContext value={ways}>
-              <PlayerMenus
-                videoRef={createRef()}
-                shown={everyMenu}
-                onOpenChange={() => undefined}
-              />
+              <HereMenus videoRef={createRef()} shown={everyMenu} onOpenChange={() => undefined} />
             </PlayerMenusContext>
           </PlayerTracksContext>
         </ForTestersContext>,
@@ -156,11 +153,7 @@ describe("the overlay's menus (D407 §8)", () => {
         <IsGuestContext value>
           <PlayerTracksContext value={tracksNoting({ subtitles: [], audio: [] })}>
             <PlayerMenusContext value={ways}>
-              <PlayerMenus
-                videoRef={createRef()}
-                shown={everyMenu}
-                onOpenChange={() => undefined}
-              />
+              <HereMenus videoRef={createRef()} shown={everyMenu} onOpenChange={() => undefined} />
             </PlayerMenusContext>
           </PlayerTracksContext>
         </IsGuestContext>,
@@ -179,11 +172,7 @@ describe("the overlay's menus (D407 §8)", () => {
             <PlayerMenusContext
               value={{ ...ways, playback: { delivery: "converted", qualityKbps: 4200 } }}
             >
-              <PlayerMenus
-                videoRef={createRef()}
-                shown={everyMenu}
-                onOpenChange={() => undefined}
-              />
+              <HereMenus videoRef={createRef()} shown={everyMenu} onOpenChange={() => undefined} />
               <PlayerDebugTools />
             </PlayerMenusContext>
           </PlayerTracksContext>
@@ -286,7 +275,7 @@ describe("the overlay's menus (D407 §8)", () => {
     mounted = await mount(
       withServices(
         <PlayerTracksContext value={{ ...tracks, subtitles: noSubtitles, audio: oneSound }}>
-          <PlayerMenus videoRef={createRef()} shown={everyMenu} onOpenChange={() => undefined} />
+          <HereMenus videoRef={createRef()} shown={everyMenu} onOpenChange={() => undefined} />
         </PlayerTracksContext>,
       ),
     );
@@ -295,7 +284,7 @@ describe("the overlay's menus (D407 §8)", () => {
     mounted = await mount(
       withServices(
         <PlayerTracksContext value={{ ...tracks, subtitles: noSubtitles }}>
-          <PlayerMenus videoRef={createRef()} shown={everyMenu} onOpenChange={() => undefined} />
+          <HereMenus videoRef={createRef()} shown={everyMenu} onOpenChange={() => undefined} />
         </PlayerTracksContext>,
       ),
     );
@@ -325,7 +314,7 @@ describe("the overlay's menus (D407 §8)", () => {
             audio: oneSound,
           }}
         >
-          <PlayerMenus videoRef={createRef()} shown={everyMenu} onOpenChange={() => undefined} />
+          <HereMenus videoRef={createRef()} shown={everyMenu} onOpenChange={() => undefined} />
         </PlayerTracksContext>,
       ),
     );
@@ -335,7 +324,7 @@ describe("the overlay's menus (D407 §8)", () => {
   it("draws nothing without the film's tracks", async () => {
     mounted = await mount(
       withServices(
-        <PlayerMenus videoRef={createRef()} shown={everyMenu} onOpenChange={() => undefined} />,
+        <HereMenus videoRef={createRef()} shown={everyMenu} onOpenChange={() => undefined} />,
       ),
     );
     expect(mounted.container.querySelector("button")).toBeNull();
@@ -370,7 +359,7 @@ describe("🔊 (D407 §10, Q11, D774 §8, §12)", () => {
     const told: boolean[] = [];
     const on = await mount(
       withServices(
-        <PlayerMenus
+        <HereMenus
           videoRef={createRef()}
           shown={["volume", ...everyMenu]}
           sound={soundNoting(set)}
@@ -393,7 +382,7 @@ describe("🔊 (D407 §10, Q11, D774 §8, §12)", () => {
     const told: boolean[] = [];
     const on = await mount(
       withServices(
-        <PlayerMenus
+        <HereMenus
           videoRef={createRef()}
           shown={["volume"]}
           sound={soundNoting([])}
@@ -420,7 +409,7 @@ describe("🔊 (D407 §10, Q11, D774 §8, §12)", () => {
     mounted = await mount(
       withServices(
         <PlayerTracksContext value={tracks}>
-          <PlayerMenus
+          <HereMenus
             videoRef={createRef()}
             shown={["volume", ...everyMenu]}
             sound={soundNoting([])}

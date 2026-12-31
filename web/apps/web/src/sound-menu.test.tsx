@@ -7,7 +7,7 @@ import { act, createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { forgetFileSoundOffsetFailure } from "./file-sound-offset.tsx";
-import { PlayerMenus, PlayerMenusContext } from "./player-menus.tsx";
+import { PlayerMenusContext } from "./player-menus.tsx";
 import type { PlayerMenusWays } from "./player-menus-hooks.ts";
 import { PlayerTracksProvider } from "./player-tracks.tsx";
 import { soundOffsetKeptAfterMs } from "./device-sound-offset-keeping.ts";
@@ -19,6 +19,7 @@ import { withServices } from "./test-services.tsx";
 import type { SoundRangeMode } from "./own-sound-keeping.ts";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
 import { IsAdminContext } from "./is-admin.ts";
+import { HereMenus } from "./test-player-menus.tsx";
 
 let mounted: Mounted | undefined;
 
@@ -82,7 +83,7 @@ async function menusDrawn(
       <IsAdminContext value={isAdmin}>
         <PlayerTracksContext value={tracks}>
           <PlayerMenusContext value={ways}>
-            <PlayerMenus
+            <HereMenus
               videoRef={createRef()}
               shown={["audio", "more", "sound"]}
               onOpenChange={() => undefined}
@@ -203,7 +204,7 @@ async function rangeMenuOpen(
         onSoundRangeModeKept={onSoundRangeModeKept}
       >
         <PlayerMenusContext value={waysOfFile3()}>
-          <PlayerMenus
+          <HereMenus
             videoRef={createRef()}
             shown={["more", "sound"]}
             onOpenChange={() => undefined}
