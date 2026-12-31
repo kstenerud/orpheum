@@ -949,3 +949,12 @@ leaves none and does not spend the day's mark.
   tier ran 9 of 14 packages and the web lint the 685 files an export's changed type reaches, which is
   what they are for. The six failures are runs on trees with work in progress, which is what the
   gate is for.
+
+### 2026-12-31: make check-turn
+
+- **Runs:** 8 in the day, median 126 s, 2 failed. The slowest, 153 s against a budget of 90 s
+  (2026-12-30 11:41, the main checkout, passed), at a load of 9.3 to 13.8: `go-test` 141 s, `go-vet`
+  81 s, `go-lint` 57 s, `check-scripts` 55 s, `go-speculative` 49 s, side by side.
+- **Needed, or tossed?** Every web step trusted its last pass (nothing it reads had changed), and
+  `check-generated-sql` too. The Go steps ran because the turn changed Go; the time over budget is
+  the load beside it (three agents' runs), not scope. Nothing tossed; no gate change to propose.
