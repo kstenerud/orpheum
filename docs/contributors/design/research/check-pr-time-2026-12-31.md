@@ -1,6 +1,7 @@
 > **ABOUTME:** Why the D898–D901 batch's `make check-pr` took 1,318 s (2026-12-31): one locale
 > file's revert probe was 983 s of it, because the locale scan has not read `en.ts` since
-> 2026-11-21. A proposal for the owner: every change it names is to a gate. Nothing here is built.
+> 2026-11-21. Proposals 1 and 2, both to gates, were agreed by the owner on 2026-12-31 and are built
+> (§4).
 
 # `make check-pr`'s time on the D898–D901 batch
 
@@ -48,7 +49,7 @@ read:
 | `vitest related`, the first | 271 | yes |
 | the web type check | 26 | yes |
 | `vitest related`, the second | 368 | yes |
-| browser tier | 97 | no (red) |
+| browser tier | 97 | no (red; a flake, F45: see §4) |
 | browser tier, nothing reverted | 197 | yes |
 
 `vitest related` on a locale file is nearly the whole web suite, since 103 of 167 app test files
@@ -94,3 +95,18 @@ from it and were probed in the foreground.
 
 With 1 and 2, this run would have been about 1,318 − 690 + 166 − 197 + 20 ≈ 620 s, inside its
 630 s budget.
+
+## 4. Built (the owner, 2026-12-31: "Agreed on the proposal questions, and the test fixes")
+
+1. "fix(gates): the locale scan reads en.ts's typed export and the catalogue it spreads": the export
+   may carry a type, and a spread name the file does not import is read as a const of its own. A
+   test reads the real `en.ts` at HEAD (1,226 leaves). On this batch the scan now finds the two
+   removed keys, `problemReport.sent` and `problemReport.tooMany`.
+2. "perf(gates): a browser-tier red is confirmed by its failed specs, not the whole tier again":
+   the failed specs are read from Playwright's list reporter and run again alone through
+   `ORPHEUM_E2E_ONLY`.
+
+**The browser red was not the revert's.** The whole browser tier with `en.ts` at the batch's base,
+run alone in the main tree on 2026-12-31, passed (36 and 5 tests). The revert put back two keys
+no source asks for, so the red of §2.1's table was a flake; its spec was not kept. It is F45 in
+[flakes.md](../../flakes.md), and fix 2 names its spec at the next occurrence.
