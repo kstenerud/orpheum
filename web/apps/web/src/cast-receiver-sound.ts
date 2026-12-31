@@ -2,7 +2,6 @@
 
 import { toldTheCastHowItPlays, workedByTheRemote } from "@orpheum/sdk/receiver-panels";
 import type { PlaybackReport } from "@orpheum/sdk/together";
-import type { TogetherConnection } from "@orpheum/sdk/together-connection";
 import type {
   CarriesSoundChoices,
   TellsPlaybackAlone,
@@ -17,23 +16,21 @@ import type { VideoElement } from "@orpheum/sdk/media-element";
 /**
  * Has the remote work the page's sound controls: each choice it sends in the cast's session carried
  * out by the control it is of, as that control's own press, and each change of how the controls
- * stand told at once, for the remote to show (sound-panel.ts): to the session the video leads, with
- * its state, and to the cast's alone where that is another, as while its person hosts Watch Together
- * (useToldTheCastHowItPlays). A Fire TV's own controls are hidden while it is controlled, so its sound
+ * stand told at once, for the remote to show (sound-panel.ts), in the playback the cast's session is
+ * told (D905 §4), also while its person hosts Watch Together (useToldTheCastHowItPlays). A Fire TV's own controls are hidden while it is controlled, so its sound
  * could only be changed after taking control back (the owner, VQ116's run).
  */
 export function useSoundWorkedByTheRemote(sessions: {
   readonly cast: (CarriesSoundChoices & TellsPlaybackAlone) | undefined;
-  readonly led: TogetherConnection | undefined;
   readonly panel: SoundPanel | undefined;
 }): void {
-  const { cast, led, panel } = sessions;
+  const { cast, panel } = sessions;
   useEffect(() => {
     if (cast === undefined || panel === undefined) {
       return undefined;
     }
-    return workedByTheRemote(cast.subscribeToSoundChoices, panel, { cast, led });
-  }, [cast, led, panel]);
+    return workedByTheRemote(cast.subscribeToSoundChoices, panel, cast);
+  }, [cast, panel]);
 }
 
 /**

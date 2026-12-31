@@ -416,9 +416,9 @@ describe("a guest's Chromecast shows the subtitles chosen on the guest's remote 
       "http://localhost:3000/api/v1/bytes/media/sub/t/4.ass Bearer the-guests-membership",
       "http://localhost:3000/api/v1/bytes/media/sub/t/4.vtt Bearer the-guests-membership",
     ]);
-    // Said back on its state, for the guest's remote to show the one showing; the core sends the
+    // Said back in its playback, for the guest's remote to show the one showing; the core sends the
     // tracks (D905 §1).
-    const said = guest.sent.filter((text) => text.includes('"type":"state"')).at(-1) ?? "";
+    const said = guest.sent.filter((text) => text.includes('"type":"playback"')).at(-1) ?? "";
     expect(said).toContain('"subtitleKey":"s4"');
     // The group's next film takes it off: a film's subtitles are its own.
     guest.socket()?.onMessage(groupAt(8, 3));

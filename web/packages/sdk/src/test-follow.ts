@@ -7,7 +7,13 @@
 
 import type { MediaFault, MediaRanges } from "./media-element.ts";
 import type { PageTransition } from "./shown-page.ts";
-import { type GroupView, noRight, startingTuning, type SyncTuning } from "./together.ts";
+import {
+  type GroupView,
+  noRight,
+  type PlaybackReport,
+  startingTuning,
+  type SyncTuning,
+} from "./together.ts";
 import { followGroup as followGroupForGood } from "./together-follow-group.ts";
 import type {
   GroupCommand,
@@ -173,10 +179,12 @@ export class FakeMedia {
   }
 }
 
-/** What a stand-in connection was given: the commands, reports and notes, in order. */
+/** What a stand-in connection was given: the commands, reports, playbacks and notes, in order. */
 interface Given {
   readonly commands: GroupCommand[];
   readonly reports: PlayerState[];
+  /** Each playback it was told, as read when it was told it (reportPlayback). */
+  readonly playbacks: PlaybackReport[];
   readonly notes: PlayerNote[];
 }
 
@@ -221,6 +229,34 @@ function snapshotOf(group: GroupView, tuning: SyncTuning, minimumRttMs?: number)
   };
 }
 
+/** A stand-in connection's reporting: each state and playback it is told to say, kept in given. */
+function keptReports(
+  given: Given,
+): Pick<TogetherConnection, "setPlayer" | "reportState" | "setPlayback" | "reportPlayback"> {
+  let readPlayer: (() => PlayerState) | undefined;
+  let readPlayback: (() => PlaybackReport | undefined) | undefined;
+  return {
+    setPlayer: (read) => {
+      readPlayer = read;
+    },
+    reportState: () => {
+      const state = readPlayer?.();
+      if (state !== undefined) {
+        given.reports.push(state);
+      }
+    },
+    setPlayback: (read) => {
+      readPlayback = read;
+    },
+    reportPlayback: () => {
+      const playback = readPlayback?.();
+      if (playback !== undefined) {
+        given.playbacks.push(playback);
+      }
+    },
+  };
+}
+
 /** A stand-in connection whose group a test sets, keeping the commands and reports it is given. */
 export function fakeConnection(
   group: GroupView,
@@ -234,8 +270,7 @@ export function fakeConnection(
 } {
   let snapshot = snapshotOf(group, tuning, minimumRttMs);
   let listener = (): void => undefined;
-  let readPlayer: (() => PlayerState) | undefined;
-  const given: Given = { commands: [], reports: [], notes: [] };
+  const given: Given = { commands: [], reports: [], playbacks: [], notes: [] };
   return {
     ...given,
     setGroup: (next, receivedMonoMs, placedByRttMs) => {
@@ -258,15 +293,7 @@ export function fakeConnection(
         listener = heard;
         return () => undefined;
       },
-      setPlayer: (read) => {
-        readPlayer = read;
-      },
-      reportState: () => {
-        const state = readPlayer?.();
-        if (state !== undefined) {
-          given.reports.push(state);
-        }
-      },
+      ...keptReports(given),
       command: (command) => {
         given.commands.push(command);
         return true;

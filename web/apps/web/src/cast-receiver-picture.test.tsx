@@ -125,7 +125,7 @@ describe("what the receiver shows, worked by its remote (picture-panel.ts, D440 
     await server.say(welcome);
     const lastPicture = (): unknown =>
       (
-        server.heard.filter((each) => each["type"] === "state").at(-1)?.["playback"] as
+        server.heard.filter((each) => each["type"] === "playback").at(-1)?.["playback"] as
           { picture?: unknown } | undefined
       )?.picture;
     // What it shows, and no list: the core sends that (D905 §1).
@@ -198,7 +198,7 @@ describe("what the receiver shows, worked by its remote (picture-panel.ts, D440 
     await server.say(welcome);
     const lastPicture = (): { subtitleOffsetMs?: unknown } | undefined =>
       (
-        server.heard.filter((each) => each["type"] === "state").at(-1)?.["playback"] as
+        server.heard.filter((each) => each["type"] === "playback").at(-1)?.["playback"] as
           { picture?: { subtitleOffsetMs?: unknown } } | undefined
       )?.picture;
     expect(lastPicture()?.subtitleOffsetMs).toBeUndefined(); // in step

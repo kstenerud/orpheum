@@ -709,14 +709,8 @@ export class CastDevice {
     }
     this.stopFollowing?.();
     this.followed = { fileId, decision, panels: { sound, picture } };
-    const stopSound = workedByTheRemote(together.subscribeToSoundChoices, sound, {
-      cast: together,
-      led: together,
-    });
-    const stopPicture = workedByTheRemote(together.subscribeToPictureChoices, picture, {
-      cast: together,
-      led: together,
-    });
+    const stopSound = workedByTheRemote(together.subscribeToSoundChoices, sound, together);
+    const stopPicture = workedByTheRemote(together.subscribeToPictureChoices, picture, together);
     this.panels = {
       picture,
       stop: () => {

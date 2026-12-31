@@ -207,12 +207,14 @@ func (current *session) takeContention(now time.Time, who *member, from *device,
 // filmChanged hands the lead on, telling the group nothing, from a leader that does not play the
 // film the session now has on, or has nothing on (D374 §1): to a contender for it, or none, the group
 // then playing it at once (D371 §2). A film the host's player puts on is that player's, which leads
-// it (changeItem).
+// it (changeItem). A castee that said the playback of the film now on before it was on is sent its
+// tracks (takeTracks, D905 §1, §4).
 func (current *session) filmChanged(now time.Time) {
 	leaderMember, leading := current.leaderAndMember()
 	if leading != nil && !current.contends(leading) {
 		current.handOn(now, leaderMember.isHost, GoneBecause(current.whyPassedOver(leading)))
 	}
+	current.takeCasteesTracks()
 }
 
 // leader is the session's leader, the device that is the film (D371 §1); nil while none leads.

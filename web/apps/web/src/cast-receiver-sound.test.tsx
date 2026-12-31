@@ -103,7 +103,7 @@ describe("the receiver's sound, worked by its remote (sound-panel.ts)", () => {
     await server.say(welcome);
     const lastSound = (): unknown =>
       (
-        server.heard.filter((each) => each["type"] === "state").at(-1)?.["playback"] as
+        server.heard.filter((each) => each["type"] === "playback").at(-1)?.["playback"] as
           { sound?: unknown } | undefined
       )?.sound;
     expect(lastSound()).toEqual({
@@ -159,7 +159,7 @@ describe("the receiver's sound, worked by its remote (sound-panel.ts)", () => {
     await server.say(welcome);
     const lastChannels = (): unknown =>
       (
-        server.heard.filter((each) => each["type"] === "state").at(-1)?.["playback"] as
+        server.heard.filter((each) => each["type"] === "playback").at(-1)?.["playback"] as
           { sound?: { channels?: unknown } } | undefined
       )?.sound?.channels;
     expect(lastChannels()).toEqual([{ channel: "film", level: 1, isMuted: false }]);

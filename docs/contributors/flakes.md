@@ -492,6 +492,12 @@ draws its shell, so the whole file fails together, not 25 tests each on its own.
   `play-group-held.test.tsx`'s (a 15 s timeout). The three files passed alone at once after, 61 of
   61 in 21 s. A second file failing whole the same way says the shared wait is not app.test.tsx's
   own.
+- 2026-12-31 ~17:15 UTC, the D905 §4–5 agent's `make check` in its worktree, a load near 20–25 with
+  other agents' runs: app.test.tsx's 25 failed together; the other 265 files of its web run passed.
+  Its `make spot` before, three times under the same load, failed instead `problem-report.test.tsx`
+  ("sends the page's own recent failures…", `clientFailures` undefined) and two of
+  `together-host-paused.test.tsx`'s (a `pause` command after `changeItem`); each passed alone, and
+  spot's whole 266-file set passed outside spot, 1978 of 1978, in the same environment.
 
 **Next step:** whether the 25 share one wait (a fake timer, a provider's first fetch) that a loaded machine
 outruns. If the Firefox pair recurs, give them entries of their own.

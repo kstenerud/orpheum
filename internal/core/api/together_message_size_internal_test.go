@@ -124,7 +124,7 @@ func TestTogetherMessage_ARosterOfTwoCasteesAtEveryBoundFitsInOneChannelMessage(
 	member := func(id int64) together.MemberView {
 		device := func(id int64, playback *together.Playback) together.DeviceView {
 			return together.DeviceView{
-				ID: id, Role: together.RoleBoth, IsBuffering: true, Suspended: "hidden", RTTMs: math.MaxInt64,
+				ID: id, Role: together.RoleBoth, IsBuffering: true, Suspended: "hidden",
 				CannotKeepUp: &together.CannotKeepUp{LinkKbps: math.MaxInt64, LowestKbps: math.MaxInt64},
 				Status:       "buffering", IsLeader: true, LeadsBecause: "hostInStep", Playback: playback,
 				CastState: "playing", IsLinkPoor: true, IsCastee: playback != nil, IsSendingVoice: true,

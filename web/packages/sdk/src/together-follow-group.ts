@@ -27,6 +27,28 @@ import { isFollowerOf } from "./together-roster.ts";
 import { whenVisibilityChanges } from "./shown-page.ts";
 
 /**
+ * Has the follower's state said, and its playback apart from its state, as it changes (D905 §4); where it has none to
+ * say, a playback another part of the page says is left as it is. Returns the unsaying.
+ */
+function playbackSaid(
+  connection: TogetherConnection,
+  follower: GroupFollower,
+  options: FollowOptions,
+): () => void {
+  connection.setPlayer(follower.playerState);
+  if (options.delivery === undefined) {
+    return () => {
+      connection.setPlayer(undefined);
+    };
+  }
+  connection.setPlayback(follower.playback);
+  return () => {
+    connection.setPlayer(undefined);
+    connection.setPlayback(undefined);
+  };
+}
+
+/**
  * Makes media follow the group while it plays options.fileId (watch-together.md, Sync): paused at
  * the group's position while it is Paused, Waiting or Idle; playing while it is Playing, its drift
  * nudged away by the rate or sought across. It tells the group its state on every change, and
@@ -79,7 +101,7 @@ export function followGroup(
   for (const [event, listener] of listeners) {
     media.addEventListener(event, listener);
   }
-  connection.setPlayer(follower.playerState);
+  const unsayPlayback = playbackSaid(connection, follower, options);
   // A leader chooses its quality as a device alone does (D371 §1): only a follower keeps the film's
   // own picture for its group (D286 §2).
   const unmarkFollowing = markFollowingAGroup(() => isFollowerOf(connection.snapshot()));
@@ -94,7 +116,7 @@ export function followGroup(
     follower.stop();
     unmarkFollowing();
     unsubscribe();
-    connection.setPlayer(undefined);
+    unsayPlayback();
     for (const [event, listener] of listeners) {
       media.removeEventListener(event, listener);
     }

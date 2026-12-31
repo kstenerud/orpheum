@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { noRight, startingTuning } from "./together.ts";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { createTogetherConnection } from "./together-connection.ts";
+import { castReportEveryMs, createTogetherConnection } from "./together-connection.ts";
 import { startingSnapshot } from "./together-connection-snapshot.ts";
 import type { TogetherSocketListeners } from "./together.ts";
 
@@ -181,5 +181,48 @@ describe("what a connection closed reads as", () => {
     sockets.opened[0]!.onMessage('{"type":"ended","reason":"hostEnded"}');
     connection.close();
     expect(connection.snapshot()).toMatchObject({ status: "ended", endReason: "hostEnded" });
+  });
+});
+
+describe("what a device tells its session of how it plays the film", () => {
+  it("says its playback apart from its state, again at a beat only where it changed (D905 §4)", () => {
+    vi.useFakeTimers();
+    try {
+      const sockets = fakeSockets();
+      const connection = createTogetherConnection({
+        credential: "c",
+        openSocket: sockets.open,
+        monotonicMs,
+        stateEveryMs: castReportEveryMs,
+      });
+      connection.open();
+      connection.setPlayer(() => ({
+        fileId: 7,
+        positionMs: 0,
+        isPlaying: true,
+        isBuffering: false,
+      }));
+      let qualityKbps = 4200;
+      connection.setPlayback(() => ({ playbackId: 77, delivery: "converted", qualityKbps }));
+      sockets.opened[0]!.onOpen();
+      sockets.opened[0]!.onMessage(JSON.stringify(welcome));
+      const playbacks = (): unknown[] =>
+        sockets.sent.filter((each) => each["type"] === "playback").map((each) => each["playback"]);
+      expect(playbacks()).toEqual([{ playbackId: 77, delivery: "converted", qualityKbps: 4200 }]);
+      vi.advanceTimersByTime(castReportEveryMs * 3);
+      expect(playbacks(), "an unchanged playback is not said again at the beat").toHaveLength(1);
+      const states = sockets.sent.filter((each) => each["type"] === "state");
+      expect(states.length).toBeGreaterThan(3);
+      expect(states.some((each) => "playback" in each)).toBe(false);
+      qualityKbps = 1800;
+      vi.advanceTimersByTime(castReportEveryMs);
+      expect(playbacks()).toEqual([
+        { playbackId: 77, delivery: "converted", qualityKbps: 4200 },
+        { playbackId: 77, delivery: "converted", qualityKbps: 1800 },
+      ]);
+      connection.close();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

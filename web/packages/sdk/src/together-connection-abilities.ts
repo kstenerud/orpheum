@@ -62,7 +62,10 @@ export interface CarriesSoundChoices {
 export interface TellsPlaybackAlone {
   /** Names where the playback is read from, or that there is none to say (undefined). */
   readonly setPlayback: (read: (() => PlaybackReport | undefined) | undefined) => void;
-  /** Says the playback as read now: on every change of it, and again at each welcome. */
+  /**
+   * Says the playback as read now, where it differs from the last said: on every change of it, and
+   * again at each welcome; the core keeps the last (D905 §4).
+   */
   readonly reportPlayback: () => void;
 }
 

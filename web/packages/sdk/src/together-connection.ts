@@ -139,8 +139,11 @@ export type GroupCommand =
   | { readonly command: "previous" }
   | { readonly command: "stop" };
 
-/** A device's connection to its session (cut-a §5.1). */
-export interface TogetherConnection {
+/**
+ * A device's connection to its session (cut-a §5.1), which says its player's state and, apart from
+ * it, how that player plays its film (TellsPlaybackAlone, D905 §4).
+ */
+export interface TogetherConnection extends TellsPlaybackAlone {
   readonly snapshot: () => TogetherSnapshot;
   /** Calls listener whenever the snapshot changes; returns the unsubscribing. */
   readonly subscribe: (listener: () => void) => () => void;
@@ -207,6 +210,11 @@ class SessionConnection
   #socket: TogetherSocket | undefined;
   #readPlayer: (() => PlayerState) | undefined;
   #readPlayback: (() => PlaybackReport | undefined) | undefined;
+  /**
+   * The playback last said on the current socket, as sent, which it says again only once it differs
+   * (D905 §4): the core keeps the last for a remote that joins later. Undefined until said.
+   */
+  #playbackSaid: string | undefined;
   #cannotKeepUp: CannotKeepUp | undefined;
   #standing: Standing = "";
   #castState: CastState | undefined;
@@ -271,7 +279,7 @@ class SessionConnection
     this.#stateEveryMs = everyMs;
     if (this.#stateTimer !== undefined) {
       clearInterval(this.#stateTimer);
-      this.#stateTimer = setInterval(this.reportState, everyMs ?? stateEveryMs);
+      this.#stateTimer = setInterval(this.#stateBeat, everyMs ?? stateEveryMs);
       this.#timers.push(this.#stateTimer);
     }
   };
@@ -321,9 +329,23 @@ class SessionConnection
 
   readonly reportPlayback = (): void => {
     const playback = this.#readPlayback?.();
-    if (playback !== undefined) {
-      this.#send({ type: "playback", playback: wholePlayback(playback) });
+    if (playback === undefined) {
+      return;
     }
+    const message = { type: "playback", playback: wholePlayback(playback) };
+    const said = JSON.stringify(message);
+    if (said !== this.#playbackSaid && this.#send(message)) {
+      this.#playbackSaid = said;
+    }
+  };
+
+  /**
+   * Says where it is at each beat of its state's interval, and its playback where that changed unsaid
+   * since: never the playback again as it was (D905 §4).
+   */
+  readonly #stateBeat = (): void => {
+    this.reportState();
+    this.reportPlayback();
   };
 
   readonly reportState = (): void => {
@@ -339,7 +361,6 @@ class SessionConnection
         rttMs: this.#snapshot.minimumRttMs ?? 0,
         ...(state.readyOnMs === undefined ? {} : { readyOnMs: state.readyOnMs }),
         ...(state.loadsFaster === undefined ? {} : { loadsFaster: state.loadsFaster }),
-        ...(state.playback === undefined ? {} : { playback: wholePlayback(state.playback) }),
         ...stateFlagsOf(state),
         ...(this.#cannotKeepUp === undefined
           ? {}
@@ -602,6 +623,7 @@ class SessionConnection
     this.#attempt = 0;
     this.#ping();
     this.reportState();
+    this.#playbackSaid = undefined; // a new device to the server, which knows none of its playback
     this.reportPlayback();
     // A new connection is a new device to the server, which knows nothing of what the page waits on.
     if (this.#standing !== "") {
@@ -619,7 +641,7 @@ class SessionConnection
       this.note({ kind: "reconnected", offlineMs: this.#now() - lost.lostMonoMs, why: lost.why });
     }
     this.#stopTimers();
-    this.#stateTimer = setInterval(this.reportState, this.#stateEveryMs ?? stateEveryMs);
+    this.#stateTimer = setInterval(this.#stateBeat, this.#stateEveryMs ?? stateEveryMs);
     this.#timers = [
       setInterval(this.#ping, this.#options.pingEveryMs ?? pingEveryMs),
       setInterval(this.#pingYoung, youngPingEveryMs),

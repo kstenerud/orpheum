@@ -119,7 +119,6 @@ type DeviceView struct {
 	Role        DeviceRole    `json:"role"`
 	IsBuffering bool          `json:"isBuffering,omitempty"`
 	Suspended   SuspendReason `json:"suspended,omitempty"`
-	RTTMs       int64         `json:"rttMs,omitempty"`
 	// CannotKeepUp is the device's word that even its lowest quality is beyond its link (D247 §8).
 	CannotKeepUp *CannotKeepUp `json:"cannotKeepUp,omitempty"`
 	// Status is where a playing device stands with its group; empty for a voice device, and for

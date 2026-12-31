@@ -3,6 +3,7 @@
 package together
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -324,26 +325,25 @@ func TestHub_TheHostChangesWhatPlaysOnlyToAFilmTheyMayPlay(t *testing.T) {
 	}
 }
 
-// A device's state report carries the shortest round trip its pings measured, which the roster
-// shows the others; a report without one keeps the last (cut-a §5.1, D66).
-func TestHub_TheRosterShowsEachDevicesRoundTripItReported(t *testing.T) {
+// A device's state report carries the shortest round trip its pings measured, which the core keeps to
+// place the group by its leader's state, and the roster does not carry: no client reads another's
+// (D905 §5).
+func TestHub_TheRosterCarriesNoDevicesRoundTrip(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	host, hostBox := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
+	_, hostBox := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
 	guest := stage.join(t)
 	guestDevice, _ := stage.attach(t, guest.MembershipCredential, RoleVideo)
 	stage.hub.Handle(t.Context(), guestDevice, Inbound{Type: MessageState, RTTMs: 42})
 	stage.ready(t, guestDevice, true)
-	for _, each := range hostBox.last(MessageRoster).Roster {
-		if each.ID != guest.MemberID {
-			continue
-		}
-		if len(each.Devices) != 1 || each.Devices[0].RTTMs != 42 {
-			t.Errorf("the guest in the host's roster = %+v; want its one device at 42 ms", each)
-		}
-		return
+	roster := hostBox.last(MessageRoster).Roster
+	encoded, err := json.Marshal(roster)
+	if err != nil {
+		t.Fatal(err)
 	}
-	t.Errorf("the host's roster has no guest; host %d", host.MemberID)
+	if len(roster) != 2 || strings.Contains(string(encoded), "rttMs") {
+		t.Errorf("the host's roster = %s; want the host and the guest, no device's round trip", encoded)
+	}
 }
 
 // A device that says even its lowest quality is beyond its link is shown so in everyone's roster,
@@ -525,10 +525,10 @@ func TestHub_ADeviceWhoseFilmPlaysOnItsCastIsNotLoading(t *testing.T) {
 	}
 }
 
-// A player's state says how it plays the film, delivered as it is or converted, at which quality, on
-// what link, and everyone's roster shows it, a cast's remote among them; a delivery no player says is
-// left out, and a state that says none keeps the last (D371 §4: "information about playback, such as
-// the transcoding and bandwidth choices").
+// A player's playback says how it plays the film, delivered as it is or converted, at which quality,
+// on what link, and everyone's roster shows it, a cast's remote among them; a delivery no player says
+// is left out, and a state, which says none, keeps the last (D371 §4: "information about playback,
+// such as the transcoding and bandwidth choices"; D905 §4).
 func TestHub_TheRosterSaysHowEachPlayerPlaysTheFilm(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
@@ -551,19 +551,17 @@ func TestHub_TheRosterSaysHowEachPlayerPlaysTheFilm(t *testing.T) {
 	}
 	converted := Playback{PlaybackID: 77, Delivery: DeliveryConverted, QualityKbps: 4200, LinkKbps: 18_000}
 	stage.command(t, receiver, CommandChangeItem, 12)
-	stage.hub.Handle(t.Context(), receiver, Inbound{
-		Type: MessageState, IsPlaying: true, Playback: &converted, FileID: 12,
-	})
+	stage.hub.Handle(t.Context(), receiver, Inbound{Type: MessagePlayback, Playback: &converted})
 	if got := receiverInRoster(); !got.IsLeader || got.Playback == nil || *got.Playback != converted {
 		t.Errorf("the receiver in the remote's roster = %+v (%+v); want the leader, converted at 4200 kb/s "+
 			"on 18000", got, got.Playback)
 	}
 	stage.hub.Handle(t.Context(), receiver, Inbound{Type: MessageState, IsPlaying: true, FileID: 12})
 	if got := receiverInRoster().Playback; got == nil || *got != converted {
-		t.Errorf("after a state that says none, the receiver plays %+v; want the last said", got)
+		t.Errorf("after a state, which says none, the receiver plays %+v; want the last said", got)
 	}
 	stage.hub.Handle(t.Context(), receiver, Inbound{
-		Type: MessageState, IsPlaying: true, Playback: &Playback{Delivery: "teleported"}, FileID: 12,
+		Type: MessagePlayback, Playback: &Playback{Delivery: "teleported"},
 	})
 	if got := receiverInRoster().Playback; got == nil || *got != converted {
 		t.Errorf("after a delivery no player says, the receiver plays %+v; want the last known", got)

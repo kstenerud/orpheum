@@ -149,18 +149,15 @@ describe("a session's leader, as its roster says (D371 §1)", () => {
     expect(snapshot.roster[0]?.devices[0]).not.toHaveProperty("leadsBecause");
   });
 
-  it("tells the session in its state how its player plays the film, in whole numbers", () => {
+  it("tells the session how its player plays the film, in whole numbers", () => {
     const { connection, socket } = welcomed([]);
-    connection.setPlayer(() => ({
-      fileId: 7,
-      positionMs: 10_000,
-      isPlaying: true,
-      isBuffering: false,
-      playback: { delivery: "converted", qualityKbps: 4200.4, linkKbps: 17_999.6 },
+    connection.setPlayback(() => ({
+      delivery: "converted",
+      qualityKbps: 4200.4,
+      linkKbps: 17_999.6,
     }));
-    connection.reportState();
     expect(socket.sent.at(-1)).toMatchObject({
-      type: "state",
+      type: "playback",
       playback: { delivery: "converted", qualityKbps: 4200, linkKbps: 18_000 },
     });
   });
@@ -230,14 +227,10 @@ describe("a film's sound between a player and its remote", () => {
         }),
       ),
     ).toBe(refusedAt("sound.channels.[].channel", '"film"'));
-    connection.setPlayer(() => ({
-      fileId: 7,
-      positionMs: 10_000,
-      isPlaying: true,
-      isBuffering: false,
-      playback: { delivery: "converted", sound: { ...sound, isBoostOn: undefined } },
+    connection.setPlayback(() => ({
+      delivery: "converted",
+      sound: { ...sound, isBoostOn: undefined },
     }));
-    connection.reportState();
     const told = socket.sent.at(-1)?.["playback"] as { sound?: Record<string, unknown> };
     expect(told.sound).toEqual({
       audioStreamId: 2,

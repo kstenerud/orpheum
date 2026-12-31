@@ -109,7 +109,7 @@ export function CastReceiver(props: {
   const { video, fileId } = props;
   const soundPanel = use(SoundPanelContext); // its sound controls, the remote's too (sound-panel.ts)
   const { connection, isWelcomed, snapshot, castConnection } = useReceiversSessions(cast);
-  const picturePanel = usePictureWorkedByTheRemote({ cast: castConnection, led: connection });
+  const picturePanel = usePictureWorkedByTheRemote({ cast: castConnection });
   // Its playback is said in the cast's session alone: where it leads the person's Watch Together, the
   // session it leads hears none, and useToldTheCastHowItPlays tells the cast (D905 §3).
   const isLedTheCast = castConnection === connection;
@@ -130,7 +130,7 @@ export function CastReceiver(props: {
         }
       : {}),
   });
-  useSoundWorkedByTheRemote({ cast: castConnection, led: connection, panel: soundPanel });
+  useSoundWorkedByTheRemote({ cast: castConnection, panel: soundPanel });
   useFilmChannelWorkedByTheRemote(video);
   useToldTheCastHowItPlays({
     cast: castConnection === connection ? undefined : castConnection,

@@ -3902,7 +3902,6 @@
     "message together.Outbound.roster/slice.devices/slice.playback/ptr.sound/ptr.soundOffsetMs/ptr int64",
     "message together.Outbound.roster/slice.devices/slice.playback/ptr.sound/ptr.soundRangeMode string",
     "message together.Outbound.roster/slice.devices/slice.role together.DeviceRole",
-    "message together.Outbound.roster/slice.devices/slice.rttMs int64",
     "message together.Outbound.roster/slice.devices/slice.status together.DeviceStatus",
     "message together.Outbound.roster/slice.devices/slice.suspended together.SuspendReason",
     "message together.Outbound.roster/slice.id int64",

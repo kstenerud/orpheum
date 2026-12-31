@@ -59,10 +59,10 @@ func (hub *Hub) ListsTracksBy(listsTracks ListsTracks) {
 	hub.listsTracks = listsTracks
 }
 
-// findTracks finds, for a device's state or playback that names its playback, that playback's
-// tracks, before the hub is held, since the playbacks keep them under their own lock.
+// findTracks finds, for a device's playback that names its playback, that playback's tracks, before
+// the hub is held, since the playbacks keep them under their own lock.
 func (hub *Hub) findTracks(message *Inbound) {
-	if message.Type != MessageState && message.Type != MessagePlayback {
+	if message.Type != MessagePlayback {
 		return
 	}
 	if message.Playback == nil || message.Playback.PlaybackID <= 0 {
@@ -73,21 +73,30 @@ func (hub *Hub) findTracks(message *Inbound) {
 	}
 }
 
-// takeTracks sends everyone in the session, once, the tracks of the playback a castee's report names
-// (D905 §1): of the session's film, its remote's; a report of a playback it has sent them for, or not
-// a castee's, sends none.
-func (current *session) takeTracks(who *member, from *device, message Inbound) {
-	listed := message.listed
-	if listed == nil || message.Playback == nil || !message.Playback.isKnown() || !who.isCastee(from) ||
-		listed.FileID != current.group.fileID {
+// takeTracks sends everyone in the session, once, the tracks of the playback a castee last said it
+// plays (D905 §1), as it says it or as the session puts on the film that playback is of: a castee
+// says its playback only as it changes (D905 §4), and may say it before its film is the session's.
+// Of a playback it has sent them for, or not a castee's, it sends none.
+func (current *session) takeTracks(who *member, from *device) {
+	listed, playback := from.listed, from.playback
+	if listed == nil || playback == nil || !who.isCastee(from) || listed.FileID != current.group.fileID {
 		return
 	}
-	if from.tracks != nil && from.tracks.PlaybackID == message.Playback.PlaybackID {
+	if from.tracks != nil && from.tracks.PlaybackID == playback.PlaybackID {
 		return
 	}
-	tracks := listed.cut(message.Playback.PlaybackID)
+	tracks := listed.cut(playback.PlaybackID)
 	from.tracks = &tracks
 	current.broadcast(Outbound{Type: MessageTracks, Tracks: &tracks})
+}
+
+// takeCasteesTracks has each castee's tracks sent (takeTracks) as the session's film changes.
+func (current *session) takeCasteesTracks() {
+	for _, each := range current.members {
+		for _, attached := range each.devices {
+			current.takeTracks(each, attached)
+		}
+	}
 }
 
 // sendTracksTo sends joining the tracks of each castee's playback the session plays now, as it joins

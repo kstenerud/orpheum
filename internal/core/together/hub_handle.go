@@ -123,7 +123,6 @@ func (current *session) takeState(ctx context.Context, now time.Time, who *membe
 			append([]any{slogx.EventKey, "togetherDeviceCannotKeepUp"}, append(current.deviceAttributes(who, from),
 				"linkKbps", from.cannotKeepUp.LinkKbps, "lowestKbps", from.cannotKeepUp.LowestKbps)...)...)
 	}
-	current.takeTracks(who, from, message)
 	current.sendRosterIfChanged()
 }
 

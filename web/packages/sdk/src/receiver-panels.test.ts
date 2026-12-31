@@ -3,9 +3,14 @@
 import { describe, expect, it } from "vitest";
 
 import { toldTheCastHowItPlays, workedByTheRemote } from "./receiver-panels.ts";
-import type { TellsPlaybackAlone, TogetherConnection } from "./together-connection.ts";
+import { createTogetherConnection, type TellsPlaybackAlone } from "./together-connection.ts";
 import { playerSwitchedQualityEvent } from "./together-player-events.ts";
-import type { PlaybackReport } from "./together.ts";
+import {
+  noRight,
+  startingTuning,
+  type PlaybackReport,
+  type TogetherSocketListeners,
+} from "./together.ts";
 
 /** A cast's session as a receiver tells it how it plays: each report and the playback read. */
 interface CastSession extends TellsPlaybackAlone {
@@ -29,17 +34,47 @@ function castSession(): CastSession {
 }
 
 describe("a receiver's panels worked by its cast's remote (D555 §3)", () => {
-  it("carries each choice out by its panel and tells both sessions each change of it", () => {
+  it("carries each choice out by its panel and tells the cast's session each change of it once (D905 §4)", () => {
     const chosen: string[] = [];
     let heardChoice: ((choice: string) => void) | undefined;
     let panelChanged: (() => void) | undefined;
-    const cast = castSession();
-    let ledReports = 0;
-    const led = {
-      reportState: () => {
-        ledReports += 1;
+    // A Chromecast's one session, whose video it leads and whose remote works it: its player's
+    // state said, and its playback, as its follower says them.
+    const sent: Record<string, unknown>[] = [];
+    let listeners: TogetherSocketListeners | undefined;
+    const cast = createTogetherConnection({
+      credential: "c",
+      monotonicMs: () => 1000,
+      openSocket: (opened) => {
+        listeners = opened;
+        return {
+          send: (text) => {
+            sent.push(JSON.parse(text) as Record<string, unknown>);
+          },
+          close: () => undefined,
+        };
       },
-    } as unknown as TogetherConnection;
+    });
+    cast.open();
+    listeners?.onOpen();
+    listeners?.onMessage(
+      JSON.stringify({
+        type: "welcome",
+        rights: noRight,
+        tuning: startingTuning,
+        seq: 1,
+        memberId: 7,
+        deviceId: 9,
+        group: { state: "playing", positionMs: 0, rate: 1, fileId: 3 },
+        roster: [],
+      }),
+    );
+    let subtitleKey = "s1";
+    cast.setPlayer(() => ({ fileId: 3, positionMs: 0, isPlaying: true, isBuffering: false }));
+    cast.setPlayback(() => ({
+      delivery: "converted",
+      picture: { subtitleKey, canPlayOriginal: false },
+    }));
     const stop = workedByTheRemote<string>(
       (listener) => {
         heardChoice = listener;
@@ -56,18 +91,25 @@ describe("a receiver's panels worked by its cast's remote (D555 §3)", () => {
         },
         choose: (choice) => {
           chosen.push(choice);
+          subtitleKey = choice;
+          panelChanged?.();
         },
       },
-      { cast, led },
+      cast,
     );
-    heardChoice?.("subtitles 2");
-    expect(chosen).toEqual(["subtitles 2"]);
-    panelChanged?.();
-    expect(ledReports).toBe(1);
-    expect(cast.reports).toHaveLength(1);
+    const before = sent.length;
+    heardChoice?.("s2");
+    expect(chosen).toEqual(["s2"]);
+    expect(sent.slice(before)).toEqual([
+      {
+        type: "playback",
+        playback: { delivery: "converted", picture: { subtitleKey: "s2", canPlayOriginal: false } },
+      },
+    ]);
     stop();
     expect(heardChoice).toBeUndefined();
     expect(panelChanged).toBeUndefined();
+    cast.close();
   });
 
   it("tells the cast how its film plays, again at each quality its player began, until stopped", () => {

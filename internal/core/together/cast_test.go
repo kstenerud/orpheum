@@ -463,8 +463,7 @@ func TestHub_TheRosterSaysHowEachPlayersFilmSounds(t *testing.T) {
 	}
 	stage.command(t, receiver, CommandChangeItem, 12)
 	stage.hub.Handle(t.Context(), receiver, Inbound{
-		Type: MessageState, IsPlaying: true, FileID: 12,
-		Playback: &Playback{Delivery: DeliveryConverted, Sound: &sound},
+		Type: MessagePlayback, Playback: &Playback{Delivery: DeliveryConverted, Sound: &sound},
 	})
 	if got := soundInRoster(); got == nil || !reflect.DeepEqual(*got, sound) {
 		t.Fatalf("the remote's roster says the receiver sounds %+v; want %+v", got, sound)
@@ -487,8 +486,7 @@ func TestHub_TheRosterSaysHowEachPlayersFilmSounds(t *testing.T) {
 	}
 	for name, each := range refused {
 		stage.hub.Handle(t.Context(), receiver, Inbound{
-			Type: MessageState, IsPlaying: true, FileID: 12,
-			Playback: &Playback{Delivery: DeliveryConverted, Sound: &each},
+			Type: MessagePlayback, Playback: &Playback{Delivery: DeliveryConverted, Sound: &each},
 		})
 		if got := soundInRoster(); got == nil || !reflect.DeepEqual(*got, sound) {
 			t.Errorf("after %s, the receiver sounds %+v; want the last known", name, got)

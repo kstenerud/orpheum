@@ -5,7 +5,6 @@
  * logs. Kept apart from the connection that sends them, so the connection fits in one read.
  */
 
-import type { PlaybackReport } from "./together.ts";
 import type { MicrophoneMeasured } from "./together-voice-level.ts";
 import type { VoiceCallStats } from "./together-voice-stats.ts";
 import type { VoiceCallDiagnosis } from "./together-voice-diagnosis.ts";
@@ -28,8 +27,6 @@ export interface PlayerState {
    */
   readonly readyOnMs?: number;
   readonly loadsFaster?: number;
-  /** How it plays the film: its delivery, quality and link (D371 §4); absent where it does not say. */
-  readonly playback?: PlaybackReport;
   /**
    * Whether its page is hidden where hiding pauses its film, a handheld's, a locked phone's: such a
    * device cannot lead its session (D372 §5). Absent where hiding pauses nothing.

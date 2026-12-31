@@ -3,14 +3,14 @@
 /**
  * What a receiver of a cast does with its remote's choices of sound and picture, apart from any
  * framework (D555 §3): each choice carried out by the panel it is of, each change of the panel told
- * at once, and how the film plays told to the cast's session where the receiver's video leads
- * another (D364 §11). The web receiver's hooks call these (cast-receiver-sound.ts,
+ * at once, with how the film plays, to the cast's session alone (D905 §4), also where the receiver's
+ * video leads another (D364 §11). The web receiver's hooks call these (cast-receiver-sound.ts,
  * cast-receiver-picture.ts), and any receiver may.
  */
 
 import type { PlaybackPicture } from "./playback-picture.ts";
 import type { PlaybackSound } from "./playback-sound.ts";
-import type { TellsPlaybackAlone, TogetherConnection } from "./together-connection.ts";
+import type { TellsPlaybackAlone } from "./together-connection.ts";
 import { PlaybackTold, withPlaybackId } from "./together-leader.ts";
 import { playerSwitchedQualityEvent } from "./together-player-events.ts";
 import type { PlaybackReport } from "./together.ts";
@@ -26,29 +26,20 @@ export interface RemotesPanel<Choice> {
   readonly choose: (choice: Choice) => void;
 }
 
-/** The sessions a receiver tells of its panel's changes. */
-export interface PanelSessions {
-  /** The cast's own session, which its remote works, told how the film plays alone. */
-  readonly cast: TellsPlaybackAlone;
-  /** The session the video leads, told the player's state with it; the cast's, or another. */
-  readonly led: TogetherConnection | undefined;
-}
-
 /**
  * Has a cast's remote work panel: each choice hearChoices hears carried out by it, and each change of
- * how its controls stand told at once, for the remote to show: to the session the video leads, with
- * its state, and to the cast's alone where that is another (a Fire TV's own controls are hidden while
- * it is controlled, the owner, VQ116's run). Returns the stopping.
+ * how its controls stand told at once, for the remote to show, in the playback the cast's session is
+ * told, once (D905 §4): whichever session the video leads, its state says no playback (a Fire TV's
+ * own controls are hidden while it is controlled, the owner, VQ116's run). Returns the stopping.
  */
 export function workedByTheRemote<Choice>(
   hearChoices: (listener: (choice: Choice) => void) => () => void,
   panel: RemotesPanel<Choice>,
-  sessions: PanelSessions,
+  cast: TellsPlaybackAlone,
 ): () => void {
   const unsubscribe = hearChoices(panel.choose);
   const unwatch = panel.subscribe(() => {
-    sessions.led?.reportState();
-    sessions.cast.reportPlayback();
+    cast.reportPlayback();
   });
   return () => {
     unsubscribe();

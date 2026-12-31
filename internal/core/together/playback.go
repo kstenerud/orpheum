@@ -228,7 +228,7 @@ func (current *session) takeAside(ctx context.Context, now time.Time, who *membe
 		current.relayPicture(ctx, who, from, message.Picture)
 	case MessagePlayback:
 		from.takeState(message)
-		current.takeTracks(who, from, message)
+		current.takeTracks(who, from)
 		current.sendRosterIfChanged()
 	case MessageLink:
 		current.takeLink(ctx, who, from, message.Link)

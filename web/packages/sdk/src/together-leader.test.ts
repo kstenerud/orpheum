@@ -364,7 +364,7 @@ describe("a player that leads its session (D371 §1)", () => {
   });
 
   it("tells its session how it plays the film: its delivery, the quality it began and the link it chose it on (D371 §4)", () => {
-    const { media, reports } = leading(
+    const { media, playbacks } = leading(
       { ...paused, state: "playing" },
       { mediaPositionSeconds: 60, isPlaying: true, delivery: "converted" },
     );
@@ -373,7 +373,7 @@ describe("a player that leads its session (D371 §1)", () => {
       playerSwitchedQualityEvent,
       new CustomEvent(playerSwitchedQualityEvent, { detail: switched }),
     );
-    expect(reports.at(-1)?.playback).toEqual({
+    expect(playbacks.at(-1)).toEqual({
       delivery: "converted",
       qualityKbps: 4200,
       linkKbps: 18_000,

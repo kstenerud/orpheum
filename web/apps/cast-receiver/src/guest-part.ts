@@ -306,10 +306,7 @@ export class GuestPart {
         authorization: `Bearer ${credential}`,
       },
     );
-    const stop = workedByTheRemote(together.subscribeToPictureChoices, panel, {
-      cast: together,
-      led: together,
-    });
+    const stop = workedByTheRemote(together.subscribeToPictureChoices, panel, together);
     this.picture = { panel, stop };
     return panel;
   }

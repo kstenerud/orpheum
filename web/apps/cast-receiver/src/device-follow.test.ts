@@ -295,15 +295,15 @@ describe("a Chromecast plays its cast's film along with the session as every pla
       }),
     );
     expect(switched).toEqual(["2 trackChosen"]);
-    const states = sent
+    const playbacks = sent
       .map(
         (text) =>
           JSON.parse(text) as { type: string; playback?: { sound?: object; picture?: object } },
       )
-      .filter((message) => message.type === "state");
-    expect(states.at(-1)?.playback?.sound).toMatchObject({ audioStreamId: 3 });
+      .filter((message) => message.type === "playback");
+    expect(playbacks.at(-1)?.playback?.sound).toMatchObject({ audioStreamId: 3 });
     // It says no list of tracks: the core sends those (D905 §1).
-    expect(states.at(-1)?.playback?.picture).not.toHaveProperty("subtitles");
+    expect(playbacks.at(-1)?.playback?.picture).not.toHaveProperty("subtitles");
     stop();
   });
 
@@ -352,7 +352,7 @@ describe("a Chromecast plays its cast's film along with the session as every pla
             (text) =>
               JSON.parse(text) as { type: string; playback?: { sound?: { channels?: unknown } } },
           )
-          .filter((message) => message.type === "state")
+          .filter((message) => message.type === "playback")
           .at(-1)?.playback?.sound?.channels;
       await vi.waitFor(() => {
         expect(lastChannels()).toEqual([{ channel: "film", level: 0.4, isMuted: false }]);

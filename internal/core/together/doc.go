@@ -122,18 +122,22 @@
 //     far behind the leader it was, and the leader is named at each change of the group and of who
 //     leads (D371). Enforced by TestHub_LogsEachFollowersCatchUpAndHowFarBehindItsLeader and
 //     TestHub_LogsEachChangeOfTheGroupAndWhoLeadsIt.
-//   - A castee's state may say how it plays the film, its delivery, quality and link, which the
-//     roster shows everyone, its cast's remote among them (D371 §4), and how its film sounds, the
+//   - A castee's playback (MessagePlayback) may say how it plays the film, its delivery, quality and
+//     link, which the roster shows everyone, its cast's remote among them (D371 §4), and how its film sounds, the
 //     dialogue boost, the audio track among the file's own, each channel's level and
 //     mute, the film's alone so far (D440 §2), and the range its device plays sound at, one of the
 //     preferences package's (D598 §3). The roster carries a castee's playback alone, none of any other
-//     device's (D905 §3). Enforced by TestHub_TheRosterSaysHowEachPlayerPlaysTheFilm,
-//     TestHub_TheRosterSaysHowEachPlayersFilmSounds and TestHub_OnlyACasteesPlaybackIsInTheRoster.
+//     device's (D905 §3). A state says no playback: one it carries is not taken, and the core keeps
+//     the last playback said, for a device says it only as it changes (D905 §4). Enforced by
+//     TestHub_TheRosterSaysHowEachPlayerPlaysTheFilm, TestHub_TheRosterSaysHowEachPlayersFilmSounds,
+//     TestHub_OnlyACasteesPlaybackIsInTheRoster and TestHub_AStatesPlaybackIsNotTaken.
 //   - A playback's report names no list of tracks: the core sends its cast's session, once for each
 //     playback, the audio tracks and subtitles the playbacks kept as it started (MessageTracks, by
-//     ListsTracksBy), each cut to its bound and never dropped, as a castee's report first names the
-//     playback of the session's film, and to a device joining while it plays (D905 §1). Enforced by
-//     TestHub_ACasteesTracksAreSentOnceForEachPlayback, TestHub_ADeviceJoiningACastIsSentItsTracks,
+//     ListsTracksBy), each cut to its bound and never dropped, as a castee's playback first names the
+//     playback of the session's film or as the session puts on the film of the playback it said, and
+//     to a device joining while it plays (D905 §1, §4). Enforced by
+//     TestHub_ACasteesTracksAreSentOnceForEachPlayback, TestHub_ACasteesTracksAreSentAsItsFilmComesOn,
+//     TestHub_ADeviceJoiningACastIsSentItsTracks,
 //     TestHub_NoTracksAreSentForAPlaybackNotTheSessionsFilms and
 //     TestTextBounds_TheCoreCutsTheTracksItSends.
 //   - The roster gives each member their place in the order the session's people joined it, the
@@ -450,8 +454,9 @@
 //     TestTogether_AViewerPlaysOnlyTheFilmOnInTheHostsLibraries.
 //   - A group's change is a code a client words, never words, and a seek says where it jumped from
 //     (D188). Enforced by TestHub_AnEventIsACodeAndASeekSaysWhereItJumpedFrom.
-//   - The roster shows the round trip each device last reported; only the device measures it
-//     (D66). Enforced by TestHub_TheRosterShowsEachDevicesRoundTripItReported.
+//   - The core keeps the round trip each device last reported, by which it places the group; only
+//     the device measures it (D66), and the roster does not carry it, no client reading another's
+//     (D905 §5). Enforced by TestHub_TheRosterCarriesNoDevicesRoundTrip.
 //   - A device's state report sends the roster only when it changed what every device was last
 //     told, and a message to every device is encoded once for them all. Enforced by
 //     TestHub_AStateThatChangesNothingSendsNoRoster and TestBroadcast_IsEncodedOnceForEveryDevice.

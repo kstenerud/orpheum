@@ -490,8 +490,9 @@ type Inbound struct {
 	PositionMs  int64 `json:"positionMs,omitempty"`
 	IsPlaying   bool  `json:"isPlaying,omitempty"`
 	IsBuffering bool  `json:"isBuffering,omitempty"`
-	// RTTMs, in a state, is the shortest round trip the device's pings have measured: the others
-	// see it in the roster, and only the device can measure it (D66).
+	// RTTMs, in a state, is the shortest round trip the device's pings have measured, by which the
+	// core places the group from its leader's state; only the device can measure it (D66). The roster
+	// does not carry it (D905 §5).
 	RTTMs int64 `json:"rttMs,omitempty"`
 	// CannotKeepUp, in a state, is the device saying even its lowest quality is beyond its link,
 	// which the group is told in the roster (D247 §8); nil while it keeps up.
@@ -511,8 +512,8 @@ type Inbound struct {
 	// faster than it plays its last chunk of picture loaded: whether the shorter rule applied.
 	ReadyOnMs   int64   `json:"readyOnMs,omitempty"`
 	LoadsFaster float64 `json:"loadsFaster,omitempty"`
-	// Playback, in a state, is how the device's player plays the film (D371 §4); nil where it does
-	// not say.
+	// Playback, in a playback, is how the device's player plays the film (D371 §4), said as it changes
+	// and again at each welcome, never in a state (D905 §4).
 	Playback *Playback `json:"playback,omitempty"`
 	// IsPageHidden, in a state, is the device's page hidden by its browser, its film paused: a
 	// handheld's, a locked phone's. Such a device cannot lead (D372 §5).
@@ -567,7 +568,7 @@ type Inbound struct {
 	// isNothingNext is, for a leader's state IsAtTheEnd of the group's film, that nothing plays
 	// after it in the host's ordering: the hub finds it before it is held (Handle); never on the wire.
 	isNothingNext bool
-	// listed is, for a state or a playback naming its playback, that playback's tracks
+	// listed is, for a playback naming its playback, that playback's tracks
 	// (findTracks), which a castee's remote is sent once (takeTracks): the hub finds them before it
 	// is held (Handle); never on the wire.
 	listed *FoundTracks

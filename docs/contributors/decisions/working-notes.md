@@ -46100,8 +46100,10 @@ route returning them ("ok then we go with your recommendations"). Amends D371 §
 
 **Status:** decided (2026-12-31).
 
-**Proven by** (1–3 built):
+**Proven by** (1–5 built):
 
 - 1: listed_test.go "TestListedOf_AnIssuedPlaybackKeepsTheTracksARemoteLists"; listed_test.go "TestListedOf_ADirectPlaybackListsEveryAudioTrack"; tracks_test.go "TestHub_ACasteesTracksAreSentOnceForEachPlayback"; tracks_test.go "TestHub_ADeviceJoiningACastIsSentItsTracks"; tracks_test.go "TestHub_NoTracksAreSentForAPlaybackNotTheSessionsFilms"; text_bounds_internal_test.go "TestTextBounds_TheCoreCutsTheTracksItSends"; target-tracks.test.ts "lists none of another playback's tracks than the one the castee says it plays (D905 §1)"
 - 2: target-tracks.test.ts "names each subtitle in the viewer's language, as the Play page names it (D905 §2)"
 - 3: tracks_test.go "TestHub_OnlyACasteesPlaybackIsInTheRoster"; the size tests in together_message_size_internal_test.go of a roster of two castees and of a tracks message, each at every bound; together-own.test.tsx "says no playback in its own session, nor in the Watch Together session it hosts: a castee alone says one, in its cast's (D905 §3)"; cast-receiver-sound.test.tsx "tells the cast's session how it sounds, and hears its remote there, while it leads Watch Together"
+- 4: receiver-panels.test.ts "carries each choice out by its panel and tells the cast's session each change of it once (D905 §4)"; together-connection.test.ts "says its playback apart from its state, again at a beat only where it changed (D905 §4)"; tracks_test.go "TestHub_AStatesPlaybackIsNotTaken"; tracks_test.go "TestHub_ACasteesTracksAreSentAsItsFilmComesOn"
+- 5: hub_roster_test.go "TestHub_TheRosterCarriesNoDevicesRoundTrip"; protocol-surface.json and protocol-oldest-surface.json, re-recorded with the version still 16

@@ -317,7 +317,7 @@ describe("the receiver of a cast (D337 §3, §7; §9 Q4)", () => {
       expect(isPaused(), event).toBe(false);
     }
     expect(server.heard).toContainEqual(
-      expect.objectContaining({ type: "state", playback: { delivery: "direct" } }),
+      expect.objectContaining({ type: "playback", playback: { delivery: "direct" } }),
     );
     const notes = server.heard.filter((each) => each["type"] === "note");
     expect(JSON.stringify(notes)).not.toContain("playedWhileHeld");

@@ -147,7 +147,8 @@ events, streams and `WebSocket`.
   nudged or sought forward to the group, telling its state each second, and leads again from there
   once in step, the group never stepping back for it (D374, `LeaderCatchUp`); and it tells its
   session how it plays the film, its delivery, the quality it began and the link it chose it on, for
-  a cast's remote to show (D371 §4), and, where its page reads it (`readSound`), how its film sounds:
+  a cast's remote to show (D371 §4), in a playback apart from its state, said only as it changes
+  (`setPlayback`, `reportPlayback`, D905 §4), and, where its page reads it (`readSound`), how its film sounds:
   the dialogue boost, levelling, the audio track among the file's own and each channel's level and
   mute, the film's alone so far (D440 §2) (`PlaybackSound`), which the
   remote changes by `chooseSound`, the server relaying each choice to the person's own devices that
@@ -629,7 +630,7 @@ for Watch Together:
 - What this browser can play: `src/playable-formats.ts`.
 - What a receiver of a cast does with its remote's choices of sound and picture, and how it tells
   the cast's session its film plays (`workedByTheRemote`, `toldTheCastHowItPlays`), apart from any
-  framework (D555 §3): `src/receiver-panels.ts`.
+  framework (D555 §3), each change told once, in its playback (D905 §4): `src/receiver-panels.ts`.
 - Waiting for a file the server is still making (`whenReady`, `textWhenReady`): `src/ready.ts`.
 - How much a player waits to have loaded before it plays: `src/ready-ahead.ts`; the wait itself,
   before a start or a seek plays: `src/start-gate.ts`.

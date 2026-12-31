@@ -37,7 +37,7 @@ func (current *session) roster() []MemberView {
 			}
 			view.Devices = append(view.Devices, DeviceView{
 				ID: attached.id, Role: attached.role, IsBuffering: attached.buffering,
-				Suspended: attached.suspended, RTTMs: attached.rttMs, CannotKeepUp: attached.cannotKeepUp,
+				Suspended: attached.suspended, CannotKeepUp: attached.cannotKeepUp,
 				Status: attached.status(current.group.fileID != 0, isLeader), IsLeader: isLeader,
 				Playback: playback, LeadsBecause: leadsBecause, CastState: attached.castState(),
 				IsLinkPoor: attached.isLinkPoor, IsCastee: isCastee,

@@ -14,6 +14,7 @@ import {
   isLeaderOf,
   otherPlayersOf,
 } from "./together-roster.ts";
+import type { PlaybackReport } from "./together.ts";
 import { GroupJumpsTold, type ChunkLoaded } from "./together-player-events.ts";
 import {
   GroupLeader,
@@ -188,7 +189,6 @@ export class GroupFollower {
     this.#wasReportedBuffering = isBuffering;
     const remembered = this.#placeRemembered(isBuffering, isLeading);
     const loadsFaster = this.#refill.loadsFaster();
-    const playback = withPlaybackId(this.#playback.report(), this.#options.playbackId);
     return {
       fileId: this.#options.fileId,
       positionMs: positionMsOf(this.#media),
@@ -196,7 +196,6 @@ export class GroupFollower {
       isBuffering,
       readyOnMs: this.#refill.readyOnMs(this.#media),
       ...(loadsFaster === undefined ? {} : { loadsFaster }),
-      ...(playback === undefined ? {} : { playback }),
       ...(this.#options.page?.visibilityState === "hidden" ? { isPageHidden: true } : {}),
       ...remembered,
       // Its film played to its end, which its leader's stops a group with nothing next (D516).
@@ -569,10 +568,17 @@ export class GroupFollower {
     }
   };
 
-  /** Its player began another quality: told the session with its state, for a cast's remote. */
+  /**
+   * How it plays its film, for a cast's remote (D371 §4), naming the playback it plays by; undefined
+   * where it was given no delivery to say. Said apart from its state, as it changes (D905 §4).
+   */
+  readonly playback = (): PlaybackReport | undefined =>
+    withPlaybackId(this.#playback.report(), this.#options.playbackId);
+
+  /** Its player began another quality: told the session with its playback, for a cast's remote. */
   readonly qualitySwitched = (event: Event): void => {
     if (this.#playback.heard(event)) {
-      this.#connection.reportState();
+      this.#connection.reportPlayback();
     }
   };
 

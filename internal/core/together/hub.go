@@ -351,9 +351,13 @@ type device struct {
 	// state that cast is in, as only its castee does, which its roster entry then shows (D555 §4).
 	cast          *casting
 	saysCastState bool
-	// playback is how its player last said it plays the film: delivered as it is or converted, at
-	// which quality, on what link (D371 §4); nil until it says.
+	// playback is how its player last said it plays the film, in a playback message: delivered as it
+	// is or converted, at which quality, on what link (D371 §4); nil until it says. It is kept, since
+	// a device says it only as it changes (D905 §4).
 	playback *Playback
+	// listed is the tracks of the playback its playback names, as the playbacks keep them (findTracks):
+	// sent its session once the session's film is theirs (takeTracks); nil for none.
+	listed *FoundTracks
 	// tracks are the tracks of the playback it, a castee, last named, as its session was sent them
 	// (takeTracks, D905 §1); nil until then, and for any other device.
 	tracks *PlaybackTracks
@@ -385,8 +389,9 @@ type device struct {
 	send  Sender
 }
 
-// takeState keeps what a device says of itself: a state report's buffering, round trip and playback,
-// the first that is not buffering making it one that has been ready; a suspension, or its end.
+// takeState keeps what a device says of itself: a state report's buffering and round trip, the first
+// that is not buffering making it one that has been ready; a suspension, or its end; its playback,
+// said in a playback message alone (D905 §4), with the tracks the playbacks list for it.
 func (each *device) takeState(message Inbound) {
 	switch message.Type {
 	case MessageState:
@@ -399,16 +404,13 @@ func (each *device) takeState(message Inbound) {
 			each.rttMs = message.RTTMs
 		}
 		each.cannotKeepUp = message.CannotKeepUp
-		if message.Playback != nil && message.Playback.isKnown() {
-			each.playback = message.Playback
-		}
 	case MessageSuspend:
 		each.suspended = message.Reason
 	case MessageResume:
 		each.suspended = ""
 	case MessagePlayback:
 		if message.Playback != nil && message.Playback.isKnown() {
-			each.playback = message.Playback
+			each.playback, each.listed = message.Playback, message.listed
 		}
 	case MessageHello, MessagePing, MessageCommand, MessageRTC, MessageNote, MessageStanding, MessageSound,
 		MessagePicture, MessageCastState, MessageLink, MessageVoiceSending, MessageCasting, MessageRole, MessageWelcome,

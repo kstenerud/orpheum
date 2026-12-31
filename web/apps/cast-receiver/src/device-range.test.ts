@@ -109,7 +109,7 @@ describe("a Chromecast's dynamic range, chosen on its cast's remote (D598 §3)",
     const said = (): unknown =>
       sent
         .map((text) => JSON.parse(text) as { type: string; playback?: { sound?: unknown } })
-        .filter((message) => message.type === "state")
+        .filter((message) => message.type === "playback")
         .at(-1)?.playback?.sound;
     await vi.waitFor(() => {
       expect(said()).toMatchObject({ soundRangeMode: "full" });
@@ -118,7 +118,7 @@ describe("a Chromecast's dynamic range, chosen on its cast's remote (D598 §3)",
     const lastPlayback = (): unknown =>
       sent
         .map((text) => JSON.parse(text) as { type: string; playback?: { playbackId?: unknown } })
-        .filter((message) => message.type === "state")
+        .filter((message) => message.type === "playback")
         .at(-1)?.playback?.playbackId;
     expect(lastPlayback()).toBe(31);
     session?.onMessage(
