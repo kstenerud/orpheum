@@ -140,6 +140,12 @@ class CpuShare(unittest.TestCase):
             revert_red_commands.CPU_SHARE = old
         self.assertEqual(done.args, ["true"])
 
+    def test_a_probes_run_retries_no_flake(self) -> None:
+        """A retried pass would count as the reverted change's (D907): every run says retry none."""
+        import flake_retry
+        done = run_whole_group(["sh", "-c", f'echo "${flake_retry.DISABLED}"'], tempfile.gettempdir(), 10)
+        self.assertEqual(done.stdout.strip(), "1")
+
     def test_the_run_takes_the_probes_share_of_the_cpus(self) -> None:
         """run_whole_group hands every command to revert_red_commands.shared with the probe's share."""
         seen: list[tuple[list[str], int | None]] = []
