@@ -215,6 +215,35 @@ describe("a Play page whose playback start is not answered (the owner's Chrome, 
     expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /playback/late/report");
   });
 
+  it("lets go of the playback given up at Try again as its answer lands late, as left", async () => {
+    const heard: Heard[] = [];
+    const late = new HeldAnswer();
+    const services = servedBy(
+      { "POST /playback": [late, unanswered], ...playing("t"), ...playing("late") },
+      heard,
+    );
+    mounted = await mountOnFakedTimers(services);
+    await passMs(playbackUnansweredAfterMs);
+    const clicking = click(buttonWithText(mounted.container, "Try again"));
+    await passMs(500);
+    await clicking;
+    late.land([200, lateDecision]);
+    await passMs(500);
+    const leave = heard.find((each) => each.methodAndPath === "DELETE /playback/late");
+    expect(leave?.query).toBe("?reason=left");
+  });
+
+  it("lets go of the playback asked for as the page was left, as its answer lands late", async () => {
+    const heard: Heard[] = [];
+    const late = new HeldAnswer();
+    const services = servedBy({ "POST /playback": [late], ...playing("late") }, heard);
+    const page = await mount(withServices(<Play fileId={2} start={resumes} />, services));
+    page.unmount();
+    late.land([200, lateDecision]);
+    await settleUntil(() => heard.some((each) => each.methodAndPath === "DELETE /playback/late"));
+    expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /playback/late/report");
+  });
+
   it("offers Try again for a start that failed, and asks again at it", async () => {
     const heard: Heard[] = [];
     const services = servedBy({ "POST /playback": [refusal(500, "internal"), unanswered] }, heard);

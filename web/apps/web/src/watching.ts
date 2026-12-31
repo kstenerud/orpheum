@@ -515,6 +515,14 @@ export class Watching {
     isPlayed = true,
   ): Promise<PlaybackDecision> {
     const decision = startedAsThisBrowserStarts(await requestPlayback(this.api, fileId, asked));
+    if (asked.signal?.aborted === true) {
+      // Answered after it was given up, its page gone or asked again at Try again: the server made it
+      // all the same, and nothing will play it, so it is let go of as left, its film's work keeping
+      // its priority for the ask that may follow; else it would run on, kept here, until another
+      // film is watched.
+      leavePlayback(this.api, decision.mediaToken, "left");
+      asked.signal.throwIfAborted();
+    }
     if (this.fileId === fileId) {
       this.tokens.add(decision.mediaToken);
       if (isPlayed) {
