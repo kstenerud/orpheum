@@ -257,6 +257,18 @@ describe("the cast's remote choosing what the receiver shows, and its ⏮ (D440 
     ]);
   });
 
+  it("puts the receiver's subtitle timing in step with Reset, the menu kept open, as the player's 💬 does", async () => {
+    const { session } = await casting({});
+    const subtitles = [{ key: "s5", label: "English" }];
+    await session.say(shows({ subtitles, subtitleKey: "s5", subtitleOffsetMs: 1500 }));
+    await click(opener("Audio & subtitles"));
+    await click(buttonWithText(mounted!.container, "Reset subtitle timing"));
+    expect(session.heard.filter((each) => each["type"] === "picture")).toEqual([
+      { type: "picture", picture: { kind: "subtitleOffset" } }, // in step: the wire leaves out a 0
+    ]);
+    expect(mounted!.container.querySelector("dialog")).not.toBeNull();
+  });
+
   // The plan's "The cast remote's harder parts", item 3: the player's Find subtitles, on the remote.
   it("finds a subtitle for the receiver's file, even where it has none, and tells the receiver one was fetched", async () => {
     const heard: Heard[] = [];
