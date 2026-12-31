@@ -57,6 +57,7 @@ func (hub *Hub) handleHeld(ctx context.Context, attachment Attachment, message I
 			Type: MessagePong, TMono: message.TMono, Seq: handled.group.seq,
 			Group: handled.groupView(now),
 		})
+		handled.notePing(ctx, sender, from, message.TMono, now)
 		handled.passStalledLead(now)
 	case MessageState, MessageSuspend, MessageResume:
 		handled.takeState(ctx, now, sender, from, message)

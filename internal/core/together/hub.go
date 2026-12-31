@@ -329,6 +329,7 @@ type device struct {
 	buffering      bool
 	suspended      SuspendReason
 	rttMs          int64
+	lastPing       pingHeard // notePing
 	// hasBeenReady is whether it has once said it is ready to play: until then the roster shows it
 	// loading.
 	hasBeenReady bool
