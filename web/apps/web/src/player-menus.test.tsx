@@ -302,6 +302,36 @@ describe("the overlay's menus (D407 §8)", () => {
     expect(openerNamed("Audio & subtitles")).toBeDefined();
   });
 
+  it("lists no subtitle track with no key in 💬's Subtitles, nor draws 💬 for one alone, as a remote's list leaves it out (D903 §2)", async () => {
+    const chosen: Chosen = { subtitles: [], audio: [] };
+    const tracks = tracksNoting(chosen);
+    const [english] = tracks.subtitles.tracks;
+    const keyless = { ...english!, streamId: 0, language: "de" };
+    const on = await drawn({
+      ...tracks,
+      subtitles: { ...tracks.subtitles, tracks: [...tracks.subtitles.tracks, keyless] },
+    });
+    await opened(on, "Audio & subtitles");
+    await openedSubmenu(on, "Subtitles: Off");
+    expect(places(on)).toEqual(["‹Subtitles", "Off", "English", "French"]);
+    on.unmount();
+    const oneSound = { ...tracks.audio, tracks: tracks.audio.tracks.slice(0, 1) };
+    mounted = await mount(
+      withServices(
+        <PlayerTracksContext
+          value={{
+            ...tracks,
+            subtitles: { ...tracks.subtitles, tracks: [keyless] },
+            audio: oneSound,
+          }}
+        >
+          <PlayerMenus videoRef={createRef()} shown={everyMenu} onOpenChange={() => undefined} />
+        </PlayerTracksContext>,
+      ),
+    );
+    expect(openerNamed("Audio & subtitles")).toBeUndefined();
+  });
+
   it("draws nothing without the film's tracks", async () => {
     mounted = await mount(
       withServices(

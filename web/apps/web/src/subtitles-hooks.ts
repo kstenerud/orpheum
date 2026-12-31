@@ -9,8 +9,9 @@ import type { ActionChoice } from "./route-chooser-model.ts";
 import { useTrackLabel, type SubtitleChoice } from "./subtitle-choice.ts";
 
 /**
- * The choices of the subtitles: Off first, then each track by its name, the chosen one current. Under
- * the film (TrackMenu) and over it, 💬 (player-menus.tsx), alike.
+ * The choices of the subtitles: Off first, then each track by its name, the chosen one current, a
+ * track with no key left out, as a remote's list leaves it (D903 §2). Under the film (TrackMenu) and
+ * over it, 💬 (player-menus.tsx), alike.
  */
 export function useSubtitleChoices(choice: SubtitleChoice): readonly ActionChoice[] {
   const { t } = useTranslation();
@@ -24,17 +25,21 @@ export function useSubtitleChoices(choice: SubtitleChoice): readonly ActionChoic
       choose(undefined);
     },
   };
-  const trackChoices = tracks.map((track): ActionChoice => {
+  const trackChoices = tracks.flatMap((track): ActionChoice[] => {
     const key = subtitleTrackKey(track);
-    const label = labelOf(track);
-    return {
-      key: key ?? label,
-      label,
-      isCurrent: key !== undefined && key === chosenTrackKey,
-      onChoose: () => {
-        choose(key);
+    if (key === undefined) {
+      return []; // nothing to choose it by: chosen, it was Off (D903 §2)
+    }
+    return [
+      {
+        key,
+        label: labelOf(track),
+        isCurrent: key === chosenTrackKey,
+        onChoose: () => {
+          choose(key);
+        },
       },
-    };
+    ];
   });
   return [off, ...trackChoices];
 }

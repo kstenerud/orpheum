@@ -32,8 +32,8 @@ export function AudioAndSubtitlesMenu(props: {
   const audioChoices = useAudioChoices(tracks.audio);
   const subtitleChoices = useSubtitleChoices(choice);
   const styleChoices = useSubtitleStyleChoices(choice);
-  if (audioChoices.length < 2 && choice.tracks.length === 0 && onFind === undefined) {
-    return null; // only Off and one track: nothing to choose (the owner, 2026-11-23)
+  if (audioChoices.length < 2 && subtitleChoices.length < 2 && onFind === undefined) {
+    return null; // one sound track and Off alone: nothing to choose (the owner, 2026-11-23)
   }
   const isSubtitleOn = choice.chosenTrackKey !== undefined;
   return (
