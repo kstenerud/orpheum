@@ -47,3 +47,22 @@ func TestListedOf_AnIssuedPlaybackKeepsTheTracksARemoteLists(t *testing.T) {
 		t.Errorf("a playback never issued lists tracks; want none")
 	}
 }
+
+// A playback played direct lists every one of the file's audio tracks, its sounds all the original's:
+// a browser receiver switches to one by asking for the film again onto its ladder, as it offered
+// before the core listed them (D905 §1).
+func TestListedOf_ADirectPlaybackListsEveryAudioTrack(t *testing.T) {
+	t.Parallel()
+	first := AudioTrack{StreamID: 11, AudioTrackIndex: 0, Language: "en"}
+	second := AudioTrack{StreamID: 12, AudioTrackIndex: 1, Language: "de"}
+	got := listedOf(9, Started{
+		AudioTracks: []AudioTrack{first, second},
+		Tracks: Tracks{Sounds: []SoundTrack{
+			{AudioTrackIndex: 0, IsOriginal: true}, {AudioTrackIndex: 1, IsOriginal: true},
+		}},
+	})
+	want := Listed{FileID: 9, AudioTracks: []AudioTrack{first, second}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("a direct playback lists %+v; want %+v", got, want)
+	}
+}

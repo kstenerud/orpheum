@@ -9,8 +9,11 @@ import (
 )
 
 // Listed is a playback's tracks as a cast's remote lists them, each as its facts and never a label
-// (D905 §1): the file's audio tracks its ladder has a rendition of to switch to, as a receiver keeps
-// them (web/apps/cast-receiver's sound-panel.ts), and its subtitles that have a key. Kept from its
+// (D905 §1): the file's audio tracks the castee can switch to, and its subtitles that have a key. On
+// a ladder those are the tracks it has a rendition of, as a receiver keeps them
+// (web/apps/cast-receiver's sound-panel.ts); played direct, every one of the file's, as a browser
+// receiver asks for the film again onto its ladder for one (ladder-sound.ts's useOwnTrackChoice), and a
+// Chromecast never plays direct (its receiverFormats name no container). Kept from its
 // start, which a subtitle fetched later starts again (start-window.ts's restartMidPlay), so they
 // are the playback's whole life.
 type Listed struct {
@@ -24,7 +27,7 @@ type Listed struct {
 func listedOf(fileID int64, started Started) Listed {
 	listed := Listed{FileID: fileID}
 	for _, track := range started.AudioTracks {
-		if hasRendition(started.Tracks.Sounds, track.AudioTrackIndex) {
+		if started.OnLadder == nil || hasRendition(started.Tracks.Sounds, track.AudioTrackIndex) {
 			listed.AudioTracks = append(listed.AudioTracks, track)
 		}
 	}

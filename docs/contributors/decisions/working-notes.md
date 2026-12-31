@@ -46074,9 +46074,10 @@ route returning them ("ok then we go with your recommendations"). Amends D371 §
 
 1. **A playback's track lists leave its report.** The core sends them once per castee playback, on
    the cast session, in a message of their own: when a castee's report names a playback it has not
-   sent them for, and to a device that joins while one plays. They are the playback decision's, as
-   the receiver keeps them: audio tracks with a rendition in the ladder, subtitles with a key, each
-   as its facts (language, title, kind; forced, hearing-impaired, fetched), not a label. Before, each
+   sent them for, and to a device that joins while one plays. They are the playback decision's: the
+   audio tracks the castee can switch to (on a ladder those with a rendition in it; played direct,
+   every one of the file's, as a browser receiver asks for the film again for one; a Chromecast
+   never plays direct), and the subtitles with a key, each as its facts (language, title, kind; forced, hearing-impaired, fetched), not a label. Before, each
    castee echoed back every 5 s the lists the core had sent it, labelled in its own language.
 2. **The remote labels subtitles in the viewer's language**, by the labeller that labels audio
    tracks; this builds D903 §6, which no longer costs the report's room.
@@ -46101,6 +46102,6 @@ route returning them ("ok then we go with your recommendations"). Amends D371 §
 
 **Proven by** (1–3 built):
 
-- 1: listed_test.go "TestListedOf_AnIssuedPlaybackKeepsTheTracksARemoteLists"; tracks_test.go "TestHub_ACasteesTracksAreSentOnceForEachPlayback"; tracks_test.go "TestHub_ADeviceJoiningACastIsSentItsTracks"; tracks_test.go "TestHub_NoTracksAreSentForAPlaybackNotTheSessionsFilms"; text_bounds_internal_test.go "TestTextBounds_TheCoreCutsTheTracksItSends"; target-tracks.test.ts "lists none of another playback's tracks than the one the castee says it plays (D905 §1)"
+- 1: listed_test.go "TestListedOf_AnIssuedPlaybackKeepsTheTracksARemoteLists"; listed_test.go "TestListedOf_ADirectPlaybackListsEveryAudioTrack"; tracks_test.go "TestHub_ACasteesTracksAreSentOnceForEachPlayback"; tracks_test.go "TestHub_ADeviceJoiningACastIsSentItsTracks"; tracks_test.go "TestHub_NoTracksAreSentForAPlaybackNotTheSessionsFilms"; text_bounds_internal_test.go "TestTextBounds_TheCoreCutsTheTracksItSends"; target-tracks.test.ts "lists none of another playback's tracks than the one the castee says it plays (D905 §1)"
 - 2: target-tracks.test.ts "names each subtitle in the viewer's language, as the Play page names it (D905 §2)"
 - 3: tracks_test.go "TestHub_OnlyACasteesPlaybackIsInTheRoster"; the size tests in together_message_size_internal_test.go of a roster of two castees and of a tracks message, each at every bound; together-own.test.tsx "says no playback in its own session, nor in the Watch Together session it hosts: a castee alone says one, in its cast's (D905 §3)"; cast-receiver-sound.test.tsx "tells the cast's session how it sounds, and hears its remote there, while it leads Watch Together"
