@@ -393,7 +393,7 @@ export default tseslint.config(
             },
             {
               name: "@orpheum/player",
-              importNames: ["playTrackChosen", "chooseSoundInPlace", "setAudioRendition"],
+              importNames: ["playTrackChosen", "chooseSoundInPlace"],
               message:
                 "A menu chooses a track through target.tracks' choose (D903 §3), which does nothing for the track already playing; it never switches one itself.",
             },

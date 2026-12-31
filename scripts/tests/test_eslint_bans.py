@@ -31,8 +31,22 @@ class EslintBans(unittest.TestCase):
                     self.assertIsNotNone(module, f"{specifier} resolves to no module: the ban matches no import")
                     assert module is not None
                     text = module.read_text(encoding="utf-8")
-                    self.assertRegex(text, rf"export\s+(?:async\s+)?(?:function|const|class|let)\s+{name}\b",
-                                     f"{specifier} does not export {name}")
+                    self.assertTrue(exports(text, name), f"{specifier} does not export {name}")
+
+    def test_a_name_is_exported_declared_or_in_a_list_but_not_by_type_alone(self):
+        self.assertTrue(exports("export async function chosen() {}", "chosen"))
+        self.assertTrue(exports('export {\n  other,\n  chosen,\n} from "./ladder.ts";', "chosen"))
+        self.assertFalse(exports('export type { chosen } from "./ladder.ts";', "chosen"))
+        self.assertFalse(exports('export { chosenOther } from "./ladder.ts";', "chosen"))
+
+
+def exports(text: str, name: str) -> bool:
+    """Whether a module's text exports name as a value: declared exported, or in an `export { … }`
+    list, a barrel's re-export; an `export type { … }` list exports no value an import could take."""
+    if re.search(rf"export\s+(?:async\s+)?(?:function|const|class|let)\s+{name}\b", text):
+        return True
+    return any(re.search(rf"(?<![\w$]){name}\b(?!\s+as\b)", names)
+               for names in re.findall(r"export\s*\{([^}]*)\}", text))
 
 
 if __name__ == "__main__":
