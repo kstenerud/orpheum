@@ -134,7 +134,7 @@ describe("the receiver's sound, worked by its remote (sound-panel.ts)", () => {
       methodAndPath: "PUT /files/4/preferences",
       body: { audioChoice: { streamId: 2 } },
     });
-    expect(chosenTrack).toHaveBeenCalledWith(tracks[1]);
+    expect(chosenTrack).toHaveBeenCalledWith(tracks[1], "remote");
     expect(lastSound()).toMatchObject({ isBoostOn: true, audioStreamId: 2 });
   });
 

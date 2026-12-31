@@ -3,7 +3,7 @@
 import type { PlaybackDecision } from "@orpheum/sdk/playback-request";
 
 import type { ChunkedPlayback } from "./chunked.ts";
-import type { SoundChoiceCause } from "./hls.ts";
+import type { SoundAskedBy, SoundChoiceCause } from "./hls.ts";
 
 // Which of a film's ladder sounds a player plays, as every view plays and switches them, the web's
 // pages and the cast receiver alike (playback-assembled-once.md phase 4): each audio rendition of its
@@ -50,12 +50,20 @@ export function ladderAudioRenditionIndex(
 export function chooseSoundInPlace(
   playback: SwitchesSound | undefined,
   index: number | undefined,
-  choice: { readonly cause: SoundChoiceCause; readonly heard: () => void },
+  choice: {
+    readonly cause: SoundChoiceCause;
+    readonly heard: () => void;
+    /** Who asked for it, for its note (D903 §3). */
+    readonly askedBy?: SoundAskedBy | undefined;
+  },
 ): boolean {
   if (playback === undefined || index === undefined || !playback.canSwitchSoundInPlace) {
     return false;
   }
-  playback.setAudioRendition(index, choice.cause, choice.heard);
+  playback.setAudioRendition(index, choice.cause, {
+    onHeard: choice.heard,
+    askedBy: choice.askedBy,
+  });
   return true;
 }
 
@@ -91,17 +99,21 @@ export function playTrackChosen(
     readonly audioTrackIndex: number;
     readonly isBoostOn: boolean;
     readonly tracks: DecidedTracks;
+    /** Who asked for it, for the player's note (D903 §3). */
+    readonly askedBy?: SoundAskedBy | undefined;
   },
   ways: {
-    readonly playSound: ((sound: PlayingSound, cause: SoundChoiceCause) => boolean) | undefined;
+    readonly playSound:
+      | ((sound: PlayingSound, cause: SoundChoiceCause, askedBy?: SoundAskedBy) => boolean)
+      | undefined;
     readonly askAgain: () => void;
   },
 ): void {
-  const { audioTrackIndex, isBoostOn, tracks } = chosen;
+  const { audioTrackIndex, isBoostOn, tracks, askedBy } = chosen;
   const isBoosted =
     isBoostOn &&
     ladderAudioRenditionIndex(tracks, { audioTrackIndex, isBoosted: true }) !== undefined;
-  if (ways.playSound?.({ audioTrackIndex, isBoosted }, "trackChosen") !== true) {
+  if (ways.playSound?.({ audioTrackIndex, isBoosted }, "trackChosen", askedBy) !== true) {
     ways.askAgain();
   }
 }

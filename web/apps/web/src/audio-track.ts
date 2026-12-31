@@ -7,6 +7,7 @@
 
 import type { components } from "@orpheum/sdk/gen/api";
 
+import type { TrackAskedBy } from "./playback-target.ts";
 import type { PlaybackDecision } from "./watching.ts";
 
 /** One of a file's own audio tracks, which a person chooses among (D230 §5). */
@@ -23,7 +24,8 @@ export function startingAudioTrack(decision: PlaybackDecision): AudioTrack | und
 export interface AudioChoice {
   readonly tracks: readonly AudioTrack[];
   readonly chosenStreamId: number | undefined;
-  readonly choose: (track: AudioTrack) => void;
+  /** Chooses track, asked by askedBy; the track already chosen, nothing (D903 §3). */
+  readonly choose: (track: AudioTrack, askedBy: TrackAskedBy) => void;
   /** Why keeping the last choice failed, in the viewer's words; undefined while nothing has. */
   readonly problem: string | undefined;
 }

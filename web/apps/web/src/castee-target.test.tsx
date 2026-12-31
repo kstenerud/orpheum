@@ -5,7 +5,7 @@ import "./i18n.ts";
 
 import { everyRight, startingTuning } from "@orpheum/sdk/together";
 import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
-import { act, type JSX } from "react";
+import { act, useState, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -174,6 +174,66 @@ describe("the castee as the playback target (D555 §8)", () => {
     });
     expect(target().positionMs).toBe(300_000);
     expect(target().reportedPositionMs).toBe(61_000);
+  });
+
+  // A report is the castee's say, never a person's choice: its tracks moving, by another remote or
+  // the castee itself, send nothing back and so keep nothing (D903 §3).
+  it("sends no track or subtitle choice as the castee's reports move from one track to another (D903 §3)", async () => {
+    const connection = heardConnection();
+    const reporting = (
+      audioStreamId: number,
+      subtitleKey: string | undefined,
+    ): TogetherSnapshot => {
+      const said = {
+        ...playback,
+        sound: {
+          ...playback.sound,
+          audioStreamId,
+          audioTracks: [
+            { streamId: 80, language: "en", kind: "plain" },
+            { streamId: 81, language: "fr", kind: "plain" },
+          ],
+        },
+        picture: {
+          ...playback.picture,
+          subtitleKey,
+          subtitles: [{ key: "s5", label: "English" }],
+        },
+      };
+      const [owner] = snapshot.roster;
+      return {
+        ...snapshot,
+        roster: [{ ...owner, devices: [{ ...owner?.devices[0], playback: said }] }],
+      } as unknown as TogetherSnapshot;
+    };
+    let report: ((said: TogetherSnapshot) => void) | undefined;
+    let latest: CasteeTarget | undefined;
+    function Probe(): JSX.Element {
+      const [said, setSaid] = useState(() => reporting(80, undefined));
+      report = setSaid;
+      const session = { snapshot: said, connection };
+      latest = useCasteeTarget({
+        worked: session,
+        cast: session,
+        sent: { fileId: 4, durationMs: 600_000 },
+        isHeard: true,
+      });
+      return <span />;
+    }
+    mounted = await mount(withServices(<Probe />));
+    expect(latest?.tracks.audio?.currentStreamId).toBe(80);
+    for (const [audioStreamId, subtitleKey] of [
+      [81, "s5"],
+      [80, undefined],
+    ] as const) {
+      await act(async () => {
+        report?.(reporting(audioStreamId, subtitleKey));
+        await Promise.resolve();
+      });
+    }
+    expect(latest?.tracks.audio?.currentStreamId).toBe(80);
+    expect(connection.chooseSound).not.toHaveBeenCalled();
+    expect(connection.choosePicture).not.toHaveBeenCalled();
   });
 
   it("takes its film's sound and its choices from the cast's session, the castee's say, and sends a choice there", async () => {

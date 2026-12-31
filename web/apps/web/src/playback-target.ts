@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { SubtitleStyle } from "@orpheum/player";
+import type { SoundAskedBy, SubtitleStyle } from "@orpheum/player";
 import type { SubtitleOption } from "@orpheum/sdk/playback-picture";
 import type { SoundTrack } from "@orpheum/sdk/playback-sound";
 import type { PlaybackReport } from "@orpheum/sdk/together";
@@ -118,7 +118,7 @@ export interface TargetSubtitles {
 }
 
 /** Who asked for a track (D903 §3): a menu's press, a cast's remote, or a key. */
-export type TrackAskedBy = "menu" | "remote" | "keyboard";
+export type TrackAskedBy = SoundAskedBy;
 
 /** The device a target plays on: this one ("here"), or the castee it passes the playing to. */
 type TargetKind = "here" | "castee";

@@ -10,6 +10,7 @@ import {
   type LinkMeter,
   type PlaybackFailed,
   type PlayingSound,
+  type SoundAskedBy,
   type SoundChoiceCause,
 } from "@orpheum/player";
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
@@ -50,7 +51,11 @@ export function useLadderPlayback(
 ): ReturnType<typeof useChunkedPlayback> & {
   readonly sound: PlayingSound | undefined;
   readonly heardLevel: SoundLevel | undefined;
-  readonly playSound: (sound: PlayingSound, cause: SoundChoiceCause) => boolean;
+  readonly playSound: (
+    sound: PlayingSound,
+    cause: SoundChoiceCause,
+    askedBy?: SoundAskedBy,
+  ) => boolean;
 } {
   const { offer, positionMs, tracks, shouldStartByRememberedLink, mediaToken } = starting;
   useShapedByTheTabsLink();
@@ -67,10 +72,11 @@ export function useLadderPlayback(
   );
   const { playbackRef } = chunked;
   const playSound = useCallback(
-    (chosen: PlayingSound, cause: SoundChoiceCause): boolean => {
+    (chosen: PlayingSound, cause: SoundChoiceCause, askedBy?: SoundAskedBy): boolean => {
       const index = ladderAudioRenditionIndex(tracks, chosen);
       const isInPlace = chooseSoundInPlace(playbackRef.current, index, {
         cause,
+        askedBy,
         heard: () => {
           setHeard(chosen);
         },

@@ -13,16 +13,15 @@ import { newSoundPanel, SoundPanelContext } from "./sound-panel.ts";
 import { mount, servedBy, type Heard, type Mounted } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
-import { PlayerTracksContext } from "./player-tracks-context.ts";
+import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
 
 /** A sound not measured, which levelling leaves as it is. */
 const unlevelled = { levelling: { isMeasured: false, gainDb: 0 }, carriedGainDb: 0 };
 
 /** A film with two audio tracks, starting with the first. */
-const tracks = [
-  { streamId: 1, audioTrackIndex: 0, language: "en", kind: "plain" as const },
-  { streamId: 2, audioTrackIndex: 1, language: "fr", kind: "plain" as const },
-];
+const english = { streamId: 1, audioTrackIndex: 0, language: "en", kind: "plain" as const };
+const french = { streamId: 2, audioTrackIndex: 1, language: "fr", kind: "plain" as const };
+const tracks = [english, french];
 
 /** What a piece over the film reads of the tracks, as the menus do: the audio track chosen, as text. */
 function ChosenAudio(): JSX.Element {
@@ -94,7 +93,7 @@ describe("the film's track choices, held around the stage (player-tracks.tsx)", 
     }
     expect(switched).toHaveBeenCalledWith(true);
     // The track chosen plays with the boost as it then stands.
-    expect(chosen).toHaveBeenCalledWith(tracks[1], true);
+    expect(chosen).toHaveBeenCalledWith(tracks[1], true, "remote");
     expect(heard).toContainEqual({
       methodAndPath: "PUT /me/preferences",
       body: { isDialogueBoostOn: true },
@@ -106,6 +105,68 @@ describe("the film's track choices, held around the stage (player-tracks.tsx)", 
     expect(panel.read()).toMatchObject({ isBoostOn: true, audioStreamId: 2 });
     // A piece over the film sees the choice the remote made.
     expect(mounted.container.querySelector("output")?.textContent).toBe("2");
+  });
+
+  // A press repeated, a remote's choice sent twice: the track playing chosen again plays nothing
+  // again and keeps nothing (D903 §3).
+  it("chooses nothing for a second choice of the track playing or the subtitles showing, keeping no preference and playing nothing (D903 §3)", async () => {
+    const heard: Heard[] = [];
+    const services = servedBy(
+      {
+        "PUT /files/4/preferences": [204, undefined],
+        "GET /files/4/waits": [200, {}],
+      },
+      heard,
+    );
+    const panel = newSoundPanel();
+    const chosen = vi.fn();
+    let seen: PlayerTracks | undefined;
+    function Probe(): null {
+      seen = use(PlayerTracksContext);
+      return null;
+    }
+    mounted = await mount(
+      withServices(
+        <SoundPanelContext value={panel}>
+          <PlayerTracksProvider
+            fileId={4}
+            decision={directDecision({ audioTracks: tracks, startingAudioStreamId: 1 })}
+            videoRef={createRef()}
+            level={unlevelled}
+            onAudioChosen={chosen}
+            boost={{ isInitiallyOn: false, onSwitched: vi.fn(), isOffered: true }}
+          >
+            <Probe />
+          </PlayerTracksProvider>
+        </SoundPanelContext>,
+        services,
+      ),
+    );
+    const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+    // The first track plays with none chosen; the subtitles are off.
+    await act(async () => {
+      seen?.audio.choose(english, "menu");
+      seen?.subtitles.choose(undefined);
+      panel.choose({ kind: "audioTrack", streamId: 1 });
+      await settle();
+    });
+    expect(chosen).not.toHaveBeenCalled();
+    expect(heard.filter((each) => each.methodAndPath === "PUT /files/4/preferences")).toEqual([]);
+
+    // The second track chosen twice plays once and is kept once.
+    await act(async () => {
+      seen?.audio.choose(french, "menu");
+      await settle();
+    });
+    await act(async () => {
+      seen?.audio.choose(french, "menu");
+      panel.choose({ kind: "audioTrack", streamId: 2 });
+      await settle();
+    });
+    expect(chosen.mock.calls).toEqual([[french, false, "menu"]]);
+    expect(heard.filter((each) => each.methodAndPath === "PUT /files/4/preferences")).toEqual([
+      { methodAndPath: "PUT /files/4/preferences", body: { audioChoice: { streamId: 2 } } },
+    ]);
   });
 
   it("shows the remote no boost where the sound offers none", async () => {

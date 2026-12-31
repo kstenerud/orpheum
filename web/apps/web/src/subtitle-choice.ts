@@ -145,7 +145,11 @@ function useTrackAndStyle(
   };
   return {
     chosenTrackKey,
+    // The track showing chosen again does nothing: nothing kept, nothing loaded again (D903 §3).
     choose: (key) => {
+      if (key === chosenTrackKey) {
+        return;
+      }
       setChosenTrackKey(key);
       keep(isGuest ? undefined : keeping.keepChoice(key));
     },

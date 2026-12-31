@@ -61,8 +61,8 @@ function hereTracks(
     audio: {
       tracks: audioTracks,
       chosenStreamId: chosen.streamId,
-      choose: (track) => {
-        asked.push(`audio ${String(track.streamId)}`);
+      choose: (track, askedBy) => {
+        asked.push(`audio ${String(track.streamId)} by ${askedBy}`);
       },
       problem: undefined,
     },
@@ -111,7 +111,7 @@ describe("the video here's tracks as its target holds them (hereTracksOf, D903 �
     const asked: Asked = [];
     const tracks = hereTracksOf(hereTracks(asked, { offsetMs: 300 }), labelOf);
 
-    tracks.audio?.choose(81, "menu");
+    tracks.audio?.choose(81, "remote");
     tracks.audio?.choose(99, "menu");
     tracks.subtitles?.choose("s7", "menu");
     tracks.subtitles?.choose(undefined, "menu");
@@ -119,7 +119,7 @@ describe("the video here's tracks as its target holds them (hereTracksOf, D903 �
     tracks.subtitles?.style?.choose("simple");
 
     expect(asked).toEqual([
-      "audio 81",
+      "audio 81 by remote",
       "subtitles s7",
       "subtitles off",
       "shift -500",
@@ -210,6 +210,24 @@ describe("a castee's tracks as it reports them (casteeTracksOf, D903 §1)", () =
       JSON.stringify({ kind: "subtitles" }),
       JSON.stringify({ kind: "subtitleOffset", ms: 200 }),
     ]);
+  });
+
+  // A press repeated, a choice the castee already shows: nothing goes, so it switches nothing and its
+  // sender keeps nothing (D903 §3).
+  it("sends nothing for a choice of the audio track or subtitles the castee says it plays (D903 §3)", () => {
+    const sent: string[] = [];
+    const tracks = casteeTracksOf(report, connectionNoting(sent), undefined);
+    const off = casteeTracksOf(
+      { ...report, picture: { subtitles: [], canPlayOriginal: false } },
+      connectionNoting(sent),
+      undefined,
+    );
+
+    tracks.audio?.choose(81, "menu");
+    tracks.subtitles?.choose("s5", "remote");
+    off.subtitles?.choose(undefined, "menu");
+
+    expect(sent).toEqual([]);
   });
 
   it("holds no tracks before the castee reports, nor the audio or subtitles it does not say (D555 §10)", () => {

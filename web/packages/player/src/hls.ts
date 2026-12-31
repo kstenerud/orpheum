@@ -31,11 +31,25 @@ import { linkNoter } from "./link-estimate.ts";
 export type SoundChoiceCause = "boostOn" | "boostOff" | "trackChosen";
 
 /**
- * Chooses the audio rendition at index, in the master playlist's order, for cause; onHeard, where
- * given, is told once the new sound is heard, its chunk at the playhead loaded and appended (at once
- * where it already plays), so a gain of its own is applied then, never to the sound still playing.
+ * Who asked for a track (D903 §3): a menu's press, a remote's choice or a key. Its note names it, so
+ * a sound lost after a switch can be matched to a person's or a remote's choice, or ruled out.
  */
-export type ChooseAudio = (index: number, cause: SoundChoiceCause, onHeard?: () => void) => void;
+export type SoundAskedBy = "menu" | "remote" | "keyboard";
+
+/**
+ * Chooses the audio rendition at index, in the master playlist's order, for cause; how.onHeard,
+ * where given, is told once the new sound is heard, its chunk at the playhead loaded and appended (at
+ * once where it already plays), so a gain of its own is applied then, never to the sound still
+ * playing; how.askedBy, where given, is named in its note.
+ */
+export type ChooseAudio = (
+  index: number,
+  cause: SoundChoiceCause,
+  how?: {
+    readonly onHeard?: (() => void) | undefined;
+    readonly askedBy?: SoundAskedBy | undefined;
+  },
+) => void;
 
 /** A prepared rendition playing in a video element. */
 export interface HlsPlayback {
@@ -235,16 +249,17 @@ export function keepAudioRendition(
     }
     switchInForm(hls, { place, sound: data.audioTracks[place] }, switchedTo?.form);
   });
-  return (index, cause, onHeard) => {
+  return (index, cause, { onHeard, askedBy } = {}) => {
     if (index === kept && chosen === undefined) {
       onHeard?.();
       return;
     }
     const playing = String(kept ?? hls.audioTrack);
+    const why = askedBy === undefined ? cause : `${cause}, asked by ${askedBy}`;
     note(
       cutsAtOnce(cause)
-        ? `sound ${String(index)} chosen (${cause}), cut in at the playhead over sound ${playing}`
-        : `sound ${String(index)} chosen (${cause}), loading at the playhead as sound ${playing} plays`,
+        ? `sound ${String(index)} chosen (${why}), cut in at the playhead over sound ${playing}`
+        : `sound ${String(index)} chosen (${why}), loading at the playhead as sound ${playing} plays`,
     );
     kept = index;
     chosen = { id: index, cause, onHeard };

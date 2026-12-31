@@ -48,10 +48,10 @@ function hereAudioOf(audio: PlayerTracks["audio"]): TargetAudio {
   return {
     tracks: tracks.map(soundTrackOf),
     currentStreamId: chosenStreamId ?? tracks[0]?.streamId,
-    choose: (streamId) => {
+    choose: (streamId, askedBy) => {
       const track = tracks.find((each) => each.streamId === streamId);
       if (track !== undefined) {
-        audio.choose(track);
+        audio.choose(track, askedBy);
       }
     },
   };
@@ -87,7 +87,8 @@ export function hereSubtitlesOf(
  * A castee's tracks as it last reported them, each choice sent to it through connection, which keeps
  * the person's (useKeptByTheSender), problem that keeping's: its audio tracks where it says its
  * sound, its subtitles where it says its picture; none of either before it says it, nor while there
- * is no connection to send a choice over (D555 §10).
+ * is no connection to send a choice over (D555 §10). A choice of the track or subtitle it says it
+ * plays sends nothing (D903 §3).
  */
 export function casteeTracksOf(
   playback: PlaybackReport | undefined,
@@ -107,7 +108,9 @@ export function casteeTracksOf(
             tracks: sound.audioTracks,
             currentStreamId: sound.audioStreamId,
             choose: (streamId) => {
-              connection.chooseSound({ kind: "audioTrack", streamId });
+              if (streamId !== sound.audioStreamId) {
+                connection.chooseSound({ kind: "audioTrack", streamId });
+              }
             },
           },
     subtitles:
@@ -118,7 +121,9 @@ export function casteeTracksOf(
             currentKey: picture.subtitleKey,
             offsetMs: picture.subtitleOffsetMs ?? 0,
             choose: (key) => {
-              connection.choosePicture({ kind: "subtitles", key });
+              if (key !== picture.subtitleKey) {
+                connection.choosePicture({ kind: "subtitles", key });
+              }
             },
             setOffsetMs: (ms) => {
               connection.choosePicture({ kind: "subtitleOffset", ms });

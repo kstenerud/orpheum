@@ -13,7 +13,7 @@ import type { ActionChoice } from "./route-chooser-model.ts";
 import { useSoundPart } from "./sound-panel.ts";
 import type { AudioTrack } from "./audio-track.ts";
 import type { AudioChoice } from "./audio-track.ts";
-import type { TargetAudio } from "./playback-target.ts";
+import type { TargetAudio, TrackAskedBy } from "./playback-target.ts";
 
 /** The server's decision on how a file plays, as play.tsx names it. */
 type PlaybackDecision = components["schemas"]["StartPlaybackOutputBody"];
@@ -25,15 +25,15 @@ type PlaybackDecision = components["schemas"]["StartPlaybackOutputBody"];
 function useTracksWorkedByARemote(
   tracks: readonly AudioTrack[],
   chosenStreamId: number | undefined,
-  choose: (track: AudioTrack) => void,
+  choose: AudioChoice["choose"],
 ): void {
   const shownTracks = useMemo(() => tracks.map(soundTrackOf), [tracks]);
   useSoundPart({ kind: "audioTrack", streamId: chosenStreamId, tracks: shownTracks }, (choice) => {
     const track = tracks.find(
       (each) => choice.kind === "audioTrack" && each.streamId === choice.streamId,
     );
-    if (track !== undefined && track.streamId !== chosenStreamId) {
-      choose(track);
+    if (track !== undefined) {
+      choose(track, "remote");
     }
   });
 }
@@ -76,13 +76,15 @@ export function audioTrackLabel(
 interface AudioChoiceWays {
   readonly fileId: number;
   readonly decision: PlaybackDecision;
-  readonly onChosen: (track: AudioTrack) => void;
+  readonly onChosen: (track: AudioTrack, askedBy: TrackAskedBy) => void;
 }
 
 /**
  * The choice of a file's audio track, starting with the track the playback starts with. A choice is
- * kept for the person, and then onChosen() plays it. A cast's remote shows the tracks and chooses
- * among them whether or not a menu is drawn (sound-panel.ts).
+ * kept for the person, and then onChosen() plays it, told who asked; a choice of the track playing,
+ * the chosen or else the first, does nothing, here alone, so no press or remote repeats a switch
+ * (D903 §3). A cast's remote shows the tracks and chooses among them whether or not a menu is drawn
+ * (sound-panel.ts).
  */
 export function useAudioChoice(props: AudioChoiceWays): AudioChoice {
   const { t } = useTranslation();
@@ -92,12 +94,15 @@ export function useAudioChoice(props: AudioChoiceWays): AudioChoice {
   const tracks = useMemo(() => props.decision.audioTracks ?? [], [props.decision.audioTracks]);
   // A guest keeps no choice, a person's preferences refused it (D469 §4, D471): it plays one.
   const isGuest = useIsGuest();
-  const choose = (track: AudioTrack): void => {
+  const choose = (track: AudioTrack, askedBy: TrackAskedBy): void => {
+    if (track.streamId === (chosenStreamId ?? tracks[0]?.streamId)) {
+      return;
+    }
     setProblem(undefined);
     setChosenStreamId(track.streamId);
     (isGuest ? Promise.resolve() : writes.keepAudioChoice(props.fileId, track.streamId)).then(
       () => {
-        props.onChosen(track);
+        props.onChosen(track, askedBy);
       },
       (cause: unknown) => {
         setProblem(problemText(t, cause));

@@ -10,6 +10,7 @@ import {
   soundOffset,
   type Gain,
   type PlayingSound,
+  type SoundAskedBy,
   type SoundChoiceCause,
   type SoundOffset,
   type SwitchesSound,
@@ -249,7 +250,7 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
     const { audioTrackIndex } = track;
     const { tracks } = this.decision;
     playTrackChosen(
-      { audioTrackIndex, isBoostOn: this.playing.isBoosted, tracks },
+      { audioTrackIndex, isBoostOn: this.playing.isBoosted, tracks, askedBy: "remote" },
       { playSound: this.playSound, askAgain: playsOn },
     );
   }
@@ -259,12 +260,17 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
    * switch in place (chooseSoundInPlace); whether it did. The sound playing is the chosen one only
    * where it did.
    */
-  private readonly playSound = (sound: PlayingSound, cause: SoundChoiceCause): boolean => {
+  private readonly playSound = (
+    sound: PlayingSound,
+    cause: SoundChoiceCause,
+    askedBy?: SoundAskedBy,
+  ): boolean => {
     const was = this.playing;
     this.playing = sound; // as it is heard, the level is the chosen sound's
     const index = ladderAudioRenditionIndex(this.decision.tracks, sound);
     const isInPlace = chooseSoundInPlace(this.playback, index, {
       cause,
+      askedBy,
       heard: () => {
         this.level();
       },

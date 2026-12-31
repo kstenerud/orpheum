@@ -106,6 +106,39 @@ describe("another audio track chosen on a film's ladder (audio-switch-and-retimi
     expect(asked).toEqual([]);
   });
 
+  it("tells its player who asked for the track, for its note (D903 §3)", () => {
+    const asked: (string | undefined)[] = [];
+    const ways = {
+      playSound: (_sound: PlayingSound, _cause: SoundChoiceCause, askedBy?: string) => {
+        asked.push(askedBy);
+        return true;
+      },
+      askAgain: () => undefined,
+    };
+    playTrackChosen(
+      { audioTrackIndex: 1, isBoostOn: false, tracks: ladderTracks(), askedBy: "menu" },
+      ways,
+    );
+    const choices: (string | undefined)[] = [];
+    const playback = {
+      canSwitchSoundInPlace: true,
+      setAudioRendition: (
+        _index: number,
+        _cause: SoundChoiceCause,
+        how?: { readonly askedBy?: string | undefined },
+      ) => {
+        choices.push(how?.askedBy);
+      },
+    };
+    chooseSoundInPlace(playback, 2, {
+      cause: "trackChosen",
+      heard: () => undefined,
+      askedBy: "remote",
+    });
+    expect(asked).toEqual(["menu"]);
+    expect(choices).toEqual(["remote"]);
+  });
+
   it("plays the boosted mix where the person left the boost on and the track has one, the standard mix where it has none", () => {
     const { played, ways } = chosenWith(true);
     playTrackChosen({ audioTrackIndex: 0, isBoostOn: true, tracks: ladderTracks() }, ways);
@@ -135,9 +168,13 @@ describe("a sound switched to in place (audio-switch-and-retiming-2026-11-01.md 
     const choices: { index: number; cause: SoundChoiceCause }[] = [];
     const playback = {
       canSwitchSoundInPlace: true,
-      setAudioRendition: (index: number, cause: SoundChoiceCause, heard?: () => void) => {
+      setAudioRendition: (
+        index: number,
+        cause: SoundChoiceCause,
+        how?: { readonly onHeard?: (() => void) | undefined },
+      ) => {
         choices.push({ index, cause });
-        onHeard = heard;
+        onHeard = how?.onHeard;
       },
     };
     const heard: string[] = [];

@@ -33,6 +33,7 @@ export type {
   HlsMethod,
   HlsPlayback,
   NativeTarget,
+  SoundAskedBy,
   SoundChoiceCause,
 } from "./hls.ts";
 export {

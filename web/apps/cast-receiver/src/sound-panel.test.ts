@@ -65,9 +65,9 @@ function panelOn(decision: SoundDecision) {
   );
   const playback: SwitchesSound = {
     canSwitchSoundInPlace: true,
-    setAudioRendition: (index, cause, onHeard) => {
+    setAudioRendition: (index, cause, how) => {
       switched.push(`${String(index)} ${cause}`);
-      onHeard?.();
+      how?.onHeard?.();
     },
   };
   return { panel, playback, switched, gains, offsets };
@@ -93,6 +93,19 @@ describe("a Chromecast's sound, as its cast's remote works it", () => {
     expect(boosted.panel.startingSound()).toEqual({ startAudioRenditionIndex: 2 });
     const plain = panelOn(twoTracks({ isDialogueBoostOn: false }));
     expect(plain.panel.startingSound()).toEqual({});
+  });
+
+  it("names its remote as who asked for a track it switches to, for the player's note (D903 §3)", () => {
+    const { panel } = panelOn(twoTracks({ isDialogueBoostOn: false }));
+    const asked: (string | undefined)[] = [];
+    panel.plays({
+      canSwitchSoundInPlace: true,
+      setAudioRendition: (_index, _cause, how) => {
+        asked.push(how?.askedBy);
+      },
+    });
+    panel.choose({ kind: "audioTrack", streamId: 3 });
+    expect(asked).toEqual(["remote"]);
   });
 
   it("switches track and boost in place, offers no boost a track lacks, and keeps nothing itself", async () => {

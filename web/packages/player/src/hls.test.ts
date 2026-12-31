@@ -310,11 +310,11 @@ describe("keeping the sound playing as the quality moves between audio groups (D
     hls.updated(3);
     hls.switched(0);
     const heard: string[] = [];
-    choose(2, "trackChosen", () => heard.push("third"));
+    choose(2, "trackChosen", { onHeard: () => heard.push("third") });
     expect(heard).toEqual([]); // the sound loaded plays on: its gain stays the old sound's
     hls.switched(2);
     expect(heard).toEqual(["third"]);
-    choose(2, "trackChosen", () => heard.push("third again"));
+    choose(2, "trackChosen", { onHeard: () => heard.push("third again") });
     expect(heard).toEqual(["third", "third again"]);
   });
 
@@ -325,8 +325,8 @@ describe("keeping the sound playing as the quality moves between audio groups (D
     hls.switched(0);
     const heard: string[] = [];
     // A fake whose switch is at once; hls.js's waits for the chunk at the playhead.
-    choose(1, "trackChosen", () => heard.push("second"));
-    choose(2, "trackChosen", () => heard.push("third"));
+    choose(1, "trackChosen", { onHeard: () => heard.push("second") });
+    choose(2, "trackChosen", { onHeard: () => heard.push("third") });
     hls.switched(1);
     hls.switched(2);
     expect(heard).toEqual(["third"]);
@@ -566,6 +566,19 @@ describe("keeping the sound loaded as the quality moves between audio groups (th
     expect(hls.askedPositionSeconds()).toBeUndefined();
     expect(hls.audioTrack).toBe(1);
     expect(notes).toEqual(["sound 1 chosen (trackChosen), cut in at the playhead over sound 0"]);
+  });
+
+  it("names who asked for a track in its note, so a sound lost after a switch can be matched to the choice (D903 §3)", () => {
+    const hls = fakeHls({ fromSeconds: 10, toSeconds: 47 });
+    const notes: string[] = [];
+    const choose = keepAudioRendition(hls, undefined, (note) => notes.push(note));
+    const french = { name: "Français", lang: "fr", channels: "2" };
+    hls.listGroup([...light(), french]);
+    hls.playheadSeconds = 12;
+    choose(1, "trackChosen", { askedBy: "remote" });
+    expect(notes).toEqual([
+      "sound 1 chosen (trackChosen, asked by remote), cut in at the playhead over sound 0",
+    ]);
   });
 
   it("keeps a track chosen cutting in as the quality moves to another group before it is heard", () => {

@@ -28,6 +28,7 @@ import { useIsGuest } from "./play-guest.ts";
 import { playsOwnFile, type PlaybackDecision } from "./watching.ts";
 import { useSubtitleChoice } from "./subtitle-choice.ts";
 import type { AudioTrack } from "./audio-track.ts";
+import type { TrackAskedBy } from "./playback-target.ts";
 import type { FilmParts } from "./film-parts.ts";
 import { PlayerTracksContext } from "./player-tracks-context.ts";
 
@@ -38,8 +39,8 @@ export interface FilmTracks {
   readonly videoRef: RefObject<HTMLVideoElement | null>;
   /** The sound playing now, which levelling levels. */
   readonly level: SoundLevel;
-  /** Plays a track chosen and kept, given the boost as it stands. */
-  readonly onAudioChosen: (track: AudioTrack, isBoostOn: boolean) => void;
+  /** Plays a track chosen and kept, given the boost as it stands and who asked for it. */
+  readonly onAudioChosen: (track: AudioTrack, isBoostOn: boolean, askedBy: TrackAskedBy) => void;
   /** The boost: how it starts and what its switching does, and whether the sound offers it. */
   readonly boost: OwnChoiceWays & { readonly isOffered: boolean };
   /**
@@ -72,8 +73,8 @@ export function PlayerTracksProvider(props: FilmTracks): JSX.Element {
   const audio = useAudioChoice({
     fileId,
     decision,
-    onChosen: (track) => {
-      props.onAudioChosen(track, boost.isOn);
+    onChosen: (track, askedBy) => {
+      props.onAudioChosen(track, boost.isOn, askedBy);
     },
   });
   const playing = audio.tracks.find((track) => track.streamId === audio.chosenStreamId);
@@ -206,9 +207,9 @@ export function LadderTracks(
     <PlayerTracksProvider
       {...props}
       level={level}
-      onAudioChosen={(track, isBoostOn) => {
+      onAudioChosen={(track, isBoostOn, askedBy) => {
         playTrackChosen(
-          { audioTrackIndex: track.audioTrackIndex, isBoostOn, tracks },
+          { audioTrackIndex: track.audioTrackIndex, isBoostOn, tracks, askedBy },
           { playSound, askAgain },
         );
       }}

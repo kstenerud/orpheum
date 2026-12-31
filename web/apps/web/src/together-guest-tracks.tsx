@@ -65,14 +65,14 @@ export function GuestTracksProvider(
   const audio = useAudioChoice({
     fileId,
     decision,
-    onChosen: (track) => {
+    onChosen: (track, askedBy) => {
       if (ladder === undefined) {
         own.onAudioChosen(track);
         return;
       }
       const isBoostOn = ladder.sound?.isBoosted ?? false;
       playTrackChosen(
-        { audioTrackIndex: track.audioTrackIndex, isBoostOn, tracks: decision.tracks },
+        { audioTrackIndex: track.audioTrackIndex, isBoostOn, tracks: decision.tracks, askedBy },
         { playSound: ladder.playSound, askAgain: staysAsItPlays },
       );
     },

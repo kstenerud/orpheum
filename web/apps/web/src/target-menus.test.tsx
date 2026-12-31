@@ -5,7 +5,7 @@ import { SessionVoiceContext } from "./session-voice.ts";
 import "./i18n.ts";
 
 import type { TogetherVoice, VoiceSnapshot } from "@orpheum/sdk/together-voice";
-import { createRef } from "react";
+import { act, createRef, useState, type JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { PlaybackTarget, PlayerSound, TargetChoices } from "./playback-target.ts";
@@ -16,7 +16,7 @@ import { tracksNoting, ways } from "./test-player-menus.tsx";
 import { withServices } from "./test-services.tsx";
 import type { VoiceInUse } from "./use-voice.ts";
 import { PlayerTracksContext } from "./player-tracks-context.ts";
-import { noTracks } from "./target-tracks.ts";
+import { casteeTracksOf, noTracks } from "./target-tracks.ts";
 import { setVoicesBalance, voicesBalance, voicesGainAt } from "./voices-balance.ts";
 
 let mounted: Mounted | undefined;
@@ -103,6 +103,72 @@ const castee: TargetChoices = {
 };
 
 describe("the menus over the playback target (D555 §8, §10)", () => {
+  // A cast begun or ended swaps the target under the menus; its tracks are said, never chosen, so
+  // neither the video here nor the castee is sent a choice no one made (D903 §3).
+  it("chooses no track or subtitles here or on a castee as the target swaps between them (D903 §3)", async () => {
+    const chosen = { subtitles: [] as (string | undefined)[], audio: [] as number[] };
+    const sent: unknown[] = [];
+    const connection = {
+      chooseSound: (choice: unknown) => {
+        sent.push(choice);
+      },
+      subscribeToSoundChoices: () => () => undefined,
+      choosePicture: (choice: unknown) => {
+        sent.push(choice);
+      },
+      subscribeToPictureChoices: () => () => undefined,
+    };
+    const here = targetOf({ kind: "here", videoRef: createRef() });
+    const onCastee: PlaybackTarget = {
+      ...targetOf(castee),
+      tracks: casteeTracksOf(
+        {
+          delivery: "converted",
+          sound: {
+            audioStreamId: 81,
+            audioTracks: [
+              { streamId: 80, language: "en", kind: "plain" },
+              { streamId: 81, language: "fr", kind: "plain" },
+            ],
+          },
+          picture: {
+            subtitleKey: "s7",
+            subtitles: [{ key: "s7", label: "French" }],
+            canPlayOriginal: false,
+          },
+        },
+        connection,
+        undefined,
+      ),
+    };
+    let swap: ((target: PlaybackTarget) => void) | undefined;
+    function Swapping(): JSX.Element {
+      const [target, setTarget] = useState(here);
+      swap = setTarget;
+      return (
+        <TargetMenus target={target} shown={["volume", "sound", "subtitles", "audio", "more"]} />
+      );
+    }
+    mounted = await mount(
+      withServices(
+        <PlayerTracksContext value={tracksNoting(chosen)}>
+          <PlayerMenusContext value={ways}>
+            <Swapping />
+          </PlayerMenusContext>
+        </PlayerTracksContext>,
+      ),
+    );
+    for (const target of [onCastee, here, onCastee]) {
+      await act(async () => {
+        swap?.(target);
+        await Promise.resolve();
+      });
+    }
+
+    expect(chosen).toEqual({ subtitles: [], audio: [] });
+    expect(sent).toEqual([]);
+  });
+
   it("draws the video's menus over the video here, 🔊 its sound and its subtitle tracks", async () => {
     const menus = await drawn(targetOf({ kind: "here", videoRef: createRef() }));
 
