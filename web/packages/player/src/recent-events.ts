@@ -10,7 +10,7 @@ import { firstCharacters } from "@orpheum/sdk/characters";
  */
 
 /** How far back a problem report looks: the minute before it is opened (D898 §4). */
-export const recentEventsKeptMs = 60_000;
+const recentEventsKeptMs = 60_000;
 
 /**
  * The most of a video's events kept, the latest: a minute of a busy player is some tens of events,

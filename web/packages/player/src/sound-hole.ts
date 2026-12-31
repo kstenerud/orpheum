@@ -17,7 +17,7 @@ import type { MediaElement } from "@orpheum/sdk/media-element";
  * The shortest hole told: hls.js's own maxBufferHole (0.1 s by default), the hole it plays over by
  * itself; the few ms between two chunks' sound are no hole.
  */
-export const soundHoleLeastS = 0.1;
+const soundHoleLeastS = 0.1;
 
 /** Buffered ranges, as a SourceBuffer's and the element's are read. */
 export type Ranges = Pick<TimeRanges, "length" | "start" | "end">;
