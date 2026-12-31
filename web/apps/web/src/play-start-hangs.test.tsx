@@ -21,15 +21,18 @@ import { resumes } from "./router.ts";
 import {
   buttonWithText,
   click,
+  HeldAnswer,
   mount,
   playbackCauses,
   refusal,
   servedBy,
   settleUntil,
   unanswered,
+  type Answers,
   type Heard,
   type Mounted,
 } from "./test-dom.tsx";
+import { directDecision } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
 
 let mounted: Mounted | undefined;
@@ -63,6 +66,24 @@ async function mountOnFakedTimers(services: ReturnType<typeof servedBy>): Promis
   }
   return await mounting;
 }
+
+/** What the stand-in server answers a page playing the playback mediaToken names. */
+function playing(mediaToken: string): Answers {
+  return {
+    "GET /items/10": [200, { id: 10, name: "A film", playCount: 0 }],
+    "GET /files/2/waits": [200, {}],
+    "GET /files/2/up-next": [200, {}],
+    "GET /files/2/trickplay": [404, {}],
+    [`POST /playback/${mediaToken}/report`]: [200, {}],
+    [`DELETE /playback/${mediaToken}`]: [204, null],
+  };
+}
+
+/** The playback given up at Try again, whose answer lands after the page asked again. */
+const lateDecision = directDecision({
+  mediaToken: "late",
+  url: "/api/v1/bytes/media/direct/late",
+});
 
 /** Lets ms pass on the faked timers, a step at a time, and what they start settle. */
 async function passMs(ms: number): Promise<void> {
@@ -150,6 +171,48 @@ describe("a Play page whose playback start is not answered (the owner's Chrome, 
     expect(ask?.signal?.aborted).toBe(false);
     page.unmount();
     expect(ask?.signal?.aborted).toBe(true);
+  });
+
+  it("plays an answer that lands while it says the server has not answered, asking nothing more", async () => {
+    const heard: Heard[] = [];
+    const late = new HeldAnswer();
+    const services = servedBy({ "POST /playback": [late], ...playing("t") }, heard);
+    mounted = await mountOnFakedTimers(services);
+    const page = mounted.container;
+    await passMs(playbackUnansweredAfterMs);
+    expect(page.textContent).toContain("The server has not answered yet.");
+    late.land([200, directDecision({ url: "/api/v1/bytes/media/direct/late" })]);
+    await passMs(500);
+    expect(page.querySelector("video")?.getAttribute("src")).toContain("/late");
+    expect(page.textContent).not.toContain("The server has not answered yet.");
+    expect(buttonWithText(page, "Try again")).toBeUndefined();
+    expect(playbackCauses(heard)).toEqual(["playPage"]);
+  });
+
+  it("ignores the answer given up at Try again as it lands late, and plays the one asked again", async () => {
+    const heard: Heard[] = [];
+    const [late, again] = [new HeldAnswer(), new HeldAnswer()];
+    const services = servedBy(
+      { "POST /playback": [late, again], ...playing("t"), ...playing("late") },
+      heard,
+    );
+    mounted = await mountOnFakedTimers(services);
+    const page = mounted.container;
+    await passMs(playbackUnansweredAfterMs);
+    const clicking = click(buttonWithText(page, "Try again"));
+    await passMs(500);
+    await clicking;
+    expect(playbackCauses(heard)).toEqual(["playPage", "playPage"]);
+    late.land([200, lateDecision]);
+    await passMs(500);
+    expect(page.querySelector("video")).toBeNull();
+    expect(page.textContent).toContain("Loading");
+    again.land([200, directDecision({ url: "/api/v1/bytes/media/direct/again" })]);
+    await passMs(500);
+    expect(page.querySelector("video")?.getAttribute("src")).toContain("/again");
+    expect(playbackCauses(heard)).toEqual(["playPage", "playPage"]);
+    // Nothing of the late answer's playback is told the server as the page's: it never played.
+    expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /playback/late/report");
   });
 
   it("offers Try again for a start that failed, and asks again at it", async () => {

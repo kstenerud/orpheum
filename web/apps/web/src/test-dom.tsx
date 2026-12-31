@@ -55,11 +55,11 @@ export type Answer = readonly [number, unknown];
  * where how many requests come before the one a test means is no test's to fix.
  */
 export type Answers = Readonly<
-  Record<
-    string,
-    Answer | readonly (Answer | typeof unanswered)[] | AnswerByRequest | typeof unreachable
-  >
+  Record<string, Answer | readonly InTurn[] | AnswerByRequest | typeof unreachable>
 >;
+
+/** One of several answers given in turn. */
+type InTurn = Answer | typeof unanswered | HeldAnswer;
 
 /** An answer chosen by the request's query string, or by its body (undefined where it has none). */
 type AnswerByRequest = (query: URLSearchParams, body: unknown) => Answer | typeof unanswered;
@@ -74,15 +74,35 @@ export const unreachable = "unreachable";
 export const unanswered = "unanswered";
 
 /**
+ * An answer, in a list given in turn, that lands only as the test lands it (land), whether or not
+ * its request's signal aborted meanwhile: an answer already on its way as its ask is given up.
+ */
+export class HeldAnswer {
+  readonly landed: Promise<Answer>;
+  private landNow: (answer: Answer) => void = () => undefined;
+
+  constructor() {
+    this.landed = new Promise((resolve) => {
+      this.landNow = resolve;
+    });
+  }
+
+  /** Lands answer on the request this was given to, heard or yet to be. */
+  land(answer: Answer): void {
+    this.landNow(answer);
+  }
+}
+
+/**
  * A request the stand-in server heard: "METHOD /path", its body when it had one, and its query
  * string ("?a=1&b=2") when it had one, so a test can check the names a screen asks by; for a
- * request given unanswered, its signal.
+ * request given unanswered or a HeldAnswer, its signal.
  */
 export interface Heard {
   readonly methodAndPath: string;
   readonly body: unknown;
   readonly query?: string;
-  /** The request's signal, kept for one answered by unanswered, so a test sees it given up. */
+  /** The request's signal, kept for one unanswered or held, so a test sees it given up. */
   readonly signal?: AbortSignal;
 }
 
@@ -128,7 +148,7 @@ export function servedBy(answers: Answers, heard: Heard[] = [], token?: string):
         { query: url.searchParams, body: sent },
         counts.get(methodAndPath) ?? 0,
       );
-      heard.push(heardOf(request, sent, answer === unanswered));
+      heard.push(heardOf(request, sent, answer === unanswered || answer instanceof HeldAnswer));
       if (given === unreachable) {
         throw new TypeError("Failed to fetch");
       }
@@ -138,21 +158,30 @@ export function servedBy(answers: Answers, heard: Heard[] = [], token?: string):
         inFlightRequests.delete(marker);
         return await untilAborted(request.signal);
       }
+      if (answer instanceof HeldAnswer) {
+        // Held until the test lands it: not a wait settleAnswers should join either.
+        inFlightRequests.delete(marker);
+        return responseOf(await answer.landed);
+      }
       if (answer === undefined) {
         unexpectedRequests.push(methodAndPath);
         throw new Error(`the test has no answer for ${methodAndPath}`);
       }
-      const [status, body] = answer;
-      if (status === 204) {
-        return new Response(null, { status });
-      }
-      return new Response(JSON.stringify(body), {
-        status,
-        headers: { "Content-Type": "application/json" },
-      });
+      return responseOf(answer);
     } finally {
       inFlightRequests.delete(marker);
     }
+  });
+}
+
+/** The response a stand-in server sends for answer. */
+function responseOf([status, body]: Answer): Response {
+  if (status === 204) {
+    return new Response(null, { status });
+  }
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
   });
 }
 
@@ -185,7 +214,7 @@ function answerTo(
   given: Answers[string] | undefined,
   { query, body }: { readonly query: URLSearchParams; readonly body: unknown },
   turn: number,
-): Answer | typeof unanswered | undefined {
+): InTurn | undefined {
   if (given === unreachable) {
     return undefined;
   }
@@ -195,10 +224,7 @@ function answerTo(
   return inTurn(given, turn);
 }
 
-function inTurn(
-  answer: Answer | readonly (Answer | typeof unanswered)[] | undefined,
-  turn: number,
-): Answer | typeof unanswered | undefined {
+function inTurn(answer: Answer | readonly InTurn[] | undefined, turn: number): InTurn | undefined {
   if (answer === undefined || !isSeveral(answer)) {
     return answer;
   }
@@ -206,9 +232,7 @@ function inTurn(
 }
 
 /** Whether answer is several in turn: an Answer's first element is its status, a number. */
-function isSeveral(
-  answer: Answer | readonly (Answer | typeof unanswered)[],
-): answer is readonly (Answer | typeof unanswered)[] {
+function isSeveral(answer: Answer | readonly InTurn[]): answer is readonly InTurn[] {
   return typeof answer[0] !== "number";
 }
 
