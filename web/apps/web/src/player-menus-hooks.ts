@@ -8,7 +8,7 @@ import { use } from "react";
 import { IsAdminContext } from "./is-admin.ts";
 import type { Control } from "./control-set.ts";
 import { soundRowsOf, type SoundMenuTiming } from "./sound-menu-model.ts";
-import type { PlayerTracks } from "./player-tracks-context.ts";
+import { PlayerTracksContext } from "./player-tracks-context.ts";
 
 /**
  * What the page playing gives the overlay's menus beside the film's tracks (PlayerTracksContext):
@@ -59,9 +59,9 @@ export interface PlayerMenusWays {
 /** 🔊's Sound rows, where the overlay shows Sound and the film has tracks. */
 export function useSoundRows(
   shown: readonly Control[],
-  tracks: PlayerTracks | undefined,
   ways: PlayerMenusWays | undefined,
 ): ReturnType<typeof soundRowsOf> | undefined {
+  const tracks = use(PlayerTracksContext);
   const isAdmin = use(IsAdminContext);
   return shown.includes("sound") && tracks !== undefined
     ? soundRowsOf(tracks, isAdmin, soundMenuTiming(ways))

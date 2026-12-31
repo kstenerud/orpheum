@@ -6,7 +6,7 @@ import { createContext, use, type Context, type RefObject } from "react";
 
 import { isChromecastConnecting, useChromecastConnecting } from "./google-cast-connecting.ts";
 import { answerPlayerCommand, type CommandRights } from "./player-commands.ts";
-import type { PlaybackTarget } from "./playback-target.ts";
+import type { PlaybackTarget, TargetTracks } from "./playback-target.ts";
 import { PlayerTracksContext } from "./player-tracks-context.ts";
 import { useTrackLabel } from "./subtitle-choice.ts";
 import { hereTracksOf } from "./target-tracks.ts";
@@ -54,7 +54,7 @@ export function useVideoTarget(
   const sound = useVideoSound(videoRef);
   const rights = use(CommandRightsContext);
   const isReady = useChromecastConnecting() === undefined;
-  const tracks = hereTracksOf(use(PlayerTracksContext), useTrackLabel());
+  const tracks = useHereTracks();
   return {
     ...stand,
     kind: "here",
@@ -144,4 +144,9 @@ function useStanding(videoRef: RefObject<VideoElement | null>, isHidden: boolean
     isHidden ? standingEvents : shownStandingEvents,
     isHidden ? hiddenTaking : shownTaking,
   );
+}
+
+/** The video here's tracks (hereTracksOf) from the page's (PlayerTracksContext), each named as the menu names it. */
+export function useHereTracks(): TargetTracks {
+  return hereTracksOf(use(PlayerTracksContext), useTrackLabel());
 }

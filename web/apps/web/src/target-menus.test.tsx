@@ -16,7 +16,7 @@ import { tracksNoting, ways } from "./test-player-menus.tsx";
 import { withServices } from "./test-services.tsx";
 import type { VoiceInUse } from "./use-voice.ts";
 import { PlayerTracksContext } from "./player-tracks-context.ts";
-import { casteeTracksOf, noTracks } from "./target-tracks.ts";
+import { casteeTracksOf, hereTracksOf, noTracks } from "./target-tracks.ts";
 import { setVoicesBalance, voicesBalance, voicesGainAt } from "./voices-balance.ts";
 
 let mounted: Mounted | undefined;
@@ -34,9 +34,15 @@ const sound: PlayerSound = {
   setMuted: () => undefined,
 };
 
+/** The video here's tracks as its target holds them, each choice noted in chosen. */
+function hereTracksNoting(chosen: Parameters<typeof tracksNoting>[0]): PlaybackTarget["tracks"] {
+  return hereTracksOf(tracksNoting(chosen), (track) => track.language);
+}
+
 /**
  * A target playing at a minute, its choices choices, its sound filmSound: sound unless given, none
- * where undefined is given, as a castee that says no film channel.
+ * where undefined is given, as a castee that says no film channel; here, the page's tracks, as the
+ * video here's target holds them (useHereTracks), none on a castee.
  */
 function targetOf(
   choices: TargetChoices,
@@ -53,7 +59,7 @@ function targetOf(
     sound: filmSound.length === 0 ? sound : filmSound[0],
     kind: choices.kind,
     choices,
-    tracks: noTracks,
+    tracks: choices.kind === "here" ? hereTracksNoting({ subtitles: [], audio: [] }) : noTracks,
   };
 }
 
@@ -118,7 +124,10 @@ describe("the menus over the playback target (D555 §8, §10)", () => {
       },
       subscribeToPictureChoices: () => () => undefined,
     };
-    const here = targetOf({ kind: "here", videoRef: createRef() });
+    const here: PlaybackTarget = {
+      ...targetOf({ kind: "here", videoRef: createRef() }),
+      tracks: hereTracksNoting(chosen),
+    };
     const onCastee: PlaybackTarget = {
       ...targetOf(castee),
       tracks: casteeTracksOf(

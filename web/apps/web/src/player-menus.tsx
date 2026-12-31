@@ -29,9 +29,8 @@ import { FindSubtitlesDialog } from "./find-subtitles-dialog.tsx";
 import { AudioAndSubtitlesMenu } from "./audio-and-subtitles-menu.tsx";
 import { SessionTalk } from "./together-voice.tsx";
 import { VolumeEntries } from "./volume-row.tsx";
-import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
-import { useTrackLabel } from "./subtitle-choice.ts";
-import { hereTracksOf } from "./target-tracks.ts";
+import type { TargetTracks } from "./playback-target.ts";
+import { useHereTracks } from "./video-target.ts";
 import { useDialogEndedAtFullScreen, useMenuOpenTold, type OpenMenu } from "./player-menu-open.ts";
 import { useSoundRows, type PlayerMenusWays } from "./player-menus-hooks.ts";
 
@@ -48,11 +47,12 @@ export const PlayerMenusContext: Context<PlayerMenusWays | undefined> = createCo
  * subtitles, the film's audio tracks and its subtitles in one menu (R61); ⚙ (Settings), the rest of
  * what lies under the film on a device held upright out of full screen, hidden there wherever these
  * menus are drawn (overlay-held.tsx), with no Sound (D774 §12). Each opens on its
- * current choice with a choice either side in view where there are (DropDown, D408 §3). Each reads and writes the film's choices in
- * PlayerTracksContext, so a choice here is the one under the film. onOpenChange is told whether one
- * is open, for the overlay to hold its time and leave its presses to it (D407 §6). Find subtitles is
- * a dialog of its own, which a change of full screen closes, as it does a menu. No track's menu is
- * drawn where the page gives no tracks.
+ * current choice with a choice either side in view where there are (DropDown, D408 §3). 💬 reads and
+ * chooses the target's tracks alone (tracks, D903 §2), the video here's where none are given
+ * (useHereTracks), so a choice here is the one under the film; 🔊's rows read the page's sound
+ * (useSoundRows). onOpenChange is told whether one is open, for the overlay to hold its time and
+ * leave its presses to it (D407 §6). Find subtitles is a dialog of its own, which a change of full
+ * screen closes, as it does a menu. No track's menu is drawn where the target says no tracks.
  */
 export function PlayerMenus(props: {
   readonly videoRef: RefObject<HTMLVideoElement | null>;
@@ -60,9 +60,12 @@ export function PlayerMenus(props: {
   readonly shown: readonly Control[];
   /** The film's sound, which 🔊's volume sets. */
   readonly sound?: PlayerSound | undefined;
+  /** The target's tracks, 💬's; the video here's where not given (useHereTracks). */
+  readonly tracks?: TargetTracks | undefined;
   readonly onOpenChange: (isOpen: boolean) => void;
 }): JSX.Element {
-  const tracks = use(PlayerTracksContext);
+  const hereTracks = useHereTracks();
+  const tracks = props.tracks ?? hereTracks;
   const ways = use(PlayerMenusContext);
   const [open, setOpen] = useState<OpenMenu | undefined>(undefined);
   const { onOpenChange, sound } = props;
@@ -78,7 +81,7 @@ export function PlayerMenus(props: {
     setOpen(menu);
   };
   const reportProblem = useReportOpeners(reportedWaysOf(ways), props.videoRef, setOpen);
-  const rows = useSoundRows(props.shown, tracks, ways);
+  const rows = useSoundRows(props.shown, ways);
   return (
     <>
       <TalkOverTheFilm />
@@ -88,7 +91,7 @@ export function PlayerMenus(props: {
         videoRef={props.videoRef}
         onOpenChange={toldOf("volume")}
       />
-      {tracks === undefined ? null : (
+      {tracks.audio === undefined && tracks.subtitles === undefined ? null : (
         <TrackMenus
           tracks={tracks}
           ways={ways}
@@ -160,7 +163,7 @@ function MenuDialog(props: {
 
 /** 💬 and ⚙ among those shown, over the film's tracks (PlayerMenus). */
 function TrackMenus(props: {
-  readonly tracks: PlayerTracks;
+  readonly tracks: TargetTracks;
   readonly ways: PlayerMenusWays | undefined;
   readonly videoRef: RefObject<HTMLVideoElement | null>;
   readonly shown: readonly Control[];
@@ -174,12 +177,11 @@ function TrackMenus(props: {
   readonly onDataSaver: () => void;
 }): JSX.Element {
   const { tracks, shown, toldOf } = props;
-  const targetTracks = hereTracksOf(tracks, useTrackLabel());
   return (
     <>
       {shown.includes("subtitles") || shown.includes("audio") ? (
         <AudioAndSubtitlesMenu
-          tracks={targetTracks}
+          tracks={tracks}
           onFind={props.onFind}
           onOpenChange={toldOf("subtitles")}
         />

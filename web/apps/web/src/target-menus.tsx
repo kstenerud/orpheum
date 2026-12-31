@@ -54,6 +54,7 @@ export function TargetMenus(props: {
       videoRef={choices.videoRef}
       shown={props.shown ?? noControls}
       sound={target.sound}
+      tracks={target.tracks}
       onOpenChange={onOpenChange}
     />
   );
