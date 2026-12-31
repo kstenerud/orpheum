@@ -25,6 +25,17 @@ holds one, names the entry under the failure (`known_flakes.py`;
 
 ## Entries
 
+### F44 — `web/e2e/through-discovery-realm.spec.ts:28`, "a person with no link signs in at a paid discovery's page by realm, name and password", in Chromium
+
+**Seen as:** `waiting for getByRole('button', { name: 'Open menu' })` at `through-discovery-realm.spec.ts:59`, the page still on Sign in with "The household, username or password is wrong, or the server can't be reached right now."
+
+**Occurrences:**
+- 2026-12-31, the turn-end `make check`'s browser tier after the lead's D900 change (Report a problem's queue, which this spec does not reach), on main, no agent running: 35 passed, this one failed after 1.1 min.
+
+**Suspected cause:** the realm sign-in's request through the discovery failed or was refused once (the page cannot tell which: one sentence covers both), perhaps the realm key not yet held by the discovery when the sign-in came; not diagnosed.
+
+**Next step:** (re-run alone in Chromium three times on 2026-12-31: passed each, 7–12 s.) At the next occurrence, read the core's and the discovery's log lines for the sign-in in the failed run's output to tell a refusal from an unreachable path.
+
 ### F43 — `web/apps/web/src/app-rights.test.tsx`, a console log pending as its worker closes
 
 **Seen as:** `Closing rpc while "onUserConsoleLog" was pending` in a vitest run's output.
