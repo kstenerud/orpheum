@@ -25,6 +25,23 @@ holds one, names the entry under the failure (`known_flakes.py`;
 
 ## Entries
 
+### F46 — `web/apps/web/src/home-imports.test.ts`, "finds no hls.js in what either loads as built", timed out
+
+**Seen as:** `home-imports.test.ts > what a film's and a series' page load before they draw > finds no hls.js in what either loads as built` with `Test timed out in 15000ms.`
+
+**Occurrences:**
+- 2026-12-31, the turn-end `make check` after the lead's chunks commits (no web change), on main,
+  with the D903 agent's worktree running its own `make spot` beside it: load average 76 over the
+  last minute, 43 over five. Every other web test passed.
+
+**Suspected cause:** the test builds the pages to read what they load, a build that is CPU-bound and
+fits 15 s on an idle machine but not under a load of 76; not diagnosed.
+
+**Next step:** (run alone at once, the load still 62: passed in 3.3 s, a fifth of its limit.) At the
+next occurrence, note what else ran with it (`python3 scripts/gate_lock.py --held`, the agents'
+worktrees): if each is under a parallel run beside another worktree's, propose to the owner that
+the built-pages tests take the build once, shared, or a timeout of their own.
+
 ### F45 — the browser tier, in `web/apps/web/src/locales/en.ts`'s revert-red probe, spec unknown
 
 **Seen as:** the probe's browser tier red after 97 s (`--max-failures=1`), its output not kept; the record (`.git/revert-red/lookups.jsonl`) holds only the run's kind, time and verdict, RED_TEST.
