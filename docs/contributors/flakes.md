@@ -25,6 +25,24 @@ holds one, names the entry under the failure (`known_flakes.py`;
 
 ## Entries
 
+### F43 — `web/apps/web/src/app-rights.test.tsx`, a console log pending as its worker closes
+
+**Seen as:** `Closing rpc while "onUserConsoleLog" was pending` in a vitest run's output.
+
+**Occurrences:**
+- 2026-12-31, the pre-commit `make spot` of the lead's rename in `report.ts`, on main, no agent
+  running: every test passed, and vitest failed the run on one unhandled `EnvironmentTeardownError`
+  it laid to app-rights.test.tsx.
+
+**Suspected cause:** something the file starts (a timer, a promise, a live connection) writes to the
+console after its last test, and the worker is closed with that write still on its way to the main
+process. Vitest names the error `EnvironmentTeardownError` since its worker RPC rejects pending
+calls with it at close; the search found no report of the cause.
+
+**Next step:** run the file alone three times in `gate_lock.py`; at the next occurrence, find which
+of its tests leaves a console write behind (the stderr lines just before the error name it) and end
+it in that test's cleanup.
+
 ### F42 — `web/apps/web/src/page-walk.browser.test.tsx`, in a revert-red probe's browser run
 
 **Seen as:** `Not taken as <file>'s red: apps/web/src/page-walk.browser.test.tsx failed with it

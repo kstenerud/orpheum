@@ -45888,9 +45888,17 @@ issues in future?", then, of the four proposed, "Agreed on the 4 log things".
 3. **A change of volume or mute is an event**, with the level and the cause.
 4. **The player has a "Something's wrong" control** that marks the moment in the log with the
    player's last minute of events, so a viewer's report has a time. Its look follows ui.md and is the
-   owner's to see before it ships.
+   owner's to see before it ships. *Amended by D899: no such control; opening Report a problem marks
+   the moment.*
 
-**Status:** decided (2026-12-31); not built.
+**Status:** built (2026-12-31), §4 as D899 amends it.
+
+**Proven by:**
+
+- 1: sound-quiet.test.ts "says quiet once the count has not grown for 2 s while the film plays on, and once only", "says the sound back, and for how long it was quiet, once the count grows again", "says nothing of a count still while the film is paused, muted or at no volume", "reads nothing where the engine does not count its sound"; sound-report.test.ts "reports the sound gone quiet while the picture plays on"; TestReport_APlayersSoundVolumeAndMarksAreLoggedOnce; VQ641
+- 2: sound-hole.test.ts "finds a gap in the sound that one of the picture's ranges spans, as production's 0.38 s", "tells of a hole found after a seek, once, with where the video was and both buffers", "looks again after each chunk appended, and stops looking when stopped"; sound-report.test.ts "reports each hole the player found in the sound alone, in ms"; VQ641
+- 3: sound-change-cause.test.ts "is the cause its code said, for soundChangeCauseHoldsMs, then none: the browser's"; sound-report.test.ts "reports each volume change with the cause its code said, and the browser's where none"; TestReport_AVolumeChangeOfAnUnnamedCauseIsRefused; VQ641
+- 4: (as D899 amends it) player-menus-more.test.tsx "marks the moment in the play report as Report a problem opens, once, and still opens it (D898 §4)"; sound-report.test.ts "reports a problem report opened with the player's last minute"; VQ641
 
 ## D899 — Opening Report a problem marks the moment, and the player has no "Something's wrong" control, amending D898 §4
 
@@ -45903,4 +45911,9 @@ button does."
    last minute of events, as D898 §4's control would have: at the opening, whether or not the report
    is then sent, so the time is kept even when the viewer writes nothing.
 
-**Status:** decided (2026-12-31); not built.
+**Status:** built (2026-12-31).
+
+**Proven by:**
+
+- 1: player-menus-more.test.tsx "orders ⚙ as the spec does: Data saver, then Report a problem, no Start over, the subtitles' timing gone to Subtitles and How it plays to the Debug drawer (R72, D754 §7)"
+- 2: player-menus-more.test.tsx "marks the moment in the play report as Report a problem opens, once, and still opens it (D898 §4)"; play-state.test.ts "sends the moment Report a problem opens, at once, and none once torn down (D898 §4)"; sound-report.test.ts "reports a problem report opened with the player's last minute"; TestReport_APlayersSoundVolumeAndMarksAreLoggedOnce; VQ641
