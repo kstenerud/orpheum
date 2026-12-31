@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"slices"
 	"strings"
@@ -436,6 +437,43 @@ func TestExchange_ProgressKeepsTheWaitAliveAndOnlyItsOwnReachesTheJob(t *testing
 		t.Errorf("the job was resolved with %v, want Progress's error", err)
 	}
 	bench.wantToldToStop(t, sent)
+}
+
+// A node cuts its progress post off as it ends its run, as it does at once when the core has cancelled
+// the job, and the kind's Progress fails on the cut, not on the progress: that is no refusal, so the
+// node is told nothing and the job is not resolved by it, nor is it warned of (staging, 2026-12-31: a
+// seek cancelling a run of chunks warned twice and tried to end the job again).
+func TestExchange_ProgressItsNodeCutOffIsNoRefusal(t *testing.T) {
+	t.Parallel()
+	bench := newExchanges(t)
+	resolved := make(answers, 1)
+	assignee := assignedRun(resolved, nil)
+	assignee.Progress = func(ctx context.Context, _ nodes.Attempt, _ nodeproto.Progress) error {
+		return fmt.Errorf("read whether job 7 was cancelled: %w", ctx.Err())
+	}
+	bench.exchanges.Handle(jobs.KindMakeChunks, assignee)
+	sent := bench.assign(t)
+	cut, cutOff := context.WithCancel(t.Context())
+	cutOff()
+	through := 10
+	bench.exchanges.DeliverProgress(cut, 1, nodeproto.Progress{
+		JobID: 7, AttemptToken: sent.AttemptToken, State: nodeproto.ProgressRunning, ChunksMadeThrough: &through,
+	})
+	select {
+	case err := <-resolved:
+		t.Errorf("the job was resolved with %v by a progress post its node cut off", err)
+	default:
+	}
+	bench.wantNothingSent(t, "a progress post cut off is not the job's refusal")
+	if strings.Contains(bench.logged.String(), `"level":"WARN"`) {
+		t.Errorf("a progress post cut off was warned of: %s", bench.logged)
+	}
+	deliver(t, bench.exchanges, 1, nodeproto.Result{
+		JobID: 7, AttemptToken: sent.AttemptToken, MakeChunks: &nodeproto.MakeChunksReport{State: nodeproto.RunDone},
+	})
+	if err := testutil.Receive(t, resolved, "the job's answer"); err != nil {
+		t.Errorf("the job was resolved with %v, want its result's", err)
+	}
 }
 
 // A result is recorded by its kind's recorder as it arrives, before its job is resolved and whether

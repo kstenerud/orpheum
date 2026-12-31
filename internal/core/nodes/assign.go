@@ -431,7 +431,10 @@ func (all *Exchanges) resolveResult(
 }
 
 // takeProgress hears a node's word on where an attempt is: the attempt is heard of, and its kind's
-// progress taken; one its kind refuses ends the job, and the node is told to stop.
+// progress taken; one its kind refuses ends the job, and the node is told to stop. A post the node
+// gave up as its kind was being taken refuses nothing: the node cuts its post off as it ends the run,
+// as it does at once when the core has cancelled the job, and the error is the cut's, not the kind's
+// word; the attempt is settled by its result or its silence, as any other is.
 func (all *Exchanges) takeProgress(ctx context.Context, nodeID int64, progress nodeproto.Progress) bool {
 	held, isHeld, err := all.attemptOf(nodeID, progress.AttemptToken)
 	if !isHeld || err != nil {
@@ -449,6 +452,11 @@ func (all *Exchanges) takeProgress(ctx context.Context, nodeID int64, progress n
 		return true
 	}
 	if refused := assignee.Progress(ctx, attempt, progress); refused != nil {
+		if ctx.Err() != nil {
+			all.logger.DebugContext(ctx, "a job's progress was cut off by its node",
+				slogx.EventKey, "jobProgressCutOff", "jobId", attempt.JobID, "err", refused)
+			return true
+		}
 		all.stop(ctx, attempt)
 		if err := all.resolve(ctx, attempt, assignee, func(jobs.Job) error { return refused }); err != nil {
 			all.logger.WarnContext(ctx, "could not end a job its progress ended",
@@ -460,13 +468,19 @@ func (all *Exchanges) takeProgress(ctx context.Context, nodeID int64, progress n
 
 // keepFraction keeps how far a running attempt is, as its node measured it, as its job's progress,
 // where the jobs API reads it for every kind (node-work-design-2026-12-07 §3.6). A fraction the node
-// says out of range is held to it; one not kept is logged, as the next progress keeps it again.
+// says out of range is held to it; one not kept is logged, as the next progress keeps it again, and
+// one its node cut off, as its run ended, is not a failure to warn of.
 func (all *Exchanges) keepFraction(ctx context.Context, attempt Attempt, progress nodeproto.Progress) {
 	if progress.Fraction == nil || all.progress == nil || progress.State != nodeproto.ProgressRunning {
 		return
 	}
 	fraction := min(max(*progress.Fraction, 0), 1)
 	if err := all.progress.SetProgress(ctx, attempt.JobID, fraction); err != nil {
+		if ctx.Err() != nil {
+			all.logger.DebugContext(ctx, "a job's progress was cut off by its node before it was kept",
+				slogx.EventKey, "jobProgressKeepCutOff", "jobId", attempt.JobID, "err", err)
+			return
+		}
 		all.logger.WarnContext(ctx, "could not keep a job's progress",
 			slogx.EventKey, "jobProgressKeepFailed", "jobId", attempt.JobID, "err", err)
 	}

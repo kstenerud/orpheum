@@ -111,7 +111,9 @@
 //     progress, has a path of its own, best effort: it renews its attempt's lease and reaches the
 //     job's OnProgress, its own attempt's only (D234 §5).
 //     TestProgress_ReachesTheResultSinkFromAKnownNodeOnly,
-//     TestExchange_ProgressKeepsTheWaitAliveAndOnlyItsOwnReachesTheJob.
+//     TestExchange_ProgressKeepsTheWaitAliveAndOnlyItsOwnReachesTheJob. A post its node cut off,
+//     ending the run, refuses nothing, whatever the kind's Progress said of it:
+//     TestExchange_ProgressItsNodeCutOffIsNoRefusal.
 //
 //   - How far a running attempt is, as its node measured it (nodeproto.Progress.Fraction), is handed
 //     to the queue as its job's progress, for every kind; a waiting attempt's is not, and one out of
