@@ -125,7 +125,8 @@ export class PlayReporter {
   private soundHoles: PlaySoundHole[] = [];
   private volumeChanges: PlayVolumeChange[] = [];
   /** When the last volume change was recorded, on the monotonic clock, and its cause. */
-  private lastVolumeChange: { atMonoMs: number; cause: PlayVolumeChange["cause"] } | undefined;
+  private lastVolumeChange:
+    { happenedMonoMs: number; cause: PlayVolumeChange["cause"] } | undefined;
   private problemReportsOpened: PlayProblemReportOpened[] = [];
   private readLinkKbps: () => number | undefined = () => undefined;
   private readSteadiness: () => number | undefined = () => undefined;
@@ -366,13 +367,13 @@ export class PlayReporter {
     const last = this.lastVolumeChange;
     if (
       last?.cause === change.cause &&
-      now - last.atMonoMs < volumeChangeSettlesMs &&
+      now - last.happenedMonoMs < volumeChangeSettlesMs &&
       this.volumeChanges.length > 0
     ) {
       this.volumeChanges.pop();
     }
     this.volumeChanges.push(change);
-    this.lastVolumeChange = { atMonoMs: now, cause: change.cause };
+    this.lastVolumeChange = { happenedMonoMs: now, cause: change.cause };
   }
 
   /** The viewer opened Report a problem now (D898 §4); the server is told at once. */
