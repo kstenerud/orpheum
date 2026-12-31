@@ -32,8 +32,9 @@ see a test that got weaker in the same branch. This gate lists the weakening its
   `self.assert…(`, `self.fail(` and `assert`), where each
   row of a Go test table a `for … range` ranges over inline (`range []struct{…}{…}`,
   `range map[…]…{…}`) counts as one: a row is a check, so turning one assertion per case into a
-  table of cases is not weakening, and dropping a row is. A table bound to a name first is not
-  counted, since a slice literal of fixture data looks the same;
+  table of cases is not weakening, and dropping a row is. A TS `it.each([…])` test's assertions
+  count once for each row of its inline table, as each runs once a row. A table bound to a name first
+  is not counted, since a literal of fixture data looks the same;
 * any change to, or deletion of, a file under a `testdata/` golden or baseline directory
   (D110: owner-edited only). Adding a new golden weakens nothing and is not listed; as a gate
   path it still needs `Gate-Changed:`.
@@ -68,8 +69,9 @@ GO_TEST_FUNC = re.compile(r"^func (Test\w+|Fuzz\w+|Benchmark\w+)\(", re.M)
 # Any function or method of a Go test file: a helper is one that is not a test.
 GO_FUNC = re.compile(r"^func (?:\([^)]*\) )?(\w+)\(", re.M)
 TS_TEST_CASE = re.compile(r"""\b(?:it|test)\(\s*(["'`])(.+?)\1""")
-# `it.each(cases)("name", …)`: a table's test, named after its table (the owner, 2026-12-22).
-TS_EACH_CASE = re.compile(r"\b(?:it|test)\.each\(")
+# `it.each(cases)("name", …)`: a table's test, named after its table (the owner, 2026-12-22); its
+# table's type may be given, `it.each<Row>(cases)` (the owner, 2026-12-31).
+TS_EACH_CASE = re.compile(r"\b(?:it|test)\.each(?=[<(])")
 TS_CASE_NAME = re.compile(r"""\(\s*(["'`])(.+?)\1""")
 PY_TEST_FUNC = re.compile(r"^\s*def (test_\w+)\(", re.M)
 NEW_SKIP = re.compile(r"\bt\.Skip(?:Now|f)?\(|\.(?:skip|todo|only)\(")
@@ -117,11 +119,37 @@ def test_bodies(path: str, text: str) -> dict[str, str]:
     for m in TS_TEST_CASE.finditer(text):
         found[m.group(2)] = text[m.start():_bracket_end(text, text.index("(", m.start()), "(", ")")]
     for m in TS_EACH_CASE.finditer(text):
-        call = _bracket_end(text, m.end() - 1, "(", ")")
+        opening = _each_table_start(text, m.end())
+        if opening is None:
+            continue
+        call = _bracket_end(text, opening, "(", ")")
         named = TS_CASE_NAME.match(text, call)
         if named:
             found[named.group(2)] = text[m.start():_bracket_end(text, call, "(", ")")]
     return found
+
+
+def _each_table_start(text: str, i: int) -> int | None:
+    """The index of the `(` opening an `each`'s table, which starts at text[i] or after a type given
+    in angle brackets there; None where neither does."""
+    if text.startswith("<", i):
+        depth = 0
+        while i < len(text):
+            skipped = _skip_quoted(text, i)
+            if skipped != i:
+                i = skipped
+                continue
+            if text[i] == "<":
+                depth += 1
+            elif text[i] == ">" and text[i - 1] != "=":  # an arrow's `=>` closes nothing
+                depth -= 1
+                if depth == 0:
+                    i += 1
+                    break
+            i += 1
+    while i < len(text) and text[i].isspace():
+        i += 1
+    return i if text.startswith("(", i) else None
 
 
 def helper_bodies(path: str, text: str) -> dict[str, str]:
@@ -273,9 +301,33 @@ def table_rows(path: str, text: str) -> int:
 
 
 def checks(path: str, text: str) -> int:
-    """A test file's checks: its assertion calls, and the rows of its inline Go test tables."""
+    """A test file's checks: its assertion calls, the rows of its inline Go test tables, and each
+    assertion of a TypeScript table's test once for each row of its inline table."""
     pattern = PY_ASSERTION if path.endswith(".py") else ASSERTION
-    return len(pattern.findall(text)) + table_rows(path, text)
+    return len(pattern.findall(text)) + table_rows(path, text) + each_rows_beyond_the_first(path, text)
+
+
+def each_rows_beyond_the_first(path: str, text: str) -> int:
+    """The assertions an `it.each([…])` test makes past its first row, its table written inline:
+    each runs once a row, so eleven cases in one test turned into a table of eleven keep their checks,
+    and a row or an assertion dropped from the table is a loss (the owner, 2026-12-31). A table bound
+    to a name first is not counted, as for Go."""
+    if not path.endswith((".ts", ".tsx")):
+        return 0
+    more = 0
+    for match in TS_EACH_CASE.finditer(text):
+        opening = _each_table_start(text, match.end())
+        if opening is None:
+            continue
+        table = opening + 1
+        while table < len(text) and text[table].isspace():
+            table += 1
+        if not text.startswith("[", table):
+            continue
+        test = _bracket_end(text, opening, "(", ")")
+        body = text[test:_bracket_end(text, test, "(", ")")] if text.startswith("(", test) else ""
+        more += len(ASSERTION.findall(body)) * max(0, _elements(text, table) - 1)
+    return more
 
 
 def skips(path: str, text: str) -> int:

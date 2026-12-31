@@ -322,6 +322,27 @@ class TestWeakening(unittest.TestCase):
         dropped = after.replace("expect(read(version)).toBe(version);", "")
         self.assertIn("assertions went from 1 to 0", [w.what for w in tw.compare("a.test.ts", before, dropped)])
 
+    def test_a_typed_table_of_cases_keeps_the_tests_name_and_counts_its_assertions_a_row(self):
+        """The owner, 2026-12-31: eleven addresses split into `it.each<Row>([…])` read as a test
+        removed and twelve checks lost."""
+        before = ('it("shows each address", async () => {\n'
+                  '  expect(await at("/a")).toContain("A");\n'
+                  '  expect(await at("/b")).toContain("B");\n'
+                  '  expect(await at("/c")).not.toContain("C");\n});\n')
+        after = ('it.each<{ path: string; shows: (m: string) => boolean }>([\n'
+                 '  { path: "/a", shows: (m) => m.includes("A") },\n'
+                 '  { path: "/b", shows: (m) => m.includes("B") },\n'
+                 '  { path: "/c", shows: (m) => !m.includes("C") },\n'
+                 '])("shows each address: at $path", async ({ path, shows }) => {\n'
+                 '  expect(shows(await at(path))).toBe(true);\n});\n')
+        self.assertEqual(tw.test_names("a.test.tsx", after), {"shows each address: at $path"})
+        self.assertEqual(tw.checks("a.test.tsx", after), 3)
+        renamed = {"shows each address": ("a.test.tsx", "shows each address: at $path")}
+        self.assertEqual(tw.compare_with_moves("a.test.tsx", before, after, renames=renamed)[0], [])
+        row_dropped = after.replace('  { path: "/c", shows: (m) => !m.includes("C") },\n', "")
+        self.assertIn("assertions went from 3 to 2",
+                      [w.what for w in tw.compare_with_moves("a.test.tsx", before, row_dropped, renames=renamed)[0]])
+
     def test_a_new_golden_is_not_weakening_but_a_changed_one_is(self):
         golden = "internal/store/testdata/golden/schema-v0002.sql"
         self.assertIsNone(tw.golden_weakening("A", golden))
