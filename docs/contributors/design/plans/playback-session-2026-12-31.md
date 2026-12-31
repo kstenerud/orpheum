@@ -77,11 +77,11 @@ interface PlaybackTarget /* the session */ {
 
 ## 5. Questions for the owner
 
-- **A. The name.** `PlaybackSession` is taken by the player's server session class. Keep
+- **A. The name** (decided, D902 §1). `PlaybackSession` is taken by the player's server session class. Keep
   `PlaybackTarget` as the view's session (proposed), rename the player's class, or choose another
   name for the view's?
-- **B. Castee parity.** A castee cannot say `hasPicture` or `loadedToMs`. Proposed: optional in
+- **B. Castee parity** (decided, D902 §2). A castee cannot say `hasPicture` or `loadedToMs`. Proposed: optional in
   the session, and a view that needs one degrades as it does for a missing frame callback.
-- **C. Menus.** Audio and caption tracks are engine-specific today (hls.js, the element's
+- **C. Menus** (being designed, D902 §3). Audio and caption tracks are engine-specific today (hls.js, the element's
   `textTracks`). Proposed: a `tracks` part of the session, each engine listing its own; this is
   the largest remaining step and wants its own design pass.
