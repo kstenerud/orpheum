@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from typing import IO
 
 import revert_red_commands as commands
+from revert_red_go_timeout import bounded
 
 
 class Stopped(Exception):
@@ -52,12 +53,13 @@ def run_whole_group(command: list[str], cwd: str, timeout: int,
     own, which is killed whole when the command ends; past timeout, it is killed and TimeoutExpired
     raised, as subprocess.run raises it. The command's end is its own exit, not its output's: a
     process it left behind holds the pipes open, and reading them to their end waited for it. The
-    run keeps within the probe's share of the CPUs (revert_red_commands); the result names the command
+    run keeps within the probe's share of the CPUs (revert_red_commands), and a Go test run within a
+    -timeout its packages' unreverted times draw (revert_red_go_timeout); the result names the command
     as given."""
     given = command
     if STOPPING.is_set():
         raise Stopped
-    command, env = commands.shared(command, env, commands.CPU_SHARE)
+    command, env = commands.shared(bounded(command), env, commands.CPU_SHARE)
     with subprocess.Popen(command, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                           text=True, start_new_session=True) as running:
         with _RUNNING_LOCK:
