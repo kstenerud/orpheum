@@ -45839,3 +45839,46 @@ staging.
 - 1: rtc-restart.test.ts "restarts at once, and is not gone after the grace once the restart connected it again", "is gone when its restart fails while it is still disconnected", "is not gone when it flapped back by itself and its restart then failed (Firefox)"; rtc-connect-relay.test.ts "offers again through the same signaller once disconnected, its ICE restarted"; VQ631
 - 2: TestRestart_AReOfferRestartsItsConnectionsICEAndItsRequestsCarryOn; rtc-restart.test.ts "fails, setting nothing, when the core answered with another connection's certificate"
 - 3: TestProtocolVersion_IsRaisedWithAnyChangeToTheWire
+
+## D897 — A Play page whose start goes unanswered says so and offers Try again, and never shows another film's ways out, amending D787 §12
+
+**Asked by the owner** (2026-12-31), after production's Chrome stuck on a Play page whose playback
+the server never answered over a failing WebRTC connection: "The bottom bar still showed the old
+video so I clicked the X button, which didn't help and I was then stuck in a video player with no way
+out", and "the bottom bar shouldn't have been showing the X button because it was in the video player
+page, whose only way out is the "<" button." Agreed (2026-12-31) as the build proposed it.
+
+1. **A playback start not answered in 10 s says so**: "The server has not answered yet.", with Try
+   again (`playbackUnansweredAfterMs`). Try again draws the page afresh: the first ask is aborted, a
+   late answer to it is thrown away, and one new `POST /playback` goes out on the connection as it is
+   then. An answer arriving while the note is up replaces it. A page left gives up its ask.
+2. **The stand-in that covers the window from one Play page to the next lifts after 3 s**
+   (`playbackStartSlowAfterMs`), so a start that hangs never hides the page's ‹.
+3. **No Play page shows ×** in the bar, and the bar shows no other film's device film there: the
+   Play page's only way out is its ‹.
+4. **The film being started is put in the bar at once, with the Play page's way back**, before its
+   start is known. This amends D787 §12, whose reason (the bar has no way back until the start is
+   known) no longer holds; the page's own ← stays while it opens.
+5. **A cast bar on another film's Play page loses its controls** there, as clause 3's device film.
+
+**Status:** decided (2026-12-31). The code is in "fix(web): a Play page whose start hangs keeps its
+way out, its film in the bar"; a later commit reads its clauses back against it.
+
+## D898 — A player reports a sound gone quiet, a hole in its sound, its volume, and a moment its viewer marks
+
+**Asked by the owner** (2026-12-31), after a guest's sound went quiet for about 11 minutes on
+production and the logs showed a 0.38 s hole in the sound alone, left by a flush and a fast scrub
+back, but not the silence itself: "Would better logging help find the sound problem and other similar
+issues in future?", then, of the four proposed, "Agreed on the 4 log things".
+
+1. **Sound gone quiet while the picture plays on is an event**, and its return another: the decoded
+   sound's count (`webkitAudioDecodedByteCount`) not growing for 2 s while the position moves forward
+   and the film is not muted. A browser without the count does not look.
+2. **A hole in the sound alone is an event**, looked for after each seek and each chunk appended: a
+   gap in the audio buffer that the video buffer does not share.
+3. **A change of volume or mute is an event**, with the level and the cause.
+4. **The player has a "Something's wrong" control** that marks the moment in the log with the
+   player's last minute of events, so a viewer's report has a time. Its look follows ui.md and is the
+   owner's to see before it ships.
+
+**Status:** decided (2026-12-31); not built.
