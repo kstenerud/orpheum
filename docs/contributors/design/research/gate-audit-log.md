@@ -898,3 +898,17 @@ leaves none and does not spend the day's mark.
   stylesheet or a web module after a Go-only commit, about 280 s here); and the browser map
   places a Go file outside the server's web-serving packages as reaching no spec, so a node or
   command change does not widen the tier (about 100 s a run).
+
+### 2026-12-31: make spot
+
+- **Runs:** 145 in the day, median 48 s, 47 failed; 22 ran on a tree an earlier run had passed
+  (188 s), 6 again on one that had failed (37 s). The slowest, 159 s (2026-12-30 15:54, a client
+  audit agent's worktree, failed in vitest, the web type check and the web lint), at a load of 11.8 to
+  16.8 with three agents running: `go test` over 6 packages 122 s and vitest over 490 files 117 s, in
+  parallel.
+- **Needed, or tossed?** Needed: vitest's reason was "the tests the changes reach", and 490 of the
+  web's files is what a change to a module most of the app imports reaches; the 6 Go packages were
+  the commit's own. The time is load, not scope (the same 6 packages took 6.6 s three minutes later
+  in another worktree). Tossed: the 22 runs on a passed tree, about 188 s, the verdict the 12-30 entry
+  found; its proposal (the pre-commit spot keeps a pass for the same staged tree) is still the owner's
+  to decide and is not built.
