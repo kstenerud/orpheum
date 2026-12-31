@@ -14,7 +14,7 @@ import { runtimeProperty } from "./runtime-global.ts";
 import type { StringStorage } from "./steps.ts";
 
 /** One entry of a log archive: a failure or a note, with when the device met it (D901 §1). */
-export type ClientLogEntry = components["schemas"]["ClientLogEntryBody"];
+type ClientLogEntry = components["schemas"]["ClientLogEntryBody"];
 
 /** What POST /client-log-archives takes: entries, and how many the device dropped before them. */
 export type ClientLogArchive = components["schemas"]["ClientLogArchiveBody"];
@@ -179,7 +179,7 @@ export function archiveSendOver(
  * newKey or the key of the upload that did not arrive. Taken, they are removed; refused for good,
  * they are removed and counted as dropped; not arrived, they are kept for the next (D901 §3).
  */
-export async function uploadWaiting(
+async function uploadWaiting(
   storage: StringStorage,
   send: ArchiveSend,
   newKey: () => string,
