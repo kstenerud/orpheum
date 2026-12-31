@@ -67,6 +67,17 @@ function dialogOf(on: Mounted): HTMLElement | null {
   return on.container.querySelector<HTMLElement>('dialog[aria-label="Report a problem"]');
 }
 
+/** The report the server was sent, once the page's queue has sent it (D900). */
+async function sentReport(heard: readonly Heard[]): Promise<Heard> {
+  return await vi.waitFor(() => {
+    const sent = heard.find((each) => each.methodAndPath === "POST /problem-reports");
+    if (sent === undefined) {
+      throw new Error("no report sent yet");
+    }
+    return sent;
+  });
+}
+
 /** Chooses Report a problem in the list of the person's own pages, and writes words in its dialog. */
 async function reportFromTheMenu(on: Mounted, words: string): Promise<HTMLElement | null> {
   await click(ownRowNamed(on.container, "Report a problem"));
@@ -76,24 +87,20 @@ async function reportFromTheMenu(on: Mounted, words: string): Promise<HTMLElemen
 }
 
 describe("Report a problem (D524 §2)", () => {
-  it("sends the person's words from the menu with the page and the device's facts, and says it went", async () => {
+  it("sends the person's words from the menu with the page and the device's facts", async () => {
     const heard: Heard[] = [];
     const on = await shell({ "POST /problem-reports": [201, { id: 7 }] }, heard);
     const dialog = await reportFromTheMenu(on, "  the film stalls at the start  ");
     await click(buttonWithText(dialog ?? on.container, "Send"));
-    const sent = heard.find((each) => each.methodAndPath === "POST /problem-reports");
-    expect(sent).toBeDefined();
-    expect(bodyField(sent!, "words")).toBe("the film stalls at the start");
-    expect(bodyField(sent!, "page")).toBe("/browse?library=1");
-    expect(bodyField(sent!, "playback")).toBeUndefined();
+    const sent = await sentReport(heard);
+    expect(bodyField(sent, "words")).toBe("the film stalls at the start");
+    expect(bodyField(sent, "page")).toBe("/browse?library=1");
+    expect(bodyField(sent, "playback")).toBeUndefined();
     // The device's clock, so the report says how far it is from the core's (proposals-2026-12-02 E3a).
-    expect(bodyField(sent!, "deviceNowMs")).toEqual(expect.any(Number));
-    const facts: unknown = bodyField(sent!, "device");
+    expect(bodyField(sent, "deviceNowMs")).toEqual(expect.any(Number));
+    const facts: unknown = bodyField(sent, "device");
     const names = Array.isArray(facts) ? facts.map((fact: unknown) => factName(fact)) : [];
     expect(names).toEqual(expect.arrayContaining(["Screen", "Window", "Language", "Time zone"]));
-    expect(dialogOf(on)?.textContent).toContain(
-      "This household's admin finds it under Diagnostics, in Problem reports",
-    );
   });
 
   // A report held none of the page's own errors, only the core's log of those sent to it (D590 §2).
@@ -107,8 +114,8 @@ describe("Report a problem (D524 §2)", () => {
     const on = await shell({ "POST /problem-reports": [201, { id: 7 }] }, heard);
     const dialog = await reportFromTheMenu(on, "it stopped");
     await click(buttonWithText(dialog ?? on.container, "Send"));
-    const sent = heard.find((each) => each.methodAndPath === "POST /problem-reports");
-    expect(bodyField(sent!, "clientFailures")).toEqual(
+    const sent = await sentReport(heard);
+    expect(bodyField(sent, "clientFailures")).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           message: "Error: the film stopped",
@@ -120,18 +127,20 @@ describe("Report a problem (D524 §2)", () => {
     );
   });
 
-  it("says why it was refused past the hour's reports, and keeps the words to send again", async () => {
+  // D900 §1 and §4: the dialog does not wait for the server, and nothing is shown of how it went.
+  it("closes at Send, before the server answers, and shows nothing when it is refused", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
     const heard: Heard[] = [];
-    const on = await shell({ "POST /problem-reports": refusal(429, "rate_limited") }, heard);
+    const on = await shell({ "POST /problem-reports": refusal(400, "invalid_request") }, heard);
     const dialog = await reportFromTheMenu(on, "no sound");
     await click(buttonWithText(dialog ?? on.container, "Send"));
-    expect(dialog?.querySelector('[role="alert"]')?.textContent).toBe(
-      "You have reported many problems in the last hour. Wait a while, then report again.",
-    );
-    expect(dialog?.querySelector("textarea")?.value).toBe("no sound");
+    expect(dialogOf(on)).toBeNull();
+    await sentReport(heard);
+    expect(dialogOf(on)).toBeNull();
+    expect(on.container.querySelector('[role="alert"]')).toBeNull();
   });
 
-  // D538 §2 and §5: Cancel and Send at its foot, Send never disabled; sent, a StatusNote and Done.
+  // D538 §2: Cancel and Send at its foot, Send never disabled.
   it("has Cancel and Send at its foot, Send never disabled, and says at the field that nothing is written", async () => {
     const heard: Heard[] = [];
     const on = await shell({ "POST /problem-reports": [201, { id: 7 }] }, heard);
@@ -143,22 +152,6 @@ describe("Report a problem (D524 §2)", () => {
     expect(heard.some((each) => each.methodAndPath === "POST /problem-reports")).toBe(false);
     expect(dialog?.querySelector(".field__error")?.textContent).toBe("Say what went wrong");
     expect(document.activeElement).toBe(dialog?.querySelector("textarea"));
-  });
-
-  it("once sent, says so in a StatusNote with Done alone at its foot (D538 §5)", async () => {
-    const on = await shell({ "POST /problem-reports": [201, { id: 7 }] }, []);
-    const dialog = await reportFromTheMenu(on, "no sound");
-    await click(buttonWithText(dialog ?? on.container, "Send"));
-    const sent = dialogOf(on);
-    expect(sent?.querySelector("output.status-line--success")?.textContent).toContain(
-      "This household's admin finds it under Diagnostics, in Problem reports",
-    );
-    expect(sent?.querySelector("textarea")).toBeNull();
-    expect(
-      [...(sent?.querySelectorAll(".modal-dialog__foot :is(button, [role=button])") ?? [])].map(
-        (b) => b.textContent,
-      ),
-    ).toEqual(["Done"]);
   });
 
   it("is not offered to a page with no one signed in, whom the server refuses", async () => {

@@ -4,7 +4,7 @@
 import "./i18n.ts";
 
 import { act } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   currentNotice,
@@ -205,10 +205,13 @@ describe("NoticeNote", () => {
     expect(dialog).not.toBeNull();
     await enter(dialog?.querySelector("textarea"), "it will not play");
     await click(buttonWithText(dialog ?? mounted.container, "Send"));
-    const sent = heard.find((each) => each.methodAndPath === "POST /problem-reports");
-    expect(sent).toBeDefined();
-    expect(bodyField(sent!, "playback")).toEqual(playback);
-    await click(buttonWithText(mounted.container, "Done"));
+    const sent = await vi.waitFor(() => {
+      const found = heard.find((each) => each.methodAndPath === "POST /problem-reports");
+      expect(found).toBeDefined();
+      return found!;
+    });
+    expect(bodyField(sent, "playback")).toEqual(playback);
+    // D900 §1: Send closes the report's dialog, and the notice is given back.
     expect(mounted.container.querySelector('dialog[aria-label="Report a problem"]')).toBeNull();
     expect(mounted.container.querySelector('dialog[role="alertdialog"]')?.textContent).toContain(
       "The link is too slow.",

@@ -9,15 +9,13 @@ import { useTranslation } from "react-i18next";
 
 import { deviceFacts } from "./device-facts.ts";
 import { submitWith } from "./form-row.tsx";
-import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
+import { ModalDialog } from "./modal-dialog.tsx";
 import { Field } from "./field.tsx";
 import { useFormFields, type FormFields } from "./form-fields.ts";
-import { problemText } from "./problem.ts";
 import { useProblemReportSending } from "./problem-report-send.ts";
 import type { ReportedPlayback } from "./reported-playback.ts";
 import { routeHref } from "./router.ts";
 import { useServices } from "./services.ts";
-import { StatusNote } from "./status-note.tsx";
 import { SubmitButton } from "./submit-button.tsx";
 
 /** The page's own recent failures, for the report's body (D590 §2); nothing for none. */
@@ -43,8 +41,9 @@ const wordsLimit = 2000;
  * Report a problem (D524 §2): the person's words, sent with the device's facts, the page they are
  * on and, from the player's ⚙, the player's state (playback), to the household's admin, who finds it
  * under Diagnostics' Problem reports with the server's and every node's recent log. Its foot is Cancel and Send
- * (D538 §2); sent, it is replaced by one that says so, a StatusNote, and who reads it, with Done
- * (D538 §5). A press outside closes it, as every dialog (the owner, 2026-11-22).
+ * (D538 §2). Send closes it at once and the report goes in the background, nothing shown either way
+ * (D900); Send with nothing written says so at the field (D538 interface rule 14). A press outside
+ * closes it, as every dialog (the owner, 2026-11-22).
  */
 export function ProblemReportDialog(props: {
   /** The player's state, taken as ⚙'s Report a problem was chosen; undefined from anywhere else. */
@@ -52,90 +51,46 @@ export function ProblemReportDialog(props: {
   readonly onClose: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const [isSent, setIsSent] = useState(false);
-  if (isSent) {
-    return (
-      <ModalDialog
-        key="sent"
-        label={t("problemReport.heading")}
-        heading={t("problemReport.heading")}
-        onClose={props.onClose}
-        footer={<DialogClose onClose={props.onClose} />}
-      >
-        <StatusNote told={{ kind: "success", text: t("problemReport.sent") }} />
-      </ModalDialog>
-    );
-  }
-  return (
-    <ReportForm
-      playback={props.playback}
-      onSent={() => {
-        setIsSent(true);
-      }}
-      onCancel={props.onClose}
-    />
-  );
-}
-
-/**
- * The report's dialog: what to say and the person's words, then Cancel and Send at its foot; Send
- * with nothing written says so at the field (D538 interface rule 14), and refused, it says why above
- * the foot, the words kept to send again.
- */
-function ReportForm(props: {
-  readonly playback: ReportedPlayback | undefined;
-  readonly onSent: () => void;
-  readonly onCancel: () => void;
-}): JSX.Element {
-  const { t } = useTranslation();
   const { navigation } = useServices();
   const formId = useId();
   const [words, setWords] = useState("");
   const fields = useFormFields(undefined, []);
-  const {
-    isBusy,
-    problem,
-    send: sendReport,
-  } = useProblemReportSending((cause) =>
-    problemText(t, cause, { rateLimited: t("problemReport.tooMany") }),
-  );
+  const sendReport = useProblemReportSending();
   const send = submitWith(() => {
     if (!fields.check([["words", words.trim() === "" ? t("problemReport.missing") : undefined]])) {
       return;
     }
-    sendReport(
-      () => ({
-        words: words.trim(),
-        page: routeHref(navigation.route()),
-        device: deviceFacts(),
-        ...(props.playback === undefined ? {} : { playback: props.playback }),
-        ...pageFailuresAndClock(),
-      }),
-      props.onSent,
-    );
+    sendReport({
+      words: words.trim(),
+      page: routeHref(navigation.route()),
+      device: deviceFacts(),
+      ...(props.playback === undefined ? {} : { playback: props.playback }),
+      ...pageFailuresAndClock(),
+    });
+    props.onClose();
   });
   return (
     <ModalDialog
       label={t("problemReport.heading")}
       heading={t("problemReport.heading")}
-      onClose={props.onCancel}
+      onClose={props.onClose}
       footer={
         <>
-          <button type="button" onClick={props.onCancel}>
+          <button type="button" onClick={props.onClose}>
             {t("problemReport.cancel")}
           </button>
-          <SubmitButton label={t("problemReport.send")} isBusy={isBusy} form={formId} />
+          <SubmitButton label={t("problemReport.send")} isBusy={false} form={formId} />
         </>
       }
     >
       <form id={formId} className="problem-report" noValidate onSubmit={send}>
         <p>{t("problemReport.what")}</p>
         <ReportWords fields={fields} words={words} onChange={setWords} />
-        {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
       </form>
     </ModalDialog>
   );
 }
+
 /** The person's words, a few lines, their problem said under them (Field). */
 function ReportWords(props: {
   readonly fields: FormFields;

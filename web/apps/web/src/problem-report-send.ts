@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * A person's report of a problem, sent to the server's admins (POST /problem-reports, D590): once a
- * click, however often it is sent (D244 §4).
+ * A person's report of a problem, sent to the server's admins (POST /problem-reports, D590): handed
+ * at Send to the page's queue, which sends it in the background (D900), once however often it is
+ * sent (D244 §4).
  */
 
+import type { Api } from "@orpheum/sdk/client";
 import type { components } from "@orpheum/sdk/gen/api";
 
 import { idempotent } from "./idempotent.ts";
 import { throwIfRefused } from "./problem.ts";
+import { createProblemReportQueue, type ProblemReportQueue } from "./problem-report-queue.ts";
 import { useServices } from "./services.ts";
-import { useRequest } from "./use-request.ts";
 
 /** A problem report as the server takes it. */
 type ProblemReport = components["schemas"]["MakeProblemReportBody"];
@@ -18,31 +20,29 @@ type ProblemReport = components["schemas"]["MakeProblemReportBody"];
 /** The route a report's playback names. */
 type ProblemReportRoute = NonNullable<components["schemas"]["ProblemReportPlaybackBody"]["route"]>;
 
-/** The sending: whether it runs, why it failed, and sending a report. */
-export interface ProblemReportSending {
-  readonly isBusy: boolean;
-  /** Why the last sending failed, in the words describeFailure gave; undefined otherwise. */
-  readonly problem: string | undefined;
-  /** Sends report, made when the click runs, then calls onSent once the server took it. */
-  readonly send: (report: () => ProblemReport, onSent: () => void) => void;
+/** The page's queue for each server it talks to: one Api, one queue, as long as the page lives. */
+const queues = new WeakMap<Api, ProblemReportQueue<ProblemReport>>();
+
+/** The queue that sends reports to api's server, made the first time it is asked for. */
+function queueFor(api: Api): ProblemReportQueue<ProblemReport> {
+  const known = queues.get(api);
+  if (known !== undefined) {
+    return known;
+  }
+  const made = createProblemReportQueue<ProblemReport>(async (body, idempotencyKey) => {
+    throwIfRefused(await api.POST("/problem-reports", { body, ...idempotent(idempotencyKey) }));
+  });
+  queues.set(api, made);
+  return made;
 }
 
-/** Sending a problem report, a failure told in describeFailure's words. */
-export function useProblemReportSending(
-  describeFailure: (cause: unknown) => string,
-): ProblemReportSending {
+/** Hands a report to the page's queue, with the route its playback takes as it is sent. */
+export function useProblemReportSending(): (report: ProblemReport) => void {
   const { api, pathMoves } = useServices();
-  const { isBusy, problem, runRequest } = useRequest(describeFailure);
-  return {
-    isBusy,
-    problem,
-    send: (report, onSent) => {
-      runRequest(async (idempotencyKey) => {
-        const body = await withRoute(report(), pathMoves?.route);
-        throwIfRefused(await api.POST("/problem-reports", { body, ...idempotent(idempotencyKey) }));
-        onSent();
-      });
-    },
+  return (report) => {
+    void withRoute(report, pathMoves?.route).then((body) => {
+      queueFor(api).add(body);
+    });
   };
 }
 
