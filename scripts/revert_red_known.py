@@ -50,6 +50,7 @@ from __future__ import annotations
 
 import functools
 import hashlib
+import json
 import os
 import re
 import subprocess
@@ -58,11 +59,12 @@ from pathlib import Path
 from typing import Any
 
 import background_probe
+import browser_map
 import last_run
 import revert_red_commands as commands
 import revert_red_web
 from revert_red_cosmetic import same_go_code
-from revert_red_attempts import Attempt
+from revert_red_attempts import Attempt, browser_tier_command
 
 GATE = "revert-red"
 NAME = "known-red"
@@ -316,6 +318,12 @@ GO_FAILED_PACKAGE = re.compile(r"^FAIL\s+(\S+)", re.MULTILINE)
 VITEST_FAILED = re.compile(r"FAIL\s+(?:\|[\w-]+\|\s+|[\w-]+\s+)?(\S+\.test\.tsx?)")
 # A terminal colour, which vitest may print about a project's or browser's name.
 COLOUR = re.compile(r"\x1b\[[0-9;]*m")
+# A failed browser-tier spec, as Playwright's list reporter sums it up at the end
+# ("  1) [chromium] › x.spec.ts:28:1 › its title"): named, a browser-tier red's run with nothing
+# reverted is its failed specs alone, not the whole tier again, 197 s for en.ts's red
+# (research/check-pr-time-2026-12-31.md §2.2). A spec directly under web/e2e, which ORPHEUM_E2E_ONLY
+# takes by its bare name (web/e2e/only-these-tests.ts).
+PLAYWRIGHT_FAILED = re.compile(r"^\s*\d+\) \[[\w-]+\] › (?:web/e2e/)?([\w-]+\.spec\.ts):\d+:\d+ › ", re.MULTILINE)
 # A failed module of the gate scripts' tests, as py_tests.py names it.
 PYTHON_FAILED = re.compile(r"^--- (test_\w+\.py) failed ---$", re.MULTILINE)
 PYTHON_TESTS = "scripts/tests"
@@ -336,7 +344,7 @@ def runner_of(command: list[str]) -> str | None:
 
 def failed_tests(output: str, module: str, command: list[str] | None = None) -> dict[str, Any]:
     """The tests a red run's output says failed: Go's top-level tests by package (`./dir`),
-    vitest's files, and the gate scripts' test modules; of command's own runner alone where it has
+    vitest's files, the gate scripts' test modules and the browser tier's specs; of command's own runner alone where it has
     one. A gate script's tests print vitest's and Go's failures as fixtures, and their probe, taking
     those for its own red, ran vitest on a file no tree has (check-pr, 2026-10-30)."""
     runner = runner_of(command) if command is not None else None
@@ -353,13 +361,16 @@ def failed_tests(output: str, module: str, command: list[str] | None = None) -> 
             tests = []
     vitest = sorted({match.group(1) for match in VITEST_FAILED.finditer(output)})
     python = sorted({match.group(1) for match in PYTHON_FAILED.finditer(output)})
-    return {key: value for key, value in (("go", go), ("vitest", vitest), ("python", python))
+    # The browser tier's runner is make, which runs several (runner None): no other runner names a spec.
+    playwright = sorted({match.group(1) for match in PLAYWRIGHT_FAILED.finditer(output)})
+    return {key: value for key, value in (("go", go), ("vitest", vitest), ("python", python),
+                                          ("playwright", playwright))
             if value and runner in (None, key)}
 
 
 def runs_of(failed: dict[str, Any], label: str = "") -> list[Attempt]:
     """The runs of failed tests (failed_tests' answer), each kind's own: Go's by package, vitest's
-    in jsdom and in browser mode, the gate scripts' by module."""
+    in jsdom and in browser mode, the gate scripts' by module, the browser tier's by spec."""
     runs = [Attempt(commands.go_test(directory, tests=tests), label)
             for directory, tests in sorted((failed.get("go") or {}).items())]
     files = failed.get("vitest") or []
@@ -369,6 +380,10 @@ def runs_of(failed: dict[str, Any], label: str = "") -> list[Attempt]:
         runs.append(Attempt(commands.vitest("run", *plain), label))
     if browser:
         runs.append(Attempt(commands.vitest("run", *browser, browser=True), label))
+    if failed.get("playwright"):
+        # The browser tier as the probe runs it, narrowed to the specs that failed.
+        runs.append(Attempt(browser_tier_command(), label,
+                            {browser_map.ONLY_THESE_TESTS: json.dumps(failed["playwright"])}))
     if failed.get("python"):
         # The gate's own runner, as the probe's (check_revert_red.PY_TESTS_COMMAND), against the tree's tests.
         runs.append(Attempt([sys.executable, str(Path(__file__).resolve().parent / "py_tests.py"),

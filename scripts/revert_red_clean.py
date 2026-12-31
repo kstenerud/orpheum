@@ -24,10 +24,12 @@ own, and the per-red rerun of the failed tests (below) still runs in the red's o
 **The tests that failed, again** (the owner, 2026-10-28, "go with your recommendations"): that run
 once per worktree and kind proved only that the environment works; a red from a test that fails
 under load, or at HEAD, still counted for every file after the first. So a red whose failed tests
-its output names (Go's, vitest's, the gate scripts') now has just those run again with nothing
-reverted, a few seconds: they must pass for it to count. That catches a broken environment too,
-A45's, since those tests then fail as well. Only a red whose tests cannot be named (a build that
-fails, a compile, the browser tier, output it cannot read) still takes the run once per kind above.
+its output names (Go's, vitest's, the gate scripts', the browser tier's specs) now has just those run
+again with nothing reverted, a few seconds: they must pass for it to count. That catches a broken
+environment too, A45's, since those tests then fail as well. Only a red whose tests cannot be named
+(a build that fails, a compile, output it cannot read) still takes the run once per kind above. The
+browser tier's red took the whole tier again until its failed specs were read (197 s for one file,
+research/check-pr-time-2026-12-31.md §2.2; the owner, 2026-12-31).
 
 **A build red, by a clean build** (the owner's 11-24 batch, item 4, 2026-11-12): a Go package that
 fails to compile with a file reverted names no test, so the clean run was the whole package's tests,
@@ -163,11 +165,13 @@ def clean_run(command: list[str], kind: str, build_failed: bool) -> tuple[list[s
     return command, kind
 
 
-def failed_pass_clean(failed: list, run: Callable[[list[str]], subprocess.CompletedProcess[str]],
+def failed_pass_clean(failed: list,
+                      run: Callable[[list[str], dict[str, str] | None], subprocess.CompletedProcess[str]],
                       tree: str = "", head: str = "", context: str = "") -> tuple[bool | None, str]:
     """Whether the runs of a red's failed tests (failed, revert_red_known.runs_of's) all pass with
     nothing reverted, run by run, and the end of what a failing one printed (F8); None when there are
-    none to run, and the kind's clean run decides.
+    none to run, and the kind's clean run decides. run is given each run's command and what its
+    environment adds (a browser-tier run's specs, ORPHEUM_E2E_ONLY).
 
     A run that passed is kept as runs_clean keeps a kind's, given head (and the tree, to find where on
     disk):
@@ -187,7 +191,8 @@ def failed_pass_clean(failed: list, run: Callable[[list[str]], subprocess.Comple
         return None, ""
     path = kept_path(tree) if tree and head else None
     for attempt in failed:
-        kind = f"the tests named, {context}: " + " ".join(attempt.command)
+        kind = f"the tests named, {context}: " + " ".join(attempt.command) + \
+            (f" {json.dumps(attempt.env, sort_keys=True)}" if attempt.env else "")
         with _LOCK:
             known = head and _CLEAN.get((f"{tree}@{head}", kind))
             said = _FAILED_OUTPUT.get((f"{tree}@{head}", kind), "") if known is False else ""
@@ -196,7 +201,7 @@ def failed_pass_clean(failed: list, run: Callable[[list[str]], subprocess.Comple
         if known or (path is not None and _kept(path).get(_key(head, kind))):
             continue
         try:
-            done = run(attempt.command)
+            done = run(attempt.command, attempt.env)
         except subprocess.TimeoutExpired:
             _remember_failure(tree, head, kind, "it ran past its timeout")
             return False, "it ran past its timeout"

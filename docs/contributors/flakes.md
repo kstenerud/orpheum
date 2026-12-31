@@ -25,6 +25,17 @@ holds one, names the entry under the failure (`known_flakes.py`;
 
 ## Entries
 
+### F45 — the browser tier, in `web/apps/web/src/locales/en.ts`'s revert-red probe, spec unknown
+
+**Seen as:** the probe's browser tier red after 97 s (`--max-failures=1`), its output not kept; the record (`.git/revert-red/lookups.jsonl`) holds only the run's kind, time and verdict, RED_TEST.
+
+**Occurrences:**
+- 2026-12-31, the D898–D901 batch's check-pr, on 6 jobs beside two whole-suite `vitest related` runs (research/check-pr-time-2026-12-31.md §2.1).
+
+**Suspected cause:** a flake, not the revert: the revert put back two keys no source asks for, and the whole browser tier with the same revert, run alone in the main tree on 2026-12-31, passed (36 and 5). Its 97 s matches F44's failure at 1.1 min into the tier; not diagnosed.
+
+**Next step:** a browser-tier red's failed specs are now named from Playwright's output and run again with nothing reverted (research/check-pr-time-2026-12-31.md, proposal 2), so the next occurrence names its spec in the probe's report: then fold this into that spec's entry.
+
 ### F44 — `web/e2e/through-discovery-realm.spec.ts:28`, "a person with no link signs in at a paid discovery's page by realm, name and password", in Chromium
 
 **Seen as:** `waiting for getByRole('button', { name: 'Open menu' })` at `through-discovery-realm.spec.ts:59`, the page still on Sign in with "The household, username or password is wrong, or the server can't be reached right now."

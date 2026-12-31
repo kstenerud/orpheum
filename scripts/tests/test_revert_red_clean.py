@@ -105,6 +105,18 @@ class FailedAgain(unittest.TestCase):
         self.assertFalse(passed)
         self.assertIn("flaky under load", said)
 
+    def test_a_browser_tier_reds_specs_run_with_their_names_in_the_environment_and_are_kept_apart(self):
+        # research/check-pr-time-2026-12-31.md §2.2: the specs, not the whole tier again.
+        def spec(name):
+            return known.Attempt(["make", "browser-tier"], "", {"ORPHEUM_E2E_ONLY": f'["{name}"]'})
+        clean._CLEAN.clear()
+        self.addCleanup(clean._CLEAN.clear)
+        run = mock.Mock(return_value=done(0))
+        self.assertEqual(clean.failed_pass_clean([spec("a.spec.ts")], run, head="abc123"), (True, ""))
+        self.assertEqual(run.call_args.args, (["make", "browser-tier"], {"ORPHEUM_E2E_ONLY": '["a.spec.ts"]'}))
+        clean.failed_pass_clean([spec("b.spec.ts")], run, head="abc123")
+        self.assertEqual(run.call_count, 2, "another spec's pass is not this one's")
+
     def test_a_run_past_its_timeout_has_not_passed(self):
         run = mock.Mock(side_effect=subprocess.TimeoutExpired(["go"], 1))
         self.assertEqual(clean.failed_pass_clean(self.runs(), run), (False, "it ran past its timeout"))

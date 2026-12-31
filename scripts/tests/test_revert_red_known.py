@@ -274,6 +274,23 @@ class CaughtBefore(unittest.TestCase):
         self.assertEqual(list(known.failed_tests(output, "github.com/kstenerud/orpheum",
                                                  known.commands.vitest("run"))), ["vitest"])
 
+    def test_a_browser_tier_reds_failed_specs_are_named_and_rerun_alone(self):
+        # research/check-pr-time-2026-12-31.md §2.2: unnamed, its confirming run was the whole tier, 197 s.
+        output = ("  \x1b[31m✘\x1b[39m  11 [chromium] › web/e2e/through-discovery-realm.spec.ts:28:1 › signs in (1.1m)\n"
+                  "  1) [chromium] › web/e2e/through-discovery-realm.spec.ts:28:1 › signs in \n"
+                  "  2) [firefox] › shell.spec.ts:11:5 › the logo is home \n"
+                  "  1 failed\n")
+        failed = known.failed_tests(output, "github.com/kstenerud/orpheum", ["make", "browser-tier"])
+        self.assertEqual(failed, {"playwright": ["shell.spec.ts", "through-discovery-realm.spec.ts"]})
+        with mock.patch.object(known, "browser_tier_command", return_value=["make", "browser-tier"]):
+            runs = known.runs_of(failed)
+        self.assertEqual(len(runs), 1)
+        self.assertEqual(runs[0].command, ["make", "browser-tier"])
+        self.assertEqual(json.loads(runs[0].env[known.browser_map.ONLY_THESE_TESTS]),
+                         ["shell.spec.ts", "through-discovery-realm.spec.ts"])
+        # A vitest run's output naming a spec is not the browser tier's red.
+        self.assertEqual(known.failed_tests(output, "", known.commands.vitest("run")), {})
+
     @staticmethod
     def tree_with(scratch: str, *files: str) -> str:
         for file in files:
