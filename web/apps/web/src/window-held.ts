@@ -8,6 +8,7 @@ import {
   keepFillingTheWindow,
 } from "./film-fullscreen.ts";
 import { useLatest } from "./latest.ts";
+import { playbackStartSlowAfterMs } from "./play-start-timing.ts";
 
 // The window kept covered as one Play page moves on to another's file (play-window-held.tsx
 // WindowHeldForTheFilm): whether a film filled it as the page opened, and the stand-in stage that
@@ -25,7 +26,10 @@ export function useIsOpenedOverAFilm(): boolean {
 
 /**
  * Has the stand-in stage in standInRef fill the window, from the frame it is drawn, until another
- * stage fills the window: then onTaken. Lets the window go as the stand-in goes.
+ * stage fills the window, or for playbackStartSlowAfterMs at most: then onTaken. Lets the window go
+ * as the stand-in goes. The stand-in hides the whole page, its ← and the bar with it, so a playback
+ * that does not answer would otherwise leave the person no way out (the owner's Chrome, 2026-12-31);
+ * an ordinary start's stage comes well before the bound, no banner shown.
  */
 export function useStandsInUntilAStageFillsTheWindow(
   standInRef: RefObject<HTMLDivElement | null>,
@@ -43,7 +47,11 @@ export function useStandsInUntilAStageFillsTheWindow(
         onTakenRef.current();
       }
     });
+    const late = setTimeout(() => {
+      onTakenRef.current();
+    }, playbackStartSlowAfterMs);
     return () => {
+      clearTimeout(late);
       stopFollowing();
       letGo();
     };

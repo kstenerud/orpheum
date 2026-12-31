@@ -59,6 +59,8 @@ describe("the page under Play (D637)", () => {
       {
         "GET /home": [homeWith(250), homeWith(600)],
         "POST /playback": [200, directDecision({ resumePositionMs: 0 })],
+        // The bar's read of the film being started, as it goes in the bar (D787 §1).
+        "GET /items/7": [200, { id: 7, kind: "film", name: "Film 7" }],
         "GET /files/70/waits": [200, {}],
         "GET /files/70/up-next": [200, {}],
         "GET /files/70/trickplay": [404, {}],

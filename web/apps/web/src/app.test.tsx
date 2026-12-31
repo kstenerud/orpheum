@@ -770,14 +770,14 @@ describe("a page signed in for one cast (D469 §4)", () => {
   });
 });
 
-// One file's bytes filed as a film and as an episode play as the title they were opened from
-// (B0 question 20): the play route's title is the one its Play page asks to play.
+// A file filed as a film and as an episode plays as the title it was opened from (B0 question 20).
 describe("the play route's title", () => {
   it("is the title the Play page asks its playback as", async () => {
     const heard: Heard[] = [];
     const services = servedBy(
       {
         "POST /playback": [200, directDecision({ resumePositionMs: 0 })],
+        "GET /items/20": [200, { id: 20, kind: "film", name: "A film" }], // the bar's (D787 §1)
         "GET /files/2/waits": [200, {}],
         "GET /files/2/up-next": [200, {}],
         "GET /files/2/trickplay": [404, {}],

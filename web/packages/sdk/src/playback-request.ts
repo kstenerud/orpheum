@@ -14,10 +14,17 @@ export type PlaybackDecision = components["schemas"]["StartPlaybackOutputBody"];
 
 /**
  * Asks the core how a film plays for this player (D555 §3): the one way the Play page and the
- * Google Cast receiver ask, each saying in asked what it says of itself.
+ * Google Cast receiver ask, each saying in asked what it says of itself. Given up as signal aborts:
+ * a page left while its ask is unanswered waits on nothing (the owner's Chrome, 2026-12-31).
  */
-export async function requestPlayback(api: Api, asked: PlaybackAsked): Promise<PlaybackDecision> {
-  return dataOrThrow(await api.POST("/playback", { body: asked }));
+export async function requestPlayback(
+  api: Api,
+  asked: PlaybackAsked,
+  signal?: AbortSignal,
+): Promise<PlaybackDecision> {
+  return dataOrThrow(
+    await api.POST("/playback", signal === undefined ? { body: asked } : { body: asked, signal }),
+  );
 }
 
 /** Why a person's own playback is asked for, as POST /playback takes it. */

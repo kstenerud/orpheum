@@ -19,6 +19,7 @@ import { useEndsAt } from "./ends-at.ts";
 import { coversBottomAttribute } from "./focus-engine.ts";
 import { Link } from "./link.tsx";
 import type { NavigationForm } from "./navigation-places.ts";
+import { useIsOnAPlayPage } from "./now-playing-bar-hooks.ts";
 import { NowPlayingPill } from "./now-playing-chips.tsx";
 import {
   resumeOf,
@@ -90,10 +91,10 @@ export const barCoversThePagesFoot: Readonly<Record<typeof coversBottomAttribute
 /**
  * The idle bar: the film this device played where hasFilm (none for a guest by link, who has no
  * history to read; D787 §1), in the bar's four parts (D766 §B1), on a television too (D777 §2); on
- * a Play page its way back and the pill (P1–P3), whatever the server says of the film; else the
- * pill alone (B13). Talk, given
- * in a session before its first film, stands before the pill in either: it is there the whole
- * session, not only while a film plays (the owner, 2026-12-20).
+ * a Play page its way back and the pill (P1–P3), whatever the server says of the film, and never
+ * this device's film with its ×, which would leave the Play page as it was; else the pill alone
+ * (B13). Talk, given in a session before its first film, stands before the pill in either: it is
+ * there the whole session, not only while a film plays (the owner, 2026-12-20).
  */
 export function IdleBar(props: {
   readonly form: BarForm;
@@ -104,7 +105,10 @@ export function IdleBar(props: {
   const { t } = useTranslation();
   const isGuest = useCompany().kind === "guest";
   const isWanted = props.hasFilm && !isGuest;
-  const shown = useShownDeviceFilm(isWanted);
+  // On a Play page the device's film, with its ×, is not drawn: the page's way back stands there,
+  // or nothing while the page has handed none (D787 §4, §12; the owner, 2026-12-31).
+  const isOnAPlayPage = useIsOnAPlayPage();
+  const shown = useShownDeviceFilm(isWanted && !isOnAPlayPage);
   const onItsPage = usePageWayBack(isWanted);
   const pill = (
     <div className="now-playing__end">

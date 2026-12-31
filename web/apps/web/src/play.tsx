@@ -45,7 +45,7 @@ import {
   videoKeptAcrossTheAsk,
   type HandingOver,
 } from "./play-handover.ts";
-import { useVideosPressedForPlay } from "./video-pressed-for-play.ts";
+import { useVideosPressedForPlay, type PressedVideos } from "./video-pressed-for-play.ts";
 import type { Resource } from "./use-resource.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { BarePlayer } from "./bare-player.tsx";
@@ -88,7 +88,7 @@ import { ControlsUnderTheFilm, LeavesAtTheEnd, overTheFilm, PlaysOffered } from 
 import { useIsNothingNext, useSequenceCommands, useUpNextOffered } from "./up-next-hooks.ts";
 import { playsOwnFile, type PlaybackDecision } from "./watching.ts";
 import { useScrubPictures } from "./scrub-pictures-read.ts";
-import { Loaded } from "./loaded.tsx";
+import { OpeningNote } from "./play-opening-note.tsx";
 import type { FilmParts } from "./film-parts.ts";
 
 /** What PlayView is given: the file, its decision, its session, and its ways to ask again. */
@@ -543,7 +543,7 @@ export function Play(props: {
           start={props.start}
           isPaused={props.isPaused}
           shouldPlayHere={props.shouldPlayHere === true}
-          playHere={(from) => <PlayHere key={from.round} fileId={props.fileId} from={from} />}
+          playHere={(from) => <PlayHereAsked key={from.round} fileId={props.fileId} from={from} />}
         />
       }
     />
@@ -560,16 +560,39 @@ function failedOfReadied(
   };
 }
 
+/**
+ * The Play page playing its film here, drawn afresh, a new playback asked for, at each Try again of
+ * a start that failed or went unanswered (OpeningNote).
+ */
+function PlayHereAsked(props: {
+  readonly fileId: number;
+  readonly from: PlayedHereFrom;
+}): JSX.Element {
+  const [asked, setAsked] = useState(0);
+  return (
+    <PlayHere
+      key={asked}
+      fileId={props.fileId}
+      from={props.from}
+      onAskAgain={() => {
+        setAsked((times) => times + 1);
+      }}
+    />
+  );
+}
+
 /** The Play page playing its film on this device, from where it is given to (from). */
-function PlayHere(props: { readonly fileId: number; readonly from: PlayedHereFrom }): JSX.Element {
+function PlayHere(props: {
+  readonly fileId: number;
+  readonly from: PlayedHereFrom;
+  readonly onAskAgain: () => void;
+}): JSX.Element {
   const receiving = useReceiving(props.fileId);
   // Next, Previous and Up next draw the Play page again: the window stays covered meanwhile.
   const isOpenedOverAFilm = useIsOpenedOverAFilm();
-  const { t } = useTranslation();
   // An iPhone's or an iPad's, readied by the press that opened the page (video-pressed-for-play.ts).
   const pressed = useVideosPressedForPlay();
-  const keptAtTheAsk = (): HTMLVideoElement | undefined => videoKeptAcrossTheAsk(pressed);
-  const played = usePlaySession(props.fileId, firstAskOf(receiving, props.from), keptAtTheAsk);
+  const played = usePlaySession(props.fileId, firstAskOf(receiving, props.from), keptOf(pressed));
   const { session, opened, held, outgoing, refusal, decideAgain, reopenWhenBack } = played;
   // The film's one try at the original, across the decisions asked for as it plays (D501 §2).
   const [tries] = useState(() => new OriginalTries());
@@ -577,7 +600,7 @@ function PlayHere(props: { readonly fileId: number; readonly from: PlayedHereFro
   const render = ({ decision, isStartPaused }: Opened, isReadied: boolean): JSX.Element =>
     session === undefined ? (
       // a playback shown is its session's, opened before it: until then, the page loads
-      <StatusNote told={{ kind: "loading", text: t("common.loading") }} />
+      <StartLoading />
     ) : (
       <PlayView
         fileId={props.fileId}
@@ -602,13 +625,14 @@ function PlayHere(props: { readonly fileId: number; readonly from: PlayedHereFro
   return (
     <OriginalTriesContext value={tries}>
       {isOpenedOverAFilm ? <WindowHeldForTheFilm isFailed={opened.state === "failed"} /> : null}
-      {shown === undefined && opened.state === "failed" && receiving === undefined ? (
-        <FailedStartInTheBar fileId={props.fileId} />
-      ) : null}
       {shown === undefined ? (
-        <OpeningTop isOwn={receiving === undefined && opened.state === "loading"}>
-          <Loaded resource={opened} render={(value) => render(value, false)} />
-        </OpeningTop>
+        <Opening
+          fileId={props.fileId}
+          opened={opened}
+          isOwn={receiving === undefined}
+          render={(value) => render(value, false)}
+          onTryAgain={props.onAskAgain}
+        />
       ) : (
         <>
           <ShownNote opened={opened} outgoing={outgoing} failed={handingOver.failed} />
@@ -626,12 +650,48 @@ function PlayHere(props: { readonly fileId: number; readonly from: PlayedHereFro
   );
 }
 
+/** The video an ask again keeps, of those pressed: read at each ask (videoKeptAcrossTheAsk). */
+function keptOf(pressed: PressedVideos | undefined): () => HTMLVideoElement | undefined {
+  return () => videoKeptAcrossTheAsk(pressed);
+}
+
+/** Loading…, while a playback answered waits for its session. */
+function StartLoading(): JSX.Element {
+  const { t } = useTranslation();
+  return <StatusNote told={{ kind: "loading", text: t("common.loading") }} />;
+}
+
 /**
- * A film that failed to start goes in the bar, its way back the bar's (D787 §5): the failed page
- * draws no player, so no ← nor way back of its own. The film is the title the page was opened as,
- * none where it was opened by its address alone; its parent the one the opening top named.
+ * The page while nothing is shown: its opening top, the film in the bar until it loads where the
+ * page is its own (isOwn: not receiving a cast), and how its start stands (OpeningNote).
  */
-function FailedStartInTheBar(props: { readonly fileId: number }): null {
+function Opening(props: {
+  readonly fileId: number;
+  readonly opened: Resource<Opened>;
+  readonly isOwn: boolean;
+  readonly render: (value: Opened) => JSX.Element;
+  readonly onTryAgain: () => void;
+}): JSX.Element {
+  const { opened, isOwn } = props;
+  return (
+    <>
+      {isOwn && opened.state !== "loaded" ? <StartInTheBar fileId={props.fileId} /> : null}
+      <OpeningTop isOwn={isOwn && opened.state === "loading"}>
+        <OpeningNote opened={opened} render={props.render} onTryAgain={props.onTryAgain} />
+      </OpeningTop>
+    </>
+  );
+}
+
+/**
+ * A film starting, or that failed to start, goes in the bar, its way back the bar's (D787 §1, §5):
+ * the page draws no player until its playback answers, and the failed page none at all, so no way
+ * back of the player's own; and the bar shows the film being started, not the one before it, whose
+ * × left the opening page as it was (the owner's Chrome, 2026-12-31). The film is the title the page
+ * was opened as, none where it was opened by its address alone; its parent the one the opening top
+ * named.
+ */
+function StartInTheBar(props: { readonly fileId: number }): null {
   const title = useTitleOpenedFrom();
   const plays = useMemo(() => (title === undefined ? undefined : playsOf(title)), [title]);
   useFilmInTheBar(
@@ -674,7 +734,7 @@ function ShownProblem(props: {
     return opened.state === "loaded" ? null : <ReopeningNote />;
   }
   if (opened.state === "failed") {
-    // As Loaded says it, the page's own ask not being asked again by itself.
+    // Why, as OpeningNote says it, with no Try again: what is on screen plays on meanwhile.
     return <StatusNote told={{ kind: "problem", text: problemText(t, opened.cause) }} />;
   }
   return failed === undefined ? null : <StatusNote told={{ kind: "problem", text: failed }} />;

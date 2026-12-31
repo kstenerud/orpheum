@@ -23,7 +23,8 @@ function HeldByItsPage(): null {
 
 describe("the Play page while its playback opens (the owner, 2026-11-28)", () => {
   it("names the film and its way up from the title the tab holds, not a lone Loading…", async () => {
-    const services = servedBy({ "POST /playback": [unanswered] });
+    // The bar reads the title afresh as the film being started goes in it (D787 §1).
+    const services = servedBy({ "POST /playback": [unanswered], "GET /items/31": [200, film] });
     const page = await mount(
       withServices(
         <OpenedAsContext value={31}>

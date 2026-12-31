@@ -37,7 +37,7 @@ import {
   type Playing,
 } from "./now-playing-read.ts";
 import { useLive } from "./page-live.ts";
-import { usePlayWayBack } from "./play-way-back.ts";
+import { useOpenPlayWayBack, usePlayWayBack } from "./play-way-back.ts";
 import { BackArrow } from "./player-back.tsx";
 import { PlayerControls } from "./player-controls.tsx";
 import { resumes, startAtOrResume, type Route } from "./router.ts";
@@ -46,7 +46,7 @@ import type { GuestLeaving } from "./together-leaving.ts";
 import { useMembership, useViewerMembership } from "./together-membership.ts";
 import type { Membership } from "./together-storage.ts";
 import { SessionTalk } from "./together-voice.tsx";
-import { useIsOnThePlayerOf } from "./now-playing-bar-hooks.ts";
+import { useIsOnAPlayPage, useIsOnThePlayerOf } from "./now-playing-bar-hooks.ts";
 
 /** The bar's form, and whether its idle form may show this device's film (now-playing.tsx). */
 interface BarPlace {
@@ -153,10 +153,14 @@ function Bar(props: {
   // A guest's bar is always the way back's: they are held on the Play page of the group's film,
   // which they leave only by its ‹, asked first, and have no × (P16, D787 §7).
   const isOnItsPlayer = useIsOnThePlayerOf(playing.fileId) || props.leaving !== undefined;
+  // On another film's Play page the bar draws no ×, and that page's way back where it has handed one
+  // (D787 §4): the page's ‹ is its one way out (the owner, 2026-12-31).
+  const isOnAPlayPage = useIsOnAPlayPage();
+  const isAnotherPlayersWayBack = useOpenPlayWayBack() !== undefined && isOnAPlayPage;
   useNotesTheBarPlays(playing.fileId, playing.source);
   // Talk the whole session, its first film not yet on too (the owner, 2026-12-20).
   const talk = playing.together === undefined ? null : <SessionTalk isOverVideo={false} isBare />;
-  if (playing.fileId === 0) {
+  if (playing.fileId === 0 || (isAnotherPlayersWayBack && !isOnItsPlayer)) {
     return <IdleBar {...place} talk={talk} />;
   }
   const isPhone = place.form === "tabs";
@@ -188,7 +192,7 @@ function Bar(props: {
     >
       <Progress playing={playing} />
       <div className="now-playing__film-row">
-        <CloseButton playing={playing} />
+        {isOnAPlayPage ? null : <CloseButton playing={playing} />}
         <Opener playing={playing} />
       </div>
       <div className="now-playing__control-row">

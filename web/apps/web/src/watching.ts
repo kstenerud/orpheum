@@ -50,6 +50,8 @@ export interface StartAsked {
    * episode plays as the one opened (B0 question 20). Undefined for the title it is filed as first.
    */
   readonly itemId?: number | undefined;
+  /** Aborts as the page goes: its ask is given up, never waited on (the owner's Chrome, 2026-12-31). */
+  readonly signal?: AbortSignal | undefined;
 }
 
 /** How many playbacks this page has asked for since it loaded, which the server logs beside each. */
@@ -96,6 +98,7 @@ export async function requestPlayback(
       asked.playableFormats,
       { cause, durationMs },
     ),
+    asked.signal,
   );
   noteDecisionTimes(
     decision.mediaToken,

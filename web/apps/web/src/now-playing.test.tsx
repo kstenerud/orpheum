@@ -476,6 +476,7 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
     });
     await settleUntil(() => opener() !== null);
     expect(buttonNamed(within(), "Play")).toBeDefined();
+    expect(closer()).toBeUndefined(); // the player's way out is its ‹ alone (the owner, 2026-12-31)
   });
 
   it("has the hosted session's details at hand as the bar shows, so its Invite shows them at once (the owner, 2026-10-12)", async () => {

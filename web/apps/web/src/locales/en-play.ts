@@ -57,6 +57,9 @@ export const enPlay = {
     pressPlayToStart: "Paused — press Play to start.",
   },
   play: {
+    // The Play page's start, unanswered for playbackUnansweredAfterMs (play-start-wait.ts).
+    startUnanswered:
+      "The server has not answered yet. The film may still start, or you can ask again.",
     directFailed: "This browser could not play the original file: {{reason}}.",
     cannotConvert: "This file can't be converted for this device.",
     ladderFailed: "The film could not play: {{reason}}.",

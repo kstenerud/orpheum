@@ -333,6 +333,8 @@ describe("the next episode a host moves on to", () => {
       ...servedBy(
         {
           "POST /playback": [200, directDecision({ resumePositionMs: 1_150_000 })],
+          // The bar's read of the episode being started, as it goes in the bar (D787 §1).
+          "GET /items/23": [200, { id: 23, kind: "episode", name: "Episode 2" }],
           "PUT /files/4/preferences": [204, undefined],
           "GET /files/4/waits": [200, {}],
           "GET /files/4/up-next": [200, {}],

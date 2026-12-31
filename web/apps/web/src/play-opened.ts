@@ -274,6 +274,7 @@ interface PageOfSession {
 function openPlayPageSession(
   page: PageOfSession,
   isPausedAt: Map<string, boolean>,
+  left: AbortSignal,
 ): PlaybackSession {
   const { api, fileId, itemId, firstAsk, formatsOf } = page;
   const watching = watchingOf(api);
@@ -293,6 +294,7 @@ function openPlayPageSession(
         itemId,
         playableFormats: formatsOf.current(),
         asked: pageAskOf(asked, firstAsk),
+        signal: left,
       }),
     startPositionMs: (decision, asked) => {
       const opened = openedOf(decision, pageAskOf(asked, firstAsk));
@@ -301,6 +303,16 @@ function openPlayPageSession(
     },
   });
 }
+
+/** What the Play page shows before its session is opened: its playback loading, nothing else. */
+const nothingSeenYet: Seen = {
+  session: undefined,
+  opened: { state: "loading" },
+  held: undefined,
+  outgoing: undefined,
+  keptAcrossTheAsk: undefined,
+  refusal: undefined,
+};
 
 /**
  * The Play page's playback session (playback-assembled-once.md phase 3c): it asks for the file's
@@ -324,18 +336,12 @@ export function usePlaySession(
   const keptOf = useLatest(keptAtTheAsk); // the video an ask again keeps, read at each
   // The first ask, as the page opened; a later one is the session's.
   const [firstAsk] = useState(first);
-  const [seen, setSeen] = useState<Seen>({
-    session: undefined,
-    opened: { state: "loading" },
-    held: undefined,
-    outgoing: undefined,
-    keptAcrossTheAsk: undefined,
-    refusal: undefined,
-  });
+  const [seen, setSeen] = useState<Seen>(nothingSeenYet);
   useEffect(() => {
     const isPausedAt = new Map<string, boolean>();
     const page = { api, pathMoves, fileId, itemId, firstAsk, formatsOf };
-    const session = openPlayPageSession(page, isPausedAt);
+    const leaving = new AbortController(); // an unanswered ask given up as the page goes
+    const session = openPlayPageSession(page, isPausedAt, leaving.signal);
     const isStartPaused = (mediaToken: string): boolean => isPausedAt.get(mediaToken) === true;
     const opening = { isStartPaused, keptAtTheAsk: undefined }; // nothing on screen yet
     setSeen((seenNow) => seenAfter({ ...seenNow, session }, session.state, opening));
@@ -348,6 +354,7 @@ export function usePlaySession(
     });
     return () => {
       stopHearing();
+      leaving.abort();
       session.end("left");
     };
   }, [api, formatsOf, keptOf, pathMoves, fileId, itemId, firstAsk]);

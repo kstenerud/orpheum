@@ -169,8 +169,10 @@ export async function askPlayback(parts: {
   readonly itemId: number | undefined;
   readonly playableFormats: PlayableFormats;
   readonly asked: PageAsk;
+  /** Aborts as the page goes: its ask is given up, never waited on (the owner's Chrome, 2026-12-31). */
+  readonly signal: AbortSignal;
 }): Promise<PlaybackDecision> {
-  const { watching, fileId, itemId, playableFormats, asked } = parts;
+  const { watching, fileId, itemId, playableFormats, asked, signal } = parts;
   const { cause, askedAt } = asked;
   const timing = timePlaybackStart({
     fileId,
@@ -182,19 +184,25 @@ export async function askPlayback(parts: {
       // Asked again on a new connection when the core answered nothing over WebRTC (the owner's
       // Chrome back from another site, staging, 2026-10-29: "Loading…" for good).
       return await askWhileUnanswered(
-        async () =>
-          await watching.decide(fileId, playableFormats, {
+        async () => {
+          signal.throwIfAborted(); // asked again after the page went: not asked at all
+          return await watching.decide(fileId, playableFormats, {
             cause,
             startPositionMs: askedAt?.positionMs,
             durationMs: askedAt?.durationMs,
             itemId,
-          }),
+            signal,
+          });
+        },
         reportFailure,
         { onAttempt: timing.onAttempt },
       );
     }
     return await askUntilAnswered(
-      () => watching.decide(fileId, playableFormats, { cause, itemId }),
+      async () => {
+        signal.throwIfAborted();
+        return await watching.decide(fileId, playableFormats, { cause, itemId, signal });
+      },
       undefined,
       { onAttempt: timing.onAttempt },
     );

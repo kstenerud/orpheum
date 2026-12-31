@@ -11,7 +11,8 @@ import { useStandsInUntilAStageFillsTheWindow } from "./window-held.ts";
  * the Android phone: "whenever it switches to the next or previous video I see a brief flash of the
  * orpheum top bar"). The page's own stage fills the window once drawn, the page full screen still
  * (useWholeWindow, D555 §9), which lets this go; so does a playback that failed (isFailed), the
- * page then showing why.
+ * page then showing why, and one not answered within playbackStartSlowAfterMs, the page and the bar
+ * then showing, with their ways out (the owner's Chrome, 2026-12-31).
  */
 export function WindowHeldForTheFilm(props: { readonly isFailed: boolean }): JSX.Element | null {
   const [isLetGo, setIsLetGo] = useState(false);

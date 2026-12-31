@@ -15,3 +15,12 @@ export function useIsOnThePlayerOf(fileId: number): boolean {
   const route = useRoute();
   return route.screen === "play" && route.fileId === fileId;
 }
+
+/**
+ * Whether the page is a Play page, of any film: there the bar draws no ×, the player's one way out
+ * its ‹ (D787 §4; the owner, 2026-12-31: "the bottom bar shouldn't have been showing the X button
+ * because it was in the video player page, whose only way out is the '<' button").
+ */
+export function useIsOnAPlayPage(): boolean {
+  return useRoute().screen === "play";
+}
