@@ -13,8 +13,8 @@ import {
   watchPictureFreezes,
   type ChunkFollowedHls,
   type FreezeWatchedVideo,
-  type PresentedFrame,
 } from "./picture-freeze.ts";
+import type { PresentedFrame } from "@orpheum/sdk/media-element";
 
 /** A stand-in video whose frames the test presents, as a test sets it. */
 type FakeVideo = { -readonly [Key in keyof FreezeWatchedVideo]: FreezeWatchedVideo[Key] } & {
@@ -58,6 +58,7 @@ function fakeVideo(): FakeVideo {
       for (const callback of waiting) {
         callback(seenMonoMs, {
           presentationTime: seenMonoMs,
+          expectedDisplayTime: seenMonoMs,
           mediaTime: frame.mediaSeconds ?? positionSeconds,
           presentedFrames: presented,
         });

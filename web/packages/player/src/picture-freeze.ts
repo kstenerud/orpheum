@@ -31,7 +31,11 @@ import { BusyPage, type LongTask } from "./abr-busy.ts";
 import { deviceFactsOf } from "./forward-buffer.ts";
 import { framesShownOf, type FrameCountingMedia } from "./frames.ts";
 import type { PlayPictureFreeze, PlayStartup } from "./report.ts";
-import { HAVE_FUTURE_DATA, type VideoElement } from "@orpheum/sdk/media-element";
+import {
+  HAVE_FUTURE_DATA,
+  type PresentedFrame,
+  type VideoElement,
+} from "@orpheum/sdk/media-element";
 
 /** How long a picture stands still, in ms, before it is reported as a freeze. */
 export const pictureFreezeAtLeastMs = 250;
@@ -53,24 +57,23 @@ const shownPerSecondInFreezeAtMost = 10;
 /** How long a codec's name may be, as the server takes it (PictureFreezeBody.VideoCodec). */
 const videoCodecMost = 100;
 
-/** A frame the browser presented, as requestVideoFrameCallback tells it. */
-export interface PresentedFrame {
-  readonly presentationTime: number;
-  readonly mediaTime: number;
-  readonly presentedFrames?: number;
-}
-
 /** Ranges of media held, as a video's buffered and a source buffer's are read. */
 type Ranges = Pick<TimeRanges, "length" | "start" | "end">;
 
-/** The part of a video a freeze is watched on. */
+/** The part of a video a freeze is watched on: the frames it tells of are optional (the port's). */
 export type FreezeWatchedVideo = EventTarget &
   FrameCountingMedia &
-  Pick<VideoElement, "paused" | "seeking" | "ended" | "readyState" | "currentTime"> & {
+  Pick<
+    VideoElement,
+    | "paused"
+    | "seeking"
+    | "ended"
+    | "readyState"
+    | "currentTime"
+    | "requestVideoFrameCallback"
+    | "cancelVideoFrameCallback"
+  > & {
     readonly buffered: Ranges;
-    readonly requestVideoFrameCallback?:
-      ((callback: (nowMs: number, frame: PresentedFrame) => void) => number) | undefined;
-    readonly cancelVideoFrameCallback?: (handle: number) => void;
   };
 
 /** What a chunked playback read of its chunks at a freeze (chunksAtFreezeOf). */

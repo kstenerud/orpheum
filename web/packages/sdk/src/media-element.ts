@@ -42,6 +42,21 @@ export interface MediaFramesCount {
   readonly droppedVideoFrames: number;
 }
 
+/**
+ * A frame the engine presented, as a browser's requestVideoFrameCallback tells it: its times on the
+ * page's monotonic clock, in ms, and its own in the film, in seconds.
+ */
+export interface PresentedFrame {
+  /** When the frame was handed to the compositor. */
+  readonly presentationTime: number;
+  /** When it is expected on screen; where an engine cannot say, presentationTime. */
+  readonly expectedDisplayTime: number;
+  /** The frame's own time in the film. */
+  readonly mediaTime: number;
+  /** How many frames were presented since the source began, where the engine counts them. */
+  readonly presentedFrames?: number;
+}
+
 /** A video or audio element, as the SDK uses one. */
 export interface MediaElement {
   /* eslint-disable @typescript-eslint/naming-convention -- HTMLMediaElement's own names, which this stands in for */
@@ -87,4 +102,13 @@ export interface VideoElement extends MediaElement {
   readonly videoHeight: number;
   /** Where the engine counts the frames it shows; none where it does not. */
   readonly getVideoPlaybackQuality?: (() => MediaFramesCount) | undefined;
+  /**
+   * Asks to be told of the next frame the engine presents, and returns the ask's handle; none where
+   * the engine does not tell of its frames (an older browser, a native engine that cannot), so a
+   * caller feature-detects it and does without. Called as the video's method, never detached.
+   */
+  readonly requestVideoFrameCallback?:
+    ((callback: (nowMs: number, frame: PresentedFrame) => void) => number) | undefined;
+  /** Takes back an ask requestVideoFrameCallback's handle names; present wherever that is. */
+  readonly cancelVideoFrameCallback?: ((handle: number) => void) | undefined;
 }

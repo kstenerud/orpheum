@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { useEffect, useState } from "react";
+import type { PresentedFrame, VideoElement } from "@orpheum/sdk/media-element";
 
 /**
  * How late a video's picture reaches the screen, as the browser says of each frame it shows
@@ -45,10 +46,11 @@ function median(values: readonly number[]): number {
  * browser does not say the frames' times in the film.
  */
 export function timeFrames(
-  video: HTMLVideoElement,
+  video: VideoElement,
   onTiming: (timing: FrameTiming | undefined) => void,
 ): () => void {
-  if (typeof video.requestVideoFrameCallback !== "function") {
+  const request = video.requestVideoFrameCallback; // the port's optional part, called as its method
+  if (typeof request !== "function") {
     onTiming(undefined);
     return () => undefined;
   }
@@ -56,7 +58,7 @@ export function timeFrames(
   let isSampling = false;
   const displayAfter: number[] = [];
   const behind: number[] = [];
-  const onFrame = (nowMs: number, frame: VideoFrameCallbackMetadata): void => {
+  const onFrame = (nowMs: number, frame: PresentedFrame): void => {
     if (isStopped) {
       return;
     }
@@ -81,7 +83,7 @@ export function timeFrames(
         return;
       }
     }
-    video.requestVideoFrameCallback(onFrame);
+    request.call(video, onFrame);
   };
   const sample = (): void => {
     if (isStopped || isSampling) {
@@ -90,7 +92,7 @@ export function timeFrames(
     isSampling = true;
     displayAfter.length = 0;
     behind.length = 0;
-    video.requestVideoFrameCallback(onFrame);
+    request.call(video, onFrame);
   };
   video.addEventListener("playing", sample);
   if (!video.paused) {
@@ -107,9 +109,7 @@ export function timeFrames(
  * browser cannot say. One video's sampling runs unbroken however often its page draws again; null
  * times nothing.
  */
-export function useFrameTiming(
-  video: HTMLVideoElement | null,
-): FrameTiming | undefined | "unknown" {
+export function useFrameTiming(video: VideoElement | null): FrameTiming | undefined | "unknown" {
   const [timing, setTiming] = useState<FrameTiming | undefined | "unknown">(undefined);
   useEffect(() => {
     if (video === null) {

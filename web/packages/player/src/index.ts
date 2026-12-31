@@ -77,12 +77,7 @@ export {
   startupDeviceOf,
   watchPictureFreezes,
 } from "./picture-freeze.ts";
-export type {
-  ChunksAtFreeze,
-  FreezeWatchOptions,
-  FreezeWatchedVideo,
-  PresentedFrame,
-} from "./picture-freeze.ts";
+export type { ChunksAtFreeze, FreezeWatchOptions, FreezeWatchedVideo } from "./picture-freeze.ts";
 export { eventContextOf, skippedByOf } from "./event-context.ts";
 export type { ContextPage, SkippedBy } from "./event-context.ts";
 export {
