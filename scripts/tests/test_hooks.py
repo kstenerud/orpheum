@@ -694,5 +694,34 @@ class PostEditFormats(unittest.TestCase):
         self.assertIn("// formatted", edited.read_text())
 
 
+class PostEditLineCap(unittest.TestCase):
+    def said(self, rel: str, text: str) -> str:
+        import shutil
+        project = Path(tempfile.mkdtemp(prefix="post-edit-cap-"))
+        shutil.copytree(ROOT / "scripts", project / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
+        edited = project / rel
+        edited.parent.mkdir(parents=True)
+        edited.write_text(text)
+        # No formatter on the path: the file's lines are as written.
+        result = run_hook("post_edit.py", {"tool_input": {"file_path": str(edited)}},
+                          CLAUDE_PROJECT_DIR=str(project), PATH="/usr/bin:/bin")
+        shutil.rmtree(project)
+        return result.get("hookSpecificOutput", {}).get("additionalContext", "")
+
+    def test_a_web_file_near_the_cap_is_said_at_its_edit(self):
+        # A lint's cap on a file's lines was found a whole spot after the edit (the owner, 2026-12-31).
+        said = self.said("web/apps/web/src/x.test.tsx", "const a = 1;\n" * 785)
+        self.assertIn("web/apps/web/src/x.test.tsx: 785 lines", said)
+        self.assertIn("max-lines", said)
+
+    def test_a_go_files_comments_and_blank_lines_are_not_counted(self):
+        self.assertEqual(self.said("internal/x/x.go", "// a comment\n\nvar _ = 1\n" * 400), "")
+        self.assertIn("file-length-limit", self.said("internal/x/x.go", "var _ = 1\n" * 790))
+
+    def test_a_file_well_under_the_cap_or_of_no_cap_is_not_said(self):
+        self.assertEqual(self.said("web/apps/web/src/x.tsx", "const a = 1;\n" * 700), "")
+        self.assertEqual(self.said("docs/x.md", "words\n" * 900), "")
+
+
 if __name__ == "__main__":
     unittest.main()

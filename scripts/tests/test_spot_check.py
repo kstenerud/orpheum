@@ -204,6 +204,37 @@ class GoTestReaders(unittest.TestCase):
         self.assertEqual(found, {})
 
 
+class Reporting(unittest.TestCase):
+    def test_a_quick_steps_failure_is_said_while_a_slow_step_still_runs(self):
+        # A lint failed in 18 s but was read only once vitest ended, 106 s in (the owner, 2026-12-31).
+        import tempfile
+        from contextlib import redirect_stdout
+        said_at = Path(tempfile.mkdtemp(prefix="spot-said-")) / "said"
+        # The slow step waits for the quick one's failure to be said: 0 once it is, 3 after 10 s without.
+        waits = ("import pathlib, sys, time\n"
+                 "end = time.monotonic() + 10\n"
+                 "while time.monotonic() < end:\n"
+                 f"    if pathlib.Path({str(said_at)!r}).exists(): sys.exit(0)\n"
+                 "    time.sleep(0.05)\n"
+                 "sys.exit(3)\n")
+        slow = spot_check.Run("the slow step", [sys.executable, "-c", waits])
+        quick = spot_check.Run("the quick step", [sys.executable, "-c", "print('the lint said no'); raise SystemExit(1)"])
+
+        class Watching(io.StringIO):
+            def write(self, text: str) -> int:
+                if "the lint said no" in text:
+                    said_at.touch()
+                return super().write(text)
+
+        out = Watching()
+        with redirect_stdout(out):
+            results = spot_check.execute_all([slow, quick], jobs=2)
+        self.assertEqual([run.label for run, _, _, _ in results], ["the slow step", "the quick step"])
+        self.assertEqual([status for _, status, _, _ in results], [0, 1])
+        said = out.getvalue()
+        self.assertLess(said.index("spot: the quick step: FAILED"), said.index("spot: the slow step: passed"))
+
+
 class Wiring(unittest.TestCase):
     def test_make_spot_runs_it_and_help_lists_it(self):
         makefile = (REPO / "Makefile").read_text()

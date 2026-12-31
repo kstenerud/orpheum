@@ -71,7 +71,7 @@ import shlex
 import subprocess
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from collections.abc import Callable
@@ -506,6 +506,21 @@ def execute(run: Run) -> tuple[Run, int, float, str]:
     return run, done.returncode, time.monotonic() - started, done.stdout + done.stderr
 
 
+def execute_all(planned: list[Run], jobs: int) -> list[tuple[Run, int, float, str]]:
+    """Runs each of planned, jobs at a time, saying each as it ends, a failure with its output: a
+    quick step's failure (a lint's) is read while the slow ones (vitest's) still run, not after
+    them (the owner, 2026-12-31). The results come back in planned's order."""
+    done: dict[int, tuple[Run, int, float, str]] = {}
+    with ThreadPoolExecutor(max_workers=max(1, min(jobs, len(planned)))) as pool:
+        running = {pool.submit(execute, run): place for place, run in enumerate(planned)}
+        for ended in as_completed(running):
+            run, status, seconds, output = done[running[ended]] = ended.result()
+            print(f"spot: {run.label}: {'passed' if status == 0 else 'FAILED'} in {seconds:.0f} s", flush=True)
+            if status != 0:
+                print(output[-OUTPUT_SHOWN:], flush=True)
+    return [done[place] for place in range(len(planned))]
+
+
 def what_failed(results: list[tuple[Run, int, float, str]]) -> dict[str, list[str]]:
     """For the run's record: the runs that failed and the first tests their output says failed;
     nothing when every run passed."""
@@ -564,15 +579,9 @@ def main() -> int:
                           "failedSteps": [run.label for run, _ in failed_before]})
         return 1
     tested_from = slow_tests.now()
-    with ThreadPoolExecutor(max_workers=max(1, min(args.jobs, len(planned)))) as pool:
-        results = list(pool.map(execute, planned))
+    results = execute_all(planned, args.jobs)
     journal_web_run(planned, tested_from)
-    failed = False
-    for run, status, seconds, output in results:
-        print(f"spot: {run.label}: {'passed' if status == 0 else 'FAILED'} in {seconds:.0f} s")
-        if status != 0:
-            failed = True
-            print(output[-OUTPUT_SHOWN:])
+    failed = any(status != 0 for _, status, _, _ in results)
     say_choices(planned, spot.not_run)
     took = time.monotonic() - started
     gate_runs.record({"start": gate_runs.started_at(began), "target": "spot", "seconds": round(took),

@@ -11,6 +11,9 @@
   (`scripts/format_files.py`) and records that the tree changed: `docs` for documentation (`docs/`
   and any Markdown file, `scripts/documentation_only.py`), `code` for the rest. The pre-commit hook
   formats what is staged too, so an edit made by a shell command is formatted before the gate looks.
+  A file at 780 lines or more of the 800 a lint allows (eslint's `max-lines` for the web's
+  TypeScript, every line counted; revive's `file-length-limit` for Go, blank and comment lines not)
+  is said to the editor at once, not found by the gate a spot later.
 - **At the end of a turn**, `.claude/hooks/on_stop.py` runs `make check` in two parts (D681): `make
   check-turn`, everything but its two browser steps, blocks the turn; `make check-browser` runs those
   after it in the background, and their failure blocks the next turn's end. A tree that changed under
