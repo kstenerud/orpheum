@@ -420,10 +420,13 @@
 //     it that is not, as its player steps over the chunks refused (the owner, 2026-11-18: "skip it");
 //     with every chunk from there given up, or more than 120 s of them, the cap its player steps
 //     over (the owner, 2026-12-07: "Stop skipping at 120s"), it is refused, ErrCannotBeMade, which
-//     the API answers as the chunk's refusal. Enforced by
+//     the API answers as the chunk's refusal. A chunk given up on past the start's own, the first its
+//     run would make with those between made, refuses nothing of the start: its player is refused
+//     that chunk when it gets there. Enforced by
 //     TestStartOnLadder_AStartSkipsAtMostWhatItsPlayerSkips (testdata/skip-unmade.json, which the
 //     player's skip-unmade.test.ts reads too),
 //     TestStartOnLadder_AStartSkipsTheChunksOfItsPictureGivenUpOn,
+//     TestStartOnLadder_AStartAtAChunkMadeIsNotRefusedForOneGivenUpOnAhead,
 //     TestStartOnLadder_AStartWhoseEveryChunkAheadIsGivenUpCannotBeMade and
 //     TestPlayback_AStartWithEveryChunkGivenUpCannotBeConverted (internal/core/api). A
 //     track whose copy is so given up on is offered no more copied meanwhile: a playback started anew

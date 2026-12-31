@@ -93,6 +93,18 @@ func (tracker *runTracker) hasGivenUp(dir string) bool {
 	return false
 }
 
+// isGivenUpAhead is whether err refuses a run of the store at dir for a chunk given up on past from,
+// from itself not given up on: its ensure planned the run from the first chunk not made, and that one
+// cannot be made (ErrCannotBeMade). Its player is refused that chunk when it asks for it, not for the
+// chunks before it, made.
+func (tracker *runTracker) isGivenUpAhead(err error, dir string, from int) bool {
+	if !errors.Is(err, ErrCannotBeMade) {
+		return false
+	}
+	_, isGivenUp := tracker.givenUp(dir, from)
+	return !isGivenUp
+}
+
 // recordFailure takes a run of the store at dir that FFmpeg failed on at chunk, for why, and logs
 // it once its runs have failed there often enough that no other is made: what FFmpeg said is the
 // reason its players are told it cannot play.

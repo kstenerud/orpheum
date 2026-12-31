@@ -196,7 +196,11 @@ const skipUnmadeMostMs = 120_000
 // (notGivenUpFrom), so the player, refused the chunks before it, plays on from one being made. Before,
 // a picture encoded whose chunk 0 was given up refused every new start of its film, a 500 (staging,
 // 2026-11-16; the owner, 2026-11-18: "skip it"). With every chunk from there given up, or more
-// than skipUnmadeMostMs of them, the start is refused as its player would be, ErrCannotBeMade.
+// than skipUnmadeMostMs of them, the start is refused as its player would be, ErrCannotBeMade. A
+// chunk given up on past the one it starts at, the first its run would make, those between made, is
+// no refusal of the start (isGivenUpAhead): its player plays what is made and steps over that one when
+// refused it. A resume 20 s before one was refused, and the film could not be played on from there
+// (file 14660 on production, 2026-12-31).
 func (service *Service) startAt(
 	ctx context.Context, playback Playback, film cutFilm, offered offer, chosen chosenPicture,
 ) (Offer, error) {
@@ -209,7 +213,7 @@ func (service *Service) startAt(
 	service.runs.unevict(film.storeDir(picture))
 	if err := service.ensure(ctx, ensuring{
 		playbackID: playback.PlaybackID, fileID: playback.FileID, kind: film.kind, stream: picture, wanted: chunk,
-	}); err != nil {
+	}); err != nil && !service.runs.isGivenUpAhead(err, film.storeDir(picture), chunk) {
 		return Offer{}, err
 	}
 	soundKbps := film.soundKbpsWith(offered, playback, picture)
@@ -243,7 +247,7 @@ func (service *Service) startAt(
 		service.runs.unevict(film.storeDir(sound))
 		if err := service.ensure(ctx, ensuring{
 			playbackID: playback.PlaybackID, fileID: playback.FileID, kind: film.kind, stream: sound, wanted: chunk,
-		}); err != nil {
+		}); err != nil && !service.runs.isGivenUpAhead(err, film.storeDir(sound), chunk) {
 			return Offer{}, err
 		}
 		levels, err := service.loudness.Levels(ctx, film.file.PayloadHash)

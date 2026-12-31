@@ -148,6 +148,26 @@ func TestStartOnLadder_AStartSkipsTheChunksOfItsPictureGivenUpOn(t *testing.T) {
 	}
 }
 
+// A start at a chunk of its picture already made is not refused for a chunk given up on ahead of it,
+// though that is the first its run would make: the player plays what is made and steps over the one
+// given up on when it is refused it. A resume 20 s before such a chunk, the three between made, was
+// refused, ErrCannotBeMade, and the film could not be played on from there (file 14660 on production,
+// 2026-12-31).
+func TestStartOnLadder_AStartAtAChunkMadeIsNotRefusedForOneGivenUpOnAhead(t *testing.T) {
+	t.Parallel()
+	service, _ := chunksFixture(t, newFakeQueue(), fakeNode{})
+	giveUpTwin(t, service, 11)
+	twin := Stream{Kind: nodeproto.StreamQuality, Quality: qualities.Quality{Kbps: 4000, Height: 1080}}
+	service.runs.madeThrough(testStoreDir(t, service, twin, mustGrid(t, service).ID()), 9, 10)
+	offer, err := service.StartOnLadder(t.Context(), Playback{FileID: 1, HasStartingAudio: true}, 95_000, 0)
+	if err != nil {
+		t.Fatalf("a start at chunk 9, made, with chunk 11 given up on = %v; want it started", err)
+	}
+	if offer.StreamName != "q4000k1080p" || offer.FromMs != 90_000 {
+		t.Errorf("the offer = %+v; want the twin, wanted from chunk 9, at 90 s", offer)
+	}
+}
+
 // A start whose picture's every chunk from where it starts was given up on is refused as its player
 // would be, ErrCannotBeMade: there is nothing after them to play.
 func TestStartOnLadder_AStartWhoseEveryChunkAheadIsGivenUpCannotBeMade(t *testing.T) {
