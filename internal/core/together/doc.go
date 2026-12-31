@@ -560,7 +560,8 @@
 //
 // # Where to change
 //
-//   - messages.go: the wire messages, as cut-a §5.1 lists them; note_voice.go, voice's notes and a
+//   - messages.go: the wire messages, as cut-a §5.1 lists them; views.go, the group, members and
+//     devices a welcome and a roster show; note_voice.go, voice's notes and a
 //     call's statistics; note_known.go, which of a device's notes the server logs.
 //   - hub.go: sessions, memberships and devices; details.go, a session as its host sees it;
 //     moves.go, its seek's keyframe and a next or a previous film's lookup. links.go: the links a

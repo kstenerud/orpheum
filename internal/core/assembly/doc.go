@@ -72,7 +72,8 @@
 // # Where to change
 //
 //   - assembly.go: Parts, Services and Build; the accounts, the Watch Together sessions, the jobs'
-//     services, the library admin, and what is wired into the API.
+//     services, the library admin, and what is wired into the API. together_reads.go: what the
+//     Watch Together hub reads of the library and the playbacks (a film next, its name, a castee's tracks).
 //   - nodes.go: the node channel (Nodes), the exchanges, the ingest and the scans, and the byte
 //     socket.
 //   - metadata.go: the metadata jobs' queue, pass and matcher, made one way for Build and the
