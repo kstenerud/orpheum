@@ -46,6 +46,7 @@ A period's length differs, so the rate is what compares.
 | 12-27 23:40 to 12-28 10:00 | 10.3 | 7.2M | 0.7M | 80% | 403 | 39 | not counted | 9 | not counted over the period |
 | 12-28 10:00 to 12-29 07:00 | 21 | 34.0M | 1.6M | 66% | 1,877 | 89 | not counted | 30 | not counted over the period |
 | 12-29 07:00 to 12-30 00:15 | 17.25 | 59.3M | 3.4M | 23% | 1,157 | 66 | not counted | not counted | not counted over the period |
+| 12-30 00:15 to 12-31 04:15 | 28 | 54.9M | 2.0M | 28% | 1,369 | 49 | not counted | 21 | not counted over the period |
 
 The first period's work was uneven, 71% of it on 12-13, so its rate understates a working day's.
 
@@ -421,7 +422,23 @@ node, the core and the web (5 and 6); those are the briefs to split by side next
 its own agent and budget, so no agent carries another side's reads, as the 12-29 entry said and
 this period did not do.
 
-**Seen after (2026-12-31):** to be written.
+**Seen after (2026-12-31):** not followed. No brief this period spanned the node, the core and the
+web together, but the restore build was still given as two large briefs and both passed.
+
+## 2026-12-31
+
+**Found:** 54.9M weighted tokens in 28 hours, 2.0M an hour, the lowest rate since 12-29. Agents took
+72%: 28 of them, building D887, D888, the D891 restore (server and web halves), the client audit's
+waves 1 to 3 (D895) and the API and remote-access audits. Seven passed their budgets: the web
+restore page's 342 of 200 and a server fix's 294 of 150 most; the rest by under 50%. Every agent ran
+near the context ceiling (peak 113k to 117k). The lead took 28%, 1,369 calls and 21 compactions,
+mostly cherry-picking, the turn's gate, and the night's audits and report.
+
+**Changed:** nothing in the gates. Both of the worst over-runs were builds with a browser half; why
+they ran over was not looked into this period. Wave 4's briefs (launched at 04:00) give the large
+port 400 calls and the small items 120.
+
+**Seen after (2027-01-01):** to be written.
 
 ## Held back, to weigh against what is seen
 
