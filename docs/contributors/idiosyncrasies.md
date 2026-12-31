@@ -6839,6 +6839,21 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
 ## Development tooling: git, npm, Vite, Python, procps, yoloAI
 
 
+### eslint-plugin-jsx-a11y-x 0.2.1 drops `includeRoles`, a patch that breaks the config; and npm moves no nested exact pin
+
+- **What we do:** keep the plugin at 0.2.0, which `web/eslint.config.js` configures with
+  `control-has-associated-label`'s `includeRoles: ["alert", "dialog"]` (D188), and give it a
+  minimatch past the advisory through `web/package.json`'s `overrides`. For a package another
+  pins exactly (`@redocly/openapi-core`'s `js-yaml`), write the newer parent's version, `resolved`
+  and `integrity` into `package-lock.json` from `npm view`, then `npm ci`.
+- **Evidence:** commit "build(web): take the fixed ws, js-yaml and minimatch the npm advisories
+  name" (2026-12-31). With 0.2.1, ESLint stopped on the config: `Unexpected property
+  "includeRoles"`; 0.2.1 is `npm audit`'s fix for minimatch, so `npm audit fix --force` would
+  take it. `npm update @redocly/openapi-core`, with `-w` too, and an `overrides` entry each left
+  1.34.22 in the lock; deleting its lock entries made `npm install` drop the package, not
+  re-resolve it.
+
+
 ### Git hooks export GIT_DIR, so a test's `git init` set `core.bare` on the project repository
 
 - **What we do:** strip `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE` and related variables.
