@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import type { MediaElement } from "@orpheum/sdk/media-element";
+
 /**
  * Keeps the screen awake while a film plays (D287): a phone left alone locked its screen mid-film,
  * and iOS paused the video as it did (the owner's tests, 2026-10-12). By the Screen Wake Lock API,
@@ -23,7 +25,7 @@ export type AwakePage = Pick<
 
 /** The video kept awake for: whether it plays, and its events. */
 export type AwakeMedia = Pick<
-  HTMLMediaElement,
+  MediaElement,
   "paused" | "ended" | "addEventListener" | "removeEventListener"
 >;
 

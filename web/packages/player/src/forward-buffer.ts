@@ -21,6 +21,7 @@ import { holdsQualityAheadSeconds } from "./abr.ts";
 import { deeperForMs, outageText, type LinkOutages, type Outage } from "./link-outage.ts";
 import { browserStorage, evidenceMemoryIn, megabytes } from "./picture-evidence.ts";
 import { PictureRoom, type BufferRoom } from "./picture-room.ts";
+import type { MediaElement } from "@orpheum/sdk/media-element";
 
 /**
  * How far ahead a playback loads below its top quality, in seconds: the step-up's 20 s loaded ahead
@@ -389,7 +390,7 @@ export interface AheadOutages {
 export interface AheadHls {
   readonly config: Pick<HlsConfig, "maxBufferLength" | "maxMaxBufferLength">;
   readonly levels: readonly AheadLevel[];
-  readonly media: Pick<HTMLMediaElement, "buffered" | "currentTime"> | null;
+  readonly media: Pick<MediaElement, "buffered" | "currentTime"> | null;
 }
 
 /**
@@ -703,7 +704,7 @@ function capShareOf(target: AheadTarget): number {
 
 /** What media holds loaded behind and ahead of where it plays, in seconds; undefined where nothing is loaded there. */
 function loadedAround(
-  media: Pick<HTMLMediaElement, "buffered" | "currentTime">,
+  media: Pick<MediaElement, "buffered" | "currentTime">,
 ): { readonly behindSeconds: number; readonly aheadSeconds: number } | undefined {
   const { buffered, currentTime } = media;
   for (let index = 0; index < buffered.length; index += 1) {

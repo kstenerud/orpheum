@@ -6,6 +6,7 @@ import type { HlsProgressivePerformanceTiming, LoaderStats } from "hls.js";
 import type { ChoiceLevel, FirstPiece } from "./abr-choice.ts";
 import type { RememberedLink } from "./link-estimate.ts";
 import type { LongTasks } from "./main-thread.ts";
+import type { MediaElement } from "@orpheum/sdk/media-element";
 
 /**
  * What the chunked player's bitrate controller (abr.ts) is given: the chunks it follows, what it reads
@@ -35,10 +36,7 @@ export interface ChoosingHls {
   /** The position it was asked to start from, or -1 (resumePositionOf). */
   readonly startPosition: number;
   /** The video it plays into, whose position shows whether it plays. */
-  readonly media: Pick<
-    HTMLMediaElement,
-    "buffered" | "currentTime" | "paused" | "readyState"
-  > | null;
+  readonly media: Pick<MediaElement, "buffered" | "currentTime" | "paused" | "readyState"> | null;
 }
 
 /** What is loaded ahead of hls's playhead, in seconds. */

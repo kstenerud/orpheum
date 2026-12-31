@@ -4,6 +4,7 @@ import { movedAt, type LineMove } from "./line-move.ts";
 import { ranAt, type LineInRun } from "./line-run.ts";
 import { cssRotationOf, degreesAt, isTurning, turnTimesOf, type LineTurn } from "./line-turn.ts";
 import { isStanding } from "./steady-time.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /** A placed line's place, as shares of the picture, and how it moves, if it does (D690). */
 interface PlacedLine {
@@ -196,7 +197,7 @@ export interface LineAnimations {
  * caption's steady time, D708 §1): its `currentTime` the time since its line's start, its
  * `playbackRate` the video's, paused while the video's time stands, the video's time always the truth.
  */
-export function lineAnimationsOf(video: HTMLVideoElement, time: () => number): LineAnimations {
+export function lineAnimationsOf(video: VideoElement, time: () => number): LineAnimations {
   let running: RunningChange[] = [];
   const keepOneToVideo = (running: RunningChange): void => {
     const { animation, startTime } = running;

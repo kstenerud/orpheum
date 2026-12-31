@@ -30,6 +30,7 @@ import { isRecovered, loadAgainFrom, recoverFrom } from "./abr-controller.ts";
 import { hlsFailureText } from "./diagnosis.ts";
 import { playOnAfterEachRebuild } from "./play-on-rebuilt.ts";
 import { resumePositionOf, type ResumingHls } from "./resume-position.ts";
+import type { MediaFault, VideoElement } from "@orpheum/sdk/media-element";
 
 /**
  * How long after recovering from a decoding error the playback must go on before another is
@@ -81,7 +82,7 @@ export interface RecoveringBy {
    * media, whatever made it, plays it on where the person had it playing (playOnAfterEachRebuild).
    * None for a prepared copy's.
    */
-  readonly video?: HTMLVideoElement;
+  readonly video?: VideoElement;
 }
 
 /** MediaError.MEDIA_ERR_DECODE: the browser could not decode what it was given. */
@@ -101,7 +102,7 @@ class DecodingRecovery {
   readonly #by: RecoveringBy;
   #recoveredMonoMs: number | undefined;
   /** The video's error the last fault taken was, so the other source's telling of it counts once. */
-  #taken: MediaError | null = null;
+  #taken: MediaFault | null = null;
 
   constructor(hls: RecoveringFromDecoding, by: RecoveringBy) {
     this.#hls = hls;

@@ -10,6 +10,7 @@ import { linkShareForQuality } from "@orpheum/sdk/moving-down";
 
 import type { LinkSample } from "./link-estimate.ts";
 import { haveFutureData } from "./stalls.ts";
+import type { MediaElement } from "@orpheum/sdk/media-element";
 
 /** A quality as the controller reads it: its peak bit rate, BANDWIDTH, and its average, the sound's included. */
 export interface ChoiceLevel {
@@ -637,7 +638,7 @@ export const standsWithAheadAtLeastSeconds = 1;
  * instant holds, which is what it plays next. Counting the end as inside would read 0 before a range
  * that touches it, as though nothing were loaded where the playhead goes on.
  */
-export function loadedAheadSOf(media: Pick<HTMLMediaElement, "buffered" | "currentTime">): number {
+export function loadedAheadSOf(media: Pick<MediaElement, "buffered" | "currentTime">): number {
   const { buffered, currentTime } = media;
   for (let index = 0; index < buffered.length; index += 1) {
     if (buffered.start(index) <= currentTime && currentTime < buffered.end(index)) {
@@ -652,7 +653,7 @@ export function loadedAheadSOf(media: Pick<HTMLMediaElement, "buffered" | "curre
  * to play on. An autoplaying video stays paused until it can play, so one whose decoder never
  * starts reads as paused forever; one a person paused, its data there, is not waiting.
  */
-export function isWaitingToPlay(media: Pick<HTMLMediaElement, "paused" | "readyState">): boolean {
+export function isWaitingToPlay(media: Pick<MediaElement, "paused" | "readyState">): boolean {
   return !media.paused || media.readyState < haveFutureData;
 }
 

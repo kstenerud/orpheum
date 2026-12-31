@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { timePartingEvents } from "./steady-time.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /**
  * The least wait for a fading cue's next showing or hiding (D653): a video whose time stalls just short
@@ -35,7 +36,7 @@ export interface TimeWait {
  * animations are held and run (D699 §2); told which woke it.
  */
 export function waitForTimeOf(
-  video: HTMLVideoElement,
+  video: VideoElement,
   time: () => number,
   onTime: (wake: TimeWake) => void,
 ): TimeWait {

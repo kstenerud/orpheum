@@ -3,6 +3,7 @@
 import { codecsOf, diagnosisOf, soundEarlierMsOf, soundRouteOf } from "@orpheum/player";
 import type { components } from "@orpheum/sdk/gen/api";
 import type { SoundRoute } from "@orpheum/player";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /**
  * How the video's sound reaches the speakers as it starts playing: through Web Audio or not, the
@@ -11,7 +12,7 @@ import type { SoundRoute } from "@orpheum/player";
  * track's first chunk. The owner's TCL TV played every film's sound half a second late, YouTube's in
  * time, and nothing in the log said why (2026-10-24).
  */
-export function soundOf(video: HTMLVideoElement): components["schemas"]["StartupSoundBody"] {
+export function soundOf(video: VideoElement): components["schemas"]["StartupSoundBody"] {
   const route = soundRouteOf(video);
   const codecs = codecsOf(video);
   const mapping = diagnosisOf(video)?.mapping ?? "";

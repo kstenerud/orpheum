@@ -11,6 +11,7 @@ import type { ChunkedPlayback, playChunked } from "./chunked.ts";
 import type { PlaybackFailure } from "./failure.ts";
 import type { ReportContexts } from "./play-video-events.ts";
 import type { PlaybackAsk } from "./playback-ask.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /**
  * What a playback session (playback-session.ts) is given and tells: its rules, its options, the
@@ -76,7 +77,7 @@ export interface PlaybackSessionOptions {
    * Whether a pause of the video is the view's own, said of nobody in its interest (sayInterestOf's
    * isNoPersonsPause): the web's press kept for the start. None is where undefined.
    */
-  readonly isNoPersonsPause?: ((video: HTMLVideoElement) => boolean) | undefined;
+  readonly isNoPersonsPause?: ((video: VideoElement) => boolean) | undefined;
   readonly rules: PlaybackRules;
   readonly nowMs: () => number;
   /** Where in the film the decided playback starts, in milliseconds, by why it was asked: the view's. */

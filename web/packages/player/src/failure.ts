@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import Hls, { type ErrorData } from "hls.js";
+import type { MediaFault } from "@orpheum/sdk/media-element";
 
 /**
  * Why a video could not play, as a code the app puts in the viewer's words: the player says no
@@ -63,7 +64,7 @@ const failureByMediaErrorCode: ReadonlyMap<number, PlaybackFailure> = new Map([
 ]);
 
 /** A media element's error as a failure, by its code (HTML's MediaError); none is unknown. */
-export function mediaErrorFailure(error: Pick<MediaError, "code"> | null): PlaybackFailure {
+export function mediaErrorFailure(error: Pick<MediaFault, "code"> | null): PlaybackFailure {
   return (error === null ? undefined : failureByMediaErrorCode.get(error.code)) ?? "unknown";
 }
 

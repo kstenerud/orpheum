@@ -12,6 +12,7 @@
 import { diagnosisOf } from "./diagnosis.ts";
 import type { MediaSessionAction } from "./media-session.ts";
 import { bufferedTextMost, type PlayEventContext } from "./report.ts";
+import type { MediaElement } from "@orpheum/sdk/media-element";
 
 /** What hls.js moved the video over by itself: a hole in what it loaded, or a stall it nudged on. */
 export type SkippedBy = NonNullable<PlayEventContext["skippedBy"]>;
@@ -24,7 +25,7 @@ export interface ContextPage {
 
 /** The context of a pause or a move of video on page, with what else is known of it. */
 export function eventContextOf(
-  video: Pick<HTMLMediaElement, "readyState" | "error">,
+  video: Pick<MediaElement, "readyState" | "error">,
   page: ContextPage,
   known: {
     readonly isUserActive?: boolean | undefined;

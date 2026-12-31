@@ -9,12 +9,20 @@
  */
 
 /**
+ * The part of an element, or of a native client's player, whose volume is read and set: the SDK's
+ * MediaElement has it, but this file imports nothing (home-imports.test.ts).
+ */
+interface VolumedElement {
+  volume: number;
+}
+
+/**
  * Whether a page may set this element's volume. iOS lets only its buttons set it, and there a
  * sound routed through Web Audio follows the ring/silent switch, so a phone on silent would play a
  * film mute; so where the volume cannot be set, no gain is applied, and only a prepared copy that
  * carries its gain is levelled (D226 §4).
  */
-export function canSetVolume(element: Pick<HTMLMediaElement, "volume">): boolean {
+export function canSetVolume(element: VolumedElement): boolean {
   const before = element.volume;
   const probe = before === 1 ? 0.5 : 1;
   // eslint-disable-next-line no-param-reassign -- the only way to ask is to try
@@ -83,10 +91,10 @@ export function isWebAudioLate(memory: SoundLatencyMemory): boolean {
  * Each element whose levelling lowers its sound by its own volume (D436): the factor the volume the
  * person set is multiplied by, 1 or less. An element absent plays at the volume set.
  */
-const volumeFactorByElement = new WeakMap<HTMLMediaElement, number>();
+const volumeFactorByElement = new WeakMap<VolumedElement, number>();
 
 /** Whether element's levelling is by its own volume, Web Audio being late here (D436). */
-export function isLevelledByVolume(element: HTMLMediaElement): boolean {
+export function isLevelledByVolume(element: VolumedElement): boolean {
   return volumeFactorByElement.has(element);
 }
 
@@ -95,7 +103,7 @@ export function isLevelledByVolume(element: HTMLMediaElement): boolean {
  * it where Web Audio is late (D436). Whatever reads the volume the person set reads this, not the
  * element's, or it would take the lowering for the person's choice.
  */
-export function heardVolumeOf(element: HTMLMediaElement): number {
+export function heardVolumeOf(element: VolumedElement): number {
   const factor = volumeFactorByElement.get(element) ?? 1;
   return Math.min(1, element.volume / factor);
 }
@@ -104,7 +112,7 @@ export function heardVolumeOf(element: HTMLMediaElement): number {
  * Sets the volume the person chose for element, kept within 0 and 1: its own volume, with the
  * lowering levelling puts in it where Web Audio is late (D436), so 1 is still the film at the level.
  */
-export function setHeardVolume(element: HTMLMediaElement, volume: number): void {
+export function setHeardVolume(element: VolumedElement, volume: number): void {
   const factor = volumeFactorByElement.get(element) ?? 1;
   // eslint-disable-next-line no-param-reassign -- setting the element's volume is the function's job
   element.volume = Math.min(1, Math.max(0, volume)) * factor;
@@ -114,7 +122,7 @@ export function setHeardVolume(element: HTMLMediaElement, volume: number): void 
  * Levels element by its own volume: by db where it lowers, and not at all where it raises, which the
  * element cannot. The volume the person set stays as it was (D436).
  */
-export function levelByVolume(element: HTMLMediaElement, db: number): void {
+export function levelByVolume(element: VolumedElement, db: number): void {
   const heard = heardVolumeOf(element);
   volumeFactorByElement.set(element, Math.min(1, dbToGainFactor(db)));
   setHeardVolume(element, heard);

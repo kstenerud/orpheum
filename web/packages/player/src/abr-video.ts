@@ -13,6 +13,7 @@ import {
   standsStillAtMostMs,
   standsWithAheadAtLeastSeconds,
 } from "./abr-choice.ts";
+import type { MediaElement } from "@orpheum/sdk/media-element";
 
 /** How far, in seconds, a video's position must move to be playing, not standing still. */
 const movedAtLeastSeconds = 0.1;
@@ -24,7 +25,7 @@ const movedAtLeastSeconds = 0.1;
 const playsAtMostTimesTheClock = 2;
 
 /** A video as the controller reads its position. */
-type Watched = Pick<HTMLMediaElement, "buffered" | "currentTime" | "paused" | "readyState">;
+type Watched = Pick<MediaElement, "buffered" | "currentTime" | "paused" | "readyState">;
 
 /**
  * How long a video has played, in ms: its position moving forward, while not paused, no faster than

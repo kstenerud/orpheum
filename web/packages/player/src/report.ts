@@ -6,6 +6,7 @@ import { framesBetween, type FramesShown } from "./frames.ts";
 import { firstCharacters, lastCharacters } from "@orpheum/sdk/characters";
 import type { components } from "@orpheum/sdk/gen/api";
 import { ReportRefused, type PlayReport } from "@orpheum/sdk/playback-report";
+import type { MediaElement } from "@orpheum/sdk/media-element";
 
 // The report's shapes are the API's, generated into the SDK, so a field the server renames is
 // renamed here by the compiler rather than copied by hand. Only the types and the refusal are taken:
@@ -224,7 +225,7 @@ export class PlayReporter {
    */
   recordStall(
     positionMs: number,
-    video?: Pick<HTMLMediaElement, "readyState" | "paused" | "error">,
+    video?: Pick<MediaElement, "readyState" | "paused" | "error">,
   ): void {
     const diagnosis = video === undefined ? undefined : diagnosisOf(video);
     this.stalls.push({

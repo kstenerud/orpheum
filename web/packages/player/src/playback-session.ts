@@ -39,6 +39,7 @@ import type {
   ViewsPlayer,
 } from "./playback-session-parts.ts";
 import { ReportRefused } from "./report.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /**
  * One played file's session, from the ask to the leave (playback-assembled-once.md §2, phase 3a):
@@ -62,7 +63,7 @@ interface Decided {
 /** A decided playback attached to a video: its player where the session's, reports and interest. */
 interface Attached {
   readonly decided: Decided;
-  readonly video: HTMLVideoElement;
+  readonly video: VideoElement;
   readonly playback: ChunkedPlayback | undefined;
   readonly reports: PlayReports;
   readonly movingDown: MovingDown | undefined;
@@ -154,7 +155,7 @@ export class PlaybackSession {
   /** The video the session plays each playback in with its own player, where its view gave one. */
   private ownVideo: HTMLVideoElement | undefined;
   /** The video last attached, where a sound chosen asks again from. */
-  private lastVideo: HTMLVideoElement | undefined;
+  private lastVideo: VideoElement | undefined;
   /** Counts the asks: a decision for an ask overtaken, or for an ended session, is let go of. */
   private asks = 0;
   private endedFor: LeftFor | undefined;
@@ -622,7 +623,7 @@ export class PlaybackSession {
   }
 
   /** Opens the playback again where its copy was given up, where the rules say (whenCopyGivenUp). */
-  private watchCopyGivenUp(video: HTMLVideoElement): () => void {
+  private watchCopyGivenUp(video: VideoElement): () => void {
     if (!this.options.rules.shouldReopenWhenCopyGivenUp) {
       return () => undefined;
     }
@@ -632,7 +633,7 @@ export class PlaybackSession {
   }
 
   /** Says what the player wants of the chunks, where the rules say it (D309). */
-  private sayInterest(video: HTMLVideoElement, mediaToken: string): () => void {
+  private sayInterest(video: VideoElement, mediaToken: string): () => void {
     if (!this.options.rules.shouldSendInterest) {
       return () => undefined;
     }
@@ -656,7 +657,7 @@ export class PlaybackSession {
    */
   private reportsOf(
     decided: Decided,
-    video: HTMLVideoElement,
+    video: VideoElement,
     by: AttachedBy & {
       readonly movingDown: MovingDown | undefined;
       readonly refused: (cause: unknown) => void;

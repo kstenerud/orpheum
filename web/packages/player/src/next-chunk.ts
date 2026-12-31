@@ -24,6 +24,7 @@ import {
   type RoomHls,
   type RoomLevel,
 } from "./picture-room.ts";
+import type { MediaElement } from "@orpheum/sdk/media-element";
 
 /** One chunk in a quality's playlist, as hls.js lists it: its place on the grid, and its bytes. */
 interface ListedChunk extends GridChunk {
@@ -93,7 +94,7 @@ export interface NextChunkLink {
  */
 export function tellNextChunkLoad(
   { listing, room }: { readonly listing: ChunkListing; readonly room: PictureRoom },
-  video: Pick<HTMLMediaElement, "buffered" | "currentTime">,
+  video: Pick<MediaElement, "buffered" | "currentTime">,
   nextChunkLink: () => NextChunkLink | undefined,
 ): () => void {
   return tellNextChunkLoadMs(video, () => {

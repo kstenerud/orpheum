@@ -14,6 +14,7 @@ import { isNotMade, isOwnSoundNotMade, loadAgainFrom, recoverFrom } from "./abr-
 import type { GivingUpQuality } from "./decode-recovery.ts";
 import { seekTo } from "./seek-to.ts";
 import { resumePositionOf, type ResumingHls } from "./resume-position.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /** The event a video is sent each time its player steps over chunks the core cannot make. */
 export const playerSkippedEvent = "orpheumplayerskipped";
@@ -75,7 +76,7 @@ const arrivedWithinSeconds = 0.5;
 
 /** What stepping over a chunk needs of a video: where it is, the film's length, and its events. */
 export type SkippingVideo = Pick<
-  HTMLVideoElement,
+  VideoElement,
   "currentTime" | "duration" | "addEventListener" | "removeEventListener" | "dispatchEvent"
 >;
 

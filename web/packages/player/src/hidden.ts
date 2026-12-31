@@ -16,6 +16,7 @@
  */
 
 import { isOnWirelessTarget, type WirelessTargeted } from "./airplay.ts";
+import type { MediaElement } from "@orpheum/sdk/media-element";
 
 /** The page a film is on: whether it is hidden, its picture-in-picture video, and its events. */
 export interface HiddenPage {
@@ -29,7 +30,7 @@ export interface HiddenPage {
  * The film: whether it plays, Safari's presentation mode and whether it plays on a wireless target
  * where it has them, and pausing and playing it.
  */
-export type PausedFilm = Pick<HTMLMediaElement, "paused" | "pause" | "play"> &
+export type PausedFilm = Pick<MediaElement, "paused" | "pause" | "play"> &
   WirelessTargeted & {
     readonly webkitPresentationMode?: string;
   };

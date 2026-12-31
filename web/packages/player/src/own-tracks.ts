@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import type { MediaElement } from "@orpheum/sdk/media-element";
+
 /** One of the element's audio tracks, as its list gives it: whether it plays (the DOM's `enabled`). */
 export type OwnAudioTrack = Record<"enabled", boolean>;
 
@@ -26,7 +28,7 @@ function isTrackList(value: unknown): value is OwnAudioTracks {
  * The element's own audio tracks where it lists them, else undefined: found by the feature, never the
  * browser's name.
  */
-export function ownAudioTracksOf(video: HTMLMediaElement): OwnAudioTracks | undefined {
+export function ownAudioTracksOf(video: MediaElement): OwnAudioTracks | undefined {
   const tracks: unknown = Reflect.get(video, "audioTracks");
   return isTrackList(tracks) ? tracks : undefined;
 }

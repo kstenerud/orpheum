@@ -6,6 +6,7 @@ import type { OwnAskCause } from "@orpheum/sdk/playback-request";
 import { playerFoundUnplayableEvent, unplayableOf } from "./chunked.ts";
 import { ownSoundGivenUpOf, playerOwnSoundGivenUpEvent } from "./skip-unmade.ts";
 import { watchPersonsPause } from "./watch-persons-pause.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /**
  * Why a playback is asked for again in place of the film's own picture or sound, copied, given up:
@@ -24,7 +25,7 @@ export type CopyGivenUpCause = Extract<OwnAskCause, "ownPictureGivenUp" | "ownSo
  * stopping.
  */
 export function whenCopyGivenUp(
-  video: HTMLVideoElement,
+  video: VideoElement,
   onGivenUp: (at: ReopenAt, cause: CopyGivenUpCause) => void,
 ): () => void {
   const pause = watchPersonsPause(video);

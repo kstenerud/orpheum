@@ -5,6 +5,7 @@ import Hls from "hls.js";
 import { startGateOf } from "@orpheum/sdk/start-gate";
 
 import { watchPersonsPause } from "./watch-persons-pause.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /** What playing on after a rebuild needs of hls.js: the rebuild, and the attach it waits for. */
 export type RebuildingHls = Pick<Hls, "recoverMediaError" | "once" | "off">;
@@ -23,7 +24,7 @@ export type RebuildingHls = Pick<Hls, "recoverMediaError" | "once" | "off">;
  * film's own picture given up opens a new playback besides (whenCopyGivenUp), which carries the
  * person's pause itself. Returns the stopping.
  */
-export function playOnAfterEachRebuild(hls: RebuildingHls, video: HTMLVideoElement): () => void {
+export function playOnAfterEachRebuild(hls: RebuildingHls, video: VideoElement): () => void {
   const pause = watchPersonsPause(video, true);
   const rebuild = hls.recoverMediaError.bind(hls);
   let isStopped = false;

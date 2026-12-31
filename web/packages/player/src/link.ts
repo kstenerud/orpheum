@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import type { MediaElement } from "@orpheum/sdk/media-element";
+
 /** HTMLMediaElement.NETWORK_LOADING, which a plain page may not define: the element is fetching. */
 const networkLoading = 2;
 
@@ -19,7 +21,7 @@ export const meterEveryMs = 1000;
 
 /** The part of a video element the meter reads. */
 export type MeteredMedia = Pick<
-  HTMLMediaElement,
+  MediaElement,
   "buffered" | "currentTime" | "networkState" | "seeking"
 >;
 

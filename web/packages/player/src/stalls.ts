@@ -2,6 +2,7 @@
 
 import { isAskedToPlay } from "@orpheum/sdk/start-gate";
 import { fellBehindEvent } from "@orpheum/sdk/together-player-events";
+import type { MediaElement } from "@orpheum/sdk/media-element";
 
 /**
  * How long a player must wait for data before it counts as a stall: a wait shorter than this is the
@@ -25,7 +26,7 @@ export const haveFutureData = 3;
 
 /** The part of a video element stall-watching reads. */
 export type WatchedMedia = Pick<
-  HTMLMediaElement,
+  MediaElement,
   "currentTime" | "paused" | "seeking" | "readyState" | "addEventListener" | "removeEventListener"
 >;
 

@@ -31,6 +31,7 @@ import { BusyPage, type LongTask } from "./abr-busy.ts";
 import { deviceFactsOf } from "./forward-buffer.ts";
 import { framesShownOf, type FrameCountingMedia } from "./frames.ts";
 import type { PlayPictureFreeze, PlayStartup } from "./report.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /** How long a picture stands still, in ms, before it is reported as a freeze. */
 export const pictureFreezeAtLeastMs = 250;
@@ -68,7 +69,7 @@ type Ranges = Pick<TimeRanges, "length" | "start" | "end">;
 /** The part of a video a freeze is watched on. */
 export type FreezeWatchedVideo = EventTarget &
   FrameCountingMedia &
-  Pick<HTMLVideoElement, "paused" | "seeking" | "ended" | "readyState" | "currentTime"> & {
+  Pick<VideoElement, "paused" | "seeking" | "ended" | "readyState" | "currentTime"> & {
     readonly buffered: Ranges;
     readonly requestVideoFrameCallback?:
       ((callback: (nowMs: number, frame: PresentedFrame) => void) => number) | undefined;

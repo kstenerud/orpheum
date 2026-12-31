@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import type { VideoElement } from "@orpheum/sdk/media-element";
+
 /**
  * HTMLMediaElement's HAVE_FUTURE_DATA: a video ready below it has not the data to play on, and its
  * time stands though it is not paused.
@@ -7,7 +9,7 @@
 const hasFutureData = 3;
 
 /** Whether video's time stands: paused, or playing but waiting for data. */
-export function isStanding(video: Pick<HTMLVideoElement, "paused" | "readyState">): boolean {
+export function isStanding(video: Pick<VideoElement, "paused" | "readyState">): boolean {
   return video.paused || video.readyState < hasFutureData;
 }
 
@@ -116,7 +118,7 @@ function ledBy(lead: Lead, led: number, wall: number): { lead: Lead; back: numbe
  * plays, a stand counted from the last reading while it stood, not from before a pause.
  */
 function goingOnOf(
-  video: Pick<HTMLVideoElement, "paused" | "readyState">,
+  video: Pick<VideoElement, "paused" | "readyState">,
 ): (time: number, wall: number) => boolean {
   // The video's currentTime last read, and when it was first read so.
   let seen = { time: Number.NaN, wallMs: 0 };
@@ -143,7 +145,7 @@ function goingOnOf(
  * past a video that is not going on.
  */
 export function steadyTimeOf(
-  video: HTMLVideoElement,
+  video: VideoElement,
   wallMs: () => number,
   onAhead: () => void = () => undefined,
 ): SteadyTime {

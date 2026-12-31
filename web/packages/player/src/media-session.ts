@@ -8,6 +8,7 @@
  */
 
 import type { PlayEventContext } from "./report.ts";
+import type { MediaElement, VideoElement } from "@orpheum/sdk/media-element";
 
 /** A media-session action the page answered. */
 export type MediaSessionAction = NonNullable<PlayEventContext["mediaSessionAction"]>;
@@ -27,7 +28,7 @@ export interface ActionSession {
  */
 export function watchMediaSession(
   session: ActionSession | undefined,
-  media: Pick<HTMLMediaElement, "play" | "pause">,
+  media: Pick<MediaElement, "play" | "pause">,
   nowMs: () => number,
 ): { readonly lastAction: () => MediaSessionAction | undefined; readonly stop: () => void } {
   let last: { readonly action: MediaSessionAction; readonly actedMonoMs: number } | undefined;
@@ -66,10 +67,10 @@ export function watchMediaSession(
 }
 
 /** Each shown video's reading of the media session's last action, as its player's commands keep it. */
-const mediaActionsOf = new WeakMap<HTMLVideoElement, () => MediaSessionAction | undefined>();
+const mediaActionsOf = new WeakMap<VideoElement, () => MediaSessionAction | undefined>();
 
 /** The media session's last action as video's player's commands read it, where they keep one. */
-export function lastMediaActionOf(video: HTMLVideoElement): MediaSessionAction | undefined {
+export function lastMediaActionOf(video: VideoElement): MediaSessionAction | undefined {
   return mediaActionsOf.get(video)?.();
 }
 
@@ -79,7 +80,7 @@ export function lastMediaActionOf(video: HTMLVideoElement): MediaSessionAction |
  * input-commands.ts), so nothing here registers them again.
  */
 export function keepMediaActionsOf(
-  video: HTMLVideoElement,
+  video: VideoElement,
   lastAction: () => MediaSessionAction | undefined,
 ): () => void {
   mediaActionsOf.set(video, lastAction);

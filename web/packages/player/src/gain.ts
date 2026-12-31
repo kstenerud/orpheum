@@ -12,6 +12,7 @@ import {
   soundLatencyChangeIgnoredMs,
   type SoundLatencyMemory,
 } from "./heard-volume.ts";
+import type { MediaElement } from "@orpheum/sdk/media-element";
 
 /**
  * A gain after a media element's own volume, so a quiet film can be raised past what the element
@@ -245,7 +246,7 @@ class ElementLevelling {
 }
 
 /** Each element's levelling: Web Audio takes an element's sound once, for the element's life. */
-const levellingByElement = new WeakMap<HTMLMediaElement, ElementLevelling>();
+const levellingByElement = new WeakMap<MediaElement, ElementLevelling>();
 
 /** A move of an element's sound from its picture. */
 export interface SoundOffset {
@@ -308,7 +309,7 @@ export interface SoundRoute {
 }
 
 /** How element's sound reaches the speakers now (SoundRoute). */
-export function soundRouteOf(element: HTMLMediaElement): SoundRoute {
+export function soundRouteOf(element: MediaElement): SoundRoute {
   const levelling = levellingByElement.get(element);
   if (levelling?.isRouted() !== true) {
     return { isThroughWebAudio: false };

@@ -11,6 +11,7 @@ import { startupDeviceOf } from "./picture-freeze.ts";
 import type { PlayEventContext, PlayReporter } from "./report.ts";
 import { seekTo } from "./seek-to.ts";
 import { isStartedByItsPlayback } from "./starts-itself.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /**
  * What a playing video's events tell its reports (play-reports.ts), the framework-free part of what
@@ -20,7 +21,7 @@ import { isStartedByItsPlayback } from "./starts-itself.ts";
  */
 
 /** The video's position, in milliseconds. */
-export function positionMs(video: HTMLVideoElement): number {
+export function positionMs(video: VideoElement): number {
   return video.currentTime * 1000;
 }
 
@@ -28,7 +29,7 @@ export function positionMs(video: HTMLVideoElement): number {
  * Whether the video holds media. A video being torn down is emptied first, and then says it is
  * paused at 0:00, which is nothing the person watched.
  */
-export function hasMedia(video: HTMLVideoElement): boolean {
+export function hasMedia(video: VideoElement): boolean {
   return video.readyState !== HTMLMediaElement.HAVE_NOTHING;
 }
 
@@ -41,7 +42,7 @@ export function hasMedia(video: HTMLVideoElement): boolean {
  * listeners to add to the video.
  */
 function startupListeners(
-  video: HTMLVideoElement,
+  video: VideoElement,
   reporter: PlayReporter,
   playback: Pick<VideoEventsOf, "mediaToken" | "page">,
 ): Record<string, () => void> {
@@ -143,7 +144,7 @@ type StartStepFields = Pick<
 >;
 
 /** Wraps a video's listener to hear only events from a video that holds media. */
-function whileHoldingMedia(video: HTMLVideoElement): (listener: () => void) => () => void {
+function whileHoldingMedia(video: VideoElement): (listener: () => void) => () => void {
   return (listener) => (): void => {
     if (hasMedia(video)) {
       listener();
@@ -167,7 +168,7 @@ interface SeekMovers {
  * and clears them, for the seek that heard them alone.
  */
 function seekMovers(
-  video: HTMLVideoElement,
+  video: VideoElement,
   seekAsked: SeekAsked | undefined,
 ): {
   readonly take: () => SeekMovers;
@@ -207,7 +208,7 @@ function seekMovers(
  * 2026-10-28). A wait a seek brings is the seek's.
  */
 function eventContexts(
-  video: HTMLVideoElement,
+  video: VideoElement,
   seekAsked: SeekAsked | undefined,
 ): EventContexts & { readonly stop: () => void } {
   const lastSessionAction = (): MediaSessionAction | undefined => lastMediaActionOf(video);
@@ -264,7 +265,7 @@ function eventContexts(
  * path the page moves to (the owner, 2026-10-17), of what the page hands in (ReportContexts).
  */
 export function watchPage(
-  video: HTMLVideoElement,
+  video: VideoElement,
   reporter: PlayReporter,
   page: ReportContexts | undefined,
 ): { readonly contexts: EventContexts; readonly stop: () => void } {
@@ -320,7 +321,7 @@ export interface VideoEventReporting {
  * its seeking event, and every seek was logged as from where it went.
  */
 export function reportVideoEvents(
-  video: HTMLVideoElement,
+  video: VideoElement,
   reporter: PlayReporter,
   playback: VideoEventsOf,
 ): VideoEventReporting {
@@ -389,7 +390,7 @@ export function reportVideoEvents(
  * and a seek of the page's before it left the video waiting before that frame (D626). A file played
  * as it is, and a playlist its browser plays by itself, are sought there by this.
  */
-function seekWhereItResumes(video: HTMLVideoElement, resumePositionMs: number): void {
+function seekWhereItResumes(video: VideoElement, resumePositionMs: number): void {
   if (!isStartedByItsPlayback(video)) {
     seekTo(video, resumePositionMs);
   }
@@ -438,7 +439,7 @@ export interface StartupContexts {
   readonly forget: (mediaToken: string) => void;
   readonly keepNeeded: (mediaToken: string, neededMs: number) => void;
   readonly fieldsOf: (
-    video: HTMLVideoElement,
+    video: VideoElement,
   ) => Pick<
     components["schemas"]["StartupBody"],
     "sound" | "loadedAheadMs" | "waitedForAheadMs" | "nextChunkLoadMs" | "nextChunkLoadFrom"
@@ -459,6 +460,6 @@ export interface PathMovesHeard {
 export interface ReportContexts {
   readonly pathMoves?: PathMovesHeard | undefined;
   readonly seekAsked?: SeekAsked | undefined;
-  readonly timeSeeks?: ((video: HTMLVideoElement, reporter: PlayReporter) => SeekTimer) | undefined;
+  readonly timeSeeks?: ((video: VideoElement, reporter: PlayReporter) => SeekTimer) | undefined;
   readonly startup?: StartupContexts | undefined;
 }

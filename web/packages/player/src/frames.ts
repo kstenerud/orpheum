@@ -5,12 +5,11 @@
  * where it does: a stutter on a Fire TV showed in no log (the owner, 2026-10-28).
  */
 
+import type { MediaFramesCount } from "@orpheum/sdk/media-element";
+
 /** The part of a video its browser counts its frames on, where it has the count. */
 export interface FrameCountingMedia {
-  readonly getVideoPlaybackQuality?: () => Pick<
-    VideoPlaybackQuality,
-    "totalVideoFrames" | "droppedVideoFrames"
-  >;
+  readonly getVideoPlaybackQuality?: (() => MediaFramesCount) | undefined;
 }
 
 /** Frames shown or dropped, and those dropped. */

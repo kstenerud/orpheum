@@ -4,6 +4,7 @@ import { firstCharacters, lastCharacters } from "@orpheum/sdk/characters";
 
 import { diagnosisOf, rangesText } from "./diagnosis.ts";
 import { framesShownOf, type FrameCountingMedia } from "./frames.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /**
  * How long a video asked to play may keep its position without saying it waits before it is told
@@ -42,7 +43,7 @@ export interface Standstill {
 
 /** The part of a video element a stand-still is watched and described by. */
 export type StandingMedia = Pick<
-  HTMLVideoElement,
+  VideoElement,
   | "currentTime"
   | "paused"
   | "seeking"

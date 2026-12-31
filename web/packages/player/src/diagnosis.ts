@@ -7,6 +7,7 @@ import Hls, { type BufferCodecsData, type ErrorData } from "hls.js";
 
 import { keepHistory, type HistoryHls } from "./history.ts";
 import { linkNoter } from "./link-estimate.ts";
+import type { MediaFault, VideoElement } from "@orpheum/sdk/media-element";
 
 /**
  * What a chunked playback's video holds and what went wrong last, for a stall's report (D266):
@@ -486,7 +487,7 @@ export function stepNoter(video: object, monotonicMs?: () => number): (step: str
  * every play report, so a solo play's every step is there as a Watch Together player's are (D382 §4).
  */
 export function stepAndLinkNoter(
-  video: HTMLVideoElement,
+  video: VideoElement,
   monotonicMs: () => number,
 ): (step: string) => void {
   const noteStep = stepNoter(video, monotonicMs);
@@ -529,7 +530,7 @@ export function samplesNoter(video: object): (samples: string) => void {
 
 /** The video's diagnosis, its element error over hls.js's; undefined for a video not diagnosed. */
 export function diagnosisOf(
-  video: object & { readonly error?: MediaError | null },
+  video: object & { readonly error?: MediaFault | null },
 ): PlaybackDiagnosis | undefined {
   const diagnosis = diagnoses.get(video);
   if (diagnosis === undefined) {

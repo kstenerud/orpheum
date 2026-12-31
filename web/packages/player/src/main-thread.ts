@@ -26,6 +26,7 @@ import {
   type LongTasks,
 } from "@orpheum/sdk-web";
 import Hls, { type BufferFlushingData, type ErrorData } from "hls.js";
+import type { MediaElement } from "@orpheum/sdk/media-element";
 
 export { longTasksOf, type LongTasks } from "@orpheum/sdk-web";
 
@@ -37,7 +38,7 @@ const playerEventsRecalled = 4;
 
 /** What watching the page reads of the film: whether it plays, where, and its events. */
 export type WatchedFilm = Pick<
-  HTMLMediaElement,
+  MediaElement,
   "currentTime" | "paused" | "addEventListener" | "removeEventListener"
 >;
 

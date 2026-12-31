@@ -3,6 +3,7 @@
 import { playerMovedItselfEvent } from "@orpheum/sdk/together-player-events";
 
 import { seekTo } from "./seek-to.ts";
+import type { MediaElement } from "@orpheum/sdk/media-element";
 
 /** How often the position is looked at. */
 const lookEveryMs = 500;
@@ -26,7 +27,7 @@ const pastTheHoleSeconds = 0.1;
 
 /** The part of a video element a hole is found and stepped over by. */
 export type HoleMedia = Pick<
-  HTMLMediaElement,
+  MediaElement,
   "currentTime" | "paused" | "seeking" | "ended" | "buffered" | "dispatchEvent"
 >;
 

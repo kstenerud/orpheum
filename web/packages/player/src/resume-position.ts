@@ -7,10 +7,11 @@
  */
 
 import type Hls from "hls.js";
+import type { MediaElement } from "@orpheum/sdk/media-element";
 
 /** What resuming reads of hls.js: whether it has loaded enough to start, from where, and its video. */
 export type ResumingHls = Pick<Hls, "hasEnoughToStart" | "startPosition"> & {
-  readonly media: Pick<HTMLMediaElement, "currentTime"> | null;
+  readonly media: Pick<MediaElement, "currentTime"> | null;
 };
 
 /**

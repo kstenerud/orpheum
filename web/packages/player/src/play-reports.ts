@@ -19,6 +19,7 @@ import { PlayReporter, reportEveryMs } from "./report.ts";
 import { watchStalls } from "./stalls.ts";
 import { watchStandingStill } from "./standstill.ts";
 import { steadinessOf } from "./steadiness.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /**
  * One played file's play reports, assembled once for every player that reports (D191, D243 §2,
@@ -52,7 +53,7 @@ export function tellUnplayable(
  * where it last held media; returns the stopping.
  */
 function reportWhilePlaying(
-  video: HTMLVideoElement,
+  video: VideoElement,
   reporter: PlayReporter,
   lastPositionMs: () => number,
 ): () => void {
@@ -88,7 +89,7 @@ function reportWhilePlaying(
  * drop of it (a film that could not be fetched reported 22 in 3 minutes, staging 2026-11-22, D533 §3).
  */
 function watchForReport(
-  video: HTMLVideoElement,
+  video: VideoElement,
   reporter: PlayReporter,
   stalls: Pick<ReportedPlayback, "movingDown" | "hasFailed">,
 ): () => void {
@@ -122,7 +123,7 @@ function watchForReport(
  * (D352 Q2), its link's spread and its notes on its link (bandwidth-sampling-2026-10-29.md P2, P6)
  * and the frames it showed.
  */
-function reportPlayerOf(video: HTMLVideoElement, reporter: PlayReporter): void {
+function reportPlayerOf(video: VideoElement, reporter: PlayReporter): void {
   reporter.reportSteadinessWith(() => steadinessOf(video));
   reporter.reportLinkSpreadWith(() => linkSpreadOf(video));
   reporter.reportLinkNotesWith(() => takeLinkNotes(video));
@@ -163,7 +164,7 @@ export interface PlayReports {
  * stop, where it was left. send sends each report.
  */
 export function startPlayReports(
-  video: HTMLVideoElement,
+  video: VideoElement,
   playback: ReportedPlayback,
   send: ConstructorParameters<typeof PlayReporter>[0],
 ): PlayReports {

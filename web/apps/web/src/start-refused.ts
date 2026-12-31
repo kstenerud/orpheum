@@ -5,6 +5,7 @@ import { useEffect, useState, type RefObject } from "react";
 
 import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 import { useLatest } from "./latest.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /** What startRefusedNote reads of the page as the browser refused its film's start. */
 export interface PageAtRefusal {
@@ -88,7 +89,7 @@ export const startRefusedEvent = "orpheum-start-refused";
  * the core's log (startRefusedNote), with the page as it stands, and to the video
  * (startRefusedEvent); any other failure of play() is the playback's own to report.
  */
-export function noteIfStartRefused(video: HTMLVideoElement): (cause: unknown) => void {
+export function noteIfStartRefused(video: VideoElement): (cause: unknown) => void {
   return (cause) => {
     if (cause instanceof DOMException && cause.name === "NotAllowedError") {
       noteForTheLog(startRefusedNote(cause, pageAtRefusal()));
@@ -105,7 +106,7 @@ export function noteIfStartRefused(video: HTMLVideoElement): (cause: unknown) =>
  * Chromium, so it is played and at once paused while the press is live, before anything is loaded:
  * not the play paused and played again the start gate avoids, which costs a refill on Silk.
  */
-export function keepThePressForTheStart(video: HTMLVideoElement): void {
+export function keepThePressForTheStart(video: VideoElement): void {
   const activation = "userActivation" in navigator ? navigator.userActivation : undefined;
   if (!video.paused || activation?.isActive === false) {
     return;
@@ -117,7 +118,7 @@ export function keepThePressForTheStart(video: HTMLVideoElement): void {
 }
 
 /** The videos keepThePressForTheStart paused, until their pause event is taken (isPressKeepersPause). */
-const pressKeepersPauses = new WeakSet<HTMLVideoElement>();
+const pressKeepersPauses = new WeakSet<VideoElement>();
 
 /**
  * Whether the video's pause, as its event comes, is keepThePressForTheStart's, which says nothing of
@@ -126,7 +127,7 @@ const pressKeepersPauses = new WeakSet<HTMLVideoElement>();
  * only the half minute after where it paused: a film, resumed at 28 minutes with Level
  * loudness on, waited for a levelled sound never made (the owner's TCL TV, staging, 2026-11-06).
  */
-export function isPressKeepersPause(video: HTMLVideoElement): boolean {
+export function isPressKeepersPause(video: VideoElement): boolean {
   return pressKeepersPauses.delete(video);
 }
 
@@ -139,7 +140,7 @@ export function isPressKeepersPause(video: HTMLVideoElement): boolean {
  */
 export function useStartRefused(
   refs: {
-    readonly videoRef: RefObject<HTMLVideoElement | null>;
+    readonly videoRef: RefObject<VideoElement | null>;
     readonly playRef: RefObject<HTMLDivElement | null>;
   },
   onRefused: () => void,

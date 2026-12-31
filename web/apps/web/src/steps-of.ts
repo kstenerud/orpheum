@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { diagnosisOf, type PlaybackDiagnosis } from "@orpheum/player";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /** What a seek's report carries of the player's diagnosis. */
 export type SeekSteps = Pick<PlaybackDiagnosis, "steps" | "linkSamples">;
@@ -12,8 +13,8 @@ export type SeekSteps = Pick<PlaybackDiagnosis, "steps" | "linkSamples">;
  * link said nothing of why (the owner's Firefox on the production NAS, 2026-10-20).
  */
 export function stepsOf(
-  video: HTMLVideoElement,
-  read: (video: HTMLVideoElement) => SeekSteps | undefined = diagnosisOf,
+  video: VideoElement,
+  read: (video: VideoElement) => SeekSteps | undefined = diagnosisOf,
 ): SeekSteps {
   const { steps = "", linkSamples = "" } = read(video) ?? {};
   return {

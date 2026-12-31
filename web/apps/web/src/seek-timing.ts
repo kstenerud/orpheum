@@ -12,9 +12,10 @@ import { chunkLoadedOf, playerLoadedChunkEvent } from "@orpheum/sdk/together-pla
 
 import { seekNeededMemory, type StartNeededMemory } from "./start-needed.ts";
 import { stepsOf } from "./steps-of.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /** The video's position, in milliseconds. */
-function positionMs(video: HTMLVideoElement): number {
+function positionMs(video: VideoElement): number {
   return video.currentTime * 1000;
 }
 
@@ -24,7 +25,7 @@ function positionMs(video: HTMLVideoElement): number {
  * SDK): what the start's and a seek's log lines say, so a reader sees the gate work.
  */
 export function startGateFieldsOf(
-  video: HTMLVideoElement,
+  video: VideoElement,
 ): Pick<
   components["schemas"]["SeekBody"],
   "loadedAheadMs" | "waitedForAheadMs" | "nextChunkLoadMs" | "nextChunkLoadFrom"
@@ -56,7 +57,7 @@ interface PendingSeek {
  * started event's.
  */
 export function timeSeeks(
-  video: HTMLVideoElement,
+  video: VideoElement,
   reporter: Pick<PlayReporter, "recordSeekReady" | "flush">,
   memory: StartNeededMemory = seekNeededMemory(),
 ): {

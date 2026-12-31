@@ -3,6 +3,7 @@
 import { startGateOf } from "@orpheum/sdk/start-gate";
 
 import { hasMedia } from "./play-video-events.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /**
  * Whether the person paused video, as against its never having played or having failed, emptied or
@@ -18,7 +19,7 @@ import { hasMedia } from "./play-video-events.ts";
  * opened again paused and never played (file 18553 on staging, 2026-12-10).
  */
 export function watchPersonsPause(
-  video: HTMLVideoElement,
+  video: VideoElement,
   isPausedAtFirst = false,
 ): {
   readonly isPaused: () => boolean;

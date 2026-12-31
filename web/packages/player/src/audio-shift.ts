@@ -12,6 +12,7 @@ import type {
   LoaderContext,
   LoaderStats,
 } from "hls.js";
+import type { MediaElement } from "@orpheum/sdk/media-element";
 
 /**
  * Moving a chunked playback's sound earlier than its picture, for a device that plays its sound
@@ -38,17 +39,17 @@ interface AudioShift {
 }
 
 /** Each element's chunked playback's shift, while one plays it. */
-const shiftByElement = new WeakMap<HTMLMediaElement, AudioShift>();
+const shiftByElement = new WeakMap<MediaElement, AudioShift>();
 
 /** How much earlier each element's sound is wanted, kept for the next playback made on it. */
-const wantedByElement = new WeakMap<HTMLMediaElement, number>();
+const wantedByElement = new WeakMap<MediaElement, number>();
 
 /**
  * What moved each element's sound to where it is wanted now, for the log of its next move: a move
  * made before a Watch Together player listened is told no one, and the next says where its from
  * came from.
  */
-const whyWantedByElement = new WeakMap<HTMLMediaElement, SoundMoved["why"]>();
+const whyWantedByElement = new WeakMap<MediaElement, SoundMoved["why"]>();
 
 /**
  * Why a sound is moved, the latency Web Audio reports then, where the sound is through it, and the
@@ -68,7 +69,7 @@ export interface SoundMoveCause {
  * device remembered, and whether the playback threw its sound away.
  */
 export function moveSoundEarlier(
-  element: HTMLMediaElement,
+  element: MediaElement,
   ms: number,
   cause: SoundMoveCause = { why: "offset" },
 ): void {
@@ -90,7 +91,7 @@ export function moveSoundEarlier(
  * How much earlier element's sound is moved now, in milliseconds: its chunked playback's shift, or
  * the move wanted for the next one; 0 for none.
  */
-export function soundEarlierMsOf(element: HTMLMediaElement): number {
+export function soundEarlierMsOf(element: MediaElement): number {
   return shiftByElement.get(element)?.earlierMs() ?? wantedByElement.get(element) ?? 0;
 }
 
@@ -118,7 +119,7 @@ function soundMoved(
 }
 
 /** Whether element plays a chunked playback whose sound can be moved earlier. */
-export function canMoveSoundEarlier(element: HTMLMediaElement): boolean {
+export function canMoveSoundEarlier(element: MediaElement): boolean {
   return shiftByElement.has(element);
 }
 
@@ -332,7 +333,7 @@ export function shiftingFragmentLoader(
  * (production, 2026-12-25; idiosyncrasies.md, "A sound flushed mid-play is never loaded again").
  * An element with no film yet has no place to seek to, and loads the sound from its start anyway.
  */
-function seekInPlace(element: HTMLMediaElement): void {
+function seekInPlace(element: MediaElement): void {
   // HAVE_NOTHING, by its number: not every DOM a test runs in defines the name.
   if (element.readyState === 0) {
     return;
@@ -351,7 +352,7 @@ export class SoundShift {
   earlierMs = 0;
 
   /** Lets element's sound be moved earlier while hls plays it, starting where it is wanted; returns the stop. */
-  attach(hls: Pick<Hls, "trigger" | "once">, element: HTMLMediaElement): () => void {
+  attach(hls: Pick<Hls, "trigger" | "once">, element: MediaElement): () => void {
     this.earlierMs = wantedByElement.get(element) ?? 0;
     const own: AudioShift = {
       earlierMs: () => this.earlierMs,

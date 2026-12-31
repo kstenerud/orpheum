@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import Hls, { type BufferEOSData, type LevelDetails } from "hls.js";
+import type { MediaElement } from "@orpheum/sdk/media-element";
 
 /** How often the position is looked at. */
 const lookEveryMs = 500;
@@ -20,7 +21,7 @@ export interface EndingHls {
 }
 
 /** The part of a video element the end is watched by. */
-export type EndingMedia = Pick<HTMLMediaElement, "currentTime" | "paused" | "ended" | "buffered">;
+export type EndingMedia = Pick<MediaElement, "currentTime" | "paused" | "ended" | "buffered">;
 
 /**
  * Ends the media source when the video, asked to play, has stood still for a look at the end of a
