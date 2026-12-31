@@ -958,3 +958,15 @@ leaves none and does not spend the day's mark.
 - **Needed, or tossed?** Every web step trusted its last pass (nothing it reads had changed), and
   `check-generated-sql` too. The Go steps ran because the turn changed Go; the time over budget is
   the load beside it (three agents' runs), not scope. Nothing tossed; no gate change to propose.
+
+### 2026-12-31: make check-browser
+
+- **Runs:** 6 in the day, median 4 s, none failed. The slowest, 341 s (2026-12-30 15:47, the main
+  checkout, passed), at a load of 10.1 to 4.2: `web-test-browser` 183 s (only the tests the changes
+  reach), `test-e2e-reached` 158 s.
+- **Needed, or tossed?** The end-to-end run took every spec in both passes because
+  `web/packages/sdk/src/reconnect-waits.ts` was "in no chunk the map can narrow to": a file new in
+  that batch, which no map run had seen. The same widening as this day's `make check` and
+  `make check-pr` entries, a fourth time in two days; the proposal (a widening run rewrites the map at
+  its end) would have saved most of the 158 s. Still the owner's to decide. The related browser tests
+  ran narrowed, as they should.
