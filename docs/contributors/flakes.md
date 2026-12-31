@@ -25,6 +25,20 @@ holds one, names the entry under the failure (`known_flakes.py`;
 
 ## Entries
 
+### F48 — `play-castee-ends.test.tsx`: a `settleUntil` timed out under load
+
+**Seen as:** `settleUntil: this never held within about 12 s: () => onPlayHere.mock.calls.length > 0`,
+in "swaps back to the film here as the cast ends with its receiver gone, paused…".
+
+**Occurrences:**
+- 2026-12-31 20:19 UTC, `make check` at the end of a turn, at the VQ643 tick's commit, beside
+  `make test-cross-release`'s run; the same file had passed in `make check-pr` at that commit
+  minutes before, and its fixture marks the castee (`isCastee`).
+
+**Next step:** the same wait F2 shows timing out under load, in another file: if either recurs,
+find what the castee tests' `settleUntil` waits on that a loaded machine delays past 12 s, the two
+taken together, the test's fake timers (`performance`, `setInterval`) first.
+
 ### F45 — the browser tier, in `web/apps/web/src/locales/en.ts`'s revert-red probe, spec unknown
 
 **Seen as:** the probe's browser tier red after 97 s (`--max-failures=1`), its output not kept; the record (`.git/revert-red/lookups.jsonl`) holds only the run's kind, time and verdict, RED_TEST.
