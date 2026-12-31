@@ -45891,3 +45891,16 @@ issues in future?", then, of the four proposed, "Agreed on the 4 log things".
    owner's to see before it ships.
 
 **Status:** decided (2026-12-31); not built.
+
+## D899 — Opening Report a problem marks the moment, and the player has no "Something's wrong" control, amending D898 §4
+
+**Asked by the owner** (2026-12-31), shown the control D898 §4 asked for, a row in ⚙ beside Report a
+problem: "Put it in report a problem instead. Nobody will understand what a "something's wrong"
+button does."
+
+1. **The player has no "Something's wrong" control.** D898 §4's control is withdrawn.
+2. **Opening Report a problem from a playing player marks the moment** in the log with the player's
+   last minute of events, as D898 §4's control would have: at the opening, whether or not the report
+   is then sent, so the time is kept even when the viewer writes nothing.
+
+**Status:** decided (2026-12-31); not built.

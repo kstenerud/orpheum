@@ -903,7 +903,8 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D895](working-notes.md#d895--the-client-code-audit-is-built-whole-now-its-native-preparation-too-because-a-native-app-comes-soon-d891-4-is-confirmed-as-written) The client code audit is built whole now, its native preparation too, because a native app comes soon; D891 §4 is confirmed as written
 - [D896](working-notes.md#d896--a-connection-whose-clients-address-changed-restarts-its-ice-on-the-cores-own-connection-so-the-requests-on-it-carry-on) A connection whose client's address changed restarts its ICE on the core's own connection, so the requests on it carry on
 - [D897](working-notes.md#d897--a-play-page-whose-start-goes-unanswered-says-so-and-offers-try-again-and-never-shows-another-films-ways-out-amending-d787-12) A Play page whose start goes unanswered says so and offers Try again, and never shows another film's ways out, amending D787 §12
-- [D898](working-notes.md#d898--a-player-reports-a-sound-gone-quiet-a-hole-in-its-sound-its-volume-and-a-moment-its-viewer-marks) A player reports a sound gone quiet, a hole in its sound, its volume, and a moment its viewer marks
+- [D898](working-notes.md#d898--a-player-reports-a-sound-gone-quiet-a-hole-in-its-sound-its-volume-and-a-moment-its-viewer-marks) A player reports a sound gone quiet, a hole in its sound, its volume, and a moment its viewer marks — *revisited by D899*
+- [D899](working-notes.md#d899--opening-report-a-problem-marks-the-moment-and-the-player-has-no-somethings-wrong-control-amending-d898-4) Opening Report a problem marks the moment, and the player has no "Something's wrong" control, amending D898 §4
 
 ## Archived
 
