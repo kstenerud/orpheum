@@ -3,7 +3,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { endedCoveredAfterMs, idleScreen, waitingWords } from "./idle-screen.ts";
+import { endedCoveredAfterMs, idleScreen } from "./idle-screen.ts";
 
 /** A video whose source the test sets, telling its watchers by the event a browser would. */
 function aVideo(): {
@@ -30,7 +30,7 @@ describe("the receiver's idle screen (D821)", () => {
     expect(screen.hidden).toBe(false);
     expect(screen.querySelector("img")?.getAttribute("alt")).toBe("Orpheum");
     expect(screen.querySelector("img")?.getAttribute("src")).toMatch(/orpheum-logo/u);
-    expect(screen.textContent).toBe(waitingWords);
+    expect(screen.textContent).toBe("Waiting for something to play");
     stand("blob:https://core.example/7", "loadstart");
     expect(screen.hidden).toBe(true);
     stand("blob:https://core.example/7", "pause");

@@ -2,10 +2,8 @@
 
 import wordmarkSource from "@orpheum/sdk-web/orpheum-logo.svg";
 
+import { i18n } from "./i18n.ts";
 import { readAgainAfter, standingOf } from "./idle.ts";
-
-/** What the idle screen says under the wordmark (D821 §1). */
-export const waitingWords = "Waiting for something to play";
 
 /**
  * How long a film played to its end stays on the TV before the idle screen covers it (D821 §5; the
@@ -15,7 +13,7 @@ export const waitingWords = "Waiting for something to play";
 export const endedCoveredAfterMs = 30_000;
 
 /**
- * The receiver's idle screen (D821): Orpheum's wordmark and waitingWords, shown while nothing is on
+ * The receiver's idle screen (D821): Orpheum's wordmark and what it waits for (the catalogue's idle.waiting, D895 §1), shown while nothing is on
  * video, as before any film or once one is taken off at its end, so that a TV cast to with nothing
  * playing does not look switched off; and over a film played to its end once it has stood so for
  * endedCoveredAfterMs, its Up next too, the caster's offer still choosable (D821 §5). Hidden while a
@@ -32,7 +30,7 @@ export function idleScreen(video: HTMLVideoElement): HTMLElement {
   wordmark.src = wordmarkSource;
   wordmark.alt = "Orpheum";
   const words = document.createElement("p");
-  words.textContent = waitingWords;
+  words.textContent = i18n.t("idle.waiting");
   screen.append(wordmark, words);
   let isEndedLong = false;
   let endedTimer: ReturnType<typeof setTimeout> | undefined;

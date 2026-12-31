@@ -7,6 +7,8 @@ import { dataOrThrow, failureText } from "@orpheum/sdk/problem";
 import { creditsStartOf, isNearItsEnd } from "@orpheum/sdk/up-next-lead";
 import { isPlayableNext } from "@orpheum/sdk/up-next-offer";
 
+import { i18n } from "./i18n.ts";
+
 /**
  * A Chromecast's Up next (D471, the cells' table: a Google Cast device without a remote): near the
  * film's end it shows the next episode and that it is chosen on the phone or computer casting, with
@@ -43,8 +45,8 @@ export function upNextLines(upNext: UpNext | undefined): readonly string[] | und
     return undefined;
   }
   return [
-    `Up next: ${placeOf(upNext)} · ${upNext.episode.name ?? ""}`,
-    "Choose it on your phone or computer",
+    i18n.t("upNext.offer", { place: placeOf(upNext), name: upNext.episode.name ?? "" }),
+    i18n.t("upNext.chooseIt"),
   ];
 }
 

@@ -4,7 +4,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { idleClosesAfterMs } from "./idle.ts";
-import { waitingWords } from "./idle-screen.ts";
 import mainSource from "./main.ts?raw";
 
 const ownToSorted = Reflect.getOwnPropertyDescriptor(Array.prototype, "toSorted");
@@ -72,7 +71,7 @@ describe("the receiver's entry point", () => {
     await import("./main.ts");
     const screen = document.querySelector<HTMLElement>(".receiver__idle");
     expect(screen?.hidden).toBe(false);
-    expect(screen?.textContent).toBe(waitingWords);
+    expect(screen?.textContent).toBe("Waiting for something to play");
   });
   it("reports what the receiver does not catch, as a page does (D590 §2, §4)", async () => {
     vi.resetModules();

@@ -12,6 +12,7 @@
     "dev": "vite"
   },
   "dependencies": {
+    "i18next": "26.4.2",
     "@orpheum/player": "0.0.0",
     "@orpheum/sdk": "0.0.0",
     "@orpheum/sdk-web": "0.0.0"
