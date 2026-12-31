@@ -79,6 +79,26 @@ class ParsingAndDiffing(unittest.TestCase):
         after = CATALOGUE.replace("...enXPart,", "...enMissing,")
         self.assertIsNone(self.changed({LOCALE: after}))
 
+    def test_a_typed_export_spreading_a_catalogue_of_its_own_is_read(self):
+        # en.ts since isolatedDeclarations (2026-11-21): six weeks read as no catalogue, every probe
+        # of it ran most of the web suite twice (research/check-pr-time-2026-12-31.md §2.1).
+        typed = CATALOGUE.replace("export const enX = {", "const enXOwn = {") + \
+            "\nexport const enX: typeof enXOwn & { readonly more: string } = {\n  ...enXOwn,\n  more: \"More\",\n};\n"
+        repo = Repo({**FILES, LOCALE: typed})
+        base = repo.commit("base, typed")
+        head = repo.commit("change", {LOCALE: typed.replace('"Hello"', '"Hi"').replace('"More"', '"Most"')})
+        self.assertEqual(loc.changed_locale_keys(str(repo.root), base, head, LOCALE), {"greeting", "more"})
+
+
+class TheRealCatalogue(unittest.TestCase):
+    def test_the_web_apps_english_catalogue_is_read_whole(self):
+        # Its shape is the code's, not a fixture's: a change to it the scan cannot read fails here,
+        # not by quietly giving every probe of it the usual whole-suite runs.
+        root = str(Path(__file__).resolve().parents[2])
+        leaves = loc._flatten(loc._parsed_tree(root, "HEAD", f"{SRC}/locales/en.ts"))
+        self.assertGreater(len(leaves), 1000)
+        self.assertEqual(leaves.get("problemReport.send"), '"Send"')
+
 
 class KeyUsage(unittest.TestCase):
     def test_a_static_literal_is_matched_and_a_built_key_is_not(self):

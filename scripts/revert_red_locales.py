@@ -71,7 +71,8 @@ IDENT = re.compile(r"[A-Za-z_$][A-Za-z0-9_$]*")
 
 
 class Unparseable(Exception):
-    """The file is not the plain `export const x = {...}` of string, object and spread this reads."""
+    """The file is not the plain `export const x = {...}` of string, object and spread this reads,
+    its type written or not, its spreads imported or the file's own `const`."""
 
 
 def _skip_ws(text: str, i: int) -> int:
@@ -110,7 +111,12 @@ def _parse_key(text: str, i: int) -> tuple[str, int]:
     return found.group(0), found.end()
 
 
-EXPORT = re.compile(r"export\s+const\s+[A-Za-z_$][A-Za-z0-9_$]*\s*=\s*\{")
+# The exported catalogue, its type written or not: `export const en: typeof enOwn & ... = {`, as
+# isolatedDeclarations made en.ts write it (2026-11-21), which this read as no catalogue for six weeks,
+# so every en.ts probe ran most of the web suite twice (research/check-pr-time-2026-12-31.md §2.1).
+EXPORT = re.compile(r"export\s+const\s+[A-Za-z_$][A-Za-z0-9_$]*\s*(?::[^=;]*)?=\s*\{")
+# A catalogue of the file's own, not exported, that its export spreads (`...enOwn`).
+LOCAL_CONST = r"(?m)^const\s+{name}\s*(?::[^=;]*)?=\s*\{{"
 
 
 class _Parser:
@@ -183,7 +189,11 @@ class _Parser:
     def _spread(self, name: str) -> dict[str, object]:
         path = self.imports.get(name)
         if path is None:
-            raise Unparseable(f"no import of a spread name {name!r}")
+            local = re.search(LOCAL_CONST.format(name=re.escape(name)), self.text)
+            if local is None:
+                raise Unparseable(f"no import or const of a spread name {name!r}")
+            value, _ = self.parse_object(local.end() - 1)
+            return value
         return _parsed_tree(self.root, self.rev, path)
 
 
