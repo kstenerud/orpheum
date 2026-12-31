@@ -169,32 +169,32 @@ describe("App", () => {
     expect(signedIn).not.toContain("privacy-page");
   });
 
-  it("shows the screen each address names", async () => {
+  // One test an address: the eleven in one test outlasted its 15 s under load (F7, 2026-12-31).
+  it.each<{ path: string; shows?: string; showsNot?: string }>([
     // Films and Series are gone (D722): their addresses open Home.
-    expect(await markupAt("/films")).not.toContain('id="browse-heading"');
-    expect(await markupAt("/series")).not.toContain('id="browse-heading"');
-    // A library's page's bar needs the libraries list first (for the chooser, the sort and the view it offers),
-    // so it shows Loading… here, as This machine does; library-browse.test.tsx mounts it
-    // asynchronously and finds its Sort and filter once that answers.
-    const browse = await markupAt("/browse");
-    expect(browse).toContain("Loading…");
-    const libraries = await markupAt("/libraries");
-    expect(libraries).toContain('class="page__heading">Libraries</h1>');
-    const files = await markupAt("/libraries/3/files");
-    expect(files).toContain('class="page__heading">What the scanner saw</h1>');
-    const identify = await markupAt("/identify");
-    expect(identify).toContain('class="page__heading">Needs a match</h1>');
-    const jobs = await markupAt("/jobs");
-    expect(jobs).toContain('class="page__heading">Activity</h1>');
-    const system = await markupAt("/system");
-    expect(system).toContain("Loading…");
-    expect(system).not.toContain("There is nothing at this address.");
+    { path: "/films", showsNot: 'id="browse-heading"' },
+    { path: "/series", showsNot: 'id="browse-heading"' },
+    // A library's page's bar needs the libraries list first (its chooser, sort and view), so it shows
+    // Loading… here; library-browse.test.tsx finds its Sort and filter once that answers.
+    { path: "/browse", shows: "Loading…" },
+    { path: "/libraries", shows: 'class="page__heading">Libraries</h1>' },
+    { path: "/libraries/3/files", shows: 'class="page__heading">What the scanner saw</h1>' },
+    { path: "/identify", shows: 'class="page__heading">Needs a match</h1>' },
+    { path: "/jobs", shows: 'class="page__heading">Activity</h1>' },
+    { path: "/system", shows: "Loading…", showsNot: "There is nothing at this address." },
     // Network, a page of its own (D528 §1), opened at its old address too (D538 §11).
-    const network = await markupAt("/remote-access");
-    expect(network).toContain('class="page__heading">Network</h1>');
+    { path: "/remote-access", shows: 'class="page__heading">Network</h1>' },
     // The first-time pages (D527 §3), each at its own address.
-    expect(await markupAt("/welcome")).toContain("<h1>Add your videos</h1>");
-    expect(await markupAt("/welcome/discovery")).toContain("<h1>Watching away from home</h1>");
+    { path: "/welcome", shows: "<h1>Add your videos</h1>" },
+    { path: "/welcome/discovery", shows: "<h1>Watching away from home</h1>" },
+  ])("shows the screen each address names: at $path", async ({ path, shows, showsNot }) => {
+    const markup = await markupAt(path);
+    if (shows !== undefined) {
+      expect(markup).toContain(shows);
+    }
+    if (showsNot !== undefined) {
+      expect(markup).not.toContain(showsNot);
+    }
   });
 
   it("shows a library's own page and creating one, each at an address of its own (D361)", async () => {
