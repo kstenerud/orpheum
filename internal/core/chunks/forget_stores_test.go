@@ -13,6 +13,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/library"
 	"github.com/kstenerud/orpheum/internal/core/library/librarytest"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/raises"
 	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
@@ -82,9 +83,14 @@ func TestStoreKey_AQualitysStoreIsNamedByItsEncodesRecipeToo(t *testing.T) {
 	madeBefore := gridID + library.PictureChunksFactsKey(probe)
 	quality := Stream{Kind: nodeproto.StreamQuality, Quality: qualities.Quality{Kbps: 1200, Height: 480}}
 	// The copied picture's store is named by its facts and its own recipe, none of the encode's: its
-	// recipe 2 holds its last picture to its film's end (D578).
+	// recipe 2 holds its last picture to its film's end (D578), and the version the raises want of
+	// this MP4 file is 2 still, its recipe 3 raised for other containers alone (D904).
+	facts, err := raises.FactsOf(probe)
+	if err != nil {
+		t.Fatal(err)
+	}
 	pictureFacts := library.PictureChunksFactsKey(probe)
-	pictureKey := gridID + hashed(pictureFacts+library.RecipeKey(nodeproto.PictureRecipe))
+	pictureKey := gridID + hashed(pictureFacts+library.RecipeKey(raises.Wanted(raises.PictureRecipe, facts)))
 	if key := testStoreKey(t, service, Stream{Kind: nodeproto.StreamPicture}, gridID); key != pictureKey {
 		t.Errorf("the copied picture's store is %s; want it named by its own recipe alone, %s", key, pictureKey)
 	}
