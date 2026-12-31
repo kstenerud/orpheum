@@ -467,40 +467,19 @@ but the note's cause was not kept. **Taken:** the watcher keeps a buffering note
 plenty loaded ahead, says the refill's judgement holds the nudge back through the second episode:
 read `Refill.isShort` after an episode change and propose the fix; any other `why` leaves (b).
 
-### F7 — `app.test.tsx`: 25 tests time out at once under load
+### F47 — `problem-report.test.tsx` and `together-host-paused.test.tsx` under load in `make spot`
 
-**Seen as:** `settleUntil: this never held within about 12 s: () => container.querySelector(".app-shell") !== null`
-
-The first test times out at 15 s; each test after it waits out its `settleUntil` for a page that never
-draws its shell, so the whole file fails together, not 25 tests each on its own.
+**Seen as:** `problem-report.test.tsx`, "sends the page's own recent failures…", `clientFailures`
+undefined; `together-host-paused.test.tsx`, a `pause` command after `changeItem`
 
 **Occurrences:**
-- 2026-12-21 ~08:00 UTC, the PiP-off agent's `make check` in its worktree, three agents' runs queued
-  on the test lock and a load near 24; passed on the next run with nothing changed (re-run blind,
-  against this register's rule 3). The run after it failed two Firefox browser tests instead, in
-  `navigation-rail` and `player-menus`, each passing alone; their names and lines were not kept
-  either.
-- 2026-12-25 ~20:11 UTC, the lead's end-of-turn `make check-turn` on main, beside the post-commit
-  revert-red probe (`check_revert_red.py` running vitest in `.git/revert-red/wt-1`), a load near 34
-  on 12 cores; 25 of the file's 28 tests failed, "shows the screen each address names" timing out
-  first. The file passed alone at once after, 28 of 28 in 19 s. The hook named F25 for it: F25's
-  signature, `AssertionError: expected false to be true`, was in three of these failures too, and
-  F25's entry, fixed that morning, is removed with this occurrence.
-- 2026-12-26 ~15:15 UTC, the lead's `make check-turn` on main while an agent built in its worktree, a
-  load near 57: app.test.tsx's 25 failed together, and so did 25 of `play-group-shell.test.tsx`'s
-  (the first a 15 s timeout, then "Join" never drawn and no Watch Together socket opened) and one of
-  `play-group-held.test.tsx`'s (a 15 s timeout). The three files passed alone at once after, 61 of
-  61 in 21 s. A second file failing whole the same way says the shared wait is not app.test.tsx's
-  own.
-- 2026-12-31 ~17:15 UTC, the D905 §4–5 agent's `make check` in its worktree, a load near 20–25 with
-  other agents' runs: app.test.tsx's 25 failed together; the other 265 files of its web run passed.
-  Its `make spot` before, three times under the same load, failed instead `problem-report.test.tsx`
-  ("sends the page's own recent failures…", `clientFailures` undefined) and two of
-  `together-host-paused.test.tsx`'s (a `pause` command after `changeItem`); each passed alone, and
-  spot's whole 266-file set passed outside spot, 1978 of 1978, in the same environment.
+- 2026-12-31 ~17:15 UTC, the D905 §4–5 agent's `make spot`, three times in its worktree, a load near
+  20–25 with other agents' runs; each passed alone, and spot's whole 266-file set passed outside
+  spot, 1978 of 1978, in the same environment. (Noted first under F7, whose cascade, fixed, may
+  have carried these: a timed-out test before them in the run left React's act count stuck.)
 
-**Next step:** whether the 25 share one wait (a fake timer, a provider's first fetch) that a loaded machine
-outruns. If the Firefox pair recurs, give them entries of their own.
+**Next step:** at the next occurrence, keep the whole failure and whether any test before it in its
+file timed out; none did with the act count fixed means a cause of their own.
 
 ### F8 — `TestDeviceCode_ItsOutcomeOpensWithTheDevicesKeyAndARefusalSendsNone` (internal/core/discovery)
 
@@ -976,7 +955,8 @@ gathers them by place.
 received false
 
 The rail closed at Escape and focus was back on "first", but Firefox did not count it as
-`:focus-visible`. The first of F7's Firefox pair, kept this time.
+`:focus-visible`. The first of a Firefox pair first seen beside F7 (app.test.tsx's cascade, fixed
+2026-12-31), kept this time.
 
 **Occurrences:**
 - 2026-12-21 09:36 UTC, the D775 agent's `make check` in its worktree (the browser steps), after the

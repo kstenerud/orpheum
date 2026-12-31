@@ -261,6 +261,7 @@ export interface Mounted {
  */
 export async function mount(tree: ReactNode): Promise<Mounted> {
   mountsSoFar += 1;
+  await endedTestsActsClosed();
   resetLazyScreensOnMount();
   closeSessionPanel();
   // The device a test has named since the last mount, a television's agent or another viewport, is
@@ -270,7 +271,7 @@ export async function mount(tree: ReactNode): Promise<Mounted> {
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
-  await act(async () => {
+  await actHere(async () => {
     root.render(tree);
     await settleAnswers();
   });
@@ -326,7 +327,7 @@ export async function mountToRevisit(tree: ReactNode): Promise<Revisitable> {
   }
   const mounted = await mount(<Shown />);
   const show = async (isShown: boolean): Promise<void> => {
-    await act(async () => {
+    await actHere(async () => {
       showOrHide(isShown);
       await settleAnswers();
     });
@@ -347,7 +348,7 @@ export async function click(element: Element | null | undefined): Promise<void> 
   if (!(element instanceof HTMLElement)) {
     throw new Error("nothing to click");
   }
-  await act(async () => {
+  await actHere(async () => {
     element.click();
     await settleAnswers();
   });
@@ -361,7 +362,7 @@ export async function submit(form: Element | null | undefined): Promise<void> {
   if (!(form instanceof HTMLFormElement)) {
     throw new Error("no form to submit");
   }
-  await act(async () => {
+  await actHere(async () => {
     form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await settleAnswers();
   });
@@ -372,7 +373,7 @@ export async function fire(element: Element | null | undefined, event: Event): P
   if (element === null || element === undefined) {
     throw new Error("nothing to fire at");
   }
-  await act(async () => {
+  await actHere(async () => {
     element.dispatchEvent(event);
     await settleAnswers();
   });
@@ -439,7 +440,7 @@ export async function enter(input: Element | null | undefined, text: string): Pr
   if (input === null || input === undefined || prototype === undefined) {
     throw new Error("no input to type in");
   }
-  await act(async () => {
+  await actHere(async () => {
     // The prototype's setter, with the field as its receiver: what a person's typing calls.
     Reflect.set(prototype, "value", text, input);
     input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -621,6 +622,41 @@ function endOfTheRunningTest(): () => boolean {
   return () => mountsSoFar !== at;
 }
 
+/** This file's act scopes still open: a test's, or one an abandoned test left waiting. */
+let actsOpen = 0;
+
+/** React's act over work, counted while it is open (actsOpen). */
+async function actHere(work: () => Promise<void>): Promise<void> {
+  actsOpen += 1;
+  try {
+    await act(work);
+  } finally {
+    actsOpen -= 1;
+  }
+}
+
+/** How long a mount waits for an ended test's act scopes to close; each closes at its next tick. */
+const ENDED_ACTS_LIMIT_MS = 2_000;
+
+/**
+ * Waits until no act scope of this file's is open, before a mount opens its own: the waits of a
+ * test that timed out stop at their next tick once the mount is counted (endOfTheRunningTest). An
+ * act begun while another was open, the other closing first, left React's count of act scopes one
+ * too high for good: every act after it was taken as nested, its renders never flushed, and every
+ * test after a timed-out one in app.test.tsx failed, no page drawn (F7, 2026-12-31).
+ */
+async function endedTestsActsClosed(): Promise<void> {
+  const start = Date.now();
+  while (actsOpen > 0) {
+    if (Date.now() - start >= ENDED_ACTS_LIMIT_MS) {
+      throw new Error(
+        `mount: ${String(actsOpen)} act scope(s) of a test that ended still open after ${String(ENDED_ACTS_LIMIT_MS / 1000)} s`,
+      );
+    }
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+}
+
 /**
  * Lets work outside the page's requests settle until condition holds, for what waits on more than
  * answers (WebCrypto, which runs off the main thread and may take longer than a few turns on a busy
@@ -637,7 +673,7 @@ export async function settleUntil(condition: () => boolean): Promise<void> {
         `settleUntil: its test ended (timed out) while it waited: ${condition.toString()}`,
       );
     }
-    await act(async () => {
+    await actHere(async () => {
       await new Promise((resolve) => setTimeout(resolve, 10));
     });
   }

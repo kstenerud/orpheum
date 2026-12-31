@@ -86,6 +86,21 @@ describe("settleUntil, the wait for what outlasts a page's answers", () => {
       next.unmount();
     },
   );
+
+  it(
+    "leaves the pages after it drawn once a later test mounts: a mount beside the ended test's open " +
+      "act left React's every later act nested, never flushed, no page drawn (F7, 2026-12-31)",
+    async () => {
+      const settled = settleUntil(() => false);
+      const stopped = expect(settled).rejects.toThrow(/settleUntil: its test ended/);
+      const next = await mount(<p>the next test's page</p>);
+      await stopped;
+      next.unmount();
+      const after = await mount(<p>the page after it</p>);
+      expect(after.container.textContent).toBe("the page after it");
+      after.unmount();
+    },
+  );
 });
 
 describe("servedBy, the stand-in server (finding 2, test-architecture-2026-10-26.md)", () => {
