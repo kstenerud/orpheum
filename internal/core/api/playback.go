@@ -338,6 +338,8 @@ func (server *Server) startPlayback(ctx context.Context, input *StartPlaybackInp
 		server.logPlaybackStarted(ctx, dependencies,
 			append(who, times.attributes(dependencies.Clock.Now())...), started)
 	}()
+	isAnswered := false
+	defer func() { server.leaveUnanswered(ctx, dependencies.Playback, started.Token, holder, isAnswered, who) }()
 	output, work, err := server.namedOutput(ctx, dependencies, principal.Reach,
 		library.Opened{FileID: input.Body.FileID, TitleID: input.Body.ItemID}, started)
 	if err != nil {
@@ -352,7 +354,36 @@ func (server *Server) startPlayback(ctx context.Context, input *StartPlaybackInp
 	if output.Body.Plays, err = server.playsBody(ctx, dependencies, principal.UserID, work); err != nil {
 		return nil, err
 	}
+	isAnswered = true
 	return output, nil
+}
+
+// leaver lets go of a playback, as playback.Service.Leave does.
+type leaver interface {
+	Leave(
+		ctx context.Context, token string, holder playback.Holder, gone playback.Disposition,
+	) (playback.Identity, error)
+}
+
+// leaveUnanswered lets go of a playback started for an ask no answer reaches, as left: the start
+// failed after it, or its player gave the ask up (its page left, or Try again pressed) before the
+// answer was ready. Its token was never had by anyone, so no leave from its player would come, and
+// its runs and its share of the upload were kept until the token idled out, four hours on (the
+// owner's production, 2026-12-31).
+func (server *Server) leaveUnanswered(
+	ctx context.Context, playbacks leaver, token string, holder playback.Holder, isAnswered bool, who []any,
+) {
+	if isAnswered && ctx.Err() == nil {
+		return
+	}
+	// The ask's own context is done; the leave is the server's, past it.
+	if _, err := playbacks.Leave(context.WithoutCancel(ctx), token, holder, playback.Left); err != nil {
+		server.logger.WarnContext(ctx, "a playback whose ask went unanswered could not be let go of",
+			append(who, slogx.EventKey, "playbackUnansweredLeaveFailed", "err", err)...)
+		return
+	}
+	server.logger.InfoContext(ctx, "a playback whose ask went unanswered was let go of",
+		append(who, slogx.EventKey, "playbackUnansweredLeft", "isAskGivenUp", ctx.Err() != nil)...)
 }
 
 // startTimes are when a start's handler began, by the sanctioned clock, once its caller was known,
