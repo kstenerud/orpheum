@@ -45948,3 +45948,37 @@ periodically with backoff. If the server responds with a permanent failure/rejec
 - 2: problem-report-queue.test.ts "sends one at a time, oldest first, the next once the first is taken"; problem-report-queue.test.ts "keeps three waiting and drops a fourth"; problem-report-queue.test.ts "gives each report a key of its own"
 - 3: problem-report-queue.test.ts "sends a report again when %s, by the same key, waiting longer each time"; problem-report-queue.test.ts "drops a report the server refuses for good, and sends the next"
 - 4: problem-report.test.tsx "closes at Send, before the server answers, and shows nothing when it is refused"
+
+## D901 — A page's log entries are kept on the device and uploaded every 30 s in one log archive, replacing D590's send of each at once
+
+**Asked by the owner** (2026-12-31): "Errors that occur in the client should be sent periodically to
+the server, regardless of whether the user reports a problem or not. Many errors will not manifest in
+ways the user recognizes. We should have a log archive message that the client can send, which for now
+only sends archives of errors." Told that D590 already sent each failure at once, at most 20 a page
+load, a failed send dropped, the lines kept only in the core's log: "Let's then replace it and set the
+period to 30s since that will likely be the minimum time between me seeing a problem and reporting it,
+and it should be in the logs by the time you examine them"; the core's log alone keeps them; the
+entries waiting survive a reload or a crash in the browser's storage; a page with no one signed in
+holds them until someone signs in.
+
+1. **A log archive** (`POST /client-log-archives`) carries a page's waiting log entries in one
+   request: each entry's line, its level, its facts (D590 §2, §3), the page's path and the device's
+   time it was met, and the client's build. The core writes each entry to its log as the line D590's
+   `POST /client-problems` wrote, so a log searched for a client's failures reads the same. It is
+   bounded (50 entries an upload) and callable by the same holders: a person's or a guest receiver's
+   session, or a Watch Together guest's membership.
+2. **Eligible for upload, for now**: the page's failures and its notes for the log (`noteForTheLog`),
+   which D590 sent; nothing else of the console. The per-page-load bounds of D590 stay, a line past
+   its bound dropped and counted.
+3. **Kept on the device until the core has them**: entries wait in the browser's storage, at most
+   200, the oldest dropped and counted past it, the count going with the next upload. An upload is
+   made every 30 s while entries wait and the page can upload; the entries it carried are removed once
+   the core takes it, kept for the next upload if it fails. An upload sent again after its answer was
+   lost carries the same Idempotency-Key (D244 §4). The pages of one browser share the store, and one
+   uploads at a time.
+4. **A page with no one to upload as holds its entries** until a session or a membership comes: the
+   web client's sign-in page and setup no longer send a stranger's report of their own failures.
+   A discovery's loader (D591), which never holds a session, keeps its stranger report.
+5. **`POST /client-problems` is removed**; the cast receiver uploads as the web client does.
+
+**Status:** decided (2026-12-31).

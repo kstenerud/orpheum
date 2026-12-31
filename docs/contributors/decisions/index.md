@@ -595,7 +595,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D587](working-notes.md#d587--a-watch-together-leader-says-where-it-plays-every-5-s-and-its-best-placed-report-of-the-last-15-s-places-the-group) A Watch Together leader says where it plays every 5 s, and its best placed report of the last 15 s places the group
 - [D588](working-notes.md#d588--the-setup-page-offers-the-address-the-admins-browser-reached-the-server-at-and-the-logs-link-names-the-address-at-home-when-one-is-known) The setup page offers the address the admin's browser reached the server at, and the log's link names the address at home when one is known
 - [D589](working-notes.md#d589--a-library-made-by-one-press-on-the-welcome-page-watches-for-changes-and-a-macs-run-folder-is-a-macs-compose-files) A library made by one press on the welcome page watches for changes, and a Mac's run folder is a Mac's compose file's — *revisited by D594*
-- [D590](working-notes.md#d590--which-of-a-players-failures-are-a-files-fault-and-how-a-clients-errors-reach-the-server) Which of a player's failures are a file's fault, and how a client's errors reach the server — *revisited by D591*
+- [D590](working-notes.md#d590--which-of-a-players-failures-are-a-files-fault-and-how-a-clients-errors-reach-the-server) Which of a player's failures are a file's fault, and how a client's errors reach the server — *revisited by D591, D901*
 - [D591](working-notes.md#d591--connect-takes-a-strangers-report-too-and-what-strangers-send-is-kept-in-a-capped-file) Connect takes a stranger's report too, and what strangers send is kept in a capped file
 - [D592](working-notes.md#d592--on-a-macs-compose-file-the-server-learns-the-address-a-request-at-home-names-though-it-does-not-hold-it) On a Mac's compose file the server learns the address a request at home names, though it does not hold it
 - [D593](working-notes.md#d593--on-a-mac-a-request-is-judged-by-the-door-it-came-in-by-the-router-forwards-to-an-away-port-and-a-request-on-it-is-away) On a Mac a request is judged by the door it came in by: the router forwards to an away port, and a request on it is away
@@ -906,6 +906,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D898](working-notes.md#d898--a-player-reports-a-sound-gone-quiet-a-hole-in-its-sound-its-volume-and-a-moment-its-viewer-marks) A player reports a sound gone quiet, a hole in its sound, its volume, and a moment its viewer marks — *revisited by D899*
 - [D899](working-notes.md#d899--opening-report-a-problem-marks-the-moment-and-the-player-has-no-somethings-wrong-control-amending-d898-4) Opening Report a problem marks the moment, and the player has no "Something's wrong" control, amending D898 §4
 - [D900](working-notes.md#d900--report-a-problem-closes-at-send-and-its-report-is-sent-from-a-queue-in-the-background-amending-d524-2-and-d538-5-for-it) Report a problem closes at Send and its report is sent from a queue in the background, amending D524 §2 and D538 §5 for it
+- [D901](working-notes.md#d901--a-pages-log-entries-are-kept-on-the-device-and-uploaded-every-30-s-in-one-log-archive-replacing-d590s-send-of-each-at-once) A page's log entries are kept on the device and uploaded every 30 s in one log archive, replacing D590's send of each at once
 
 ## Archived
 
