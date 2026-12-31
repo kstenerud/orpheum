@@ -397,6 +397,29 @@ func TestServed_AChunkServedIsNotFailedByAChunkGivenUpOnAheadOfIt(t *testing.T) 
 	}
 }
 
+// A chunk given up on is refused whoever wants a run from it: with no player's interest wanting the
+// run its ask would plan, none was planned, so none refused, and the chunk was answered 425 for as
+// long as its player asked, the player never told to step over it (file 14660 on production,
+// 2026-12-31).
+func TestWant_AChunkGivenUpOnIsRefusedThoughNoInterestWantsItsRun(t *testing.T) {
+	t.Parallel()
+	queue := newFakeQueue()
+	service, _ := chunksFixture(t, queue, fakeNode{})
+	picture := Stream{Kind: nodeproto.StreamPicture}
+	ensured(t, service, picture, 3)
+	dir := testStoreDir(t, service, picture, mustGrid(t, service).ID())
+	service.runs.madeThrough(dir, 3, 32)
+	service.runs.forget(dir, 3) // the run failed at chunk 33, and the one after it too
+	for range runFailuresToGiveUp {
+		service.runs.failed(dir, 33, "raw 00033.mp4 holds 2020 to 2698 ms of the run")
+	}
+	wantedBy(service) // no player's interest is known: none wants a run
+	given := StoreFile{fileID: 1, kind: OnKeyframes, stream: picture, storeDir: dir, chunk: 33, runFrom: 33}
+	if err := service.Want(t.Context(), given); !errors.Is(err, ErrCannotBeMade) {
+		t.Errorf("asking for chunk 33, given up on, no interest wanting its run = %v; want ErrCannotBeMade", err)
+	}
+}
+
 // D247 §10: a run made faster than it is played is made long before the player reaches its end; a
 // chunk the node serves from it looks a minute ahead, so the next run is on its way before the
 // player asks for its first chunk. After a restart nothing past a served chunk is known, and no run

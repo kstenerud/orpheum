@@ -122,10 +122,19 @@ func (service *Service) recordFailure(ctx context.Context, dir string, chunk int
 // refuseGivenUp is ErrCannotBeMade for a run planned from chunk first of the store at dir whose runs
 // failed there often enough (givenUp), forgetting the run; nil otherwise.
 func (service *Service) refuseGivenUp(dir string, first int) error {
-	why, isGivenUp := service.runs.givenUp(dir, first)
+	refused := service.runs.cannotBeMade(dir, first)
+	if refused != nil {
+		service.runs.forget(dir, first)
+	}
+	return refused
+}
+
+// cannotBeMade is ErrCannotBeMade for chunk of the store at dir when its runs failed there often
+// enough (givenUp), with FFmpeg's word on the last; nil otherwise.
+func (tracker *runTracker) cannotBeMade(dir string, chunk int) error {
+	why, isGivenUp := tracker.givenUp(dir, chunk)
 	if !isGivenUp {
 		return nil
 	}
-	service.runs.forget(dir, first)
-	return fmt.Errorf("%s chunk %d: %w: %s", dir, first, ErrCannotBeMade, why)
+	return fmt.Errorf("%s chunk %d: %w: %s", dir, chunk, ErrCannotBeMade, why)
 }

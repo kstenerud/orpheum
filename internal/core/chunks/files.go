@@ -109,7 +109,8 @@ func (file StoreFile) IsSound() bool { return file.stream.Kind.IsSound() }
 
 // Want makes sure a file of a store its node does not have will be made (Ensure): from its chunk, or,
 // for the init, from the chunk the playback is at or the first after it not given up on (givenUp),
-// made again if it was known made (unmade). The film's runs no player wants stop first
+// made again if it was known made (unmade). A chunk given up on (givenUp) is ErrCannotBeMade at
+// once, whatever its players' interests want. The film's runs no player wants stop first
 // (StopUnwanted, D309 §2): its player's interest in the chunk's stream moved as it asked (D355). A
 // run the server starts for a player, as it starts or stalls, stops nothing: its interest is
 // recorded once the run is on its way.
@@ -132,6 +133,12 @@ func (service *Service) Want(ctx context.Context, file StoreFile) error {
 		// 422, and its player, taking it for a chunk not made, stepped over it and never asked for the
 		// init again (file 17137 on staging, 2026-11-16).
 		runFrom = service.runs.notGivenUpFrom(file.storeDir, file.runFrom)
+	} else if refused := service.runs.cannotBeMade(file.storeDir, runFrom); refused != nil {
+		// A chunk given up on is refused whoever wants a run from it: refused only once a run was
+		// planned from it, a chunk whose run no player's interest wanted planned none and was answered
+		// 425, its wait held, again and again, so a player that stood at it was never told it cannot be
+		// made and never stepped over it (file 14660 on production, 2026-12-31).
+		return refused
 	}
 	service.runs.unmade(file.storeDir, runFrom)
 	if err := service.StopUnwanted(ctx, file.fileID); err != nil {
