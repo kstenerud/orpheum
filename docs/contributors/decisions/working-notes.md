@@ -45798,3 +45798,36 @@ because we'll be doing a native app soon." And, on D891 §4: "Confirmed as writt
    itself ships.
 
 **Status:** not built (2026-12-30): §1–§3 are the work now, in the audit's order; §4 confirms what D891 §4 decided.
+
+## D896 — A connection whose client's address changed restarts its ICE on the core's own connection, so the requests on it carry on
+
+**Asked by the owner** (2026-12-31), after production stuck on a video that never started and on
+posters that loaded slowly: "The WIFI connection to this room can be flaky, so that could have
+precipitated things, but I'd prefer that we could more robustly handle these kinds of conditions."
+Production's logs showed why: a Mac renews its temporary IPv6 address on every Wi-Fi rejoin (11 times
+in about 11 hours), which fails both of the page's WebRTC connections, and a request in flight on one
+waited out the 40 s silent-request limit (idiosyncrasies.md). The mechanism is the lead's choice
+within that ask, open to the owner's word.
+
+1. **A connection gone `disconnected` restarts its ICE at once**, at most once per disconnection,
+   re-offering through the signaller that connected it (`/rtc/offer` or the discovery). It is given
+   up only when the restart fails, or has not connected 5 s after its answer; a browser without
+   `restartIce` keeps the 5 s grace it had. Firefox's brief flaps to `disconnected` (the reason for
+   the grace) survive as before.
+2. **The core answers a re-offer of a connection it holds by restarting that connection's ICE**, not
+   with a new connection: its DTLS, its SCTP association, its channels and the requests on them carry
+   on. Only this keeps a request already under way; a new connection loses it, which was the stuck
+   video and the slow posters. A re-offer is known by its DTLS fingerprint, its SDP session id, the
+   way it came and its page's origin, and is one only when it names new ICE credentials (RFC 8445
+   §9). It counts against no connection limit. An answer naming another fingerprint tells the client
+   the core no longer holds the connection, and it gives it up at once.
+3. **No wire change**: core 16, node 103.
+
+**Not done, for the owner:** the core's dropping a dead connection sooner. Known limits: a
+connection still `connected` is not restarted when the network changes; Firefox may not gather new
+candidates on a restart (bug 1552402), so its worst case is a restart plus 5 s; a restarted
+connection keeps the source network it was counted under (D567's per-network share) and fetches no
+relay credential; whoever holds a connection's re-offer key could restart its ICE, which can break
+the connection but not read it (DTLS is not renegotiated).
+
+**Status:** decided (2026-12-31); its build and VQ631, the Mac's walk on staging, follow.

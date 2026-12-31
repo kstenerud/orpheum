@@ -901,6 +901,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D893](working-notes.md#d893--who-is-asking-is-held-in-memory-read-again-within-a-second-of-any-write-from-outside-the-server-an-administrators-request-reads-the-database-amends-d891-2) Who is asking is held in memory, read again within a second of any write from outside the server; an administrator's request reads the database; amends D891 §2
 - [D894](working-notes.md#d894--a-node-on-another-machine-a-per-node-secret-over-pinned-tls-bytes-relayed-by-the-core-one-node-version-behind-one-network-the-confinement-kept-amends-d891-5) A node on another machine: a per-node secret over pinned TLS, bytes relayed by the core, one node version behind, one network, the confinement kept; amends D891 §5
 - [D895](working-notes.md#d895--the-client-code-audit-is-built-whole-now-its-native-preparation-too-because-a-native-app-comes-soon-d891-4-is-confirmed-as-written) The client code audit is built whole now, its native preparation too, because a native app comes soon; D891 §4 is confirmed as written
+- [D896](working-notes.md#d896--a-connection-whose-clients-address-changed-restarts-its-ice-on-the-cores-own-connection-so-the-requests-on-it-carry-on) A connection whose client's address changed restarts its ICE on the core's own connection, so the requests on it carry on
 
 ## Archived
 
