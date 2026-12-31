@@ -45830,4 +45830,12 @@ connection keeps the source network it was counted under (D567's per-network sha
 relay credential; whoever holds a connection's re-offer key could restart its ICE, which can break
 the connection but not read it (DTLS is not renegotiated).
 
-**Status:** decided (2026-12-31); its build and VQ631, the Mac's walk on staging, follow.
+**Status:** built (2026-12-31), its clauses read back against the code: "feat(rtc): a connection
+whose address changed restarts its ICE on the core's own connection". VQ631 is the Mac's walk on
+staging.
+
+**Proven by:**
+
+- 1: rtc-restart.test.ts "restarts at once, and is not gone after the grace once the restart connected it again", "is gone when its restart fails while it is still disconnected", "is not gone when it flapped back by itself and its restart then failed (Firefox)"; rtc-connect-relay.test.ts "offers again through the same signaller once disconnected, its ICE restarted"; VQ631
+- 2: TestRestart_AReOfferRestartsItsConnectionsICEAndItsRequestsCarryOn; rtc-restart.test.ts "fails, setting nothing, when the core answered with another connection's certificate"
+- 3: TestProtocolVersion_IsRaisedWithAnyChangeToTheWire
