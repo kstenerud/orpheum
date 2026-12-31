@@ -4,8 +4,9 @@
 # Casting and Watch Together: who needs to know what (2026-12-31)
 
 - **Status:** Research. Nothing here is built. Each recommendation needs the owner's go; the list
-  move this audit assumes is agreed and is not yet recorded as a decision; this document calls it "the list move" (the track lists leave the
-  playback report, and a remote gets them from the core).
+  move this audit assumes is D905, which the owner chose from it with the core sending the lists
+  (way 1 below); this document calls it "the list move" (the track lists leave the playback report,
+  and a remote gets them from the core).
 
 What you asked: "Are we using it efficiently? Who actually needs to know what?" The answer: no, not
 quite. The core passes every player's full playback report to every device in a session, and most of

@@ -46063,3 +46063,38 @@ held to the film's end (D578).
    an MP4 already spans a hole, and its chunks are kept. The node protocol stays at 103, unreleased.
 
 **Status:** decided (2026-12-31).
+
+## D905 — A castee says only what it alone knows; the core sends a playback's tracks once
+
+**Asked by the owner** (2026-12-31), on the audit `design/research/cast-information-flow-2026-12-31.md`:
+"What is the purpose of the chromecast report? Does it really need to send all of that data? Isn't
+most of it already present on the core?", then choosing between the core sending the tracks and a
+route returning them ("ok then we go with your recommendations"). Amends D371 §4, D434 and D903 §1,
+§3 and §6.
+
+1. **A playback's track lists leave its report.** The core sends them once per castee playback, on
+   the cast session, in a message of their own: when a castee's report names a playback it has not
+   sent them for, and to a device that joins while one plays. They are the playback decision's, as
+   the receiver keeps them: audio tracks with a rendition in the ladder, subtitles with a key, each
+   as its facts (language, title, kind; forced, hearing-impaired, fetched), not a label. Before, each
+   castee echoed back every 5 s the lists the core had sent it, labelled in its own language.
+2. **The remote labels subtitles in the viewer's language**, by the labeller that labels audio
+   tracks; this builds D903 §6, which no longer costs the report's room.
+3. **A device's playback report goes only from a castee, in its cast session.** The roster carries no
+   other device's report, and a browser receiver puts none in the person's Watch Together session
+   (D434; the owner, 2026-11-06). Before, every leader's report rode every roster to every member,
+   and two large ones could outgrow one data-channel message (64 KB), ending a member's connection.
+   A size test holds a whole roster, not one report.
+4. **A change is said once, and only when it changes.** A Chromecast sends a panel's change as one
+   message, not as a state and a playback both; the 5 s beat carries position and liveness (D555 §3)
+   without the report.
+5. **The roster drops `rttMs`**, which no client reads; the core keeps its own.
+6. **The remote sends every choice a person makes**; only the receiver ignores a choice of what it
+   plays (D903 §3). Before, the remote compared a press with the last report, which lags: a press back
+   to the track playing, made before the report showed the press before it, was never sent.
+7. **One way to each job:** the menus' `tracks` is required, with no fallback to the page's tracks;
+   `"keyboard"` leaves `SoundAskedBy`, which no track choice passes; `useSubtitlesWorkedByARemote`'s
+   mapping goes with the report's lists. The subtitle menu's Off row keeps its key `"off"`, a menu
+   key the wire never carries.
+
+**Status:** decided (2026-12-31).

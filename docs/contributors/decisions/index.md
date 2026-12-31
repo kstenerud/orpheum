@@ -376,7 +376,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D368](working-notes.md#d368--on-a-films-ladder-the-top-quality-plays-the-films-own-sound-copied-the-lower-qualities-keep-the-light-stereo-track) On a film's ladder, the top quality plays the film's own sound, copied; the lower qualities keep the light stereo track — *revisited by D400*
 - [D369](working-notes.md#d369--every-device-plays-with-the-apps-own-player-controls-built-from-one-standard-set-of-player-widgets) Every device plays with the app's own player controls, built from one standard set of player widgets — *revisited by D407*
 - [D370](working-notes.md#d370--a-video-a-person-has-watched-shows-a-white-check-in-its-posters-tray-and-a-person-can-mark-it-watched-or-unwatched-on-its-page) A video a person has watched shows a white check in its poster's tray, and a person can mark it watched or unwatched on its page
-- [D371](working-notes.md#d371--a-session-has-a-leader-that-plays-as-a-device-plays-alone-everyone-else-catches-up-to-it-and-a-cast-takes-its-senders-part) A session has a leader that plays as a device plays alone; everyone else catches up to it, and a cast takes its sender's part — *revisited by D372*
+- [D371](working-notes.md#d371--a-session-has-a-leader-that-plays-as-a-device-plays-alone-everyone-else-catches-up-to-it-and-a-cast-takes-its-senders-part) A session has a leader that plays as a device plays alone; everyone else catches up to it, and a cast takes its sender's part — *revisited by D372, D905*
 - [D372](working-notes.md#d372--a-sessions-lead-passes-to-its-longest-present-player-while-the-hosts-screen-is-gone-and-a-person-is-in-one-session-at-most) A session's lead passes to its longest-present player while the host's screen is gone, and a person is in one session at most — *revisited by D373, D374, D375, D377, D771*
 - [D373](working-notes.md#d373--no-ones-stall-holds-a-watch-together-group-a-leader-stalled-past-a-short-grace-passes-the-lead) No one's stall holds a Watch Together group: a leader stalled past a short grace passes the lead — *revisited by D374*
 - [D374](working-notes.md#d374--only-a-device-playing-the-film-can-lead-a-casts-sender-never-does) Only a device playing the film can lead; a cast's sender never does
@@ -910,6 +910,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D902](working-notes.md#d902--the-views-playback-session-is-playbacktarget-grown-and-a-castee-does-without-the-picture-and-the-loaded-range) The view's playback session is `PlaybackTarget`, grown, and a castee does without the picture and the loaded range
 - [D903](working-notes.md#d903--the-playback-targets-tracks-part-one-shape-from-the-servers-lists-one--a-choice-made-only-by-a-person) The playback target's tracks part: one shape from the server's lists, one 💬, a choice made only by a person
 - [D904](working-notes.md#d904--a-hole-in-a-picture-is-the-picture-before-it-held-over-it) A hole in a picture is the picture before it held over it
+- [D905](working-notes.md#d905--a-castee-says-only-what-it-alone-knows-the-core-sends-a-playbacks-tracks-once) A castee says only what it alone knows; the core sends a playback's tracks once
 
 ## Archived
 
