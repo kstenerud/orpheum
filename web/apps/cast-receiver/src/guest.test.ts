@@ -5,8 +5,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { apiPrefix } from "@orpheum/sdk/client";
+import { entriesWaitingKey } from "@orpheum/sdk/log-archive";
 import type { HeldSession } from "@orpheum/sdk/core-target";
-import { reportFailure } from "@orpheum/sdk/problem";
 import { type OpenTogetherSocket, noRight, startingTuning } from "@orpheum/sdk/together";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -62,6 +62,7 @@ function answersWaitPassesAtOnce(ms: number): Promise<void> {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -175,12 +176,21 @@ describe("a Google Cast device casting under a grant (D465 §2)", () => {
     void stop?.();
     expect(isClosed).toBe(true);
     expect(asked.some((each) => each.includes("/pairings"))).toBe(false);
-    expect([...storage.keys()]).toEqual([]);
+    // Only the log's entries wait, for an upload (D901 §3).
+    expect([...storage.keys()].filter((key) => key !== entriesWaitingKey)).toEqual([]);
   });
 
-  // A television's failures lived on its own screen alone (D590 §4).
+  // A television's failures lived on its own screen alone (D590 §4); they are uploaded every 30 s
+  // as the web client's are (D901 §5).
   it("sends its failures to the core's log by the guest's session while it casts, and none after", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
+    // The upload's interval alone is the test's to move; the receiver's are loaded with it faked.
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    vi.resetModules();
+    localStorage.clear();
+    const { castAsGuest } = await import("./guest.ts");
+    const { reportFailure } = await import("@orpheum/sdk/problem");
+    const { uploadEveryMs } = await import("@orpheum/sdk/log-archive");
     const asked: string[] = [];
     const stop = await castAsGuest(
       { grant: "a guest grant", reach, showsLog: false },
@@ -198,16 +208,17 @@ describe("a Google Cast device casting under a grant (D465 §2)", () => {
       },
     );
     reportFailure(new Error("the player failed: decode"), "a test", { code: "decode", fileId: 7 });
+    await vi.advanceTimersByTimeAsync(uploadEveryMs);
     await vi.waitFor(() => {
-      expect(asked.filter((each) => each.includes("/client-problems"))).toHaveLength(1);
+      expect(asked.filter((each) => each.includes("/client-log-archives"))).toHaveLength(1);
     });
-    const [sent] = asked.filter((each) => each.includes("/client-problems"));
-    expect(sent).toMatch(/^POST \/api\/v1\/client-problems Bearer the-guests-token /u);
+    const [sent] = asked.filter((each) => each.includes("/client-log-archives"));
+    expect(sent).toMatch(/^POST \/api\/v1\/client-log-archives Bearer the-guests-token /u);
     expect(sent).toContain('"code":"decode"');
     expect(sent).toContain('"fileId":7');
     void stop?.();
     reportFailure(new Error("after the cast"), "a test");
-    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(uploadEveryMs);
     expect(asked.filter((each) => each.includes("after the cast"))).toEqual([]);
   });
 
@@ -572,6 +583,9 @@ describe("a Google Cast device taking the part of a Watch Together guest by link
           headers: { "Content-Type": "application/json" },
         });
       }
+      if (apiPath === "/client-log-archives") {
+        return new Response(null, { status: 204 });
+      }
       // No film starts: what is tested is the part, not the player.
       return new Response("{}", { status: 503 });
     };
@@ -617,8 +631,8 @@ describe("a Google Cast device taking the part of a Watch Together guest by link
     readonly isClosed: () => boolean;
   }
 
-  /** Casts under a Watch Together guest's grant. */
-  async function castAsTheGuestsPart(): Promise<CastPart> {
+  /** Casts under a Watch Together guest's grant, by cast: guest.ts's castAsGuest, or one loaded again. */
+  async function castAsTheGuestsPart(cast = castAsGuest): Promise<CastPart> {
     const asked: string[] = [];
     const refused: string[] = [];
     const answers: GuestAnswer[] = [];
@@ -626,7 +640,7 @@ describe("a Google Cast device taking the part of a Watch Together guest by link
     let traded: (() => HeldSession | undefined) | undefined;
     let wentHome = 0;
     let isClosed = false;
-    await castAsGuest(
+    await cast(
       { grant: "a Watch Together guest's grant", reach, showsLog: false },
       {
         reach: (tradedSession) => {
@@ -730,30 +744,44 @@ describe("a Google Cast device taking the part of a Watch Together guest by link
   });
 
   it("asks for no route the core refuses a guest's membership, and sends its failures by it", async () => {
-    const part = await castAsTheGuestsPart();
+    // The upload's interval alone is the test's to move; the receiver's are loaded with it faked.
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    vi.resetModules();
+    localStorage.clear();
+    const { castAsGuest: castLoadedAgain } = await import("./guest.ts");
+    const { reportFailure } = await import("@orpheum/sdk/problem");
+    const { uploadEveryMs } = await import("@orpheum/sdk/log-archive");
+    const part = await castAsTheGuestsPart(castLoadedAgain);
     part.socket()?.onOpen();
     part.socket()?.onMessage(JSON.stringify(welcomeOfThePart));
     part.socket()?.onMessage(groupPlays("paused"));
     await vi.waitFor(() => {
       expect(part.asked.some((each) => each.startsWith("POST /together/playback"))).toBe(true);
     });
-    // Its failures are sent by the membership, as a guest reports by the grant it holds (D590 §3).
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    reportFailure(new Error("the player failed: decode"), "a test");
-    await vi.waitFor(() => {
-      expect(part.asked).toContainEqual(
-        expect.stringMatching(
-          /^POST \/client-problems Bearer the-guests-membership .*the player failed: decode/u,
-        ),
-      );
-    });
     part.socket()?.onMessage(JSON.stringify({ type: "ended", reason: "ejected" }));
     expect(part.asked.length).toBeGreaterThan(1);
     expect(part.refused).toEqual([]);
-    // Let go of as the part ends: a later failure is held, not sent by a membership that is over.
+    // Let go of as the part ends: a later failure waits, not sent by a membership that is over. Its
+    // part's live connection, untended, is let go of before time passes (its pings unanswered).
     const sentBefore = part.asked.length;
     reportFailure(new Error("after the part"), "a test");
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await vi.advanceTimersByTimeAsync(uploadEveryMs);
     expect(part.asked.slice(sentBefore)).toEqual([]);
+    // Its failures are sent by the next part's membership, as a guest reports by the grant it holds
+    // (D590 §3), what waited with them (D901 §3).
+    const next = await castAsTheGuestsPart(castLoadedAgain);
+    next.socket()?.onOpen();
+    next.socket()?.onMessage(JSON.stringify(welcomeOfThePart));
+    reportFailure(new Error("the player failed: decode"), "a test");
+    await vi.advanceTimersByTimeAsync(uploadEveryMs);
+    await vi.waitFor(() => {
+      expect(next.asked).toContainEqual(
+        expect.stringMatching(
+          /^POST \/client-log-archives Bearer the-guests-membership .*after the part.*the player failed: decode/u,
+        ),
+      );
+    });
+    expect(next.refused).toEqual([]);
   });
 });

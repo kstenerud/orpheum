@@ -1225,6 +1225,138 @@
         ],
         "type": "object"
       },
+      "ClientLogArchiveBody": {
+        "additionalProperties": false,
+        "properties": {
+          "droppedBefore": {
+            "description": "How many entries the device dropped before these, its oldest, its store being full",
+            "format": "int64",
+            "maximum": 1000000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "entries": {
+            "description": "The page's log entries, oldest first",
+            "items": {
+              "$ref": "#/components/schemas/ClientLogEntryBody"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "entries"
+        ],
+        "type": "object"
+      },
+      "ClientLogEntryBody": {
+        "additionalProperties": false,
+        "properties": {
+          "clientScript": {
+            "description": "The built client's script the page runs: index-\u003chash\u003e.js",
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9._-]+$",
+            "type": "string"
+          },
+          "code": {
+            "description": "A player's failure's code, as the player names it: network, decode, cannotMake...",
+            "maxLength": 40,
+            "pattern": "^[A-Za-z0-9_]+$",
+            "type": "string"
+          },
+          "droppedBefore": {
+            "description": "How many of the page's lines its bounds dropped since the last it sent",
+            "format": "int64",
+            "maximum": 1000000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "fileId": {
+            "description": "The file that was playing",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "level": {
+            "description": "debug or info for a note of what the page did, logged at that level; absent for a failure",
+            "enum": [
+              "debug",
+              "info"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "description": "What failed, in the page's own words, one line",
+            "maxLength": 500,
+            "minLength": 1,
+            "pattern": "^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$",
+            "type": "string"
+          },
+          "metAtMs": {
+            "description": "When the page met it, on the device's clock, in Unix milliseconds",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "page": {
+            "description": "The page's path when it failed, one line",
+            "maxLength": 200,
+            "pattern": "^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$",
+            "type": "string"
+          },
+          "pageBuild": {
+            "description": "The build the page names, as its orpheum-build meta says it",
+            "maxLength": 60,
+            "pattern": "^[A-Za-z0-9._+-]+$",
+            "type": "string"
+          },
+          "playbackId": {
+            "description": "The playback that failed",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "problemCode": {
+            "description": "The server's code where the failure's cause was a refusal, or the client's own for an answer not in the server's shape",
+            "maxLength": 60,
+            "pattern": "^[A-Za-z0-9_]+$",
+            "type": "string"
+          },
+          "requestId": {
+            "description": "The failed request's ID, as its answer's X-Request-ID named it: the core's log carries it as requestId",
+            "maxLength": 40,
+            "pattern": "^[A-Za-z0-9]+$",
+            "type": "string"
+          },
+          "trace": {
+            "description": "The failure's stack trace, the client's own scripts' entries, the innermost first",
+            "items": {
+              "$ref": "#/components/schemas/TraceEntryBody"
+            },
+            "maxItems": 20,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "whatFailed": {
+            "description": "What failed where the player says, for the log alone, one line",
+            "maxLength": 500,
+            "pattern": "^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message",
+          "page",
+          "metAtMs"
+        ],
+        "type": "object"
+      },
       "ClientManifestBody": {
         "properties": {
           "manifest": {
@@ -1327,103 +1459,6 @@
           "lanOffered",
           "reached",
           "names"
-        ],
-        "type": "object"
-      },
-      "ClientProblemInputBody": {
-        "additionalProperties": false,
-        "properties": {
-          "clientScript": {
-            "description": "The built client's script the page runs: index-\u003chash\u003e.js",
-            "maxLength": 64,
-            "pattern": "^[A-Za-z0-9._-]+$",
-            "type": "string"
-          },
-          "code": {
-            "description": "A player's failure's code, as the player names it: network, decode, cannotMake...",
-            "maxLength": 40,
-            "pattern": "^[A-Za-z0-9_]+$",
-            "type": "string"
-          },
-          "droppedBefore": {
-            "description": "How many of the page's lines its bounds dropped since the last it sent",
-            "format": "int64",
-            "maximum": 1000000,
-            "minimum": 0,
-            "type": "integer"
-          },
-          "fileId": {
-            "description": "The file that was playing",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          },
-          "level": {
-            "description": "debug or info for a note of what the page did, logged at that level; absent for a failure",
-            "enum": [
-              "debug",
-              "info"
-            ],
-            "type": "string"
-          },
-          "message": {
-            "description": "What failed, in the page's own words, one line",
-            "maxLength": 500,
-            "minLength": 1,
-            "pattern": "^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$",
-            "type": "string"
-          },
-          "page": {
-            "description": "The page's path when it failed, one line",
-            "maxLength": 200,
-            "pattern": "^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$",
-            "type": "string"
-          },
-          "pageBuild": {
-            "description": "The build the page names, as its orpheum-build meta says it",
-            "maxLength": 60,
-            "pattern": "^[A-Za-z0-9._+-]+$",
-            "type": "string"
-          },
-          "playbackId": {
-            "description": "The playback that failed",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          },
-          "problemCode": {
-            "description": "The server's code where the failure's cause was a refusal, or the client's own for an answer not in the server's shape",
-            "maxLength": 60,
-            "pattern": "^[A-Za-z0-9_]+$",
-            "type": "string"
-          },
-          "requestId": {
-            "description": "The failed request's ID, as its answer's X-Request-ID named it: the core's log carries it as requestId",
-            "maxLength": 40,
-            "pattern": "^[A-Za-z0-9]+$",
-            "type": "string"
-          },
-          "trace": {
-            "description": "The failure's stack trace, the client's own scripts' entries, the innermost first",
-            "items": {
-              "$ref": "#/components/schemas/TraceEntryBody"
-            },
-            "maxItems": 20,
-            "type": [
-              "array",
-              "null"
-            ]
-          },
-          "whatFailed": {
-            "description": "What failed where the player says, for the log alone, one line",
-            "maxLength": 500,
-            "pattern": "^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$",
-            "type": "string"
-          }
-        },
-        "required": [
-          "message",
-          "page"
         ],
         "type": "object"
       },
@@ -15027,6 +15062,49 @@
         "x-orpheum-capability": "media"
       }
     },
+    "/client-log-archives": {
+      "post": {
+        "operationId": "uploadClientLogArchive",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientLogArchiveBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "membership": []
+          }
+        ],
+        "summary": "The failures the page met and its notes of what it did, for the server's log",
+        "tags": [
+          "Playback"
+        ],
+        "x-orpheum-capability": "member"
+      }
+    },
     "/client-manifest": {
       "get": {
         "operationId": "getClientManifest",
@@ -15098,49 +15176,6 @@
           "Playback"
         ],
         "x-orpheum-capability": "signedIn"
-      }
-    },
-    "/client-problems": {
-      "post": {
-        "operationId": "reportClientProblem",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ClientProblemInputBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "membership": []
-          }
-        ],
-        "summary": "A failure the page met, for the server's log",
-        "tags": [
-          "Playback"
-        ],
-        "x-orpheum-capability": "member"
       }
     },
     "/client-problems/stranger": {

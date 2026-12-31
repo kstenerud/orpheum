@@ -284,7 +284,7 @@ func TestReach_EveryOperationChecksReachIsAnAdminsOrHoldsNoLibraryContent(t *tes
 		// A reachability check's own request: it says only whether this server made the nonce.
 		"echoReachability",
 		// A page's failure, or how it chose its path to the core, which are only logged and answer nothing.
-		"reportClientProblem", "reportStrangerProblem", "reportClientPath",
+		"uploadClientLogArchive", "reportStrangerProblem", "reportClientPath",
 		// An outside tool's request for scans, which answers 202 whatever its paths matched (D619 §4;
 		// TestScanPaths_SaysWhenAnAddressAsksOnlyForFoldersInNoLibrary).
 		"scanPaths",

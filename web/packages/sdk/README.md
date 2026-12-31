@@ -56,6 +56,15 @@ events, streams and `WebSocket`.
   request's ID from its answer's `X-Request-ID` (`ApiProblem.requestId`, D347), over HTTP and WebRTC
   alike, as the core's lines for that request carry it (the logging audit, 2026-12-01).
   `src/problem.test.ts`.
+- **A page's log entries wait in the browser's storage until the core takes them** (D901 §3):
+  `keepLogEntry` keeps at most `entriesWaitingMost` (200) under `orpheum.log.entriesWaiting`, shared
+  by the browser's pages, the oldest dropped and counted past it, the count going with the next
+  upload. `uploadLogEveryHalfMinute` uploads the oldest, at most `archiveEntriesMost` (50), every
+  30 s while some wait and the page has a session or membership to upload as (D901 §4), one page of
+  the browser at a time under the Web Locks API where it has one. An upload that fails is kept and
+  sent again as the same request under the same Idempotency-Key (D244 §4), its entries never dropped
+  meanwhile; one taken is removed; one refused for good (400, 409, 413, 422) is removed and counted
+  as dropped, so it holds back none after it. `src/log-archive.test.ts`.
 - **A socket message is read by its kind's Valibot schema, and one that does not fit is refused
   whole** (audit-web-2026-12-08 F5): `readSocketMessage` (`src/socket-message.ts`) reads the text by
   the schema its type names, each schema the contract with its Go sender, a default only where that
@@ -626,7 +635,8 @@ for Watch Together:
   before a start or a seek plays: `src/start-gate.ts`.
 - Reading a refusal (`ApiProblem`, `dataOrThrow`, `throwIfRefused`), and writing a failure's
   cause to the console (`reportFailure`, the one place the client logs), with a player's failure's facts
-  for the core's log and that log's body (`FailureFacts`, `clientProblemOf`, D590 §2), the page's
+  for the core's log and that log's body (`FailureFacts`, `clientProblemOf`, D590 §2), its upload in
+  one log archive (`keepLogEntry`, `uploadLogEveryHalfMinute`, D901): `src/log-archive.ts`; the page's
   recent failures a problem report holds (`recentFailures`), and a stranger's reduced body for a
   page signed in to nothing (`strangerProblemOf`, D590 §3): `src/problem.ts`;
   a failure's stack trace, its entries in the client's own scripts alone (`traceOf`, D590 §3): `src/trace.ts`;

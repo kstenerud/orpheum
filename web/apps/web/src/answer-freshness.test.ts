@@ -26,7 +26,7 @@ describe("an answer's freshness", () => {
       {
         "GET /me/together": [200, { sessions: [] }],
         "PUT /interest/tiles": [204, null],
-        "POST /client-problems": [204, null],
+        "POST /client-log-archives": [204, null],
         "POST /playback": [200, {}],
         "DELETE /invitations/1": [204, null],
       },
@@ -36,7 +36,9 @@ describe("an answer's freshness", () => {
     const begun = readBegunNow();
     await api.GET("/me/together");
     await api.PUT("/interest/tiles", { body: { items: [] } });
-    await api.POST("/client-problems", { body: { message: "a problem", page: "/" } });
+    await api.POST("/client-log-archives", {
+      body: { entries: [{ message: "a problem", page: "/", metAtMs: 0 }] },
+    });
     const playableFormats = {
       containers: [],
       videoCodecs: [],

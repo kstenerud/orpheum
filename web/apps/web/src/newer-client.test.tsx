@@ -4,6 +4,7 @@
 import "./i18n.ts";
 
 import type { CompatAnswered } from "@orpheum/sdk/compat";
+import { uploadEveryMs } from "@orpheum/sdk/log-archive";
 import { sendFailuresTo } from "@orpheum/sdk/problem";
 import type { JSX } from "react";
 import { afterEach, describe, expect, it, vi, type Mock } from "vitest";
@@ -122,18 +123,29 @@ describe("a screen's code no longer served, as a newer client is", () => {
     // client-main.tsx wires sendFailuresToCore before it calls reportReloadNote; this
     // is that same order, over the real sink and a stand-in of the core.
     const heard: Heard[] = [];
-    const services = servedBy({ "POST /client-problems": [204, undefined] }, heard, "a-token");
-    sendFailuresToCore(services.api, { session: services.session }, () => "/titles/5285");
-    reportReloadNote(storage);
-    await new Promise((resolve) => {
-      setTimeout(resolve, 0);
-    });
+    const services = servedBy({ "POST /client-log-archives": [204, undefined] }, heard, "a-token");
+    // The upload's interval alone is the test's to move (D901 §3).
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      const stop = sendFailuresToCore(
+        services.api,
+        { session: services.session },
+        () => "/titles/5285",
+      );
+      reportReloadNote(storage);
+      await vi.advanceTimersByTimeAsync(uploadEveryMs);
+      stop();
+    } finally {
+      vi.useRealTimers();
+    }
     expect(heard).toHaveLength(1);
     const [first] = heard;
-    expect(first?.methodAndPath).toBe("POST /client-problems");
-    expect(first === undefined ? undefined : bodyField(first, "page")).toBe("/titles/5285");
-    expect(first === undefined ? undefined : bodyField(first, "message")).toEqual(
-      expect.stringContaining("the page reloaded for a newer client, once"),
+    expect(first?.methodAndPath).toBe("POST /client-log-archives");
+    const entries = first === undefined ? undefined : bodyField(first, "entries");
+    const entry: unknown = Reflect.get(Object(entries), 0);
+    expect(entry).toMatchObject({ page: "/titles/5285" });
+    expect(String(Reflect.get(Object(entry), "message"))).toContain(
+      "the page reloaded for a newer client, once",
     );
   });
 

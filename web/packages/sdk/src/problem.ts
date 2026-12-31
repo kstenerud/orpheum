@@ -278,7 +278,7 @@ export interface FailureFacts {
   readonly droppedBefore?: number | undefined;
 }
 
-/** The longest line the core's log takes from a page (POST /client-problems' message). */
+/** The longest line the core's log takes from a page (a log archive entry's message). */
 const textMost = 500;
 
 /**
@@ -393,8 +393,11 @@ export function sendFailuresTo(send: FailureSend): void {
   }
 }
 
-/** What POST /client-problems takes of one failure or note a page sent on. */
-export type ClientProblem = components["schemas"]["ClientProblemInputBody"];
+/**
+ * What a log archive's entry (POST /client-log-archives) holds of one failure or note a page sent
+ * on, but when the device met it, which the store adds (log-archive.ts).
+ */
+export type ClientProblem = Omit<components["schemas"]["ClientLogEntryBody"], "metAtMs">;
 
 /** The longest page path the core takes with a failure. */
 const pageMost = 200;
@@ -431,7 +434,7 @@ const pageBuildForm = /^[A-Za-z0-9._+-]{1,60}$/u;
 const clientScriptForm = /^[A-Za-z0-9._-]{1,64}$/u;
 
 /**
- * The body POST /client-problems takes of a line the page sent on at page: its level where it is a
+ * The log archive entry, but its time, of a line the page sent on at page: its level where it is a
  * note, a player's failure's facts and its cause's trace, each text one line cut to the core's bound,
  * so a long detail costs its tail and not the whole report; and, for a failure, the client it came
  * from, each of the form the core takes.

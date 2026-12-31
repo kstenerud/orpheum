@@ -16,47 +16,64 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
-// ClientProblemInput is a failure a page met, which it otherwise writes only to the browser's
-// console: on a phone no one reads that, and a phone's playback that started over by itself left
-// nothing to say why (staging, 2026-10-14). Signed in, or a cast receiver's guest session, whose
-// television's failures lived on its own screen alone (D590 §4); bounded, and only logged, as a
-// player's report is; the page sends at most a few each time it loads. A player's fatal failure carries its
-// code, what failed and the file beside the viewer's words, which were all the log had (D590 §2).
-type ClientProblemInput struct {
+// ClientLogArchiveInput is a page's log entries, uploaded together (D901 §1): its failures and its
+// notes for the log (D590 §2), which it otherwise writes only to the browser's console, where on a
+// phone no one reads them, and a phone's playback that started over by itself left nothing to say
+// why (staging, 2026-10-14). The page keeps them in its browser's storage until the core takes them
+// and uploads them every 30 s (D901 §3). Signed in, a cast receiver's guest session, whose
+// television's failures lived on its own screen alone (D590 §4), or a Watch Together member by their
+// membership (D590 §3); bounded, and only logged, as a player's report is.
+type ClientLogArchiveInput struct {
 	AuthorizationHeader
-	Body struct {
-		Message string `doc:"What failed, in the page's own words, one line" json:"message" maxLength:"500" minLength:"1" pattern:"^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$"` //nolint:lll // one struct tag
-		Page    string `doc:"The page's path when it failed, one line" json:"page" maxLength:"200" pattern:"^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$"`                        //nolint:lll // one struct tag
-		// Level is "debug" or "info" for a note of what the page did rather than a failure, logged at
-		// that level (a Fire TV's sign-in that submitted on a checkbox's OK, the owner, 2026-10-30): info
-		// for a note kept as long as a failure, a cast receiver's of what its remote did (D851 §4).
-		Level string `doc:"debug or info for a note of what the page did, logged at that level; absent for a failure" enum:"debug,info" json:"level,omitempty" required:"false"` //nolint:lll // one struct tag
-		// Code is a player's failure's code (the player's PlaybackFailure): a word, not an enum, so a
-		// newer client's code is logged rather than its failure refused.
-		Code       string `doc:"A player's failure's code, as the player names it: network, decode, cannotMake..." json:"code,omitempty" maxLength:"40" pattern:"^[A-Za-z0-9_]+$" required:"false"` //nolint:lll // one struct tag
-		WhatFailed string `doc:"What failed where the player says, for the log alone, one line" json:"whatFailed,omitempty" maxLength:"500" pattern:"^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$" required:"false"` //nolint:lll // one struct tag
-		FileID     int64  `doc:"The file that was playing" json:"fileId,omitempty" minimum:"1" required:"false"`
-		// Trace is the failure's stack trace as entries the page parsed from its error's stack, its own
-		// scripts' alone; an entry not of a trace entry's form is dropped (D590 §3).
-		Trace []TraceEntryBody `doc:"The failure's stack trace, the client's own scripts' entries, the innermost first" json:"trace,omitempty" maxItems:"20" required:"false"` //nolint:lll // one struct tag
-		// ProblemCode, RequestID and PlaybackID join the page's line to the core's own: the refusal's
-		// code, the failed request's ID as its answer's X-Request-ID named it, which every line the
-		// core logged for that request carries as requestId (D347), and the playback that failed (the
-		// logging audit, 2026-12-01). Each is of a closed form, so none carries free text.
-		ProblemCode string `doc:"The server's code where the failure's cause was a refusal, or the client's own for an answer not in the server's shape" json:"problemCode,omitempty" maxLength:"60" pattern:"^[A-Za-z0-9_]+$" required:"false"` //nolint:lll // one struct tag
-		RequestID   string `doc:"The failed request's ID, as its answer's X-Request-ID named it: the core's log carries it as requestId" json:"requestId,omitempty" maxLength:"40" pattern:"^[A-Za-z0-9]+$" required:"false"`                    //nolint:lll // one struct tag
-		PlaybackID  int64  `doc:"The playback that failed" json:"playbackId,omitempty" minimum:"1" required:"false"`
-		// DroppedBefore is how many of the page's lines its bounds dropped since the last it sent, so
-		// a page that went quiet at its bound says how much it left unsaid (the logging audit,
-		// 2026-12-01).
-		DroppedBefore int64 `doc:"How many of the page's lines its bounds dropped since the last it sent" json:"droppedBefore,omitempty" maximum:"1000000" minimum:"0" required:"false"` //nolint:lll // one struct tag
-		// PageBuild and ClientScript are the client the failure came from: the build its page names
-		// and the built script it runs, so a failure that is one client's can be told from another's
-		// (the logging drill, 2026-12-01). Each is of a closed form, so neither carries free text.
-		PageBuild    string `doc:"The build the page names, as its orpheum-build meta says it" json:"pageBuild,omitempty" maxLength:"60" pattern:"^[A-Za-z0-9._+-]+$" required:"false"` //nolint:lll // one struct tag
-		ClientScript string `doc:"The built client's script the page runs: index-<hash>.js" json:"clientScript,omitempty" maxLength:"64" pattern:"^[A-Za-z0-9._-]+$" required:"false"`  //nolint:lll // one struct tag
-	}
+	Body ClientLogArchiveBody
 	ClientFacts
+}
+
+// ClientLogArchiveBody is the entries a page uploads, oldest first, at most 50 (D901 §1), and how
+// many its device dropped before them, its oldest, its store being full (D901 §3).
+type ClientLogArchiveBody struct {
+	Entries       []ClientLogEntryBody `doc:"The page's log entries, oldest first" json:"entries" maxItems:"50" minItems:"1"`                                                                                   //nolint:lll // one struct tag
+	DroppedBefore int64                `doc:"How many entries the device dropped before these, its oldest, its store being full" json:"droppedBefore,omitempty" maximum:"1000000" minimum:"0" required:"false"` //nolint:lll // one struct tag
+}
+
+// ClientLogEntryBody is one failure a page met, or one note of what it did. A player's fatal failure
+// carries its code, what failed and the file beside the viewer's words, which were all the log had
+// (D590 §2).
+type ClientLogEntryBody struct {
+	Message string `doc:"What failed, in the page's own words, one line" json:"message" maxLength:"500" minLength:"1" pattern:"^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$"` //nolint:lll // one struct tag
+	Page    string `doc:"The page's path when it failed, one line" json:"page" maxLength:"200" pattern:"^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$"`                        //nolint:lll // one struct tag
+	// MetAtMs is when the page met the failure, or noted what it did, on the device's clock: the
+	// entry reaches the log up to 30 s later, and later still where it waited for a session
+	// (D901 §1).
+	MetAtMs int64 `doc:"When the page met it, on the device's clock, in Unix milliseconds" json:"metAtMs" minimum:"0"`
+	// Level is "debug" or "info" for a note of what the page did rather than a failure, logged at
+	// that level (a Fire TV's sign-in that submitted on a checkbox's OK, the owner, 2026-10-30): info
+	// for a note kept as long as a failure, a cast receiver's of what its remote did (D851 §4).
+	Level string `doc:"debug or info for a note of what the page did, logged at that level; absent for a failure" enum:"debug,info" json:"level,omitempty" required:"false"` //nolint:lll // one struct tag
+	// Code is a player's failure's code (the player's PlaybackFailure): a word, not an enum, so a
+	// newer client's code is logged rather than its failure refused.
+	Code       string `doc:"A player's failure's code, as the player names it: network, decode, cannotMake..." json:"code,omitempty" maxLength:"40" pattern:"^[A-Za-z0-9_]+$" required:"false"` //nolint:lll // one struct tag
+	WhatFailed string `doc:"What failed where the player says, for the log alone, one line" json:"whatFailed,omitempty" maxLength:"500" pattern:"^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$" required:"false"` //nolint:lll // one struct tag
+	FileID     int64  `doc:"The file that was playing" json:"fileId,omitempty" minimum:"1" required:"false"`
+	// Trace is the failure's stack trace as entries the page parsed from its error's stack, its own
+	// scripts' alone; an entry not of a trace entry's form is dropped (D590 §3).
+	Trace []TraceEntryBody `doc:"The failure's stack trace, the client's own scripts' entries, the innermost first" json:"trace,omitempty" maxItems:"20" required:"false"` //nolint:lll // one struct tag
+	// ProblemCode, RequestID and PlaybackID join the page's line to the core's own: the refusal's
+	// code, the failed request's ID as its answer's X-Request-ID named it, which every line the
+	// core logged for that request carries as requestId (D347), and the playback that failed (the
+	// logging audit, 2026-12-01). Each is of a closed form, so none carries free text.
+	ProblemCode string `doc:"The server's code where the failure's cause was a refusal, or the client's own for an answer not in the server's shape" json:"problemCode,omitempty" maxLength:"60" pattern:"^[A-Za-z0-9_]+$" required:"false"` //nolint:lll // one struct tag
+	RequestID   string `doc:"The failed request's ID, as its answer's X-Request-ID named it: the core's log carries it as requestId" json:"requestId,omitempty" maxLength:"40" pattern:"^[A-Za-z0-9]+$" required:"false"`                    //nolint:lll // one struct tag
+	PlaybackID  int64  `doc:"The playback that failed" json:"playbackId,omitempty" minimum:"1" required:"false"`
+	// DroppedBefore is how many of the page's lines its bounds dropped since the last it sent, so
+	// a page that went quiet at its bound says how much it left unsaid (the logging audit,
+	// 2026-12-01).
+	DroppedBefore int64 `doc:"How many of the page's lines its bounds dropped since the last it sent" json:"droppedBefore,omitempty" maximum:"1000000" minimum:"0" required:"false"` //nolint:lll // one struct tag
+	// PageBuild and ClientScript are the client the failure came from: the build its page names
+	// and the built script it runs, so a failure that is one client's can be told from another's
+	// (the logging drill, 2026-12-01). Each is of a closed form, so neither carries free text.
+	PageBuild    string `doc:"The build the page names, as its orpheum-build meta says it" json:"pageBuild,omitempty" maxLength:"60" pattern:"^[A-Za-z0-9._+-]+$" required:"false"` //nolint:lll // one struct tag
+	ClientScript string `doc:"The built client's script the page runs: index-<hash>.js" json:"clientScript,omitempty" maxLength:"64" pattern:"^[A-Za-z0-9._-]+$" required:"false"`  //nolint:lll // one struct tag
 }
 
 // logKeyTrace is the log's key for a failure's stack trace, its entries on one line.
@@ -80,14 +97,14 @@ const (
 	clientSessionTogetherGuest = "togetherGuest"
 )
 
-func (server *Server) registerClientProblems() {
+func (server *Server) registerClientLogArchives() {
 	huma.Register(server.humaAPI, huma.Operation{
-		OperationID: "reportClientProblem", Method: http.MethodPost, Path: "/client-problems",
-		Summary:       "A failure the page met, for the server's log",
+		OperationID: "uploadClientLogArchive", Method: http.MethodPost, Path: "/client-log-archives",
+		Summary:       "The failures the page met and its notes of what it did, for the server's log",
 		Tags:          []string{tagPlayback},
 		DefaultStatus: http.StatusNoContent,
 		Extensions:    callableBy(capabilityMember, schemeSession, schemeMembership),
-	}, server.reportClientProblem)
+	}, server.uploadClientLogArchive)
 }
 
 // pageReporter is whose page reported a failure: a session's principal, or a Watch Together member
@@ -140,7 +157,7 @@ func (reporter pageReporter) logAttributes() []any {
 	return []any{logKeyUserID, reporter.userID, logKeyDeviceID, reporter.deviceID, "session", reporter.session}
 }
 
-func (server *Server) reportClientProblem(ctx context.Context, input *ClientProblemInput) (*struct{}, error) {
+func (server *Server) uploadClientLogArchive(ctx context.Context, input *ClientLogArchiveInput) (*struct{}, error) {
 	// A guest receiver's session is taken, so a television's failures reach the log (D590 §4), and a
 	// Watch Together member's membership, so a guest's do too (D590 §3); a request holding neither is
 	// refused still.
@@ -148,9 +165,27 @@ func (server *Server) reportClientProblem(ctx context.Context, input *ClientProb
 	if err != nil {
 		return nil, err
 	}
-	body := input.Body
+	if input.Body.DroppedBefore != 0 {
+		server.logger.InfoContext(ctx, "a page's device dropped log entries before they were uploaded",
+			append(reporter.logAttributes(), logKeyUserAgent, input.userAgent, "droppedBefore",
+				input.Body.DroppedBefore, slogx.EventKey, "pageEntriesDropped")...)
+	}
+	for _, entry := range input.Body.Entries {
+		if err := server.logClientEntry(ctx, reporter, input.userAgent, entry); err != nil {
+			return nil, err
+		}
+	}
+	return &struct{}{}, nil
+}
+
+// logClientEntry writes body, one of a page's log entries, to the core's log as the line D590's
+// POST /client-problems wrote, so a log searched for a client's failures reads the same (D901 §1),
+// with when the device met it; and hands a player's failure to the list of files that failed.
+func (server *Server) logClientEntry(
+	ctx context.Context, reporter pageReporter, userAgent string, body ClientLogEntryBody,
+) error {
 	attributes := append(reporter.logAttributes(),
-		"page", body.Page, logKeyClientMessage, body.Message, logKeyUserAgent, input.userAgent)
+		"page", body.Page, logKeyClientMessage, body.Message, logKeyUserAgent, userAgent, "metAtMs", body.MetAtMs)
 	if body.Code != "" {
 		attributes = append(attributes, "code", body.Code)
 	}
@@ -186,11 +221,11 @@ func (server *Server) reportClientProblem(ctx context.Context, input *ClientProb
 		if isKept {
 			if err := keepPlayerFailure(ctx, reporter.dependencies, reporter.deviceID, body.Code, body.FileID,
 				cmp.Or(body.WhatFailed, body.Message)); err != nil {
-				return nil, server.logInternalError(ctx, "keep a player's failure", err)
+				return server.logInternalError(ctx, "keep a player's failure", err)
 			}
 		}
 	}
-	return &struct{}{}, nil
+	return nil
 }
 
 // logKeyFailedRequestID is the log's key for the ID of the request a page's failure answered: not

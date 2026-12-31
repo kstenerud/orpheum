@@ -44,6 +44,9 @@ const clientKeys = new Set([
   "orpheum.together.sound",
   // A device being activated by a code (pairing.ts).
   "orpheum.pairing",
+  // The page's log entries waiting for the core to take them, shared by the browser's pages
+  // (@orpheum/sdk/log-archive, D901 §3).
+  "orpheum.log.entriesWaiting",
   // The tab's path choice (transport-wanted.ts).
   "orpheum.transport.wanted",
   // The tab's one mark of a reload for a version, the build it reloaded from and why

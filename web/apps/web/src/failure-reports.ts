@@ -7,66 +7,60 @@
 
 import type { Api } from "@orpheum/sdk/client";
 import {
+  archiveSendOver,
+  keepLogEntry,
+  uploadLogEveryHalfMinute,
+  type ArchiveSend,
+} from "@orpheum/sdk/log-archive";
+import {
   clientProblemOf,
   sendFailuresTo,
   strangerProblemOf,
   type ClientBuild,
-  type ClientProblem,
 } from "@orpheum/sdk/problem";
 import { reportUncaught, type UncaughtTarget } from "@orpheum/sdk/uncaught";
 
 import { builtScriptOf } from "./app-update.ts";
 import { browserStorage } from "./browser-storage.ts";
+import { newIdempotencyKey } from "./idempotent.ts";
 import { buildOfPage } from "./page-build.ts";
 import type { Session } from "./session.ts";
 import { membershipHeaders, readMembership } from "./together-storage.ts";
 
-/** The most notes held while signed out for the next sign-in: a sign-in form's few presses. */
-const notesHeldMost = 5;
-
 /**
- * Sends each failure the page reports, with a player's failure's facts (D590 §2), and each note
- * (noteForTheLog), to the core over api while the holder's session is signed in, with the page's
- * path and the failure's trace. A failure met signed out goes as a stranger's, in its reduced form,
- * with the page's build where it is a release's (D590 §3): the sign-in page's and setup's failures
- * reached no log; a Watch Together guest by link alone sends theirs by the membership the browser
- * keeps (the holder's membership), as a guest reports by the grant it holds (D590 §3), and as a
- * stranger only holding none. A note is held, a few, and sent once signed in, so a sign-in form's
- * own notes reach the log (a Fire TV's sign-in that submitted on a checkbox's OK, the owner,
- * 2026-10-30). A failure to send one is
- * dropped, not reported, or one failure would send another.
+ * Keeps each failure the page reports, with a player's failure's facts (D590 §2) and its trace, and
+ * each note (noteForTheLog), with the page's path and its client, in the browser's storage, and
+ * uploads them to the core over api every 30 s in one log archive (D901 §1, §3), until the returned
+ * stop: by the holder's session while it is signed in, or by the membership the browser keeps (the
+ * holder's membership) as a Watch Together guest by link alone, as a guest reports by the grant it
+ * holds (D590 §3). Signed out with neither, the entries wait for a session (D901 §4), so a sign-in
+ * form's own failures and notes reach the log once its person signs in.
  */
 export function sendFailuresToCore(
   api: Api,
   holder: { readonly session: Session; readonly membership?: () => string | undefined },
   page: () => string,
-): void {
+): () => void {
   const { session, membership = viewersCredential } = holder;
-  const held: ClientProblem[] = [];
-  const send = (body: ClientProblem, credential?: string): void => {
-    const headers = credential === undefined ? {} : membershipHeaders(credential);
-    api.POST("/client-problems", { body, headers }).catch(() => undefined);
-  };
-  session.subscribe(() => {
-    if (session.token() !== undefined) {
-      for (const note of held.splice(0)) {
-        send(note);
-      }
-    }
-  });
+  const storage = browserStorage();
   sendFailuresTo((text, level, facts) => {
-    const credential = membership();
-    if (session.token() !== undefined) {
-      send(clientProblemOf({ text, level, facts }, page(), clientBuild()));
-    } else if (credential !== undefined && level === "failure") {
-      send(clientProblemOf({ text, level, facts }, page(), clientBuild()), credential);
-    } else if (level === "failure") {
-      const body = strangerProblemOf({ text, level, facts }, page(), pageBuild());
-      api.POST("/client-problems/stranger", { body }).catch(() => undefined);
-    } else if (held.length < notesHeldMost) {
-      held.push(clientProblemOf({ text, level }, page()));
-    }
+    keepLogEntry(
+      storage,
+      clientProblemOf({ text, level, facts }, page(), clientBuild()),
+      Date.now(),
+    );
   });
+  const asSession = archiveSendOver(api);
+  const send = (): ArchiveSend | undefined => {
+    if (session.token() !== undefined) {
+      return asSession;
+    }
+    const credential = membership();
+    return credential === undefined
+      ? undefined
+      : archiveSendOver(api, membershipHeaders(credential));
+  };
+  return uploadLogEveryHalfMinute({ storage, send, newKey: newIdempotencyKey });
 }
 
 /** The membership credential of the Watch Together guest this browser is, or undefined for none. */

@@ -1,76 +1,144 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { createApi } from "@orpheum/sdk/client";
+import { entriesWaitingKey, keepLogEntry, uploadEveryMs } from "@orpheum/sdk/log-archive";
 import { ApiProblem, noteForTheLog, reportFailure } from "@orpheum/sdk/problem";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { sendFailuresToConnect, sendFailuresToCore } from "./failure-reports.ts";
 import { createSession } from "./session.ts";
+import { heldStorage } from "./test-data-cap.ts";
 import { failOnUnexpectedRequests, servedBy, type Heard } from "./test-dom.tsx";
 
+/** The device's clock as the tests set it: each entry was met at it. */
+const nowMs = 1_767_225_600_000;
+
+/** An upload of entries, each met at nowMs unless it says when, as the core is sent it. */
+function archiveOf(...entries: Record<string, unknown>[]): Heard {
+  return {
+    methodAndPath: "POST /client-log-archives",
+    body: { entries: entries.map((entry) => ({ metAtMs: nowMs, ...entry })) },
+  };
+}
+
+/** An API at a core whose answers are answers in turn, the last repeated, each request recorded. */
+function recordingApi(...answers: number[]): {
+  api: ReturnType<typeof createApi>;
+  asked: { line: string; key: string | null; body: string }[];
+} {
+  const asked: { line: string; key: string | null; body: string }[] = [];
+  const api = createApi({
+    origin: "https://core.example",
+    getToken: () => undefined,
+    fetch: async (request) => {
+      const line = `${request.method} ${new URL(request.url).pathname} ${request.headers.get("Authorization") ?? "none"}`;
+      asked.push({ line, key: request.headers.get("Idempotency-Key"), body: await request.text() });
+      const status = answers.length > 1 ? answers.shift() : answers[0];
+      return new Response(null, { status: status ?? 204 });
+    },
+  });
+  return { api, asked };
+}
+
 describe("the page's failures", () => {
+  const stops: (() => void)[] = [];
+  let kept: ReturnType<typeof heldStorage>;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: nowMs });
+    // This file runs with no DOM: the browser's storage is one in memory.
+    kept = heldStorage();
+    vi.stubGlobal("window", { localStorage: kept.storage() });
+  });
+
   afterEach(() => {
+    for (const stop of stops.splice(0)) {
+      stop();
+    }
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
     // This file never mounts, so it owns the check unmount() would otherwise do for it (finding 2,
     // test-architecture-2026-10-26.md; test-dom.tsx's servedBy doc).
     failOnUnexpectedRequests();
   });
 
-  // The sign-in page's and setup's failures reached no log (D590 §3).
-  it("reach the core's log with the page's path, signed out as a stranger's", async () => {
+  /** sendFailuresToCore, stopped after the test. */
+  function sendToCore(...given: Parameters<typeof sendFailuresToCore>): void {
+    stops.push(sendFailuresToCore(...given));
+  }
+
+  // The sign-in page's and setup's failures reached no log (D590 §3); they wait for a session now,
+  // with no stranger's report of their own (D901 §4).
+  it("reach the core's log with the page's path, signed out once the page signs in", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const heard: Heard[] = [];
-    const { api, session } = servedBy(
-      {
-        "POST /client-problems": [204, undefined],
-        "POST /client-problems/stranger": [204, undefined],
-      },
-      heard,
-    );
-    sendFailuresToCore(api, { session }, () => "/play/17");
+    const { api, session } = servedBy({ "POST /client-log-archives": [204, undefined] }, heard);
+    sendToCore(api, { session }, () => "/play/17");
     reportFailure(new TypeError("Failed to fetch"));
+    await vi.advanceTimersByTimeAsync(uploadEveryMs * 2);
+    expect(heard).toEqual([]);
     session.signIn("token", { deviceId: 5 });
-    reportFailure(new TypeError("Failed to fetch"));
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    reportFailure(new RangeError("a second"));
+    await vi.advanceTimersByTimeAsync(uploadEveryMs);
     expect(heard).toEqual([
-      {
-        methodAndPath: "POST /client-problems/stranger",
-        body: { code: "unknown", message: "TypeError: Failed to fetch", page: "/play/17" },
-      },
-      {
-        methodAndPath: "POST /client-problems",
-        body: { message: "TypeError: Failed to fetch", page: "/play/17" },
-      },
+      archiveOf(
+        { message: "TypeError: Failed to fetch", page: "/play/17" },
+        { message: "RangeError: a second", page: "/play/17", metAtMs: nowMs + uploadEveryMs * 2 },
+      ),
     ]);
+    expect(kept.held.has(entriesWaitingKey)).toBe(false);
   });
 
   // A Watch Together guest by link alone holds no session: their failures went to the stranger's
   // route, not as a signed-in page's do (D590 §3; the logging proposal's E2).
   it("reach the core's log by the guest's membership where the browser keeps one and no session", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const asked: string[] = [];
-    const api = createApi({
-      origin: "https://core.example",
-      getToken: () => undefined,
-      fetch: (request) => {
-        asked.push(
-          `${request.method} ${new URL(request.url).pathname} ${request.headers.get("Authorization") ?? "none"}`,
-        );
-        return Promise.resolve(new Response(null, { status: 204 }));
-      },
-    });
+    const { api, asked } = recordingApi(204);
     let credential: string | undefined = "the-guests-membership";
     const membership = (): string | undefined => credential;
-    sendFailuresToCore(api, { session: createSession(undefined), membership }, () => "/together/3");
+    sendToCore(api, { session: createSession(undefined), membership }, () => "/together/3");
     reportFailure(new Error("the player failed: decode"), "a test", { code: "decode", fileId: 7 });
+    await vi.advanceTimersByTimeAsync(uploadEveryMs);
     credential = undefined;
     reportFailure(new TypeError("Failed to fetch"));
-    await vi.waitFor(() => {
-      expect(asked).toHaveLength(2);
-    });
-    expect(asked).toEqual([
-      "POST /api/v1/client-problems Bearer the-guests-membership",
-      "POST /api/v1/client-problems/stranger none",
+    await vi.advanceTimersByTimeAsync(uploadEveryMs);
+    expect(asked.map(({ line }) => line)).toEqual([
+      "POST /api/v1/client-log-archives Bearer the-guests-membership",
+    ]);
+    expect(asked[0]?.body).toContain('"code":"decode"');
+  });
+
+  // An upload whose answer was lost was sent again as a new one, its entries logged twice, or not
+  // at all (D901 §3, D244 §4).
+  it("are kept when an upload fails, sent again under the same key, and removed once taken", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { api, asked } = recordingApi(503, 204);
+    const session = createSession(undefined);
+    session.signIn("token", { deviceId: 5 });
+    sendToCore(api, { session }, () => "/");
+    reportFailure(new TypeError("Failed to fetch"));
+    await vi.advanceTimersByTimeAsync(uploadEveryMs);
+    expect(asked).toHaveLength(1);
+    expect(kept.held.has(entriesWaitingKey)).toBe(true);
+    await vi.advanceTimersByTimeAsync(uploadEveryMs);
+    expect(asked).toHaveLength(2);
+    expect(asked[1]?.key).toBe(asked[0]?.key);
+    expect(asked[1]?.body).toBe(asked[0]?.body);
+    expect(kept.held.has(entriesWaitingKey)).toBe(false);
+  });
+
+  // A page that closed before its upload lost what it met (D901 §3).
+  it("met by the page before it loaded again are uploaded by the page that follows", async () => {
+    const { api, asked } = recordingApi(204);
+    const storage = kept.storage();
+    keepLogEntry(storage, { message: "met before the reload", page: "/" }, nowMs - 5_000);
+    const session = createSession(undefined);
+    session.signIn("token", { deviceId: 5 });
+    sendToCore(api, { session }, () => "/");
+    await vi.advanceTimersByTimeAsync(uploadEveryMs);
+    expect(asked.map(({ body }) => JSON.parse(body) as unknown)).toEqual([
+      { entries: [{ message: "met before the reload", page: "/", metAtMs: nowMs - 5_000 }] },
     ]);
   });
 
@@ -89,55 +157,44 @@ describe("the page's failures", () => {
         return value === undefined ? null : { getAttribute: () => value };
       },
     });
-    try {
-      const heard: Heard[] = [];
-      const { api, session } = servedBy({ "POST /client-problems": [204, undefined] }, heard);
-      session.signIn("token", { deviceId: 5 });
-      sendFailuresToCore(api, { session }, () => "/");
-      reportFailure(new TypeError("Failed to fetch"));
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      expect(heard).toEqual([
-        {
-          methodAndPath: "POST /client-problems",
-          body: {
-            message: "TypeError: Failed to fetch",
-            page: "/",
-            pageBuild: "v0.8.18",
-            clientScript: "index-B4x_9kQ2.js",
-          },
-        },
-      ]);
-    } finally {
-      vi.unstubAllGlobals();
-    }
+    const heard: Heard[] = [];
+    const { api, session } = servedBy({ "POST /client-log-archives": [204, undefined] }, heard);
+    session.signIn("token", { deviceId: 5 });
+    sendToCore(api, { session }, () => "/");
+    reportFailure(new TypeError("Failed to fetch"));
+    await vi.advanceTimersByTimeAsync(uploadEveryMs);
+    expect(heard).toEqual([
+      archiveOf({
+        message: "TypeError: Failed to fetch",
+        page: "/",
+        pageBuild: "v0.8.18",
+        clientScript: "index-B4x_9kQ2.js",
+      }),
+    ]);
   });
 
-  // A stranger's report holds a code off the server's list, one line of at most 120 characters, the
-  // page, and nothing of a player's facts (D590 §3).
-  it("go signed out in a stranger's reduced form", async () => {
+  // A stranger's report went at once, in a reduced form (D590 §3); now a signed-out page sends
+  // nothing of its own, and its entries wait in full for a session (D901 §4).
+  it("send no stranger's report signed out, and wait in full for a session", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const heard: Heard[] = [];
-    const { api, session } = servedBy(
-      { "POST /client-problems/stranger": [204, undefined] },
-      heard,
-    );
-    sendFailuresToCore(api, { session }, () => "/");
-    const refusal = new ApiProblem({
-      code: "authRequired",
-      message: `no such account\n${"x".repeat(200)}`,
-    });
+    const { api, session } = servedBy({ "POST /client-log-archives": [204, undefined] }, heard);
+    sendToCore(api, { session }, () => "/");
+    const refusal = new ApiProblem({ code: "authRequired", message: "no such account" });
     reportFailure(refusal, "Orpheum: a request failed", { code: "network", fileId: 17 });
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    const message = `authRequired: no such account ${"x".repeat(200)}`.slice(0, 120);
+    await vi.advanceTimersByTimeAsync(uploadEveryMs);
+    expect(heard).toEqual([]);
+    expect(kept.held.get(entriesWaitingKey)).toContain('"fileId":17');
+    session.signIn("token", { deviceId: 5 });
+    await vi.advanceTimersByTimeAsync(uploadEveryMs);
     expect(heard).toEqual([
-      {
-        methodAndPath: "POST /client-problems/stranger",
-        body: {
-          code: "authRequired",
-          message,
-          page: "/",
-        },
-      },
+      archiveOf({
+        message: "authRequired: no such account",
+        page: "/",
+        code: "network",
+        fileId: 17,
+        problemCode: "authRequired",
+      }),
     ]);
   });
 
@@ -145,26 +202,23 @@ describe("the page's failures", () => {
   it("reach the core's log with a player's failure's code, what failed and its file", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const heard: Heard[] = [];
-    const { api, session } = servedBy({ "POST /client-problems": [204, undefined] }, heard);
+    const { api, session } = servedBy({ "POST /client-log-archives": [204, undefined] }, heard);
     session.signIn("token", { deviceId: 5 });
-    sendFailuresToCore(api, { session }, () => "/play/17");
+    sendToCore(api, { session }, () => "/play/17");
     reportFailure(new Error("the player failed"), "Orpheum: the player failed", {
       code: "cannotMake",
       whatFailed: "networkError fragLoadError status 422",
       fileId: 17,
     });
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await vi.advanceTimersByTimeAsync(uploadEveryMs);
     expect(heard).toEqual([
-      {
-        methodAndPath: "POST /client-problems",
-        body: {
-          message: "Error: the player failed",
-          page: "/play/17",
-          code: "cannotMake",
-          whatFailed: "networkError fragLoadError status 422",
-          fileId: 17,
-        },
-      },
+      archiveOf({
+        message: "Error: the player failed",
+        page: "/play/17",
+        code: "cannotMake",
+        whatFailed: "networkError fragLoadError status 422",
+        fileId: 17,
+      }),
     ]);
   });
 
@@ -173,17 +227,19 @@ describe("the page's failures", () => {
   it("send a note at the debug level, one made signed out once the page signs in", async () => {
     vi.spyOn(console, "debug").mockImplementation(() => undefined);
     const heard: Heard[] = [];
-    const { api, session } = servedBy({ "POST /client-problems": [204, undefined] }, heard);
-    sendFailuresToCore(api, { session }, () => "/");
+    const { api, session } = servedBy({ "POST /client-log-archives": [204, undefined] }, heard);
+    sendToCore(api, { session }, () => "/");
     noteForTheLog("a form's OK on a checkbox: keydown Enter/13");
+    await vi.advanceTimersByTimeAsync(uploadEveryMs);
     expect(heard).toEqual([]);
     session.signIn("token", { deviceId: 5 });
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await vi.advanceTimersByTimeAsync(uploadEveryMs);
     expect(heard).toEqual([
-      {
-        methodAndPath: "POST /client-problems",
-        body: { message: "a form's OK on a checkbox: keydown Enter/13", page: "/", level: "debug" },
-      },
+      archiveOf({
+        message: "a form's OK on a checkbox: keydown Enter/13",
+        page: "/",
+        level: "debug",
+      }),
     ]);
   });
 });

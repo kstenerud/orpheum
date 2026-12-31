@@ -107,6 +107,12 @@ The web client: the browser and phone interface, served embedded by the core. MP
   screen shows `problemText`'s sentence, never the server's message; an outside provider's
   refusal is told by its reason (`providerProblemText`), with who can fix it.
   `no-restricted-syntax` on `error.error.message`; `src/screen-refusals.test.tsx`.
+- **A page's failures and notes reach the core's log by upload alone** (D901): `sendFailuresToCore`
+  keeps each in the browser's storage and uploads what waits every 30 s by the page's session, or a
+  Watch Together guest's membership; a page with neither, the sign-in page and setup among them,
+  holds them until one comes and sends no stranger's report of its own (D901 §4). Connect's
+  loader keeps its stranger's report (`sendFailuresToConnect`, D591). `src/failure-reports.ts`,
+  `src/failure-reports.test.ts`.
 - **The shell renders its navigation, the one `nav`, and one `main` landmark;** an admin's
   destinations show to an admin only (the server refuses them to anyone else). Sign out asks
   first, in the shared modal dialog, Sign out or Cancel, and only its Sign out signs out (the

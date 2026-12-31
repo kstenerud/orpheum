@@ -394,7 +394,7 @@ func (server *Server) storeSilenceLimits() {
 // registerWhatPagesLog registers what pages send for the server's log alone: a page's failure, and
 // what a lab page measured on a device.
 func (server *Server) registerWhatPagesLog() {
-	server.registerClientProblems()
+	server.registerClientLogArchives()
 	server.registerStrangerProblems()
 	server.registerScanPaths()
 	server.registerClientPaths()

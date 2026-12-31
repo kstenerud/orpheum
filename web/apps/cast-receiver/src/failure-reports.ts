@@ -2,13 +2,9 @@
 
 import type { PlaybackFailure } from "@orpheum/player";
 import type { Api } from "@orpheum/sdk/client";
-import {
-  clientProblemOf,
-  reportFailure,
-  sendFailuresTo,
-  type ClientProblem,
-  type FailureSend,
-} from "@orpheum/sdk/problem";
+import { archiveSendOver, keepLogEntry, uploadLogEveryHalfMinute } from "@orpheum/sdk/log-archive";
+import { clientProblemOf, reportFailure, sendFailuresTo } from "@orpheum/sdk/problem";
+import type { StringStorage } from "@orpheum/sdk/steps";
 
 /** The guest session's way to the core the receiver's failures go by now, while a cast has one. */
 let reportsTo: Api | undefined;
@@ -16,48 +12,47 @@ let reportsTo: Api | undefined;
 /** Whether the SDK's sink is this module's yet: it is set once a page load. */
 let isSinkSet = false;
 
-/** The most lines held while the receiver casts by no session: a start's few failures. */
-export const heldLinesMost = 10;
+/** The receiver's storage, or undefined where it has none or refuses it. */
+function receiverStorage(): StringStorage | undefined {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return undefined;
+  }
+}
 
-/**
- * The lines met while the receiver cast by no session, sent once one comes: a television whose cast
- * failed before its session was taken said so on its screen alone (the logging drill, 2026-12-01).
- */
-const held: ClientProblem[] = [];
-
-/** Sends body to the core's log by api, a failure to send it dropped, not reported. */
-function post(api: Api, body: ClientProblem): void {
-  void api.POST("/client-problems", { body }).catch(() => undefined);
+/** A new Idempotency-Key for an upload. */
+function newKey(): string {
+  return crypto.getRandomValues(new Uint32Array(4)).join("-");
 }
 
 /**
- * Sends a line to the core's log by the session the receiver casts by now, holding it, up to
- * heldLinesMost, while there is none.
- */
-const sendToTheCore: FailureSend = (text, level, facts) => {
-  const body = clientProblemOf({ text, level, facts }, globalThis.location.pathname);
-  if (reportsTo !== undefined) {
-    post(reportsTo, body);
-  } else if (held.length < heldLinesMost) {
-    held.push(body);
-  }
-};
-
-/**
- * Sends the receiver's failures to the core's log by api, a cast's guest session, until the
- * returned letting go: they lived on the television's screen alone (D590 §4). The sink is set at the
- * first, so what failed before any cast is sent then and the page's bound holds across its casts;
- * what failed between casts is held, a few, and sent by the next. A Watch Together guest's part gives
- * its membership's way, as a guest reports by the grant it holds (D590 §3).
+ * Keeps the receiver's failures and notes in its storage and uploads them to the core's log by api,
+ * a cast's guest session, every 30 s, as the web client does (D901 §5), until the returned letting
+ * go: they lived on the television's screen alone (D590 §4). The sink is set at the first, so what
+ * failed before any cast waits for it and the page's bound holds across its casts; what failed
+ * between casts waits for the next. A Watch Together guest's part gives its membership's way, as a
+ * guest reports by the grant it holds (D590 §3).
  */
 export function reportFailuresThrough(api: Api): () => void {
   reportsTo = api;
   if (!isSinkSet) {
     isSinkSet = true;
-    sendFailuresTo(sendToTheCore);
-  }
-  for (const body of held.splice(0)) {
-    post(api, body);
+    const storage = receiverStorage();
+    if (storage !== undefined) {
+      sendFailuresTo((text, level, facts) => {
+        keepLogEntry(
+          storage,
+          clientProblemOf({ text, level, facts }, globalThis.location.pathname),
+          Date.now(),
+        );
+      });
+      uploadLogEveryHalfMinute({
+        storage,
+        send: () => (reportsTo === undefined ? undefined : archiveSendOver(reportsTo)),
+        newKey,
+      });
+    }
   }
   return () => {
     if (reportsTo === api) {

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The page's word to its core's log (POST /client-problems) from the loader at a client origin,
- * over the path it reached the core by, before the core's own client runs.
+ * The page's word to its core's log (POST /client-log-archives) from the loader at a client origin,
+ * over the path it reached the core by, before the core's own client runs: one entry, sent at once,
+ * as the client's own store is not yet running to keep it.
  */
 
 import { createApi } from "@orpheum/sdk/client";
@@ -24,10 +25,15 @@ export async function tellCoreLog(
     return;
   }
   const api = createApi({ getToken: session.token, fetch: send });
-  await api.POST("/client-problems", {
+  await api.POST("/client-log-archives", {
     body: {
-      message: text.slice(0, problemMost),
-      page: window.location.pathname.slice(0, pageMost),
+      entries: [
+        {
+          message: text.slice(0, problemMost),
+          page: window.location.pathname.slice(0, pageMost),
+          metAtMs: Date.now(),
+        },
+      ],
     },
   });
 }

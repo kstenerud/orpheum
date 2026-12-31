@@ -125,7 +125,7 @@ var reviewedShapeValues = map[string]reviewedShape{
 		"internal/node/byteserver/folders.go: answer.State",
 	}},
 	"code": {why: "an API error's Code, only ever its constants; a page's failure's code, which the API " +
-		"refuses unless one word of at most 40 letters, digits and underscores (ClientProblemBody)", sites: []string{
+		"refuses unless one word of at most 40 letters, digits and underscores (ClientLogEntryBody)", sites: []string{
 		"internal/core/api/errors.go: failure.ErrorBody.Error.Code",
 		"internal/core/api/client_problems.go: body.Code",
 	}},

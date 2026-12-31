@@ -9,9 +9,110 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/store/rowstest"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
+
+// clientLogArchives is the path a page uploads its log entries to (D901 §1).
+const clientLogArchives = "/client-log-archives"
+
+// metAtMs is when a test's page met its entries, on its device's clock.
+const metAtMs = 1_767_225_600_000
+
+// archiveOf is an upload of entries, each met at metAtMs where it says no time of its own.
+func archiveOf(entries ...map[string]any) map[string]any {
+	archived := make([]map[string]any, 0, len(entries))
+	for _, entry := range entries {
+		withTime := map[string]any{"metAtMs": metAtMs}
+		maps.Copy(withTime, entry)
+		archived = append(archived, withTime)
+	}
+	return map[string]any{"entries": archived}
+}
+
+// D901 §1: each entry of an upload is logged as its own line, the line a page's report wrote, with
+// when the device met it, in the upload's order; how many the device dropped before them is logged
+// once, as its own line.
+func TestClientLogArchives_EachEntryIsLoggedAsItsOwnLineWithWhenTheDeviceMetIt(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	archive := archiveOf(
+		map[string]any{"message": "TypeError: a request failed", "page": "/play/17", "metAtMs": 1_000},
+		map[string]any{"message": "a form's OK on a checkbox", "page": "/", "level": "info", "metAtMs": 2_000},
+	)
+	archive["droppedBefore"] = 3
+	if answer := harness.do(t, http.MethodPost, clientLogArchives, user, archive); answer.status !=
+		http.StatusNoContent {
+		t.Fatalf("POST /client-log-archives = %d %s", answer.status, answer.body)
+	}
+	harness.logs.AwaitEvent(t, "pageFailed", `"userId":1`, `"message":"TypeError: a request failed"`,
+		`"metAtMs":1000`)
+	harness.logs.AwaitEvent(t, "pageNoted", `"userId":1`, `"message":"a form's OK on a checkbox"`,
+		`"metAtMs":2000`)
+	harness.logs.AwaitEvent(t, "pageEntriesDropped", `"userId":1`, `"droppedBefore":3`)
+}
+
+// D901 §1: an upload carries at least one entry and at most 50, each of an entry's form; one that
+// does not is refused whole, and none of its entries is logged.
+func TestClientLogArchives_AnUploadOfNoEntriesOrMoreThanFiftyOrABadOneIsRefused(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	fifty := make([]map[string]any, 50)
+	entries := make([]map[string]any, 51)
+	for index := range entries {
+		entries[index] = map[string]any{"message": "refused", "page": "/"}
+	}
+	for index := range fifty {
+		fifty[index] = map[string]any{"message": fmt.Sprintf("taken %d", index), "page": "/"}
+	}
+	if answer := harness.do(t, http.MethodPost, clientLogArchives, user, archiveOf(fifty...)); answer.status !=
+		http.StatusNoContent {
+		t.Fatalf("an upload of 50 entries = %d %s", answer.status, answer.body)
+	}
+	harness.logs.AwaitEvent(t, "pageFailed", `"message":"taken 49"`)
+	droppedBelowNothing := archiveOf(entries[0])
+	droppedBelowNothing["droppedBefore"] = -1
+	refused := map[string]map[string]any{
+		"no entries":                    archiveOf(),
+		"51 entries":                    archiveOf(entries...),
+		"a bad entry":                   archiveOf(entries[0], map[string]any{"page": "/"}),
+		"a time before 0":               archiveOf(map[string]any{"message": "refused", "page": "/", "metAtMs": -1}),
+		"no time":                       {"entries": []map[string]any{{"message": "refused", "page": "/"}}},
+		"a dropped count below nothing": droppedBelowNothing,
+	}
+	for name, archive := range refused {
+		if answer := harness.do(t, http.MethodPost, clientLogArchives, user, archive); answer.status !=
+			http.StatusUnprocessableEntity {
+			t.Errorf("an upload of %s was taken: %d", name, answer.status)
+		}
+	}
+	if logged := harness.logs.CountLines(`"message":"refused"`); logged != 0 {
+		t.Errorf("a refused upload logged %d of its entries, want none", logged)
+	}
+}
+
+// D901 §3 by D244 §4: an upload resent with its Idempotency-Key, its answer lost, logs its entries
+// once.
+func TestClientLogArchives_AnUploadResentWithItsKeyIsLoggedOnce(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	archive := archiveOf(map[string]any{"message": "a failure sent twice", "page": "/"})
+	header := http.Header{api.IdempotencyKeyHeader: []string{"an-upload-1"}}
+	for range 2 {
+		answer := harness.doWithHeader(t, http.MethodPost, clientLogArchives, user, header, archive)
+		if answer.status != http.StatusNoContent {
+			t.Fatalf("POST /client-log-archives with its key = %d %s", answer.status, answer.body)
+		}
+	}
+	harness.logs.AwaitEvent(t, "pageFailed", `"message":"a failure sent twice"`)
+	if logged := harness.logs.CountLines(`"message":"a failure sent twice"`); logged != 1 {
+		t.Errorf("an upload resent with its key logged %d lines, want 1", logged)
+	}
+}
 
 // A failure a page met is logged with whose page it was, and only from a signed-in page, bounded:
 // a phone's console is read by no one (staging, 2026-10-14).
@@ -20,18 +121,18 @@ func TestClientProblems_ALoggedFailureSaysWhoseAndWhereAndIsBounded(t *testing.T
 	harness := newHarness(t)
 	user := harness.createAdminAndSignIn(t)
 	problem := map[string]any{"message": "TypeError: a request failed", "page": "/play/17"}
-	answer := harness.do(t, http.MethodPost, "/client-problems", user, problem)
+	answer := harness.do(t, http.MethodPost, clientLogArchives, user, archiveOf(problem))
 	if answer.status != http.StatusNoContent {
-		t.Fatalf("POST /client-problems = %d %s", answer.status, answer.body)
+		t.Fatalf("POST /client-log-archives = %d %s", answer.status, answer.body)
 	}
 	harness.logs.AwaitEvent(t, "pageFailed", `"userId":1`, `"page":"/play/17"`,
 		`"message":"TypeError: a request failed"`)
-	answer = harness.do(t, http.MethodPost, "/client-problems", "", problem)
+	answer = harness.do(t, http.MethodPost, clientLogArchives, "", archiveOf(problem))
 	if answer.status != http.StatusUnauthorized {
 		t.Errorf("a page signed in to nothing reported a failure: %d", answer.status)
 	}
 	long := map[string]any{"message": strings.Repeat("x", 501), "page": "/"}
-	answer = harness.do(t, http.MethodPost, "/client-problems", user, long)
+	answer = harness.do(t, http.MethodPost, clientLogArchives, user, archiveOf(long))
 	if answer.status != http.StatusUnprocessableEntity {
 		t.Errorf("a failure longer than 500 characters was taken: %d", answer.status)
 	}
@@ -48,25 +149,25 @@ func TestClientProblems_APlayersFailureIsLoggedWithItsCodeWhatFailedAndItsFile(t
 		"message": "Error: the player failed: the film could not be loaded", "page": "/play/17",
 		"code": "network", "whatFailed": "networkError fragLoadError status 503", "fileId": 17,
 	}
-	if answer := harness.do(t, http.MethodPost, "/client-problems", user, failure); answer.status !=
+	if answer := harness.do(t, http.MethodPost, clientLogArchives, user, archiveOf(failure)); answer.status !=
 		http.StatusNoContent {
-		t.Fatalf("POST /client-problems = %d %s", answer.status, answer.body)
+		t.Fatalf("POST /client-log-archives = %d %s", answer.status, answer.body)
 	}
 	harness.logs.AwaitEvent(t, "pageFailed", `"code":"network"`,
 		`"whatFailed":"networkError fragLoadError status 503"`, `"fileId":17`)
 	failure["code"] = "aNewerClientsCode"
-	if answer := harness.do(t, http.MethodPost, "/client-problems", user, failure); answer.status !=
+	if answer := harness.do(t, http.MethodPost, clientLogArchives, user, archiveOf(failure)); answer.status !=
 		http.StatusNoContent {
 		t.Errorf("a code this server does not know was refused: %d %s", answer.status, answer.body)
 	}
 	harness.logs.AwaitEvent(t, "pageFailed", `"code":"aNewerClientsCode"`)
 	failure["code"] = "not a word"
-	if answer := harness.do(t, http.MethodPost, "/client-problems", user, failure); answer.status !=
+	if answer := harness.do(t, http.MethodPost, clientLogArchives, user, archiveOf(failure)); answer.status !=
 		http.StatusUnprocessableEntity {
 		t.Errorf("a code that is no word was taken: %d", answer.status)
 	}
 	failure["code"], failure["whatFailed"] = "decode", strings.Repeat("x", 501)
-	if answer := harness.do(t, http.MethodPost, "/client-problems", user, failure); answer.status !=
+	if answer := harness.do(t, http.MethodPost, clientLogArchives, user, archiveOf(failure)); answer.status !=
 		http.StatusUnprocessableEntity {
 		t.Errorf("what failed longer than 500 characters was taken: %d", answer.status)
 	}
@@ -85,9 +186,9 @@ func TestClientProblems_AFailureIsLoggedWithWhatJoinsItToTheCoresLines(t *testin
 		"requestId": "ABCDEFGHIJ234567", "playbackId": 41, "droppedBefore": 12,
 		"pageBuild": "v0.8.18", "clientScript": "index-B4x_9kQ2.js",
 	}
-	if answer := harness.do(t, http.MethodPost, "/client-problems", user, failure); answer.status !=
+	if answer := harness.do(t, http.MethodPost, clientLogArchives, user, archiveOf(failure)); answer.status !=
 		http.StatusNoContent {
-		t.Fatalf("POST /client-problems = %d %s", answer.status, answer.body)
+		t.Fatalf("POST /client-log-archives = %d %s", answer.status, answer.body)
 	}
 	harness.logs.AwaitEvent(t, "pageFailed", `"problemCode":"notFound"`,
 		`"failedRequestId":"ABCDEFGHIJ234567"`, `"playbackId":41`, `"droppedBefore":12`,
@@ -107,7 +208,7 @@ func TestClientProblems_AFailureIsLoggedWithWhatJoinsItToTheCoresLines(t *testin
 	for name, field := range refused {
 		body := map[string]any{"message": "a failure", "page": "/"}
 		maps.Copy(body, field)
-		if answer := harness.do(t, http.MethodPost, "/client-problems", user, body); answer.status !=
+		if answer := harness.do(t, http.MethodPost, clientLogArchives, user, archiveOf(body)); answer.status !=
 			http.StatusUnprocessableEntity {
 			t.Errorf("%s was taken: %d", name, answer.status)
 		}
@@ -122,16 +223,16 @@ func TestClientProblems_ACastReceiversGuestSessionReportsItsFailures(t *testing.
 	phoneToken := harness.createAdminAndSignIn(t)
 	guest := tradedGuest(t, harness.tradeGuestGrant(t, harness.guestGranted(t, phoneToken))).Body
 	failure := map[string]any{"message": "Error: the player failed: decode", "page": "/cast/", "code": "decode"}
-	if answer := harness.do(t, http.MethodPost, "/client-problems", guest.Token, failure); answer.status !=
+	if answer := harness.do(t, http.MethodPost, clientLogArchives, guest.Token, archiveOf(failure)); answer.status !=
 		http.StatusNoContent {
-		t.Fatalf("POST /client-problems from a guest receiver = %d %s", answer.status, answer.body)
+		t.Fatalf("POST /client-log-archives from a guest receiver = %d %s", answer.status, answer.body)
 	}
 	harness.logs.AwaitEvent(t, "pageFailed", fmt.Sprintf(`"deviceId":%d`, guest.DeviceID),
 		`"session":"guestReceiver"`, `"code":"decode"`)
 	failure["page"] = "/play/17"
-	if answer := harness.do(t, http.MethodPost, "/client-problems", phoneToken, failure); answer.status !=
+	if answer := harness.do(t, http.MethodPost, clientLogArchives, phoneToken, archiveOf(failure)); answer.status !=
 		http.StatusNoContent {
-		t.Fatalf("POST /client-problems = %d %s", answer.status, answer.body)
+		t.Fatalf("POST /client-log-archives = %d %s", answer.status, answer.body)
 	}
 	harness.logs.AwaitEvent(t, "pageFailed", `"page":"/play/17"`, `"session":"person"`)
 }
@@ -153,9 +254,9 @@ func TestClientProblems_AWatchTogetherGuestReportsItsFailuresByItsMembership(t *
 		"message": "Error: the player failed: decode", "page": "/cast/", "code": "decode", "fileId": 7,
 		"whatFailed": "mediaError bufferAppendError",
 	}
-	if answer := harness.do(t, http.MethodPost, "/client-problems", credential, failure); answer.status !=
+	if answer := harness.do(t, http.MethodPost, clientLogArchives, credential, archiveOf(failure)); answer.status !=
 		http.StatusNoContent {
-		t.Fatalf("POST /client-problems by a membership = %d %s", answer.status, answer.body)
+		t.Fatalf("POST /client-log-archives by a membership = %d %s", answer.status, answer.body)
 	}
 	line := harness.logs.AwaitEvent(t, "pageFailed", `"session":"togetherGuest"`,
 		fmt.Sprintf(`"sessionId":%d`, opened.Body.SessionID), `"code":"decode"`, `"fileId":7`)
@@ -168,12 +269,12 @@ func TestClientProblems_AWatchTogetherGuestReportsItsFailuresByItsMembership(t *
 		t.Fatalf("a guest's failure to decode listed files %+v, want none", files)
 	}
 	failure["code"] = "cannotMake"
-	harness.do(t, http.MethodPost, "/client-problems", credential, failure)
+	harness.do(t, http.MethodPost, clientLogArchives, credential, archiveOf(failure))
 	if files := failedFilesOf(t, &harness, admin); len(files) != 1 || files[0].FileID != 7 {
 		t.Errorf("after a guest's cannotMake, files = %+v, want file 7", files)
 	}
-	if answer := harness.do(t, http.MethodPost, "/client-problems", "not-a-membership", failure); answer.status !=
-		http.StatusUnauthorized {
+	answer := harness.do(t, http.MethodPost, clientLogArchives, "not-a-membership", archiveOf(failure))
+	if answer.status != http.StatusUnauthorized {
 		t.Errorf("a credential naming no member reported a failure: %d", answer.status)
 	}
 }
@@ -186,21 +287,23 @@ func TestClientProblems_APagesNoteIsLoggedAtItsLevel(t *testing.T) {
 	harness := newHarness(t)
 	user := harness.createAdminAndSignIn(t)
 	note := map[string]any{"message": "a form's OK on a checkbox: keydown Enter/13", "page": "/", "level": "debug"}
-	if answer := harness.do(t, http.MethodPost, "/client-problems", user, note); answer.status != http.StatusNoContent {
-		t.Fatalf("POST /client-problems = %d %s", answer.status, answer.body)
+	if answer := harness.do(t, http.MethodPost, clientLogArchives, user, archiveOf(note)); answer.status !=
+		http.StatusNoContent {
+		t.Fatalf("POST /client-log-archives = %d %s", answer.status, answer.body)
 	}
 	harness.logs.AwaitEvent(t, "pageNoted", `"level":"DEBUG"`, `"userId":1`,
 		`"message":"a form's OK on a checkbox: keydown Enter/13"`)
 	note["level"] = "info"
 	note["message"] = "CAF's Stop came from outside Orpheum"
-	if answer := harness.do(t, http.MethodPost, "/client-problems", user, note); answer.status != http.StatusNoContent {
-		t.Fatalf("POST /client-problems at info = %d %s", answer.status, answer.body)
+	if answer := harness.do(t, http.MethodPost, clientLogArchives, user, archiveOf(note)); answer.status !=
+		http.StatusNoContent {
+		t.Fatalf("POST /client-log-archives at info = %d %s", answer.status, answer.body)
 	}
 	// An info note, a receiver's of what its remote did, is kept as long as a failure (D851 §4).
 	harness.logs.AwaitEvent(t, "pageNoted", `"level":"INFO"`, `"userId":1`,
 		`"message":"CAF's Stop came from outside Orpheum"`)
 	note["level"] = "error"
-	if answer := harness.do(t, http.MethodPost, "/client-problems", user, note); answer.status !=
+	if answer := harness.do(t, http.MethodPost, clientLogArchives, user, archiveOf(note)); answer.status !=
 		http.StatusUnprocessableEntity {
 		t.Errorf("a page's line at the level %q was taken: %d", "error", answer.status)
 	}
@@ -301,7 +404,7 @@ func TestClientProblems_ItsTextsAreOneLineAndItsTraceIsOfTheClientsOwnScripts(t 
 		"a line separator":         {"message": "a failure", "page": "/", "whatFailed": "one two"},
 		"more than twenty entries": {"message": "a failure", "page": "/", "trace": make([]any, 21)},
 	} {
-		if answer := harness.do(t, http.MethodPost, "/client-problems", user, problem); answer.status !=
+		if answer := harness.do(t, http.MethodPost, clientLogArchives, user, archiveOf(problem)); answer.status !=
 			http.StatusUnprocessableEntity {
 			t.Errorf("%s was taken: %d %s", name, answer.status, answer.body)
 		}
@@ -313,9 +416,9 @@ func TestClientProblems_ItsTextsAreOneLineAndItsTraceIsOfTheClientsOwnScripts(t 
 		map[string]any{"function": "<anonymous>", "file": "/assets/vendor-9z.js", "line": 2, "column": 7},
 	}
 	problem := map[string]any{"message": "TypeError: a request failed", "page": "/play/17", "trace": trace}
-	if answer := harness.do(t, http.MethodPost, "/client-problems", user, problem); answer.status !=
+	if answer := harness.do(t, http.MethodPost, clientLogArchives, user, archiveOf(problem)); answer.status !=
 		http.StatusNoContent {
-		t.Fatalf("POST /client-problems with a trace = %d %s", answer.status, answer.body)
+		t.Fatalf("POST /client-log-archives with a trace = %d %s", answer.status, answer.body)
 	}
 	harness.logs.AwaitEvent(t, "pageFailed",
 		`"trace":"play /assets/index-1a2b3c.js:1:812; <anonymous> /assets/vendor-9z.js:2:7"`)
@@ -336,21 +439,25 @@ func TestClientProblems_APlayersFailureThatIsTheFilesFaultListsTheFileAndAStrang
 		"whatFailed": "networkError fragLoadError status 422", "fileId": 7,
 	}
 	for _, sent := range []struct{ code, session, path string }{
-		{"network", admin, "/client-problems"},
-		{"cannotMake", "", "/client-problems"},
+		{"network", admin, clientLogArchives},
+		{"cannotMake", "", clientLogArchives},
 		{"cannotMake", "", "/client-problems/stranger"},
 	} {
 		failure["code"] = sent.code
-		harness.do(t, http.MethodPost, sent.path, sent.session, failure)
+		var body any = archiveOf(failure)
+		if sent.path != clientLogArchives {
+			body = failure
+		}
+		harness.do(t, http.MethodPost, sent.path, sent.session, body)
 		if files := failedFilesOf(t, &harness, admin); len(files) != 0 {
 			t.Fatalf("after a %s to %s signed in %v, files = %+v, want none", sent.code, sent.path,
 				sent.session != "", files)
 		}
 	}
 	failure["code"] = "cannotMake"
-	if answer := harness.do(t, http.MethodPost, "/client-problems", admin, failure); answer.status !=
+	if answer := harness.do(t, http.MethodPost, clientLogArchives, admin, archiveOf(failure)); answer.status !=
 		http.StatusNoContent {
-		t.Fatalf("POST /client-problems = %d %s", answer.status, answer.body)
+		t.Fatalf("POST /client-log-archives = %d %s", answer.status, answer.body)
 	}
 	files := failedFilesOf(t, &harness, admin)
 	if len(files) != 1 || files[0].FileID != 7 || files[0].What != "play" || files[0].Count != 1 ||

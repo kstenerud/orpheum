@@ -29,7 +29,7 @@ const ownChecks: Readonly<Record<string, number>> = {
   // transport, and the failure boundary, a class over the whole app.
   "discovery-start.ts": 3,
   "client-origin-run.ts": 1,
-  "failure-reports.ts": 2,
+  "failure-reports.ts": 1,
   "transport-choice.ts": 1,
   "client-failed.tsx": 2,
   // The tests' services, signed in with the token a test gives.

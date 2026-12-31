@@ -46,7 +46,7 @@ export function isFreshSince(begun: ReadBegun): boolean {
 function isChangingNothingRead(method: string, schemaPath: string): boolean {
   return (
     schemaPath.startsWith("/interest/") ||
-    schemaPath === "/client-problems" ||
+    schemaPath === "/client-log-archives" ||
     (method === "POST" && schemaPath === "/playback")
   );
 }

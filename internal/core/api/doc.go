@@ -710,6 +710,17 @@
 //     (D590 §1, internal/core/failedfiles); a stranger's never is.
 //     TestClientProblems_APlayersFailureThatIsTheFilesFaultListsTheFileAndAStrangersNever.
 //
+//   - A page's failures and notes reach the log in one upload of its waiting entries, a log archive
+//     of at least one and at most 50 (D901 §1): each entry is logged as its own line, the line a
+//     report of its own was, with when the device met it, and what its device dropped before them is
+//     one line counting them. An archive of none, past 50 or with one entry not of the form is
+//     refused whole, and one resent under its Idempotency-Key is logged once (D244 §4). A person's
+//     session, a guest receiver's and a Watch Together guest's membership upload; POST
+//     /client-problems is gone (D901 §5).
+//     TestClientLogArchives_EachEntryIsLoggedAsItsOwnLineWithWhenTheDeviceMetIt,
+//     TestClientLogArchives_AnUploadOfNoEntriesOrMoreThanFiftyOrABadOneIsRefused and
+//     TestClientLogArchives_AnUploadResentWithItsKeyIsLoggedOnce.
+//
 //   - Every server in a process after the first shares the first's schemas, which nothing writes
 //     to once it is built, and serves the document a server built on new schemas serves, byte for
 //     byte. TestNewServer_ALaterServerSharesTheFirstsSchemas and

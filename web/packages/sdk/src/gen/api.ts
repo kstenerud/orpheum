@@ -280,6 +280,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/client-log-archives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The failures the page met and its notes of what it did, for the server's log */
+        post: operations["uploadClientLogArchive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/client-manifest": {
         parameters: {
             query?: never;
@@ -308,23 +325,6 @@ export interface paths {
         put?: never;
         /** How a page chose its path to the core, and why, for the server's log */
         post: operations["reportClientPath"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/client-problems": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** A failure the page met, for the server's log */
-        post: operations["reportClientProblem"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3886,6 +3886,60 @@ export interface components {
             /** @description The admin's own password, from which the core makes their realm key once it has the account's realm, so they sign in from away (D297 §3) */
             password: string;
         };
+        ClientLogArchiveBody: {
+            /**
+             * Format: int64
+             * @description How many entries the device dropped before these, its oldest, its store being full
+             */
+            droppedBefore?: number;
+            /** @description The page's log entries, oldest first */
+            entries: components["schemas"]["ClientLogEntryBody"][] | null;
+        };
+        ClientLogEntryBody: {
+            /** @description The built client's script the page runs: index-<hash>.js */
+            clientScript?: string;
+            /** @description A player's failure's code, as the player names it: network, decode, cannotMake... */
+            code?: string;
+            /**
+             * Format: int64
+             * @description How many of the page's lines its bounds dropped since the last it sent
+             */
+            droppedBefore?: number;
+            /**
+             * Format: int64
+             * @description The file that was playing
+             */
+            fileId?: number;
+            /**
+             * @description debug or info for a note of what the page did, logged at that level; absent for a failure
+             * @enum {string}
+             */
+            level?: "debug" | "info";
+            /** @description What failed, in the page's own words, one line */
+            message: string;
+            /**
+             * Format: int64
+             * @description When the page met it, on the device's clock, in Unix milliseconds
+             */
+            metAtMs: number;
+            /** @description The page's path when it failed, one line */
+            page: string;
+            /** @description The build the page names, as its orpheum-build meta says it */
+            pageBuild?: string;
+            /**
+             * Format: int64
+             * @description The playback that failed
+             */
+            playbackId?: number;
+            /** @description The server's code where the failure's cause was a refusal, or the client's own for an answer not in the server's shape */
+            problemCode?: string;
+            /** @description The failed request's ID, as its answer's X-Request-ID named it: the core's log carries it as requestId */
+            requestId?: string;
+            /** @description The failure's stack trace, the client's own scripts' entries, the innermost first */
+            trace?: components["schemas"]["TraceEntryBody"][] | null;
+            /** @description What failed where the player says, for the log alone, one line */
+            whatFailed?: string;
+        };
         ClientManifestBody: {
             manifest: string;
             publicKey: string;
@@ -3922,46 +3976,6 @@ export interface components {
             reached: string;
             /** @description Over WebRTC, its first connection's candidate pairs, the selected one and those to the core's host candidates first */
             webrtcPairs?: components["schemas"]["CandidatePairBody"][] | null;
-        };
-        ClientProblemInputBody: {
-            /** @description The built client's script the page runs: index-<hash>.js */
-            clientScript?: string;
-            /** @description A player's failure's code, as the player names it: network, decode, cannotMake... */
-            code?: string;
-            /**
-             * Format: int64
-             * @description How many of the page's lines its bounds dropped since the last it sent
-             */
-            droppedBefore?: number;
-            /**
-             * Format: int64
-             * @description The file that was playing
-             */
-            fileId?: number;
-            /**
-             * @description debug or info for a note of what the page did, logged at that level; absent for a failure
-             * @enum {string}
-             */
-            level?: "debug" | "info";
-            /** @description What failed, in the page's own words, one line */
-            message: string;
-            /** @description The page's path when it failed, one line */
-            page: string;
-            /** @description The build the page names, as its orpheum-build meta says it */
-            pageBuild?: string;
-            /**
-             * Format: int64
-             * @description The playback that failed
-             */
-            playbackId?: number;
-            /** @description The server's code where the failure's cause was a refusal, or the client's own for an answer not in the server's shape */
-            problemCode?: string;
-            /** @description The failed request's ID, as its answer's X-Request-ID named it: the core's log carries it as requestId */
-            requestId?: string;
-            /** @description The failure's stack trace, the client's own scripts' entries, the innermost first */
-            trace?: components["schemas"]["TraceEntryBody"][] | null;
-            /** @description What failed where the player says, for the log alone, one line */
-            whatFailed?: string;
         };
         ClientSettingsBody: {
             /** Format: int64 */
@@ -9108,6 +9122,37 @@ export interface operations {
             };
         };
     };
+    uploadClientLogArchive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientLogArchiveBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     getClientManifest: {
         parameters: {
             query?: never;
@@ -9147,37 +9192,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ClientPathBody"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    reportClientProblem: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ClientProblemInputBody"];
             };
         };
         responses: {

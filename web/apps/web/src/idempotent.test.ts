@@ -25,8 +25,8 @@ const sources: Record<string, string> = import.meta.glob(
  * D555 §3); and a tab on the WebRTC path offers its connections once signed in,
  * each offer a new connection, so a repeat makes another rather than doing one twice (D273 §8); and
  * a device showing its code asks for it, and how its pairing stands, on its own, asking again giving
- * the same code (D288 §1); a page tells the core of a failure it met on its own, each a report of
- * its own (failure-reports.ts), and so does the loader at a client origin (loader-core-log.ts);
+ * the same code (D288 §1); the loader at a client origin tells the core of a failure it met on its
+ * own (loader-core-log.ts; a page uploads its log through the SDK, keyed, D901 §3);
  * and a page tells the core how it chose its path once per reach, for
  * the log alone (path-choice.ts); and the loader at a link's origin asks the core to prove itself by
  * the link before it trusts the key it answered with, a proof asked again giving the same (D776 §12;
@@ -35,7 +35,6 @@ const sources: Record<string, string> = import.meta.glob(
 const notSentByAClick = new Set([
   "./transport-choice.ts",
   "./pairing.ts",
-  "./failure-reports.ts",
   "./loader-core-log.ts",
   "./path-choice.ts",
   "./loader-run-client.ts",

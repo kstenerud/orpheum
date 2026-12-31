@@ -167,8 +167,8 @@ answered is gone (D555 §12).
   launch carries a grant for one cast and its core's reach, with no session. The receiver reaches the
   core through the discovery, its first offer proven by the grant (`targetOfGuestGrant`), trades the
   grant at `POST /guest-receivers`, answers `ready` with its device or `failed` with why, and takes
-  the cast as a device of the guest's person (`src/device.ts`), its later offers proven by the guest's session. It keeps nothing
-  in storage, and stops once the core refuses the guest, whose device is gone when its cast ends.
+  the cast as a device of the guest's person (`src/device.ts`), its later offers proven by the guest's session. It keeps no session
+  in storage (only its log's waiting entries, D901 §5), and stops once the core refuses the guest, whose device is gone when its cast ends.
   `src/guest.test.ts`; only a device shows the whole: VQ302.
 - **Stops only for the sender it serves** (D661, D686 §3): a sender finished with its Cast session
   sends `{type: "done", deviceId}`, naming the device the receiver answered `ready` as, and leaves
@@ -234,8 +234,10 @@ answered is gone (D555 §12).
   and its file, a file it could not start, a grant it could not cast under, and what it did not catch.
   A Watch Together guest's part sends them by the guest's membership, as a guest reports by the
   grant it holds (D590 §3): its player's failure with its playback too, and a film of the group's it
-  could not start. None is sent after its cast or part ends. `src/failure-reports.ts`,
-  `src/guest.test.ts`, `src/guest-part.test.ts`.
+  could not start. They wait in its storage and are uploaded every 30 s in one log archive, as the
+  web client's are (D901 §5): what it meets with no cast or part, or after one ends, waits for the
+  next, and an upload that fails is kept and sent again under its key. `src/failure-reports.ts`,
+  `src/failure-reports.test.ts`, `src/guest.test.ts`, `src/guest-part.test.ts`.
 - **Runs on Chromium 90**, the 3rd-generation Chromecast's: the build lowers syntax to it
   (`vite.config.ts`'s target) and `src/old-engine.ts`, imported first, fills the methods the bundle
   calls that it lacks. `src/old-engine.test.ts`, `src/main.test.ts`; only a device shows the whole: VQ58.
