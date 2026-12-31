@@ -7,6 +7,7 @@ import { askedByOf } from "./seek-ahead.ts";
 import { seekAheadOf } from "./seek-ahead-video.ts";
 import { hearStanding } from "./video-standing.ts";
 import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 // The file's segments as the player skips them (segments.tsx): a skip's showing and its focus, and
 // the commercials skipped as the film comes to them.
@@ -109,10 +110,7 @@ export function useSkipShowing(at: number | undefined): {
 }
 
 /** Seeks the video in videoRef to the end of segment, its skip pressed. */
-export function skipPast(
-  videoRef: RefObject<HTMLVideoElement | null>,
-  segment: MediaSegment,
-): void {
+export function skipPast(videoRef: RefObject<VideoElement | null>, segment: MediaSegment): void {
   const video = videoRef.current;
   if (video !== null) {
     seekAheadOf(video).aim(segment.endMs, 0, askedByOf("skip", segment.type));
@@ -124,7 +122,7 @@ export function skipPast(
  * plans/media-segments.md: a commercial skips itself): seeking back into one plays it.
  */
 export function useSkippedCommercials(
-  video: HTMLVideoElement | null,
+  video: VideoElement | null,
   segments: readonly MediaSegment[],
 ): void {
   // Each commercial skipped, by where it starts: kept for the playback, whatever renders between.

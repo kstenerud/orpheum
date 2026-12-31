@@ -18,7 +18,7 @@ import {
   type MediaSegment,
 } from "./segments-skip.ts";
 import { useTellsOffered, type OfferPlace } from "./offer-place.ts";
-import { HAVE_CURRENT_DATA } from "@orpheum/sdk/media-element";
+import { HAVE_CURRENT_DATA, type VideoElement } from "@orpheum/sdk/media-element";
 
 // A segment and its skip's showing, which a cast's skip (cast-segments.tsx) reads too.
 
@@ -88,7 +88,7 @@ function skipTakingOf(skipped: readonly SkippedSegment[]): StandingTaken<number 
  */
 export function SkipOffer(
   props: OfferPlace & {
-    readonly videoRef: RefObject<HTMLVideoElement | null>;
+    readonly videoRef: RefObject<VideoElement | null>;
     readonly segments: readonly MediaSegment[];
     /** Whether Up next takes Skip credits' place: the episode has a next one. */
     readonly isCreditsLeftToUpNext: boolean;
@@ -135,7 +135,7 @@ export function SkipOffer(
  * page's, which leads its film; a Watch Together guest follows the host's skip.
  */
 export function SkipsCommercials(props: {
-  readonly video: HTMLVideoElement | null;
+  readonly video: VideoElement | null;
   readonly segments: readonly MediaSegment[];
 }): null {
   useSkippedCommercials(props.video, props.segments);

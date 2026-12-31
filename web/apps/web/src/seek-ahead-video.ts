@@ -10,9 +10,13 @@
 import { seekTo } from "@orpheum/player/without-hls";
 
 import { SeekAhead, seekAimedEvent, seekAskedEvent } from "./seek-ahead.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
+
+/** A video, the page's element or another engine, which is no page's and has no document. */
+type PageVideo = VideoElement & { readonly ownerDocument?: Document | null | undefined };
 
 /** Each video's seek being chosen. */
-const videoAheads = new WeakMap<HTMLVideoElement, SeekAhead>();
+const videoAheads = new WeakMap<VideoElement, SeekAhead>();
 
 /**
  * The seek being chosen on video, one for every press and bar that seeks it: an arrow's command
@@ -20,7 +24,7 @@ const videoAheads = new WeakMap<HTMLVideoElement, SeekAhead>();
  * chose. It tells the video seekAimedEvent as the place shown changes, and takes the video's seeked
  * as its seek landed; the player stops it as it lets the video go (stopSeekAheadOf).
  */
-export function seekAheadOf(video: HTMLVideoElement): SeekAhead {
+export function seekAheadOf(video: PageVideo): SeekAhead {
   const known = videoAheads.get(video);
   if (known !== undefined) {
     return known;
@@ -35,7 +39,7 @@ export function seekAheadOf(video: HTMLVideoElement): SeekAhead {
     changed: () => {
       video.dispatchEvent(new Event(seekAimedEvent));
     },
-    releases: video.ownerDocument.defaultView ?? undefined,
+    releases: releasesOf(video),
   });
   // Any seek landing ends the wait, a Watch Together follower's own undoing a seek too.
   video.addEventListener("seeked", () => {
@@ -52,6 +56,15 @@ export function seekAheadOf(video: HTMLVideoElement): SeekAhead {
  * (Stage, film-player.tsx). A seek a press aimed waits for the presses to rest, and with nothing to
  * stop it, it outlived the player and seeked a video no page showed (check-pr, 2026-11-18).
  */
-export function stopSeekAheadOf(video: HTMLVideoElement): void {
+export function stopSeekAheadOf(video: VideoElement): void {
   videoAheads.get(video)?.stop();
+}
+
+/**
+ * Where a press's release ends the seek it aimed (SeekAhead's releases): the window of the page the
+ * video is an element of; an engine that is no page's element has none, and its seeks wait for no
+ * release.
+ */
+function releasesOf(video: PageVideo): EventTarget | undefined {
+  return video.ownerDocument?.defaultView ?? undefined;
 }

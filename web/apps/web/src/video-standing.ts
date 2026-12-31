@@ -111,7 +111,7 @@ export function hearStanding(
 /** What a component takes of where a video stands, and when it draws again. */
 export interface StandingTaken<T> {
   /** What it takes of a reading. */
-  readonly take: (standing: VideoStanding, video: HTMLVideoElement) => T;
+  readonly take: (standing: VideoStanding, video: VideoElement) => T;
   /** Whether two takings mean the same to it: drawn again only when they do not. */
   readonly isSame: (one: T, other: T) => boolean;
   /** What it holds until it first reads. */
@@ -125,7 +125,7 @@ export interface StandingTaken<T> {
  * reading (hearStanding). taken and events are kept outside the component, the same at each render.
  */
 export function useVideoStanding<T>(
-  videoRef: RefObject<HTMLVideoElement | null>,
+  videoRef: RefObject<VideoElement | null>,
   events: readonly string[],
   taken: StandingTaken<T>,
 ): T {

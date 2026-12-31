@@ -184,7 +184,7 @@ function endingTakingOf(creditsStartMs: number | undefined): StandingTaken<Endin
  * the bar's too: a video that plays says so within a timeupdate's quarter second.
  */
 export function useEnding(
-  videoRef: RefObject<HTMLVideoElement | null>,
+  videoRef: RefObject<VideoElement | null>,
   creditsStartMs: number | undefined,
 ): Ending {
   const taking = useMemo(() => endingTakingOf(creditsStartMs), [creditsStartMs]);

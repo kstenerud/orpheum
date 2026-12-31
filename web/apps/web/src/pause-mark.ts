@@ -5,6 +5,7 @@ import { startGateWaitChangedEvent } from "@orpheum/sdk/start-gate";
 import { useState, type RefObject } from "react";
 
 import { useVideoStanding, type StandingTaken } from "./video-standing.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 // The pause mark over the picture (pause-mark-shown.tsx): when a pause shows it, and
 // for how long (D701 §2).
@@ -59,7 +60,7 @@ const haltTaking: StandingTaken<FilmHalt> = {
  * remote's, a click's, a tap's or another device's: there from the pause, its view fading it from
  * the first moment (pause-mark-shown.css); gone at once as it plays.
  */
-export function usePauseMark(videoRef: RefObject<HTMLVideoElement | null>): PauseMark | undefined {
+export function usePauseMark(videoRef: RefObject<VideoElement | null>): PauseMark | undefined {
   const halt = useVideoStanding(videoRef, haltEvents, haltTaking);
   const [wasPaused, setWasPaused] = useState(halt.isPaused);
   const [mark, setMark] = useState<PauseMark | undefined>(undefined);

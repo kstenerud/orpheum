@@ -11,6 +11,7 @@ import { askedByOf, seekAimedEvent } from "./seek-ahead.ts";
 import { seekAheadOf } from "./seek-ahead-video.ts";
 import { useVideoStanding, type StandingTaken, type VideoStanding } from "./video-standing.ts";
 import { useVideoSound } from "./video-sound.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 // The video on this page as the playback target the player's controls work (useVideoTarget): where
 // it stands, its play or pause and seeks over the element itself, and the rights the controls have
@@ -93,7 +94,7 @@ const standingEvents = [
 const shownStandingEvents = [...standingEvents, "timeupdate"];
 
 /** The bar's standing from the video's reading: where it stands is a seek's place while one is chosen. */
-function barStandingOf(standing: VideoStanding, video: HTMLVideoElement): Standing {
+function barStandingOf(standing: VideoStanding, video: VideoElement): Standing {
   return {
     positionMs: seekAheadOf(video).shownMs(standing.positionMs),
     reportedPositionMs: standing.positionMs,
@@ -131,7 +132,7 @@ const hiddenTaking: StandingTaken<Standing> = { ...shownTaking, isReadAtOnce: fa
  * hidden over a playing film rendered again at every timeupdate for the film's length, 1 ms each on a
  * Fire TV (the efficiency audit's finding 7); shown again, it reads where the film stands at once.
  */
-function useStanding(videoRef: RefObject<HTMLVideoElement | null>, isHidden: boolean): Standing {
+function useStanding(videoRef: RefObject<VideoElement | null>, isHidden: boolean): Standing {
   return useVideoStanding(
     videoRef,
     isHidden ? standingEvents : shownStandingEvents,
