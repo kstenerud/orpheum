@@ -209,6 +209,7 @@ User-Agent (D263; the User-Agent is logged only).
 | A WebRTC connection to Chrome carries 50–80 Mb/s on a fast link; Chrome's socket drops packets (`UdpRcvbufErrors`). | [Chrome reads a WebRTC connection through a 64 KiB socket buffer unless it has a video m-line](#chrome-reads-a-webrtc-connection-through-a-64-kib-socket-buffer-unless-it-has-a-video-m-line) |
 | Chrome cannot connect through a discovery; the core logs "the core refused the offer: 2 fingerprints". | [Chrome writes a=fingerprint in every m-line, Firefox once for the session](#chrome-writes-afingerprint-in-every-m-line-firefox-once-for-the-session) |
 | The core's "rtc connection ended" line reads zero for every SCTP figure after a Chromium page closes. | [Chromium ends a connection with DTLS close_notify and no SCTP ABORT, and pion then closes the whole peer connection](#chromium-ends-a-connection-with-dtls-close_notify-and-no-sctp-abort-and-pion-then-closes-the-whole-peer-connection) |
+| Both of a Mac's WebRTC connections died together at each Wi-Fi rejoin, the core logging `ice failed: the browser stopped answering`. | [macOS's temporary IPv6 address renewed on a Wi-Fi rejoin kills every WebRTC connection on the old address](#macoss-temporary-ipv6-address-renewed-on-a-wi-fi-rejoin-kills-every-webrtc-connection-on-the-old-address) |
 | On a lossy Wi-Fi every connection carried about 25 KB in 50 s, `cwndBytes=1191`, and the page gave each up. | [pion's SCTP backs its resends off to 60 s and narrows its window to one packet, so on a lossy link it goes quiet past the page's 40 s](#pions-sctp-backs-its-resends-off-to-60-s-and-narrows-its-window-to-one-packet-so-on-a-lossy-link-it-goes-quiet-past-the-pages-40-s) |
 | X265 makes every keyframe after the first a CRA (open GOP) | [x265 makes every keyframe after the first a CRA (open GOP)](#x265-makes-every-keyframe-after-the-first-a-cra-open-gop) |
 | The `segment` muxer misses a keyframe a hair before the cut time (10.009999 against 10.010) | [The `segment` muxer misses a keyframe a hair before the cut time (10.009999 against 10.010)](#the-segment-muxer-misses-a-keyframe-a-hair-before-the-cut-time-10009999-against-10010) |
@@ -797,7 +798,10 @@ User-Agent (D263; the User-Agent is logged only).
 - **What we do:** never rely on one state or its event. `watchGone` (`web/packages/sdk/src/rtc-peer.ts`)
   judges `connectionState`, `iceConnectionState` and `signalingState` together, at each of their events and
   every `peerLookEveryMs` (1 s) besides; either state `disconnected` for `disconnectedGraceMs` (5 s), or
-  `failed`/`closed`, or signalling `closed`, takes the connection as gone. A try to make its replacement is
+  `failed`/`closed`, or signalling `closed`, takes the connection as gone; one whose browser can restart
+  its ICE restarts it at once on `disconnected` instead, and is gone only when that fails ([the macOS
+  entry](#macoss-temporary-ipv6-address-renewed-on-a-wi-fi-rejoin-kills-every-webrtc-connection-on-the-old-address);
+  a Firefox that does not regather, bug 1552402, fails it and is replaced). A try to make its replacement is
   given up after `openTryMostMs`, its signaller's post aborted; failures are tried again after a wait that
   doubles to `replaceMostMs` (10 s), and at once on the window's `online` event, a try under way then given
   up (it began on the network that went). The connection back reports to the core's log how long the page
@@ -4522,6 +4526,37 @@ All except 5.9-5.13 are from reading hls.js 1.7.3's source (`research/abr-contro
   dcsctp's least window on a loss SACKs show is four MTUs (`net/dcsctp/public/dcsctp_options.h`,
   `cwnd_mtus_min = 4`), one after a timeout ([source](https://webrtc.googlesource.com/src/+/main/net/dcsctp/public/dcsctp_options.h);
   checked 2026-11-13).
+
+### macOS's temporary IPv6 address renewed on a Wi-Fi rejoin kills every WebRTC connection on the old address
+
+- **Technology:** macOS IPv6 privacy addresses (RFC 8981) under Chrome's WebRTC; the core's pion.
+- **Symptom:** on the owner's Mac, on a flaky Wi-Fi, both of the page's connections to the core, direct
+  over IPv6 (the Mac's candidate `prflx`), died together 11 times in 7 hours: the core logged `ice failed:
+  the browser stopped answering` with `t3Timeouts=9`, its window at one MTU and a 290-byte answer still
+  buffered 17 s later; the page took each as gone after 5000 ms disconnected and connected again within
+  half a second, but posters stuck for seconds and a video never started until a reload.
+- **Cause:** each rejoin gave the Mac a new temporary address in the same /64 (a new interface id), which
+  macOS uses for every new flow; the connection's selected pair still named the old one, which no longer
+  answered, and a browser restarts no connection's ICE by itself: it marks it `disconnected` and, some
+  25 s later, `failed`. Only the page's `restartIce()` and a new offer gather on the new address.
+- **What we do:** a page's connection that goes `disconnected` restarts its ICE at once
+  (`web/packages/sdk/src/rtc-restart.ts`, `watchGone` in `rtc-peer.ts`): its new offer goes through the
+  signaller it was made by, and the core, which knows it by its DTLS fingerprint and SDP session id,
+  restarts that connection's ICE (`internal/core/rtcapi/restart.go`), its DTLS, SCTP, channels and
+  requests carrying on. A restart that fails, or does not connect within 5 s of the answer, while the
+  connection is still not connected, takes it as gone and a new one is made as before. Restarting on a flap
+  that came back by itself costs nothing. `rtc-restart.test.ts`;
+  `TestRestart_AReOfferRestartsItsConnectionsICEAndItsRequestsCarryOn`; VQ631.
+- **Evidence:** **[owner]** 2026-12-31, the owner's Mac, Chrome, home network, `path=directIpv6`.
+  **[web]** No report found of this exact symptom. Apple Platform Security, "Wi-Fi privacy": temporary
+  addresses are used by default for new connections. A 2015 NANOG thread ("Question re session hijacking
+  in dual stack environments w/MacOS") reports Macs dropping IPv6 sessions as privacy extensions retire an
+  address, worked around with `net.inet6.ip6.use_tempaddr=0`. [Mozilla bug
+  1661059](https://bugzilla.mozilla.org/show_bug.cgi?id=1661059): Firefox's ICE chose the Mac's temporary
+  IPv6 address. Philipp Hancke's ["ICE restarts"](https://medium.com/@fippo/ice-restarts-5d759caceda6) and
+  Mozilla's WebRTC blog: the application restarts ICE, on `disconnected` or a moment after; [Mozilla bug
+  1525802](https://bugzilla.mozilla.org/show_bug.cgi?id=1525802): an ICE restart invoked twice in Firefox
+  failed (searched 2026-12-31).
 
 ### A page without the microphone gives only `.local` host candidates in Chrome and Safari, addresses in Firefox
 

@@ -505,9 +505,11 @@ WebRTC counts as the core's own origin (§3.7). Built (`rtcapi.IsOverWebRTC`).
   once, attracts every request in the least-loaded choice.
 - **ICE restart** when a connection is `disconnected` for more than a few seconds, its offer going
   through the discovery (or over the data channel while it lives), the existing channels carrying on
-  meanwhile (RFC 8445 §9 **[V, C6]**); a new race when it is `failed`. Until the restart is built, a
-  failed connection starts a new race (coherence §3.2). Not built: every offer makes a new
-  connection.
+  meanwhile (RFC 8445 §9 **[V, C6]**); a new race when it is `failed`. Built (2026-12-31): the page
+  restarts at once on `disconnected`, its re-offer through the signaller that made the connection
+  (the discovery or the core's own endpoint, never the data channel), and the core restarts the
+  connection the offer's DTLS fingerprint and SDP session id name (`internal/core/rtcapi/restart.go`,
+  `web/packages/sdk/src/rtc-restart.ts`); a restart that fails or does not connect starts a new race.
 - The core pings its signalling connection every 25–30 s and treats two missed pongs as dead, and
   reopens it at once on the backoff of §2, starting near 1 s (C11, D292 §9). Built (2026-10-14):
   `internal/core/discovery`'s `keepAlive`, every 27.5 s ±9%; staging's connection, idle, had been

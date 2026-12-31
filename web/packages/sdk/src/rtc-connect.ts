@@ -21,6 +21,7 @@ import { RelayCredentials, type IceServersAgain } from "./rtc-relay-credentials.
 import { climbLadder, lostToAnotherAttempt, type AttemptHooks } from "./rtc-ladder.ts";
 import { candidatePairsOf } from "./rtc-pairs.ts";
 import { peerOf } from "./rtc-peer.ts";
+import { restarterOf, type RestartingPeer } from "./rtc-restart.ts";
 import {
   clientConnections,
   RtcTransport,
@@ -465,7 +466,7 @@ async function connectAttempt(
     await withinConnectTimeout(verdict);
     noteStep("WebRTC: the core held the connection");
     reportIfSlow(offered, { startedMonoMs, gatheredMonoMs, answeredMonoMs, connectedMonoMs });
-    return peerOf(peer, rtcConfig.iceServers);
+    return peerOf(peer, rtcConfig.iceServers, restarterFor(peer, { signaller, rtcConfig, answer }));
   } catch (error: unknown) {
     noteFailure(error, signal);
     peer?.close();
@@ -473,6 +474,37 @@ async function connectAttempt(
   } finally {
     signal.removeEventListener("abort", giveUp);
   }
+}
+
+/**
+ * The restart of peer's ICE on the core's connection, its offer through signaller, whose first answer
+ * was answer, its candidates waited for as rtcConfig's were (rtc-restart.ts); none where the browser
+ * cannot restart one.
+ */
+function restarterFor(
+  peer: RtcPeer,
+  made: {
+    readonly signaller: Signaller;
+    readonly rtcConfig: RtcConfig;
+    readonly answer: Description;
+  },
+): (() => Promise<void>) | undefined {
+  const { signaller, rtcConfig, answer } = made;
+  if (!canRestartIce(peer)) {
+    return undefined;
+  }
+  return restarterOf({
+    peer,
+    answerSdp: answer.sdp,
+    ask: async (sdp, signal) => (await signaller({ type: "offer", sdp }, signal)).sdp,
+    gathered: () => gathered(peer, hasRelayServer(rtcConfig)),
+    withinMs: connectTimeoutMs,
+  });
+}
+
+/** Whether the browser can restart peer's ICE. */
+function canRestartIce(peer: RtcPeer): peer is RtcPeer & RestartingPeer {
+  return typeof peer.restartIce === "function";
 }
 
 /** When, on performance.now's clock, an attempt began and each of its steps before the verdict ended. */

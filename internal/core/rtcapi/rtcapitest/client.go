@@ -166,6 +166,45 @@ func Dial(tb testing.TB, answer Answerer, wait time.Duration, options ...Option)
 	}
 }
 
+// RestartICE restarts the client's ICE as a browser's restartIce does, its re-offer going to the core
+// through answer, and waits until its ICE has connected again. It returns the core's answer.
+func (client *Client) RestartICE(answer Answerer) string {
+	client.tb.Helper()
+	reconnected := make(chan struct{})
+	var isChecking atomic.Bool
+	var once sync.Once
+	client.connection.OnICEConnectionStateChange(func(state webrtc.ICEConnectionState) {
+		if state == webrtc.ICEConnectionStateChecking {
+			isChecking.Store(true)
+		}
+		isUp := state == webrtc.ICEConnectionStateConnected || state == webrtc.ICEConnectionStateCompleted
+		if isUp && isChecking.Load() {
+			once.Do(func() { close(reconnected) })
+		}
+	})
+	offer, err := client.connection.CreateOffer(&webrtc.OfferOptions{ICERestart: true})
+	if err != nil {
+		client.tb.Fatal(err)
+	}
+	gathered := webrtc.GatheringCompletePromise(client.connection)
+	if err = client.connection.SetLocalDescription(offer); err != nil {
+		client.tb.Fatal(err)
+	}
+	receive(client.tb, gathered, "the client's candidates after its restart")
+	local := client.connection.LocalDescription()
+	answered, err := answer(client.tb.Context(), rtcapi.Description{Type: local.Type.String(), SDP: local.SDP})
+	if err != nil {
+		client.tb.Fatal(err)
+	}
+	restarted := webrtc.SessionDescription{Type: webrtc.SDPTypeAnswer, SDP: answered.SDP}
+	if err = client.connection.SetRemoteDescription(restarted); err != nil {
+		client.tb.Fatal(err)
+	}
+	client.answerSDP = answered.SDP
+	receive(client.tb, reconnected, "the connection's ICE after its restart")
+	return answered.SDP
+}
+
 // Verdict is what the core told the client on its negotiation channel, once it did.
 func (client *Client) Verdict() rtcapi.Verdict {
 	client.tb.Helper()
@@ -297,6 +336,14 @@ func (channel *Channel) IsEndedWithin(wait time.Duration) bool {
 	case <-timer.C:
 		return false
 	}
+}
+
+// End sends the empty message that ends the body of a request Begin sent only the head of.
+func (channel *Channel) End() error {
+	if err := channel.channel.Send([]byte{}); err != nil {
+		return fmt.Errorf("end a request: %w", err)
+	}
+	return nil
 }
 
 // Close closes the channel from the client's end, as a browser does with a request its caller

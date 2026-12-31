@@ -585,3 +585,48 @@ describe("an attempt asking a relay fetches its credentials again once they are 
     (transport as RtcTransport).close();
   });
 });
+
+/** A racing peer whose browser can restart its ICE, and whose connection the network can drop. */
+class RestartablePeer extends RacingPeer {
+  restarted = 0;
+  restartIce(): void {
+    this.restarted += 1;
+  }
+  disconnects(): void {
+    this.connectionState = "disconnected";
+    this.iceConnectionState = "disconnected";
+  }
+}
+
+describe("a connection disconnected restarts its ICE through the signaller that connected it", () => {
+  afterEach(() => {
+    forgetSteps();
+    forgetRelayNeeded();
+    vi.useRealTimers();
+    racingPeers.length = 0;
+  });
+
+  it("offers again through the same signaller once disconnected, its ICE restarted", async () => {
+    vi.useFakeTimers();
+    const offers: string[] = [];
+    const signaller: Signaller = (offer) => {
+      offers.push(offer.sdp);
+      return Promise.resolve({ type: "answer", sdp: "v=0" });
+    };
+    const connecting = connectRtc(signaller, stunOnly, {
+      count: 1,
+      newPeer: (config) => new RestartablePeer(config),
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    const peer = racingPeers[0] as RestartablePeer;
+    peer.connects();
+    const transport = await connecting;
+    expect(offers).toHaveLength(1);
+    peer.disconnects();
+    await vi.advanceTimersByTimeAsync(2_500);
+    expect(peer.restarted).toBe(1);
+    expect(offers).toHaveLength(2);
+    expect(peer.isClosed).toBe(false);
+    transport.close();
+  });
+});

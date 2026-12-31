@@ -15,6 +15,7 @@ import { NotTheServersOwn, Refusal } from "./failure-verdict.ts";
 import { ed25519KeyOf } from "./key-encoding.ts";
 import type { Description, Signaller } from "./rtc-connect.ts";
 import { offerThroughDiscovery } from "./relayed-offer.ts";
+import { fingerprintOf, hasOneSha256Fingerprint } from "./sdp-fingerprint.ts";
 import { isOrBehind, reaching, RefusedForGood } from "./rtc-reopen.ts";
 import { waitMs } from "./wait-ms.ts";
 import { locatedOf, type Located } from "./discovery-located.ts";
@@ -88,27 +89,6 @@ export async function offerProof(
   fingerprint: string,
 ): Promise<string> {
   return base64url(await hmacSha256(key, `${discoveryPrefix}offer\n${fingerprint}`));
-}
-
-/** Each a=fingerprint value an SDP carries, in its order. */
-function fingerprintsOf(sdp: string): string[] {
-  const mark = "a=fingerprint:";
-  return sdp
-    .replaceAll("\r\n", "\n")
-    .split("\n")
-    .filter((line) => line.startsWith(mark))
-    .map((line) => line.slice(mark.length));
-}
-
-/** The DTLS fingerprint an SDP carries, its first a=fingerprint value: rtcapi.FingerprintOf. */
-export function fingerprintOf(sdp: string): string {
-  return fingerprintsOf(sdp)[0] ?? "";
-}
-
-/** Whether sdp carries one DTLS fingerprint, and that one SHA-256's (D776 §12). */
-export function hasOneSha256Fingerprint(sdp: string): boolean {
-  const fingerprints = fingerprintsOf(sdp);
-  return fingerprints.length === 1 && /^sha-256 /iu.test(fingerprints[0] ?? "");
 }
 
 /** An identity key's fingerprint, its encoding's SHA-256 in base64url: proof.Fingerprint (D617). */

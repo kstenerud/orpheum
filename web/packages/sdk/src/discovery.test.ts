@@ -3,14 +3,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { verifyClientManifest } from "./client-manifest.ts";
+import { fingerprintOf, hasOneSha256Fingerprint } from "./sdp-fingerprint.ts";
 
 import {
   answerMessage,
   base64url,
   discoverySignaller,
-  fingerprintOf,
   fromBase64,
-  hasOneSha256Fingerprint,
   keyFingerprint,
   keyPins,
   keyProofOf,

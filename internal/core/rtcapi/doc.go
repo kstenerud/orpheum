@@ -149,6 +149,12 @@
 //     DefaultMaxConnections until SetMaxConnections names another (the config's
 //     webrtc.max_connections, D348). TestAnswer_RefusesWhatIsNotAnOfferAndPastTheLimit,
 //     TestSetMaxConnections_RefusesAnOfferPastTheConfiguredLimit.
+//   - A re-offer of a connection the core holds, named by its DTLS fingerprint, its SDP session id,
+//     the way it came and its page's origin, and naming new ICE credentials, restarts that
+//     connection's ICE instead of making another, its channels and requests carrying on; it counts
+//     against no limit, and one that fails leaves the connection as it was; an offer naming the ICE
+//     credentials it has makes a connection of its own.
+//     TestRestart_AReOfferRestartsItsConnectionsICEAndItsRequestsCarryOn.
 //   - An offer a discovery passed on is checked by the core before any connection is made: one
 //     sha-256 fingerprint, at most MaxRelayedCandidates candidates, mDNS ones dropped and so is every
 //     one naming an address that is private, loopback, link-local or in the core's own networks; its

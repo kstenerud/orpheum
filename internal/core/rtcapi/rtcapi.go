@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net"
 	"net/http"
 	"net/netip"
@@ -185,6 +186,9 @@ type Server struct {
 	// from numbered.
 	held     map[*webrtc.PeerConnection]*heldConnection
 	numbered int64
+	// offered are the connections held, by what their first offer named them by (offerKeyOf), so
+	// their client's re-offer restarts their ICE (restartICE).
+	offered map[offerKey]*webrtc.PeerConnection
 	// failedRelays are the relays marked failed, by name, with when (D567 §3).
 	failedRelays map[string]time.Time
 	// lanPort, lanIPs and lanMux are where the core takes WebRTC at home (ListenLAN,
@@ -275,6 +279,7 @@ func New(ctx context.Context, handler http.Handler, logger *slog.Logger) *Server
 		connections: map[*webrtc.PeerConnection]bool{}, paths: map[Path]int{},
 		sources: map[*webrtc.PeerConnection]netip.Prefix{},
 		held:    map[*webrtc.PeerConnection]*heldConnection{},
+		offered: map[offerKey]*webrtc.PeerConnection{},
 	}
 	server.engine.Store(new(settings(paced)))
 	server.relayedEngine.Store(new(server.relayedSettings()))
@@ -458,16 +463,21 @@ func (server *Server) Answer(ctx context.Context, offer Description) (Descriptio
 	if offer.Type != webrtc.SDPTypeOffer.String() {
 		return Description{}, fmt.Errorf("want an offer, not %q", offer.Type)
 	}
-	return server.answerWith(ctx, *server.engine.Load(), offer.SDP, offer.PageOrigin, nil)
+	return server.answerWith(ctx, *server.engine.Load(), offerOwn, offer.SDP, offer.PageOrigin, nil)
 }
 
-// answerWith answers an offer's SDP with a connection of engine's settings, whose requests carry
-// pageOrigin (PageOriginOf), telling onProvenAtHome, unless nil, when the connection proves itself
-// from home.
+// answerWith answers an offer's SDP, which came by way of via, with a connection of engine's settings,
+// whose requests carry pageOrigin (PageOriginOf), telling onProvenAtHome, unless nil, when the
+// connection proves itself from home. A re-offer of a connection the core holds (offerKeyOf) restarts
+// its ICE instead (restartICE).
 func (server *Server) answerWith(
-	ctx context.Context, engine webrtc.SettingEngine, offerSDP, pageOrigin string,
+	ctx context.Context, engine webrtc.SettingEngine, via offeredBy, offerSDP, pageOrigin string,
 	onProvenAtHome func(ProvenAtHome),
 ) (Description, error) {
+	key := offerKeyOf(offerSDP, via, pageOrigin)
+	if held, record := server.restartedFor(key, offerSDP); held != nil {
+		return server.restartICE(ctx, held, record, offerSDP)
+	}
 	mayRelay := offersRelayed(offerSDP)
 	if mayRelay {
 		server.askForRelayCredential(ctx)
@@ -481,6 +491,7 @@ func (server *Server) answerWith(
 		server.forget(connection)
 		return Description{}, errors.Join(err, connection.Close())
 	}
+	server.keepOffered(key, connection)
 	return answer, nil
 }
 
@@ -743,6 +754,7 @@ func (server *Server) forget(connection *webrtc.PeerConnection) {
 	delete(server.connections, connection)
 	delete(server.sources, connection)
 	delete(server.held, connection)
+	maps.DeleteFunc(server.offered, func(_ offerKey, each *webrtc.PeerConnection) bool { return each == connection })
 	if wasHeld {
 		if to := record.pacedTo.Load(); to != nil {
 			server.pacer.forget(*to)
@@ -761,6 +773,7 @@ func (server *Server) Close() error {
 	}
 	server.connections = map[*webrtc.PeerConnection]bool{}
 	server.sources = map[*webrtc.PeerConnection]netip.Prefix{}
+	server.offered = map[offerKey]*webrtc.PeerConnection{}
 	server.mutex.Unlock()
 	var errs []error
 	for index, connection := range held {

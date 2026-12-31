@@ -18,11 +18,18 @@ import type {
 } from "./rtc-types.ts";
 
 /**
- * How long a connection may stay disconnected before it counts as gone and is replaced: a phone's
- * moment out of signal comes back by itself, but one moving from Wi-Fi to mobile data never does
- * until an ICE restart, which the core cannot take yet (plans/webrtc-transport.md W2d).
+ * How long a connection that cannot restart its ICE may stay disconnected before it counts as gone
+ * and is replaced: a phone's moment out of signal comes back by itself, but one moving from Wi-Fi to
+ * mobile data never does (plans/webrtc-transport.md W2d). One that can restarts at once instead
+ * (watchGone).
  */
 export const disconnectedGraceMs = 5000;
+
+/**
+ * How long a connection whose ICE restart the core answered may take to connect again before it
+ * counts as gone and is replaced: pion's checks of the new candidates take a round trip or two.
+ */
+export const restartConnectsWithinMs = 5000;
 
 /**
  * How often a connection's states are looked at besides their events: a browser that moves them
@@ -76,13 +83,15 @@ export function canCarry(peer: StatesPeer): boolean {
 }
 
 /**
- * What watchGone reads the time from, whom it tells each judging that finds a peer not gone, and
- * where it hears that the browser said its network changed (peerOf's networkChanged).
+ * What watchGone reads the time from, whom it tells each judging that finds a peer not gone, where it
+ * hears that the browser said its network changed (peerOf's networkChanged), and how the peer's ICE
+ * restarts, where it can (rtc-restart.ts).
  */
 export interface WatchTold {
   readonly nowMs?: () => number;
   readonly judged?: () => void;
   readonly onNetworkChanged?: (listener: () => void) => void;
+  readonly restart?: (() => Promise<void>) | undefined;
 }
 
 /**
@@ -96,7 +105,12 @@ export interface WatchTold {
  * browser's network changed (told's onNetworkChanged), it is judged at once, and one disconnected
  * then or within disconnectedGraceMs after is gone at once, its grace cut short: the grace waits for
  * a moment out of signal, and a connection a network change disconnected never comes back by itself
- * (plan item 10, option D). One that stays connected is left as it was. Returns the end of watching.
+ * (plan item 10, option D). One that stays connected is left as it was.
+ *
+ * Given told's restart, a peer disconnected restarts its ICE at once instead, once each time it goes
+ * disconnected, with no grace and no cutting short: it is gone only when the restart fails, or does
+ * not connect within restartConnectsWithinMs of the core's answer, and not when it came back connected
+ * meanwhile by itself, as Firefox's flaps do (idiosyncrasies.md). Returns the end of watching.
  */
 export function watchGone(
   peer: StatesPeer,
@@ -110,6 +124,7 @@ export function watchGone(
   const stop = (): void => {
     clearTimeout(grace);
     clearInterval(looking);
+    restarts.stop();
   };
   const gone = (why: string): void => {
     stop();
@@ -123,10 +138,15 @@ export function watchGone(
     if (isGone) {
       return;
     }
-    const why = goneAtOnceWhy(peer, isJustChanged());
+    const why = goneAtOnceWhy(peer, isJustChanged() && told.restart === undefined);
     if (why !== undefined) {
       gone(why);
-    } else if (isDisconnected(peer)) {
+      return;
+    }
+    if (restarts.takeOver() || !isDisconnected(peer)) {
+      clearTimeout(grace);
+      grace = undefined;
+    } else {
       grace ??= setTimeout(() => {
         grace = undefined;
         // Judged again as the grace ends: one back by now, told by no event yet, is not gone.
@@ -136,13 +156,10 @@ export function watchGone(
           judge();
         }
       }, disconnectedGraceMs);
-      judged();
-    } else {
-      clearTimeout(grace);
-      grace = undefined;
-      judged();
     }
+    judged();
   };
+  const restarts = restartsOf(peer, told.restart, { judge, gone });
   const looking = setInterval(() => {
     lookAfter(unrunFor(), judge, gone);
   }, peerLookEveryMs);
@@ -152,6 +169,83 @@ export function watchGone(
   const isJustChanged = heardChange(told.onNetworkChanged, nowMs, judge);
   judge();
   return stop;
+}
+
+/** A peer's ICE restarts as watchGone makes them: whether one takes the judging over, and their end. */
+interface Restarts {
+  /**
+   * Whether a restart has the peer now: one under way or settling, or one begun now as it is
+   * disconnected and none was since it last was connected; false for a peer connected again.
+   */
+  takeOver(): boolean;
+  stop(): void;
+}
+
+/**
+ * The ICE restarts of peer through restart, none where it is not given; each that fails, or does not
+ * connect within restartConnectsWithinMs, while peer is not connected, told to gone, and peer judged
+ * otherwise as each ends.
+ */
+function restartsOf(
+  peer: StatesPeer,
+  restart: (() => Promise<void>) | undefined,
+  { judge, gone }: { readonly judge: () => void; readonly gone: (why: string) => void },
+): Restarts {
+  let isTried = false;
+  let isUnderWay = false;
+  let isStopped = false;
+  let settling: ReturnType<typeof setTimeout> | undefined;
+  const ended = (why: string): void => {
+    if (isStopped) {
+      return;
+    }
+    if (peer.connectionState === "connected") {
+      judge();
+    } else {
+      gone(why);
+    }
+  };
+  const settled = (): void => {
+    isUnderWay = false;
+    // Stopped meanwhile, it ends told to no one (ended).
+    settling = setTimeout(() => {
+      settling = undefined;
+      ended(`its ICE restart did not connect within ${String(restartConnectsWithinMs)} ms`);
+    }, restartConnectsWithinMs);
+    judge();
+  };
+  const failed = (error: unknown): void => {
+    isUnderWay = false;
+    ended(`its ICE restart failed: ${error instanceof Error ? error.message : String(error)}`);
+  };
+  return {
+    takeOver: () => {
+      if (restart === undefined) {
+        return false;
+      }
+      if (peer.connectionState === "connected" && !isDisconnected(peer)) {
+        isTried = false;
+        clearTimeout(settling);
+        settling = undefined;
+        return false;
+      }
+      if (isUnderWay || settling !== undefined) {
+        return true;
+      }
+      if (isTried || !isDisconnected(peer)) {
+        return false;
+      }
+      isTried = true;
+      isUnderWay = true;
+      noteStep("WebRTC: restarting a connection's ICE");
+      restart().then(settled, failed);
+      return true;
+    },
+    stop: () => {
+      isStopped = true;
+      clearTimeout(settling);
+    },
+  };
 }
 
 /** Whether peer's connection or its ICE is disconnected. */
@@ -219,9 +313,14 @@ function lookAfter(unrunMs: number, judge: () => void, gone: (why: string) => vo
  * A browser's peer connection as the transport uses it: each channel delivers ArrayBuffers, it says
  * whether it can carry a request now (canCarry) and each time its states were judged, and it says
  * once when it is gone, and why (watchGone), judged at once when told its network changed; and the
- * route its selected pair takes, its relay told by iceServers, the ones it was made with.
+ * route its selected pair takes, its relay told by iceServers, the ones it was made with; its ICE
+ * restarted through restart, where given, as it goes disconnected (watchGone).
  */
-export function peerOf(peer: RtcPeer, iceServers: readonly IceServer[] = []): PeerLike {
+export function peerOf(
+  peer: RtcPeer,
+  iceServers: readonly IceServer[] = [],
+  restart?: () => Promise<void>,
+): PeerLike {
   let stopWatching = (): void => undefined;
   const judgedListeners: (() => void)[] = [];
   const changedListeners: (() => void)[] = [];
@@ -254,6 +353,7 @@ export function peerOf(peer: RtcPeer, iceServers: readonly IceServer[] = []): Pe
     onGone: (listener) => {
       stopWatching = watchGone(peer, listener, {
         judged,
+        restart,
         onNetworkChanged: (changed) => {
           changedListeners.push(changed);
         },

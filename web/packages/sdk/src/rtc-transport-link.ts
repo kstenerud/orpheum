@@ -22,8 +22,9 @@ export interface PeerLike {
   createDataChannel(label: string): ChannelLike;
   close(): void;
   /**
-   * Tells listener, once, that the connection is gone for good, and why: failed, closed, or
-   * disconnected longer than disconnectedGraceMs (rtc-peer.ts). A test's peer may never tell.
+   * Tells listener, once, that the connection is gone for good, and why: failed, closed, its ICE
+   * restart failed or did not connect, or, where it cannot restart, disconnected longer than
+   * disconnectedGraceMs (rtc-peer.ts). A test's peer may never tell.
    */
   onGone?(listener: (why: string) => void): void;
   /**
@@ -35,7 +36,8 @@ export interface PeerLike {
   onJudged?(listener: () => void): void;
   /**
    * The browser said its network changed: its states are judged at once, and one disconnected then
-   * or soon after is gone without its grace (rtc-peer.ts's watchGone). A test's peer may ignore it.
+   * or soon after is gone without its grace, or restarts its ICE where it can (rtc-peer.ts's
+   * watchGone). A test's peer may ignore it.
    */
   networkChanged?(): void;
   /** Its candidate pairs as the browser sees them (rtc-pairs.ts); a test's peer may have none. */

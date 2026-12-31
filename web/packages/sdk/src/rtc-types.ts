@@ -91,6 +91,8 @@ export interface RtcPeer {
   readonly localDescription: { readonly sdp: string } | null;
   createDataChannel(label: string): RtcDataChannel;
   addTransceiver(kind: "video", init: { direction: "recvonly" }): unknown;
+  /** Absent where a browser cannot restart a connection's ICE (rtc-restart.ts). */
+  restartIce?(): void;
   createOffer(): Promise<SessionDescription>;
   setLocalDescription(description: SessionDescription): Promise<void>;
   setRemoteDescription(description: SessionDescription): Promise<void>;
