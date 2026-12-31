@@ -46036,10 +46036,10 @@ holds them until someone signs in.
 
 **Proven by** (1–5 built; 6 waits on the owner: a report listing each subtitle track's language and kind outgrows the playback report's room in one channel message, 47,034 of its 49,152 bytes now, so the subtitle tracks a report holds, the fields it carries or the message's room must change first):
 
-- 1: target-tracks.test.ts "lists the page's audio tracks as a castee says them, the chosen one current"; target-tracks.test.ts "lists the subtitles by key and the label given, the chosen one current, a track with no key left out (D903 §2)"; target-tracks.test.ts "lists its audio and subtitle tracks and the current of each as it says them"; target-tracks.test.ts "sends each choice to the castee through the connection"
+- 1: target-tracks.test.ts "lists the page's audio tracks as a castee says them, the chosen one current"; target-tracks.test.ts "lists the subtitles by key and the label given, the chosen one current, a track with no key left out (D903 §2)"; target-tracks.test.ts "lists the core's tracks for its playback and the current of each as it says them"; target-tracks.test.ts "sends each choice to the castee through the connection"
 - 2: player-menus.test.tsx "lists no subtitle track with no key in 💬's Subtitles, nor draws 💬 for one alone, as a remote's list leaves it out (D903 §2)"; the menus read and choose through `target.tracks` alone, by the web lint refusing `PlayerTracksContext` and `@orpheum/player`'s track switching in their files
 - 3: player-tracks.test.tsx "chooses nothing for a second choice of the track playing or the subtitles showing, keeping no preference and playing nothing (D903 §3)"; target-menus.test.tsx "chooses no track or subtitles here or on a castee as the target swaps between them (D903 §3)"; castee-target.test.tsx "sends no track or subtitle choice as the castee's reports move from one track to another (D903 §3)"; target-tracks.test.ts "sends nothing for a choice of the audio track or subtitles the castee says it plays (D903 §3)"; hls.test.ts "names who asked for a track in its note, so a sound lost after a switch can be matched to the choice (D903 §3)"; ladder-sound.test.ts "tells its player who asked for the track, for its note (D903 §3)"; the cast receiver's sound-panel.test.ts "names its remote as who asked for a track it switches to, for the player's note (D903 §3)"
-- 4: unchanged (D555 §5): target-tracks.test.ts "lists its audio and subtitle tracks and the current of each as it says them"
+- 4: unchanged (D555 §5): target-tracks.test.ts "lists the core's tracks for its playback and the current of each as it says them"
 - 5: cast-remote-keep.test.tsx "keeps no track a guest receiver ignores, and the one its report shows (D903 §5)"; cast-remote-keep.test.tsx "keeps each choice it sends a guest receiver, as the Play page keeps it, a track once the receiver's report shows it (D903 §5)"
 
 ## D904 — A hole in a picture is the picture before it held over it
@@ -46098,3 +46098,9 @@ route returning them ("ok then we go with your recommendations"). Amends D371 §
    key the wire never carries.
 
 **Status:** decided (2026-12-31).
+
+**Proven by** (1–3 built):
+
+- 1: listed_test.go "TestListedOf_AnIssuedPlaybackKeepsTheTracksARemoteLists"; tracks_test.go "TestHub_ACasteesTracksAreSentOnceForEachPlayback"; tracks_test.go "TestHub_ADeviceJoiningACastIsSentItsTracks"; tracks_test.go "TestHub_NoTracksAreSentForAPlaybackNotTheSessionsFilms"; text_bounds_internal_test.go "TestTextBounds_TheCoreCutsTheTracksItSends"; target-tracks.test.ts "lists none of another playback's tracks than the one the castee says it plays (D905 §1)"
+- 2: target-tracks.test.ts "names each subtitle in the viewer's language, as the Play page names it (D905 §2)"
+- 3: tracks_test.go "TestHub_OnlyACasteesPlaybackIsInTheRoster"; the size tests in together_message_size_internal_test.go of a roster of two castees and of a tracks message, each at every bound; together-own.test.tsx "says no playback in its own session, nor in the Watch Together session it hosts: a castee alone says one, in its cast's (D905 §3)"; cast-receiver-sound.test.tsx "tells the cast's session how it sounds, and hears its remote there, while it leads Watch Together"

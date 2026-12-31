@@ -9,7 +9,7 @@
  * so its subtitles could only be changed after taking control back.
  */
 
-import type { PictureChoice, PlaybackPicture, SubtitleOption } from "@orpheum/sdk/playback-picture";
+import type { PictureChoice, PlaybackPicture } from "@orpheum/sdk/playback-picture";
 import { createContext, use, useEffect, type Context } from "react";
 
 import { useLatest } from "./latest.ts";
@@ -20,7 +20,6 @@ import { useLatest } from "./latest.ts";
  */
 interface ShownSubtitles {
   readonly key: string | undefined;
-  readonly options: readonly SubtitleOption[];
   readonly offsetMs: number;
 }
 
@@ -80,7 +79,6 @@ export function newPicturePanel(): PicturePanel & PicturePanelControls {
         : {
             subtitleKey: subtitles?.key,
             subtitleOffsetMs: subtitles?.offsetMs,
-            subtitles: subtitles?.options ?? [],
             canPlayOriginal: playOriginal !== undefined,
           },
     subscribe: (listener) => {
@@ -123,10 +121,10 @@ export const PicturePanelContext: Context<(PicturePanel & PicturePanelControls) 
 export function useSubtitlesShownToARemote(shown: ShownSubtitles, ways: SubtitleWays): void {
   const panel = use(PicturePanelContext);
   const waysRef = useLatest(ways);
-  const { key, options, offsetMs } = shown;
+  const { key, offsetMs } = shown;
   useEffect(() => {
     panel?.showSubtitles(
-      { key, options, offsetMs },
+      { key, offsetMs },
       {
         choose: (chosen) => {
           waysRef.current.choose(chosen);
@@ -136,7 +134,7 @@ export function useSubtitlesShownToARemote(shown: ShownSubtitles, ways: Subtitle
         },
       },
     );
-  }, [panel, key, options, offsetMs, waysRef]);
+  }, [panel, key, offsetMs, waysRef]);
   useEffect(
     () => () => {
       panel?.showSubtitles(undefined);

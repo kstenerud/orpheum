@@ -16,12 +16,7 @@ import {
   type SwitchesSound,
 } from "@orpheum/player";
 import type { components } from "@orpheum/sdk/gen/api";
-import type {
-  PlaybackSound,
-  PlayerSoundRangeMode,
-  SoundChoice,
-  SoundTrack,
-} from "@orpheum/sdk/playback-sound";
+import type { PlaybackSound, PlayerSoundRangeMode, SoundChoice } from "@orpheum/sdk/playback-sound";
 import type { RemotesPanel } from "@orpheum/sdk/receiver-panels";
 
 import type { SystemVolume } from "./caf.ts";
@@ -36,16 +31,6 @@ export type SoundDecision = Partial<
 
 /** One of the ladder's sounds, as the decision names it. */
 type LadderSound = components["schemas"]["SoundTrackBody"];
-
-/** One of the film's audio tracks, as the remote names it. */
-function soundTrackOf(track: components["schemas"]["AudioTrackBody"]): SoundTrack {
-  return {
-    streamId: track.streamId,
-    language: track.language,
-    kind: track.kind,
-    ...(track.containerTitle === undefined ? {} : { containerTitle: track.containerTitle }),
-  };
-}
 
 /** The audio track a film starts with: the core's choice, else the ladder's first. */
 function startingTrackOf(decision: SoundDecision): number {
@@ -102,7 +87,6 @@ export interface SoundAudio {
  */
 export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
   private readonly listeners = new Set<() => void>();
-  private readonly tracks: readonly SoundTrack[];
   /** The ladder sound playing, or to start on: its track and whether boosted. */
   private playing: PlayingSound;
   private soundOffsetMs = 0;
@@ -117,9 +101,6 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
     private readonly ways: SoundWays,
     private readonly audio: SoundAudio = {},
   ) {
-    this.tracks = (decision.audioTracks ?? [])
-      .filter((track) => this.renditionOf(track.audioTrackIndex, false) !== undefined)
-      .map(soundTrackOf);
     const audioTrackIndex = startingTrackOf(decision);
     const { preferences } = decision;
     const isBoosted =
@@ -172,7 +153,6 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
         ? {}
         : { soundRangeMode: range }),
       ...(track === undefined ? {} : { audioStreamId: track.streamId }),
-      audioTracks: this.tracks,
       soundOffsetMs: this.soundOffsetMs,
       ...(volume === undefined
         ? {}

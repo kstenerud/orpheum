@@ -191,10 +191,6 @@ describe("a film's sound between a player and its remote", () => {
   const sound: PlaybackSound = {
     isBoostOn: false,
     audioStreamId: 2,
-    audioTracks: [
-      { streamId: 1, language: "en", kind: "plain" },
-      { streamId: 2, language: "de", containerTitle: "Director", kind: "commentary" },
-    ],
     channels: [{ channel: "film", level: 0.4, isMuted: true }], // D440 §2
   };
 
@@ -211,8 +207,7 @@ describe("a film's sound between a player and its remote", () => {
             playback: {
               delivery: "direct",
               sound: {
-                // The server omits an empty language and a zero level.
-                audioTracks: [{ streamId: 4, kind: "plain" }],
+                // The server omits a zero level.
                 channels: [{ channel: "film" }],
               },
             },
@@ -224,21 +219,14 @@ describe("a film's sound between a player and its remote", () => {
     expect(connection.snapshot().roster[0]?.devices[1]?.playback?.sound).toEqual({
       isBoostOn: undefined,
       audioStreamId: undefined,
-      audioTracks: [{ streamId: 4, language: "", kind: "plain" }],
       channels: [{ channel: "film", level: 0, isMuted: false }],
     });
-    // A track of a kind this client does not know was read as plain, and a channel no player mixes
-    // was dropped alone.
-    expect(
-      refusalOf(
-        playing({ delivery: "direct", sound: { audioTracks: [{ streamId: 4, kind: "x" }] } }),
-      ),
-    ).toBe(refusedAt("sound.audioTracks.[].kind", '("plain" | "commentary" | "described")'));
+    // A channel no player mixes was dropped alone.
     expect(
       refusalOf(
         playing({
           delivery: "direct",
-          sound: { audioTracks: [], channels: [{ channel: "voices", level: 0.5 }] },
+          sound: { channels: [{ channel: "voices", level: 0.5 }] },
         }),
       ),
     ).toBe(refusedAt("sound.channels.[].channel", '"film"'));
@@ -253,7 +241,6 @@ describe("a film's sound between a player and its remote", () => {
     const told = socket.sent.at(-1)?.["playback"] as { sound?: Record<string, unknown> };
     expect(told.sound).toEqual({
       audioStreamId: 2,
-      audioTracks: sound.audioTracks,
       channels: sound.channels,
     });
   });
@@ -375,7 +362,7 @@ describe("a film's sound between a player and its remote", () => {
     connection.setPlayback(() => ({
       delivery: "converted",
       qualityKbps: 4000.4,
-      sound: { audioTracks: [], soundOffsetMs: offsetMs },
+      sound: { soundOffsetMs: offsetMs },
     }));
     offsetMs = -450;
     connection.reportPlayback();
@@ -386,7 +373,7 @@ describe("a film's sound between a player and its remote", () => {
         playback: {
           delivery: "converted",
           qualityKbps: 4000,
-          sound: { audioTracks: [], soundOffsetMs: -400 },
+          sound: { soundOffsetMs: -400 },
         },
       },
       {
@@ -394,7 +381,7 @@ describe("a film's sound between a player and its remote", () => {
         playback: {
           delivery: "converted",
           qualityKbps: 4000,
-          sound: { audioTracks: [], soundOffsetMs: -450 },
+          sound: { soundOffsetMs: -450 },
         },
       },
     ]);
@@ -418,10 +405,6 @@ describe("a film's sound between a player and its remote", () => {
 describe("what a film shows, between a player and its remote", () => {
   const picture: PlaybackPicture = {
     subtitleKey: "f7",
-    subtitles: [
-      { key: "s3", label: "English" },
-      { key: "f7", label: "Deutsch" },
-    ],
     canPlayOriginal: true,
   };
 
@@ -446,20 +429,16 @@ describe("what a film shows, between a player and its remote", () => {
     );
     expect(pictures).toEqual([
       picture,
-      { subtitleKey: undefined, subtitles: [], canPlayOriginal: false },
+      { subtitleKey: undefined, canPlayOriginal: false },
       undefined,
     ]);
-    // A subtitle offered by no key was dropped from the offer alone.
-    expect(
-      refusalOf(playing({ delivery: "direct", picture: { subtitles: [{ key: "", label: "x" }] } })),
-    ).toBe(refusedAt("picture.subtitles.[].key", "!0"));
     connection.setPlayback(() => ({
       delivery: "converted",
-      picture: { subtitles: picture.subtitles, canPlayOriginal: false },
+      picture: { subtitleKey: "f7", canPlayOriginal: false },
     }));
     connection.reportPlayback();
     const told = socket.sent.at(-1)?.["playback"] as { picture?: Record<string, unknown> };
-    expect(told.picture).toEqual({ subtitles: picture.subtitles, canPlayOriginal: false });
+    expect(told.picture).toEqual({ subtitleKey: "f7", canPlayOriginal: false });
   });
 
   it("sends a remote's choice, and hands a choice made on another device to its listeners", () => {

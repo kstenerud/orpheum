@@ -71,15 +71,8 @@ describe("the film's track choices, held around the stage (player-tracks.tsx)", 
       ),
     );
     expect(mounted.container.querySelector("select, input")).toBeNull();
-    expect(panel.read()).toEqual({
-      isBoostOn: false,
-      soundOffsetMs: 0,
-      audioStreamId: 1,
-      audioTracks: [
-        { streamId: 1, language: "en", kind: "plain" },
-        { streamId: 2, language: "fr", kind: "plain" },
-      ],
-    });
+    // The track playing, and no list: the core sends that (D905 §1).
+    expect(panel.read()).toEqual({ isBoostOn: false, soundOffsetMs: 0, audioStreamId: 1 });
 
     // Each choice the remote sends comes as its own message, the page drawn again between them.
     for (const choice of [

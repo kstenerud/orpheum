@@ -83,6 +83,8 @@ async function playedAlone(
             startPositionMs={0}
             cannotKeepUp={undefined}
             hasNext={false}
+            delivery="direct"
+            playbackId={12}
           />
         </>
       </HandedItsOwn>,
@@ -137,6 +139,28 @@ describe("the Play page's film played alone through the device's own session (D8
       expect.objectContaining({ credential: own.membershipCredential }),
     );
     unmount();
+  });
+
+  it("says no playback in its own session, nor in the Watch Together session it hosts: a castee alone says one, in its cast's (D905 §3)", async () => {
+    for (const isHosting of [false, true]) {
+      window.sessionStorage.clear();
+      if (isHosting) {
+        window.sessionStorage.setItem(
+          "orpheum.together.host",
+          JSON.stringify({ sessionId: 3, credential: "host-credential" }),
+        );
+      }
+      const { server, unmount } = await playedAlone(playingVideo());
+      await server.say({ ...welcome(5), sessionId: isHosting ? 3 : own.sessionId });
+      await act(() => Promise.resolve());
+      const states = server.heard.filter((each) => each["type"] === "state");
+      expect(states, `hosting: ${String(isHosting)}`).not.toHaveLength(0);
+      expect(
+        states.filter((each) => "playback" in each),
+        `hosting: ${String(isHosting)}`,
+      ).toEqual([]);
+      unmount();
+    }
   });
 
   it("pauses and lets the session go once another tab of the device puts another film on in its place, telling it nothing (D829 §3)", async () => {

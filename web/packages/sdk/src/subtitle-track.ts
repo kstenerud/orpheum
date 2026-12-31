@@ -68,12 +68,25 @@ export const englishSubtitleTrackWords: SubtitleTrackWords = {
 };
 
 /**
+ * The facts a subtitle track's name is made of: a page's track (SubtitleTrackBody), or a castee's as
+ * the core sends it, its title as the containerTitle (D905 §2).
+ */
+export interface LabelledSubtitle {
+  readonly language: string;
+  readonly containerTitle?: string | undefined;
+  readonly releaseName?: string | undefined;
+  readonly isForced: boolean;
+  readonly isHearingImpaired: boolean;
+  readonly fetchedSubtitleId?: number | undefined;
+}
+
+/**
  * A subtitle track's name in a menu: its language, its container's title or the release a fetched
  * one was made for, whether it is forced or for the deaf, and for one fetched on request, that it is
  * unverified (D224).
  */
 export function subtitleTrackLabel(
-  track: components["schemas"]["SubtitleTrackBody"],
+  track: LabelledSubtitle,
   viewerLanguage: string,
   words: SubtitleTrackWords,
 ): string {

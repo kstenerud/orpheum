@@ -19,6 +19,7 @@ const gallerySnapshot: TogetherSnapshot = {
   groupReceivedMonoMs: 0,
   groupPlacedByRttMs: undefined,
   endReason: undefined,
+  tracks: [],
   endPlace: undefined,
   minimumRttMs: undefined,
   lastRejectionCode: undefined,

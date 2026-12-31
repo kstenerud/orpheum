@@ -74,16 +74,12 @@ function panelOn(decision: SoundDecision) {
 }
 
 describe("a Chromecast's sound, as its cast's remote works it", () => {
-  it("offers the file's tracks its ladder has and the boost, as the Play page's menu", () => {
+  it("says the track playing and the boost, as the Play page's menu", () => {
     const { panel, playback } = panelOn(twoTracks({ isDialogueBoostOn: false }));
     panel.plays(playback);
     expect(panel.read()).toEqual<PlaybackSound>({
       isBoostOn: false,
       audioStreamId: 2,
-      audioTracks: [
-        { streamId: 2, language: "en", kind: "plain" },
-        { streamId: 3, language: "de", kind: "plain", containerTitle: "Dub" },
-      ],
       soundOffsetMs: 0,
     });
   });

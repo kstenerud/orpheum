@@ -24,18 +24,6 @@ import {
   type GenericSchema,
 } from "valibot";
 
-import { firstCharacters } from "./characters.ts";
-
-/**
- * The most a sound sent says, as the server takes it (internal/core/together's soundTracksMost and
- * the rest, internal/core/together/testdata/text-bounds.json): a film's tracks, and a track's
- * language and title in characters. A playback past one is dropped whole, its remote shown no
- * choices, so wireSound keeps the first tracks and cuts a file's long title to the bound.
- */
-export const soundTracksMost = 64;
-export const soundLanguageMost = 35;
-export const soundTrackTitleMost = 40;
-
 /** One of a file's own audio tracks, as a remote names it. */
 export interface SoundTrack {
   readonly streamId: number;
@@ -68,7 +56,6 @@ export interface SoundChannel {
 export interface PlaybackSound {
   readonly isBoostOn?: boolean | undefined;
   readonly audioStreamId?: number | undefined;
-  readonly audioTracks: readonly SoundTrack[];
   readonly soundOffsetMs?: number | undefined;
   readonly channels?: readonly SoundChannel[] | undefined;
   readonly soundRangeMode?: PlayerSoundRangeMode | undefined;
@@ -99,10 +86,10 @@ const soundChannelFields = {
 };
 
 /**
- * A track as a roster says it, as the server's SoundTrack sends it: language, containerTitle and kind
- * omitted where empty (omitempty), an empty kind being plain, as the server takes it.
+ * A track as the server's SoundTrack sends it, among a playback's tracks (playback-tracks.ts):
+ * language, containerTitle and kind omitted where empty (omitempty), an empty kind being plain.
  */
-const soundTrackSchema: GenericSchema<unknown, SoundTrack> = object({
+export const soundTrackSchema: GenericSchema<unknown, SoundTrack> = object({
   streamId: number(),
   language: optional(string(), ""),
   containerTitle: optional(string()),
@@ -111,13 +98,12 @@ const soundTrackSchema: GenericSchema<unknown, SoundTrack> = object({
 
 /**
  * A roster device's sound, as the server's PlaybackSound sends it: isBoostOn a pointer, absent for no
- * boost to switch, and soundOffsetMs one, absent for no move offered; audioStreamId, audioTracks,
+ * boost to switch, and soundOffsetMs one, absent for no move offered; audioStreamId,
  * channels and soundRangeMode omitted where zero or empty (omitempty).
  */
 export const playbackSoundSchema: GenericSchema<unknown, PlaybackSound> = object({
   isBoostOn: optional(boolean()),
   audioStreamId: optional(number()),
-  audioTracks: optional(array(soundTrackSchema), () => []),
   soundOffsetMs: optional(number()),
   channels: optional(array(object(soundChannelFields))),
   soundRangeMode: optional(picklist(playerSoundRangeModes)),
@@ -145,26 +131,14 @@ export type SoundChoice =
   | { readonly kind: "soundRangeMode"; readonly mode: PlayerSoundRangeMode }
   | ({ readonly kind: "channel" } & SoundChannel);
 
-/** A track as a player sends it: its language and title cut to the server's bounds. */
-function wireTrack(track: SoundTrack): SoundTrack {
-  return {
-    ...track,
-    language: firstCharacters(track.language, soundLanguageMost),
-    ...(track.containerTitle === undefined
-      ? {}
-      : { containerTitle: firstCharacters(track.containerTitle, soundTrackTitleMost) }),
-  };
-}
-
 /**
- * A sound as a player sends it, within the server's bounds (soundTracksMost): the server takes isBoostOn's absence for no boost to switch, and
+ * A sound as a player sends it: the server takes isBoostOn's absence for no boost to switch, and
  * omits false and zero.
  */
 export function wireSound(sound: PlaybackSound): PlaybackSound {
   return {
     ...(sound.isBoostOn === undefined ? {} : { isBoostOn: sound.isBoostOn }),
     ...(sound.audioStreamId === undefined ? {} : { audioStreamId: sound.audioStreamId }),
-    audioTracks: sound.audioTracks.slice(0, soundTracksMost).map(wireTrack),
     ...(sound.soundOffsetMs === undefined ? {} : { soundOffsetMs: sound.soundOffsetMs }),
     ...(sound.channels === undefined || sound.channels.length === 0
       ? {}

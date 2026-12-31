@@ -2,6 +2,7 @@
 
 import { wirePicture } from "./playback-picture.ts";
 import { wireSound } from "./playback-sound.ts";
+import type { PlaybackTracks } from "./playback-tracks.ts";
 import type { LeftPage, ShownPage } from "./shown-page.ts";
 import { expectedPositionMs } from "./together-drift.ts";
 import {
@@ -82,6 +83,11 @@ export interface TogetherSnapshot {
    */
   readonly groupPlacedByRttMs: number | undefined;
   readonly roster: readonly RosterMember[];
+  /**
+   * The tracks of each castee playback the core last sent, the newest first, at most
+   * tracksKeptMost: found by the playbackId a castee's report names (casteeTracksIn, D905 §1).
+   */
+  readonly tracks: readonly PlaybackTracks[];
   /**
    * Whether the session is open to others, Watch Together's, as its welcome and rosters say: a
    * device's own is not until Start opens it (D841 §3). Absent until the welcome.
@@ -196,6 +202,7 @@ export const startingSnapshot: TogetherSnapshot = {
   groupReceivedMonoMs: 0,
   groupPlacedByRttMs: undefined,
   roster: [],
+  tracks: [],
   endReason: undefined,
   endPlace: undefined,
   minimumRttMs: undefined,
@@ -357,6 +364,33 @@ function rightsIn(current: TogetherSnapshot, roster: readonly RosterMember[]): P
   return roster.find((each) => each.id === current.memberId)?.rights ?? current.rights;
 }
 
+/**
+ * How many castee playbacks' tracks a snapshot keeps: a cast has one castee, and a Watch Together
+ * session one for each of its people's casts, each sending its tracks again only for a new playback.
+ */
+const tracksKeptMost = 8;
+
+/** The tracks kept after a tracks message: its own first, any before of its playback dropped. */
+function tracksAfter(
+  kept: readonly PlaybackTracks[],
+  tracks: PlaybackTracks,
+): readonly PlaybackTracks[] {
+  return [tracks, ...kept.filter((each) => each.playbackId !== tracks.playbackId)].slice(
+    0,
+    tracksKeptMost,
+  );
+}
+
+/** The tracks the core sent of the playback playbackId; undefined for one it sent none of. */
+export function casteeTracksIn(
+  snapshot: Pick<TogetherSnapshot, "tracks"> | undefined,
+  playbackId: number | undefined,
+): PlaybackTracks | undefined {
+  return playbackId === undefined
+    ? undefined
+    : snapshot?.tracks.find((each) => each.playbackId === playbackId);
+}
+
 /** The snapshot after one message from the server, and whether it was the welcome. */
 export function afterMessage(
   current: TogetherSnapshot,
@@ -368,23 +402,7 @@ export function afterMessage(
   }
   switch (message.type) {
     case "welcome":
-      return {
-        ...current,
-        status: "connected",
-        memberId: message.memberId,
-        deviceId: message.deviceId,
-        isHost: message.isHost,
-        rights: message.rights,
-        group: message.group,
-        groupSeq: message.seq,
-        groupReceivedMonoMs: nowMs,
-        groupPlacedByRttMs: undefined,
-        roster: message.roster,
-        isOpen: message.isOpen,
-        minimumRttMs: undefined,
-        tuning: message.tuning,
-        answersHeard: current.answersHeard + 1,
-      };
+      return afterWelcome(current, message, nowMs);
     case "group":
       return {
         ...afterGroup(current, message.group, nowMs),
@@ -398,20 +416,54 @@ export function afterMessage(
         isOpen: message.isOpen,
         rights: rightsIn(current, message.roster),
       };
+    case "tracks":
+      return { ...current, tracks: tracksAfter(current.tracks, message.tracks) };
     case "error":
       return afterError(current, message.error.code, message.isEnding);
     case "pong":
       return afterPong(current, message, nowMs);
     case "ended":
-      return {
-        ...current,
-        status: "ended",
-        endReason: message.reason,
-        endPlace: message.place,
-        endMovedTo: message.reason === "movedAway" ? message.device : undefined,
-        endMovedInto: message.reason === "movedAway" ? message.sessionId : undefined,
-      };
+      return afterEnded(current, message);
   }
+}
+
+function afterWelcome(
+  current: TogetherSnapshot,
+  message: Extract<TogetherServerMessage, { type: "welcome" }>,
+  nowMs: number,
+): TogetherSnapshot {
+  return {
+    ...current,
+    status: "connected",
+    memberId: message.memberId,
+    deviceId: message.deviceId,
+    isHost: message.isHost,
+    rights: message.rights,
+    group: message.group,
+    groupSeq: message.seq,
+    groupReceivedMonoMs: nowMs,
+    groupPlacedByRttMs: undefined,
+    roster: message.roster,
+    isOpen: message.isOpen,
+    minimumRttMs: undefined,
+    tuning: message.tuning,
+    answersHeard: current.answersHeard + 1,
+  };
+}
+
+function afterEnded(
+  current: TogetherSnapshot,
+  message: Extract<TogetherServerMessage, { type: "ended" }>,
+): TogetherSnapshot {
+  const isMoved = message.reason === "movedAway";
+  return {
+    ...current,
+    status: "ended",
+    endReason: message.reason,
+    endPlace: message.place,
+    endMovedTo: isMoved ? message.device : undefined,
+    endMovedInto: isMoved ? message.sessionId : undefined,
+  };
 }
 
 /**

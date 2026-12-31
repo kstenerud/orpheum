@@ -108,11 +108,7 @@ describe("the receiver's sound, worked by its remote (sound-panel.ts)", () => {
       )?.sound;
     expect(lastSound()).toEqual({
       isBoostOn: false,
-      audioStreamId: 1,
-      audioTracks: [
-        { streamId: 1, language: "en", kind: "plain" },
-        { streamId: 2, language: "fr", kind: "plain" },
-      ],
+      audioStreamId: 1, // the track playing, and no list: the core sends that (D905 §1)
       channels: [{ channel: "film", level: 1, isMuted: false }],
     });
 
@@ -230,6 +226,10 @@ describe("the receiver's sound, worked by its remote (sound-panel.ts)", () => {
     const toldTheCast = (): unknown =>
       sockets.cast.heard.filter((each) => each["type"] === "playback").at(-1)?.["playback"];
     expect(toldTheCast()).toMatchObject({ delivery: "converted", sound: { isBoostOn: false } });
+    // The Watch Together session it leads hears its state and no playback (D905 §3).
+    const hostedStates = sockets.hosted.heard.filter((each) => each["type"] === "state");
+    expect(hostedStates).not.toHaveLength(0);
+    expect(hostedStates.filter((each) => "playback" in each)).toEqual([]);
     await sockets.cast.say({
       type: "sound",
       fromDeviceId: 5,

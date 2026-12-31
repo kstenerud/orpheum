@@ -58,8 +58,8 @@ function receiverReports(audioStreamId: number, subtitleKey: string | undefined)
   act(() => {
     reportPlayback?.({
       delivery: "converted",
-      sound: { audioStreamId, audioTracks: [] },
-      picture: { subtitleKey, subtitles: [], canPlayOriginal: false },
+      sound: { audioStreamId },
+      picture: { subtitleKey, canPlayOriginal: false },
     });
   });
 }

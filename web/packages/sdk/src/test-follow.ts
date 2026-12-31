@@ -194,6 +194,7 @@ function snapshotOf(group: GroupView, tuning: SyncTuning, minimumRttMs?: number)
     group,
     groupReceivedMonoMs: 0,
     groupPlacedByRttMs: undefined,
+    tracks: [],
     roster: [
       {
         id: 1,

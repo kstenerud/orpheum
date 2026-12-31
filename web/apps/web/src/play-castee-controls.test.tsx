@@ -238,15 +238,19 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
     const page = mounted!.container;
     const server = sockets.session;
     const labelled = (text: string): HTMLElement | undefined => switchNamed(page, text);
-    const sound = {
-      isBoostOn: false,
-      audioStreamId: 1,
-      audioTracks: [
-        { streamId: 1, language: "en", kind: "plain" },
-        { streamId: 2, language: "en", containerTitle: "Director", kind: "commentary" },
-      ],
-    };
-    await receiverSays(server, { delivery: "converted", sound });
+    const sound = { isBoostOn: false, audioStreamId: 1 };
+    await receiverSays(server, { delivery: "converted", playbackId: 30, sound });
+    // The core sends the playback's audio tracks once (D905 §1).
+    await server.say({
+      type: "tracks",
+      tracks: {
+        playbackId: 30,
+        audioTracks: [
+          { streamId: 1, language: "en", kind: "plain" },
+          { streamId: 2, language: "en", containerTitle: "Director", kind: "commentary" },
+        ],
+      },
+    });
     await soundOpened(page); // 🔊 (R61, D774 §12)
     expect(isSwitchOn(labelled("Dialogue boost"))).toBe(false);
     expect(labelled("Level loudness")).toBeUndefined(); // always on (D754 §2)
@@ -275,6 +279,7 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
     // The receiver says how it sounds after; a film with no boosted mix offers no boost.
     await receiverSays(server, {
       delivery: "converted",
+      playbackId: 30,
       sound: { ...sound, isBoostOn: undefined, audioStreamId: 2 },
     });
     if (page.querySelector("dialog") !== null) {
@@ -300,10 +305,6 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
       sound: {
         isBoostOn: false,
         audioStreamId: 1,
-        audioTracks: [
-          { streamId: 1, language: "en", kind: "plain" },
-          { streamId: 2, language: "de", kind: "plain" },
-        ],
       },
     });
     await soundOpened(page);
@@ -325,7 +326,7 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
     const said = (soundOffsetMs?: number): Promise<void> =>
       receiverSays(server, {
         delivery: "direct",
-        sound: { audioTracks: [], soundOffsetMs },
+        sound: { soundOffsetMs },
       });
     await said();
     await soundOpened(page);
@@ -354,7 +355,7 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
     const server = sockets.session;
     await receiverSays(server, {
       delivery: "direct",
-      sound: { audioTracks: [], soundOffsetMs: -200 },
+      sound: { soundOffsetMs: -200 },
     });
     await soundOpened(page);
     await click(buttonNamed(page, "That device earlier"));
@@ -375,7 +376,6 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
       receiverSays(server, {
         delivery: "direct",
         sound: {
-          audioTracks: [],
           channels: film === undefined ? undefined : [{ channel: "film", ...film }],
         },
       });
@@ -412,7 +412,7 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
     const page = mounted!.container;
     await receiverSays(sockets.session, {
       delivery: "direct",
-      sound: { audioTracks: [], channels: [{ channel: "film", level: 0.6, isMuted: true }] },
+      sound: { channels: [{ channel: "film", level: 0.6, isMuted: true }] },
     });
     expect(buttonNamed(page, "Mute")?.getAttribute("aria-pressed")).toBe("true");
     await click(buttonNamed(page, "Volume down"));
@@ -436,7 +436,6 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
       receiverSays(sockets.session, {
         delivery: "direct",
         sound: {
-          audioTracks: [],
           channels: [{ channel: "film", level, isMuted }],
         },
       });
@@ -462,7 +461,7 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
     const says = (level: number): Promise<void> =>
       receiverSays(sockets.session, {
         delivery: "direct",
-        sound: { audioTracks: [], channels: [{ channel: "film", level }] },
+        sound: { channels: [{ channel: "film", level }] },
       });
     await says(0.4);
     const number = (): string | undefined =>
@@ -710,7 +709,7 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
               role: "panel",
               playback: {
                 delivery: "converted",
-                sound: { audioTracks: [], soundOffsetMs: -400 },
+                sound: { soundOffsetMs: -400 },
               },
             },
           ],

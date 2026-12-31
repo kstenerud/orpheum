@@ -132,22 +132,24 @@ describe("the menus over the playback target (D555 §8, §10)", () => {
       ...targetOf(castee),
       tracks: casteeTracksOf(
         {
-          delivery: "converted",
-          sound: {
-            audioStreamId: 81,
+          playback: {
+            delivery: "converted",
+            playbackId: 77,
+            sound: { audioStreamId: 81 },
+            picture: { subtitleKey: "s7", canPlayOriginal: false },
+          },
+          listed: {
+            playbackId: 77,
             audioTracks: [
               { streamId: 80, language: "en", kind: "plain" },
               { streamId: 81, language: "fr", kind: "plain" },
             ],
+            subtitles: [{ streamId: 7, language: "fr", isForced: false, isHearingImpaired: false }],
           },
-          picture: {
-            subtitleKey: "s7",
-            subtitles: [{ key: "s7", label: "French" }],
-            canPlayOriginal: false,
-          },
+          connection,
+          problem: undefined,
         },
-        connection,
-        undefined,
+        () => "French",
       ),
     };
     let swap: ((target: PlaybackTarget) => void) | undefined;

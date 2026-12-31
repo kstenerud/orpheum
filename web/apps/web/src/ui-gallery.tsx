@@ -111,7 +111,7 @@ import { ForTestersContext } from "./for-testers.tsx";
 import { usePanel } from "./for-testers-panel.ts";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
 import { useGalleryVoice } from "./ui-gallery-hooks.ts";
-import { useTrackLabel } from "./subtitle-choice.ts";
+import { useTrackLabel } from "./subtitle-label.ts";
 import { hereTracksOf } from "./target-tracks.ts";
 
 /** The poster tones the cues are shown over: a pale poster, a mid one, a dark one and a busy one. */

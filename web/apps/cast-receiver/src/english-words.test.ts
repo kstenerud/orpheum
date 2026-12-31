@@ -6,7 +6,6 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { ReceiverPicturePanel, type PictureDecision } from "./picture-panel.ts";
 import { upNextLines } from "./up-next.ts";
 
 /**
@@ -23,11 +22,6 @@ interface EnglishWords {
       readonly groupName?: string;
       readonly isOnlyGroup?: boolean;
     };
-    readonly says: string;
-  }[];
-  readonly subtitleTracks: readonly {
-    readonly name: string;
-    readonly track: Readonly<Record<string, unknown>>;
     readonly says: string;
   }[];
 }
@@ -48,18 +42,5 @@ describe("a Chromecast's words, as the web app's English catalogue says them (§
       ...(isOnlyGroup === undefined ? {} : { isOnlyGroup }),
     };
     expect(upNextLines(upNext)?.[0]).toBe(`Up next: ${each.says} · Bag`);
-  });
-
-  it.each(shared.subtitleTracks)("names a subtitle track on its remote: $name", (each) => {
-    const flags = { isDefault: false, isForced: false, isHearingImpaired: false };
-    const decision = {
-      subtitles: [{ assUrl: "/s/1.ass", vttUrl: "/s/1.vtt", ...flags, ...each.track }],
-    } as unknown as PictureDecision;
-    const panel = new ReceiverPicturePanel(
-      decision,
-      { video: document.createElement("video"), note: () => undefined },
-      { fetch: () => Promise.resolve(new Response("WEBVTT\n")), authorization: "", language: "en" },
-    );
-    expect(panel.read()?.subtitles.map((option) => option.label)).toEqual([each.says]);
   });
 });

@@ -366,9 +366,7 @@ describe("a guest's Chromecast plays at the dynamic range chosen from the guest'
     expect(guest.asked).toEqual([`POST /together/playback Bearer the-guests-membership ${asked}`]);
     expect(guest.started).toEqual(["http://localhost:3000/film-at-night"]);
     vi.advanceTimersByTime(castReportEveryMs);
-    await expect
-      .poll(() => guest.sent.join("\n"))
-      .toContain('"sound":{"audioTracks":[],"soundRangeMode":"night"}');
+    await expect.poll(() => guest.sent.join("\n")).toContain('"sound":{"soundRangeMode":"night"}');
   });
 
   it("asks for the group's film again at a range chosen on the remote, and not for the range it plays at", async () => {
@@ -418,10 +416,10 @@ describe("a guest's Chromecast shows the subtitles chosen on the guest's remote 
       "http://localhost:3000/api/v1/bytes/media/sub/t/4.ass Bearer the-guests-membership",
       "http://localhost:3000/api/v1/bytes/media/sub/t/4.vtt Bearer the-guests-membership",
     ]);
-    // Said back on its state, for the guest's remote to show the tracks and the one showing.
+    // Said back on its state, for the guest's remote to show the one showing; the core sends the
+    // tracks (D905 §1).
     const said = guest.sent.filter((text) => text.includes('"type":"state"')).at(-1) ?? "";
     expect(said).toContain('"subtitleKey":"s4"');
-    expect(said).toContain('"key":"s4"');
     // The group's next film takes it off: a film's subtitles are its own.
     guest.socket()?.onMessage(groupAt(8, 3));
     await expect.poll(() => guest.started).toHaveLength(2);

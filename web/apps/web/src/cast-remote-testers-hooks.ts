@@ -4,15 +4,15 @@
 
 import "./play-words.ts";
 import "./cast-words.ts";
-import type { PlaybackReport } from "@orpheum/sdk/together";
 import { useTranslation } from "react-i18next";
 import { audioTrackLabel } from "./audio-tracks.ts";
+import type { TargetTracks } from "./playback-target.ts";
 
 /** The sound track the television plays, named as 💬 names it; undefined where it does not say. */
-export function useSoundTrackPlayed(playback: PlaybackReport): string | undefined {
+export function useSoundTrackPlayed(tracks: TargetTracks): string | undefined {
   const { t, i18n } = useTranslation();
-  const { sound } = playback;
-  const track = sound?.audioTracks.find((each) => each.streamId === sound.audioStreamId);
+  const { audio } = tracks;
+  const track = audio?.tracks.find((each) => each.streamId === audio.currentStreamId);
   if (track === undefined) {
     return undefined;
   }

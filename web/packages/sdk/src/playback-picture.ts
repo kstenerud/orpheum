@@ -9,7 +9,6 @@
  */
 
 import {
-  array,
   boolean,
   literal,
   nonEmpty,
@@ -23,20 +22,17 @@ import {
   type GenericSchema,
 } from "valibot";
 
-import { charactersIn, firstCharacters } from "./characters.ts";
+import { charactersIn } from "./characters.ts";
 
 /**
- * The most a picture sent says, as the server takes it (internal/core/together's pictureSubtitlesMost
- * and the rest, internal/core/together/testdata/text-bounds.json): a film's subtitle tracks, and a
- * track's key and name in characters. A playback past one is dropped whole, its remote shown no
- * choices, so wirePicture keeps the first tracks and cuts a long name to the bound; a track whose
- * key is past it, which no choice could name again, is left out.
+ * The most characters of a subtitle key a picture sent says, as the server takes it
+ * (internal/core/together's subtitleKeyMost, internal/core/together/testdata/text-bounds.json): a
+ * playback past it is dropped whole, so wirePicture leaves out a key past it, which no choice could
+ * name again.
  */
-export const pictureSubtitlesMost = 64;
 export const subtitleKeyMost = 40;
-export const subtitleLabelMost = 40;
 
-/** One subtitle track a player offers, as its page keys and names it, in its person's language. */
+/** One subtitle track a menu offers, by its key and its name in the viewer's language. */
 export interface SubtitleOption {
   readonly key: string;
   readonly label: string;
@@ -44,7 +40,7 @@ export interface SubtitleOption {
 
 /**
  * What a player shows that its person may choose, as its page offers: the subtitle track showing,
- * by its page's key, undefined for none, among the tracks offered; how far its subtitles are moved
+ * by its page's key, undefined for none; how far its subtitles are moved
  * from the film, later when positive, as its subtitle timing stands, undefined for in step; and
  * whether its page offers the film's own file in place of its ladder (D418 §4), the one quality a
  * person chooses.
@@ -52,7 +48,6 @@ export interface SubtitleOption {
 export interface PlaybackPicture {
   readonly subtitleKey?: string | undefined;
   readonly subtitleOffsetMs?: number | undefined;
-  readonly subtitles: readonly SubtitleOption[];
   readonly canPlayOriginal: boolean;
 }
 
@@ -69,17 +64,13 @@ export type PictureChoice =
   | { readonly kind: "subtitleFetched" };
 
 /**
- * A roster device's picture, as the server's PlaybackPicture sends it: subtitleKey, subtitleOffsetMs,
- * subtitles and canPlayOriginal omitted where empty, zero and false (omitempty), the key and offset
- * read as none and in step. A track with an empty key, which the server refuses, is refused here too.
+ * A roster device's picture, as the server's PlaybackPicture sends it: subtitleKey, subtitleOffsetMs
+ * and canPlayOriginal omitted where empty, zero and false (omitempty), the key and offset read as
+ * none and in step. Its subtitle tracks come apart, once (playback-tracks.ts, D905 §1).
  */
 export const playbackPictureSchema: GenericSchema<unknown, PlaybackPicture> = object({
   subtitleKey: optional(string()),
   subtitleOffsetMs: optional(number()),
-  subtitles: optional(
-    array(object({ key: pipe(string(), nonEmpty()), label: string() })),
-    () => [],
-  ),
   canPlayOriginal: optional(boolean(), false),
 });
 
@@ -105,7 +96,7 @@ function isKeyWithin(key: string): boolean {
 }
 
 /**
- * A picture as a player sends it, within the server's bounds (pictureSubtitlesMost): the server takes
+ * A picture as a player sends it, within the server's bounds (subtitleKeyMost): the server takes
  * an absent key for none, and omits false.
  */
 export function wirePicture(picture: PlaybackPicture): PlaybackPicture {
@@ -115,10 +106,6 @@ export function wirePicture(picture: PlaybackPicture): PlaybackPicture {
     ...(picture.subtitleOffsetMs === undefined || picture.subtitleOffsetMs === 0
       ? {}
       : { subtitleOffsetMs: picture.subtitleOffsetMs }),
-    subtitles: picture.subtitles
-      .filter((each) => isKeyWithin(each.key))
-      .slice(0, pictureSubtitlesMost)
-      .map((each) => ({ key: each.key, label: firstCharacters(each.label, subtitleLabelMost) })),
     canPlayOriginal: picture.canPlayOriginal,
   };
 }

@@ -11,11 +11,8 @@ import { tenthsText } from "./number-text.ts";
 import { ActionChooser, currentLabelOf } from "./route-chooser.tsx";
 import { StatusNote } from "./status-note.tsx";
 import type { TargetSubtitles } from "./playback-target.ts";
-import {
-  useSubtitlesWorkedByARemote,
-  useTrackLabel,
-  type SubtitleChoice,
-} from "./subtitle-choice.ts";
+import { useSubtitlesWorkedByARemote, type SubtitleChoice } from "./subtitle-choice.ts";
+import { useTrackLabel } from "./subtitle-label.ts";
 import { useSubtitleRows, useSubtitleStyleChoices } from "./subtitles-hooks.ts";
 import { hereSubtitlesOf } from "./target-tracks.ts";
 

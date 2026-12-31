@@ -10,17 +10,22 @@ import { useTranslation } from "react-i18next";
 import { HowItPlays } from "./how-it-plays.tsx";
 import { ListOption } from "./list-box.tsx";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
+import type { TargetTracks } from "./playback-target.ts";
 import { useSoundTrackPlayed } from "./cast-remote-testers-hooks.ts";
 
 /**
  * ⚙'s For testers on the cast's remote (D851 §1), the player's own (player-menus.tsx) over the device
  * cast to: its entry for the menu, above Report a problem (D754 §7), and its dialog, drawn outside
  * the menu. The dialog reads the television's playback report as it stands (D371 §4): how it plays,
- * original or converted, at what quality, over what link, and the sound track and subtitles it plays.
+ * original or converted, at what quality, over what link, and the sound track and subtitles it plays,
+ * named as 💬 names them from the castee's tracks (D905 §2).
  * Read-only; no frame timing, which the receiver does not report yet. No entry until the receiver
  * says how it plays.
  */
-export function useTestersFromTheRemote(playback: PlaybackReport | undefined): {
+export function useTestersFromTheRemote(
+  playback: PlaybackReport | undefined,
+  tracks: TargetTracks,
+): {
   readonly entry: JSX.Element | null;
   readonly dialog: JSX.Element | null;
 } {
@@ -48,18 +53,21 @@ export function useTestersFromTheRemote(playback: PlaybackReport | undefined): {
         onClose={closed}
         footer={<DialogClose onClose={closed} />}
       >
-        <TelevisionPlays playback={playback} />
+        <TelevisionPlays playback={playback} tracks={tracks} />
       </ModalDialog>
     ) : null,
   };
 }
 
 /** The television's playback as its report says it: how it plays, then its sound track and subtitles. */
-function TelevisionPlays(props: { readonly playback: PlaybackReport }): JSX.Element {
+function TelevisionPlays(props: {
+  readonly playback: PlaybackReport;
+  readonly tracks: TargetTracks;
+}): JSX.Element {
   const { t } = useTranslation();
-  const { playback } = props;
-  const track = useSoundTrackPlayed(playback);
-  const subtitles = subtitlesShown(playback);
+  const { playback, tracks } = props;
+  const track = useSoundTrackPlayed(tracks);
+  const subtitles = subtitlesShown(tracks);
   return (
     <>
       <p>{t("cast.testers.device")}</p>
@@ -77,13 +85,11 @@ function TelevisionPlays(props: { readonly playback: PlaybackReport }): JSX.Elem
 }
 
 /** The subtitles the television shows by their label, "" for none; undefined where it does not say. */
-function subtitlesShown(playback: PlaybackReport): string | undefined {
-  const { picture } = playback;
-  if (picture === undefined) {
+function subtitlesShown(tracks: TargetTracks): string | undefined {
+  const { subtitles } = tracks;
+  if (subtitles === undefined) {
     return undefined;
   }
-  const key = picture.subtitleKey;
-  return key === undefined
-    ? ""
-    : (picture.subtitles.find((each) => each.key === key)?.label ?? key);
+  const key = subtitles.currentKey;
+  return key === undefined ? "" : (subtitles.tracks.find((each) => each.key === key)?.label ?? key);
 }

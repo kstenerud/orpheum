@@ -128,13 +128,8 @@ describe("what the receiver shows, worked by its remote (picture-panel.ts, D440 
         server.heard.filter((each) => each["type"] === "state").at(-1)?.["playback"] as
           { picture?: unknown } | undefined
       )?.picture;
-    expect(lastPicture()).toEqual({
-      subtitles: [
-        { key: "s5", label: "English" },
-        { key: "s7", label: "French" },
-      ],
-      canPlayOriginal: true,
-    });
+    // What it shows, and no list: the core sends that (D905 §1).
+    expect(lastPicture()).toEqual({ canPlayOriginal: true });
 
     await server.say({
       type: "picture",

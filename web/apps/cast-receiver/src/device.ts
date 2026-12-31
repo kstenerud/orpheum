@@ -667,7 +667,6 @@ export class CastDevice {
       picture: new ReceiverPicturePanel(told, ways, {
         fetch: reached.fetch,
         authorization: `Bearer ${token}`,
-        language: navigator.language,
       }),
     };
   }

@@ -302,7 +302,8 @@ describe("a Chromecast plays its cast's film along with the session as every pla
       )
       .filter((message) => message.type === "state");
     expect(states.at(-1)?.playback?.sound).toMatchObject({ audioStreamId: 3 });
-    expect(states.at(-1)?.playback?.picture).toMatchObject({ subtitles: [{ key: "s4" }] });
+    // It says no list of tracks: the core sends those (D905 §1).
+    expect(states.at(-1)?.playback?.picture).not.toHaveProperty("subtitles");
     stop();
   });
 

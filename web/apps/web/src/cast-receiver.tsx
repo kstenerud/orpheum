@@ -53,7 +53,8 @@ export function PlaysAlong(props: {
   /** The playback the film plays by, which a cast's remote's problem report names (E6). */
   readonly playbackId?: number | undefined;
 }): JSX.Element {
-  const { receiving, hasNext, playbackId, ...player } = props;
+  // How the film plays is said by a castee alone, in its cast's session (D905 §3).
+  const { receiving, hasNext, playbackId, delivery, ...player } = props;
   // The playback this device plays its own film by, which the page's freezes name (E6).
   useNotesPlaybackHere(receiving === undefined ? playbackId : undefined);
   const isHosting = useMembership(tabStorage, "host") !== undefined;
@@ -66,19 +67,14 @@ export function PlaysAlong(props: {
   return receiving === undefined ? (
     <>
       <HostPlaysTogether {...player} />
-      {isHosting ? null : (
-        <OwnPlays
-          {...player}
-          playbackId={playbackId}
-          isPlayedOn={ledTogetherFileId === player.fileId}
-        />
-      )}
+      {isHosting ? null : <OwnPlays {...player} isPlayedOn={ledTogetherFileId === player.fileId} />}
     </>
   ) : (
     <CastReceiver
       key={receiving.cast.castId}
       receiving={receiving}
       hasNext={hasNext}
+      delivery={delivery}
       playbackId={playbackId}
       {...player}
     />
@@ -114,6 +110,9 @@ export function CastReceiver(props: {
   const soundPanel = use(SoundPanelContext); // its sound controls, the remote's too (sound-panel.ts)
   const { connection, isWelcomed, snapshot, castConnection } = useReceiversSessions(cast);
   const picturePanel = usePictureWorkedByTheRemote({ cast: castConnection, led: connection });
+  // Its playback is said in the cast's session alone: where it leads the person's Watch Together, the
+  // session it leads hears none, and useToldTheCastHowItPlays tells the cast (D905 §3).
+  const isLedTheCast = castConnection === connection;
   useLeadingPlayer({
     connection,
     isWelcomed,
@@ -122,10 +121,14 @@ export function CastReceiver(props: {
     startPositionMs: props.startPositionMs,
     putOnPositionMs: cast.positionMs,
     isPutOnPaused: cast.isPaused === true,
-    delivery: props.delivery,
-    playbackId: props.playbackId,
-    readSound: soundPanel?.read,
-    readPicture: picturePanel?.read,
+    ...(isLedTheCast
+      ? {
+          delivery: props.delivery,
+          playbackId: props.playbackId,
+          readSound: soundPanel?.read,
+          readPicture: picturePanel?.read,
+        }
+      : {}),
   });
   useSoundWorkedByTheRemote({ cast: castConnection, led: connection, panel: soundPanel });
   useFilmChannelWorkedByTheRemote(video);

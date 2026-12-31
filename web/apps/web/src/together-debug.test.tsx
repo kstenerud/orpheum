@@ -52,6 +52,7 @@ function sessionLedBy(leaderId: number, why: string): TogetherSnapshot {
     minimumRttMs: undefined,
     lastRejectionCode: undefined,
     answersHeard: 0,
+    tracks: [],
     tuning: startingTuning,
   };
 }

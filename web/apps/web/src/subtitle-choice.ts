@@ -2,7 +2,6 @@
 
 import "./play-words.ts";
 
-import type { TFunction } from "i18next";
 import {
   drawSubtitles,
   type CaptionSource,
@@ -12,12 +11,8 @@ import {
 import type { components } from "@orpheum/sdk/gen/api";
 import { reportFailure } from "@orpheum/sdk/problem";
 import { textWhenReady } from "@orpheum/sdk/ready";
-import {
-  startingSubtitleKey,
-  subtitleTrackKey,
-  subtitleTrackLabel,
-} from "@orpheum/sdk/subtitle-track";
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { startingSubtitleKey, subtitleTrackKey } from "@orpheum/sdk/subtitle-track";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { displayMarginBelowHere } from "./display-calibration.ts";
@@ -27,6 +22,7 @@ import { useFileSubtitleKeeping } from "./file-subtitle-keeping.ts";
 import { problemText } from "./problem.ts";
 import { useServices } from "./services.ts";
 import type { TrackKey } from "./file-subtitle-keeping.ts";
+import { useTrackLabel } from "./subtitle-label.ts";
 import { subtitleStyleInEffect } from "./subtitle-style-default.ts";
 
 // A playing video's subtitles (subtitles.tsx draws their controls): the track and style chosen and
@@ -162,22 +158,14 @@ function useTrackAndStyle(
 }
 
 /**
- * Has a cast's remote show the subtitle tracks, each named as the menu names it, the one showing and
- * their timing, and choose among them and move the timing, a choice there made as one here is
+ * Has a cast's remote show the subtitle track showing and their timing, and choose a track and move
+ * the timing; the tracks a remote lists the core sends it (D905 §1), a choice there made as one here is
  * (picture-panel.ts, D440 §5): the timing by the stepper's own shiftOffset.
  */
 export function useSubtitlesWorkedByARemote(choice: SubtitleChoice): void {
-  const { t, i18n } = useTranslation();
-  const { tracks, chosenTrackKey, choose, offsetMs, shiftOffset } = choice;
-  const options = useMemo(() => {
-    const labelOf = labellerOf(t, i18n.language);
-    return tracks.flatMap((track) => {
-      const key = subtitleTrackKey(track);
-      return key === undefined ? [] : [{ key, label: labelOf(track) }];
-    });
-  }, [tracks, t, i18n.language]);
+  const { chosenTrackKey, choose, offsetMs, shiftOffset } = choice;
   useSubtitlesShownToARemote(
-    { key: chosenTrackKey, options, offsetMs },
+    { key: chosenTrackKey, offsetMs },
     {
       choose,
       setOffset: (ms) => {
@@ -210,23 +198,6 @@ export function reportSubtitleFailure(
 
 /** A track as useSubtitleLayer draws it. */
 type DrawnTrack = CaptionSource & { readonly assUrl: string };
-
-/** A track's name in the menu, in the viewer's language. */
-export function useTrackLabel(): (track: SubtitleTrack) => string {
-  const { t, i18n } = useTranslation();
-  return labellerOf(t, i18n.language);
-}
-
-/** Names a track as the menu does, in language, by t's words. */
-function labellerOf(t: TFunction, language: string): (track: SubtitleTrack) => string {
-  const words = {
-    unknownLanguage: t("play.subtitles.unknownLanguage"),
-    forced: t("play.subtitles.forced"),
-    hearingImpaired: t("play.subtitles.hearingImpaired"),
-    fetched: t("play.subtitles.fetched"),
-  };
-  return (track) => subtitleTrackLabel(track, language, words);
-}
 
 /**
  * Draws the track at its assUrl over the video once its text is extracted, with the same track as

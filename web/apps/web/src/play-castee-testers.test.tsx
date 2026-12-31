@@ -9,22 +9,26 @@ import { CasteePlay } from "./play-castee.tsx";
 import { castingRemote, openedMenu, receiverSays } from "./test-castee.tsx";
 import { buttonWithText, click, type Mounted } from "./test-dom.tsx";
 
-/** The receiver's playback: converted at 4 Mb/s over 12, its second sound track, subtitle "en-1" on. */
+/** The receiver's playback: converted at 4 Mb/s over 12, its second sound track, subtitle "s1" on. */
 const playback = {
   delivery: "converted",
+  playbackId: 30,
   qualityKbps: 4000,
   linkKbps: 12_000,
-  sound: {
-    audioStreamId: 2,
+  sound: { audioStreamId: 2 },
+  picture: { subtitleKey: "s1", canPlayOriginal: false },
+};
+
+/** Its tracks, as the core sends them once (D905 §1). */
+const tracks = {
+  type: "tracks",
+  tracks: {
+    playbackId: 30,
     audioTracks: [
       { streamId: 1, language: "en", kind: "plain" },
       { streamId: 2, language: "fr", kind: "commentary" },
     ],
-  },
-  picture: {
-    subtitleKey: "en-1",
-    subtitles: [{ key: "en-1", label: "English" }],
-    canPlayOriginal: false,
+    subtitles: [{ streamId: 1, language: "en" }],
   },
 };
 
@@ -50,6 +54,7 @@ describe("For testers on the cast's remote", () => {
     mounted = drawn.mounted;
     const page = mounted.container;
     await receiverSays(drawn.sockets.session, playback);
+    await drawn.sockets.session.say(tracks);
     await openedMenu(page, "Settings");
     await click(buttonWithText(page, "For testers"));
     const lines = testersLines(page);

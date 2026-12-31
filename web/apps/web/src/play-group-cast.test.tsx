@@ -321,12 +321,10 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
     await sockets.live.accept();
     await sockets.session.acceptEach();
     const { soundRangeMode, picture } = said;
-    const sound = {
-      audioTracks: [],
-      ...(soundRangeMode === undefined ? {} : { soundRangeMode }),
-    };
+    const sound = soundRangeMode === undefined ? {} : { soundRangeMode };
     const playback = {
       delivery: "converted",
+      playbackId: 30,
       sound,
       ...(picture === undefined ? {} : { picture }),
     };
@@ -405,15 +403,20 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
 
   it("offers the Chromecast's subtitles on the cast's controls, and sends the one chosen, keeping nothing (§4 B4)", async () => {
     const heard: Heard[] = [];
-    const picture = {
-      subtitles: [
-        { key: "s4", label: "English" },
-        { key: "s5", label: "French" },
-      ],
-      canPlayOriginal: false,
-    };
+    const picture = { canPlayOriginal: false };
     const { mounted, session } = await castingToTheChromecast(heard, { picture });
     const page = mounted.container;
+    // The core sends the Chromecast's playback's subtitles once (D905 §1).
+    await session.say({
+      type: "tracks",
+      tracks: {
+        playbackId: 30,
+        subtitles: [
+          { streamId: 4, language: "en" },
+          { streamId: 5, language: "fr" },
+        ],
+      },
+    });
     await openedMenu(page, "Audio & subtitles");
     await click(shown(page).find((each) => each.textContent.startsWith("Subtitles")));
     expect(shown(page).map((each) => each.textContent)).toEqual([

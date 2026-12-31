@@ -94,7 +94,7 @@ function says(playback: Readonly<Record<string, unknown>>): Record<string, unkno
             id: 7,
             role: "video",
             isLeader: true,
-            playback: { delivery: "converted", ...playback },
+            playback: { delivery: "converted", playbackId: 30, ...playback },
           },
         ],
       },
@@ -163,15 +163,21 @@ describe("the cast's remote choosing what the receiver shows, and its ⏮ (D440 
       [...page.querySelectorAll('dialog .list-box [role="button"]')].find(
         (button) => button.textContent === text,
       );
-    await session.say(shows({ subtitles: [] }));
+    await session.say(shows({}));
     // No track, yet Find subtitles, as the player's 💬 offers it with none (the plan's "The cast
     // remote's harder parts", item 3).
     expect(opener()?.getAttribute("aria-label")).toBe("Audio & subtitles");
-    const subtitles = [
-      { key: "s5", label: "English" },
-      { key: "s7", label: "French" },
-    ];
-    await session.say(shows({ subtitles }));
+    // The core sends the playback's subtitles once, each named here (D905 §1, §2).
+    await session.say({
+      type: "tracks",
+      tracks: {
+        playbackId: 30,
+        subtitles: [
+          { streamId: 5, language: "en" },
+          { streamId: 7, language: "fr" },
+        ],
+      },
+    });
     // Named Subtitles, its choice named in its menu, as the player's (the owner, 2026-11-23).
     expect(opener()?.getAttribute("aria-label")).toBe("Audio & subtitles");
     const shown = (): string[] =>
@@ -184,7 +190,7 @@ describe("the cast's remote choosing what the receiver shows, and its ⏮ (D440 
     expect(shown()).toEqual(["‹Subtitles", "Off", "English", "French"]);
 
     await click(choice("French"));
-    await session.say(shows({ subtitles, subtitleKey: "s7" })); // the receiver says it shows it
+    await session.say(shows({ subtitleKey: "s7" })); // the receiver says it shows it
     await click(opener());
     expect(shown()).toEqual(["Subtitles: French›", "Find subtitles…"]);
     await click(choice("Subtitles: French›"));

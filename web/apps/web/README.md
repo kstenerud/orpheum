@@ -727,7 +727,11 @@ The web client: the browser and phone interface, served embedded by the core. MP
   run); and the film's level and mute on the receiver, on the Play page's bar's Mute and volume
   over the castee (D555 §10), apart from the TV's own volume, for the session and not
   saved (D440 §2, §5, D548 §6; `useFilmChannelWorkedByTheRemote`,
-  `src/play-castee-controls.test.tsx`, `src/cast-receiver-sound.test.tsx`, VQ278); and what it shows, its subtitles, Off and each track named as its own menu names it, and
+  `src/play-castee-controls.test.tsx`, `src/cast-receiver-sound.test.tsx`, VQ278); and what it shows, its subtitles, Off and each track named in the remote's viewer's
+  language as the Play page names it, the lists being the ones the core sends once for the playback
+  the receiver says it plays, and the receiver saying only which plays (D905 §1, §2;
+  `src/target-tracks.test.ts`); the receiver says its playback in its cast's session alone, never in
+  the Watch Together session it leads nor in its own (D905 §3; `src/together-own.test.tsx`), and
   the original, a debug tool as on the player, each choice carried out by the receiver's own control
   as its press (`src/picture-panel.ts`, `src/cast-receiver-picture.test.tsx`,
   `src/play-castee-choices.test.tsx`; D440 §5). The castee's bar leads with ⏮ where an episode plays

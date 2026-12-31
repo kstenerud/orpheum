@@ -10,7 +10,7 @@ import type {
   CarriesPictureChoices,
   CarriesSoundChoices,
 } from "@orpheum/sdk/together-connection-abilities";
-import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
+import { casteeTracksIn, type TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useKeptByTheSender } from "./cast-remote-keep.ts";
@@ -58,7 +58,6 @@ export function useGuestsCastTarget(cast: GuestsCast): {
   // Each choice the person keeps, kept here where the receiver cannot keep it (cast-remote-keep.ts).
   const keeping = useKeptByTheSender(kept, useLive().sending, playback);
   const isGuest = useIsGuest();
-  const fileId = group?.fileId ?? 0;
   const target: CasteeTarget = {
     ...withRightsOf(source, snapshot),
     kind: "castee",
@@ -67,11 +66,24 @@ export function useGuestsCastTarget(cast: GuestsCast): {
       kind: "castee",
       playback,
       connection: keeping.connection,
-      report: isGuest ? undefined : { fileId, snapshot },
+      report: isGuest ? undefined : reportOf(snapshot),
     },
-    tracks: useCasteeTracks(playback, keeping.connection, keeping.problem),
+    tracks: useCasteeTracks({
+      playback,
+      listed: casteeTracksIn(snapshot, playback?.playbackId),
+      connection: keeping.connection,
+      problem: keeping.problem,
+    }),
   };
   return { target, problem };
+}
+
+/** What ⚙'s Report a problem names: the session's film, as the session last said it. */
+function reportOf(snapshot: TogetherSnapshot | undefined): {
+  readonly fileId: number;
+  readonly snapshot: TogetherSnapshot | undefined;
+} {
+  return { fileId: snapshot?.group?.fileId ?? 0, snapshot };
 }
 
 /**

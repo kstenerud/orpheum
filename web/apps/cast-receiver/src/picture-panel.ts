@@ -1,16 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { components } from "@orpheum/sdk/gen/api";
-import type { PictureChoice, PlaybackPicture, SubtitleOption } from "@orpheum/sdk/playback-picture";
+import type { PictureChoice, PlaybackPicture } from "@orpheum/sdk/playback-picture";
 import { failureText } from "@orpheum/sdk/problem";
 import { textWhenReady } from "@orpheum/sdk/ready";
 import type { RemotesPanel } from "@orpheum/sdk/receiver-panels";
-import {
-  englishSubtitleTrackWords,
-  startingSubtitleKey,
-  subtitleTrackKey,
-  subtitleTrackLabel,
-} from "@orpheum/sdk/subtitle-track";
+import { startingSubtitleKey, subtitleTrackKey } from "@orpheum/sdk/subtitle-track";
 import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
 
 import { drawPageCaption, simpleLinesOf, type PageCaption } from "@orpheum/player";
@@ -29,8 +24,6 @@ export type PictureDecision = Partial<
 export interface SubtitleReach {
   readonly fetch: FetchRequest;
   readonly authorization: string;
-  /** The language the receiver names tracks in: the Cast device's own. */
-  readonly language: string;
 }
 
 /** A WebVTT timestamp: hours optional. */
@@ -85,7 +78,6 @@ const captionMarginShare = 0.03;
 export class ReceiverPicturePanel implements RemotesPanel<PictureChoice> {
   private readonly listeners = new Set<() => void>();
   private readonly tracks: readonly SubtitleTrack[];
-  private readonly options: readonly SubtitleOption[];
   private key: string | undefined;
   private offsetMs: number;
   private shown:
@@ -105,11 +97,6 @@ export class ReceiverPicturePanel implements RemotesPanel<PictureChoice> {
     private readonly reach: SubtitleReach,
   ) {
     this.tracks = (decision.subtitles ?? []).filter((each) => subtitleTrackKey(each) !== undefined);
-    this.options = this.tracks.map((each) => ({
-      key: subtitleTrackKey(each) ?? "",
-      // The SDK's English, the web app's English catalogue's words, as the receiver has none of its own.
-      label: subtitleTrackLabel(each, reach.language, englishSubtitleTrackWords),
-    }));
     this.key = startingSubtitleKey(decision.preferences, this.tracks);
     this.offsetMs = decision.preferences?.subtitleOffsetMs ?? 0;
     this.show();
@@ -122,18 +109,20 @@ export class ReceiverPicturePanel implements RemotesPanel<PictureChoice> {
 
   /** What the film shows that may be chosen, as its remote shows it; undefined with no track. */
   readonly read = (): PlaybackPicture | undefined =>
-    this.options.length === 0
+    this.tracks.length === 0
       ? undefined
       : {
           ...(this.key === undefined ? {} : { subtitleKey: this.key }),
           ...(this.offsetMs === 0 ? {} : { subtitleOffsetMs: this.offsetMs }),
-          subtitles: this.options,
           canPlayOriginal: false,
         };
 
   readonly choose = (choice: PictureChoice): void => {
     if (choice.kind === "subtitles") {
-      if (choice.key !== undefined && !this.options.some((each) => each.key === choice.key)) {
+      if (
+        choice.key !== undefined &&
+        !this.tracks.some((each) => subtitleTrackKey(each) === choice.key)
+      ) {
         return;
       }
       this.key = choice.key;

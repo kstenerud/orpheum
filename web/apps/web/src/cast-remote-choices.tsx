@@ -72,7 +72,7 @@ export function RemoteMenus(props: {
 }): JSX.Element {
   const { playback, connection, tracks } = props;
   const reporting = useReportFromTheRemote(props.report, playback);
-  const testing = useTestersFromTheRemote(playback);
+  const testing = useTestersFromTheRemote(playback, tracks);
   // Find subtitles, the one dialog a remote's menu opens.
   const [isFinding, setIsFinding] = useState(false);
   const { sending } = useLive();

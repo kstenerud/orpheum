@@ -8,7 +8,8 @@
  */
 
 import type { PlaybackReport } from "@orpheum/sdk/together";
-import { subtitleTrackKey } from "@orpheum/sdk/subtitle-track";
+import type { CasteeSubtitle, PlaybackTracks } from "@orpheum/sdk/playback-tracks";
+import { subtitleTrackKey, type LabelledSubtitle } from "@orpheum/sdk/subtitle-track";
 
 import { useAsPressed } from "./as-pressed.ts";
 import { soundTrackOf } from "./audio-tracks.ts";
@@ -16,6 +17,7 @@ import type { ReceiverChoices } from "./cast-remote-keep.ts";
 import type { TargetAudio, TargetSubtitles, TargetTracks } from "./playback-target.ts";
 import type { PlayerTracks } from "./player-tracks-context.ts";
 import type { SubtitleTrack } from "./subtitle-choice.ts";
+import { useTrackLabel } from "./subtitle-label.ts";
 
 /** A target that says no tracks: a video here outside a film's tracks, a castee before it reports. */
 export const noTracks: TargetTracks = {
@@ -83,67 +85,118 @@ export function hereSubtitlesOf(
   };
 }
 
+/** What a castee's tracks are made of. */
+export interface CasteeTracksFrom {
+  /** The castee's last report: which track plays and which subtitles show. */
+  readonly playback: PlaybackReport | undefined;
+  /** The tracks the core sent for a playback of the castee's (casteeTracksIn, D905 §1). */
+  readonly listed: PlaybackTracks | undefined;
+  /** The connection each choice is sent through, which keeps the person's (useKeptByTheSender). */
+  readonly connection: ReceiverChoices | undefined;
+  /** Why keeping the last choice failed; undefined while nothing has. */
+  readonly problem: string | undefined;
+}
+
 /**
- * A castee's tracks as it last reported them, each choice sent to it through connection, which keeps
- * the person's (useKeptByTheSender), problem that keeping's: its audio tracks where it says its
- * sound, its subtitles where it says its picture; none of either before it says it, nor while there
- * is no connection to send a choice over (D555 §10). A choice of the track or subtitle it says it
- * plays sends nothing (D903 §3).
+ * A castee's tracks: the lists the core sent for the playback it reports (D905 §1), its subtitles
+ * each named by labelOf in this viewer's language (D905 §2), and which plays as it last reported,
+ * each choice sent to it through the connection: its audio tracks where it says its sound, its
+ * subtitles where it says its picture; none of either before it says it, nor while there is no
+ * connection to send a choice over (D555 §10). A choice of the track or subtitle it says it plays
+ * sends nothing (D903 §3).
  */
 export function casteeTracksOf(
-  playback: PlaybackReport | undefined,
-  connection: ReceiverChoices | undefined,
-  problem: string | undefined,
+  from: CasteeTracksFrom,
+  labelOf: (track: LabelledSubtitle) => string,
 ): TargetTracks {
+  const { playback, connection, problem } = from;
   if (connection === undefined) {
     return { ...noTracks, problem };
   }
-  const sound = playback?.sound;
-  const picture = playback?.picture;
+  const listed = listedOf(from, labelOf);
   return {
-    audio:
-      sound === undefined
-        ? undefined
-        : {
-            tracks: sound.audioTracks,
-            currentStreamId: sound.audioStreamId,
-            choose: (streamId) => {
-              if (streamId !== sound.audioStreamId) {
-                connection.chooseSound({ kind: "audioTrack", streamId });
-              }
-            },
-          },
-    subtitles:
-      picture === undefined
-        ? undefined
-        : {
-            tracks: picture.subtitles,
-            currentKey: picture.subtitleKey,
-            offsetMs: picture.subtitleOffsetMs ?? 0,
-            choose: (key) => {
-              if (key !== picture.subtitleKey) {
-                connection.choosePicture({ kind: "subtitles", key });
-              }
-            },
-            setOffsetMs: (ms) => {
-              connection.choosePicture({ kind: "subtitleOffset", ms });
-            },
-          },
+    audio: casteeAudioOf(playback?.sound, listed.audio, connection),
+    subtitles: casteeSubtitlesOf(playback?.picture, listed.subtitles, connection),
     problem,
   };
 }
 
+/** The tracks the core sent for the playback the castee reports; none for another's (D905 §1). */
+function listedOf(
+  { playback, listed }: CasteeTracksFrom,
+  labelOf: (track: LabelledSubtitle) => string,
+): { audio: TargetAudio["tracks"]; subtitles: TargetSubtitles["tracks"] } {
+  const mine = listed?.playbackId === playback?.playbackId ? listed : undefined;
+  return {
+    audio: mine?.audioTracks ?? [],
+    subtitles: (mine?.subtitles ?? []).flatMap((track) => casteeSubtitleOf(track, labelOf)),
+  };
+}
+
+/** A castee's audio tracks, tracks those listed, where it says its sound. */
+function casteeAudioOf(
+  sound: PlaybackReport["sound"],
+  tracks: TargetAudio["tracks"],
+  connection: ReceiverChoices,
+): TargetAudio | undefined {
+  return sound === undefined
+    ? undefined
+    : {
+        tracks,
+        currentStreamId: sound.audioStreamId,
+        choose: (streamId) => {
+          if (streamId !== sound.audioStreamId) {
+            connection.chooseSound({ kind: "audioTrack", streamId });
+          }
+        },
+      };
+}
+
+/** A castee's subtitles, tracks those listed, where it says its picture. */
+function casteeSubtitlesOf(
+  picture: PlaybackReport["picture"],
+  tracks: TargetSubtitles["tracks"],
+  connection: ReceiverChoices,
+): TargetSubtitles | undefined {
+  return picture === undefined
+    ? undefined
+    : {
+        tracks,
+        currentKey: picture.subtitleKey,
+        offsetMs: picture.subtitleOffsetMs ?? 0,
+        choose: (key) => {
+          if (key !== picture.subtitleKey) {
+            connection.choosePicture({ kind: "subtitles", key });
+          }
+        },
+        setOffsetMs: (ms) => {
+          connection.choosePicture({ kind: "subtitleOffset", ms });
+        },
+      };
+}
+
+/** A castee's subtitle as a menu lists it, keyed as the Play page keys it; none where it has no key. */
+function casteeSubtitleOf(
+  track: CasteeSubtitle,
+  labelOf: (track: LabelledSubtitle) => string,
+): TargetSubtitles["tracks"] {
+  const key = subtitleTrackKey(track);
+  return key === undefined ? [] : [{ key, label: labelOf(labelledOf(track)) }];
+}
+
+/** A castee's subtitle's facts as the labeller takes them: its title as a container's. */
+function labelledOf(track: CasteeSubtitle): LabelledSubtitle {
+  return { ...track, containerTitle: track.title };
+}
+
 /**
- * A castee's tracks (casteeTracksOf), its subtitle timing shown as pressed until it says it
- * (useAsPressed): two quick steps send two values, each from the one before, never both from the
- * castee's slower word, as its other steppers are; the rest moves on its report alone (D903 §4).
+ * A castee's tracks (casteeTracksOf), its subtitles named in the viewer's language, its subtitle
+ * timing shown as pressed until it says it (useAsPressed): two quick steps send two values, each
+ * from the one before, never both from the castee's slower word, as its other steppers are; the
+ * rest moves on its report alone (D903 §4).
  */
-export function useCasteeTracks(
-  playback: PlaybackReport | undefined,
-  connection: ReceiverChoices | undefined,
-  problem: string | undefined,
-): TargetTracks {
-  const tracks = casteeTracksOf(playback, connection, problem);
+export function useCasteeTracks(from: CasteeTracksFrom): TargetTracks {
+  const tracks = casteeTracksOf(from, useTrackLabel());
   const { subtitles } = tracks;
   const [offsetMs, press] = useAsPressed(subtitles?.offsetMs ?? 0, (ms) => {
     subtitles?.setOffsetMs(ms);

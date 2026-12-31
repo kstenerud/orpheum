@@ -42,6 +42,7 @@ function groupAt600s(state: GroupView["state"]): TogetherSnapshot {
     minimumRttMs: undefined,
     lastRejectionCode: undefined,
     answersHeard: 0,
+    tracks: [],
     tuning: startingTuning,
   };
 }

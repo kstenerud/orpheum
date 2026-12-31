@@ -83,7 +83,6 @@ function panelOn(
         return Promise.resolve(new Response(vtt));
       },
       authorization: "Bearer token",
-      language: "en",
     },
   );
   return { panel, video, read, drawn, notes };
@@ -94,31 +93,9 @@ describe("a Chromecast's subtitles, as its cast's remote works them", () => {
     vi.restoreAllMocks();
   });
 
-  it("offers the core's tracks, keyed as the Play page keys them, and no original", () => {
+  it("says the track it shows and no original, naming no list: the core sends that (D905 §1)", () => {
     const { panel } = panelOn(twoSubtitles({}));
-    expect(panel.read()).toEqual({
-      subtitles: [
-        { key: "s4", label: "English" },
-        { key: "f9", label: "French · Web · downloaded, unverified" },
-      ],
-      canPlayOriginal: false,
-    });
-  });
-
-  it("names a track as the player's menu does: forced, for the deaf, and a language unknown", () => {
-    const flags = { isDefault: false, isForced: true, isHearingImpaired: true };
-    const { panel } = panelOn({
-      subtitles: [
-        { assUrl: "/s/4.ass", vttUrl: "/s/4.vtt", language: "en", streamId: 4, ...flags },
-        { assUrl: "/s/5.ass", vttUrl: "/s/5.vtt", language: "", streamId: 5, ...flags },
-      ],
-    });
-    expect(panel.read()).toMatchObject({
-      subtitles: [
-        { key: "s4", label: "English · forced · for the deaf and hard of hearing" },
-        { key: "s5", label: "Unknown language · forced · for the deaf and hard of hearing" },
-      ],
-    });
+    expect(panel.read()).toEqual({ canPlayOriginal: false });
   });
 
   it("shows the person's choice of the file at their timing, read signed in", async () => {

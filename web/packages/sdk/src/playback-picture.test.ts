@@ -28,14 +28,11 @@ describe("a picture and its choices on the wire", () => {
   });
 
   it("tells the subtitles' timing with the picture, none while in step", () => {
-    const subtitles = [{ key: "s3", label: "English" }];
-    expect(wirePicture({ subtitles, subtitleOffsetMs: 2500, canPlayOriginal: false })).toEqual({
-      subtitles,
+    expect(wirePicture({ subtitleOffsetMs: 2500, canPlayOriginal: false })).toEqual({
       subtitleOffsetMs: 2500,
       canPlayOriginal: false,
     });
-    expect(wirePicture({ subtitles, subtitleOffsetMs: 0, canPlayOriginal: false })).toEqual({
-      subtitles,
+    expect(wirePicture({ subtitleOffsetMs: 0, canPlayOriginal: false })).toEqual({
       canPlayOriginal: false,
     });
   });

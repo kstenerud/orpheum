@@ -216,10 +216,6 @@ function rangeOf(part: SoundPart | undefined): Pick<PlaybackSound, "soundRangeMo
 }
 
 /** The audio track's part of the sound as the panel reads it: none where no menu is drawn. */
-function audioOf(
-  part: SoundPart | undefined,
-): Pick<PlaybackSound, "audioStreamId" | "audioTracks"> {
-  return part?.kind === "audioTrack"
-    ? { audioStreamId: part.streamId, audioTracks: part.tracks }
-    : { audioStreamId: undefined, audioTracks: [] };
+function audioOf(part: SoundPart | undefined): Pick<PlaybackSound, "audioStreamId"> {
+  return { audioStreamId: part?.kind === "audioTrack" ? part.streamId : undefined };
 }

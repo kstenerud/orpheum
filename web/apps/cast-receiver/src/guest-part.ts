@@ -110,7 +110,7 @@ const leadsNothing = { canPlayPause: false, canSeek: false, canNext: false } as 
  * core said one; no track, nothing else its remote could choose.
  */
 function rangeAlone(soundRangeMode: PlayerSoundRangeMode | undefined): PlaybackSound | undefined {
-  return soundRangeMode === undefined ? undefined : { audioTracks: [], soundRangeMode };
+  return soundRangeMode === undefined ? undefined : { soundRangeMode };
 }
 
 /** Where the group is in its film now, as its session last told it, in milliseconds. */
@@ -304,7 +304,6 @@ export class GuestPart {
       {
         fetch: reached.fetch,
         authorization: `Bearer ${credential}`,
-        language: navigator.language,
       },
     );
     const stop = workedByTheRemote(together.subscribeToPictureChoices, panel, {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { PlaybackReport } from "@orpheum/sdk/together";
-import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
+import { casteeTracksIn, type TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { leaderOf } from "@orpheum/sdk/together-roster";
 
 import { useKeptByTheSender } from "./cast-remote-keep.ts";
@@ -67,7 +67,12 @@ export function useCasteeTarget(castee: CasteeOf): CasteeTarget {
       connection,
       report: { fileId: castee.sent.fileId, snapshot: worked.snapshot },
     },
-    tracks: useCasteeTracks(playback, connection, problem),
+    tracks: useCasteeTracks({
+      playback,
+      listed: casteeTracksIn(cast.snapshot, playback?.playbackId),
+      connection,
+      problem,
+    }),
   };
 }
 

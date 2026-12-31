@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { OwnSession } from "@orpheum/sdk/live-messages";
-import type { PlaybackReport } from "@orpheum/sdk/together";
 import { useState, type JSX } from "react";
 
 import { useLive } from "./page-live.ts";
@@ -22,10 +21,6 @@ interface OwnPlayer {
   readonly video: HTMLVideoElement | null;
   /** Where the film starts while the video cannot yet say where it stands (play-state.md). */
   readonly startPositionMs: number;
-  /** How the film is given to the player, which the session is told (D371 §4). */
-  readonly delivery?: PlaybackReport["delivery"] | undefined;
-  /** The playback the film plays by, which the session is told (E6). */
-  readonly playbackId?: number | undefined;
   /** Whether the video plays its film on from the Watch Together session it led here (useLeadingPlayer). */
   readonly isPlayedOn?: boolean | undefined;
 }
@@ -69,15 +64,14 @@ function OwnLeading(
     sessionToken: token,
     role: "video",
   });
-  const { fileId, video, startPositionMs, delivery, playbackId, isPlayedOn } = props;
+  const { fileId, video, startPositionMs, isPlayedOn } = props;
   useLeadingPlayer({
     connection,
     isWelcomed: snapshot?.status === "connected",
     fileId,
     video,
     startPositionMs,
-    delivery,
-    playbackId,
+    // No playback said: a castee alone says one, in its cast's session (D905 §3).
     isPutOnPaused: "asAsked",
     isOwnSession: true,
     isPlayedOn,

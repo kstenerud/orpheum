@@ -29,6 +29,7 @@ import {
   type PlaybackSound,
   type SoundChoice,
 } from "./playback-sound.ts";
+import { playbackTracksSchema, type PlaybackTracks } from "./playback-tracks.ts";
 import {
   readSocketMessage,
   refusalReporter,
@@ -458,7 +459,12 @@ export type TogetherServerMessage =
   | { readonly type: "filmTaken"; readonly device: string; readonly sessionId: number }
   | { readonly type: "rtc"; readonly fromDeviceId: number; readonly signal: VoiceSignal }
   | { readonly type: "sound"; readonly fromDeviceId: number; readonly choice: SoundChoice }
-  | { readonly type: "picture"; readonly fromDeviceId: number; readonly choice: PictureChoice };
+  | { readonly type: "picture"; readonly fromDeviceId: number; readonly choice: PictureChoice }
+  /**
+   * A castee playback's tracks, sent once as a castee's report first names the playback, and to a
+   * device joining while it plays: what its remote lists, the reports naming none (D905 §1).
+   */
+  | { readonly type: "tracks"; readonly tracks: PlaybackTracks };
 
 /**
  * One piece of voice signalling between two devices, which the server relays without reading
@@ -698,6 +704,7 @@ const togetherSchemas: MessageSchemas<TogetherServerMessage> = new Map<
       })),
     ),
   ],
+  ["tracks", object({ type: literal("tracks"), tracks: playbackTracksSchema })],
 ]);
 
 /** One message the server sent, as text, read by its kind's schema (SocketRead). */

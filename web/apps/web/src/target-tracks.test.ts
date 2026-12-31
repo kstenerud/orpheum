@@ -3,10 +3,17 @@
 import type { PictureChoice } from "@orpheum/sdk/playback-picture";
 import type { SoundChoice } from "@orpheum/sdk/playback-sound";
 import type { PlaybackReport } from "@orpheum/sdk/together";
+import type { PlaybackTracks } from "@orpheum/sdk/playback-tracks";
+import {
+  englishSubtitleTrackWords,
+  subtitleTrackLabel,
+  type LabelledSubtitle,
+} from "@orpheum/sdk/subtitle-track";
 import { describe, expect, it } from "vitest";
 
 import type { AudioTrack } from "./audio-track.ts";
 import type { ReceiverChoices } from "./cast-remote-keep.ts";
+import type { TargetTracks } from "./playback-target.ts";
 import type { PlayerTracks } from "./player-tracks-context.ts";
 import type { SubtitleTrack } from "./subtitle-choice.ts";
 import { casteeTracksOf, hereTracksOf, noTracks } from "./target-tracks.ts";
@@ -154,42 +161,79 @@ function connectionNoting(sent: string[]): ReceiverChoices {
   };
 }
 
-/** A castee's report: two audio tracks, the second playing, and two subtitles, the first showing. */
+/** A castee's report of playback 77: the second audio track playing, the first subtitles showing. */
 const report: PlaybackReport = {
   delivery: "converted",
-  sound: {
-    audioStreamId: 81,
-    audioTracks: [
-      { streamId: 80, language: "en", kind: "plain" },
-      { streamId: 81, language: "fr", kind: "plain" },
-    ],
-  },
-  picture: {
-    subtitleKey: "s5",
-    subtitleOffsetMs: -400,
-    subtitles: [
-      { key: "s5", label: "English" },
-      { key: "s7", label: "French" },
-    ],
-    canPlayOriginal: false,
-  },
+  playbackId: 77,
+  sound: { audioStreamId: 81 },
+  picture: { subtitleKey: "s5", subtitleOffsetMs: -400, canPlayOriginal: false },
 };
 
-describe("a castee's tracks as it reports them (casteeTracksOf, D903 §1)", () => {
-  it("lists its audio and subtitle tracks and the current of each as it says them", () => {
-    const tracks = casteeTracksOf(report, connectionNoting([]), undefined);
+/** The tracks the core sent for playback 77: two audio tracks, and a file's and a fetched subtitle. */
+const listed: PlaybackTracks = {
+  playbackId: 77,
+  audioTracks: [
+    { streamId: 80, language: "en", kind: "plain" },
+    { streamId: 81, language: "fr", kind: "plain" },
+  ],
+  subtitles: [
+    { streamId: 5, language: "en", isForced: false, isHearingImpaired: true },
+    {
+      fetchedSubtitleId: 7,
+      language: "fr",
+      title: "A release",
+      isForced: false,
+      isHearingImpaired: false,
+    },
+    { language: "de", isForced: false, isHearingImpaired: false },
+  ],
+};
 
-    expect(tracks.audio?.tracks).toBe(report.sound?.audioTracks);
+/** A labeller in the viewer's language, German here, by the English words. */
+const inGerman = (track: LabelledSubtitle): string =>
+  subtitleTrackLabel(track, "de", englishSubtitleTrackWords);
+
+/** casteeTracksOf over the tracks listed, labelled in German. */
+function tracksOf(
+  playback: PlaybackReport | undefined,
+  connection: ReceiverChoices | undefined,
+  problem: string | undefined,
+): TargetTracks {
+  return casteeTracksOf({ playback, listed, connection, problem }, inGerman);
+}
+
+describe("a castee's tracks as the core lists them and it reports them (casteeTracksOf, D903 §1, D905)", () => {
+  it("lists the core's tracks for its playback and the current of each as it says them", () => {
+    const tracks = tracksOf(report, connectionNoting([]), undefined);
+
+    expect(tracks.audio?.tracks).toBe(listed.audioTracks);
     expect(tracks.audio?.currentStreamId).toBe(81);
-    expect(tracks.subtitles?.tracks).toBe(report.picture?.subtitles);
+    expect(tracks.subtitles?.tracks.map((each) => each.key)).toEqual(["s5", "f7"]);
     expect(tracks.subtitles?.currentKey).toBe("s5");
     expect(tracks.subtitles?.offsetMs).toBe(-400);
     expect(tracks.subtitles?.style).toBeUndefined();
   });
 
+  // The castee sends no label: each remote names a track in its own viewer's language (D905 §2).
+  it("names each subtitle in the viewer's language, as the Play page names it (D905 §2)", () => {
+    const tracks = tracksOf(report, connectionNoting([]), undefined);
+
+    expect(tracks.subtitles?.tracks.map((each) => each.label)).toEqual([
+      "Englisch · for the deaf and hard of hearing",
+      "Französisch · A release · downloaded, unverified",
+    ]);
+  });
+
+  it("lists none of another playback's tracks than the one the castee says it plays (D905 §1)", () => {
+    const tracks = tracksOf({ ...report, playbackId: 78 }, connectionNoting([]), undefined);
+
+    expect(tracks.audio?.tracks).toEqual([]);
+    expect(tracks.subtitles?.tracks).toEqual([]);
+  });
+
   it("says the subtitles off and in step where it says no key and no timing", () => {
-    const picture = { subtitles: report.picture?.subtitles ?? [], canPlayOriginal: false };
-    const tracks = casteeTracksOf({ ...report, picture }, connectionNoting([]), undefined);
+    const picture = { canPlayOriginal: false };
+    const tracks = tracksOf({ ...report, picture }, connectionNoting([]), undefined);
 
     expect(tracks.subtitles?.currentKey).toBeUndefined();
     expect(tracks.subtitles?.offsetMs).toBe(0);
@@ -197,7 +241,7 @@ describe("a castee's tracks as it reports them (casteeTracksOf, D903 §1)", () =
 
   it("sends each choice to the castee through the connection", () => {
     const sent: string[] = [];
-    const tracks = casteeTracksOf(report, connectionNoting(sent), undefined);
+    const tracks = tracksOf(report, connectionNoting(sent), undefined);
 
     tracks.audio?.choose(80, "menu");
     tracks.subtitles?.choose("s7", "remote");
@@ -216,9 +260,9 @@ describe("a castee's tracks as it reports them (casteeTracksOf, D903 §1)", () =
   // sender keeps nothing (D903 §3).
   it("sends nothing for a choice of the audio track or subtitles the castee says it plays (D903 §3)", () => {
     const sent: string[] = [];
-    const tracks = casteeTracksOf(report, connectionNoting(sent), undefined);
-    const off = casteeTracksOf(
-      { ...report, picture: { subtitles: [], canPlayOriginal: false } },
+    const tracks = tracksOf(report, connectionNoting(sent), undefined);
+    const off = tracksOf(
+      { ...report, picture: { canPlayOriginal: false } },
       connectionNoting(sent),
       undefined,
     );
@@ -233,19 +277,17 @@ describe("a castee's tracks as it reports them (casteeTracksOf, D903 §1)", () =
   it("holds no tracks before the castee reports, nor the audio or subtitles it does not say (D555 §10)", () => {
     const connection = connectionNoting([]);
 
-    expect(casteeTracksOf(undefined, connection, undefined)).toEqual(noTracks);
-    expect(casteeTracksOf({ delivery: "direct" }, connection, undefined)).toEqual(noTracks);
+    expect(tracksOf(undefined, connection, undefined)).toEqual(noTracks);
+    expect(tracksOf({ delivery: "direct" }, connection, undefined)).toEqual(noTracks);
+    expect(tracksOf({ ...report, sound: undefined }, connection, undefined).audio).toBeUndefined();
     expect(
-      casteeTracksOf({ ...report, sound: undefined }, connection, undefined).audio,
-    ).toBeUndefined();
-    expect(
-      casteeTracksOf({ ...report, picture: undefined }, connection, undefined).subtitles,
+      tracksOf({ ...report, picture: undefined }, connection, undefined).subtitles,
     ).toBeUndefined();
   });
 
   it("holds no tracks while there is no connection to send a choice over, and says why keeping failed", () => {
-    expect(casteeTracksOf(report, undefined, undefined)).toEqual(noTracks);
-    expect(casteeTracksOf(report, connectionNoting([]), "Not kept").problem).toBe("Not kept");
-    expect(casteeTracksOf(report, undefined, "Not kept").problem).toBe("Not kept");
+    expect(tracksOf(report, undefined, undefined)).toEqual(noTracks);
+    expect(tracksOf(report, connectionNoting([]), "Not kept").problem).toBe("Not kept");
+    expect(tracksOf(report, undefined, "Not kept").problem).toBe("Not kept");
   });
 });

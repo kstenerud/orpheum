@@ -72,6 +72,7 @@ function snapshotOf(roster: readonly RosterMember[], more: Partial<TogetherSnaps
     minimumRttMs: undefined,
     lastRejectionCode: undefined,
     answersHeard: 0,
+    tracks: [],
     tuning: startingTuning,
     ...more,
   };

@@ -8,7 +8,7 @@ import { isChromecastConnecting, useChromecastConnecting } from "./google-cast-c
 import { answerPlayerCommand, type CommandRights } from "./player-commands.ts";
 import type { PlaybackTarget, TargetTracks } from "./playback-target.ts";
 import { PlayerTracksContext } from "./player-tracks-context.ts";
-import { useTrackLabel } from "./subtitle-choice.ts";
+import { useTrackLabel } from "./subtitle-label.ts";
 import { hereTracksOf } from "./target-tracks.ts";
 import { askedByOf, seekAimedEvent } from "./seek-ahead.ts";
 import { seekAheadOf } from "./seek-ahead-video.ts";

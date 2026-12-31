@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { CannotKeepUp, PlaybackReport, TogetherEndReason } from "@orpheum/sdk/together";
+import type { CannotKeepUp, TogetherEndReason } from "@orpheum/sdk/together";
 import type { TogetherConnection } from "@orpheum/sdk/together-connection";
 import { soundOnAtTap } from "@orpheum/sdk/together-sound";
 import { useCallback, type JSX } from "react";
@@ -33,8 +33,6 @@ interface HostPlayer {
   readonly startPositionMs: number;
   /** Whether even the host's lowest quality cannot keep up, which everyone is told (D247 §8). */
   readonly cannotKeepUp: CannotKeepUp | undefined;
-  /** How the film is given to the player, which the session is told (D371 §4). */
-  readonly delivery?: PlaybackReport["delivery"] | undefined;
 }
 
 /**
@@ -82,7 +80,7 @@ function HostLeading(
     sessionToken: token,
     role: "video", // the host's player
   });
-  const { fileId, video, startPositionMs, onOver, delivery } = props;
+  const { fileId, video, startPositionMs, onOver } = props;
   const isWelcomed = snapshot?.status === "connected";
   // A session started over a paused film puts it on paused: it stays paused (the owner, 2026-11-23).
   // A film just opened stands paused too, until its start gate plays it: that is meant to play, not
@@ -93,7 +91,7 @@ function HostLeading(
     fileId,
     video,
     startPositionMs,
-    delivery,
+    // No playback said: a castee alone says one, in its cast's session (D905 §3).
     isPutOnPaused: "asAsked",
   });
   useToldCannotKeepUp(connection, props.cannotKeepUp);
