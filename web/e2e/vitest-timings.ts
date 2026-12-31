@@ -2,7 +2,13 @@
 
 import type { Reporter, TestModule, TestRunEndReason } from "vitest/node";
 
-import { type FileTiming, type TestTiming, timingsRoot, writePass } from "./test-timings.ts";
+import {
+  failureOf,
+  type FileTiming,
+  type TestTiming,
+  timingsRoot,
+  writePass,
+} from "./test-timings.ts";
 
 /**
  * A vitest reporter that keeps every run's timings, each test's and each file's, its loading
@@ -22,7 +28,7 @@ export class VitestTimings implements Reporter {
 
   onTestRunEnd(
     testModules: readonly TestModule[],
-    _unhandledErrors: readonly unknown[],
+    unhandledErrors: readonly unknown[],
     reason: TestRunEndReason,
   ): void {
     writePass(
@@ -34,6 +40,9 @@ export class VitestTimings implements Reporter {
         ms: Date.now() - this.#started.getTime(),
         tests: testModules.flatMap(testsOf),
         files: testModules.map(fileOf),
+        errors:
+          unhandledErrors.length +
+          testModules.filter((module) => module.errors().length > 0).length,
       },
       this.#root,
     );
@@ -42,16 +51,21 @@ export class VitestTimings implements Reporter {
 
 /** The module's tests, each with its own time. */
 function testsOf(module: TestModule): TestTiming[] {
-  return [...module.children.allTests()].map((test) => ({
-    test: test.fullName,
-    project: test.project.name,
-    file: module.relativeModuleId,
-    line: test.location?.line ?? 0,
-    status: test.result().state,
-    ms: test.diagnostic()?.duration ?? 0,
-    worker: 0,
-    steps: [],
-  }));
+  return [...module.children.allTests()].map((test) => {
+    const result = test.result();
+    const failure = result.state === "failed" ? failureOf(result.errors) : undefined;
+    return {
+      test: test.fullName,
+      project: test.project.name,
+      file: module.relativeModuleId,
+      line: test.location?.line ?? 0,
+      status: result.state,
+      ms: test.diagnostic()?.duration ?? 0,
+      worker: 0,
+      steps: [],
+      ...(failure === undefined ? {} : { failure }),
+    };
+  });
 }
 
 /** The module's whole time: its environment, loading, setup and tests. */

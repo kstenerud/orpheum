@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # ABOUTME: SessionStart hook: tells the session what the last batch still owes, such as a full
 # ABOUTME: check-pr after a targeted re-run passed (process review F2), and when the day's token
-# ABOUTME: audit is not yet in its log, and when the month's provider review is owed; shown, never run.
+# ABOUTME: audit is not yet in its log, the morning CI look, and the month's provider review; shown, never run.
 from __future__ import annotations
 
 import datetime
@@ -69,7 +69,11 @@ def main() -> None:
     hooklib.read_event()
     done = subprocess.run([sys.executable, str(hooklib.ROOT / "scripts" / "check_pr_debt.py"), "show"],
                           cwd=hooklib.ROOT, capture_output=True, text=True, check=False)
-    said = "\n\n".join(part for part in (done.stdout.strip(), audit_due(), providers_review_due()) if part)
+    # The morning CI look (D907 §5): owed when the last was before today, where a register is.
+    look = subprocess.run([sys.executable, str(hooklib.ROOT / "scripts" / "ci_evidence.py"), "show"],
+                          cwd=hooklib.ROOT, capture_output=True, text=True, check=False)
+    said = "\n\n".join(part for part in (done.stdout.strip(), look.stdout.strip(), audit_due(),
+                                           providers_review_due()) if part)
     if said:
         json.dump({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": said}}, sys.stdout)
 

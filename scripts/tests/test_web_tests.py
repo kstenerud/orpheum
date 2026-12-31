@@ -10,6 +10,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_stamp  # noqa: E402
+import flake_retry  # noqa: E402
 import web_tests  # noqa: E402
 from gitrepo import Repo  # noqa: E402
 
@@ -489,6 +490,32 @@ class ReachedRunTest(unittest.TestCase):
 
 
 REAL_RUN = web_tests.subprocess.run
+
+
+
+class FlakeRetryTest(unittest.TestCase):
+    """A vitest run failed only by a listed flake runs that test alone, once, by its full name (D907)."""
+
+    def test_a_failed_runs_one_known_flake_is_run_again_alone_by_its_file_project_and_name(self) -> None:
+        failed = {"suite": "vitest", "pass": "run", "status": "failed", "tests": [
+            {"test": "the bar (D7) > holds", "project": "fast", "file": "apps/web/src/a.test.ts", "line": 4,
+             "status": "failed", "failure": ["flaky-sign"]}]}
+        passed = {**failed, "status": "passed", "tests": [{**failed["tests"][0], "status": "passed"}]}
+        runs: list[list[str]] = []
+
+        def run(command: list[str], check: bool) -> mock.Mock:
+            runs.append(command)
+            return mock.Mock(returncode=1 if len(runs) == 1 else 0)
+
+        with mock.patch.object(web_tests.subprocess, "run", run), \
+                mock.patch.object(flake_retry, "records_since", side_effect=[[failed], [passed]]), \
+                mock.patch.object(flake_retry, "retried", wraps=lambda step, tests, clean, rerun: all(
+                    map(rerun, tests))) as retried:
+            code = web_tests.run_retrying(["vitest", "run"], web_tests.UNIT)
+        self.assertEqual(code, 0)
+        self.assertEqual(retried.call_args.args[0], "web-test")
+        self.assertEqual(runs[1], [*web_tests.UNIT.named, "apps/web/src/a.test.ts", "--project", "fast",
+                                   "-t", "^the bar \\(D7\\) > holds$"])
 
 
 if __name__ == "__main__":

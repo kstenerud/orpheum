@@ -86,6 +86,38 @@ describe("the browser tier's timings (the owner, 2026-10-20)", () => {
     ]);
   });
 
+  it("keeps a failed test's own failure and counts the errors no test holds (D907)", () => {
+    const directory = scratch();
+    const reporter = new Timings({ root: directory });
+    const test = {
+      title: "a guest joins",
+      parent: { project: () => ({ name: "firefox" }) },
+      location: { file: "/checkout/web/e2e/together.spec.ts", line: 70 },
+    } as unknown as TestCase;
+    const result = {
+      status: "timedOut",
+      duration: 30_000,
+      workerIndex: 0,
+      steps: [],
+      errors: [{ message: "Test timeout of 30000ms exceeded.", stack: "at a\nat b" }],
+    } as unknown as TestResult;
+    reporter.onTestEnd(test, result);
+    reporter.onError();
+    reporter.onEnd({ status: "failed", duration: 31_000 } as FullResult);
+
+    const [written] = readdirSync(path.join(directory, "browser"));
+    const kept = JSON.parse(
+      readFileSync(path.join(directory, "browser", written ?? ""), "utf8"),
+    ) as KeptPass & { readonly errors: number };
+    expect(kept.tests).toEqual([
+      expect.objectContaining({
+        status: "timedOut",
+        failure: ["Test timeout of 30000ms exceeded.", "at a", "at b"],
+      }),
+    ]);
+    expect(kept.errors).toBe(1);
+  });
+
   it("keeps only the newest passes", () => {
     const directory = scratch();
     for (let index = 0; index < keptPasses + 3; index += 1) {

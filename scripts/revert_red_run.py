@@ -60,6 +60,8 @@ def run_whole_group(command: list[str], cwd: str, timeout: int,
     if STOPPING.is_set():
         raise Stopped
     command, env = commands.shared(bounded(command), env, commands.CPU_SHARE)
+    # A probe's run retries no flake: a retried pass would count as the reverted change's (D907).
+    env = {**(os.environ if env is None else env), "ORPHEUM_NO_FLAKE_RETRY": "1"}
     with subprocess.Popen(command, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                           text=True, start_new_session=True) as running:
         with _RUNNING_LOCK:

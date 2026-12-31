@@ -23,6 +23,11 @@ on:
 permissions:
   contents: read
 
+# This run's address, by which a listed flake retried and passed is kept (scripts/flake_retry.py,
+# D907): ./dev passes ORPHEUM_GATE_ variables into the container, and no GITHUB_ one.
+env:
+  ORPHEUM_GATE_CI_RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
 # By event as well as ref: a push to main at night would otherwise cancel the nightly run.
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
@@ -53,6 +58,9 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Lints and Go tests
         run: ./dev make check-quick
+      - name: Keep the flakes this job retried
+        if: always()
+        uses: ./.github/actions/keep-flake-retries
 
   # The web client's type check, lints and vitest.
   web:
@@ -67,6 +75,9 @@ jobs:
       - uses: ./.github/actions/setup
       - name: The web client's checks
         run: ./dev make check-web-parallel
+      - name: Keep the flakes this job retried
+        if: always()
+        uses: ./.github/actions/keep-flake-retries
 
   # The browser-mode tests, in Chromium and Firefox.
   browser-mode:
@@ -84,6 +95,9 @@ jobs:
       - name: Keep what the failed browser tests left
         if: failure()
         uses: ./.github/actions/keep-failures
+      - name: Keep the flakes this job retried
+        if: always()
+        uses: ./.github/actions/keep-flake-retries
 
   # The integration tier runs the pinned FFmpeg and MKVToolNix, which the image holds.
   integration:
@@ -98,6 +112,9 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Integration tier
         run: ./dev make test-integration
+      - name: Keep the flakes this job retried
+        if: always()
+        uses: ./.github/actions/keep-flake-retries
 
   # The browser tier, whole, on main: a branch's and a pull request's runs in its branch gates
   # below, so no run plays it twice (the v0.8.41 tag's did, 414 s, and its second failed).
@@ -116,6 +133,9 @@ jobs:
       - name: Keep what the failed browser tests left
         if: failure()
         uses: ./.github/actions/keep-failures
+      - name: Keep the flakes this job retried
+        if: always()
+        uses: ./.github/actions/keep-flake-retries
 
   # Every branch that is not main runs the branch gates on every push, not only once a pull
   # request exists: yoloAI once had a release branch reach 63 commits with no CI (DF226).
@@ -142,6 +162,9 @@ jobs:
       - name: Keep what the failed browser tests left
         if: failure()
         uses: ./.github/actions/keep-failures
+      - name: Keep the flakes this job retried
+        if: always()
+        uses: ./.github/actions/keep-flake-retries
 
   # The nightly run: everything, trusting no stamp, cache or map, each step to its end.
   everything:
@@ -159,6 +182,9 @@ jobs:
       - name: Keep what the failed browser tests left
         if: failure()
         uses: ./.github/actions/keep-failures
+      - name: Keep the flakes this job retried
+        if: always()
+        uses: ./.github/actions/keep-flake-retries
 
   # The Go fuzz targets, nightly, each for two minutes (mk/fuzz.mk): their seeds run in every
   # `go test` already, so this looks only for new failures, and never slows a push's gate (the

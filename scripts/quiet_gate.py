@@ -97,8 +97,9 @@ STOPPED_NOTE = "quiet_gate: a step failed, so the steps still running were stopp
 
 
 # Lines a run prints for the reader whether it passes or fails: check_vulns.py's report, a prompt to
-# upgrade that never fails the run (the owner, 2026-10-30).
-ALWAYS_SHOWN = "check-vulns: "
+# upgrade that never fails the run (the owner, 2026-10-30); and a known flake's retried pass, which
+# the run went on past (flake_retry.py, D907).
+ALWAYS_SHOWN = ("check-vulns: ", "flake-retry: ")
 
 
 def shown_on_a_pass(output: str) -> list[str]:

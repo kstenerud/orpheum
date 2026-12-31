@@ -7,7 +7,8 @@
 entry under a failed run's lines whenever the output's failure lines hold the entry's **Seen as**
 string. A test's name is printed for its passing runs too, by vitest's header over what it printed
 and by each runner's line for a pass, so those lines are not read (flakes.md, F3's and F4's
-**Named falsely**; the owner, 2026-12-21)."""
+**Named falsely**; the owner, 2026-12-21). flake_retry.py retries a failed test by the same
+strings, matched against its own failure alone (D907)."""
 
 from __future__ import annotations
 

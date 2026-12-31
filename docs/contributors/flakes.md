@@ -3,17 +3,26 @@
 
 # Flaky tests
 
-A flaky test is fixed or deleted, never retried in CI ([testing.md](standards/testing.md)). But a
-flake seldom repeats on demand, so one occurrence is rarely enough to fix it. This register gathers
-the evidence until it is (D765): each time a listed flake fails, the occurrence is added to its
-entry and its next step is taken, until the cause is known and a lasting fix lands. The fix's
-commit removes the entry.
+A flaky test is fixed or deleted ([testing.md](standards/testing.md)). But a flake seldom repeats
+on demand, so one occurrence is rarely enough to fix it. This register gathers the evidence until it
+is (D765): each time a listed flake fails, the occurrence is added to its entry and its next step is
+taken, until the cause is known and a lasting fix lands. The fix's commit removes the entry.
+
+While it is listed, the gate runs a failed test whose own failure holds its **Seen as** once more,
+alone, at most two a gate run, and lets the run through if it passes (D907). The retry adds the
+occurrence to the entry itself: here, in the main tree's register; in CI, by the morning look
+(`python3 scripts/ci_evidence.py look`, owed at a session's start), which reads the artifact each
+job keeps of its retries. A retried occurrence is still evidence: take the entry's next step.
 
 **Enforced by:** `quiet_gate.py` reads each entry's **Seen as** and, when a failed gate's output
 holds one, names the entry under the failure (`known_flakes.py`;
-`test_a_failure_holding_a_known_flakes_signature_names_its_entry`).
+`test_a_failure_holding_a_known_flakes_signature_names_its_entry`); `flake_retry.py` retries by the
+same strings (D907's **Proven by**).
 
 ## When a test fails and then passes alone
+
+A retry the gate made has added its occurrence already (it says `flake-retry: F<n>`); start at the
+entry's **Next step**.
 
 1. **Listed here:** add the occurrence to its entry: the date, the gate or command, what ran beside
    it (`python3 scripts/gate_lock.py --held`, the load), and the failed log's lines (`<target>.failed.log`

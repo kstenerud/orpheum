@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # ABOUTME: Tests for what a session is told without asking: the standing orders, an owed check-pr, the
-# ABOUTME: daily token audit and the monthly provider review. Split from test_hooks.py by concern.
+# ABOUTME: daily token audit, the morning CI look and the monthly provider review. Split from test_hooks.py.
 import json
 import os
 import subprocess
@@ -123,6 +123,22 @@ class StandingOrdersAndDebts(unittest.TestCase):
         self.assertIn("2026-12-25", said("2027-01-01"))
         (ops / "providers.md").write_text("# Providers\n")
         self.assertIn("no \"Reviewed: YYYY-MM-DD\" line", said("2026-12-31"))
+
+    def test_the_morning_ci_look_is_owed_at_a_sessions_start_until_todays_is_made(self):
+        project = self.project()
+        def said(day: str) -> str:
+            result = run_hook("on_session_start.py", {}, CLAUDE_PROJECT_DIR=str(project), ORPHEUM_TODAY=day)
+            return result.get("hookSpecificOutput", {}).get("additionalContext", "")
+        self.assertEqual(said("2027-01-01"), "", "no register, nothing to look for")
+        register = project / "docs" / "contributors" / "flakes.md"
+        register.parent.mkdir(parents=True)
+        register.write_text("# Flaky tests\n")
+        self.assertIn("morning CI look is owed", said("2027-01-01"))
+        stamp = project / ".git" / "gate-logs" / "ci-evidence-looked"
+        stamp.parent.mkdir(parents=True)
+        stamp.write_text("2027-01-01T06:30:00+00:00\n")
+        self.assertEqual(said("2027-01-01"), "", "today's look is made")
+        self.assertIn("The last was 2027-01-01.", said("2027-01-02"))
 
     def test_the_settings_register_both(self):
         hooks = json.loads((ROOT / ".claude" / "settings.json").read_text())["hooks"]

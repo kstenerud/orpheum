@@ -46135,3 +46135,48 @@ properly rather than a quick hack." Amends D373 §2 and D377 §2 for this stall;
 
 - 1: together-lead.test.ts "says its refill is a sound switch's while the seek its player made to hear another sound loads, and no longer once it plays"; protocol-surface.json and protocol-oldest-surface.json, re-recorded with the version still 16
 - 2, 3: leader_test.go "TestHub_ASoundSwitchsRefillKeepsTheLeadUntilItsOwnGrace"
+
+## D907 — A listed flake is run once more, alone, and its occurrence kept; the run goes on if it passes
+
+**Asked by the owner** (2026-12-31), after the v0.14.0 release: "After this release, I wonder if we
+could make the tests re-run known flakes on their own if they fail? We'd still do everything we can
+to solve the flakiness, but while they are flaky, not having them take down the whole CI run would
+be nice." Then, approving the proposal, "yes", and: "since the tests would now start leaving
+evidence, it's probably a good idea to have owed every morning a run of checking any new CI results
+for evidence of failures." Amends D765 §4 ("CI still retries nothing") and testing.md's "A flaky
+test is fixed or deleted"; D190 §6's device retries are unchanged.
+
+1. **Only a listed flake, known by its own failure.** A failed test is retried only when its own
+   failure text (the reporters now keep it in each failed test's timing record) holds the **Seen
+   as** string of an entry of [flakes.md](../flakes.md); when any test of the run failed otherwise,
+   nothing is retried and the run fails as before.
+2. **Once, alone, test by test:** each such test runs once more by itself (Go: `-run '^A$/^B$'` in
+   its package; vitest: its file, project and `-t` full name; Playwright: `file:line` and its
+   project), and the run passes only if each retry ran the test and passed it; a retry that ran
+   nothing is no pass.
+3. **At most 2 a gate run**, across its steps (`ORPHEUM_GATE_RUN`, set by the Makefile): a run with
+   more flaking is a loaded or broken run, and fails.
+4. **Never in revert-red** (`ORPHEUM_NO_FLAKE_RETRY`): a probe's red must be its reverted change's.
+   **Nothing outside a test is retried:** a panic, a build or setup failure, a package that failed
+   with no failed test, an error the runner held against no test, or a Playwright run stopped at
+   its first failure (`--max-failures`, `-x`) fails as before.
+5. **The evidence is kept.** The retry prints `flake-retry: F<n> — …` with the failure's lines,
+   which quiet_gate always shows. Here the occurrence is added to the entry in the main tree's
+   register. In CI it is written to `.dev/flake-retries/` and kept a month as an artifact named for
+   its flakes (`.github/actions/keep-flake-retries`), because nobody reads a run that passed. The
+   morning CI look, `scripts/ci_evidence.py look`, owed at a session's start when the last was
+   before today, reads main's artifacts and failed runs in two unsigned requests, adds each retried
+   flake's occurrence to its entry with its run's address, and lists each failed run to be read.
+
+A retried flake is still a defect: its entry's next step is taken as before (D765), and the retry
+only keeps it from failing a run while its cause is sought.
+
+**Status:** decided (2026-12-31).
+
+**Proven by** (all built):
+
+- 1: test_flake_retry.py "test_a_flakes_string_in_another_tests_failure_does_not_make_this_one_known", "test_one_unlisted_failure_among_known_ones_means_none_is_retried", "test_an_unknown_failure_is_never_retried"; test_go_test_timings.py "test_an_unlisted_failure_is_not_retried"
+- 2: test_go_test_timings.py "test_the_retry_runs_the_one_test_in_its_package_by_a_literal_pattern", "test_a_listed_flake_passing_on_its_retry_passes_the_run", "test_a_listed_flake_failing_again_fails_the_run", "test_a_retry_that_ran_no_test_is_no_pass"; test_web_tests.py "test_a_failed_runs_one_known_flake_is_run_again_alone_by_its_file_project_and_name"; test_flake_retry.py "test_a_retry_that_ran_nothing_is_no_pass", "test_a_name_is_matched_literally_whatever_it_holds"
+- 3: test_flake_retry.py "test_a_gate_run_retries_at_most_its_budget_across_its_steps", "test_a_run_whose_retries_are_spent_is_not_retried"
+- 4: test_flake_retry.py "test_a_revert_red_probe_retries_nothing", "test_a_failure_outside_a_test_is_never_retried", "test_an_error_no_test_holds_makes_the_run_unclean", "test_a_run_stopped_at_its_first_failure_is_never_retried"; test_go_test_timings.py "test_a_package_that_failed_outside_its_tests_is_unattributed"
+- 5: test_flake_retry.py "test_a_known_flake_passing_on_its_retry_lets_the_run_through_and_is_kept", "test_an_occurrence_goes_at_the_end_of_its_entrys_list", "test_in_ci_the_occurrence_is_kept_for_the_artifact_and_the_register_left_alone"; test_ci_evidence.py "test_mains_retried_flakes_since_the_last_look_reach_their_entries", "test_mains_failed_runs_since_the_last_look_are_listed", "test_a_failed_request_keeps_no_time_so_the_look_stays_owed"; test_session_hooks.py "test_the_morning_ci_look_is_owed_at_a_sessions_start_until_todays_is_made"

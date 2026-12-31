@@ -304,10 +304,11 @@ run against the fake (`internal/node/execx/execx_test.go`).
   comparison of pixels the page makes against itself stays exact. A frame or a sleep that is not
   such a guess (it proves that nothing happens, or waits out the product's own timer) says why in
   the description of the comment that disables the rule on its line.
-- **A flaky test is fixed or deleted.** It is not retried in CI. Device runs are the exception,
-  and every retry is recorded ([D190](../decisions/working-notes.md) §6). Until its cause is known,
-  it is in [the flake register](../flakes.md), and each time it fails again its evidence is added
-  and its next step taken (D765).
+- **A flaky test is fixed or deleted.** Until its cause is known, it is in
+  [the flake register](../flakes.md), and each time it fails again its evidence is added and its
+  next step taken (D765). Only a listed flake is retried, by the gate itself: once, alone, at most
+  two a gate run, and its occurrence kept (D907). Device runs retry too, and every retry is
+  recorded ([D190](../decisions/working-notes.md) §6).
 
 **Enforced by:** forbidigo's `[clock]` rule bans `time.Now`, `time.Since` and `time.Until`
 outside `internal/platform/clock`, and its `[ambient]` rule bans environment, working-directory

@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The listed flakes this job retried and passed (D907), kept a month as an artifact named for them,
+# `flake-retries-<job>-F48_F2`: a run they let through is read by nobody, and its tree is thrown
+# away, so the morning look (scripts/ci_evidence.py) finds them by the artifact's name alone, in one
+# listing, and adds each to its register entry with the run's address. scripts/flake_retry.py writes
+# each to .dev/flake-retries/<flake>-<step>.txt, the occurrence and the failure, in the main tree
+# whichever tree the gate runs in. Run after the job's make target, under `if: always()`.
+name: Keep the flakes this job retried
+description: Uploads the retried flakes' occurrences as an artifact named for them, kept a month.
+
+runs:
+  using: composite
+  steps:
+    - name: Name the retried flakes
+      id: flakes
+      shell: bash
+      run: |
+        ids=$(ls .dev/flake-retries 2>/dev/null | sed 's/-.*//' | sort -u | paste -sd_ -)
+        echo "ids=$ids" >> "$GITHUB_OUTPUT"
+    - name: Keep the retried flakes
+      if: steps.flakes.outputs.ids != ''
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: flake-retries-${{ github.job }}-${{ steps.flakes.outputs.ids }}
+        path: .dev/flake-retries/
+        include-hidden-files: true
+        if-no-files-found: ignore
+        retention-days: 30

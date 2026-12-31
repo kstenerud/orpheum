@@ -8,7 +8,13 @@ import type {
   TestStep,
 } from "@playwright/test/reporter";
 
-import { type StepTiming, type TestTiming, timingsRoot, writePass } from "./test-timings.ts";
+import {
+  failureOf,
+  type StepTiming,
+  type TestTiming,
+  timingsRoot,
+  writePass,
+} from "./test-timings.ts";
 
 /**
  * A reporter that keeps every pass's timings, each test's and each of its steps' (a navigation, a
@@ -35,6 +41,7 @@ export default class Timings implements Reporter {
   readonly #root: string;
   readonly #tests: TestTiming[] = [];
   readonly #started = new Date();
+  #errors = 0;
 
   /** suite is "browser" unless named ("acceptance"); root, the timings' root, is a test's to move. */
   constructor(options: { suite?: string; root?: string } = {}) {
@@ -44,6 +51,10 @@ export default class Timings implements Reporter {
   }
 
   onTestEnd(test: TestCase, result: TestResult): void {
+    const failure =
+      result.status === "failed" || result.status === "timedOut"
+        ? failureOf(result.errors)
+        : undefined;
     this.#tests.push({
       test: test.title,
       project: test.parent.project()?.name ?? "",
@@ -53,7 +64,13 @@ export default class Timings implements Reporter {
       ms: result.duration,
       worker: result.workerIndex,
       steps: stepTimings(result.steps),
+      ...(failure === undefined ? {} : { failure }),
     });
+  }
+
+  /** An error no test holds: a global setup's, a worker's. */
+  onError(): void {
+    this.#errors += 1;
   }
 
   onEnd(result: FullResult): void {
@@ -65,6 +82,7 @@ export default class Timings implements Reporter {
         status: result.status,
         ms: result.duration,
         tests: this.#tests,
+        errors: this.#errors,
       },
       this.#root,
     );

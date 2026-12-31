@@ -64,8 +64,12 @@ export NODE_COMPILE_CACHE := $(or $(NODE_COMPILE_CACHE),$(HOME)/.cache/orpheum/n
 export PWTEST_CACHE_DIR := $(or $(PWTEST_CACHE_DIR),$(HOME)/.cache/orpheum/playwright-transform-cache)
 
 # A Go suite's run keeps its timings, each test's and package's, always (scripts/go_test_timings.py,
-# web/e2e/test-timings.ts; the owner, 2026-10-20): it reads `go test -json` and prints go test's own text.
+# web/e2e/test-timings.ts; the owner, 2026-10-20): it runs `go test -json` and prints go test's own text,
+# a failure that is only flakes the register lists retried once, test by test (scripts/flake_retry.py, D907).
 GO_TIMINGS = $(PYTHON) scripts/go_test_timings.py
+
+# The gate run a flake's retry counts against, every step and sub-make of it one (flake_retry.py, D907).
+export ORPHEUM_GATE_RUN := $(or $(ORPHEUM_GATE_RUN),$(shell date +%s%N))
 
 # One test run at a time on the repository, every worktree's included: a second waits; a run's own
 # sub-runs pass through. `--as` names the holder, which the Stop hook reads (scripts/gate_lock.py;
@@ -232,9 +236,9 @@ DEV_ONLY_TESTS = $(shell grep -l '^//go:build dev$$' cmd/*/*_test.go 2>/dev/null
 .PHONY: go-test
 go-test: ## Unit and architecture tests, for the release build and the dev build's own
 	@$(UNCONTROLLED)
-	@$(HERMETIC) go test -json ./... | $(GO_TIMINGS) go
+	@$(GO_TIMINGS) go -- env $(HERMETIC) go test -json ./...
 	@test -n '$(DEV_ONLY_TESTS)' || { echo "go-test: no test file builds only with -tags dev; the dev pass would test nothing"; exit 1; }
-	@$(HERMETIC) go test -json -tags dev -run '^($(DEV_ONLY_TESTS))$$' ./cmd/... | $(GO_TIMINGS) go-dev
+	@$(GO_TIMINGS) go-dev -- env $(HERMETIC) go test -json -tags dev -run '^($(DEV_ONLY_TESTS))$$' ./cmd/...
 
 .PHONY: go-tidy
 go-tidy: ## Fail if go.mod or go.sum is not tidy
@@ -599,9 +603,9 @@ test-integration: ## The integration tier: tests that run the pinned FFmpeg and 
 test-integration-run:
 	@$(UNCONTROLLED)
 	@test -n '$(INTEGRATION_ONLY_TESTS)' || { echo "test-integration: no test file builds only with -tags integration; the tier would test nothing"; exit 1; }
-	@$(HERMETIC) ORPHEUM_TEST_FFMPEG_DIR="$(FFMPEG_DIR)" ORPHEUM_TEST_MKVTOOLNIX_DIR="$(MKVTOOLNIX_DIR)" \
-		go test -json -tags integration -count=1 -run '^($(INTEGRATION_ONLY_TESTS))$$' $(INTEGRATION_PACKAGES) | \
-		$(GO_TIMINGS) go-integration
+	@$(GO_TIMINGS) go-integration -- env $(HERMETIC) ORPHEUM_TEST_FFMPEG_DIR="$(FFMPEG_DIR)" \
+		ORPHEUM_TEST_MKVTOOLNIX_DIR="$(MKVTOOLNIX_DIR)" \
+		go test -json -tags integration -count=1 -run '^($(INTEGRATION_ONLY_TESTS))$$' $(INTEGRATION_PACKAGES)
 
 # make check's end-to-end step: the specs a change under web/ reaches since the step last passed, by
 # check-pr's reach (scripts/impact.py browser_scope), both passes: ten specs a design cycle left stale
@@ -718,9 +722,12 @@ WEB_BUILD = npm --prefix web run --silent build && $(PYTHON) scripts/check_recei
 browser-tier:
 	@$(WEB_BUILD)
 	@$(call EMBEDDING_BUILD,-tags dev -o $(DEV_DIR)/bin/orpheum-browser ./cmd/orpheum)
-	@status=0; $(BROWSER_PASS) $(E2E_ARGS) || status=$$?; \
+	@status=0; $(BROWSER_RETRYING) $(E2E_ARGS) || status=$$?; \
 	  if [ '$(E2E_CONFIG)' = web/e2e/playwright.config.ts ]; then \
-	    ORPHEUM_E2E_TIMING=1 $(BROWSER_PASS) $(E2E_ARGS) || status=$$?; fi; exit $$status
+	    ORPHEUM_E2E_TIMING=1 $(BROWSER_RETRYING) $(E2E_ARGS) || status=$$?; fi; exit $$status
+
+# A pass whose failures are only flakes the register lists retries each once, alone (flake_retry.py, D907).
+BROWSER_RETRYING = $(PYTHON) scripts/flake_retry.py playwright --narrowed='$(E2E_ARGS)' -- env $(BROWSER_PASS)
 
 # One pass of the browser tier. The tier's config runs two (playwright.config.ts): every test but the
 # timed side by side, each worker on a server of its own, then the timed alone, both whatever the

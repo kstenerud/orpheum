@@ -4,12 +4,17 @@
 import datetime
 import io
 import json
+import os
 import sys
 import tempfile
+import textwrap
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import flake_retry  # noqa: E402
 import go_test_timings  # noqa: E402
 
 
@@ -103,6 +108,106 @@ class Filter(unittest.TestCase):
         record = go_test_timings.record_of(CACHED, io.StringIO(), "go", started)
         self.assertEqual(record["files"], [{"file": "held", "project": "go", "ms": 30000, "cached": True},
                                            {"file": "ran", "project": "go", "ms": 30000}])
+
+
+def failing_run() -> io.StringIO:
+    """A run whose one failed leaf, TestFlaky/sub, says flaky-sign, under its failed parent."""
+    return events(
+        out("TestFlaky", "=== RUN   TestFlaky\n"),
+        out("TestFlaky/sub", "=== RUN   TestFlaky/sub\n"),
+        out("TestFlaky/sub", "    f_test.go:9: flaky-sign: the wait ran out\n"),
+        out("TestFlaky/sub", "--- FAIL: TestFlaky/sub (0.00s)\n"),
+        {"Action": "fail", "Package": "probe", "Test": "TestFlaky/sub", "Elapsed": 0},
+        out("TestFlaky", "--- FAIL: TestFlaky (0.00s)\n"),
+        {"Action": "fail", "Package": "probe", "Test": "TestFlaky", "Elapsed": 0},
+        {"Action": "output", "Package": "probe", "Output": "FAIL\tprobe\t0.1s\n"},
+        {"Action": "fail", "Package": "probe", "Elapsed": 0.1},
+    )
+
+
+STARTED = datetime.datetime(2026, 12, 31, 12, 0, tzinfo=datetime.timezone.utc)
+
+
+class Retry(unittest.TestCase):
+    """A run failed only by a listed flake retries that test alone, once (D907)."""
+
+    def test_a_failed_test_keeps_its_own_text_and_only_its_leaf_is_retried(self):
+        record = go_test_timings.record_of(failing_run(), io.StringIO(), "go", STARTED)
+        leaves = go_test_timings.failed_leaves(record)
+        self.assertEqual([(each.file, each.name) for each in leaves], [("probe", "TestFlaky/sub")])
+        self.assertIn("flaky-sign: the wait ran out", leaves[0].failure)
+        self.assertNotIn("unattributed", record)
+
+    def test_a_package_that_failed_outside_its_tests_is_unattributed(self):
+        record = go_test_timings.record_of(events(
+            {"Action": "output", "Package": "probe", "Output": "FAIL\tprobe [build failed]\n"},
+            {"Action": "fail", "Package": "probe", "Elapsed": 0},
+        ), io.StringIO(), "go", STARTED)
+        self.assertTrue(record["unattributed"])
+
+    def test_the_retry_runs_the_one_test_in_its_package_by_a_literal_pattern(self):
+        test = flake_retry.Failed("go", "example.com/m/internal/probe", "TestFlaky/a_(b)", "", 0, "")
+        self.assertEqual(
+            go_test_timings.rerun_command(
+                ["env", "TZ=UTC", "go", "test", "-json", "-tags", "dev", "-count", "2", "-run", "^(A|B)$",
+                 "./cmd/...", "./internal/x"], test),
+            ["env", "TZ=UTC", "go", "test", "-json", "-tags", "dev",
+             "-count=1", "-run", "^TestFlaky$/^a_\\(b\\)$", "example.com/m/internal/probe"])
+
+    def fake_go(self, directory: Path, second: str) -> list[str]:
+        """A command printing failing_run's events the first time and second's the next."""
+        script = directory / "fake_go.py"
+        script.write_text(textwrap.dedent(f"""
+            import pathlib, sys
+            calls = pathlib.Path({str(directory / "calls")!r})
+            first = not calls.exists()
+            calls.open("a").write(" ".join(sys.argv[1:]) + "\\n")
+            sys.stdout.write(pathlib.Path({str(directory)!r}, "first" if first else "second").read_text())
+            sys.exit(1 if first or {second!r} == "fails" else 0)
+        """))
+        (directory / "first").write_text(failing_run().getvalue())
+        status = "pass" if second == "passes" else "fail"
+        (directory / "second").write_text(events(
+            *([] if second == "runs nothing" else [
+                {"Action": status, "Package": "probe", "Test": "TestFlaky/sub", "Elapsed": 0},
+                {"Action": status, "Package": "probe", "Test": "TestFlaky", "Elapsed": 0}]),
+            {"Action": status if second != "runs nothing" else "pass", "Package": "probe", "Elapsed": 0},
+        ).getvalue())
+        return [sys.executable, str(script), "./..."]
+
+    def retrying(self, second: str, register: str) -> tuple[int, dict, str, list[str]]:
+        directory = Path(tempfile.mkdtemp())
+        (directory / "flakes.md").write_text(register)
+        kept: list[str] = []
+        shown = io.StringIO()
+        with mock.patch.object(flake_retry.known_flakes, "REGISTER", directory / "flakes.md"), \
+                mock.patch.object(flake_retry, "take_retries", lambda _count: True), \
+                mock.patch.object(flake_retry, "record", lambda known, _step: kept.append(known.flake)), \
+                mock.patch.dict(os.environ, {flake_retry.DISABLED: ""}), redirect_stdout(shown):
+            code, record = go_test_timings.run_retrying(self.fake_go(directory, second), "go", STARTED)
+        calls = (directory / "calls").read_text().splitlines()
+        return code, record, shown.getvalue(), calls + kept
+
+    LISTED = "## Entries\n\n### F9 — a wait\n\n**Seen as:** `flaky-sign`\n"
+
+    def test_a_listed_flake_passing_on_its_retry_passes_the_run(self):
+        code, record, shown, calls = self.retrying("passes", self.LISTED)
+        self.assertEqual(code, 0)
+        self.assertEqual(record["status"], "passed")
+        self.assertEqual(calls, ["./...", "-count=1 -run ^TestFlaky$/^sub$ probe", "F9"])
+        self.assertIn("flake-retry: F9 — a wait", shown)
+
+    def test_a_listed_flake_failing_again_fails_the_run(self):
+        code, record, _, calls = self.retrying("fails", self.LISTED)
+        self.assertEqual((code, record["status"], len(calls)), (1, "failed", 2))
+
+    def test_a_retry_that_ran_no_test_is_no_pass(self):
+        code, _, _, calls = self.retrying("runs nothing", self.LISTED)
+        self.assertEqual((code, len(calls)), (1, 2))
+
+    def test_an_unlisted_failure_is_not_retried(self):
+        code, _, _, calls = self.retrying("passes", "## Entries\n\n### F9 — a wait\n\n**Seen as:** `other`\n")
+        self.assertEqual((code, calls), (1, ["./..."]))
 
 
 if __name__ == "__main__":

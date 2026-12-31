@@ -70,6 +70,7 @@ from check_stamp import working_tree_id  # noqa: E402
 from impact import WEB_SOURCE, web_sources  # noqa: E402
 from revert_red_dependents import web_source_readers  # noqa: E402
 
+import flake_retry  # noqa: E402
 import gate_audit  # noqa: E402
 import slow_tests  # noqa: E402
 
@@ -330,6 +331,25 @@ def browser_lock(path: Path, lease: float = BROWSER_LEASE_SECONDS, sleep: Callab
             lock.truncate(0)
 
 
+def run_retrying(command: list[str], suite: Suite) -> int:
+    """Runs command, and when it fails only by flakes the register lists, each once more alone; its
+    status, 0 when each passes on its retry (flake_retry.retried, D907)."""
+    started = time.time() - 1
+    code = subprocess.run(command, check=False).returncode
+    if code == 0:
+        return code
+    timings = TIMINGS_SUITE[suite.step]
+    failed, clean = flake_retry.failed_in(flake_retry.records_since(started, timings), "vitest")
+
+    def rerun(test: flake_retry.Failed) -> bool:
+        began = time.time() - 1
+        done = subprocess.run([*suite.named, test.file, "--project", test.project,
+                               "-t", f"^{flake_retry.literal_pattern(test.name)}$"], check=False)
+        return done.returncode == 0 and flake_retry.passed_in(flake_retry.records_since(began, timings), test)
+
+    return 0 if flake_retry.retried(suite.step, failed, clean, rerun) else code
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--browser", action="store_true", help="the browser-mode tests")
@@ -364,9 +384,9 @@ def main(argv: list[str] | None = None) -> int:
         began = slow_tests.now()
         try:
             for each in runs_of(command, suite):
-                done = subprocess.run(each, check=False)
-                if done.returncode != 0:
-                    return done.returncode
+                code = run_retrying(each, suite)
+                if code != 0:
+                    return code
         finally:
             slow_tests.web("make check", TIMINGS_SUITE[suite.step], began, asdict(why), tree)
     record_pass(stamp, tree)

@@ -33,6 +33,8 @@ export interface TestTiming {
   readonly ms: number;
   readonly worker: number;
   readonly steps: readonly StepTiming[];
+  /** A failed test's own failure, each error's message and stack, which a known flake is told by (D907). */
+  readonly failure?: readonly string[];
 }
 
 /** A file's own time: its loading and setup as much as its tests', which a test's time leaves out. */
@@ -52,6 +54,18 @@ export interface PassTiming {
   readonly ms: number;
   readonly tests: readonly TestTiming[];
   readonly files?: readonly FileTiming[];
+  /** How many errors no test holds (an unhandled one, a file that would not load): a run with any is never retried (D907). */
+  readonly errors?: number;
+}
+
+/** A test's errors as a failure's lines: each one's message, then its stack. */
+export function failureOf(
+  errors: readonly { readonly message?: string; readonly stack?: string }[],
+): string[] | undefined {
+  const lines = errors.flatMap((error) =>
+    [error.message ?? "", error.stack ?? ""].join("\n").split("\n"),
+  );
+  return errors.length === 0 ? undefined : lines.filter((line) => line.trim() !== "");
 }
 
 /** Writes one pass's timings into its suite's directory under root, and keeps only the newest keptPasses. */

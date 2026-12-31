@@ -185,7 +185,7 @@ class Wiring(unittest.TestCase):
         self.assertRegex(makefile, r"(?m)^test-e2e-reached:.*\n\t@\$\(PYTHON\) scripts/e2e_reached.py$")
         tier = re.search(r"(?ms)^browser-tier:.*?\n\n", makefile)
         assert tier is not None
-        self.assertIn("ORPHEUM_E2E_TIMING=1 $(BROWSER_PASS)", tier.group(0), "both passes")
+        self.assertIn("ORPHEUM_E2E_TIMING=1 $(BROWSER_RETRYING)", tier.group(0), "both passes")
 
 
 if __name__ == "__main__":
