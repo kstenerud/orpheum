@@ -3,7 +3,7 @@
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { pageWeights, pagesHolding, type WeighedChunk } from "./chunk-modules.ts";
 import { chainTo, loadedAtStart, sources } from "./test-imports.ts";
@@ -257,6 +257,19 @@ async function asProduction<Built>(build: () => Promise<Built>): Promise<Built> 
 }
 
 let built: Promise<BuiltClient> | undefined;
+
+/**
+ * How long the client's build may take as the file's setup. It takes about 3 s alone, but past 15 s
+ * beside the whole gate's other steps (flakes.md, F46); made by the first test that read it, it spent
+ * that test's limit.
+ */
+const buildLimitMs = 60_000;
+
+// The build is the file's setup, not any one test's: its tests read it, built once.
+beforeAll(async () => {
+  built ??= buildClient();
+  await built;
+}, buildLimitMs);
 
 /** The client's pages that load hls.js before they run, built once for the file, from web/. */
 async function builtPagesHoldingHls(): Promise<string[]> {

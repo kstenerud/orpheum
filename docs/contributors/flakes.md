@@ -25,30 +25,6 @@ holds one, names the entry under the failure (`known_flakes.py`;
 
 ## Entries
 
-### F46 — `web/apps/web/src/home-imports.test.ts`, "finds no hls.js in what either loads as built", timed out
-
-**Seen as:** `home-imports.test.ts > what a film's and a series' page load before they draw > finds no hls.js in what either loads as built` with `Test timed out in 15000ms.`
-
-**Occurrences:**
-- 2026-12-31, the turn-end `make check` after the lead's chunks commits (no web change), on main,
-  with the D903 agent's worktree running its own `make spot` beside it: load average 76 over the
-  last minute, 43 over five. Every other web test passed.
-- 2026-12-31, the next turn-end `make check` (a flakes.md change alone), the agent still running:
-  load 76. The page build's test of the series and film pages paid the whole build, 15065 ms; the
-  test after it, reading the same build, took 48 ms. Beside it ran the turn's own other steps
-  (`go test -json ./...`, `go vet`, `golangci-lint`, the docs, claims and media-name checks) and the
-  agent's worktree.
-
-**Suspected cause:** the test builds the pages to read what they load, a build that is CPU-bound and
-fits 15 s on an idle machine but not under a load of 76; not diagnosed.
-
-**Next step:** (run alone at once, the load still 62: passed in 3.3 s, a fifth of its limit. At the
-second, the build is already shared: the first test reading it pays for it.) Both occurrences ran
-beside an agent's worktree as well as the turn's other steps; the next turn-end with no agent
-running tells whether the turn's own steps alone push it past 15 s. If so, propose to the owner the
-build made before the tests (vitest's globalSetup) so no one test's limit holds it, rather than a
-longer limit (rule 5).
-
 ### F45 — the browser tier, in `web/apps/web/src/locales/en.ts`'s revert-red probe, spec unknown
 
 **Seen as:** the probe's browser tier red after 97 s (`--max-failures=1`), its output not kept; the record (`.git/revert-red/lookups.jsonl`) holds only the run's kind, time and verdict, RED_TEST.
