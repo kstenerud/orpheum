@@ -15,6 +15,32 @@ import {
 import { HAVE_FUTURE_DATA, type MediaElement } from "@orpheum/sdk/media-element";
 
 /**
+ * How many times the device's sound outputs have changed (a headset plugged in, a speaker taken
+ * away), as the browser said: Web Audio's latency is measured once a playback plays, and again only
+ * after a change. A scrub plays again at each seek, and a measure at each moved the sound's shift,
+ * throwing its buffer away each time (a scrub's moves, reproduced; the owner, 2026-12-31).
+ */
+let soundOutputChanges = 0;
+let isSoundOutputWatched = false;
+
+/** Says the device's sound outputs changed, so the next playing measures the latency again. */
+export function noteSoundOutputChanged(): void {
+  soundOutputChanges += 1;
+}
+
+/** Listens, once for the page, for the device's sound outputs changing, where the browser tells. */
+function watchSoundOutput(): void {
+  if (isSoundOutputWatched) {
+    return;
+  }
+  isSoundOutputWatched = true;
+  // An insecure page's navigator has no mediaDevices, whatever its type says.
+  if (typeof navigator !== "undefined" && "mediaDevices" in navigator) {
+    navigator.mediaDevices.addEventListener("devicechange", noteSoundOutputChanged);
+  }
+}
+
+/**
  * A gain after a media element's own volume, so a quiet film can be raised past what the element
  * allows, and the volume control still runs to 100, where 100 is the film at the level (D226 §4).
  */
@@ -59,6 +85,8 @@ class ElementLevelling {
   private delayNode: DelayNode | undefined = undefined;
   /** Web Audio's latency the sound's move makes up for, in ms. */
   private latencyInEffectMs: number;
+  /** The count of output changes as the latency was last measured; undefined for never. */
+  private measuredAtOutput: number | undefined;
   /** What last changed latencyInEffectMs, until the move it makes is told; undefined after. */
   private latencyChangedBy: "remembered" | "measured" | "direct" | undefined;
   /** The latency the device remembered as this levelling began, for the log; undefined for none. */
@@ -90,8 +118,9 @@ class ElementLevelling {
         this.latencyInEffectMs = 0;
         this.latencyChangedBy = "direct";
       }
-      this.applyOffset({ isLatencyRead: true });
+      this.applyOffset({ isLatencyRead: this.isLatencyToMeasure() });
     });
+    watchSoundOutput();
     this.applyOffset({ isLatencyRead: false });
     this.resumeAndRoute();
   }
@@ -166,7 +195,12 @@ class ElementLevelling {
     this.source = source;
     // Routed as the film already plays, as levelling turned on during it, its sound plays through
     // the context at once; routed before, the latency waits for the film's playing.
-    this.applyOffset({ isLatencyRead: this.isElementPlaying() });
+    this.applyOffset({ isLatencyRead: this.isElementPlaying() && this.isLatencyToMeasure() });
+  }
+
+  /** Whether the latency is still to be measured: never yet, or not since the outputs changed. */
+  private isLatencyToMeasure(): boolean {
+    return this.measuredAtOutput !== soundOutputChanges;
   }
 
   /** Whether the element plays now: not paused, with the data to go on. */
@@ -195,6 +229,9 @@ class ElementLevelling {
    */
   private takeMeasuredLatency(isLatencyRead: boolean): number | undefined {
     const measuredMs = this.measuredLatencyMs();
+    if (isLatencyRead && measuredMs !== undefined) {
+      this.measuredAtOutput = soundOutputChanges;
+    }
     if (
       isLatencyRead &&
       measuredMs !== undefined &&

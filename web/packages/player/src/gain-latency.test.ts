@@ -5,7 +5,7 @@ import { playerMovedSoundEvent, type SoundMoved } from "@orpheum/sdk/together-pl
 import { describe, expect, it } from "vitest";
 
 import { SoundShift } from "./audio-shift.ts";
-import { gainAfterVolume, type GainAudio } from "./gain.ts";
+import { gainAfterVolume, noteSoundOutputChanged, type GainAudio } from "./gain.ts";
 import { soundLatencyChangeIgnoredMs } from "./heard-volume.ts";
 import { settled } from "./test-timing.ts";
 
@@ -226,5 +226,28 @@ describe("the sound's move for Web Audio's latency, as the device remembers it (
         rememberedMs: 331,
       },
     ]);
+  });
+
+  // A scrub plays again at each seek: measured at each, the sound was moved, and its buffer thrown
+  // away, again and again (reproduced; the owner, 2026-12-31).
+  it("measures the latency once a playback plays, and again only once the sound's outputs change", async () => {
+    const video = document.createElement("video");
+    const latencies = { baseLatency: 0.043, outputLatency: 0.288 };
+    const { memory, kept } = fakeMemory(undefined);
+    gainAfterVolume(video, latencyAudio(latencies), memory).setDb(3);
+    const playback = attachedShift(video);
+    await settled();
+    video.dispatchEvent(new Event("playing"));
+    expect(playback.shift.earlierMs).toBe(331);
+    latencies.outputLatency = 0.377;
+    video.dispatchEvent(new Event("playing"));
+    video.dispatchEvent(new Event("playing"));
+    expect(playback.shift.earlierMs).toBe(331);
+    expect(playback.flushes()).toBe(1);
+    noteSoundOutputChanged();
+    video.dispatchEvent(new Event("playing"));
+    expect(playback.shift.earlierMs).toBe(420);
+    expect(playback.flushes()).toBe(2);
+    expect(kept).toEqual([331, 420]);
   });
 });
