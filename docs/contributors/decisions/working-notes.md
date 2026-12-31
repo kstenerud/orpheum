@@ -45917,3 +45917,27 @@ button does."
 
 - 1: player-menus-more.test.tsx "orders ⚙ as the spec does: Data saver, then Report a problem, no Start over, the subtitles' timing gone to Subtitles and How it plays to the Debug drawer (R72, D754 §7)"
 - 2: player-menus-more.test.tsx "marks the moment in the play report as Report a problem opens, once, and still opens it (D898 §4)"; play-state.test.ts "sends the moment Report a problem opens, at once, and none once torn down (D898 §4)"; sound-report.test.ts "reports a problem report opened with the player's last minute"; TestReport_APlayersSoundVolumeAndMarksAreLoggedOnce; VQ641
+
+## D900 — Report a problem closes at Send and its report is sent from a queue in the background, amending D524 §2 and D538 §5 for it
+
+**Asked by the owner** (2026-12-31), walking VQ641 on staging, where the server took 3.2 s to take a
+report: "When I report a problem, it shouldn't hold up the UI while it sends the report. The dialog
+should close immediately, and it starts sending in the bg"; and, asked what a failure and a success
+show: "Keep a queue of reports that should be sent to the server in memory, max 3. It retries
+periodically with backoff. If the server responds with a permanent failure/rejection, drop it." and
+"Show nothing, not even failure."
+
+1. **Send closes the dialog at once** when the person's words are there; nothing written is still
+   said at the field, the dialog open (D538 interface rule 14).
+2. **The report goes into the page's queue**, kept in memory, at most 3 reports: a report sent with
+   3 already waiting is dropped, the first three kept. The queue sends one at a time, oldest first,
+   each with the one Idempotency-Key it was given at Send, so a send retried after the server took it
+   is made once (D244 §4).
+3. **A send that fails for now is tried again after a wait that grows**: the path lost, the server
+   not answering, rate-limited, migrating or failing inside (`internal`), with the waits of a lost
+   path's retry (`pathLostRetryAfterMs`: 5 s, doubling, at most 60 s), for as long as the page lives.
+   **A refusal that a retry would not change** (any other code the server answers) drops the report.
+4. **Nothing is shown** of a report sent, failed or dropped: no "Sent" dialog, no failure. The
+   console says each drop.
+
+**Status:** decided (2026-12-31); not built.
