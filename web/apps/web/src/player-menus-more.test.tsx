@@ -3,6 +3,7 @@
 
 import "./i18n.ts";
 
+import { problemReportOpenedEvent } from "@orpheum/player/without-hls";
 import { act, useState, type JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -295,6 +296,31 @@ describe("⚙'s Data saver (D488, D769; the owner, 2026-12-21)", () => {
     expect(at("Report a problem")).toBe(1);
     expect(at("Playing:")).toBe(-1);
     expect(panel?.textContent).toContain("Playing: Converted 4.2 Mb/s");
+  });
+
+  it("marks the moment in the play report as Report a problem opens, once, and still opens it (D898 §4)", async () => {
+    const videoRef = videoOnTheDefaultLadder();
+    let marks = 0;
+    videoRef.current?.addEventListener(problemReportOpenedEvent, () => {
+      marks += 1;
+    });
+    mounted = await mount(
+      withInputLayer(
+        <PlayerTracksContext value={tracksNoting({ subtitles: [], audio: [] })}>
+          <PlayerMenusContext value={ways}>
+            <PlayerMenus videoRef={videoRef} shown={everyMenu} onOpenChange={() => undefined} />
+          </PlayerMenusContext>
+        </PlayerTracksContext>,
+      ),
+    );
+    await opened(mounted, "Settings");
+    await choosing(mounted, "Report a problem");
+    expect(marks).toBe(1);
+    expect(
+      mounted.container
+        .querySelector('dialog[aria-label="Report a problem"]')
+        ?.hasAttribute("open"),
+    ).toBe(true);
   });
 
   it("offers nothing while the film plays no ladder, its own file", async () => {

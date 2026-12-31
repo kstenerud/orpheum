@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { playerHistoryOf } from "@orpheum/player";
+import { markProblemReportOpened, playerHistoryOf } from "@orpheum/player";
 import type { components } from "@orpheum/sdk/gen/api";
 import type { PlaybackReport } from "@orpheum/sdk/together";
 import { HAVE_FUTURE_DATA, type VideoElement } from "@orpheum/sdk/media-element";
@@ -30,6 +30,22 @@ export function playbackNow(
     state: stateOf(video),
     ...historyOf(video),
   };
+}
+
+/**
+ * The player's state as Report a problem opens from the player (playbackNow), the moment marked in
+ * its play report with the player's last minute of events, so the server's log has its time whether
+ * or not the report is then sent (D898 §4): ⚙'s and the too-slow notice's alike.
+ */
+export function playbackAsReportOpens(
+  of: { readonly fileId: number; readonly playbackId?: number | undefined },
+  video: VideoElement | null,
+  playing: PlaybackReport | undefined,
+): ReportedPlayback {
+  if (video !== null) {
+    markProblemReportOpened(video);
+  }
+  return playbackNow(of, video, playing);
 }
 
 /** The player's recent history in video, for a report; nothing where it has none (D761 §2). */

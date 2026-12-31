@@ -11,7 +11,7 @@ import { useLatest } from "./latest.ts";
 import { showNoticeOfferingReport } from "./notice.ts";
 import { usePlaybackHere } from "./playback-here.ts";
 import type { FailedPlayback } from "./playback-failure.ts";
-import { playbackNow, type ReportedPlayback } from "./reported-playback.ts";
+import { playbackAsReportOpens, type ReportedPlayback } from "./reported-playback.ts";
 import { useIsWaitingShown } from "./film-waiting.ts";
 import type { VideoElement } from "@orpheum/sdk/media-element";
 
@@ -109,8 +109,9 @@ export interface TooSlowReads {
 }
 
 /**
- * Reads the player's state for a report of the film in videoRef (playbackNow), converted where it
- * plays on its ladder, as ⚙'s Report a problem reads it; undefined where its file is not known.
+ * Reads the player's state for a report of the film in videoRef (playbackAsReportOpens), converted
+ * where it plays on its ladder, as ⚙'s Report a problem reads it; undefined where its file is not
+ * known.
  */
 function useReportedOf(
   videoRef: RefObject<VideoElement | null>,
@@ -122,7 +123,7 @@ function useReportedOf(
   return () =>
     askAbout === undefined
       ? undefined
-      : playbackNow({ fileId: askAbout, playbackId }, videoRef.current, playing);
+      : playbackAsReportOpens({ fileId: askAbout, playbackId }, videoRef.current, playing);
 }
 
 /** What a film's wait was as its person was told the link is too slow (useTellsTooSlowAtLowest). */

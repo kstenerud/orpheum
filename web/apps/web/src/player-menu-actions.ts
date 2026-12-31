@@ -4,7 +4,7 @@ import type { PlaybackReport } from "@orpheum/sdk/together";
 import { useState, type RefObject } from "react";
 
 import type { OpenMenu } from "./player-menu-open.ts";
-import { playbackNow, type ReportedPlayback } from "./reported-playback.ts";
+import { playbackAsReportOpens, type ReportedPlayback } from "./reported-playback.ts";
 import type { VideoElement } from "@orpheum/sdk/media-element";
 
 // What the overlay's menus (player-menus.tsx) do to the video: Report a problem's openers, which read
@@ -35,7 +35,7 @@ export function useReportOpeners(
   }
   return {
     open: () => {
-      setReported(playbackNow(ways, videoRef.current, ways.playback));
+      setReported(playbackAsReportOpens(ways, videoRef.current, ways.playback));
       setOpen("report");
     },
     reported,
