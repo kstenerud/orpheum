@@ -912,3 +912,20 @@ leaves none and does not spend the day's mark.
   in another worktree). Tossed: the 22 runs on a passed tree, about 188 s, the verdict the 12-30 entry
   found; its proposal (the pre-commit spot keeps a pass for the same staged tree) is still the owner's
   to decide and is not built.
+
+### 2026-12-31: make check
+
+- **Runs:** 34 in the day, median 202 s, 20 failed; 2 ran again on a tree an earlier run had failed
+  (230 s). The slowest, 696 s against a budget of 90 s (2026-12-30 21:08, a client audit agent's
+  worktree, passed), at a load of 75.3 to 7.2: the browser steps 426 s (`web-test-browser` 233 s,
+  `test-e2e-reached` 193 s, every spec in both passes), `web-lint` 265 s, `web-test` 165 s, `go-test`
+  151 s, `web-format-check` 140 s.
+- **Needed, or tossed?** The end-to-end run was widened because `web/apps/web/src/browser-flags.ts`
+  was "in no chunk the map can narrow to". The file is new in that run's batch (wave 2's storage
+  through Services), and no map run had seen it: the widening the 12-30 check-browser entry found,
+  again. Its proposal (a run that widens for a file the map does not hold rewrites the map at its
+  end) would have saved about 190 s here, the second time in two days, and is still the owner's to
+  decide. `check-generated-sql` and `web-typecheck` trusted their passes; `web-test` and the related
+  browser tests ran only what the changes reach. The other long steps are load: a load of 75 with
+  three agents' runs beside it. Twenty failures of 34 are the agents' work in progress, which is what
+  the gate is for.

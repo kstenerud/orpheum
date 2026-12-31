@@ -176,8 +176,21 @@ walk ran with both rows below the window, it passed too: the rise does not lose 
 layer's repeat skip needs a `continue` hold, and each test starts its own layer, so its key holds are
 fresh.
 
-**Next step:** the test now carries that log as its assertion's message (`traceFocus`). At the next
-occurrence, read it: whether the Up reached the layer, as what hold, and what took focus after it.
+- 2026-12-31, `make check` at a turn's end (05:07 UTC), the turn's changes Go (`internal/core/nodes`)
+  and type-only ports in the web, nothing of the picker; two agents' worktrees beside it, the load
+  average about 9. The one failure of 1069, in Firefox, now **`expected 'Folder path' to be 'Films'`**.
+  The trace: focus on Films at 67 ms; `down start at Films`, focus on Locked; `up start at Locked` at
+  138 ms, and focus went to **Folder path** at 140 ms, past Films.
+
+**What the trace shows (2026-12-31):** the Up reached the layer, a fresh press, at Locked. Up leaves the
+list for the path field only from the first row: `partFor` in `file-picker-focus.ts` asks
+`root.querySelector(".file-picker__row") === row`. So at that instant Locked was the first row the
+picker drew: Films was not a `.file-picker__row`, or not first. The earlier failures (focus stayed on
+Locked) fit the same cause, with Films missing from the list the layer moved within. The suspect is a
+redraw of the list while the walk ran (a second listing, or the rows keyed afresh), not the input.
+
+**Next step:** add the rows' names to the trace at each command, and find what redraws the list after
+the first row is focused.
 
 ### F33 — `scripts/tests/test_gate_lock.py`, `test_a_wrapper_asked_to_end_ends_its_whole_run_and_lets_the_lock_go`
 
