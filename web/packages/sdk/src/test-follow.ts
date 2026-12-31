@@ -5,7 +5,7 @@
  * sets and reads them. Not exported by the package (`exports` in package.json).
  */
 
-import type { MediaRanges } from "./media-element.ts";
+import type { MediaFault, MediaRanges } from "./media-element.ts";
 import type { PageTransition } from "./shown-page.ts";
 import { type GroupView, noRight, startingTuning, type SyncTuning } from "./together.ts";
 import { followGroup as followGroupForGood } from "./together-follow-group.ts";
@@ -117,7 +117,7 @@ export class FakeMedia {
   readyState = 4;
   networkState = 2; // NETWORK_LOADING
   /** Its load's failure: none, unless a test says so. */
-  error: object | null = null;
+  error: MediaFault | null = null;
   duration = 7200;
   /** What is loaded, as [start, end] in seconds: all of it unless a test says otherwise. */
   loaded: [number, number][] = [[0, 7200]];

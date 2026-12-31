@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The SDK's own shape of a page's video or audio element: the members its players and Watch
- * Together read and call. A browser's HTMLMediaElement has them all, so a page hands its element in
- * as it is; the SDK names no DOM type (README.md).
+ * The SDK's own shape of a page's video or audio element: the members its players, Watch Together
+ * and the web app's playback behaviour read and call. A browser's HTMLMediaElement has them all, so
+ * a page hands its element in as it is; a native client hands in its own engine with the same
+ * members. The SDK names no DOM type (README.md); outside the web's adapters, nothing that plays a
+ * film names one either (D895 §1, the client audit's recommendation (a)).
  */
 
 /** The parts of a film an element has loaded, as its buffered tells them. */
@@ -11,6 +13,18 @@ export interface MediaRanges {
   readonly length: number;
   start(index: number): number;
   end(index: number): number;
+}
+
+/** An element's error, as HTML's MediaError tells it: its code (1 aborted to 4 not supported). */
+export interface MediaFault {
+  readonly code: number;
+  readonly message: string;
+}
+
+/** The frames a video has shown and dropped since its source began. */
+export interface MediaFramesCount {
+  readonly totalVideoFrames: number;
+  readonly droppedVideoFrames: number;
 }
 
 /** A video or audio element, as the SDK uses one. */
@@ -30,10 +44,32 @@ export interface MediaElement {
   readonly networkState: number;
   readonly buffered: MediaRanges;
   readonly duration: number;
-  readonly error: object | null;
+  readonly error: MediaFault | null;
   play(): Promise<void>;
   pause(): void;
-  addEventListener(type: string, listener: (event: Event) => void): void;
-  removeEventListener(type: string, listener: (event: Event) => void): void;
+  addEventListener(
+    type: string,
+    listener: (event: Event) => void,
+    options?: AddEventListenerOptions | boolean,
+  ): void;
+  removeEventListener(
+    type: string,
+    listener: (event: Event) => void,
+    options?: EventListenerOptions | boolean,
+  ): void;
   dispatchEvent(event: Event): boolean;
+}
+
+/**
+ * A video, as the player and the web app's playback behaviour use one: the engine a film plays in.
+ * A browser's HTMLVideoElement is one as it is; a native client's player supplies the same members.
+ * What only a page's element can do (hls.js's attachment, AirPlay's source, fullscreen, picture in
+ * picture, captions drawn over it) stays in the web's adapters, which take the element itself.
+ */
+export interface VideoElement extends MediaElement {
+  /** The picture's own size, 0 by 0 before its first frame is known. */
+  readonly videoWidth: number;
+  readonly videoHeight: number;
+  /** Where the engine counts the frames it shows; none where it does not. */
+  readonly getVideoPlaybackQuality?: (() => MediaFramesCount) | undefined;
 }
