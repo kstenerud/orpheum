@@ -368,6 +368,42 @@ export default tseslint.config(
     },
   },
 
+  // The menus read and choose a track through the target's tracks alone (D903 §1–§3): a menu that
+  // reached the page's tracks or switched a track itself would bypass the one place a choice is made
+  // only by a person and a choice of the playing track does nothing. The rules above, repeated.
+  {
+    files: [
+      "apps/web/src/player-menus.tsx",
+      "apps/web/src/audio-and-subtitles-menu.tsx",
+      "apps/web/src/cast-remote-choices.tsx",
+      "apps/web/src/target-menus.tsx",
+      "apps/web/src/over-video-menu.tsx",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            ...webPaths,
+            {
+              name: "./player-tracks-context.ts",
+              importNames: ["PlayerTracksContext"],
+              message:
+                "A menu reads the target's tracks (PlaybackTarget.tracks, D903 §1), never the page's tracks context.",
+            },
+            {
+              name: "@orpheum/player",
+              importNames: ["playTrackChosen", "chooseSoundInPlace", "setAudioRendition"],
+              message:
+                "A menu chooses a track through target.tracks' choose (D903 §3), which does nothing for the track already playing; it never switches one itself.",
+            },
+          ],
+          patterns: bannedImportPatterns,
+        },
+      ],
+    },
+  },
+
   // A test renders under the real input layer only through withInputLayer, so that a change to the
   // layer reaches the tests of input and focus and not every test that renders a screen
   // (dependency-graph-audit-2026-12-20.md, step 5). The rules above, repeated.

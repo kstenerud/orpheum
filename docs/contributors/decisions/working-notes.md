@@ -46034,6 +46034,13 @@ holds them until someone signs in.
 
 **Status:** decided (2026-12-31).
 
+**Proven by** (1–4 built; 5 and 6 to come):
+
+- 1: target-tracks.test.ts "lists the page's audio tracks as a castee says them, the chosen one current"; target-tracks.test.ts "lists the subtitles by key and the label given, the chosen one current, a track with no key left out (D903 §2)"; target-tracks.test.ts "lists its audio and subtitle tracks and the current of each as it says them"; target-tracks.test.ts "sends each choice to the castee through the connection"
+- 2: player-menus.test.tsx "lists no subtitle track with no key in 💬's Subtitles, nor draws 💬 for one alone, as a remote's list leaves it out (D903 §2)"; the menus read and choose through `target.tracks` alone, by the web lint refusing `PlayerTracksContext` and `@orpheum/player`'s track switching in their files
+- 3: player-tracks.test.tsx "chooses nothing for a second choice of the track playing or the subtitles showing, keeping no preference and playing nothing (D903 §3)"; target-menus.test.tsx "chooses no track or subtitles here or on a castee as the target swaps between them (D903 §3)"; castee-target.test.tsx "sends no track or subtitle choice as the castee's reports move from one track to another (D903 §3)"; target-tracks.test.ts "sends nothing for a choice of the audio track or subtitles the castee says it plays (D903 §3)"; hls.test.ts "names who asked for a track in its note, so a sound lost after a switch can be matched to the choice (D903 §3)"; ladder-sound.test.ts "tells its player who asked for the track, for its note (D903 §3)"; the cast receiver's sound-panel.test.ts "names its remote as who asked for a track it switches to, for the player's note (D903 §3)"
+- 4: unchanged (D555 §5): target-tracks.test.ts "lists its audio and subtitle tracks and the current of each as it says them"
+
 ## D904 — A hole in a picture is the picture before it held over it
 
 **Asked by the owner** (2026-12-31), choosing between holding a picture over a hole at a chunk's end
