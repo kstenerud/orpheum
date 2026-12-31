@@ -41,13 +41,13 @@ export interface LeadingPlayer {
    * on paused (the React Compiler, which keeps what a drawing works out, 2026-12-09).
    */
   readonly isPutOnPaused?: boolean | "asAsked" | undefined;
-  /** How the film is given to the player, which the session is told (D371 §4). */
+  /** How the film is given to the player, told only by a receiver leading its own cast (D905 §3). */
   readonly delivery?: PlaybackReport["delivery"] | undefined;
   /** How the film sounds now, which the session is told for a cast's remote (sound-panel.ts). */
   readonly readSound?: (() => PlaybackSound | undefined) | undefined;
   /** What the film shows that may be chosen, which the session is told for a cast's remote (picture-panel.ts). */
   readonly readPicture?: (() => PlaybackPicture | undefined) | undefined;
-  /** The playback the film plays by, which the session is told for a cast's remote's report (E6). */
+  /** The playback the film plays by, told only by a receiver leading its own cast, for its remote (D905 §3). */
   readonly playbackId?: number | undefined;
   /**
    * Whether the session is the device's own (D829): while no other player is in it, its device's
