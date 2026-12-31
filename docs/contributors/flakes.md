@@ -467,6 +467,22 @@ but the note's cause was not kept. **Taken:** the watcher keeps a buffering note
 plenty loaded ahead, says the refill's judgement holds the nudge back through the second episode:
 read `Refill.isShort` after an episode change and propose the fix; any other `why` leaves (b).
 
+**Occurrence (2026-12-31 18:41 UTC):** the Stop hook's `make check` on main, at `feat(gate): a file
+nearing the lint's line cap is said at its edit…` (nothing since 12-30 touches sync), the timed pass,
+the main tree alone. Failed at **200 ms**, signed offsets, ms: 288, 287, 286, 281, 284, 285, 287, 287,
+288, 283, 284, 287, 283, 282, 286, 288, 279, 284, 283, 286, 281, 279; the guest behind, from the
+first reading. Its one correction note: `kind:buffering why:notCaughtUp rate:1 loadedAheadMs:0`, no
+nudge. **Read:** `notCaughtUp` is `bufferingCauseOf`'s first answer (together-buffering.ts), said
+before the guest has once been where the group is: the second episode's start, nothing loaded yet,
+and never repeated. It is not a refill counted short, so (a) is out: no nudge was held back by
+`Refill.isShort`, and none was sent because none was due. That leaves (b): the guest follows the
+group within `leaveDriftUpToMs` (150 ms) and the group trails the host, its leader, by some 290 ms,
+from the episode change on. **Next step:** confirm (b) with a reading of the group's own place
+against the host's (the guest page's snapshot projected to the reading's moment, beside the offset),
+then read how the group is placed after the episode change (`startLeaderReports`, `placeByLeader`,
+leader_reports.go) for where 290 ms is lost; a fix that changes how the group is placed amends D587
+and goes to the owner.
+
 ### F47 — `problem-report.test.tsx` and `together-host-paused.test.tsx` under load in `make spot`
 
 **Seen as:** `problem-report.test.tsx`, "sends the page's own recent failures…", `clientFailures`
