@@ -82,6 +82,8 @@ function attachedShift(video: HTMLVideoElement): {
         return true;
       },
       once: () => undefined,
+      on: () => undefined,
+      off: () => undefined,
     },
     video,
   );

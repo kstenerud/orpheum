@@ -154,6 +154,8 @@ describe("moving a chunked playback's sound earlier (the owner's TCL TV, 2026-10
         expect(event).toBe(Hls.Events.BUFFER_FLUSHED);
         onFlushed.push(then);
       },
+      on: () => undefined,
+      off: () => undefined,
     };
     const shift = new SoundShift();
     const stop = shift.attach(hls, video);
@@ -193,6 +195,8 @@ describe("moving a chunked playback's sound earlier (the owner's TCL TV, 2026-10
       once: (_event: string, then: () => void) => {
         onFlushed = then;
       },
+      on: () => undefined,
+      off: () => undefined,
     };
     const stop = new SoundShift().attach(hls, video);
     moveSoundEarlier(video, 409, { why: "measured" });
@@ -211,12 +215,124 @@ describe("moving a chunked playback's sound earlier (the owner's TCL TV, 2026-10
     });
     let onFlushed: (() => void) | undefined;
     const stop = new SoundShift().attach(
-      { trigger: () => true, once: (_event: string, then: () => void) => (onFlushed = then) },
+      {
+        trigger: () => true,
+        once: (_event: string, then: () => void) => (onFlushed = then),
+        on: () => undefined,
+        off: () => undefined,
+      },
       video,
     );
     moveSoundEarlier(video, 409);
     onFlushed?.();
     expect(seeks).toEqual([]);
     stop();
+  });
+});
+
+/** A loader that answers each url from answers at once. */
+function standLoader(answers: Map<string, ArrayBuffer>): new () => Loader<LoaderContext> {
+  return class Stand implements Loader<LoaderContext> {
+    context: LoaderContext | null = null;
+    stats: LoaderStats = new LoadStats();
+    destroy(): void {
+      this.context = null;
+    }
+    abort(): void {
+      this.context = null;
+    }
+    load(
+      context: LoaderContext,
+      _config: LoaderConfiguration,
+      callbacks: LoaderCallbacks<LoaderContext>,
+    ): void {
+      callbacks.onSuccess(
+        { url: context.url, data: answers.get(context.url)! },
+        this.stats,
+        context,
+        null,
+      );
+    }
+  };
+}
+
+// A scrub moved the sound's shift while a sound fragment was on its way: it arrived at the shift
+// before, was buffered after the change's flush, and left a hole in the sound alone where it met the
+// next, which hls.js never filled (reproduced, 2026-12-31).
+describe("a sound fragment buffered at a shift since changed", () => {
+  /** A playback whose shift is attached to a stand-in hls.js, its flushes and its fragments told. */
+  function played(): {
+    flushes: unknown[];
+    load: (sn: number | "initSegment") => object;
+    buffered: (frag: object) => void;
+    stop: () => void;
+    video: HTMLVideoElement;
+  } {
+    const video = document.createElement("video");
+    const flushes: unknown[] = [];
+    const onBuffered: ((event: string, data: unknown) => void)[] = [];
+    const hls = {
+      trigger: (event: string) => {
+        flushes.push(event);
+        return true;
+      },
+      once: () => undefined,
+      on: (event: string, then: (event: string, data: unknown) => void) => {
+        expect(event).toBe(Hls.Events.FRAG_BUFFERED);
+        onBuffered.push(then);
+      },
+      off: (_event: string, then: (event: string, data: unknown) => void) => {
+        onBuffered.splice(onBuffered.indexOf(then), 1);
+      },
+    };
+    const shift = new SoundShift();
+    const stop = shift.attach(hls as unknown as Parameters<SoundShift["attach"]>[0], video);
+    const answers = new Map<string, ArrayBuffer>([
+      ["sound/initSegment", init(48_000)],
+      ["sound/7", fragment(480_000, 0)],
+    ]);
+    const Shifting = shiftingFragmentLoader(standLoader(answers), () => shift.earlierMs);
+    const load = (sn: number | "initSegment"): object => {
+      const frag = { type: "audio", sn };
+      new Shifting({} as HlsConfig).load(
+        { url: `sound/${String(sn)}`, frag } as unknown as FragmentLoaderContext,
+        {} as LoaderConfiguration,
+        { onSuccess: () => undefined, onError: () => undefined, onTimeout: () => undefined },
+      );
+      return frag;
+    };
+    const buffered = (frag: object): void => {
+      for (const then of [...onBuffered]) {
+        then(Hls.Events.FRAG_BUFFERED, { frag });
+      }
+    };
+    return { flushes, load, buffered, stop, video };
+  }
+
+  it("throws the sound away again, so it loads at the shift now", () => {
+    const playback = played();
+    moveSoundEarlier(playback.video, 350);
+    playback.load("initSegment");
+    const early = playback.load(7);
+    moveSoundEarlier(playback.video, 0);
+    expect(playback.flushes).toEqual([Hls.Events.BUFFER_FLUSHING, Hls.Events.BUFFER_FLUSHING]);
+    playback.buffered(early);
+    expect(playback.flushes).toHaveLength(3);
+    playback.buffered(early);
+    expect(playback.flushes).toHaveLength(3);
+    playback.stop();
+  });
+
+  it("keeps a fragment loaded at the shift now, and listens no more once stopped", () => {
+    const playback = played();
+    moveSoundEarlier(playback.video, 350);
+    playback.load("initSegment");
+    playback.buffered(playback.load(7));
+    expect(playback.flushes).toEqual([Hls.Events.BUFFER_FLUSHING]);
+    const late = playback.load(7);
+    moveSoundEarlier(playback.video, 0);
+    playback.stop();
+    playback.buffered(late);
+    expect(playback.flushes).toEqual([Hls.Events.BUFFER_FLUSHING, Hls.Events.BUFFER_FLUSHING]);
   });
 });

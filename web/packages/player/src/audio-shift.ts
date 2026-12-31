@@ -3,6 +3,7 @@
 import { playerMovedSoundEvent, type SoundMoved } from "@orpheum/sdk/together-player-events";
 import Hls, { PlaylistLevelType } from "hls.js";
 import type {
+  FragBufferedData,
   FragmentLoaderConstructor,
   FragmentLoaderContext,
   HlsConfig,
@@ -209,8 +210,16 @@ interface SoundTimescale {
 }
 
 /**
+ * The shift each sound fragment was moved by as it arrived, by its fragment: one that arrived before
+ * a change and is buffered after its flush is still at the shift before, and leaves a hole in the
+ * sound alone where it meets the next, which hls.js, counting it buffered, never fills (a scrub's
+ * moves, reproduced 2026-12-31).
+ */
+const shiftOfFragment = new WeakMap<object, number>();
+
+/**
  * Moves a fragment's data as it arrives, when it is a sound's: its init segment says the sound's
- * timescale, and each fragment after is taken back by earlierMs of it.
+ * timescale, and each fragment after is taken back by earlierMs of it, kept as its shift.
  */
 function shiftOnArrival(
   context: FragmentLoaderContext,
@@ -224,7 +233,9 @@ function shiftOnArrival(
     // eslint-disable-next-line no-param-reassign -- the timescale this loader keeps
     shift.timescale.units = timescaleOf(data) ?? shift.timescale.units;
   } else if (shift.timescale.units !== undefined) {
-    shiftDecodeTime(data, (shift.earlierMs() / 1000) * shift.timescale.units);
+    const earlierMs = shift.earlierMs();
+    shiftDecodeTime(data, (earlierMs / 1000) * shift.timescale.units);
+    shiftOfFragment.set(context.frag, earlierMs);
   }
 }
 
@@ -351,9 +362,22 @@ export class SoundShift {
   /** How much earlier the sound is moved, in ms. */
   earlierMs = 0;
 
-  /** Lets element's sound be moved earlier while hls plays it, starting where it is wanted; returns the stop. */
-  attach(hls: Pick<Hls, "trigger" | "once">, element: MediaElement): () => void {
+  /**
+   * Lets element's sound be moved earlier while hls plays it, starting where it is wanted; returns
+   * the stop. A sound fragment buffered at a shift not the current one is thrown away with the rest.
+   */
+  attach(hls: Pick<Hls, "trigger" | "once" | "on" | "off">, element: MediaElement): () => void {
     this.earlierMs = wantedByElement.get(element) ?? 0;
+    const reload = (): void => {
+      hls.once(HlsEvents.BUFFER_FLUSHED, () => {
+        seekInPlace(element);
+      });
+      hls.trigger(HlsEvents.BUFFER_FLUSHING, {
+        startOffset: 0,
+        endOffset: Number.POSITIVE_INFINITY,
+        type: "audio",
+      });
+    };
     const own: AudioShift = {
       earlierMs: () => this.earlierMs,
       setEarlierMs: (ms) => {
@@ -361,19 +385,21 @@ export class SoundShift {
           return false;
         }
         this.earlierMs = ms;
-        hls.once(HlsEvents.BUFFER_FLUSHED, () => {
-          seekInPlace(element);
-        });
-        hls.trigger(HlsEvents.BUFFER_FLUSHING, {
-          startOffset: 0,
-          endOffset: Number.POSITIVE_INFINITY,
-          type: "audio",
-        });
+        reload();
         return true;
       },
     };
+    const onBuffered = (_event: string, data: FragBufferedData): void => {
+      const shifted = shiftOfFragment.get(data.frag);
+      if (shifted !== undefined && shifted !== this.earlierMs) {
+        shiftOfFragment.delete(data.frag);
+        reload();
+      }
+    };
+    hls.on(HlsEvents.FRAG_BUFFERED, onBuffered);
     shiftByElement.set(element, own);
     return () => {
+      hls.off(HlsEvents.FRAG_BUFFERED, onBuffered);
       if (shiftByElement.get(element) === own) {
         shiftByElement.delete(element);
       }

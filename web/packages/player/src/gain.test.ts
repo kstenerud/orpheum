@@ -17,6 +17,8 @@ interface FakeGainNode {
 const soundBuffers = {
   trigger: () => true,
   once: () => undefined,
+  on: () => undefined,
+  off: () => undefined,
 };
 
 /**
