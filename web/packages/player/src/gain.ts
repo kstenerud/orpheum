@@ -12,7 +12,7 @@ import {
   soundLatencyChangeIgnoredMs,
   type SoundLatencyMemory,
 } from "./heard-volume.ts";
-import type { MediaElement } from "@orpheum/sdk/media-element";
+import { HAVE_FUTURE_DATA, type MediaElement } from "@orpheum/sdk/media-element";
 
 /**
  * A gain after a media element's own volume, so a quiet film can be raised past what the element
@@ -40,9 +40,6 @@ interface ReportedLatencies {
 export function newAudioContext(): GainAudio {
   return new AudioContext();
 }
-
-/** HTMLMediaElement.HAVE_FUTURE_DATA, which a plain page may not define. */
-const haveFutureData = 3;
 
 /**
  * One element's levelling: its audio context, the gain wanted, the gain node once the element's
@@ -174,7 +171,7 @@ class ElementLevelling {
 
   /** Whether the element plays now: not paused, with the data to go on. */
   private isElementPlaying(): boolean {
-    return !this.element.paused && this.element.readyState >= haveFutureData;
+    return !this.element.paused && this.element.readyState >= HAVE_FUTURE_DATA;
   }
 
   /**

@@ -16,12 +16,12 @@ import { readyAheadOf, type ReadyAhead } from "./ready-ahead.ts";
 import {
   hasRefilled,
   playedAcrossHoleSeconds,
-  haveFutureData,
   loadedEndMs,
   networkIdle,
   type FollowedMedia,
 } from "./together-media.ts";
 import { playerLoadedChunkEvent, playerMovedItselfEvent } from "./together-player-events.ts";
+import { HAVE_FUTURE_DATA } from "./media-element.ts";
 
 /**
  * How often a waiting play looks again at what is loaded, in ms, beside the element's own events: a
@@ -98,7 +98,7 @@ function startingOnFirstLoaded(
     : {
         ...read,
         currentTime: at.currentTime,
-        readyState: Math.max(read.readyState, haveFutureData),
+        readyState: Math.max(read.readyState, HAVE_FUTURE_DATA),
       };
 }
 

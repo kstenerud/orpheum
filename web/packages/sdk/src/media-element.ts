@@ -8,6 +8,21 @@
  * film names one either (D895 §1, the client audit's recommendation (a)).
  */
 
+/**
+ * How much of its film an element holds, as its readyState tells it: HTML's own values, which a
+ * native engine reports the same way. A page's HTMLMediaElement.HAVE_* names them too, but a plain
+ * page (a test's, a worker's) may not define them, and a native engine has no such global.
+ */
+export const HAVE_NOTHING = 0;
+/** Its duration and picture size are known, but no frame at the position. */
+export const HAVE_METADATA = 1;
+/** The frame at the position, but none after it. */
+export const HAVE_CURRENT_DATA = 2;
+/** Enough past the position to play on a little. */
+export const HAVE_FUTURE_DATA = 3;
+/** Enough to play on to the end at the rate it loads. */
+export const HAVE_ENOUGH_DATA = 4;
+
 /** The parts of a film an element has loaded, as its buffered tells them. */
 export interface MediaRanges {
   readonly length: number;

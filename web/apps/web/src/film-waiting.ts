@@ -8,7 +8,7 @@
 import { isMeantToPlay } from "@orpheum/sdk/playback-interest";
 import { startGateWaitChangedEvent } from "@orpheum/sdk/start-gate";
 import { useEffect, useState, type RefObject } from "react";
-import type { VideoElement } from "@orpheum/sdk/media-element";
+import { HAVE_FUTURE_DATA, type VideoElement } from "@orpheum/sdk/media-element";
 
 /**
  * How long a film meant to play waits for data before its spinner shows, in ms, so a quick start or
@@ -17,9 +17,6 @@ import type { VideoElement } from "@orpheum/sdk/media-element";
  * disappears again", and of the half second it was: "even 500ms is too quick").
  */
 export const spinnerAfterMs = 1000;
-
-/** HTMLMediaElement.HAVE_FUTURE_DATA, which a plain page may not define: it can play on. */
-const haveFutureData = 3;
 
 /**
  * Whether video is meant to play but waits for data: its start gate holds its play, at its start or
@@ -30,7 +27,7 @@ function isWaitingForData(video: VideoElement): boolean {
   if (video.error !== null || video.ended) {
     return false;
   }
-  return isMeantToPlay(video) || (!video.paused && video.readyState < haveFutureData);
+  return isMeantToPlay(video) || (!video.paused && video.readyState < HAVE_FUTURE_DATA);
 }
 
 /** The video's events at which whether it waits for data is read again. */

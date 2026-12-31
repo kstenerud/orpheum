@@ -37,19 +37,17 @@ import { useLatest } from "./latest.ts";
 import type { Seen } from "./play-opened.ts";
 import type { Opened } from "./play-start-timing.ts";
 import { pressedVideoBeside, type PressedVideos } from "./video-pressed-for-play.ts";
+import { HAVE_CURRENT_DATA } from "@orpheum/sdk/media-element";
 
 /** How far past where the one on screen stands the next must hold the film to take over, in s. */
 const handOverLeadSeconds = 1;
-
-/** HTMLMediaElement.HAVE_CURRENT_DATA, which a plain page may not define: a picture to show. */
-const haveCurrentData = 2;
 
 /**
  * Whether incoming holds the film from where outgoing stands to handOverLeadSeconds past it, or to its end;
  * or outgoing shows no picture to keep, having none yet, when there is nothing to wait for.
  */
 export function isReadyToTakeOver(incoming: HTMLMediaElement, outgoing: HTMLMediaElement): boolean {
-  if (outgoing.readyState < haveCurrentData) {
+  if (outgoing.readyState < HAVE_CURRENT_DATA) {
     return true;
   }
   const from = outgoing.currentTime;
@@ -136,7 +134,7 @@ export function handOver(
     incoming.removeEventListener("seeked", handing.onSeeked);
     arrival.stop();
   }
-  if (outgoing.readyState < haveCurrentData) {
+  if (outgoing.readyState < HAVE_CURRENT_DATA) {
     takeOver(incoming, outgoing, done);
     return () => undefined;
   }
@@ -372,7 +370,7 @@ function useFailedShownWhereNothingToKeep(
   shownVideo: HTMLVideoElement | null,
   handedOver: (mediaToken: string) => void,
 ): void {
-  const isNothingToKeep = shownVideo === null || shownVideo.readyState < haveCurrentData;
+  const isNothingToKeep = shownVideo === null || shownVideo.readyState < HAVE_CURRENT_DATA;
   useEffect(() => {
     if (failedToken !== undefined && isNothingToKeep) {
       handedOver(failedToken);

@@ -3,7 +3,7 @@
 import { playerHistoryOf } from "@orpheum/player";
 import type { components } from "@orpheum/sdk/gen/api";
 import type { PlaybackReport } from "@orpheum/sdk/together";
-import type { VideoElement } from "@orpheum/sdk/media-element";
+import { HAVE_FUTURE_DATA, type VideoElement } from "@orpheum/sdk/media-element";
 
 // The player's state as a problem report carries it (D524 §2), read from the video as ⚙'s Report a
 // problem opens (problem-report.tsx draws the report).
@@ -59,5 +59,5 @@ function stateOf(video: VideoElement | null): string {
   if (video.paused) {
     return "paused";
   }
-  return video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA ? "stalled" : "playing";
+  return video.readyState < HAVE_FUTURE_DATA ? "stalled" : "playing";
 }

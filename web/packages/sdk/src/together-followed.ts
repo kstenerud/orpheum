@@ -10,8 +10,9 @@
 import type { GroupView } from "./together.ts";
 import type { TogetherConnection } from "./together-connection.ts";
 import type { ShownPage } from "./shown-page.ts";
-import { haveMetadata, type FollowedMedia } from "./together-media.ts";
+import type { FollowedMedia } from "./together-media.ts";
 import type { GroupHeldBy, PlayerNote } from "./together-notes.ts";
+import { HAVE_METADATA } from "./media-element.ts";
 
 /** The groupFollowed note. */
 export type GroupFollowedNote = Extract<PlayerNote, { readonly kind: "groupFollowed" }>;
@@ -32,7 +33,7 @@ export function heldByOf(
   if (page?.visibilityState === "hidden") {
     return "hidden";
   }
-  return media.readyState < haveMetadata ? "loading" : undefined;
+  return media.readyState < HAVE_METADATA ? "loading" : undefined;
 }
 
 /**

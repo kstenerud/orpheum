@@ -475,7 +475,7 @@ function standVideoAt(positionSeconds: number): void {
   const video = mounted?.container.querySelector("video");
   if (video !== null && video !== undefined) {
     Object.defineProperty(video, "readyState", { value: 4, configurable: true });
-    Object.defineProperty(video, "currentTime", { value: positionSeconds, configurable: true });
+    video.currentTime = positionSeconds; // its own, which the page's next player seeks
     Object.defineProperty(video, "paused", { value: false, configurable: true });
   }
 }

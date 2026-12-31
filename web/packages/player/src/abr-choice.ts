@@ -9,8 +9,7 @@
 import { linkShareForQuality } from "@orpheum/sdk/moving-down";
 
 import type { LinkSample } from "./link-estimate.ts";
-import { haveFutureData } from "./stalls.ts";
-import type { MediaElement } from "@orpheum/sdk/media-element";
+import { HAVE_FUTURE_DATA, type MediaElement } from "@orpheum/sdk/media-element";
 
 /** A quality as the controller reads it: its peak bit rate, BANDWIDTH, and its average, the sound's included. */
 export interface ChoiceLevel {
@@ -654,7 +653,7 @@ export function loadedAheadSOf(media: Pick<MediaElement, "buffered" | "currentTi
  * starts reads as paused forever; one a person paused, its data there, is not waiting.
  */
 export function isWaitingToPlay(media: Pick<MediaElement, "paused" | "readyState">): boolean {
-  return !media.paused || media.readyState < haveFutureData;
+  return !media.paused || media.readyState < HAVE_FUTURE_DATA;
 }
 
 /** The quality that is the film's own picture, copied rather than made (its playlist picture/), or -1. */

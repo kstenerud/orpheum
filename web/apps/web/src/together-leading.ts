@@ -16,7 +16,7 @@ import { OpenedAsContext } from "./around-file.ts";
 import { controlsBeyondThePageOf, pageThatPausesWhenHidden } from "./handheld.ts";
 import { useServices } from "./services.ts";
 import { monotonicMs } from "./use-together.ts";
-import type { VideoElement } from "@orpheum/sdk/media-element";
+import { HAVE_METADATA, type VideoElement } from "@orpheum/sdk/media-element";
 
 // A player leading its Watch Together session, the host's (together-host.tsx) or a cast's
 // receiver's (D88, D371): its film put on for the session, the group following it, and the host's
@@ -219,8 +219,7 @@ function putOn(
 
 /** Where video stands, in ms, once it knows; undefined while there is none or it cannot yet say. */
 function whereItStandsMs(video: VideoElement | null): number | undefined {
-  const haveMetadata = 1; // HTMLMediaElement.HAVE_METADATA, which a plain page may not define
-  return video !== null && video.readyState >= haveMetadata ? video.currentTime * 1000 : undefined;
+  return video !== null && video.readyState >= HAVE_METADATA ? video.currentTime * 1000 : undefined;
 }
 
 /**

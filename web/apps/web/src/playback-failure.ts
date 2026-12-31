@@ -13,7 +13,7 @@ import { useLatest } from "./latest.ts";
 import { dataOrThrow, unavailableText } from "./problem.ts";
 import type { ReopenAt } from "./reopen.ts";
 import { useServices } from "./services.ts";
-import type { VideoElement } from "@orpheum/sdk/media-element";
+import { HAVE_METADATA, type VideoElement } from "@orpheum/sdk/media-element";
 
 /**
  * What the viewer is told when playback fails: what the player saw, at once, and, when the server
@@ -114,8 +114,7 @@ function tellLoadFailed(back: MediaBack | undefined): void {
  * was paused.
  */
 function whereItStood(video: VideoElement | null | undefined): ReopenAt {
-  const haveMetadata = 1; // HTMLMediaElement.HAVE_METADATA
-  const isLoaded = video !== undefined && video !== null && video.readyState >= haveMetadata;
+  const isLoaded = video !== undefined && video !== null && video.readyState >= HAVE_METADATA;
   return {
     positionMs: isLoaded ? video.currentTime * 1000 : 0,
     isPaused: video?.paused ?? false,

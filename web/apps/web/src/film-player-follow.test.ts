@@ -6,6 +6,7 @@ import { playerSwitchedQualityEvent } from "@orpheum/sdk/together-player-events"
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { followChunkedPlayback } from "./ladder-playback.ts";
+import { HAVE_ENOUGH_DATA } from "@orpheum/sdk/media-element";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -24,7 +25,7 @@ describe("followChunkedPlayback", () => {
   } {
     const video = document.createElement("video");
     // Loaded, so that the stall watch has no first load to time and sets no timer of its own.
-    Object.defineProperty(video, "readyState", { value: HTMLMediaElement.HAVE_ENOUGH_DATA });
+    Object.defineProperty(video, "readyState", { value: HAVE_ENOUGH_DATA });
     const shown: (PlayedLevel | undefined)[] = [];
     let now: PlayedLevel | undefined = low;
     const stop = followChunkedPlayback(

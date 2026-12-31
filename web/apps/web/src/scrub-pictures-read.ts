@@ -14,7 +14,7 @@ import { useEffect, useMemo } from "react";
 import { pollerUntil, shownAndEveryPoller, type Poller } from "./polling.ts";
 import { useServices } from "./services.ts";
 import { useResource } from "./use-resource.ts";
-import type { VideoElement } from "@orpheum/sdk/media-element";
+import { HAVE_FUTURE_DATA, type VideoElement } from "@orpheum/sdk/media-element";
 
 /** No pictures: none made, a film not read yet, or a cast's receiver. */
 const noPictures = null;
@@ -145,10 +145,7 @@ function useSheetsLoadedOncePlaying(
         held.push(image); // kept until the player closes, so its load is not dropped
       }
     };
-    if (
-      video === "elsewhere" ||
-      (!video.paused && video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA)
-    ) {
+    if (video === "elsewhere" || (!video.paused && video.readyState >= HAVE_FUTURE_DATA)) {
       load();
       return () => {
         held.length = 0;

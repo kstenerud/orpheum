@@ -21,9 +21,10 @@ import {
   type CorrectionPhase,
   type PhaseEvent,
 } from "./together-phase.ts";
-import { haveFutureData, holdSeekMs, positionMsOf, type FollowedMedia } from "./together-media.ts";
+import { holdSeekMs, positionMsOf, type FollowedMedia } from "./together-media.ts";
 import type { GroupNow } from "./together-lead.ts";
 import type { SyncTuning } from "./together.ts";
+import { HAVE_FUTURE_DATA } from "./media-element.ts";
 
 /** What correcting a follower's drift needs: its player, its session, and its collaborators. */
 export interface DriftCorrectorInit {
@@ -128,7 +129,7 @@ export class DriftCorrector {
       (this.#phase.kind === "nudging" && where.nowMs < this.#phase.untilMs) ||
       media.seeking ||
       media.ended ||
-      media.readyState < haveFutureData
+      media.readyState < HAVE_FUTURE_DATA
     ) {
       return;
     }
@@ -190,7 +191,7 @@ export class DriftCorrector {
     const media = this.#media;
     if (
       this.#seekStartedMonoMs !== undefined &&
-      media.readyState >= haveFutureData &&
+      media.readyState >= HAVE_FUTURE_DATA &&
       !media.seeking
     ) {
       this.#lastLoadMs = this.#monotonicMs() - this.#seekStartedMonoMs;

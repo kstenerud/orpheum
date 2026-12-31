@@ -5,7 +5,7 @@
  * loaded, and whether that is enough to play on.
  */
 
-import type { MediaElement } from "./media-element.ts";
+import { HAVE_FUTURE_DATA, type MediaElement } from "./media-element.ts";
 import type { SyncTuning } from "./together.ts";
 
 /**
@@ -40,12 +40,7 @@ export type FollowedMedia = Pick<
   | "dispatchEvent"
 >;
 
-/**
- * HTMLMediaElement.HAVE_METADATA, HAVE_FUTURE_DATA and NETWORK_IDLE, which a plain page may not
- * define.
- */
-export const haveMetadata = 1;
-export const haveFutureData = 3;
+/** HTMLMediaElement.NETWORK_IDLE, which a plain page may not define. */
 export const networkIdle = 1;
 
 /** The player's position, in ms. */
@@ -56,7 +51,7 @@ export function positionMsOf(media: FollowedMedia): number {
 /** Whether the player is where the group is, near enough to play along without a seek. */
 export function isInStep(media: FollowedMedia, expectedMs: number, tuning: SyncTuning): boolean {
   return (
-    media.readyState >= haveFutureData &&
+    media.readyState >= HAVE_FUTURE_DATA &&
     !media.seeking &&
     Math.abs(positionMsOf(media) - expectedMs) <= tuning.seekDriftBeyondMs
   );
@@ -76,7 +71,7 @@ export function hasRefilled(
   >,
   aheadMs: number = refillAheadMs,
 ): boolean {
-  if (media.readyState < haveFutureData) {
+  if (media.readyState < HAVE_FUTURE_DATA) {
     return false;
   }
   if (media.networkState === networkIdle) {

@@ -18,6 +18,7 @@ import {
   type MediaSegment,
 } from "./segments-skip.ts";
 import { useTellsOffered, type OfferPlace } from "./offer-place.ts";
+import { HAVE_CURRENT_DATA } from "@orpheum/sdk/media-element";
 
 // A segment and its skip's showing, which a cast's skip (cast-segments.tsx) reads too.
 
@@ -63,7 +64,7 @@ function skipTakingOf(skipped: readonly SkippedSegment[]): StandingTaken<number 
       // Not before the video has a frame where it stands: until then it reads 0:00, before the
       // resume's seek to where the person left it (the player's play-video-events.ts), and a film resumed
       // past its intro showed Skip intro a moment (the owner, 2026-11-23).
-      if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
+      if (video.readyState < HAVE_CURRENT_DATA) {
         return undefined;
       }
       const index = skipped.findIndex((segment) => isInside(segment, standing.positionMs));

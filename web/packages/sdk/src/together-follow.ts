@@ -26,7 +26,7 @@ import { commandOfEvent, mayLead, sendAfterMs, type GroupNow } from "./together-
 import { FollowedChanges, heldByOf, notePlayedWhileHeld } from "./together-followed.ts";
 import { OwnMoves, personsMovesOf } from "./together-own-moves.ts";
 import { DriftCorrector } from "./together-follow-correction.ts";
-import { haveFutureData, isInStep, positionMsOf, type FollowedMedia } from "./together-media.ts";
+import { isInStep, positionMsOf, type FollowedMedia } from "./together-media.ts";
 import { LoadSpeed } from "./together-load-speed.ts";
 import { GroupLoading } from "./together-loading.ts";
 import { Refill } from "./together-refill.ts";
@@ -34,6 +34,7 @@ import { pageAtMove, ShownAgain } from "./together-sound.ts";
 import { startGateOf, type StartGate } from "./start-gate.ts";
 import { bufferingCauseOf, bufferingNote, HoldingNotes } from "./together-buffering.ts";
 import { followedTuning, RecentEvents, type FollowOptions } from "./together-follow-options.ts";
+import { HAVE_FUTURE_DATA } from "./media-element.ts";
 
 export { browserPauseWindowMs, scrubPauseWindowMs } from "./together-lead.ts";
 export {
@@ -608,7 +609,7 @@ export class GroupFollower {
     const media = this.#media;
     return (
       !this.#hasCaughtUp ||
-      media.readyState < haveFutureData ||
+      media.readyState < HAVE_FUTURE_DATA ||
       media.seeking ||
       this.#refill.isShort(media)
     );

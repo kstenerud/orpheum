@@ -31,7 +31,7 @@ import { BusyPage, type LongTask } from "./abr-busy.ts";
 import { deviceFactsOf } from "./forward-buffer.ts";
 import { framesShownOf, type FrameCountingMedia } from "./frames.ts";
 import type { PlayPictureFreeze, PlayStartup } from "./report.ts";
-import type { VideoElement } from "@orpheum/sdk/media-element";
+import { HAVE_FUTURE_DATA, type VideoElement } from "@orpheum/sdk/media-element";
 
 /** How long a picture stands still, in ms, before it is reported as a freeze. */
 export const pictureFreezeAtLeastMs = 250;
@@ -49,9 +49,6 @@ const countedFreezeAtLeastMs = 2000;
  * it the picture played and the browser told of no frame.
  */
 const shownPerSecondInFreezeAtMost = 10;
-
-/** HTMLMediaElement.HAVE_FUTURE_DATA, the least a video playing on holds. */
-const haveFutureData = 3;
 
 /** How long a codec's name may be, as the server takes it (PictureFreezeBody.VideoCodec). */
 const videoCodecMost = 100;
@@ -283,7 +280,7 @@ function playsOn(video: FreezeWatchedVideo, isHidden: () => boolean): boolean {
     !video.paused &&
     !video.seeking &&
     !video.ended &&
-    video.readyState >= haveFutureData &&
+    video.readyState >= HAVE_FUTURE_DATA &&
     !isHidden()
   );
 }

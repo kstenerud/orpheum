@@ -30,6 +30,7 @@ import { useNotesPlayingHere } from "./playing-here.ts";
 import { deviceFilmReported } from "./device-film.ts";
 import { pausedAndLengthOf } from "./reopen.ts";
 import type { PlaybackDecision } from "./watching.ts";
+import { HAVE_METADATA } from "@orpheum/sdk/media-element";
 
 // The video the Play page (play.tsx) plays: its stage as the device has it, its play state kept on
 // the server, where it stands and whether the person has it paused, its move to a lower quality, and
@@ -149,8 +150,7 @@ export function positionToMoveFrom(
   video: Pick<HTMLVideoElement, "readyState" | "currentTime"> | null,
   startPositionMs: number,
 ): number {
-  const haveMetadata = 1; // HTMLMediaElement.HAVE_METADATA, which a plain page may not define
-  return video !== null && video.readyState >= haveMetadata
+  return video !== null && video.readyState >= HAVE_METADATA
     ? video.currentTime * 1000
     : startPositionMs;
 }

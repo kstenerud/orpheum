@@ -17,10 +17,11 @@ import type { PlaybackSound } from "./playback-sound.ts";
 import type { GroupView, PlaybackReport, SyncTuning } from "./together.ts";
 import type { TogetherConnection } from "./together-connection.ts";
 import type { GroupNow } from "./together-lead.ts";
-import { haveFutureData, positionMsOf, type FollowedMedia } from "./together-media.ts";
+import { positionMsOf, type FollowedMedia } from "./together-media.ts";
 import type { BufferingCause } from "./together-notes.ts";
 import type { OwnMoves } from "./together-own-moves.ts";
 import { qualitySwitchedOf, type QualitySwitched } from "./together-player-events.ts";
+import { HAVE_FUTURE_DATA } from "./media-element.ts";
 
 /** What a leader moves its player by, as its follower holds them. */
 export interface LeaderParts {
@@ -103,7 +104,7 @@ export class GroupLeader {
    */
   isLoading(): boolean {
     const { media, startGate } = this.#parts;
-    return media.readyState < haveFutureData || media.seeking || startGate.isWaiting();
+    return media.readyState < HAVE_FUTURE_DATA || media.seeking || startGate.isWaiting();
   }
 
   /** Why it cannot play on now, while it cannot (isLoading). */
@@ -269,7 +270,7 @@ export function isCaughtUp(media: FollowedMedia, expectedMs: number, tuning: Syn
   return (
     !media.paused &&
     !media.seeking &&
-    media.readyState >= haveFutureData &&
+    media.readyState >= HAVE_FUTURE_DATA &&
     Math.abs(positionMsOf(media) - expectedMs) <= tuning.leaveDriftUpToMs
   );
 }

@@ -11,7 +11,7 @@ import { startupDeviceOf } from "./picture-freeze.ts";
 import type { PlayEventContext, PlayReporter } from "./report.ts";
 import { seekTo } from "./seek-to.ts";
 import { isStartedByItsPlayback } from "./starts-itself.ts";
-import type { VideoElement } from "@orpheum/sdk/media-element";
+import { HAVE_NOTHING, HAVE_METADATA, type VideoElement } from "@orpheum/sdk/media-element";
 
 /**
  * What a playing video's events tell its reports (play-reports.ts), the framework-free part of what
@@ -30,7 +30,7 @@ export function positionMs(video: VideoElement): number {
  * paused at 0:00, which is nothing the person watched.
  */
 export function hasMedia(video: VideoElement): boolean {
-  return video.readyState !== HTMLMediaElement.HAVE_NOTHING;
+  return video.readyState !== HAVE_NOTHING;
 }
 
 /**
@@ -371,7 +371,7 @@ export function reportVideoEvents(
   for (const [event, listener] of added) {
     video.addEventListener(event, listener);
   }
-  if (isResuming && video.readyState >= HTMLMediaElement.HAVE_METADATA) {
+  if (isResuming && video.readyState >= HAVE_METADATA) {
     seekWhereItResumes(video, resumePositionMs);
   }
   return {

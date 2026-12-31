@@ -2,7 +2,7 @@
 
 import { isAskedToPlay } from "@orpheum/sdk/start-gate";
 import { fellBehindEvent } from "@orpheum/sdk/together-player-events";
-import type { MediaElement } from "@orpheum/sdk/media-element";
+import { HAVE_FUTURE_DATA, type MediaElement } from "@orpheum/sdk/media-element";
 
 /**
  * How long a player must wait for data before it counts as a stall: a wait shorter than this is the
@@ -20,9 +20,6 @@ export const stallAfterMs = 1000;
  * so a start slow because the core is making its chunk lowers nothing.
  */
 export const slowLoadAfterMs = 8000;
-
-/** HTMLMediaElement.HAVE_FUTURE_DATA, which a plain page may not define: it can play on. */
-export const haveFutureData = 3;
 
 /** The part of a video element stall-watching reads. */
 export type WatchedMedia = Pick<
@@ -119,7 +116,7 @@ function slowLoads(
     }
     timer = setTimeout(() => {
       timer = undefined;
-      if (media.readyState < haveFutureData) {
+      if (media.readyState < HAVE_FUTURE_DATA) {
         if (isLinksWait()) {
           onSlow(media.currentTime * 1000);
         }
@@ -184,7 +181,7 @@ export function watchStalls(
   for (const [event, listener] of listeners) {
     media.addEventListener(event, listener);
   }
-  if (media.readyState < haveFutureData) {
+  if (media.readyState < HAVE_FUTURE_DATA) {
     loads.loading(); // the first load
   }
   return () => {

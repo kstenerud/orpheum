@@ -24,6 +24,7 @@ import {
   type Walking,
   type WalkAnswers,
 } from "./test-walk.tsx";
+import { HAVE_CURRENT_DATA } from "@orpheum/sdk/media-element";
 
 /** File 1030's page and playback, its intro from 60 s to 90 s, whose media the test does not serve. */
 const filmWithAnIntro: WalkAnswers = {
@@ -76,7 +77,7 @@ async function theVideoAt(
   // A frame where it stands, as a playing film has: the skip waits for one (segments.tsx).
   Object.defineProperty(video, "readyState", {
     configurable: true,
-    get: () => HTMLMediaElement.HAVE_CURRENT_DATA,
+    get: () => HAVE_CURRENT_DATA,
   });
   return video;
 }

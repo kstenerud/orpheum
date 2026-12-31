@@ -566,6 +566,7 @@ describe("play state", () => {
       ),
     );
     steadinessNoter(videoOf(mounted))(2);
+    Object.defineProperty(videoOf(mounted), "readyState", { value: 4 }); // playing, it holds media
     await act(async () => {
       videoOf(mounted!).dispatchEvent(new Event("playing"));
       await settle();

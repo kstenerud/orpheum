@@ -14,6 +14,7 @@ import { withServices } from "./test-services.tsx";
 import { PlayersOffers, UpNextContext } from "./up-next.tsx";
 import type { UpNextOffered } from "./up-next-hooks.ts";
 import { creditsStartOf } from "@orpheum/sdk/up-next-lead";
+import { HAVE_ENOUGH_DATA } from "@orpheum/sdk/media-element";
 import { skipShownAloneMs, type MediaSegment } from "./segments-skip.ts";
 
 /** A video whose place a test sets (stand) and a seek moves, told by its events. */
@@ -36,6 +37,8 @@ function fakeVideo(): HTMLVideoElement & {
     },
     duration: { get: () => 1200 },
     ended: { get: () => false },
+    // Loaded where it stands, as a video playing there is: none shows a skip before its frame.
+    readyState: { get: () => HAVE_ENOUGH_DATA },
   });
   video.addEventListener(seekAskedEvent, (event) => {
     asked.push((event as CustomEvent<string>).detail);

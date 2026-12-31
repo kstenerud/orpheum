@@ -22,6 +22,7 @@ import {
   openedNow,
   useClosesThePanelAsThePageMoves,
 } from "./session-panel-open.ts";
+import { HAVE_ENOUGH_DATA } from "@orpheum/sdk/media-element";
 
 beforeEach(() => {
   window.sessionStorage.clear();
@@ -158,7 +159,7 @@ describe("the Play page's film played alone through the device's own session (D8
 
   it("takes a pause nothing marked for its person's, the device alone in its session, and pauses its group (D840 §1)", async () => {
     const video = playingVideo();
-    Object.defineProperty(video, "readyState", { get: () => HTMLMediaElement.HAVE_ENOUGH_DATA });
+    Object.defineProperty(video, "readyState", { get: () => HAVE_ENOUGH_DATA });
     const { server, unmount } = await playedAlone(video);
     // Its session names it the leader, the one player in it.
     await server.say({

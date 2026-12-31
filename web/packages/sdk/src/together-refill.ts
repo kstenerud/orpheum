@@ -14,7 +14,8 @@
 
 import { readyAheadOf, refillAfterStallOf } from "./ready-ahead.ts";
 import type { ChunkLoaded } from "./together-player-events.ts";
-import { hasRefilled, haveFutureData, type FollowedMedia } from "./together-media.ts";
+import { hasRefilled, type FollowedMedia } from "./together-media.ts";
+import { HAVE_FUTURE_DATA } from "./media-element.ts";
 
 /** Why the player is loading before it can play on: a stall or a catch-up's seek, or a seek. */
 type RefillCause = "stall" | "seek";
@@ -67,7 +68,7 @@ export class Refill {
     } else if (event === "waiting" && !media.seeking) {
       this.#cause = "stall";
     }
-    if (event === "waiting" || event === "seeking" || media.readyState < haveFutureData) {
+    if (event === "waiting" || event === "seeking" || media.readyState < HAVE_FUTURE_DATA) {
       this.#startRefilling(event, media);
     } else if (this.#isRefilling && hasRefilled(media, this.#readyAheadMs(media))) {
       this.#isRefilling = false;
