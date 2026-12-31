@@ -152,6 +152,22 @@ function boxOf(selector: string | Element | null | undefined): DOMRect {
 }
 
 /** The rail's items, top to bottom. */
+/**
+ * The rail's width and each of its children's, with their classes, for a test to say when the rail's
+ * width is not what it expects (flakes.md F28: the rail it measures is hidden in the screenshot).
+ */
+function railWidths(): string {
+  const rail = document.querySelector(".navigation__rail");
+  if (rail === null) {
+    return "no rail";
+  }
+  const children = [...rail.children].map(
+    (child) =>
+      `${child.className === "" ? child.tagName : child.className}: ${String(child.getBoundingClientRect().width)}`,
+  );
+  return `rail ${String(rail.getBoundingClientRect().width)} [${children.join("; ")}]`;
+}
+
 function railItems(): HTMLElement[] {
   return [...document.querySelectorAll<HTMLElement>(".navigation__rail .navigation__item")];
 }
@@ -364,12 +380,16 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
     mounted = await mount(shell());
     await expect.poll(() => railItems().length).toBe(5);
     const drawnWidth = boxOf(".navigation__rail").width;
+    const drawnWidths = railWidths();
     const pageLeft = boxOf("main").left;
     mounted.unmount();
     mounted = await mount(shell({}, libraries, { read: "waiting" }));
     const home = railItems()[0];
     expect(home === undefined ? "" : getComputedStyle(home).visibility).toBe("hidden");
-    expect(boxOf(".navigation__rail").width).toBeCloseTo(drawnWidth, 0);
+    expect(
+      boxOf(".navigation__rail").width,
+      `waiting: ${railWidths()}; drawn: ${drawnWidths}`,
+    ).toBeCloseTo(drawnWidth, 0);
     expect(boxOf("main").left).toBeCloseTo(pageLeft, 0);
   });
 

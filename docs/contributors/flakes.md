@@ -565,9 +565,12 @@ places (76 against 84), at line 371.
   the same 76 against 84 at line 371; 1 of 980 browser tests failed. The failure screenshot shows
   the waiting rail hidden, as it should be, and the page's one button at 100 px from the left, so
   `main` kept its place: what was narrower cannot be seen in it, as the rail is not drawn.
+- 2026-12-31 16:30 UTC, an agent's `make check` in a worktree, after the D905 web commit (a castee's
+  tracks and its playback report: no layout or navigation), the same 76 against 84; 1 failed of
+  the browser tests. The test now says the rail's and its children's widths, waiting and drawn,
+  when they differ (`railWidths`).
 
-**Next step:** have the test say the rail's box and its children's widths when the widths differ,
-since the screenshot cannot show a hidden rail; then suspect a width measured before the rail's
+**Next step:** at the next occurrence, read the widths the test now says; then suspect a width measured before the rail's
 font or icons loaded in the first mount, which the test reads at once after the five places appear.
 
 ### F27 — `web/apps/web/src/together-guest-skip.test.tsx`, "offers Skip intro to a guest the host lets seek, which seeks the group; none to one who may not (D471 §1)"
