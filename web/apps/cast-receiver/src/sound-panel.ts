@@ -89,6 +89,11 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
   private readonly listeners = new Set<() => void>();
   /** The ladder sound playing, or to start on: its track and whether boosted. */
   private playing: PlayingSound;
+  /**
+   * The boost as the person left it, kept across a track with no boosted mix, so a switch to one and
+   * back plays the boosted mix again where the boost was on (the owner, 2026-12-31).
+   */
+  private isBoostOn: boolean;
   private soundOffsetMs = 0;
   private playback: SwitchesSound | undefined;
   private gain: Gain | undefined;
@@ -102,10 +107,8 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
     private readonly audio: SoundAudio = {},
   ) {
     const audioTrackIndex = startingTrackOf(decision);
-    const { preferences } = decision;
-    const isBoosted =
-      preferences?.isDialogueBoostOn === true &&
-      this.renditionOf(audioTrackIndex, true) !== undefined;
+    this.isBoostOn = decision.preferences?.isDialogueBoostOn === true;
+    const isBoosted = this.isBoostOn && this.renditionOf(audioTrackIndex, true) !== undefined;
     this.playing = { audioTrackIndex, isBoosted };
   }
 
@@ -214,11 +217,13 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
   /** Turns the boost on or off, the track playing's boosted or standard mix switched to in place. */
   private chooseBoost(isOn: boolean): void {
     const boosted = { audioTrackIndex: this.playing.audioTrackIndex, isBoosted: isOn };
-    this.playSound(boosted, soundChoiceCause(boosted));
+    if (this.playSound(boosted, soundChoiceCause(boosted))) {
+      this.isBoostOn = isOn;
+    }
   }
 
   /**
-   * Plays another of the film's tracks, its boosted mix where the boost is on and it has one, as the
+   * Plays another of the film's tracks, its boosted mix where the person's boost is on and it has one, as the
    * player chooses it (playTrackChosen); where the player cannot switch in place, the film plays on
    * as it is, the receiver asking for nothing again.
    */
@@ -230,7 +235,7 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
     const { audioTrackIndex } = track;
     const { tracks } = this.decision;
     playTrackChosen(
-      { audioTrackIndex, isBoostOn: this.playing.isBoosted, tracks, askedBy: "remote" },
+      { audioTrackIndex, isBoostOn: this.isBoostOn, tracks, askedBy: "remote" },
       { playSound: this.playSound, askAgain: playsOn },
     );
   }

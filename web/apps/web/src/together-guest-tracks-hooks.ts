@@ -10,17 +10,29 @@ import type { PlaybackDecision } from "./watching.ts";
 import type { FilmParts } from "./film-parts.ts";
 import type { OwnChoiceState } from "./own-sound-keeping.ts";
 
+/** The guest's dialogue boost: its switch where it is offered, and whether the guest left it on. */
+export interface GuestsBoost {
+  /** The switch, undefined where the track playing has nothing to boost. */
+  readonly offered: OwnChoiceState | undefined;
+  /**
+   * Whether the guest left the boost on, kept while the switch is hidden, so a track chosen plays its
+   * boosted mix where it has one (the owner, 2026-12-31).
+   */
+  readonly isOn: boolean;
+}
+
 /**
  * The guest's dialogue boost, as a person's own film offers it (LadderTracks, OwnFileTracks): on the
  * ladder where the track playing has a boosted mix, switched in place; over the film's own sound
  * where it has a centre to raise, starting off, and turned on, its session asking for the film again
- * (chooseSound). Undefined where it is not offered.
+ * (chooseSound). Offered only where the track playing has one, the guest's choice kept across one
+ * that has none.
  */
 export function useGuestsBoost(
   decision: PlaybackDecision,
   ladder: FilmParts["ladder"],
   sound: GuestSoundOf,
-): OwnChoiceState | undefined {
+): GuestsBoost {
   const playing = ladder?.sound;
   const isOffered =
     ladder === undefined
@@ -42,5 +54,5 @@ export function useGuestsBoost(
     keep: (isOn) => sound.keeper.keep({ isDialogueBoostOn: isOn }),
     isOffered,
   });
-  return isOffered ? boost : undefined;
+  return { offered: isOffered ? boost : undefined, isOn: boost.isOn };
 }

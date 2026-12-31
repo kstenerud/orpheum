@@ -121,6 +121,26 @@ describe("a Chromecast's sound, as its cast's remote works it", () => {
     fetched.mockRestore();
   });
 
+  // A track with no boosted mix is no choice to turn the boost off (the owner, 2026-12-31).
+  it("plays the boosted mix again on a switch back from a track that has none, the boost left on", () => {
+    const { panel, playback, switched } = panelOn(twoTracks({ isDialogueBoostOn: true }));
+    panel.plays(playback);
+    panel.choose({ kind: "audioTrack", streamId: 3 });
+    panel.choose({ kind: "audioTrack", streamId: 2 });
+    expect(switched).toEqual(["3 trackChosen", "2 trackChosen"]);
+    expect(panel.read()?.isBoostOn).toBe(true);
+  });
+
+  it("keeps the boost turned off across a track that has none", () => {
+    const { panel, playback, switched } = panelOn(twoTracks({ isDialogueBoostOn: true }));
+    panel.plays(playback);
+    panel.choose({ kind: "boost", isOn: false });
+    panel.choose({ kind: "audioTrack", streamId: 3 });
+    panel.choose({ kind: "audioTrack", streamId: 2 });
+    expect(switched).toEqual(["1 boostOff", "3 trackChosen", "1 trackChosen"]);
+    expect(panel.read()?.isBoostOn).toBe(false);
+  });
+
   // Its remote sends every press, the track playing too (D905 §6): only it knows what it plays.
   it("switches nothing for a choice of the track it plays (D903 §3, D905 §6)", () => {
     const { panel, playback, switched } = panelOn(twoTracks({ isDialogueBoostOn: false }));

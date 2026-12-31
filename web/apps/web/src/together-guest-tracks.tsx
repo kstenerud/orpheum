@@ -70,9 +70,9 @@ export function GuestTracksProvider(
         own.onAudioChosen(track);
         return;
       }
-      const isBoostOn = ladder.sound?.isBoosted ?? false;
+      const { audioTrackIndex } = track;
       playTrackChosen(
-        { audioTrackIndex: track.audioTrackIndex, isBoostOn, tracks: decision.tracks, askedBy },
+        { audioTrackIndex, isBoostOn: boost.isOn, tracks: decision.tracks, askedBy },
         { playSound: ladder.playSound, askAgain: staysAsItPlays },
       );
     },
@@ -85,10 +85,10 @@ export function GuestTracksProvider(
       subtitles,
       audio: canSwitch ? audio : { ...audio, tracks: [] },
       level: own.level,
-      boost,
+      boost: boost.offered,
       soundRangeMode,
     }),
-    [subtitles, audio, canSwitch, own.level, boost, soundRangeMode],
+    [subtitles, audio, canSwitch, own.level, boost.offered, soundRangeMode],
   );
   return <PlayerTracksContext value={tracks}>{props.children}</PlayerTracksContext>;
 }
