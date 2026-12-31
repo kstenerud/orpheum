@@ -11,6 +11,7 @@ import { useCallback, useSyncExternalStore, type RefObject } from "react";
 
 import { controlsBeyondThePageOf } from "./handheld.ts";
 import { useShownWithin } from "./page-interest.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /** The video's events at which it comes to show beyond the page, or stops. */
 const beyondThePageEvents = [
@@ -26,7 +27,7 @@ const beyondThePageEvents = [
  * Whether the tab shows, or the video in videoRef shows beyond the page: read again at each of its
  * events and as the tab's visibility changes.
  */
-export function usePlayerSeen(videoRef: RefObject<HTMLVideoElement | null>): boolean {
+export function usePlayerSeen(videoRef: RefObject<VideoElement | null>): boolean {
   const isTabShown = useShownWithin(0);
   const subscribe = useCallback(
     (onChange: () => void) => {

@@ -2,12 +2,13 @@
 
 import { playedMutedEvent } from "@orpheum/sdk/together-sound";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 // Whether the browser plays a film's video muted, having refused its sound (playedMutedEvent): what
 // the host's Sound on pill shows by (together-host.tsx).
 
 /** Whether the browser plays video muted, having refused its sound (playedMutedEvent). */
-export function useMutedByTheBrowser(video: HTMLVideoElement | null): {
+export function useMutedByTheBrowser(video: VideoElement | null): {
   readonly isMuted: boolean;
   /** isMuted as a press's listener reads it, between renders. */
   readonly isMutedRef: RefObject<boolean>;

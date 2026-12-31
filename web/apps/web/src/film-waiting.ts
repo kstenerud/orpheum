@@ -8,6 +8,7 @@
 import { isMeantToPlay } from "@orpheum/sdk/playback-interest";
 import { startGateWaitChangedEvent } from "@orpheum/sdk/start-gate";
 import { useEffect, useState, type RefObject } from "react";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /**
  * How long a film meant to play waits for data before its spinner shows, in ms, so a quick start or
@@ -25,7 +26,7 @@ const haveFutureData = 3;
  * after a seek to where too little is loaded, or it plays with too little loaded to go on, a stall.
  * A film paused as asked, ended or failed waits for nothing.
  */
-function isWaitingForData(video: HTMLVideoElement): boolean {
+function isWaitingForData(video: VideoElement): boolean {
   if (video.error !== null || video.ended) {
     return false;
   }
@@ -53,7 +54,7 @@ const waitEvents = [
  * Whether the spinner over the video in videoRef shows: once it has waited for data
  * (isWaitingForData) for spinnerAfterMs, until it no longer does.
  */
-export function useIsWaitingShown(videoRef: RefObject<HTMLVideoElement | null>): boolean {
+export function useIsWaitingShown(videoRef: RefObject<VideoElement | null>): boolean {
   const [isShown, setIsShown] = useState(false);
   useEffect(() => {
     const video = videoRef.current;

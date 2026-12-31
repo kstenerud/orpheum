@@ -11,6 +11,7 @@ import {
   useIsAskingStillWatching,
 } from "./still-watching-run.ts";
 import { overlayUpClass } from "./overlay-up.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 // What Up next's offer over the film (up-next.tsx) hears and keeps: whether its film has played, the
 // presses that answer it, its telling it shows, and autoplay's count.
@@ -19,7 +20,7 @@ import { overlayUpClass } from "./overlay-up.ts";
  * Whether video has played fileId: true from its first playing, or a timeupdate while it plays,
  * for a video already playing when it is handed over.
  */
-export function useHasPlayed(video: HTMLVideoElement | null, fileId: number): boolean {
+export function useHasPlayed(video: VideoElement | null, fileId: number): boolean {
   const [playedFileId, setPlayedFileId] = useState<number | undefined>(undefined);
   useEffect(() => {
     if (video === null || playedFileId === fileId) {

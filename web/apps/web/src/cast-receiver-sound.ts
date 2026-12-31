@@ -12,6 +12,7 @@ import { use, useEffect, useState } from "react";
 
 import { PicturePanelContext } from "./picture-panel.ts";
 import { useSoundPart, type SoundPanel } from "./sound-panel.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /**
  * Has the remote work the page's sound controls: each choice it sends in the cast's session carried
@@ -41,7 +42,7 @@ export function useSoundWorkedByTheRemote(sessions: {
  * to the remote through the page's sound panel; a choice of them carried out on the video. They are
  * the film's channel, apart from the TV's own volume; they last for the session and are not saved.
  */
-export function useFilmChannelWorkedByTheRemote(video: HTMLVideoElement | null): void {
+export function useFilmChannelWorkedByTheRemote(video: VideoElement | null): void {
   const [heard, setHeard] = useState<FilmChannel>();
   useEffect(() => (video === null ? undefined : hearFilmChannel(video, setHeard)), [video]);
   useSoundPart(heard === undefined ? undefined : { kind: "channel", ...heard }, (choice) => {
@@ -61,7 +62,7 @@ export function useFilmChannelWorkedByTheRemote(video: HTMLVideoElement | null):
  */
 export function useToldTheCastHowItPlays(told: {
   readonly cast: TellsPlaybackAlone | undefined;
-  readonly video: HTMLVideoElement | null;
+  readonly video: VideoElement | null;
   readonly delivery: PlaybackReport["delivery"] | undefined;
   readonly panel: SoundPanel | undefined;
   /** The playback the film plays by, which the remote's problem report names (E6). */

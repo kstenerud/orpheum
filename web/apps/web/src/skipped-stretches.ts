@@ -4,6 +4,7 @@ import { playerSkippedEvent, skippedStretchOf, type SkippedStretch } from "@orph
 import { useEffect, useState, type RefObject } from "react";
 
 import { useLatest } from "./latest.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 // The film's stretches its player stepped over (skipped-parts.tsx): heard from the player, and how
 // long a long one's Pill shows.
@@ -20,7 +21,7 @@ export const skippedShownMs = 5000;
  * that grows (chunks in a row not made) is one, at its latest length.
  */
 export function useSkippedStretches(
-  videoRef: RefObject<HTMLVideoElement | null>,
+  videoRef: RefObject<VideoElement | null>,
 ): readonly SkippedStretch[] {
   const [stretches, setStretches] = useState<readonly SkippedStretch[]>([]);
   useEffect(() => {

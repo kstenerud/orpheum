@@ -14,6 +14,7 @@ import { useCallback, useEffect, useMemo } from "react";
 import { acceptCast, moveCastBack, moveCastOn, playNothingInCast, type Cast } from "./cast.ts";
 import { useServices } from "./services.ts";
 import type { CastAnswer } from "./cast-start-press.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /** The cast a receiver plays, as its moves need it: its id, and what is told when receiving ends. */
 export interface CastReceived {
@@ -103,7 +104,7 @@ export interface Receiving extends CastReceived {
  */
 export function useReadyAtTheEnd(at: {
   readonly receiving: Receiving;
-  readonly video: HTMLVideoElement | null;
+  readonly video: VideoElement | null;
   readonly hasNext: boolean;
 }): void {
   const { api } = useServices();

@@ -17,6 +17,7 @@ import { useServices } from "./services.ts";
 import { useHasPlayed } from "./up-next-offer.ts";
 import { parentOf } from "./upward.ts";
 import { useVideoStanding, type StandingTaken, type VideoStanding } from "./video-standing.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 // The card and its count are up-next-card.tsx's, which a castee's Up next draws too (castee-up-next.tsx).
 
@@ -41,7 +42,7 @@ export interface UpNextOffered {
  */
 export function useUpNextOffered(
   fileId: number,
-  video: HTMLVideoElement | null,
+  video: VideoElement | null,
   playing: Omit<UpNextOffered, "upNext" | "previous" | "isNextKnown">,
 ): UpNextOffered {
   const { isAutoplayOn, receiving } = playing;

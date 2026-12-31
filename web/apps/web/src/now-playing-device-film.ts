@@ -20,6 +20,7 @@ import type { Resource } from "./resource.ts";
 import { useServices } from "./services.ts";
 import { useTitleReadIfAny, type TitleDetail } from "./title-read.ts";
 import { readAgain } from "./use-resource.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /** The film this device played, as the bar draws it. */
 export interface ShownDeviceFilm {
@@ -127,7 +128,7 @@ export function resumeOf(title: TitleDetail, fileId: number): number {
 }
 
 /** The video's place and length, live: following its play and a seek at once (P5). */
-export function useVideoTimes(video: HTMLVideoElement | undefined): {
+export function useVideoTimes(video: VideoElement | undefined): {
   readonly positionMs: number;
   readonly durationMs: number;
 } {

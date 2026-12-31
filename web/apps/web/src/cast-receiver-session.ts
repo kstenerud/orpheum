@@ -16,6 +16,7 @@ import { useTranslation } from "react-i18next";
 
 import type { CastAnswer } from "./cast-start-press.ts";
 import { showNotice } from "./notice.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /**
  * Ends receiving as the cast ends, however it ends, sending the receiver home (onLeave, D384 §1):
@@ -47,7 +48,7 @@ export function useEndsAsTheCastDoes(
 export function useToldHowItStarted(started: {
   readonly connection: Pick<TogetherConnection, "note"> | undefined;
   readonly isWelcomed: boolean;
-  readonly video: HTMLVideoElement | null;
+  readonly video: VideoElement | null;
   readonly answer: CastAnswer | undefined;
 }): void {
   const { connection, isWelcomed, video, answer } = started;

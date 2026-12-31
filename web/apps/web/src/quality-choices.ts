@@ -4,6 +4,7 @@ import { offeredRungsOf, playerOfferedRungsEvent, type OfferedRung } from "@orph
 import { useEffect, useEffectEvent, useSyncExternalStore, type RefObject } from "react";
 
 import { deviceDataCaps, type DataCaps } from "./data-cap.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /**
  * What the player's quality choices (Data saver, data-cap-choices.tsx) follow: the rungs the
@@ -16,7 +17,7 @@ import { deviceDataCaps, type DataCaps } from "./data-cap.ts";
  * its player tells them; undefined while it plays no ladder, its own file.
  */
 export function useOfferedRungs(
-  videoRef: RefObject<HTMLVideoElement | null>,
+  videoRef: RefObject<VideoElement | null>,
 ): readonly OfferedRung[] | undefined {
   return useSyncExternalStore(
     (told) => {

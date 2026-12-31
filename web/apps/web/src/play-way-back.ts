@@ -13,6 +13,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { useDeviceFilmPlayed } from "./device-film-played.ts";
 import type { Route } from "./router.ts";
 import { parentOf, type Crumb, type Upward } from "./upward.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /** The Play page's way back, as the bar draws it. */
 export interface PlayWayBack {
@@ -22,7 +23,7 @@ export interface PlayWayBack {
   readonly parent: Crumb | undefined;
   /** The title's page, which the poster and name open (D789); undefined where the title is unknown. */
   readonly info: Route | undefined;
-  readonly video: HTMLVideoElement | undefined;
+  readonly video: VideoElement | undefined;
 }
 
 let current: PlayWayBack | undefined;
@@ -52,7 +53,7 @@ export interface FilmOfThePage {
 export function useFilmInTheBar(
   film: FilmOfThePage,
   upward: Upward | undefined,
-  shown: { readonly video?: HTMLVideoElement | null | undefined; readonly isPlayedHere: boolean },
+  shown: { readonly video?: VideoElement | null | undefined; readonly isPlayedHere: boolean },
 ): void {
   useDeviceFilmPlayed(film.fileId, film.itemId, shown.isPlayedHere);
   useWayBackForTheBar(film, upward, shown.video);
@@ -65,7 +66,7 @@ export function useFilmInTheBar(
 function useWayBackForTheBar(
   film: FilmOfThePage,
   upward: Upward | undefined,
-  shown: HTMLVideoElement | null | undefined,
+  shown: VideoElement | null | undefined,
 ): void {
   const { fileId, itemId } = film;
   const parent = upward === undefined ? undefined : parentOf(upward);

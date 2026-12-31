@@ -13,6 +13,7 @@ import { usePlaybackHere } from "./playback-here.ts";
 import type { FailedPlayback } from "./playback-failure.ts";
 import { playbackNow, type ReportedPlayback } from "./reported-playback.ts";
 import { useIsWaitingShown } from "./film-waiting.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /**
  * How long a film on its ladder waits for data at its lowest quality, in ms, before its person is
@@ -51,7 +52,7 @@ export interface TooSlowLadder {
  * (D761 §8).
  */
 export function useTellsTooSlowAtLowest(
-  videoRef: RefObject<HTMLVideoElement | null>,
+  videoRef: RefObject<VideoElement | null>,
   ladder: TooSlowLadder | undefined,
   reads: TooSlowReads,
 ): void {
@@ -112,7 +113,7 @@ export interface TooSlowReads {
  * plays on its ladder, as ⚙'s Report a problem reads it; undefined where its file is not known.
  */
 function useReportedOf(
-  videoRef: RefObject<HTMLVideoElement | null>,
+  videoRef: RefObject<VideoElement | null>,
   isOnLadder: boolean,
   asked: Partial<FailedPlayback>,
 ): () => ReportedPlayback | undefined {

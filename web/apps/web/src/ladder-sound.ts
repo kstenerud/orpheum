@@ -13,6 +13,7 @@ import { soundLevelOf, type SoundLevel } from "./level-gain.ts";
 import { useServices } from "./services.ts";
 import type { PlaybackDecision } from "./watching.ts";
 import { startingAudioTrack, type AudioTrack } from "./audio-track.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 // A film's sounds as the Play page plays and switches them, beyond which of its ladder's sounds plays,
 // the player's (its ladder-sound.ts): what levels each, the boost's centre, and another audio track
@@ -95,7 +96,7 @@ export function useHasOwnAudioTracks(): boolean {
  */
 export function useOwnTrackChoice(
   decision: PlaybackDecision,
-  videoRef: RefObject<HTMLVideoElement | null>,
+  videoRef: RefObject<VideoElement | null>,
   ways: {
     readonly askAgain: () => void;
     readonly headers?: Readonly<Record<string, string>>;

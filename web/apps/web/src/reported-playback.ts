@@ -3,6 +3,7 @@
 import { playerHistoryOf } from "@orpheum/player";
 import type { components } from "@orpheum/sdk/gen/api";
 import type { PlaybackReport } from "@orpheum/sdk/together";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 // The player's state as a problem report carries it (D524 §2), read from the video as ⚙'s Report a
 // problem opens (problem-report.tsx draws the report).
@@ -18,7 +19,7 @@ export type ReportedPlayback = components["schemas"]["ProblemReportPlaybackBody"
  */
 export function playbackNow(
   of: { readonly fileId: number; readonly playbackId?: number | undefined },
-  video: HTMLVideoElement | null,
+  video: VideoElement | null,
   playing: PlaybackReport | undefined,
 ): ReportedPlayback {
   return {
@@ -32,7 +33,7 @@ export function playbackNow(
 }
 
 /** The player's recent history in video, for a report; nothing where it has none (D761 §2). */
-function historyOf(video: HTMLVideoElement | null): Pick<ReportedPlayback, "history"> {
+function historyOf(video: VideoElement | null): Pick<ReportedPlayback, "history"> {
   const history = video === null ? [] : playerHistoryOf(video);
   return history.length === 0 ? {} : { history: [...history] };
 }
@@ -48,7 +49,7 @@ export function qualityOf(playing: PlaybackReport | undefined): string {
 }
 
 /** Whether the film plays, is paused, or waits for data it has not got (stalled). */
-function stateOf(video: HTMLVideoElement | null): string {
+function stateOf(video: VideoElement | null): string {
   if (video === null) {
     return "";
   }

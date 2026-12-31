@@ -5,12 +5,13 @@ import { useEffect, useState, type RefObject } from "react";
 
 import { useIsVolumeSettable } from "./film-volume.ts";
 import type { PlayerSound } from "./playback-target.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 // The sound of the video the player's controls play (video-target.ts useVideoTarget): read at the
 // video's volumechange, set on the video itself.
 
 /** The video's sound, read at its volumechange, set on the video itself. */
-export function useVideoSound(videoRef: RefObject<HTMLVideoElement | null>): PlayerSound {
+export function useVideoSound(videoRef: RefObject<VideoElement | null>): PlayerSound {
   const canSetVolume = useIsVolumeSettable();
   const [heard, setHeard] = useState({ volume: 1, isMuted: false });
   useEffect(() => {

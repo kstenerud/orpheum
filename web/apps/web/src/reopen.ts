@@ -2,10 +2,11 @@
 
 import { timedAsk, type AskTiming, type ReopenAt } from "@orpheum/sdk/playback-reopen";
 import { verdictOf } from "@orpheum/sdk/failure-verdict";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /** Whether video is paused, and the film's length where it knows it, for a ReopenAt from it. */
 export function pausedAndLengthOf(
-  video: Pick<HTMLVideoElement, "paused" | "duration"> | null,
+  video: Pick<VideoElement, "paused" | "duration"> | null,
 ): Pick<ReopenAt, "isPaused" | "durationMs"> {
   const isPaused = video?.paused ?? false;
   const durationSeconds = video?.duration;

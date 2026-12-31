@@ -4,6 +4,7 @@ import type { PlaybackReport } from "@orpheum/sdk/together";
 import { PlaybackTold } from "@orpheum/sdk/together-leader";
 import { playerSwitchedQualityEvent } from "@orpheum/sdk/together-player-events";
 import { useEffect, useMemo, useState, type RefObject } from "react";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /**
  * How the film plays on this device, as a receiver tells its remote (PlaybackTold, D371 §4): the
@@ -12,7 +13,7 @@ import { useEffect, useMemo, useState, type RefObject } from "react";
  * where no delivery is given.
  */
 export function usePlaybackHere(
-  videoRef: RefObject<HTMLVideoElement | null>,
+  videoRef: RefObject<VideoElement | null>,
   delivery: PlaybackReport["delivery"] | undefined,
 ): PlaybackReport | undefined {
   const [heard, setHeard] = useState<PlaybackReport | undefined>(undefined);

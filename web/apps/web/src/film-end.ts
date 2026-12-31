@@ -9,6 +9,7 @@
 import { useEffect, useRef } from "react";
 
 import { useLatest } from "./latest.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /**
  * Calls atTheEnd, once, as video ends with nothing playing after its film (isNothingNext), or at
@@ -16,7 +17,7 @@ import { useLatest } from "./latest.ts";
  * plays next (the owner, 2026-11-17): the player left for the page above it.
  */
 export function useAtTheEndWithNothingNext(
-  video: HTMLVideoElement | null,
+  video: VideoElement | null,
   isNothingNext: boolean,
   atTheEnd: (() => void) | undefined,
 ): void {

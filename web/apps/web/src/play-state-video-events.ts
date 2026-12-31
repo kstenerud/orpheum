@@ -14,6 +14,7 @@ import { startGateFieldsOf, timeSeeks } from "./seek-timing.ts";
 import { keepStartNeeded } from "./start-needed.ts";
 import { soundOf } from "./startup-sound.ts";
 import type { PathMoves } from "./services.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /**
  * What only the web's pages know of a playing video, handed to the player's one report assembly
@@ -52,7 +53,7 @@ export type VideoEventsOf = Pick<
  * contexts; the player's assembly starts it where it resumes.
  */
 export function reportVideoEvents(
-  video: HTMLVideoElement,
+  video: VideoElement,
   reporter: PlayReporter,
   playback: VideoEventsOf,
 ): VideoEventReporting {

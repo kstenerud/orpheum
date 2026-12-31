@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { useCallback, useRef, useSyncExternalStore, type RefObject } from "react";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /** Where a video stands, its length, and whether it is paused or ended, as it says them. */
 export interface VideoStanding {
@@ -18,10 +19,10 @@ interface Reading {
 }
 
 /** Each video's one reading. */
-const readings = new WeakMap<HTMLVideoElement, Reading>();
+const readings = new WeakMap<VideoElement, Reading>();
 
 /** Each video's length as its playback's answer said it, in milliseconds (tellFilmLength). */
-const toldLengths = new WeakMap<HTMLVideoElement, number>();
+const toldLengths = new WeakMap<VideoElement, number>();
 
 /**
  * Says how long the film in video plays, as its playback's answer does (durationMs, the probe's):
@@ -29,17 +30,17 @@ const toldLengths = new WeakMap<HTMLVideoElement, number>();
  * bar and the Ends line arriving late meanwhile (the owner, 2026-11-28: the server already knows
  * it). 0 says none.
  */
-export function tellFilmLength(video: HTMLVideoElement, durationMs: number): void {
+export function tellFilmLength(video: VideoElement, durationMs: number): void {
   toldLengths.set(video, durationMs);
 }
 
 /** How long video's film plays, in milliseconds: its own length once known, else the one told; 0 for neither. */
-export function filmLengthMs(video: HTMLVideoElement): number {
+export function filmLengthMs(video: VideoElement): number {
   return Number.isFinite(video.duration) ? video.duration * 1000 : (toldLengths.get(video) ?? 0);
 }
 
 /** Where video stands now. */
-function standingOf(video: HTMLVideoElement): VideoStanding {
+function standingOf(video: VideoElement): VideoStanding {
   return {
     positionMs: video.currentTime * 1000,
     durationMs: filmLengthMs(video),
@@ -48,7 +49,7 @@ function standingOf(video: HTMLVideoElement): VideoStanding {
   };
 }
 
-function readingOf(video: HTMLVideoElement): Reading {
+function readingOf(video: VideoElement): Reading {
   const known = readings.get(video);
   if (known !== undefined) {
     return known;
@@ -69,7 +70,7 @@ function readingOf(video: HTMLVideoElement): Reading {
  * efficiency audit's finding 7). Returns the way to stop hearing.
  */
 export function hearStanding(
-  video: HTMLVideoElement,
+  video: VideoElement,
   events: readonly string[],
   heard: (standing: VideoStanding) => void,
 ): () => void {

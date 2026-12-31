@@ -4,6 +4,7 @@ import { canSetVolume, heardVolumeOf, setHeardVolume } from "@orpheum/player/wit
 import { useEffect, useState } from "react";
 
 import { keptLevel } from "./kept-level.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /** Where this browser keeps the film's volume, 0 to 1, as a number. */
 export const filmVolumeKey = "orpheum.sound.filmVolume";
@@ -35,7 +36,7 @@ export function forgetFilmVolumeRead(): void {
  * the film's volume; returns the stopping. An iPhone's volume is its buttons' alone: there the
  * video does not move (WebKit's audio policy for iOS).
  */
-export function followFilmVolume(video: HTMLVideoElement): () => void {
+export function followFilmVolume(video: VideoElement): () => void {
   const apply = (): void => {
     setHeardVolume(video, filmVolume());
   };
@@ -66,6 +67,6 @@ export function useIsVolumeSettable(): boolean {
 }
 
 /** Makes the video play at the film's volume while it shows (followFilmVolume); none while null. */
-export function useFilmVolumeFollowed(video: HTMLVideoElement | null): void {
+export function useFilmVolumeFollowed(video: VideoElement | null): void {
   useEffect(() => (video === null ? undefined : followFilmVolume(video)), [video]);
 }

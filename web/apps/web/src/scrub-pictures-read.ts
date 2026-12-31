@@ -14,6 +14,7 @@ import { useEffect, useMemo } from "react";
 import { pollerUntil, shownAndEveryPoller, type Poller } from "./polling.ts";
 import { useServices } from "./services.ts";
 import { useResource } from "./use-resource.ts";
+import type { VideoElement } from "@orpheum/sdk/media-element";
 
 /** No pictures: none made, a film not read yet, or a cast's receiver. */
 const noPictures = null;
@@ -116,7 +117,7 @@ function useScrubPicturesRead(fileId: number | undefined): ScrubPictures | undef
  */
 export function useScrubPictures(
   fileId: number | undefined,
-  video: HTMLVideoElement | null | "elsewhere",
+  video: VideoElement | null | "elsewhere",
 ): ScrubPictures | undefined {
   const pictures = useScrubPicturesRead(fileId);
   useSheetsLoadedOncePlaying(pictures, video);
@@ -129,7 +130,7 @@ export function useScrubPictures(
  */
 function useSheetsLoadedOncePlaying(
   pictures: ScrubPictures | undefined,
-  video: HTMLVideoElement | null | "elsewhere",
+  video: VideoElement | null | "elsewhere",
 ): void {
   useEffect(() => {
     if (pictures === undefined || video === null) {
