@@ -434,8 +434,8 @@ restore page's 342 of 200 and a server fix's 294 of 150 most; the rest by under 
 near the context ceiling (peak 113k to 117k). The lead took 28%, 1,369 calls and 21 compactions,
 mostly cherry-picking, the turn's gate, and the night's audits and report.
 
-**Changed:** nothing in the gates. Both of the worst over-runs were builds with a browser half; why
-they ran over was not looked into this period. Wave 4's briefs (launched at 04:00) give the large
+**Changed:** nothing in the gates. The worst over-runs were the web restore page and a Go server fix;
+why they ran over was not looked into this period. Wave 4's briefs (launched at 04:00) give the large
 port 400 calls and the small items 120.
 
 **Seen after (2027-01-01):** to be written.
