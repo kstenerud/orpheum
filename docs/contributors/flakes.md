@@ -510,6 +510,22 @@ then read how the group is placed after the episode change (`startLeaderReports`
 leader_reports.go) for where 290 ms is lost; a fix that changes how the group is placed amends D587
 and goes to the owner.
 
+**Read (2026-12-31 night):** a third candidate, (c), a stalemate of two judges, holds by the code
+alone. A leader that stalls while its group plays on catches up (D374), and each end judges on its
+own when that is over: the page by its own projection of the group (`isCaughtUp`,
+together-leader.ts, within `leaveDriftUpToMs`), which then clears its catch-up (`LeaderCatchUp.caughtUp`)
+and leads uncorrected; the core by the leader's reported position against its group
+(`inStep`, leader.go, within `driftLeftAlone`), and only then places the group by it again
+(`leaderCatchesUp`, group.go). Where the two projections differ by enough that the page says in step
+and the core does not, nothing ends the core's catch-up: the leader no longer moves toward the
+group, the group is no longer placed by the leader, and the followers follow a group a steady
+offset from the host, for good. A stall at the second episode's start, as it loads, would begin it.
+The same path is taken by a leader's sound switch (D906's stall ends with `catchingUpSince` set).
+**Next step:** at the next occurrence, read the core's log in the failing run for the host's
+`stallNotWaitedFor` with `catchesUp:true` and no `leaderCaughtUp` after it, which confirms (c); the
+fix (one judge: the core ends the catch-up on the leader's word that it caught up, or the page keeps
+following until the core says so) amends D374 and goes to the owner.
+
 ### F47 — `problem-report.test.tsx` and `together-host-paused.test.tsx` under load in `make spot`
 
 **Seen as:** `problem-report.test.tsx`, "sends the page's own recent failures…", `clientFailures`
