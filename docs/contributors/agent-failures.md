@@ -49,6 +49,21 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A157 — Took a bar's X shown over the Play page as a way out of the player, and briefed a fix to keep it working (2026-12-31)
+
+- **What happened:** the owner was stuck on the Play page when a playback never started, and the
+  bottom bar over it still showed the previous video with an X. The lead's brief to the fixing
+  agent, and its reply to the owner, treated that X as one of the player's exits, to be made to
+  work at once beside back and Escape. The Play page has one way out, its "<" button; the bar's X
+  should never have been drawn there, so its showing was a bug in itself. The belief came from
+  reading the owner's account of what was on screen as the design, without checking what the Play
+  page is meant to show.
+- **Caught by:** the owner: "the bottom bar shouldn't have been showing the X button because it
+  was in the video player page, whose only way out is the "<" button."
+- **Gate:** the fix carries a test that fails if the bar's X is drawn over the Play page. General
+  lesson: when the owner reports what a screen showed, check it against what the screen is meant
+  to show before briefing a fix that keeps it.
+
 ### A156 — Asked the owner three questions about the file picker that D884 and D885 had already answered (2026-12-29)
 
 - **What happened:** after v0.13.0 was deployed, the lead reported where things stood and listed
