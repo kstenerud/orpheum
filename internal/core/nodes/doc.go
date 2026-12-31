@@ -168,9 +168,10 @@
 //   - Each status is reconciled with what the node was given (D234 §6): one held is adopted, heard
 //     of (S82); one not held is judged by no status, whether its command was taken, on its way, or
 //     not queued yet; work held that no job was given, or wants, is a broken invariant, and the node
-//     told to drop it (S91, G4), unless its command is on its way or the node was told to stop it
-//     less than one lease ago; work whose result is on its way is left to it.
+//     told to drop it (S91, G4), unless its command is on its way or the node was told to stop it,
+//     or its result settled it, less than one lease ago; work whose result is on its way is left to it.
 //     TestReconcile_ReconcilesWhatANodeWasGivenWithWhatItHolds,
+//     TestReconcile_AStatusReadBeforeItsWorkEndedArrivingAfterItsResultBreaksNothing,
 //     TestStatus_IsReconciledWithWhatTheNodeWasGivenButForCommandsOnTheirWay,
 //     TestAssign_AnAttemptIsNotJudgedByAStatusBeforeItsCommandIsQueued,
 //     TestReconcile_AStoppedAttemptItsNodeStillListsIsABrokenInvariantFromTheGrace.

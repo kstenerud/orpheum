@@ -100,3 +100,34 @@ func TestWatch_AnAttemptItsNodeGaveNoStatusSinceIsNotLostWhenItsLeaseLapses(t *t
 			"want it lost", answer)
 	}
 }
+
+// A node's status and its result travel apart, so a status read while the work ran can arrive after
+// the result settled it, still listing it running: that is the status's age, not work no job wants,
+// for one lease, and only from then a broken invariant (production, 2026-12-31: a finished run of
+// chunks counted as one, 21 ms after its result).
+func TestReconcile_AStatusReadBeforeItsWorkEndedArrivingAfterItsResultBreaksNothing(t *testing.T) {
+	t.Parallel()
+	bench := newExchanges(t)
+	resolved := make(answers, 1)
+	bench.exchanges.Handle(jobs.KindMakeChunks, assignedRun(resolved, nil))
+	sent := bench.assign(t)
+	err := bench.exchanges.Deliver(t.Context(), 1, nodeproto.Result{
+		JobID: 7, AttemptToken: sent.AttemptToken, Work: &sent.Work, WorkSeal: sent.WorkSeal,
+		MakeChunks: &nodeproto.MakeChunksReport{State: nodeproto.RunDone},
+	})
+	if err != nil {
+		t.Fatalf("node 1's result was refused: %v", err)
+	}
+	testutil.Receive(t, resolved, "job 7's answer")
+	stale := []nodeproto.HeldAttempt{{JobID: 7, AttemptToken: sent.AttemptToken, State: nodeproto.HeldRunning}}
+	bench.exchanges.Reconcile(t.Context(), 1, stale, nil)
+	if count := bench.exchanges.BrokenInvariants(1); count != 0 {
+		t.Errorf("%d broken invariants from a status older than the result; want none", count)
+	}
+	bench.wantNothingSent(t, "a settled attempt a stale status lists is not told to stop")
+	bench.now.Advance(30 * time.Second)
+	bench.exchanges.Reconcile(t.Context(), 1, stale, nil)
+	if count := bench.exchanges.BrokenInvariants(1); count != 1 {
+		t.Errorf("%d broken invariants with the settled attempt still listed a lease on; want 1", count)
+	}
+}

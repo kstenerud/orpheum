@@ -393,11 +393,16 @@ func (all *Exchanges) attemptOf(nodeID int64, token string) (resolvable, bool, e
 var ErrNotResolvedYet = errors.New("the core does not resolve this kind of job yet")
 
 // resolve settles an attempt's job with the answer decide gives it, and forgets the attempt. A job no
-// longer assigned, cancelled or past its time, takes nothing.
+// longer assigned, cancelled or past its time, takes nothing. The attempt is let go for one lease:
+// the node's status and its result travel apart, so a status read before the work ended can arrive
+// after its result, still listing it (production, 2026-12-31: a broken invariant on a finished run).
 func (all *Exchanges) resolve(
 	ctx context.Context, attempt Attempt, assignee Assignee, decide func(job jobs.Job) error,
 ) error {
 	_, err := assignee.Runner.ResolveBy(ctx, attempt.JobID, decide)
+	all.mutex.Lock()
+	all.letGo[attempt.Token] = all.clock.Now()
+	all.mutex.Unlock()
 	all.forgetAttempt(ctx, attempt.Token)
 	return err
 }
@@ -474,7 +479,7 @@ func (all *Exchanges) stop(_ context.Context, attempt Attempt) {
 		return
 	}
 	all.mutex.Lock()
-	all.stopping[attempt.Token] = all.clock.Now()
+	all.letGo[attempt.Token] = all.clock.Now()
 	all.mutex.Unlock()
 	all.sender.Enqueue(attempt.NodeID, CancelCommand(attempt.JobID, attempt.Token))
 }

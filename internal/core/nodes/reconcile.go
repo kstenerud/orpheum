@@ -20,7 +20,8 @@ import (
 // it then, the same whether its command was on its way or taken (B3 of node-work-design-2026-12-07).
 // One it holds that the core did not give it, or no longer wants, is a broken invariant, and the node
 // is told to drop it (S91, G4), unless its command is on its way (onTheirWay) or the core told the
-// node to stop it less than one lease ago; one whose result is on its way is left to it. One the node
+// node to stop it, or settled it by its result, less than one lease ago; one whose result is on its
+// way is left to it. One the node
 // says has not moved for MovementWindow is stopped, as a stall (ErrNotMoving): the core holds work
 // only while it moves, waiting work moving as the work ahead of it does (D233 §5).
 func (all *Exchanges) Reconcile(
@@ -34,7 +35,7 @@ func (all *Exchanges) Reconcile(
 	lease := all.lease(ctx)
 	all.mutex.Lock()
 	unknown := all.unknownHeld(held, onTheirWay, now, lease)
-	all.forgetStopped(heldByToken, now, lease)
+	all.forgetLetGo(heldByToken, now, lease)
 	for token, attempt := range all.attempts {
 		each, isHeld := heldByToken[token]
 		if attempt.NodeID != nodeID {
@@ -58,29 +59,29 @@ func (all *Exchanges) Reconcile(
 }
 
 // unknownHeld are the attempts a node holds that it was not given, are not on their way to it, and
-// it was not told to stop within one lease; the mutex held.
+// were not let go (told to stop, or settled) within one lease; the mutex held.
 func (all *Exchanges) unknownHeld(
 	held []nodeproto.HeldAttempt, onTheirWay map[string]bool, now time.Time, lease time.Duration,
 ) []nodeproto.HeldAttempt {
 	var unknown []nodeproto.HeldAttempt
 	for _, each := range held {
-		stoppedAt, isStopping := all.stopping[each.AttemptToken]
-		isStopping = isStopping && now.Sub(stoppedAt) < lease
+		letGoAt, isLetGo := all.letGo[each.AttemptToken]
+		isLetGo = isLetGo && now.Sub(letGoAt) < lease
 		if _, isGiven := all.attempts[each.AttemptToken]; !isGiven && each.State != nodeproto.HeldEnded &&
-			!onTheirWay[each.AttemptToken] && !isStopping {
+			!onTheirWay[each.AttemptToken] && !isLetGo {
 			unknown = append(unknown, each)
 		}
 	}
 	return unknown
 }
 
-// forgetStopped drops each attempt told to stop that its node no longer holds, has ended, or held
-// for one lease since; the mutex held.
-func (all *Exchanges) forgetStopped(heldByToken map[string]nodeproto.HeldAttempt, now time.Time, lease time.Duration) {
-	for token, stoppedAt := range all.stopping {
+// forgetLetGo drops each attempt let go that its node no longer holds, has ended, or held for one
+// lease since; the mutex held.
+func (all *Exchanges) forgetLetGo(heldByToken map[string]nodeproto.HeldAttempt, now time.Time, lease time.Duration) {
+	for token, letGoAt := range all.letGo {
 		if each, isHeld := heldByToken[token]; !isHeld || each.State == nodeproto.HeldEnded ||
-			now.Sub(stoppedAt) >= lease {
-			delete(all.stopping, token)
+			now.Sub(letGoAt) >= lease {
+			delete(all.letGo, token)
 		}
 	}
 }

@@ -100,10 +100,11 @@ type Exchanges struct {
 	brokenInvariants map[int64]int // guarded by mutex
 	// givenUpForLosses counts, by node, the jobs given up once it lost their work too often in a row.
 	givenUpForLosses map[int64]int // guarded by mutex
-	// stopping are the attempts the core told their node to stop, a bump's or a cancel's, by token,
-	// with when: until the node no longer holds one, or one lease has passed (leaseFor), its holding
-	// it is its cancel on its way, not work no job wants (Reconcile).
-	stopping    map[string]time.Time // guarded by mutex
+	// letGo are the attempts the core told their node to stop, a bump's or a cancel's, or settled by
+	// their result, by token, with when: until the node no longer holds one, or one lease has passed
+	// (leaseFor), its holding it is its cancel on its way, or a status the node read before the work
+	// ended, not work no job wants (Reconcile).
+	letGo       map[string]time.Time // guarded by mutex
 	disks       DiskStalls           // guarded by mutex
 	quickPasses QuickPasses          // guarded by mutex
 	// heldUntil is, by node and by reason, until when it is given only played work: its played encode,
@@ -246,7 +247,7 @@ func NewExchanges(parts ExchangeParts) *Exchanges {
 		attempts:  map[string]*heldAttempt{}, assignees: map[jobs.Kind]Assignee{},
 		heldUntil: map[int64]map[holdReason]time.Time{}, roomGiven: map[int64]roomGiven{},
 		brokenInvariants: map[int64]int{}, givenUpForLosses: map[int64]int{},
-		stopping: map[string]time.Time{}, fasterWorkAt: map[string]time.Time{},
+		letGo: map[string]time.Time{}, fasterWorkAt: map[string]time.Time{},
 	}
 }
 
