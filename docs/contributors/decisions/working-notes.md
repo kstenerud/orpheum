@@ -46007,3 +46007,29 @@ holds them until someone signs in.
    its own for the owner.
 
 **Status:** decided (2026-12-31).
+
+## D903 — The playback target's tracks part: one shape from the server's lists, one 💬, a choice made only by a person
+
+**Asked by the owner** (2026-12-31), answering the tracks proposal
+(`design/plans/playback-tracks-2026-12-31.md`, D902 §3): "Agreed on the proposal questions".
+
+1. **`PlaybackTarget.tracks`**: the audio and subtitle lists, the current of each, and a way to
+   choose, in the shapes a castee already reports (`SoundTrack`, `SubtitleOption`); undefined where
+   the target cannot say them yet. Here it is mapped from the page's tracks, on a castee from its
+   report. No engine code moves: carrying a choice out stays in `@orpheum/player`.
+2. **One 💬 menu and one row builder each** for audio and subtitles, over `target.tracks`, in place
+   of a here body and a castee body (rule 11). A subtitle track with no key is not listed here, as a
+   remote's list already leaves it out.
+3. **A track is chosen only by a person**: by a press, a key or a remote's choice, never by the code
+   on its own (a target swap, a re-render, a castee's report). Choosing the track already playing
+   does nothing. The sound note names who asked, so a loss of sound in the logs (D898) can be
+   matched to a switch or ruled out.
+4. **A castee's mark moves on its report**, not when the choice is sent (D555 §5, unchanged).
+5. **A castee's choice is kept for the person once its report shows it**, not when it is sent: a
+   choice the receiver ignores keeps nothing.
+6. **A Chromecast receiver reports each subtitle track's language and kind**, and the remote labels
+   them in the viewer's language, as it already labels audio tracks.
+7. **Forced subtitles are unchanged**: shown only when chosen. A change would need its own plan,
+   since the server's choice (D24, D230) holds it.
+
+**Status:** decided (2026-12-31).

@@ -1,8 +1,8 @@
 # Plan: the playback target's tracks
 
-Status: PROPOSED (the owner's answer C to
-[playback-session-2026-12-31.md](playback-session-2026-12-31.md) §5, 2026-12-31). Nothing here is
-decided until the owner answers §6.
+Status: DECIDED as D903 (the owner, 2026-12-31: "Agreed on the proposal questions"; each of §6's
+recommendations taken). Written in answer to C of
+[playback-session-2026-12-31.md](playback-session-2026-12-31.md) §5.
 
 Depends on: D555 §5, §8, §10 (one target, here or a castee; nothing anticipated; a choice the
 castee does not say is not drawn), D647 (a component is a view), D895 (the engine behind a port),
@@ -194,12 +194,12 @@ Each batch is one commit or a few; each keeps `make check` green.
    second choice of the playing track writes no `audioTrack` on a fake hls and keeps no preference;
    a target swap and a castee report write none; the note names who asked.
 4. **`PlayerMenus` off the context** (`Refactor-Only:`). 💬 and the remote read `target.tracks`
-   alone. The lead proposes a lint (a gate, so the owner's) refusing `PlayerTracksContext` and
+   alone. The lead adds a lint (the owner agreed, 2026-12-31) refusing `PlayerTracksContext` and
    `@orpheum/player`'s track switching in menu files.
-5. **If the owner answers C yes**, keeping after confirmation (behaviour): the sender keeps a
+5. **Keeping after confirmation** (the owner's yes to C), keeping after confirmation (behaviour): the sender keeps a
    castee's choice once its report shows it. Revert-red test: an ignored choice keeps nothing.
 
-## 6. Questions for the owner
+## 6. Questions for the owner (answered: each recommendation, D903)
 
 - **A. The menu's mark for a castee.** Today it moves when the castee says so, so a slow receiver
   looks unanswered for a moment. Recommended: keep it (D555 §5, nothing anticipated); the

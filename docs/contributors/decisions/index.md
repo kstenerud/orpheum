@@ -908,6 +908,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D900](working-notes.md#d900--report-a-problem-closes-at-send-and-its-report-is-sent-from-a-queue-in-the-background-amending-d524-2-and-d538-5-for-it) Report a problem closes at Send and its report is sent from a queue in the background, amending D524 §2 and D538 §5 for it
 - [D901](working-notes.md#d901--a-pages-log-entries-are-kept-on-the-device-and-uploaded-every-30-s-in-one-log-archive-replacing-d590s-send-of-each-at-once) A page's log entries are kept on the device and uploaded every 30 s in one log archive, replacing D590's send of each at once
 - [D902](working-notes.md#d902--the-views-playback-session-is-playbacktarget-grown-and-a-castee-does-without-the-picture-and-the-loaded-range) The view's playback session is `PlaybackTarget`, grown, and a castee does without the picture and the loaded range
+- [D903](working-notes.md#d903--the-playback-targets-tracks-part-one-shape-from-the-servers-lists-one--a-choice-made-only-by-a-person) The playback target's tracks part: one shape from the server's lists, one 💬, a choice made only by a person
 
 ## Archived
 
