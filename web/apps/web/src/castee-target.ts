@@ -56,7 +56,7 @@ export function useCasteeTarget(castee: CasteeOf): CasteeTarget {
   const playback = casteePlaybackIn(cast.snapshot);
   const sound = useReceiverFilmSound(playback?.sound?.channels?.[0], cast.connection);
   // Each choice the person keeps, kept here where the receiver cannot keep it (cast-remote-keep.ts).
-  const { connection, problem } = useKeptByTheSender(cast.connection, useLive().sending);
+  const { connection, problem } = useKeptByTheSender(cast.connection, useLive().sending, playback);
   return {
     ...source,
     kind: "castee",

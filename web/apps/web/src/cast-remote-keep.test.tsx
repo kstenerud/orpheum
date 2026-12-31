@@ -6,7 +6,8 @@ import "./i18n.ts";
 import type { CastSending } from "@orpheum/sdk/live-messages";
 import type { PictureChoice } from "@orpheum/sdk/playback-picture";
 import type { SoundChoice } from "@orpheum/sdk/playback-sound";
-import { useEffect, type JSX } from "react";
+import type { PlaybackReport } from "@orpheum/sdk/together";
+import { act, useEffect, useState, type JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { useKeptByTheSender, type ReceiverChoices } from "./cast-remote-keep.ts";
@@ -49,12 +50,30 @@ function connectionNoting(sent: string[]): ReceiverChoices {
   };
 }
 
+/** Has the receiver drawn last report its playback (Sends), once one is drawn. */
+let reportPlayback: ((playback: PlaybackReport) => void) | undefined;
+
+/** The receiver reports its playback: its audio track and subtitles playing. */
+function receiverReports(audioStreamId: number, subtitleKey: string | undefined): void {
+  act(() => {
+    reportPlayback?.({
+      delivery: "converted",
+      sound: { audioStreamId, audioTracks: [] },
+      picture: { subtitleKey, subtitles: [], canPlayOriginal: false },
+    });
+  });
+}
+
 /** Sends each of the remote's choices through the kept connection once it is drawn. */
 function Sends(props: {
   readonly connection: ReceiverChoices;
   readonly sending: CastSending;
 }): JSX.Element | null {
-  const kept = useKeptByTheSender(props.connection, props.sending).connection;
+  const [playback, setPlayback] = useState<PlaybackReport | undefined>(undefined);
+  useEffect(() => {
+    reportPlayback = setPlayback;
+  }, []);
+  const kept = useKeptByTheSender(props.connection, props.sending, playback).connection;
   useEffect(() => {
     kept?.chooseSound({ kind: "boost", isOn: true });
     kept?.chooseSound({ kind: "audioTrack", streamId: 3 });
@@ -88,7 +107,7 @@ async function sent(
 }
 
 describe("a cast's remote keeping the person's choices (D465 §2)", () => {
-  it("keeps each choice it sends a guest receiver, as the Play page keeps it", async () => {
+  it("keeps each choice it sends a guest receiver, as the Play page keeps it, a track once the receiver's report shows it (D903 §5)", async () => {
     const { sent: choices, heard } = await sent(sendingTo(true));
 
     expect(choices).toEqual([
@@ -98,6 +117,11 @@ describe("a cast's remote keeping the person's choices (D465 §2)", () => {
       "picture subtitles",
       "picture subtitleOffset",
     ]);
+    await settleUntil(() => heard.length === 2);
+    expect(heard.map((each) => each.body)).toEqual(
+      expect.arrayContaining([{ isDialogueBoostOn: true }, { subtitleOffsetMs: -1500 }]),
+    );
+    receiverReports(3, "s4");
     await settleUntil(() => heard.length === 4);
     // Each keeps on its own, so they may be heard in any order.
     const kept = heard.map((each) => [each.methodAndPath, each.body]);
@@ -110,6 +134,25 @@ describe("a cast's remote keeping the person's choices (D465 §2)", () => {
         ["PUT /files/7/preferences", { subtitleOffsetMs: -1500 }],
       ]),
     );
+  });
+
+  it("keeps no track a guest receiver ignores, and the one its report shows (D903 §5)", async () => {
+    const { heard } = await sent(sendingTo(true));
+    await settleUntil(() => heard.length === 2);
+
+    // The receiver plays the audio track chosen, but stays on subtitles off.
+    receiverReports(3, undefined);
+    await settleUntil(() => heard.length === 3);
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+    expect(heard.map((each) => each.body)).toEqual(
+      expect.arrayContaining([{ audioChoice: { streamId: 3 } }]),
+    );
+    expect(heard.map((each) => each.body)).not.toContainEqual({
+      subtitleChoice: { streamId: 4 },
+    });
+    expect(heard).toHaveLength(3);
   });
 
   it("keeps none of a receiver signed in as the person, which keeps its own", async () => {
@@ -137,7 +180,7 @@ function SendsNight(props: {
   readonly connection: ReceiverChoices;
   readonly sending: CastSending;
 }): JSX.Element | null {
-  const kept = useKeptByTheSender(props.connection, props.sending).connection;
+  const kept = useKeptByTheSender(props.connection, props.sending, undefined).connection;
   useEffect(() => {
     kept?.chooseSound({ kind: "soundRangeMode", mode: "night" });
   }, [kept]);

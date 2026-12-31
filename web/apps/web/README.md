@@ -763,9 +763,10 @@ The web client: the browser and phone interface, served embedded by the core. MP
   is never full screen, the page leaving it as it opens (`src/play-castee-overlay.test.tsx`,
   `src/play-castee-layout.browser.test.tsx`), `TargetMenus` over the castee
   (`src/cast-remote-choices.tsx`'s `RemoteMenus`), which keeps for the person each of their choices
-  it sends a guest receiver, refused the person's routes (D465 §2), as the Play page keeps it, and
-  none it sends a castee signed in as the person, which keeps its own: one keeper for each choice
-  (`src/cast-remote-keep.ts`; `src/cast-remote-keep.test.tsx`, `src/play-castee-controls.test.tsx`).
+  it sends a guest receiver, refused the person's routes (D465 §2), as the Play page keeps it, an
+  audio track or subtitles only once the receiver's report shows them, so one it ignores keeps
+  nothing (D903 §5), and none it sends a castee signed in as the person, which keeps its own: one
+  keeper for each choice (`src/cast-remote-keep.ts`; `src/cast-remote-keep.test.tsx`, `src/play-castee-controls.test.tsx`).
   While the receiver is not heard it says _Reaching
   ‹Device›…_, the controls, the menus and the keys taking no press (D548 §9;
   `src/cast-remote-heard.ts`'s `useReceiverHeard`), and ends nothing itself: the server ends a

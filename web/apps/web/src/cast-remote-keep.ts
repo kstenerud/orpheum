@@ -4,11 +4,12 @@ import type { Api } from "@orpheum/sdk/client";
 import type { CastSending } from "@orpheum/sdk/live-messages";
 import type { PictureChoice } from "@orpheum/sdk/playback-picture";
 import type { PlayerSoundRangeMode, SoundChoice } from "@orpheum/sdk/playback-sound";
+import type { PlaybackReport } from "@orpheum/sdk/together";
 import type {
   CarriesPictureChoices,
   CarriesSoundChoices,
 } from "@orpheum/sdk/together-connection-abilities";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { setMyDeviceSoundRangeMode } from "./accounts.ts";
@@ -40,32 +41,26 @@ export interface KeptChoices {
  * subtitles and their timing in the receiver's file. The sound's timing on the device is its own.
  * The dynamic range is the receiving device's own (D336 §5), kept for it here by its id before the
  * receiver hears the choice, for the receiver asks for the film again at the range kept (D598 §3).
+ * An audio track or subtitles chosen are kept only once the receiver's report, playback, shows them
+ * (D903 §5): each is held until the report's audioStreamId or subtitleKey is the one sent, a later
+ * choice of the same taking its place, so a choice the receiver ignores keeps nothing.
  */
 export function useKeptByTheSender(
   connection: ReceiverChoices | undefined,
   sending: CastSending | undefined,
+  playback: PlaybackReport | undefined,
 ): KeptChoices {
-  const { t } = useTranslation();
   const { api } = useServices();
   const isGuest = useIsGuest();
-  const [problem, setProblem] = useState<string | undefined>(undefined);
+  const { keep, problem } = useKeeping();
   const fileId = sending?.fileId ?? 0;
   const receiverDeviceId = sending?.receiverDeviceId ?? 0;
   const isKeptHere = sending?.isGuestReceiver === true && !isGuest && fileId !== 0;
+  const keepOnceShown = useKeptOnceShown(playback, fileId, keep);
   const kept = useMemo((): ReceiverChoices | undefined => {
     if (connection === undefined || !isKeptHere) {
       return connection;
     }
-    const keep = (keeping: Promise<void> | undefined): void => {
-      keeping?.then(
-        () => {
-          setProblem(undefined);
-        },
-        (cause: unknown) => {
-          setProblem(problemText(t, cause));
-        },
-      );
-    };
     return {
       chooseSound: (choice) => {
         if (choice.kind === "soundRangeMode") {
@@ -77,17 +72,93 @@ export function useKeptByTheSender(
           return;
         }
         connection.chooseSound(choice);
+        if (choice.kind === "audioTrack") {
+          keepOnceShown({ sound: choice });
+          return;
+        }
         keep(keptSound(api, fileId, choice));
       },
       subscribeToSoundChoices: (listener) => connection.subscribeToSoundChoices(listener),
       choosePicture: (choice) => {
         connection.choosePicture(choice);
+        if (choice.kind === "subtitles") {
+          keepOnceShown({ subtitles: choice });
+          return;
+        }
         keep(keptPicture(api, fileId, choice));
       },
       subscribeToPictureChoices: (listener) => connection.subscribeToPictureChoices(listener),
     };
-  }, [api, connection, fileId, receiverDeviceId, isKeptHere, t]);
+  }, [api, connection, fileId, receiverDeviceId, isKeptHere, keep, keepOnceShown]);
   return { connection: kept, problem };
+}
+
+/** Keeps by a promise of keeping, and says why the last keeping failed, if it did. */
+function useKeeping(): {
+  readonly keep: (keeping: Promise<void> | undefined) => void;
+  readonly problem: string | undefined;
+} {
+  const { t } = useTranslation();
+  const [problem, setProblem] = useState<string | undefined>(undefined);
+  const keep = useCallback(
+    (keeping: Promise<void> | undefined): void => {
+      keeping?.then(
+        () => {
+          setProblem(undefined);
+        },
+        (cause: unknown) => {
+          setProblem(problemText(t, cause));
+        },
+      );
+    },
+    [t],
+  );
+  return { keep, problem };
+}
+
+/**
+ * The track choices sent a guest receiver playing file fileId that its report has not shown yet, the
+ * last of each (useKeptByTheSender, D903 §5).
+ */
+interface AwaitedTracks {
+  readonly fileId: number;
+  readonly sound?: Extract<SoundChoice, { kind: "audioTrack" }> | undefined;
+  readonly subtitles?: Extract<PictureChoice, { kind: "subtitles" }> | undefined;
+}
+
+/**
+ * Holds a track choice sent a guest receiver playing file fileId, in place of the last of its kind,
+ * until the receiver's report, playback, shows it, and keeps it by keep then, not before (D903 §5).
+ * What waits for another file than fileId is forgotten.
+ */
+function useKeptOnceShown(
+  playback: PlaybackReport | undefined,
+  fileId: number,
+  keep: (keeping: Promise<void> | undefined) => void,
+): (choice: Omit<AwaitedTracks, "fileId">) => void {
+  const { api } = useServices();
+  const awaitedRef = useRef<AwaitedTracks>({ fileId: 0 });
+  useEffect(() => {
+    const held = awaitedRef.current;
+    if (playback === undefined || held.fileId !== fileId) {
+      return;
+    }
+    if (held.sound !== undefined && playback.sound?.audioStreamId === held.sound.streamId) {
+      awaitedRef.current = { ...awaitedRef.current, sound: undefined };
+      keep(keptSound(api, fileId, held.sound));
+    }
+    if (held.subtitles !== undefined && playback.picture?.subtitleKey === held.subtitles.key) {
+      awaitedRef.current = { ...awaitedRef.current, subtitles: undefined };
+      keep(keptPicture(api, fileId, held.subtitles));
+    }
+  }, [api, fileId, keep, playback]);
+  return useCallback(
+    (choice) => {
+      const held = awaitedRef.current.fileId === fileId ? awaitedRef.current : { fileId };
+      awaitedRef.current = { ...held, ...choice };
+    },
+    [fileId],
+  );
 }
 
 /**

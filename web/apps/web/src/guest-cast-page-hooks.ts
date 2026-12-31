@@ -56,7 +56,7 @@ export function useGuestsCastTarget(cast: GuestsCast): {
   const sound = useReceiverFilmSound(playback?.sound?.channels?.[0], connection);
   const { kept, problem } = useKeptFirst(connection, cast.keepRange);
   // Each choice the person keeps, kept here where the receiver cannot keep it (cast-remote-keep.ts).
-  const keeping = useKeptByTheSender(kept, useLive().sending);
+  const keeping = useKeptByTheSender(kept, useLive().sending, playback);
   const isGuest = useIsGuest();
   const fileId = group?.fileId ?? 0;
   const target: CasteeTarget = {
