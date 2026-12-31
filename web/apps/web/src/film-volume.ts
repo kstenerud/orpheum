@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { canSetVolume, heardVolumeOf, setHeardVolume } from "@orpheum/player/without-hls";
+import { soundChangedBy } from "@orpheum/sdk/sound-change-cause";
 import { useEffect, useState } from "react";
 
 import { keptLevel } from "./kept-level.ts";
@@ -38,6 +39,7 @@ export function forgetFilmVolumeRead(): void {
  */
 export function followFilmVolume(video: VideoElement): () => void {
   const apply = (): void => {
+    soundChangedBy(video, "player");
     setHeardVolume(video, filmVolume());
   };
   const taken = (): void => {

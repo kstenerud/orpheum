@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { heardVolumeOf, setHeardVolume } from "@orpheum/player/without-hls";
+import { soundChangedBy } from "@orpheum/sdk/sound-change-cause";
 import { useEffect, useState, type RefObject } from "react";
 
 import { useIsVolumeSettable } from "./film-volume.ts";
@@ -35,12 +36,14 @@ export function useVideoSound(videoRef: RefObject<VideoElement | null>): PlayerS
     setVolume: (volume) => {
       const video = videoRef.current;
       if (video !== null) {
+        soundChangedBy(video, "control");
         setHeardVolume(video, volume);
       }
     },
     setMuted: (isMuted) => {
       const video = videoRef.current;
       if (video !== null) {
+        soundChangedBy(video, "control");
         video.muted = isMuted;
       }
     },

@@ -2,6 +2,7 @@
 // @vitest-environment happy-dom
 
 import { describe, expect, it } from "vitest";
+import { soundChangeCauseOf } from "@orpheum/sdk/sound-change-cause";
 
 import { chooseFilmChannel, hearFilmChannel, type FilmChannel } from "./film-channel.ts";
 
@@ -26,6 +27,8 @@ describe("the film's channel of a receiver's sound (D440 §2, §5)", () => {
     const video = document.createElement("video");
     chooseFilmChannel(video, { level: 0.3, isMuted: true });
     expect(video.volume).toBeCloseTo(0.3);
+    // The play report names the viewer's control, on the remote, as what set it (D898 §3).
+    expect(soundChangeCauseOf(video)).toBe("control");
     expect(video.muted).toBe(true);
     chooseFilmChannel(video, { level: 1.4, isMuted: false });
     expect(video.volume).toBe(1);

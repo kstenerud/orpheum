@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { afterEach, describe, expect, it } from "vitest";
+import { soundChangeCauseOf } from "@orpheum/sdk/sound-change-cause";
 
 import {
   filmVolume,
@@ -22,6 +23,8 @@ describe("the film's volume in a tab (D281 §5)", () => {
     setFilmVolume(0.5);
     const stop = followFilmVolume(video);
     expect(video.volume).toBe(0.5);
+    // The play report names the player as what set it, not the viewer (D898 §3).
+    expect(soundChangeCauseOf(video)).toBe("player");
     setFilmVolume(0.2);
     expect(video.volume).toBe(0.2);
     video.volume = 0.8;

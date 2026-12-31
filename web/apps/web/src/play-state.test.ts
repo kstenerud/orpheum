@@ -4,6 +4,7 @@
 import "./i18n.ts";
 
 import {
+  markProblemReportOpened,
   playerFoundUnplayableEvent,
   ReportRefused,
   steadinessNoter,
@@ -681,6 +682,26 @@ describe("play state", () => {
     } finally {
       frames.restore();
     }
+  });
+
+  it("sends the moment Report a problem opens, at once, and none once torn down (D898 §4)", async () => {
+    const heard: Heard[] = [];
+    mounted = await mountPlaying("marked", heard);
+    const video = videoOf(mounted);
+    await act(async () => {
+      markProblemReportOpened(video);
+      await settle();
+    });
+    const opened = (): unknown[] =>
+      reportsSent(heard, "marked").filter(
+        (report) =>
+          typeof report === "object" && report !== null && "problemReportsOpened" in report,
+      );
+    expect(opened()).toHaveLength(1);
+    mounted.unmount();
+    mounted = undefined;
+    markProblemReportOpened(video);
+    expect(opened()).toHaveLength(1);
   });
 });
 

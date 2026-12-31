@@ -3,7 +3,7 @@
 import type { MovingDown } from "@orpheum/sdk/moving-down";
 import { reportSeqCounter } from "@orpheum/sdk/playback-report";
 
-import { playerFoundUnplayableEvent, unplayableOf } from "./chunked.ts";
+import { playerFoundUnplayableEvent, unplayableOf } from "./unplayable.ts";
 import { framesShownOf } from "./frames.ts";
 import { linkSpreadOf, takeLinkNotes } from "./link-estimate.ts";
 import { watchPictureFreezes } from "./picture-freeze.ts";
@@ -16,6 +16,7 @@ import {
   type VideoEventsOf,
 } from "./play-video-events.ts";
 import { PlayReporter, reportEveryMs } from "./report.ts";
+import { reportSound } from "./sound-report.ts";
 import { watchStalls } from "./stalls.ts";
 import { watchStandingStill } from "./standstill.ts";
 import { steadinessOf } from "./steadiness.ts";
@@ -82,7 +83,8 @@ function reportWhilePlaying(
 /**
  * Reports what the video tells about its playing, at once: each stall, which may move it to a lower
  * quality (D247 §2), each quality its player gives up as unplayable here (D266), and each place it
- * keeps its position while asked to play, with what its video shows there. Returns the stopping.
+ * keeps its position while asked to play, with what its video shows there, and its sound gone quiet
+ * or holed, its volume changed and its viewer's marks (D898). Returns the stopping.
  *
  * A page that has failed (hasFailed) records no stall: its player's standing still, once the page
  * shows the film could not play, is no stall of the link, yet each one reported was counted as a
@@ -110,7 +112,9 @@ function watchForReport(
       reporter.recordPictureFreeze(freeze);
     },
   });
+  const stopReportingSound = reportSound(video, reporter);
   return () => {
+    stopReportingSound();
     stopWatchingPicture();
     stopWatchingStill();
     stopWatchingStalls();

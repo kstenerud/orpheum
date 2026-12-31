@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { describe, expect, it } from "vitest";
+import { soundChangeCauseOf } from "@orpheum/sdk/sound-change-cause";
 
 import { SoundShift, soundEarlierMsOf } from "./audio-shift.ts";
 import { gainAfterVolume, soundOffset, soundRouteOf, type GainAudio } from "./gain.ts";
@@ -91,6 +92,8 @@ describe("a gain after the element's volume (D226 §4)", () => {
     const gain = gainAfterVolume(video, fake.createAudioContext);
     gain.setDb(0);
     expect(fake.contextsMade()).toBe(0);
+    // The play report names the player as what set it, not the viewer (D898 §3).
+    expect(soundChangeCauseOf(video)).toBe("player");
     gain.setDb(12);
     await settled();
     expect(fake.routed).toEqual(["element → gain", "gain → 6 channels"]);

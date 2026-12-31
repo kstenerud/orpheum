@@ -111,4 +111,9 @@ export interface VideoElement extends MediaElement {
     ((callback: (nowMs: number, frame: PresentedFrame) => void) => number) | undefined;
   /** Takes back an ask requestVideoFrameCallback's handle names; present wherever that is. */
   readonly cancelVideoFrameCallback?: ((handle: number) => void) | undefined;
+  /**
+   * The bytes of sound the engine has decoded since its source began; none where it does not count
+   * them (only Chromium's engine does), so a caller feature-detects it and does without (D898 §1).
+   */
+  readonly webkitAudioDecodedByteCount?: number | undefined;
 }

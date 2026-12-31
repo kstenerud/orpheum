@@ -6516,11 +6516,14 @@ export interface components {
             positionMs: number;
             /** Format: int64 */
             positionReadMonoMs: number;
+            problemReportsOpened?: components["schemas"]["ReportOpenedBody"][] | null;
             /** Format: int64 */
             reportSeq: number;
             seeks?: components["schemas"]["SeekBody"][] | null;
             /** Format: int64 */
             sentMonoMs: number;
+            soundHoles?: components["schemas"]["SoundHoleBody"][] | null;
+            soundQuiets?: components["schemas"]["SoundQuietBody"][] | null;
             spans: components["schemas"]["SpanBody"][] | null;
             stalls?: components["schemas"]["StallBody"][] | null;
             standstills?: components["schemas"]["StandstillBody"][] | null;
@@ -6530,6 +6533,12 @@ export interface components {
             /** Format: int64 */
             totalFrames?: number;
             unplayables?: components["schemas"]["UnplayableBody"][] | null;
+            volumeChanges?: components["schemas"]["VolumeChangeBody"][] | null;
+        };
+        ReportOpenedBody: {
+            /** Format: int64 */
+            positionMs: number;
+            recentEvents: string[] | null;
         };
         ReportOutputBody: {
             /** @description The lower quality the first stall started, ready or not (D253 §1) */
@@ -7184,6 +7193,32 @@ export interface components {
             device: components["schemas"]["NewDeviceBody"];
             name: string;
             password: string;
+        };
+        SoundHoleBody: {
+            /** @enum {string} */
+            after: "seek" | "append";
+            audioBuffered: string;
+            /** Format: int64 */
+            holeEndMs: number;
+            /** Format: int64 */
+            holeStartMs: number;
+            /** Format: int64 */
+            positionMs: number;
+            videoBuffered: string;
+        };
+        SoundQuietBody: {
+            audioBuffered?: string;
+            /** Format: int64 */
+            decodedBytes: number;
+            /** @enum {string} */
+            kind: "quiet" | "back";
+            /** Format: int64 */
+            positionMs: number;
+            /** Format: int64 */
+            quietForMs: number;
+            videoBuffered?: string;
+            /** Format: double */
+            volume: number;
         };
         SoundTrackBody: {
             /** Format: int64 */
@@ -8138,6 +8173,15 @@ export interface components {
              * @description Where this start asks to begin, in ms, which its player alone knows; the window chooses the chunk around it; absent for where the film was left
              */
             startPointMs?: number;
+        };
+        VolumeChangeBody: {
+            /** @enum {string} */
+            cause: "control" | "keyboard" | "player" | "browser";
+            isMuted: boolean;
+            /** Format: int64 */
+            positionMs: number;
+            /** Format: double */
+            volume: number;
         };
         WaitBody: {
             /** @description Whether it is being done now, rather than waiting its turn */

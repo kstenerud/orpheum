@@ -22,15 +22,14 @@ import {
   keptBehindSeconds,
   paceHeader,
   playChunked,
-  playerFoundUnplayableEvent,
   sendUnplayable,
   settledAtBitsPerSecond,
   shareForQualityOf,
   tellChunkedLoading,
   tellMainThreadStalls,
   tellStalls,
-  unplayableOf,
 } from "./chunked.ts";
+import { playerFoundUnplayableEvent, unplayableOf } from "./unplayable.ts";
 import { SoundShift } from "./audio-shift.ts";
 import { chunkLoader } from "./chunk-hls.ts";
 import {

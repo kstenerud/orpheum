@@ -51,6 +51,30 @@ export type PlaySeek = Readonly<Schemas["SeekBody"]>;
 /** Where the player's picture stood still while its clock ran, and what it read there. */
 export type PlayPictureFreeze = Readonly<Schemas["PictureFreezeBody"]>;
 
+/** The player's sound gone quiet while its picture played on, or come back (D898 §1). */
+export type PlaySoundQuiet = Readonly<Schemas["SoundQuietBody"]>;
+
+/** A hole in the player's sound its picture does not share (D898 §2). */
+export type PlaySoundHole = Readonly<Schemas["SoundHoleBody"]>;
+
+/** The player's volume or muting changed, and by what (D898 §3). */
+export type PlayVolumeChange = Readonly<Schemas["VolumeChangeBody"]>;
+
+/** A moment the viewer opened Report a problem, with the player's minute before it (D898 §4). */
+export type PlayProblemReportOpened = Readonly<Schemas["ReportOpenedBody"]>;
+
+/** The most of each of the sound's notes one report carries, the latest (the API's maxItems). */
+const soundNotesMost = 20;
+
+/** The most problem reports opened one report carries, the latest (the API's maxItems). */
+const problemReportsOpenedMost = 5;
+
+/**
+ * How close a volume change of the same cause follows the last to be taken as the same change, the
+ * last kept: a slider dragged tells of every step, and the log wants where it came to rest.
+ */
+export const volumeChangeSettlesMs = 500;
+
 /**
  * How many picture freezes a report carries at most, the longest, as the server takes them
  * (internal/core/api's ReportInput.PictureFreezes); the rest are counted in pictureFreezesOmitted.
@@ -97,6 +121,12 @@ export class PlayReporter {
   private pathMoves: PlayPathMove[] = [];
   private pictureFreezes: PlayPictureFreeze[] = [];
   private pictureFreezesOmitted = 0;
+  private soundQuiets: PlaySoundQuiet[] = [];
+  private soundHoles: PlaySoundHole[] = [];
+  private volumeChanges: PlayVolumeChange[] = [];
+  /** When the last volume change was recorded, on the monotonic clock, and its cause. */
+  private lastVolumeChange: { atMonoMs: number; cause: PlayVolumeChange["cause"] } | undefined;
+  private problemReportsOpened: PlayProblemReportOpened[] = [];
   private readLinkKbps: () => number | undefined = () => undefined;
   private readSteadiness: () => number | undefined = () => undefined;
   private readLinkSpread: () => number | undefined = () => undefined;
@@ -314,6 +344,43 @@ export class PlayReporter {
     this.pictureFreezesOmitted += 1;
   }
 
+  /** The player's sound went quiet or came back (D898 §1); the server is told at once. */
+  recordSoundQuiet(quiet: PlaySoundQuiet): void {
+    this.soundQuiets.push(quiet);
+    this.flush(quiet.positionMs);
+  }
+
+  /** The player found a hole in its sound alone (D898 §2); the server is told at once. */
+  recordSoundHole(hole: PlaySoundHole): void {
+    this.soundHoles.push(hole);
+    this.flush(hole.positionMs);
+  }
+
+  /**
+   * The player's volume or muting changed (D898 §3), sent with the next report: one following the
+   * last of the same cause within volumeChangeSettlesMs takes its place, so a dragged slider is
+   * told where it came to rest.
+   */
+  recordVolumeChange(change: PlayVolumeChange): void {
+    const now = this.readMonotonicMs();
+    const last = this.lastVolumeChange;
+    if (
+      last?.cause === change.cause &&
+      now - last.atMonoMs < volumeChangeSettlesMs &&
+      this.volumeChanges.length > 0
+    ) {
+      this.volumeChanges.pop();
+    }
+    this.volumeChanges.push(change);
+    this.lastVolumeChange = { atMonoMs: now, cause: change.cause };
+  }
+
+  /** The viewer opened Report a problem now (D898 §4); the server is told at once. */
+  recordProblemReportOpened(opened: PlayProblemReportOpened): void {
+    this.problemReportsOpened.push(opened);
+    this.flush(opened.positionMs);
+  }
+
   /**
    * Reports where the playback is, with any changes not yet sent. isLeaving says the page is going
    * (hidden, or pagehide), so the report is sent to survive it. Asked while a report is in flight,
@@ -360,6 +427,7 @@ export class PlayReporter {
       ...(this.pictureFreezesOmitted === 0
         ? {}
         : { pictureFreezesOmitted: this.pictureFreezesOmitted }),
+      ...this.takeSoundNotes(),
     };
     this.events = [];
     this.spans = [];
@@ -372,6 +440,30 @@ export class PlayReporter {
     this.pictureFreezes = [];
     this.pictureFreezesOmitted = 0;
     return report;
+  }
+
+  /** The sound's notes and the problem reports opened since the last report (D898), then held no more. */
+  private takeSoundNotes(): Partial<PlayReport> {
+    const notes: Partial<PlayReport> = {
+      ...(this.soundQuiets.length === 0
+        ? {}
+        : { soundQuiets: this.soundQuiets.slice(-soundNotesMost) }),
+      ...(this.soundHoles.length === 0
+        ? {}
+        : { soundHoles: this.soundHoles.slice(-soundNotesMost) }),
+      ...(this.volumeChanges.length === 0
+        ? {}
+        : { volumeChanges: this.volumeChanges.slice(-soundNotesMost) }),
+      ...(this.problemReportsOpened.length === 0
+        ? {}
+        : { problemReportsOpened: this.problemReportsOpened.slice(-problemReportsOpenedMost) }),
+    };
+    this.soundQuiets = [];
+    this.soundHoles = [];
+    this.volumeChanges = [];
+    this.lastVolumeChange = undefined;
+    this.problemReportsOpened = [];
+    return notes;
   }
 
   /** A flush asked while a report is in flight, made when it settles; a page leaving stays so. */

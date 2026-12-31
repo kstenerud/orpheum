@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { describe, expect, it, vi } from "vitest";
+import { soundChangeCauseOf } from "./sound-change-cause.ts";
 
 import type { PlayerNote } from "./together-connection.ts";
 import {
@@ -112,6 +113,8 @@ describe("a film the browser will not start with sound", () => {
     };
     readyForSoundAtTap(video);
     expect(changes).toEqual([true, false]);
+    // The play report names the viewer's tap as what changed it (D898 §3).
+    expect(soundChangeCauseOf(video)).toBe("control");
   });
 
   it("leaves a playing video's sound alone at a tap", () => {

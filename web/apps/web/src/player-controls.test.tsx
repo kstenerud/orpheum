@@ -5,6 +5,7 @@ import type { SequenceMoves } from "./player-control.ts";
 import "./i18n.ts";
 
 import { act, createRef } from "react";
+import { soundChangeCauseOf } from "@orpheum/sdk/sound-change-cause";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { controlSet, placeOf, rightsOf } from "./control-set.ts";
@@ -137,6 +138,8 @@ describe("the player's bar (D369 §1)", () => {
     mounted = await mount(withServices(<Bar />));
     await click(buttonNamed(mounted.container, "Mute"));
     expect(video.muted).toBe(true);
+    // The play report names the viewer's control as what muted it (D898 §3).
+    expect(soundChangeCauseOf(video)).toBe("control");
     act(() => {
       video.dispatchEvent(new Event("volumechange"));
     });

@@ -8636,6 +8636,16 @@
             "minimum": 0,
             "type": "integer"
           },
+          "problemReportsOpened": {
+            "items": {
+              "$ref": "#/components/schemas/ReportOpenedBody"
+            },
+            "maxItems": 5,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "reportSeq": {
             "format": "int64",
             "minimum": 1,
@@ -8654,6 +8664,26 @@
             "format": "int64",
             "minimum": 0,
             "type": "integer"
+          },
+          "soundHoles": {
+            "items": {
+              "$ref": "#/components/schemas/SoundHoleBody"
+            },
+            "maxItems": 20,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "soundQuiets": {
+            "items": {
+              "$ref": "#/components/schemas/SoundQuietBody"
+            },
+            "maxItems": 20,
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "spans": {
             "items": {
@@ -8704,6 +8734,16 @@
               "array",
               "null"
             ]
+          },
+          "volumeChanges": {
+            "items": {
+              "$ref": "#/components/schemas/VolumeChangeBody"
+            },
+            "maxItems": 20,
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         "required": [
@@ -8713,6 +8753,31 @@
           "positionReadMonoMs",
           "events",
           "spans"
+        ],
+        "type": "object"
+      },
+      "ReportOpenedBody": {
+        "additionalProperties": false,
+        "properties": {
+          "positionMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "recentEvents": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "positionMs",
+          "recentEvents"
         ],
         "type": "object"
       },
@@ -10596,6 +10661,99 @@
           "statement",
           "oldSignature",
           "newSignature"
+        ],
+        "type": "object"
+      },
+      "SoundHoleBody": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "enum": [
+              "seek",
+              "append"
+            ],
+            "type": "string"
+          },
+          "audioBuffered": {
+            "maxLength": 400,
+            "type": "string"
+          },
+          "holeEndMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "holeStartMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "positionMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "videoBuffered": {
+            "maxLength": 400,
+            "type": "string"
+          }
+        },
+        "required": [
+          "positionMs",
+          "holeStartMs",
+          "holeEndMs",
+          "after",
+          "videoBuffered",
+          "audioBuffered"
+        ],
+        "type": "object"
+      },
+      "SoundQuietBody": {
+        "additionalProperties": false,
+        "properties": {
+          "audioBuffered": {
+            "maxLength": 400,
+            "type": "string"
+          },
+          "decodedBytes": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "quiet",
+              "back"
+            ],
+            "type": "string"
+          },
+          "positionMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "quietForMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "videoBuffered": {
+            "maxLength": 400,
+            "type": "string"
+          },
+          "volume": {
+            "format": "double",
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "positionMs",
+          "quietForMs",
+          "decodedBytes",
+          "volume"
         ],
         "type": "object"
       },
@@ -13133,6 +13291,41 @@
         },
         "required": [
           "playableFormats"
+        ],
+        "type": "object"
+      },
+      "VolumeChangeBody": {
+        "additionalProperties": false,
+        "properties": {
+          "cause": {
+            "enum": [
+              "control",
+              "keyboard",
+              "player",
+              "browser"
+            ],
+            "type": "string"
+          },
+          "isMuted": {
+            "type": "boolean"
+          },
+          "positionMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "volume": {
+            "format": "double",
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "positionMs",
+          "volume",
+          "isMuted",
+          "cause"
         ],
         "type": "object"
       },

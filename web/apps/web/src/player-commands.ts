@@ -19,6 +19,7 @@ import {
   type MediaSessionAction,
 } from "@orpheum/player/without-hls";
 import { isMeantToPlay, isPausedAsAsked } from "@orpheum/sdk/playback-interest";
+import { soundChangedBy } from "@orpheum/sdk/sound-change-cause";
 import { startGateOf } from "@orpheum/sdk/start-gate";
 import { personsMovesOf } from "@orpheum/sdk/together-own-moves";
 import { useCallback, useEffect, useMemo, type RefObject } from "react";
@@ -217,6 +218,7 @@ export function stageOfVideo(
     },
     stepVolume: (direction) => stepVolume(video, direction),
     toggleMute: () => {
+      soundChangedBy(video, "keyboard");
       // eslint-disable-next-line no-param-reassign -- the element's own property is what mutes it
       video.muted = !video.muted;
       return true;
@@ -278,6 +280,7 @@ function leaveFullscreen(): boolean {
  * on, as a player's volume key does. The element's own properties are what set its sound.
  */
 function stepVolume(video: HTMLVideoElement, direction: -1 | 1): boolean {
+  soundChangedBy(video, "keyboard");
   // The volume the person set, not the element's, which a lowering by levelling is in (D436).
   setHeardVolume(video, volumeAfter(heardVolumeOf(video), direction));
   if (direction === 1) {

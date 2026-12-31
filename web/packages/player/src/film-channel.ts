@@ -8,6 +8,7 @@
  */
 
 import type { SoundChannel } from "@orpheum/sdk/playback-sound";
+import { soundChangedBy } from "@orpheum/sdk/sound-change-cause";
 
 import { heardVolumeOf, setHeardVolume } from "./heard-volume.ts";
 import type { MediaElement } from "@orpheum/sdk/media-element";
@@ -40,6 +41,7 @@ export function hearFilmChannel(
 
 /** Carries a remote's choice of the film's channel out on video: its level and its mute. */
 export function chooseFilmChannel(video: MediaElement, choice: FilmChannel): void {
+  soundChangedBy(video, "control");
   setHeardVolume(video, choice.level);
   // eslint-disable-next-line no-param-reassign -- muting the film is setting its video's muted
   video.muted = choice.isMuted;

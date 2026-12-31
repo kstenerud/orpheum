@@ -3,6 +3,7 @@
 import type { MediaElement } from "./media-element.ts";
 import { runtimeGlobal, runtimeProperty } from "./runtime-global.ts";
 import { healPageAudio } from "./page-audio.ts";
+import { soundChangedBy } from "./sound-change-cause.ts";
 import type { Press, TogetherConnection } from "./together-connection.ts";
 import type { PlayRefusal } from "./together-notes.ts";
 
@@ -147,6 +148,7 @@ export function playOrPlayMuted(
  */
 function playMuted(media: SoundedMedia, connection: Pick<TogetherConnection, "note">): void {
   if (!media.muted) {
+    soundChangedBy(media, "player");
     // eslint-disable-next-line no-param-reassign -- muting the element is how it may play
     media.muted = true;
     const page = pageActivation();
@@ -215,6 +217,7 @@ export function readyForSoundAtTap(media: Pick<MediaElement, "muted" | "paused">
   if (!media.paused) {
     return;
   }
+  soundChangedBy(media, "control");
   /* eslint-disable no-param-reassign -- the tap's whole purpose: the element's muting changed */
   media.muted = true;
   media.muted = false;
@@ -231,6 +234,7 @@ export function soundOnAtTap(
   connection: Pick<TogetherConnection, "note">,
   by?: Press,
 ): void {
+  soundChangedBy(media, "control");
   // eslint-disable-next-line no-param-reassign -- the tap's whole purpose: the element's sound on
   media.muted = false;
   // An iPhone's session may be stuck where the silent switch mutes it, saying playback all the while.

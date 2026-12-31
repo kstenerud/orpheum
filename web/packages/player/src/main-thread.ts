@@ -25,6 +25,7 @@ import {
   type Freeze,
   type LongTasks,
 } from "@orpheum/sdk-web";
+import { playerEventsOf, rememberPlayerEvent } from "./recent-events.ts";
 import Hls, { type BufferFlushingData, type ErrorData } from "hls.js";
 import type { MediaElement } from "@orpheum/sdk/media-element";
 
@@ -44,12 +45,6 @@ export type WatchedFilm = Pick<
 
 /** What watching the page hears of hls.js: its events. */
 export type WatchedHls = Pick<Hls, "on" | "off">;
-
-/** One of the player's events: when, on nowMs's clock, and what. */
-interface PlayerEvent {
-  readonly happenedMonoMs: number;
-  readonly text: string;
-}
 
 /**
  * Watches the page a chunked playback plays on for stalls of its main thread, noting each with the
@@ -71,11 +66,10 @@ export function watchMainThread(
 ): () => void {
   const nowMs = options.nowMs ?? (() => performance.now());
   const isHidden = options.isHidden ?? isPageHidden;
-  const recent: PlayerEvent[] = [];
   let noted = 0;
+  // Kept with the video's other events (recent-events.ts), which a viewer's mark carries too.
   const remember = (text: string): void => {
-    recent.push({ happenedMonoMs: nowMs(), text });
-    recent.splice(0, recent.length - playerEventsRecalled);
+    rememberPlayerEvent(video, text, nowMs());
   };
   const stalled = (freeze: Freeze): void => {
     const { startMs, durationMs } = freeze;
@@ -83,7 +77,8 @@ export function watchMainThread(
       return;
     }
     noted += 1;
-    const before = recent
+    const before = playerEventsOf(video)
+      .slice(-playerEventsRecalled)
       .filter((event) => event.happenedMonoMs <= startMs + durationMs)
       .map((event) => `${event.text} ${seconds(event.happenedMonoMs - startMs)}`);
     options.note(

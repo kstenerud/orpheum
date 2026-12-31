@@ -4,7 +4,7 @@
 import { startGateOf } from "@orpheum/sdk/start-gate";
 import { describe, expect, it } from "vitest";
 
-import { playerFoundUnplayableEvent } from "./chunked.ts";
+import { playerFoundUnplayableEvent } from "./unplayable.ts";
 import { whenCopyGivenUp } from "./persons-pause.ts";
 import { playerOwnSoundGivenUpEvent } from "./skip-unmade.ts";
 

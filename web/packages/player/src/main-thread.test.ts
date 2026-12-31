@@ -11,6 +11,7 @@ import {
   type LongTasks,
   type WatchedHls,
 } from "./main-thread.ts";
+import { lastMinuteOf } from "./recent-events.ts";
 import { HlsEvents } from "./test-hls.ts";
 
 /** A stand-in for hls.js as the watch hears it. */
@@ -99,6 +100,19 @@ describe("a long task of a second or more is noted, with the player's last event
     stop();
     expect(task).toBeUndefined();
     expect(hls.listening()).toBe(0);
+  });
+
+  it("keeps the events it hears as the video's last minute, which a viewer's mark sends (D898 §4)", () => {
+    const { hls, video, clock, stop } = watched(() => () => undefined);
+    video.seek(57);
+    clock.advance(400);
+    hls.trigger(Hls.Events.BUFFER_FLUSHING, { startOffset: 0, endOffset: 90, type: "audio" });
+    clock.advance(600);
+    expect(lastMinuteOf(video, clock.nowMs())).toEqual([
+      "seek to 57.0 s -1.0 s",
+      "flush audio 0-90 s -0.6 s",
+    ]);
+    stop();
   });
 
   it("notes at most mainThreadStallNotesAtMost a playback", () => {

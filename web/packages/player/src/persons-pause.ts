@@ -3,7 +3,7 @@
 import type { ReopenAt } from "@orpheum/sdk/playback-reopen";
 import type { OwnAskCause } from "@orpheum/sdk/playback-request";
 
-import { playerFoundUnplayableEvent, unplayableOf } from "./chunked.ts";
+import { playerFoundUnplayableEvent, unplayableOf } from "./unplayable.ts";
 import { ownSoundGivenUpOf, playerOwnSoundGivenUpEvent } from "./skip-unmade.ts";
 import { watchPersonsPause } from "./watch-persons-pause.ts";
 import type { VideoElement } from "@orpheum/sdk/media-element";

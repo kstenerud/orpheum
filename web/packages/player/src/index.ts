@@ -47,7 +47,8 @@ export { ownAudioTracksOf, switchOwnTrack } from "./own-tracks.ts";
 export type { OwnAudioTrack, OwnAudioTracks } from "./own-tracks.ts";
 export { shapeChunkLoads } from "./link-shaping.ts";
 export type { LinkShaping } from "./link-shaping.ts";
-export { playChunked, playerFoundUnplayableEvent, unplayableOf } from "./chunked.ts";
+export { playChunked } from "./chunked.ts";
+export { playerFoundUnplayableEvent, unplayableOf } from "./unplayable.ts";
 export {
   offeredRungsOf,
   playerOfferedRungsEvent,
@@ -64,7 +65,8 @@ export {
   type OwnSoundGivenUp,
   type SkippedStretch,
 } from "./skip-unmade.ts";
-export type { ChunkedPlayback, PlayedLevel, UnplayableQuality } from "./chunked.ts";
+export type { ChunkedPlayback, PlayedLevel } from "./chunked.ts";
+export type { UnplayableQuality } from "./unplayable.ts";
 export type { LinkWait, LinkWaitWatch } from "./link-wait.ts";
 export { meterBufferGrowth } from "./link.ts";
 export type { LinkMeter, MeteredMedia } from "./link.ts";
@@ -124,6 +126,7 @@ export type { AwakeMedia, AwakePage, ScreenLock, ScreenLocks } from "./wake.ts";
 /** The npm name of this package, exported so the workspace wiring has something to resolve. */
 export const playerPackageName = "@orpheum/player";
 export { startPlayReports, tellUnplayable } from "./play-reports.ts";
+export { markProblemReportOpened, problemReportOpenedEvent } from "./problem-report-mark.ts";
 export type { PlayReports, ReportedPlayback } from "./play-reports.ts";
 export { hasMedia, positionMs, reportVideoEvents, startStepFields } from "./play-video-events.ts";
 export type {

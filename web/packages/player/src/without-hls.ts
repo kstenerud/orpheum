@@ -44,3 +44,5 @@ export type { HandheldSigns, HiddenPage } from "./hidden.ts";
 export { keepMediaActionsOf, watchMediaSession } from "./media-session.ts";
 export type { MediaSessionAction } from "./media-session.ts";
 export { seekTo } from "./seek-to.ts";
+// The "Something's wrong" control's mark, which a Play page's controls send (D898 §4).
+export { markProblemReportOpened, problemReportOpenedEvent } from "./problem-report-mark.ts";

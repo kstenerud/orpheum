@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { heardVolumeOf, levelByVolume } from "@orpheum/player/without-hls";
+import { soundChangeCauseOf } from "@orpheum/sdk/sound-change-cause";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { handOver, handOverSeeks, isReadyToTakeOver } from "./play-handover.ts";
@@ -127,6 +128,8 @@ describe("the playback asked for again, readied out of sight (play-handover.ts)"
     levelByVolume(outgoing, -6);
     const incoming = videoAt({ currentTime: 290, readyState: 4 }, [[290, 310]]);
     handOver(incoming, outgoing, vi.fn()); // the next's sound comes levelled: nothing to lower
+    // The play report names the player as what set it, not the viewer (D898 §3).
+    expect(soundChangeCauseOf(incoming)).toBe("player");
     expect(heardVolumeOf(incoming)).toBeCloseTo(0.8, 6);
     expect(incoming.volume).toBeCloseTo(0.8, 6);
   });

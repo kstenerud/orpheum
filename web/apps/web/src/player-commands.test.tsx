@@ -4,6 +4,7 @@
 import "./i18n.ts";
 
 import { personsMovesOf } from "@orpheum/sdk/together-own-moves";
+import { soundChangeCauseOf } from "@orpheum/sdk/sound-change-cause";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -123,6 +124,8 @@ describe("the player's answers to a remote's commands", () => {
     const video = videoAt(30);
     video.volume = 0.5;
     expect(answerPlayerCommand(video, "volumeUp")).toBe(true);
+    // The play report names a key as what moved it (D898 §3).
+    expect(soundChangeCauseOf(video)).toBe("keyboard");
     expect(video.volume).toBeCloseTo(0.55, 5);
     expect(answerPlayerCommand(video, "volumeDown")).toBe(true);
     answerPlayerCommand(video, "volumeDown");

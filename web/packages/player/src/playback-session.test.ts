@@ -6,7 +6,8 @@ import { requestPlayback, type PlaybackDecision } from "@orpheum/sdk/playback-re
 import { NextWarmUp } from "@orpheum/sdk/warm-up";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { playerFoundUnplayableEvent, type ChunkedPlayback } from "./chunked.ts";
+import type { ChunkedPlayback } from "./chunked.ts";
+import { playerFoundUnplayableEvent } from "./unplayable.ts";
 import type { PlaybackAsk } from "./playback-ask.ts";
 import type { PlaybackRules, PlaybackSessionOptions } from "./playback-session-parts.ts";
 import { openPlaybackSession, type PlaybackSession } from "./playback-session.ts";

@@ -13,6 +13,7 @@ import {
   type SoundLatencyMemory,
 } from "./heard-volume.ts";
 import { HAVE_FUTURE_DATA, type MediaElement } from "@orpheum/sdk/media-element";
+import { soundChangedBy } from "@orpheum/sdk/sound-change-cause";
 
 /**
  * How many times the device's sound outputs have changed (a headset plugged in, a speaker taken
@@ -307,6 +308,8 @@ export function soundOffset(
 ): SoundOffset {
   return {
     setMs: (wanted) => {
+      // A probe of whether the volume can be set, and a levelling's volume, are the player's (D898 §3).
+      soundChangedBy(element, "player");
       const ms = Math.min(Math.max(wanted, -longestSoundOffsetMs), longestSoundOffsetMs);
       const levelling = levellingByElement.get(element);
       if (levelling !== undefined) {
@@ -420,6 +423,7 @@ function gainOf(
   const { createAudioContext, memory, isOwnFile } = how;
   return {
     setDb: (db) => {
+      soundChangedBy(element, "player");
       const levelling = levellingByElement.get(element);
       if (levelling !== undefined) {
         levelling.setDb(db);
