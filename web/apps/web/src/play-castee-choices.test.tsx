@@ -94,6 +94,7 @@ function says(playback: Readonly<Record<string, unknown>>): Record<string, unkno
             id: 7,
             role: "video",
             isLeader: true,
+            isCastee: true,
             playback: { delivery: "converted", playbackId: 30, ...playback },
           },
         ],

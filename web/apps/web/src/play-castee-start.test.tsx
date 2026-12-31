@@ -46,6 +46,7 @@ const castee = (status: string, castState?: string): Readonly<Record<string, unk
           id: 6,
           role: "video",
           isLeader: true,
+          isCastee: true,
           status,
           ...(castState === undefined ? {} : { castState }),
           playback: {
@@ -213,6 +214,7 @@ describe("the cast's page from the choice of a TV until its first picture (D569)
             id: 6,
             role: "video",
             isLeader: true,
+            isCastee: true,
             playback: {
               delivery: "direct",
               state: "paused",

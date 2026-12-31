@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { PlaybackReport } from "@orpheum/sdk/together";
+import type { PlaybackReport, RosterDevice } from "@orpheum/sdk/together";
 import { casteeTracksIn, type TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
-import { leaderOf } from "@orpheum/sdk/together-roster";
 
 import { useKeptByTheSender } from "./cast-remote-keep.ts";
 import { useLive } from "./page-live.ts";
@@ -77,19 +76,19 @@ export function useCasteeTarget(castee: CasteeOf): CasteeTarget {
 }
 
 /**
- * How the castee plays, as it says in the cast's session: there it leads, or, while its person
- * hosts Watch Together and it leads that session instead, it is the one device besides this remote,
- * a panel saying its playback alone (D364 §11).
+ * This remote's castee in a session: the device of this remote's member, besides this one, the core
+ * marks a cast's (isCastee, D867 §12). Found by what it is, never by who leads: while its person
+ * hosts Watch Together another member's device may lead (D364 §11), and the castee's menus are still
+ * its own (the owner's cast, staging, 2026-12-31).
  */
+function ownCasteeIn(snapshot: TogetherSnapshot | undefined): RosterDevice | undefined {
+  const own = snapshot?.roster.find((member) => member.id === snapshot.memberId);
+  return own?.devices.find((each) => each.id !== snapshot?.deviceId && each.isCastee === true);
+}
+
+/** How the castee plays, as it says in the cast's session (ownCasteeIn). */
 function casteePlaybackIn(snapshot: TogetherSnapshot | undefined): PlaybackReport | undefined {
-  if (snapshot === undefined) {
-    return undefined;
-  }
-  const devices = snapshot.roster.flatMap((member) => member.devices);
-  const castee =
-    leaderOf(snapshot) ??
-    devices.find((each) => each.id !== snapshot.deviceId && each.playback !== undefined);
-  return castee?.playback;
+  return ownCasteeIn(snapshot)?.playback;
 }
 
 /**
@@ -151,8 +150,8 @@ export function holdsNoFilmIn(snapshot: TogetherSnapshot | undefined): boolean {
 }
 
 /**
- * How the castee's device stands in the cast's session (D569 §1, §6), its roster's word for it: the
- * leader, or another of this remote's member's devices that plays. "absent" where the roster shows
+ * How the castee's device stands in the cast's session (D569 §1, §6), its roster's word for its
+ * castee (ownCasteeIn). "absent" where the roster shows
  * none; "loading" where it stands so, which the server says of a device that has never yet said it
  * is ready to play; else "present". Read from the session, not this page's memory, a page opened
  * during the start says the same.
@@ -160,15 +159,7 @@ export function holdsNoFilmIn(snapshot: TogetherSnapshot | undefined): boolean {
 export function casteeStandingIn(
   snapshot: TogetherSnapshot | undefined,
 ): "absent" | "loading" | "present" {
-  if (snapshot === undefined) {
-    return "absent";
-  }
-  const own = snapshot.roster.find((member) => member.id === snapshot.memberId);
-  const castee =
-    leaderOf(snapshot) ??
-    own?.devices.find(
-      (each) => each.id !== snapshot.deviceId && (each.role === "video" || each.role === "both"),
-    );
+  const castee = ownCasteeIn(snapshot);
   if (castee === undefined) {
     return "absent";
   }

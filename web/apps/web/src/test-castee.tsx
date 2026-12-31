@@ -70,7 +70,14 @@ export async function receiverSays(
   server: ReturnType<typeof liveAndSession>["session"],
   playback: Readonly<Record<string, unknown>>,
 ): Promise<void> {
-  const receiver = { id: 7, role: "video", isLeader: true, status: "watching", playback };
+  const receiver = {
+    id: 7,
+    role: "video",
+    isLeader: true,
+    isCastee: true,
+    status: "watching",
+    playback,
+  };
   await server.say({
     type: "roster",
     roster: [{ id: 2, name: "owner", isHost: true, devices: [{ id: 5, role: "panel" }, receiver] }],
@@ -194,7 +201,12 @@ export const welcome = {
 
 /** The cast's roster, its receiver's video leading it. */
 export const receiverLeads = [
-  { id: 2, name: "owner", isHost: true, devices: [{ id: 6, role: "video", isLeader: true }] },
+  {
+    id: 2,
+    name: "owner",
+    isHost: true,
+    devices: [{ id: 6, role: "video", isLeader: true, isCastee: true }],
+  },
 ] as const;
 
 /** The cast this device sends, as the live connection says it, its receiver having said Use. */

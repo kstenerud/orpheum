@@ -9,6 +9,7 @@ import { act, useState, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  casteeStandingIn,
   useCasteeTarget,
   type CasteeOf,
   type CasteeTarget,
@@ -47,7 +48,7 @@ const snapshot = {
   groupPlacedByRttMs: undefined,
   roster: [
     {
-      id: 2,
+      id: 1,
       name: "owner",
       isHost: true,
       devices: [
@@ -58,6 +59,7 @@ const snapshot = {
           cannotKeepUp: undefined,
           status: undefined,
           isLeader: true,
+          isCastee: true,
           playback,
         },
       ],
@@ -261,6 +263,40 @@ describe("the castee as the playback target (D555 §8)", () => {
       level: 0.5,
       isMuted: true,
     });
+  });
+
+  // The remote's menus went while a guest's device led (the owner's cast, staging, 2026-12-31).
+  it("takes its castee's say while another member's device leads the Watch Together session", async () => {
+    const [own] = snapshot.roster;
+    if (own === undefined) {
+      throw new Error("the snapshot has no member");
+    }
+    const castee = own.devices.map((device) => ({ ...device, isLeader: false }));
+    const guestLeads = {
+      ...snapshot,
+      roster: [
+        { ...own, devices: castee },
+        {
+          ...own,
+          id: 3,
+          name: "guest",
+          isHost: false,
+          devices: [
+            { id: 9, role: "video", isBuffering: false, isLeader: true, status: "loading" },
+          ],
+        },
+      ],
+    } as unknown as TogetherSnapshot;
+    const session = { snapshot: guestLeads, connection: heardConnection() };
+    const target = await targetOf({
+      worked: session,
+      cast: session,
+      sent: { fileId: 4, durationMs: 600_000 },
+      isHeard: true,
+    });
+    expect(target().choices).toMatchObject({ kind: "castee", playback });
+    expect(target().sound).toMatchObject({ volume: 0.5 });
+    expect(casteeStandingIn(guestLeads)).toBe("present");
   });
 
   it("shows a sound choice the castee never answers until unansweredChoiceMs, then the castee's own say again, stepped from (D819)", async () => {

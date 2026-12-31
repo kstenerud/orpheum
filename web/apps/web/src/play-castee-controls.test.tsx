@@ -707,6 +707,7 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
             {
               id: 7,
               role: "panel",
+              isCastee: true,
               playback: {
                 delivery: "converted",
                 sound: { soundOffsetMs: -400 },

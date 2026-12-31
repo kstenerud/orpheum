@@ -258,7 +258,7 @@ describe("the cast remote says the receiver waits for a press on its own remote 
         isHost: true,
         devices: [
           { id: 5, role: "panel" },
-          { id: 6, role: "video", castState },
+          { id: 6, role: "video", isCastee: true, castState },
         ],
       },
     ],

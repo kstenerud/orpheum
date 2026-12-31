@@ -147,6 +147,7 @@ describe("Report a problem from the cast's remote (D524 §2)", () => {
               id: 7,
               role: "video",
               isLeader: true,
+              isCastee: true,
               playback: { delivery: "converted", qualityKbps: 4000, linkKbps: 12_000 },
             },
           ],
