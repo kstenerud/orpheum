@@ -319,9 +319,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("runner", choices=["playwright"])
     parser.add_argument("--narrowed", default="", help="the arguments at the command's end that narrow it")
-    parser.add_argument("command", nargs=argparse.REMAINDER)
-    arguments = parser.parse_args(argv)
-    command = arguments.command[1:] if arguments.command[:1] == ["--"] else arguments.command
+    # The command is everything after the first `--`, split off here: argparse's REMAINDER would take
+    # the options after the runner as the command's own.
+    given = sys.argv[1:] if argv is None else argv
+    split = given.index("--") if "--" in given else len(given)
+    arguments = parser.parse_args(given[:split])
+    command = given[split + 1:]
     if not command:
         parser.error("name the command after --")
     return playwright(command, shlex.split(arguments.narrowed))

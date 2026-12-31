@@ -220,6 +220,12 @@ class Playwright(unittest.TestCase):
         self.assertEqual(flake_retry.without_tail(["npx", "playwright", "--grep", "stay in step"],
                                                   ["--grep", "stay in step"]), ["npx", "playwright"])
 
+    def test_the_command_is_what_follows_the_dashes_and_the_options_before_them_are_the_wrappers(self) -> None:
+        for narrowed, tail in (("", []), ("--grep 'stay in step'", ["--grep", "stay in step"])):
+            with mock.patch.object(flake_retry, "playwright", return_value=0) as run:
+                flake_retry.main(["playwright", f"--narrowed={narrowed}", "--", "env", "npx", "playwright", "--x"])
+            run.assert_called_once_with(["env", "npx", "playwright", "--x"], tail)
+
     def test_a_run_stopped_at_its_first_failure_is_never_retried(self) -> None:
         with mock.patch.object(flake_retry.subprocess, "run") as run, \
                 mock.patch.object(flake_retry, "retried") as retried:
