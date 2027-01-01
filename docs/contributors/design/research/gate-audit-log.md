@@ -1031,3 +1031,24 @@ leaves none and does not spend the day's mark.
   importing tests reach (`revert_red_web.importing_tests` and their imports) and the web's
   configuration, not the whole `web` tree. About 260 s of this run's stale probes would have kept
   their verdicts. A gate change; not started.
+
+### 2027-01-01: make check
+
+- **Runs:** 37 in the day, median 213 s, 19 failed; 1 ran on a tree an earlier run had passed
+  (119 s), 2 again on one that had failed (478 s). The slowest, 821 s against a budget of 90 s
+  (2026-12-31 09:29, a D905 agent's worktree, exit 2), at a load of 26.4 to 10.4: `web-lint` 329 s,
+  the browser steps 257 s (the browser tier failed), `web-test` 223 s (only the tests the changes
+  reach), `go-test` 190 s, `web-format-check` 186 s, `go-vet` 161 s, side by side.
+- **Needed, or tossed?** The generated-code checks and `web-typecheck` trusted their passes. The
+  `web-lint` 329 s and `web-format-check` 186 s are most likely caches thrown away. Both keep their
+  caches under the worktree's own `node_modules/.cache`, which a new worktree's `npm ci` starts empty.
+  ESLint keys its cache by absolute path, so even a copied cache would miss. Every agent's first
+  `make check` therefore lints and format-checks the whole web tree. The run came before the two steps
+  recorded their skips (commit "feat(gates): the web lint and format check record how many files their
+  caches let them skip", 01-01 02:43), so this is read from the layout, not from the record. The next
+  entries will show it in numbers. The rest is load (26, with agents' runs beside it), and the 19
+  failures are agents' work in progress.
+- **Proposal, for the owner** (a gate change, not started): when the count shows a cold cache,
+  `make check` lints and format-checks only the web files changed since the nearest pass, and the
+  files their changed exports reach. `make check-pr`'s web lint already narrows this way. A worktree's
+  first run would save most of about 330 s. Wait for a day of the new counts first, to confirm.
