@@ -46251,4 +46251,11 @@ spare one of them costs more later.
 4. **AGENTS.md says it** in rule 1: version raises, migrations and API changes are cheap here;
    never shape a design to spare one.
 
-**Status:** decided (2027-01-01).
+**Status:** decided and built (2027-01-01): check 8, AGENTS.md rule 1, lead.md §2.
+
+**Proven by:**
+
+- 1: `test_a_new_decision_steering_around_a_seam_without_the_direct_form_fails`, `test_the_direct_form_paragraph_satisfies_it`, `test_decisions_before_d910_and_ones_already_recorded_are_not_read`, `test_the_branch_check_names_the_commit_and_a_later_direct_form_cures_it` in scripts/tests/test_make_check_gates.py
+- 2: `test_a_new_decision_steering_around_a_seam_without_the_direct_form_fails`, `test_the_direct_form_paragraph_satisfies_it`, `test_decisions_before_d910_and_ones_already_recorded_are_not_read`, `test_the_branch_check_names_the_commit_and_a_later_direct_form_cures_it` in scripts/tests/test_make_check_gates.py
+- 3: `test_the_contract_and_the_leads_guide_say_it` in scripts/tests/test_make_check_gates.py
+- 4: `test_the_contract_and_the_leads_guide_say_it` in scripts/tests/test_make_check_gates.py

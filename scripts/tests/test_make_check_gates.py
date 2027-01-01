@@ -204,6 +204,14 @@ class DecisionShowsTheDirectForm(unittest.TestCase):
             self.assertEqual(cd.check_branch(base), 0)
         self.assertIn(f"{steered[:12]} {cd.LIVE_LOG}: D910 says \"stays 16\"", out.getvalue())
 
+    def test_the_contract_and_the_leads_guide_say_it(self):
+        agents = " ".join((Path(cd.ROOT) / "AGENTS.md").read_text().split())
+        self.assertIn("never shape a design to spare one, and a decision steering around one shows the direct form "
+                      "first (D910)", agents)
+        lead = " ".join((Path(cd.ROOT) / "docs/contributors/lead.md").read_text().split())
+        self.assertIn("A wire or schema decision gets an independent design first** (D910 §3)", lead)
+        self.assertIn("Don't include the lead's proposal.", lead)
+
 
 if __name__ == "__main__":
     unittest.main()
