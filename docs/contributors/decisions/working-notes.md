@@ -46222,3 +46222,33 @@ D908 §2 came to promise a wire change under a released version (agent-failures 
    released (v0.14.0). The next release carries it.
 
 **Status:** decided (2027-01-01).
+
+## D910 — A decision that steers around a seam shows the direct form first
+
+**Asked by the owner** (2027-01-01): "Yes that sounds good. Agreed on the proposed D910. In my
+professional experience, a hacky solution mortgages the future every time. When the bill comes due,
+it's FAR more expensive then doing it right in the first place." The lead had weighed a version
+raise as dear and written D908 §2 to keep 16 (agent-failures A158); the owner named the lean: "we've
+built this system such that migrations are cheap."
+
+Raising a version, adding a migration, changing an API or a message, or moving a package boundary is
+cheap here: beta allows breaks with no compatibility kept (D455), a wire change raises the protocol by
+rule (D675 §2), and migrations are append-only steps that the gate checks (rule 8). A design shaped to
+spare one of them costs more later.
+
+1. **The direct form first.** A decision that offers options, or that recommends leaving a seam
+   unchanged, states the design as if changing the seam cost nothing, in a paragraph headed
+   `**Direct form:**`. Where the recommendation differs from it, that paragraph names what in this
+   codebase makes the direct form dear. Sparing a version raise, a migration or an API change is not
+   such a cost.
+2. **A lint.** `check_docs.py` check 8 fails a decision from D910 on whose words steer around a
+   seam (the wording `SEAM_AVOIDED_RE` lists) and that has no `**Direct form:**` paragraph. It runs on the tree and per commit
+   (`--base`). Words cannot judge meaning: the lint makes sure the comparison is written, not that
+   it is right.
+3. **An independent design.** Before the lead recommends a decision on the wire or the schema, a
+   fresh agent is given only the problem, not the lead's proposal, and designs the clean form. If the
+   two differ, the owner sees both (lead.md §2).
+4. **AGENTS.md says it** in rule 1: version raises, migrations and API changes are cheap here;
+   never shape a design to spare one.
+
+**Status:** decided (2027-01-01).

@@ -61,7 +61,10 @@ done. *Standards: makefile.md §4.*
    silent, ambiguous or wrong, propose and ask the owner; do not invent design, and do not
    quietly build around it. A decision is the best answer on what was known then: when evidence
    shows one wrong, or you find a better way, tell the owner at once with the change you propose,
-   recorded as a new decision naming what it amends (principles §27). *Review, and the owner.*
+   recorded as a new decision naming what it amends (principles §27). Version raises, migrations
+   and API changes are cheap here (D455, D675, rule 8): never shape a design to spare one, and a
+   decision steering around one shows the direct form first (D910). *Review, the owner, and
+   `check_docs.py` check 8.*
 2. **The gates are the owner's.** Edits to lint and compiler configuration, `Makefile`,
    `scripts/`, `.claude/`, `.githooks/`, `.github/`, `deps/*.allow`, `internal/archtest/` and
    test baselines are refused. Never loosen a gate to make code pass; if one is wrong, tell the

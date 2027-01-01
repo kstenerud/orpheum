@@ -915,6 +915,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D907](working-notes.md#d907--a-listed-flake-is-run-once-more-alone-and-its-occurrence-kept-the-run-goes-on-if-it-passes) A listed flake is run once more, alone, and its occurrence kept; the run goes on if it passes
 - [D908](working-notes.md#d908--the-core-alone-judges-when-a-leader-has-caught-up-after-its-stall-and-tells-the-leaders-page) The core alone judges when a leader has caught up after its stall, and tells the leader's page — *revisited by D909*
 - [D909](working-notes.md#d909--d908s-word-to-the-leaders-page-is-a-field-of-its-own-and-the-protocol-goes-to-17) D908's word to the leader's page is a field of its own, and the protocol goes to 17
+- [D910](working-notes.md#d910--a-decision-that-steers-around-a-seam-shows-the-direct-form-first) A decision that steers around a seam shows the direct form first
 
 ## Archived
 

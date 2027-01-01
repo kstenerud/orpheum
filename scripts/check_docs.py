@@ -41,6 +41,14 @@ repo-hygiene gates this follows:
    commit-like token fails, resolving here or not; an upstream commit is named by its URL or as
    `project@hash`. ``scripts/commit_hashes.allow`` lists those written before the rule, and a
    word that only looks like one.
+8. **A decision that steers around a seam shows the direct form** (D910). A decision added to the
+   live log, from D910 on, whose words avoid a seam change (a version that "stays", "not a new
+   protocol version", "without a migration", a reuse "instead", "additive", a "shim", "backward
+   compatible") carries a ``**Direct form:**`` paragraph: the design as if raising the version,
+   adding the migration or changing the API cost nothing, and, where the decision differs, what in
+   this codebase makes that form dear. Such changes are cheap here by construction; the lean to
+   avoid them is the agent's (agent-failures A158). Checked, like 6, against HEAD and per commit
+   with ``--base``. Words cannot judge meaning: this makes the comparison written, not right.
 
 Deliberately not checked: external URLs (the network is not a gate), and bare ``Dn``
 mentions *resolving* (they are checked only against the archive list and the maximum).
@@ -75,6 +83,14 @@ EXPLICIT_ANCHOR_RE = re.compile(r"""<a\s+[^>]*(?:name|id)=["']([^"']+)["']""")
 ARCHIVE_NOTE_RE = re.compile(r"^> \*\*Archived [^*]*\*\*(.*)$", re.M)
 STATUS_RE = re.compile(r"(?ms)^\*\*Status:?\*\*(.*?)(?=\n\n|\Z)")
 BUILT_RE = re.compile(r"\bbuilt\b", re.I)
+# Check 8's words of a design steered around a seam change, and the paragraph that answers them.
+SEAM_AVOIDED_RE = re.compile(
+    r"\bstays? (at )?\d+\b|\bnot a new (protocol )?version\b"
+    r"|\bwithout (a |any |the )?(new )?(protocol |version |API )?(bump|migration|version|protocol change)"
+    r"|\breus(e|es|ing)\b[^.]{0,60}\binstead\b|\badditive\b|\bshims?\b|\bbackwards?[- ]compatib"
+    r"|\bavoids? (a |the )?(version bump|migration|protocol bump|API change|seam change)", re.I)
+DIRECT_FORM_RE = re.compile(r"(?m)^\*\*Direct form:\*\*")
+DIRECT_FORM_FROM = 910
 # Words before "built" that say it is not built yet: "not built", "to be built", "being built".
 NOT_YET_BUILT = {"not", "be", "being", "nothing", "never", "unbuilt", "yet"}
 
@@ -383,6 +399,21 @@ def built_on_arrival_message(n: int, where: str) -> str:
             "a later commit says built, once its clauses are read back against the code (P31)")
 
 
+def steers_around_a_seam(before_log: str, after_log: str) -> list[int]:
+    """Decisions from D910 on that the after log adds, whose words avoid a seam change, with no
+    Direct form paragraph."""
+    before, after = entries(before_log), entries(after_log)
+    return [n for n in sorted(set(after) - set(before))
+            if n >= DIRECT_FORM_FROM and SEAM_AVOIDED_RE.search(after[n]) and not DIRECT_FORM_RE.search(after[n])]
+
+
+def steers_around_a_seam_message(n: int, entry: str, where: str) -> str:
+    said = m.group(0) if (m := SEAM_AVOIDED_RE.search(entry)) else ""
+    return (f"{where}: D{n} says \"{said}\", steering around a seam change, and has no **Direct form:** "
+            "paragraph. Write the design as if the version bump, migration or API change cost nothing, and, "
+            "where the decision differs, what in this codebase makes that form dear (D910, agent-failures A158)")
+
+
 def _git(*args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=False)
 
@@ -397,6 +428,9 @@ def check_branch(base: str) -> int:
         return 1
     # Each decision recorded as built and saying so since, with the commit that recorded it.
     recorded_built: dict[int, str] = {}
+    # Each decision recorded steering around a seam with no Direct form since (check 8), likewise.
+    steered: dict[int, str] = {}
+    now: dict[int, str] = {}
     for commit in listed.stdout.split():
         after = _git("show", f"{commit}:{LIVE_LOG}").stdout
         parent = _git("show", f"{commit}^:{LIVE_LOG}")
@@ -405,11 +439,17 @@ def check_branch(base: str) -> int:
         for n in [n for n in recorded_built if n in now and not says_built(now[n])]:
             del recorded_built[n]
         recorded_built.update((n, commit) for n in built_on_arrival(before, after))
+        for n in [n for n in steered if n in now and DIRECT_FORM_RE.search(now[n])]:
+            del steered[n]
+        steered.update((n, commit) for n in steers_around_a_seam(before, after))
     errors = [built_on_arrival_message(n, f"{commit[:12]} {LIVE_LOG}") for n, commit in recorded_built.items()]
+    errors += [steers_around_a_seam_message(n, now.get(n, ""), f"{commit[:12]} {LIVE_LOG}")
+               for n, commit in steered.items()]
     for e in errors:
         print(e)
-    print(f"check_docs: no decision recorded as built in {base}..HEAD" if not errors
-          else f"check_docs: {len(errors)} decision(s) recorded as built", file=sys.stderr)
+    print(f"check_docs: no decision recorded as built or steering around a seam in {base}..HEAD" if not errors
+          else f"check_docs: {len(errors)} decision(s) recorded as built or steering around a seam",
+          file=sys.stderr)
     return 1 if errors else 0
 
 
@@ -429,6 +469,9 @@ def main() -> int:
     committed = _git("show", f"HEAD:{LIVE_LOG}")
     if committed.returncode == 0 and LIVE_LOG in texts:
         errors += [built_on_arrival_message(n, LIVE_LOG) for n in built_on_arrival(committed.stdout, texts[LIVE_LOG])]
+        live = entries(texts[LIVE_LOG])
+        errors += [steers_around_a_seam_message(n, live[n], LIVE_LOG)
+                   for n in steers_around_a_seam(committed.stdout, texts[LIVE_LOG])]
     nlinks = sum(len(links(t)) for t in texts.values())
     for e in errors:
         print(e)

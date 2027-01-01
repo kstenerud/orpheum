@@ -166,5 +166,44 @@ class DecisionBuiltOnArrival(unittest.TestCase):
             self.assertEqual(cd.check_branch(base), 0)
 
 
+class DecisionShowsTheDirectForm(unittest.TestCase):
+    LOG = "# Log\n\n## D909 — Before\n\n**Status:** Decided.\n\nThe protocol stays 16.\n"
+    DIRECT = "**Direct form:** the roster gains a field and the protocol goes to 17.\n\n"
+
+    def entry(self, text: str, n: int = 910) -> str:
+        return f"## D{n} — New\n\n**Status:** Decided.\n\n{text}\n"
+
+    def test_a_new_decision_steering_around_a_seam_without_the_direct_form_fails(self):
+        for text in ("The protocol stays 16.", "The field is not a new protocol version.",
+                     "It ships without a version bump.", "It ships without a migration.",
+                     "It reuses the roster's status instead.", "The change is additive.",
+                     "A shim keeps the old client working.", "It stays backward-compatible.",
+                     "This avoids a migration."):
+            self.assertEqual(cd.steers_around_a_seam(self.LOG, self.LOG + self.entry(text)), [910], text)
+        for text in ("The protocol goes to 17.", "Migration 0137 adds the column.", "The page follows the group."):
+            self.assertEqual(cd.steers_around_a_seam(self.LOG, self.LOG + self.entry(text)), [], text)
+
+    def test_the_direct_form_paragraph_satisfies_it(self):
+        self.assertEqual(cd.steers_around_a_seam(self.LOG, self.LOG + self.entry(self.DIRECT + "The protocol stays 16.")),
+                         [])
+
+    def test_decisions_before_d910_and_ones_already_recorded_are_not_read(self):
+        self.assertEqual(cd.steers_around_a_seam(self.LOG, self.LOG + self.entry("The protocol stays 16.", 908)), [])
+        recorded = self.LOG + self.entry("The protocol stays 16.")
+        self.assertEqual(cd.steers_around_a_seam(recorded, recorded + "More.\n"), [])
+
+    def test_the_branch_check_names_the_commit_and_a_later_direct_form_cures_it(self):
+        repo = Repo({cd.LIVE_LOG: self.LOG})
+        base = repo.commit("docs: base")
+        steered = repo.commit("docs: D910", {cd.LIVE_LOG: self.LOG + self.entry("The protocol stays 16.")})
+        with mock.patch.object(cd, "ROOT", repo.root), contextlib.redirect_stdout(io.StringIO()) as out, \
+                contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(cd.check_branch(base), 1)
+            repo.commit("docs: D910's direct form",
+                        {cd.LIVE_LOG: self.LOG + self.entry(self.DIRECT + "The protocol stays 16.")})
+            self.assertEqual(cd.check_branch(base), 0)
+        self.assertIn(f"{steered[:12]} {cd.LIVE_LOG}: D910 says \"stays 16\"", out.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()

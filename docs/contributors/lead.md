@@ -93,6 +93,12 @@ cache reads were 85% of the bill, agents 77% of it.
   tree failed the Stop hook three times, so `pre_agent.py` now refuses the launch). The lead rebases each finished branch onto main and fast-forwards. Each agent
   gets its own D-number range, with "Reserved" entries committed on main first (check-docs fails a
   numbering gap), and its own block of VQ numbers.
+- **A wire or schema decision gets an independent design first** (D910 §3). Before recommending one,
+  brief a fresh agent (Opus, read-only, so Explore or Plan) with the problem alone: what is wrong, the
+  code it lives in, and that raising the protocol, adding a migration or changing an API costs nothing
+  here. Don't include the lead's proposal. If its clean form differs from the lead's, the owner sees both,
+  with what in the code makes the clean one dear, if anything does. D908 §2 kept a released version by
+  reusing a status; the clean form was a field of its own (A158, D909).
 - **In a worktree, install web dependencies for real** (`npm --prefix web ci`); a symlinked
   `node_modules` gets emptied by `npm ci` through the link (2026-10-01).
 - **Never stage beside an agent working in the same tree:** its commit takes the whole index
