@@ -379,7 +379,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D371](working-notes.md#d371--a-session-has-a-leader-that-plays-as-a-device-plays-alone-everyone-else-catches-up-to-it-and-a-cast-takes-its-senders-part) A session has a leader that plays as a device plays alone; everyone else catches up to it, and a cast takes its sender's part — *revisited by D372, D905*
 - [D372](working-notes.md#d372--a-sessions-lead-passes-to-its-longest-present-player-while-the-hosts-screen-is-gone-and-a-person-is-in-one-session-at-most) A session's lead passes to its longest-present player while the host's screen is gone, and a person is in one session at most — *revisited by D373, D374, D375, D377, D771*
 - [D373](working-notes.md#d373--no-ones-stall-holds-a-watch-together-group-a-leader-stalled-past-a-short-grace-passes-the-lead) No one's stall holds a Watch Together group: a leader stalled past a short grace passes the lead — *revisited by D374, D906*
-- [D374](working-notes.md#d374--only-a-device-playing-the-film-can-lead-a-casts-sender-never-does) Only a device playing the film can lead; a cast's sender never does
+- [D374](working-notes.md#d374--only-a-device-playing-the-film-can-lead-a-casts-sender-never-does) Only a device playing the film can lead; a cast's sender never does — *revisited by D908*
 - [D375](working-notes.md#d375--a-session-left-with-no-player-keeps-its-playing-state-and-goes-on-as-it-was-when-a-leader-returns) A session left with no player keeps its playing state, and goes on as it was when a leader returns — *revisited by D376*
 - [D376](working-notes.md#d376--a-new-leader-that-remembers-its-place-sets-the-groups-position-else-the-cores-stands) A new leader that remembers its place sets the group's position; else the core's stands — *revisited by D377*
 - [D377](working-notes.md#d377--who-leads-a-watch-together-session-and-from-where-one-procedure) Who leads a Watch Together session, and from where: one procedure
@@ -913,6 +913,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D905](working-notes.md#d905--a-castee-says-only-what-it-alone-knows-the-core-sends-a-playbacks-tracks-once) A castee says only what it alone knows; the core sends a playback's tracks once
 - [D906](working-notes.md#d906--a-player-tells-the-core-its-stall-is-a-sound-switchs-refill-which-keeps-the-lead-longer) A player tells the core its stall is a sound switch's refill, which keeps the lead longer
 - [D907](working-notes.md#d907--a-listed-flake-is-run-once-more-alone-and-its-occurrence-kept-the-run-goes-on-if-it-passes) A listed flake is run once more, alone, and its occurrence kept; the run goes on if it passes
+- [D908](working-notes.md#d908--the-core-alone-judges-when-a-leader-has-caught-up-after-its-stall-and-tells-the-leaders-page) The core alone judges when a leader has caught up after its stall, and tells the leader's page
 
 ## Archived
 

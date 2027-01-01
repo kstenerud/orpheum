@@ -46180,3 +46180,31 @@ only keeps it from failing a run while its cause is sought.
 - 3: test_flake_retry.py "test_a_gate_run_retries_at_most_its_budget_across_its_steps", "test_a_run_whose_retries_are_spent_is_not_retried"
 - 4: test_flake_retry.py "test_a_revert_red_probe_retries_nothing", "test_a_failure_outside_a_test_is_never_retried", "test_an_error_no_test_holds_makes_the_run_unclean", "test_a_run_stopped_at_its_first_failure_is_never_retried"; test_go_test_timings.py "test_a_package_that_failed_outside_its_tests_is_unattributed"
 - 5: test_flake_retry.py "test_a_known_flake_passing_on_its_retry_lets_the_run_through_and_is_kept", "test_an_occurrence_goes_at_the_end_of_its_entrys_list", "test_in_ci_the_occurrence_is_kept_for_the_artifact_and_the_register_left_alone"; test_ci_evidence.py "test_mains_retried_flakes_since_the_last_look_reach_their_entries", "test_mains_failed_runs_since_the_last_look_are_listed", "test_a_failed_request_keeps_no_time_so_the_look_stays_owed"; test_session_hooks.py "test_the_morning_ci_look_is_owed_at_a_sessions_start_until_todays_is_made"
+
+## D908 — The core alone judges when a leader has caught up after its stall, and tells the leader's page
+
+**Asked by the owner** (2027-01-01): "go with your recommendations", on the lead's proposal for F4
+(flakes.md, reading (c) of 2026-12-31): one judge, the core's. Amends D374, whose catch-up each end
+judged over on its own.
+
+A leader whose group played on through its stall catches up to the group (D374). Until now the
+page ended its catch-up by its own projection of the group (`isCaughtUp` in together-leader.ts,
+within `leaveDriftUpToMs`) and led uncorrected from then on, while the core ended its own by the
+leader's reported position (`inStep` in leader.go, within `driftLeftAlone`) and only then placed
+the group by the leader again (`leaderCatchesUp` in group.go). Where the two projections differed
+enough that the page judged itself in step and the core did not, nothing ended the core's
+catch-up. The leader no longer moved toward the group, the group was no longer placed by the
+leader, and the followers followed a group a steady offset from the host, for good.
+
+1. **The core is the one judge.** A leader's catch-up ends only when the core's `inStep` says so,
+   as today. The page no longer ends it by its own projection.
+2. **The core tells the leader's page.** The session's view carries, for the leader, whether the
+   core holds it catching up, at each change of that; a wire field, not a new protocol version
+   (api.ProtocolVersion stays 16; the recordings are re-recorded).
+3. **The page follows its group while the core says it catches up**, as a follower does, correcting
+   toward the group's place, and leads uncorrected only once the core's word ends it. A page that
+   has the core's word that no catch-up is held leads, whatever its own projection says.
+4. **A change of the group** (a seek, a pause, a stand for its only player's stall) ends the
+   catch-up at both ends, as D374 says.
+
+**Status:** decided (2027-01-01).
