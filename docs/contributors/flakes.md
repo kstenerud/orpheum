@@ -804,9 +804,17 @@ without the bar of what plays. The file's first case, at 3127 ms; its other 13 c
 **Occurrences:**
 - 2026-12-23, the Stop hook's `make check-turn` on main, in a turn that changed only Go and docs
   (a look at a gone file ends its job).
+- 2027-01-01 02:53 UTC, the Stop hook's `make check-turn` on main, in a turn that changed only docs;
+  passed three times alone.
 
-**Next step:** if it recurs, read whether the case's wait gives up before the bar's lazily loaded
-code has come in on a cold first import, and let it wait for that code rather than a fixed time.
+**Cause, read:** `signedInMarkupAt` (test-app.tsx) waits for no `[data-screen-loading]` and then a
+600 ms quiet spell. The bar's place loads its code on its own (now-playing-place-code.tsx) behind a
+`Suspense` whose fallback was `null`, unmarked, so on a slow cold import the quiet spell passed
+before the bar came, and the markup without it was returned.
+
+**Fixed:** the bar's place shows a marked, hidden fallback while its code comes, as a screen's
+Loading… is marked (screen-load.tsx), so the helper waits for the code itself. Pinned by
+now-playing-place-code.test.tsx.
 
 ### F19 — `make check-pr-failed`'s test-browser step, `npm ci` in `.git/check-pr/tree/web`
 

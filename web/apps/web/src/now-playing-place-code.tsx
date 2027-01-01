@@ -20,13 +20,17 @@ const loadPlace = async (): Promise<{ default: typeof NowPlayingPlaceComponent }
 let place = preloadableScreen("now-playing-place", loadPlace);
 let Place: ScreenOf<typeof NowPlayingPlaceComponent> = place.component;
 
-/** The bar of what plays on every page (now-playing.tsx), once its code has come. */
+/**
+ * The bar of what plays on every page (now-playing.tsx), once its code has come. Until then an
+ * empty, hidden mark, as a screen's Loading… is marked (screen-load.tsx), so a test that takes the
+ * page's markup waits for the bar's code, not for a quiet spell a cold load outlasted (flakes.md F20).
+ */
 export function NowPlayingPlace(
   props: ComponentProps<typeof NowPlayingPlaceComponent>,
 ): JSX.Element {
   return (
     <ScreenCodeCatch resetKey="now-playing-place">
-      <Suspense fallback={null}>
+      <Suspense fallback={<span data-screen-loading="" hidden />}>
         <Place {...props} />
       </Suspense>
     </ScreenCodeCatch>
