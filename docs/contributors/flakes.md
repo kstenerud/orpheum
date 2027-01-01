@@ -34,23 +34,6 @@ entry's **Next step**.
 
 ## Entries
 
-### F51 — the browser tier's server: the core's port taken between `freePort` and the core's listen
-
-**Seen as:** `bind: address already in use`, under `Error: the core exited (1):` from `waitUntilReady`
-(`web/e2e/server.ts`), failing the worker's first spec (`failures.spec.ts:44` the first time).
-
-**Occurrences:**
-- 2027-01-01, `make check-pr`'s test-browser step, nothing else holding the gate lock; the core said
-  `orpheum: listen on 127.0.0.1:<port>: … bind: address already in use`.
-
-**Cause (from the log):** `freePort` asks the kernel for a free port, closes it, and the core
-listens on it only after the instances are made and seeded, seconds later. In that gap another
-worker's server, or an outgoing connection's ephemeral port, can take it.
-
-**Next step:** fix it in `startServer`: when the core exits before it is ready saying `address
-already in use`, write its config with a fresh port and start it again (a few tries), with a test
-that holds the first port taken.
-
 ### F49 — `TestCore_ServesThisMachinesPortBesideItsOwn` (`cmd/orpheum`): the core not ready in 60 s under `-race`
 
 **Seen as:** `waited 1m0s for the core to be ready`, at `this_machine_test.go:81`, in the nightly

@@ -13,11 +13,11 @@
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { request } from "@playwright/test";
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { filmCache } from "./film-cache.ts";
+import { freePort, onAFreePort } from "./free-port.ts";
 import { deliveries, ownAddresses, rewritten, rewrittenMessage } from "./local-paths.ts";
 import { buildReleasedClients, isCrossReleaseRun } from "./released-builds.ts";
 
@@ -191,23 +191,6 @@ const warmUpArguments = [
   ...["-movflags", "+faststart"],
 ];
 
-function freePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const probe = createServer();
-    probe.once("error", reject);
-    probe.listen(0, "127.0.0.1", () => {
-      const address = probe.address();
-      probe.close(() => {
-        if (address === null || typeof address === "string") {
-          reject(new Error("no port"));
-        } else {
-          resolve(address.port);
-        }
-      });
-    });
-  });
-}
-
 /**
  * The core instance's full config (D242): where it listens, its home network and its log. The browser
  * reaches it on loopback, which a deployment never counts as home (the Plex-chain review's L1), so the
@@ -354,24 +337,19 @@ function startRole(
 
 /**
  * Makes the core's and the node's instances, each of its own (D242), as an admin makes them, with
- * their full configs written for the test.
+ * the node's full config written for the test; the core's is written as it starts, with its port
+ * (writeCoreConfig).
  */
 function makeInstances(paths: {
   binary: string;
   root: string;
   libraries: readonly string[];
   ffmpegDirectory: string;
-  port: number;
-  isOnTheMachinesNetwork: boolean;
 }): Launch["instances"] {
-  const { binary, root, libraries, ffmpegDirectory, port, isOnTheMachinesNetwork } = paths;
+  const { binary, root, libraries, ffmpegDirectory } = paths;
   const instances = { core: path.join(root, "core"), node: path.join(root, "node") };
   execFileSync(binary, ["default-config", instances.core]);
   execFileSync(binary, ["default-config", "--node", instances.node]);
-  writeFileSync(
-    path.join(instances.core, "persistent", "config.toml"),
-    coreConfigToml(port, isOnTheMachinesNetwork),
-  );
   writeFileSync(
     path.join(instances.node, "persistent", "config.toml"),
     nodeConfigToml({
@@ -381,6 +359,14 @@ function makeInstances(paths: {
     }),
   );
   return instances;
+}
+
+/** Writes the core instance's full config (coreConfigToml), listening on port. */
+function writeCoreConfig(core: string, port: number, isOnTheMachinesNetwork: boolean): void {
+  writeFileSync(
+    path.join(core, "persistent", "config.toml"),
+    coreConfigToml(port, isOnTheMachinesNetwork),
+  );
 }
 
 /**
@@ -534,16 +520,10 @@ export async function startServer(
     ...(shows === undefined ? [] : [makeSeries(ffmpeg, shows)]),
   ]);
 
-  const port = await freePort();
   const libraries = shows === undefined ? [library] : [library, shows];
-  const instances = makeInstances({
-    binary,
-    root,
-    libraries,
-    ffmpegDirectory,
-    port,
-    isOnTheMachinesNetwork,
-  });
+  const instances = makeInstances({ binary, root, libraries, ffmpegDirectory });
+  // The seed reads the config the core serves with; its port is found again as the core starts.
+  writeCoreConfig(instances.core, await freePort(), isOnTheMachinesNetwork);
   const seedPath = path.join(root, "seed.toml");
   writeFileSync(seedPath, seedToml(library, shows));
   execFileSync(binary, ["dev", "seed", "--instance", instances.core, "--seed", seedPath]);
@@ -553,11 +533,16 @@ export async function startServer(
     log += chunk.toString();
   };
   const launch: Launch = { binary, instances, appendToLog, webClient };
-  const core = startRole("core", launch);
-  const url = `http://127.0.0.1:${String(port)}`;
-  // The spec reads the address from here: in a worker, the server its fixture started.
-  process.env[serverAddressEnvVariable] = url;
-  await waitUntilReady(url, core, () => log);
+  // Seeded after its port was found, the core is started again on another if that was taken (F51).
+  const core = await onAFreePort(async (port) => {
+    writeCoreConfig(instances.core, port, isOnTheMachinesNetwork);
+    const started = startRole("core", launch);
+    const url = `http://127.0.0.1:${String(port)}`;
+    // The spec reads the address from here: in a worker, the server its fixture started.
+    process.env[serverAddressEnvVariable] = url;
+    await waitUntilReady(url, started, () => log);
+    return started;
+  });
   // The node dials the core's socket, which exists once the core answers: started now, its first
   // hello does not wait for a status tick.
   const node = startRole("node", launch);
