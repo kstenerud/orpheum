@@ -23,7 +23,7 @@ export type InputMode = "remote" | "touch" | "mouse";
  * What kind of device this is: a television's or a streaming stick's, a phone, a tablet, or a
  * computer.
  */
-export type DeviceKind = "television" | "phone" | "tablet" | "computer";
+type DeviceKind = "television" | "phone" | "tablet" | "computer";
 
 /** This device as reality has it (D914 §1), the one description the interface decides from. */
 export interface DeviceDescription {
@@ -38,7 +38,7 @@ export interface DeviceDescription {
 }
 
 /** What the description is made of, as the browser gives it; a test's names its own. */
-export interface DeviceFacts {
+interface DeviceFacts {
   /** The user agent names a television (isTelevision). */
   readonly isNamedTelevision: boolean;
   /** No pointer of any kind: `(any-pointer: none)`. */
@@ -63,7 +63,7 @@ const tabletShortSide = 600;
  * pointer that is no finger's, else a phone by a screen whose short side is under 600 px, else a
  * tablet. Pressed by its remote on a television, else by a finger or a mouse as its main pointer is.
  */
-export function deviceOf(facts: DeviceFacts): DeviceDescription {
+function deviceOf(facts: DeviceFacts): DeviceDescription {
   const kind = kindOf(facts);
   const input = inputOf(kind, facts);
   return {
@@ -266,7 +266,7 @@ const mousePointerQuery = "(pointer: fine)";
  * Tells changed as the page starts or stops matching media; returns the stopping. The one
  * subscription to a media query.
  */
-export function watchQuery(media: string, changed: () => void): () => void {
+function watchQuery(media: string, changed: () => void): () => void {
   if (typeof globalThis.matchMedia !== "function") {
     return () => undefined;
   }
