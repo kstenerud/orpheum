@@ -16,6 +16,7 @@ import {
   playerVideo,
   playFromTheStart,
   sessionSheet,
+  shownOverTheFilm,
 } from "./pages.ts";
 
 /** D243 §9: voice one-way under 300 ms, and audible loss under 2%. */
@@ -212,10 +213,14 @@ export async function hostPlays(host: Page, film: string): Promise<void> {
 }
 
 /**
- * The page's one Talk in sight: the bar's, or the panel's on a page a guest by link holds alone
- * (D782 §2); a hidden one, as the overlay's while it is down, is not pressed.
+ * The page's one Talk in sight: the bar's, the panel's on a page a guest by link holds alone
+ * (D782 §2), or on a Play page, which draws no bar (D913 §2), the player's overlay's, shown first
+ * by the pointer over the film as a person's would; a hidden one is not pressed.
  */
-function talkInSight(page: Page): ReturnType<Page["locator"]> {
+async function talkInSight(page: Page): Promise<ReturnType<Page["locator"]>> {
+  if ((await playerVideo(page).count()) > 0) {
+    await shownOverTheFilm(page, "Talk");
+  }
   return page.locator(".together-voice__talk:visible").first();
 }
 
@@ -434,11 +439,13 @@ async function turnVoiceOn(page: Page): Promise<void> {
   // (idiosyncrasies.md, "Firefox lists no devices to a page without the focus").
   await page.bringToFront();
   await expect(async () => {
-    const talk = talkInSight(page);
+    const talk = await talkInSight(page);
     if ((await talk.getAttribute("aria-pressed")) !== "true" && (await talk.isEnabled())) {
       await talk.click();
     }
-    await expect(talkInSight(page)).toHaveAttribute("aria-pressed", "true", { timeout: 2000 });
+    await expect(await talkInSight(page)).toHaveAttribute("aria-pressed", "true", {
+      timeout: 2000,
+    });
   }).toPass({ timeout: 30_000 });
 }
 
@@ -489,9 +496,9 @@ export async function expectTalkRingMoves(page: Page): Promise<void> {
     return;
   }
   await expect(async () => {
-    const level = await talkInSight(page).evaluate((button: HTMLElement) =>
-      Number(button.style.getPropertyValue("--level")),
-    );
+    const level = await (
+      await talkInSight(page)
+    ).evaluate((button: HTMLElement) => Number(button.style.getPropertyValue("--level")));
     expect(level).toBeGreaterThan(0);
   }).toPass({ timeout: 10_000 });
 }
