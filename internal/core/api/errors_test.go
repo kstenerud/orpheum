@@ -8,6 +8,7 @@ import (
 	"go/parser"
 	"go/token"
 	"net/http"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -124,6 +125,61 @@ func TestProblemBody_TheDocumentNamesEveryCodeOnceAndTypesItsDetail(t *testing.T
 	if len(detailByCode) != len(api.ProblemDetails()) {
 		t.Errorf("%d codes document a detail, want the %d with one", len(detailByCode), len(api.ProblemDetails()))
 	}
+}
+
+func TestProviderReasons_EachIsOneTheServerGives(t *testing.T) {
+	t.Parallel()
+	declared, named := map[string]bool{}, map[string]bool{}
+	entries, err := os.ReadDir(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if !strings.HasSuffix(entry.Name(), ".go") || strings.HasSuffix(entry.Name(), "_test.go") {
+			continue
+		}
+		parsed, err := parser.ParseFile(token.NewFileSet(), entry.Name(), nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, declaration := range parsed.Decls {
+			noteReasons(declaration, declared, named)
+		}
+	}
+	if len(declared) != len(api.ProviderReasons()) {
+		t.Fatalf("%d ProviderReason constants found in the source, want the %d providerReasons lists",
+			len(declared), len(api.ProviderReasons()))
+	}
+	for name := range declared {
+		if !named[name] {
+			t.Errorf("%s is a ProviderReason the document lists and no endpoint gives: a client has words "+
+				"for a refusal that never comes (D917 dropped noLogin so)", name)
+		}
+	}
+}
+
+// noteReasons notes, of one declaration, the ProviderReason constants it declares, or the
+// identifiers it names: but for providerReasons, the list the document enumerates, which gives none.
+func noteReasons(declaration ast.Decl, declared, named map[string]bool) {
+	if general, isGeneral := declaration.(*ast.GenDecl); isGeneral && general.Tok == token.CONST {
+		for _, spec := range general.Specs {
+			if value, isValue := spec.(*ast.ValueSpec); isValue && types(value.Type) == "ProviderReason" {
+				for _, name := range value.Names {
+					declared[name.Name] = true
+				}
+			}
+		}
+		return
+	}
+	if function, isFunction := declaration.(*ast.FuncDecl); isFunction && function.Name.Name == "providerReasons" {
+		return
+	}
+	ast.Inspect(declaration, func(node ast.Node) bool {
+		if ident, isIdent := node.(*ast.Ident); isIdent {
+			named[ident.Name] = true
+		}
+		return true
+	})
 }
 
 func TestInvalidRequest_NamesEachProblemByWhereItIsInTheDetail(t *testing.T) {
