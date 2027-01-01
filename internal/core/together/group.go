@@ -355,17 +355,23 @@ func (current *session) takeStall(ctx context.Context, now time.Time, who *membe
 }
 
 // reportedPosition is where a device's state says its player is as the state reaches the server: a
-// playing one half its round trip on from where it said.
+// playing one half its round trip on from where it said (estimatedPart).
 func (current *session) reportedPosition(from *device, message Inbound) time.Duration {
-	position := time.Duration(message.PositionMs) * time.Millisecond
-	if message.IsPlaying && !message.IsBuffering {
-		rttMs := from.rttMs
-		if message.RTTMs > 0 {
-			rttMs = message.RTTMs
-		}
-		position += time.Duration(float64(time.Duration(rttMs)*time.Millisecond/2) * current.group.rate)
+	return time.Duration(message.PositionMs)*time.Millisecond + current.estimatedPart(from, message)
+}
+
+// estimatedPart is the part of where a device's state says its player is that the core estimates: for
+// a playing one, half its round trip at the group's rate, how far it moved on as its state came; none
+// for one that stands still.
+func (current *session) estimatedPart(from *device, message Inbound) time.Duration {
+	if !message.IsPlaying || message.IsBuffering {
+		return 0
 	}
-	return position
+	rttMs := from.rttMs
+	if message.RTTMs > 0 {
+		rttMs = message.RTTMs
+	}
+	return time.Duration(float64(time.Duration(rttMs)*time.Millisecond/2) * current.group.rate)
 }
 
 // change moves the group to state, naming the event and who caused it, and tells every device.

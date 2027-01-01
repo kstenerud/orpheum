@@ -209,6 +209,7 @@ func (server *Server) togetherTuning(ctx context.Context, dependencies *Dependen
 		{settings.TogetherNudgeMostPercent, &tuning.NudgeMostPercent},
 		{settings.TogetherSeekDriftBeyondMs, &tuning.SeekDriftBeyondMs},
 		{settings.TogetherSeekOnlyDriftLeftAloneMs, &tuning.SeekOnlyLeaveDriftUpToMs},
+		{settings.TogetherReceiverDriftLeftAloneMs, &tuning.ReceiverLeaveDriftUpToMs},
 		{settings.TogetherSnapSeeksBeyondMs, &tuning.SnapSeeksBeyondMs},
 		{settings.TogetherCatchUpBufferPercent, &tuning.CatchUpBufferPercent},
 		{settings.TogetherSettleAfterChangeMs, &tuning.SettleAfterChangeMs},

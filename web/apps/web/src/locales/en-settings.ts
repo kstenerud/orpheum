@@ -422,6 +422,8 @@ export const enSettingsCatalogue = {
       "How far a Watch Together player may drift before it jumps instead of speeding up or slowing down.",
     togetherSeekOnlyDriftLeftAloneMs:
       "How far a Watch Together player that can only jump may drift before it does.",
+    togetherReceiverDriftLeftAloneMs:
+      "How far a Watch Together player showing its film on an AirPlay receiver may drift before it is corrected.",
     togetherSettleAfterChangeMs:
       "How long after a play, jump or speed change a Watch Together player's position is not checked.",
     togetherSnapSeeksBeyondMs: "How far a Watch Together jump must go to be moved to a keyframe.",

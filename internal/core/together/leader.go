@@ -406,9 +406,9 @@ func (current *session) takeLeadInStep(now time.Time, who *member, from *device,
 }
 
 // inStep is how far a device's state says its player is off the group, and whether that is in
-// step: ready, playing as the group plays or held as it stands, within the drift a follower leaves
-// alone (togetherDriftLeftAloneMs, D250 §1), the follower's own threshold for needing no
-// correction.
+// step: ready, playing as the group plays or held as it stands, within the drift its page leaves
+// alone (driftLeftAloneBy), the one threshold for needing no correction, plus the part of its
+// reported position that is estimated (estimatedPart, D911 §2).
 func (current *session) inStep(now time.Time, from *device, message Inbound) (int64, bool) {
 	if current.group.fileID == 0 || message.IsBuffering || !from.hasBeenReady ||
 		message.IsPlaying != (current.group.state == GroupPlaying) {
@@ -418,7 +418,16 @@ func (current *session) inStep(now time.Time, from *device, message Inbound) (in
 	if off < 0 {
 		off = -off
 	}
-	return off.Milliseconds(), off <= current.driftLeftAlone
+	return off.Milliseconds(), off <= current.driftLeftAloneBy(from)+current.estimatedPart(from, message)
+}
+
+// driftLeftAloneBy is how far off its group a device's page leaves its player uncorrected, as its last
+// state said (leavesDriftUpTo, D911 §2): held between the drift a follower leaves alone
+// (togetherDriftLeftAloneMs, D250 §1) and a wireless receiver's (togetherReceiverDriftLeftAloneMs,
+// D522 §2), which no page's correction leaves more than. A page that says none is held within the
+// follower's.
+func (current *session) driftLeftAloneBy(from *device) time.Duration {
+	return max(current.driftLeftAlone, min(from.leavesDriftUpTo, current.receiverDriftLeftAlone))
 }
 
 // leaderGone hands the lead on at once from a leader gone, because (handOn); with no contender left,

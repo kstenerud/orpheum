@@ -14,6 +14,10 @@ type Tuning struct {
 	// SeekOnlyLeaveDriftUpToMs is how far off the group's position a player that corrects by seeks
 	// alone is left alone: one whose rate's changes cost it more than LeaveDriftUpToMs (D268 §2).
 	SeekOnlyLeaveDriftUpToMs int64 `json:"seekOnlyLeaveDriftUpToMs"`
+	// ReceiverLeaveDriftUpToMs is how far off the group's position a player whose film plays on a
+	// wireless receiver, AirPlay's, is left alone, nudged or sought by nothing (D522 §2); the most a
+	// page's leavesDriftUpToMs is taken for as the core judges it in step (D911 §2).
+	ReceiverLeaveDriftUpToMs int64 `json:"receiverLeaveDriftUpToMs"`
 	// CatchUpBufferPercent is how full a player catching up aims to have its buffer when the group
 	// reaches it (D250 §4).
 	CatchUpBufferPercent int64 `json:"catchUpBufferPercent"`

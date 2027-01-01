@@ -512,6 +512,11 @@ type Inbound struct {
 	// faster than it plays its last chunk of picture loaded: whether the shorter rule applied.
 	ReadyOnMs   int64   `json:"readyOnMs,omitempty"`
 	LoadsFaster float64 `json:"loadsFaster,omitempty"`
+	// LeavesDriftUpToMs, in a state, is how far off its group the device's page leaves its player
+	// uncorrected now, by the one number its corrector acts on: its rate's, its seeks' once it corrects
+	// by seeks alone, or its receiver's. The core judges it in step within it (inStep, D911 §1); absent,
+	// within the drift a follower leaves alone.
+	LeavesDriftUpToMs int64 `json:"leavesDriftUpToMs,omitempty"`
 	// Playback, in a playback, is how the device's player plays the film (D371 §4), said as it changes
 	// and again at each welcome, never in a state (D905 §4).
 	Playback *Playback `json:"playback,omitempty"`

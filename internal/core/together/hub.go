@@ -207,6 +207,10 @@ type session struct {
 	// D250 §1), as the last device to attach brought it: within it, a host's device that came back
 	// plays in step and takes the lead back (D372 §3).
 	driftLeftAlone time.Duration
+	// receiverDriftLeftAlone is how far off the group a player on a wireless receiver is left alone
+	// (togetherReceiverDriftLeftAloneMs, D522 §2), as the last device to attach brought it: the most
+	// a page's own leavesDriftUpToMs is taken for (inStep, D911 §2).
+	receiverDriftLeftAlone time.Duration
 	// snapSeeksBeyond is how far a seek must jump to be snapped to a keyframe: a jump along the
 	// timeline is imprecise, and no one notices it land a little early, but a short skip, 5 to 15 s by
 	// a key or a button, snapped back to where it started would never move on (D285 §1). The
@@ -330,6 +334,9 @@ type device struct {
 	suspended      SuspendReason
 	rttMs          int64
 	lastPing       pingHeard // notePing
+	// leavesDriftUpTo is how far off its group its page last said it leaves its player uncorrected
+	// (Inbound.LeavesDriftUpToMs, D911 §1); 0 where its last state said none.
+	leavesDriftUpTo time.Duration
 	// hasBeenReady is whether it has once said it is ready to play: until then the roster shows it
 	// loading.
 	hasBeenReady bool
@@ -408,6 +415,7 @@ func (each *device) takeState(message Inbound) {
 			each.rttMs = message.RTTMs
 		}
 		each.cannotKeepUp = message.CannotKeepUp
+		each.leavesDriftUpTo = time.Duration(message.LeavesDriftUpToMs) * time.Millisecond
 	case MessageSuspend:
 		each.suspended = message.Reason
 	case MessageResume:
@@ -669,6 +677,9 @@ func (hub *Hub) Attach(
 	}
 	if tuning.LeaveDriftUpToMs > 0 {
 		attached.driftLeftAlone = time.Duration(tuning.LeaveDriftUpToMs) * time.Millisecond
+	}
+	if tuning.ReceiverLeaveDriftUpToMs > 0 {
+		attached.receiverDriftLeftAlone = time.Duration(tuning.ReceiverLeaveDriftUpToMs) * time.Millisecond
 	}
 	hub.lastID++
 	now := hub.clock.Now()

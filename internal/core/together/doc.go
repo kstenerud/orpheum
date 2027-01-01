@@ -63,9 +63,14 @@
 //     for it (D374; leaderCaughtUp). The core alone judges when it is in step (inStep), and its
 //     roster device says it catches up (isCatchingUp) from its stall's end until then, or until a
 //     change of the group or the lead passing ends it, so its page follows the group until the core
-//     says it leads (D908). The host's player stalled follows, and takes the lead back once
-//     in step; a guest's just follows (D373 §3). Leading carries the clock only: every right stays
-//     the host's or the link's (D372 §4). Enforced by
+//     says it leads (D908). In step is within the drift its page says, in each state, that it
+//     leaves alone (leavesDriftUpToMs: its rate's, its seeks' or its receiver's), held between the
+//     drift a follower leaves alone and a receiver's (driftLeftAloneBy), plus half its round trip
+//     where its position is estimated (estimatedPart, as reportedPosition places it), so a page
+//     that leaves more drift alone than a follower's is not held catching up forever (D911). The
+//     host's player stalled follows, and takes the lead back once in step by the same judge; a
+//     guest's just follows (D373 §3). Leading carries the clock only: every right stays the host's
+//     or the link's (D372 §4). Enforced by
 //     TestHub_ALeaderHiddenOrSilentIsGoneAndAStalledOneIsNot,
 //     TestHub_ALeaderStalledPastItsGracePassesTheLeadAndTheGroupPlaysOn,
 //     TestHub_ALeadersStallWithinItsGraceKeepsTheLead,
@@ -73,6 +78,11 @@
 //     TestHub_AChangeOfTheGroupTellsTheLeadersPageItsCatchUpIsOver,
 //     TestHub_TheLeadPassingTellsTheCatchingUpLeadersPageItIsOver,
 //     TestHub_TheHostsStalledPlayerTakesTheLeadBackInStepAndAGuestsFollows,
+//     TestHub_ASeekOnlyLeaderIsInStepWithinTheDriftItsPageLeavesAlone,
+//     TestHub_TheHostsSeekOnlyPlayerTakesTheLeadBackWithinItsDrift,
+//     TestHub_AReceiversLeaderIsInStepWithinTheReceiversDrift,
+//     TestHub_ADeviceSayingMoreThanTheReceiversDriftIsHeldToIt,
+//     TestHub_ALeaderPastItsDriftByItsRoundTripIsInStep,
 //     TestHub_ASoundSwitchsRefillKeepsTheLeadUntilItsOwnGrace (a stall its player says is its refill
 //     after a seek it made to switch its sound has soundSwitchGrace in place of stalledLeaderGrace,
 //     the log saying forSoundSwitch, D906),

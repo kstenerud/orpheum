@@ -106,6 +106,7 @@ const (
 	TogetherNudgeMostPercent                       Key = "togetherNudgeMostPercent"
 	TogetherSeekDriftBeyondMs                      Key = "togetherSeekDriftBeyondMs"
 	TogetherSeekOnlyDriftLeftAloneMs               Key = "togetherSeekOnlyDriftLeftAloneMs"
+	TogetherReceiverDriftLeftAloneMs               Key = "togetherReceiverDriftLeftAloneMs"
 	ChunkSoundKbps                                 Key = "chunkSoundKbps"
 	ServerUploadMbps                               Key = "serverUploadMbps"
 	WebRTCConnectionsPerNetwork                    Key = "webrtcConnectionsPerNetwork"
@@ -297,6 +298,12 @@ func togetherDefinitions() []Definition {
 				"the drift left alone, may be off the group's position before it seeks (D268 §2)"),
 			"D268 §2: the sync review's 300 to 500 ms for Safari, where a seek or a rate change lands 100 to "+
 				"500 ms off (hls.js#7616) and MediaSync corrects by seeks alone"),
+		sourced(integerSetting(TogetherReceiverDriftLeftAloneMs, "2000", 0, 10_000,
+			"ms a Watch Together player whose film plays on a wireless receiver, AirPlay's, may be off the "+
+				"group's position before it is corrected; the most a player's own word of the drift it leaves "+
+				"alone counts for as the server judges it in step (D522 §2, D911 §2)"),
+			"D522 §2: the receiver's position reaches the page late and lands its seeks short; about 2 s, "+
+				"the SDK's receiverLeavesDriftUpToMs until D911 moved it here"),
 		sourced(integerSetting(TogetherCatchUpBufferPercent, "80", 10, 100,
 			"percent of what its player loads ahead that a Watch Together player catching up alone aims "+
 				"to have loaded when the group reaches it; it jumps ahead by its link's time to load that "+

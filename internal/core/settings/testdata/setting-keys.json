@@ -148,6 +148,7 @@
     "togetherDriftLeftAloneMs",
     "togetherIdleSessionEndHours",
     "togetherNudgeMostPercent",
+    "togetherReceiverDriftLeftAloneMs",
     "togetherSeekDriftBeyondMs",
     "togetherSeekOnlyDriftLeftAloneMs",
     "togetherSettleAfterChangeMs",

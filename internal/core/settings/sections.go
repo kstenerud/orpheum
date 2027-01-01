@@ -150,6 +150,7 @@ var sectionByKey = map[Key]Section{
 	TogetherNudgeMostPercent:                       SectionTogether,
 	TogetherSeekDriftBeyondMs:                      SectionTogether,
 	TogetherSeekOnlyDriftLeftAloneMs:               SectionTogether,
+	TogetherReceiverDriftLeftAloneMs:               SectionTogether,
 	TogetherSettleAfterChangeMs:                    SectionTogether,
 	TogetherSnapSeeksBeyondMs:                      SectionTogether,
 	TogetherIdleSessionEndHours:                    SectionTogether,

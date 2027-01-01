@@ -661,3 +661,125 @@ func TestCast_AReceiversStallStandsItsGroupForIt(t *testing.T) {
 		t.Errorf("the cast's receiver plays again: %+v; want its group Playing from there", group)
 	}
 }
+
+// driftTuning is the settings' starting drift numbers, the seek-only and the receiver's among them,
+// where testTuning leaves drift of 500 ms alone and names no receiver's (D911 §2).
+var driftTuning = Tuning{
+	LeaveDriftUpToMs: 150, NudgeMostPercent: 10, SeekDriftBeyondMs: 3000, SeekOnlyLeaveDriftUpToMs: 400,
+	ReceiverLeaveDriftUpToMs: 2000, CatchUpBufferPercent: 80,
+}
+
+// tuned is the session's drift numbers as driftTuning says them, brought by the host's panel
+// attaching with them last.
+func (stage sessionStage) tuned(t *testing.T) {
+	t.Helper()
+	if _, err := stage.hub.Attach(t.Context(), Inbound{Credential: stage.opened.MembershipCredential, Role: RolePanel},
+		nil, driftTuning, (&inbox{}).send); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// reportOff is attachment's state, playing offMs behind its group as the core places it, its round
+// trip 40 ms, its page saying it leaves leavesMs of drift alone; 0 says none (D911 §1).
+func (stage sessionStage) reportOff(t *testing.T, attachment Attachment, offMs, leavesMs int64) {
+	t.Helper()
+	stage.hub.Handle(t.Context(), attachment, Inbound{
+		Type: MessageState, PositionMs: stage.groupPositionMs(attachment.SessionID) - offMs - 20, IsPlaying: true,
+		RTTMs: 40, LeavesDriftUpToMs: leavesMs, FileID: stage.filmOn(attachment.SessionID),
+	})
+}
+
+// A leader catching up after its stall whose page corrects by seeks alone, and so leaves 400 ms of
+// drift alone, is judged in step 250 ms off its group by what its page says, and told its catch-up
+// is over; one that says nothing is held within the drift a follower leaves alone (D911 §2).
+func TestHub_ASeekOnlyLeaderIsInStepWithinTheDriftItsPageLeavesAlone(t *testing.T) {
+	t.Parallel()
+	stage := catchingUpAfterItsStall(t)
+	stage.tuned(t)
+	stage.reportOff(t, stage.host, 250, 0)
+	if !rosterCatchingUp(stage.hostBox, stage.host.DeviceID) {
+		t.Error("the leader 250 ms off, its page saying no drift it leaves alone, is told it caught up; want " +
+			"it held within the 150 ms a follower leaves alone")
+	}
+	stage.reportOff(t, stage.host, 250, 400)
+	if rosterCatchingUp(stage.hostBox, stage.host.DeviceID) {
+		t.Error("the seek-only leader 250 ms off, its page leaving 400 ms alone, is still told it catches up; " +
+			"want it told it leads: its page corrects nothing within 400 ms, and would follow for good")
+	}
+}
+
+// A host's player that corrects by seeks alone, following a guest's since its stall, takes the lead
+// back within the drift its page leaves alone (D372 §3, D911 §2).
+func TestHub_TheHostsSeekOnlyPlayerTakesTheLeadBackWithinItsDrift(t *testing.T) {
+	t.Parallel()
+	stage := withGuests(t, 1)
+	stage.clock.Advance(10 * time.Second)
+	stage.stall(t, stage.host)
+	stage.clock.Advance(stalledLeaderGrace)
+	stage.stall(t, stage.host)
+	if leader := rosterLeader(stage.hostBox); leader != stage.guests[0].DeviceID {
+		t.Fatalf("device %d leads, the host's player stalled past its grace; want the guest's, %d",
+			leader, stage.guests[0].DeviceID)
+	}
+	stage.tuned(t)
+	stage.reportOff(t, stage.host, 250, 0)
+	if leader := rosterLeader(stage.hostBox); leader != stage.guests[0].DeviceID {
+		t.Errorf("device %d leads, the host's player 250 ms off saying no drift it leaves alone; want the "+
+			"guest's still", leader)
+	}
+	stage.reportOff(t, stage.host, 250, 400)
+	if leader := rosterLeader(stage.hostBox); leader != stage.host.DeviceID {
+		t.Errorf("device %d leads, the host's seek-only player 250 ms off, its page leaving 400 ms alone; "+
+			"want the host's back, %d", leader, stage.host.DeviceID)
+	}
+}
+
+// A leader whose film plays on an AirPlay receiver, its page leaving the receiver's drift alone, is
+// judged in step within it (D522 §2, D911 §2).
+func TestHub_AReceiversLeaderIsInStepWithinTheReceiversDrift(t *testing.T) {
+	t.Parallel()
+	stage := catchingUpAfterItsStall(t)
+	stage.tuned(t)
+	stage.reportOff(t, stage.host, 1500, 2000)
+	if rosterCatchingUp(stage.hostBox, stage.host.DeviceID) {
+		t.Error("the receiver's leader 1.5 s off, its page leaving 2 s alone, is still told it catches up; " +
+			"want it told it leads")
+	}
+}
+
+// A page's word of the drift it leaves alone counts for no more than a receiver's: one saying more is
+// held to the receiver's drift (D911 §2).
+func TestHub_ADeviceSayingMoreThanTheReceiversDriftIsHeldToIt(t *testing.T) {
+	t.Parallel()
+	stage := catchingUpAfterItsStall(t)
+	stage.tuned(t)
+	stage.reportOff(t, stage.host, 2500, 5000)
+	if !rosterCatchingUp(stage.hostBox, stage.host.DeviceID) {
+		t.Error("the leader 2.5 s off, its page saying it leaves 5 s alone, is told it caught up; want it " +
+			"held to the receiver's 2 s")
+	}
+	stage.reportOff(t, stage.host, 1900, 5000)
+	if rosterCatchingUp(stage.hostBox, stage.host.DeviceID) {
+		t.Error("the leader 1.9 s off, its page saying it leaves 5 s alone, is still told it catches up; " +
+			"want it held to the receiver's 2 s, and in step within it")
+	}
+}
+
+// A leader is judged in step within the drift left alone and the half of its round trip by which the
+// core estimates where it is (estimatedPart, D911 §2): 160 ms off, its round trip 40 ms, it is; 180
+// ms off it is not.
+func TestHub_ALeaderPastItsDriftByItsRoundTripIsInStep(t *testing.T) {
+	t.Parallel()
+	stage := catchingUpAfterItsStall(t)
+	stage.tuned(t)
+	stage.reportOff(t, stage.host, 180, 0)
+	if !rosterCatchingUp(stage.hostBox, stage.host.DeviceID) {
+		t.Error("the leader 180 ms off, past the 150 ms left alone and its 20 ms half round trip, is told it " +
+			"caught up; want it still catching up")
+	}
+	stage.reportOff(t, stage.host, 160, 0)
+	if rosterCatchingUp(stage.hostBox, stage.host.DeviceID) {
+		t.Error("the leader 160 ms off, within the 150 ms left alone and its 20 ms half round trip, is still " +
+			"told it catches up; want it told it leads")
+	}
+}

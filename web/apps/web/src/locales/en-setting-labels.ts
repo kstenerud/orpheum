@@ -151,6 +151,7 @@ export const enSettingLabels = {
     togetherNudgeMostPercent: "Most Watch Together speeds up or slows (%)",
     togetherSeekDriftBeyondMs: "Watch Together seeks past a drift of (ms)",
     togetherSeekOnlyDriftLeftAloneMs: "Drift left alone where only seeking works (ms)",
+    togetherReceiverDriftLeftAloneMs: "Drift left alone on an AirPlay receiver (ms)",
     togetherSettleAfterChangeMs: "Watch Together settles after a change (ms)",
     togetherSnapSeeksBeyondMs: "Watch Together snaps past a seek of (ms)",
     togetherIdleSessionEndHours: "End an idle Watch Together session after (hours)",
