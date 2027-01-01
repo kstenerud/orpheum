@@ -97,6 +97,19 @@ def main() -> int:
     if action == "matches-turn":
         quick = turn_path()
         return 0 if quick.exists() and quick.read_text().strip() == working_tree_id() else 1
+    if action == "turn-tree":
+        # The tree the quick part last passed on, which the browser steps run on in a tree of their
+        # own (scripts/browser_snapshot.py, D916); none, exit 1.
+        quick = turn_path()
+        if not quick.exists():
+            return 1
+        print(quick.read_text().strip())
+        return 0
+    if action == "passed" and len(sys.argv) == 3:
+        # The browser steps passed on the tree the quick part passed on, in their own tree (D916):
+        # make check passed on it, however the working tree has moved since.
+        stamp_path().write_text(sys.argv[2] + "\n")
+        return 0
     if action == "write":
         begun = begun_path()
         started = begun.read_text().strip() if begun.exists() else None
@@ -123,7 +136,8 @@ def main() -> int:
     if action == "matches":
         passed = passed_tree()
         return 0 if passed is not None and passed == working_tree_id() else 1
-    print("usage: check_stamp.py begin|write-turn|write|fresh|matches|matches-turn|changed", file=sys.stderr)
+    print("usage: check_stamp.py begin|write-turn|write|fresh|matches|matches-turn|changed|turn-tree|passed <tree>",
+          file=sys.stderr)
     return 2
 
 

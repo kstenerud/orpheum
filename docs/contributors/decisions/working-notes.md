@@ -37872,6 +37872,8 @@ under it, from which the saving is measured over the first days.
 **Status:** Decided 2026-12-12. Built the same day. Its first afternoon, from the Stop hook's record: the turn's
 wait a median 46 s over 22 runs (its slowest tenth 79 s), where the whole `make check` took a median 108 s
 over the week before (173 runs, slowest tenth 434 s); the background browser part failed no turn.
+§3 and "Not chosen" amended by D916 (2027-01-01): the browser steps run in a tree of their own, and a
+tree that moves under them keeps their result.
 
 ## D682 — A card that stays busy gives its quality up after about 6 s, and the quality is offered again a minute later, amending D667 §3
 
@@ -46437,3 +46439,41 @@ plans/local-devices.md §1.
 **Proven by:**
 
 - 1: web/apps/web/src/local-devices-sheet.test.tsx "shows no film on this device's row where none is open here, though it played one, Idle as the other idle rows (D915)"
+
+## D916 — The background browser steps run in a tree of their own, holding the tree the quick part passed on, amending D681
+
+**Decided** (2027-01-01), by the project owner. Under D681 §3 an edit made while the background
+browser steps ran voided them, and the next turn's end ran the whole of `make check` in the
+foreground: 23 minutes once, the browser steps slow beside a game on the machine. Asked what else
+could be done than an agent remembering not to edit while they ran ("having an llm remember not to
+commit while browser tests are running will eventually fail. What else can we do?"), offered
+testing a frozen copy, the owner: "option 1". Amends D681 §3 and its "Not chosen", which had
+turned a copy down for the installed packages and builds a second tree needs: check-pr's own tree
+and revert-red's kept trees have since made that a solved job, and this tree reuses their means.
+
+1. **The browser steps run in a kept worktree of their own**, `<git-common-dir>/check-browser/tree`
+   (`scripts/browser_snapshot.py`): HEAD checked out in it, then its files set to exactly the tree
+   the quick part passed on, uncommitted changes and new files alike; the web client's installed
+   packages, type builds, tools and browser maps linked in as for check-pr's tree. An edit to the
+   working tree while they run cannot reach them.
+2. **Their result is of that tree, however the working tree has moved.** A pass records `make
+   check`'s pass on it (`check_stamp.py passed`); a failure blocks the next turn's end, as D681 §2
+   has it. A tree the quick part never passed on runs no browser step; a snapshot git cannot set
+   blocks the next turn's end, saying so.
+3. **A turn's end never runs its gate beside them.** While they still run on a tree since changed,
+   it waits for them up to 240 s; past that it leaves the gate to the waiter behind the lock, which
+   also waits for them, then runs the quick part and starts the browser steps again (D681 §4's
+   waiter now runs `make check` as a turn's end does). Nothing ends them early.
+
+**Not chosen:** ending the run on an edit and running the whole gate (D681 §3, the cost above);
+refusing edits or commits while they run (a wait the agent must remember, the owner's objection).
+
+**Direct form:** this is the direct form.
+
+**Status:** decided (2027-01-01).
+
+**Proven by:**
+
+- 1: scripts/tests/test_browser_snapshot.py "test_it_holds_the_tree_the_quick_part_passed_on_and_an_edit_since_leaves_it_be" and "test_a_tree_git_does_not_hold_is_no_snapshot"; scripts/tests/test_stop_hook.py "test_the_browser_steps_run_in_their_own_tree_and_their_pass_is_make_checks_on_the_quick_parts_tree"
+- 2: scripts/tests/test_stop_hook.py "test_a_tree_changed_under_the_browser_steps_keeps_their_result", "test_the_browser_steps_failure_blocks_the_next_turns_end_once", "test_a_tree_that_could_not_be_set_blocks_the_next_turns_end_saying_so" and "test_no_quick_part_passed_runs_no_browser_step"
+- 3: scripts/tests/test_stop_hook.py "test_browser_steps_still_running_on_a_tree_since_changed_are_waited_for_then_the_quick_part_runs", "test_browser_steps_running_past_the_wait_put_the_quick_part_off_until_they_end" and "test_the_put_off_waiter_waits_for_the_browser_steps_then_runs_the_quick_part_and_starts_them_again"

@@ -16,8 +16,10 @@
   is said to the editor at once, not found by the gate a spot later.
 - **At the end of a turn**, `.claude/hooks/on_stop.py` runs `make check` in two parts (D681): `make
   check-turn`, everything but its two browser steps, blocks the turn; `make check-browser` runs those
-  after it in the background, and their failure blocks the next turn's end. A tree that changed under
-  them gets the whole `make check` at the next turn's end instead. It runs (also when no edit marked the
+  after it in the background, and their failure blocks the next turn's end. They run in a tree of their
+  own, `.git/check-browser/tree`, holding the tree the quick part passed on (D916), so an edit made
+  meanwhile leaves their result standing; a turn's end waits up to 240 s for a run still going, then
+  leaves its gate to the waiter behind the lock. It runs (also when no edit marked the
   tree but it is not the one the gate last passed: a shell write, a picked commit). While the owner iterates on a
   design, `touch .claude/.cache/check-deferred` defers it until the owner is happy, and `make check`
   refuses to run until the file is gone (docs/contributors/standards/design-cycle.md) (or only

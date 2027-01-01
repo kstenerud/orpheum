@@ -686,7 +686,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D678](working-notes.md#d678--a-stray-panic-never-ends-the-server-every-goroutine-starts-through-pkgguard-and-each-unit-of-work-fails-alone) A stray panic never ends the server: every goroutine starts through pkg/guard, and each unit of work fails alone
 - [D679](working-notes.md#d679--check-pr-runs-every-tier-to-its-end-and-each-part-of-revert-red-waits-only-for-the-tier-its-probes-run) check-pr runs every tier to its end, and each part of revert-red waits only for the tier its probes run
 - [D680](working-notes.md#d680--ci-runs-each-part-as-a-job-of-its-own-a-releases-commit-is-tested-before-its-tag-and-a-tags-push-tests-nothing-again) CI runs each part as a job of its own, a release's commit is tested before its tag, and a tag's push tests nothing again
-- [D681](working-notes.md#d681--a-turns-end-blocks-on-make-checks-quick-part-its-browser-steps-run-after-it-in-the-background) A turn's end blocks on make check's quick part; its browser steps run after it in the background
+- [D681](working-notes.md#d681--a-turns-end-blocks-on-make-checks-quick-part-its-browser-steps-run-after-it-in-the-background) A turn's end blocks on make check's quick part; its browser steps run after it in the background — *revisited by D916*
 - [D682](working-notes.md#d682--a-card-that-stays-busy-gives-its-quality-up-after-about-6-s-and-the-quality-is-offered-again-a-minute-later-amending-d667-3) A card that stays busy gives its quality up after about 6 s, and the quality is offered again a minute later, amending D667 §3 — *revisited by D683*
 - [D683](working-notes.md#d683--a-busy-cards-tries-are-2-s-apart-and-its-quality-is-given-up-after-4-s-of-refusals-amending-d682-1) A busy card's tries are 2 s apart and its quality is given up after 4 s of refusals, amending D682 §1
 - [D684](working-notes.md#d684--the-core-tells-a-senders-page-that-its-guest-receiver-is-ready-over-the-pages-own-live-connection-amending-d465) The core tells a sender's page that its guest receiver is ready, over the page's own live connection, amending D465
@@ -921,6 +921,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D913](working-notes.md#d913--the-bar-shows-a-film-only-while-a-cast-or-a-session-holds-one-and-no-bar-is-drawn-on-a-play-page-amending-d787-1-4-and-8-and-d766-b9) The bar shows a film only while a cast or a session holds one, and no bar is drawn on a Play page, amending D787 §1, §4 and §8 and D766 §B9
 - [D914](working-notes.md#d914--what-the-device-is-is-described-in-one-place-and-what-the-interface-makes-of-it-is-decided-in-one-amending-d912-1-d734-1-and-d722-1) What the device is is described in one place, and what the interface makes of it is decided in one, amending D912 §1, D734 §1 and D722 §1
 - [D915](working-notes.md#d915--this-devices-row-shows-a-film-only-while-one-is-open-here-as-the-bar-does-amending-d880) This device's row shows a film only while one is open here, as the bar does, amending D880
+- [D916](working-notes.md#d916--the-background-browser-steps-run-in-a-tree-of-their-own-holding-the-tree-the-quick-part-passed-on-amending-d681) The background browser steps run in a tree of their own, holding the tree the quick part passed on, amending D681
 
 ## Archived
 
