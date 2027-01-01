@@ -913,20 +913,6 @@ leaves none and does not spend the day's mark.
   found; its proposal (the pre-commit spot keeps a pass for the same staged tree) is still the owner's
   to decide and is not built.
 
-### 2027-01-01: make spot
-
-- **Runs:** 141 in the day, median 44 s, 52 failed; 19 ran on a tree an earlier run had passed
-  (138 s), 14 again on one that had failed (407 s). The slowest, 193 s (2026-12-31 09:24, a D905
-  agent's worktree, passed), at a load of 7.5 to 25.4: vitest over 500 files 170 s, `go test` over
-  5 packages 86 s in parallel, the web lint 39 s, golangci-lint 32 s.
-- **Needed, or tossed?** Needed as far as the record shows: the agent's change was to the cast code
-  most of the web app imports, and 500 files is what such a change reaches (as on 12-31, 490); the
-  Go packages were the commit's own. Its steps recorded no decision, so why vitest reached 500 is
-  the 12-31 entry's reading, not this run's record. Tossed: the 19 runs on a passed tree, about
-  138 s, the 12-30 entry's proposal (the pre-commit spot keeps a pass for the same staged tree),
-  still the owner's to decide. The 14 reruns on a failed tree (407 s) are agents re-running after
-  fixes elsewhere in the tree, not a verdict the gate could keep. No new proposal.
-
 ### 2026-12-31: make check
 
 - **Runs:** 34 in the day, median 202 s, 20 failed; 2 ran again on a tree an earlier run had failed
@@ -984,3 +970,17 @@ leaves none and does not spend the day's mark.
   `make check-pr` entries, a fourth time in two days; the proposal (a widening run rewrites the map at
   its end) would have saved most of the 158 s. Still the owner's to decide. The related browser tests
   ran narrowed, as they should.
+
+### 2027-01-01: make spot
+
+- **Runs:** 141 in the day, median 44 s, 52 failed; 19 ran on a tree an earlier run had passed
+  (138 s), 14 again on one that had failed (407 s). The slowest, 193 s (2026-12-31 09:24, a D905
+  agent's worktree, passed), at a load of 7.5 to 25.4: vitest over 500 files 170 s, `go test` over
+  5 packages 86 s in parallel, the web lint 39 s, golangci-lint 32 s.
+- **Needed, or tossed?** Needed as far as the record shows: the agent's change was to the cast code
+  most of the web app imports, and 500 files is what such a change reaches (as on 12-31, 490); the
+  Go packages were the commit's own. Its steps recorded no decision, so why vitest reached 500 is
+  the 12-31 entry's reading, not this run's record. Tossed: the 19 runs on a passed tree, about
+  138 s, the 12-30 entry's proposal (the pre-commit spot keeps a pass for the same staged tree),
+  still the owner's to decide. The 14 reruns on a failed tree (407 s) are agents re-running after
+  fixes elsewhere in the tree, not a verdict the gate could keep. No new proposal.
