@@ -4,12 +4,7 @@
 
 # Up next and autoplay
 
-- **Status:** IN-PROGRESS — 2026-10-25, at the owner's request: *"Add 'up next' button and
-  user-configurable autoplay."* Built: §1–§8 below, and D339's
-  *Still watching?* and group following (§10), and the credits cue (§9, b1.md Phase C,
-  2026-11-20); on devices, VQ67–VQ70; left, §9. It is closed-beta B1's *"The next-episode countdown, which a
-  person can turn off"* ([D313](../../decisions/working-notes.md) §2), built before the
-  intro and credits detection it would sit on ([D82](../../decisions/working-notes.md)).
+Where it stands: [status.md](../../status.md), row `up-next`.
 - **Depends on:** [play-state.md](play-state.md) (Next Up over an ordering, D160),
   [episode-orderings.md](episode-orderings.md) (the ordering a person watches in, D159 §1),
   [cast-to-device.md](cast-to-device.md) (§9 Q4, §11 assumption 7),

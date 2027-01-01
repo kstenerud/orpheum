@@ -4,7 +4,9 @@
 
 # Schema (Cut A)
 
-- **Status:** PLANNED — the first migration of [Cut A](cut-a.md)'s M1. Revised 2026-09-23 by
+Where it stands: [status.md](../../status.md), row `schema`.
+
+- **The first migration** of [Cut A](cut-a.md)'s M1. Revised 2026-09-23 by
   the second audit ([audit-2026-09-23.md](../research/audit-2026-09-23.md) §3.1, [D193](../../decisions/working-notes.md)): a
   `setting` table, per-column classes on mixed tables, `provider_response` moved into
   `persistent.db`, node state, one `job` queue, FTS triggers, and the ceiling columns dropped;

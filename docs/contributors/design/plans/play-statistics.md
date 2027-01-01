@@ -4,7 +4,7 @@
 
 # Play statistics
 
-- **Status:** UNSPECIFIED — gap identified 2026-09-21 ([D149](../../decisions/working-notes.md)), from [feature-sweep-2026-09-21.md](../research/feature-sweep-2026-09-21.md).
+Where it stands: [status.md](../../status.md), row `play-statistics`.
 - **Depends on:** [play-state.md](play-state.md) (the log this reads), [auth.md](auth.md) (whose statistics you may see), [performance-targets.md](performance-targets.md)
 - **See also:** [observability.md](observability.md) — the *operator's* aggregates; this is the *user's*
 

@@ -1,5 +1,7 @@
 # Slice: the bar, revised
 
+Where it stands: [status.md](../../status.md), row `bar-revision`.
+
 **Goal.** The bar of what plays becomes × · one button for what plays · icon transport · one pill,
 on desktop and phone, and can be emptied.
 

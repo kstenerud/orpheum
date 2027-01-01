@@ -4,11 +4,7 @@
 
 # Watch Together
 
-- **Status:** two people, remote, in browsers, built in M4 ([m4.md](m4.md) Phases E, F and H).
-  The design is [D246](../../decisions/working-notes.md#d246--what-a-person-may-do-is-their-roles-an-invite-names-who-it-is-for-and-a-watch-together-viewer-is-an-ephemeral-account-that-sees-only-the-hosts-playback)
-  (who may do what) and
-  [D250](../../decisions/working-notes.md#d250--a-watch-together-group-stops-only-at-its-own-sync-points-a-members-trouble-is-theirs-to-catch-up-on-from-what-is-already-being-made)
-  (when the group stops), on the earlier decisions they revise.
+Where it stands: [status.md](../../status.md), row `watch-together`.
 - **Depends on:** [stream-service.md](stream-service.md) and [chunks.md](chunks.md) (what each
   player plays), [web-client.md](web-client.md) (the SDK), [remote-access.md](remote-access.md)
   (the public name and the relay's ports). The wire messages are

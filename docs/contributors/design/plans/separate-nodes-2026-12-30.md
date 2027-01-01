@@ -1,8 +1,10 @@
 > **ABOUTME:** The plan for a media node on another machine than its core (D891 §5): what is
 > built for one machine today, what a second machine needs, and the owner's decisions it waits on.
-> Nothing here is built; the owner took every proposal of §4 (D894).
+> The owner took every proposal of §4 (D894).
 
 # Nodes on other machines (2026-12-30)
+
+Where it stands: [status.md](../../status.md), row `separate-nodes`.
 
 [D891](../../decisions/working-notes.md#d891--the-api-and-networking-audits-batch-is-built-whole-a-private-servers-scale-makes-memory-the-first-home-of-small-hot-state)
 §5 makes a node on another machine a goal and asks for this plan before anything is built. At a

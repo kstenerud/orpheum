@@ -4,7 +4,7 @@
 
 # Performance targets
 
-- **Status:** PLANNED for the server half — measured 2026-09-20 ([performance-targets.md](../research/performance-targets.md), [D113](../../decisions/working-notes.md)–[D116](../../decisions/working-notes.md)). The **client** half stays UNSPECIFIED and needs [device-lab.md](device-lab.md).
+Where it stands: [status.md](../../status.md), row `performance-targets`.
 - **Depends on:** —
 
 ## Why it matters more than it sounds

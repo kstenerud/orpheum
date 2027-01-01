@@ -4,11 +4,7 @@
 
 # Scenarios
 
-- **Status:** M2's scenarios walked through 2026-09-24; M3–M5's written, to be walked before
-  each of those milestones starts. M3's (S30–S36) and the running ones (S60–S61) were not walked
-  before M3 was built (audit-2026-10-03 §4); M4's (S40–S42) are walked at M4's start. Statuses
-  re-read against the code 2026-10-04, and every test named here must exist (`check_claims.py`). Asked for by the owner: *"We haven't done user story
-  scenarios yet to test our model."*
+Where it stands: [status.md](../../status.md), row `scenarios`.
 - **Depends on:** [library-model.md](library-model.md), [scanner.md](scanner.md),
   [identification.md](identification.md), [play-state.md](play-state.md),
   [backup-restore.md](backup-restore.md), [schema.md](schema.md).

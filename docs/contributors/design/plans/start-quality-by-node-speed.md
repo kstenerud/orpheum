@@ -4,14 +4,7 @@
 
 # A playback starts at a quality its node makes fast
 
-- **State against the code (2026-12-05):** S1 and S2 are built, as this plan's own text and D572 and D573 say; the Status label below is behind them.
-- **Status:** PROPOSED — written 2026-11-27 by the lead from the owner's direction the same day:
-  *"We may still need to start a cast at a lower quality if no suitable hardware codec exists"*
-  and *"We'd likely need to have the core choose based on what the hardware can actually provide
-  (i.e. do test encodes to find out what it's capable of, before choosing the base rate to start
-  at)"*. Phase S1 (the node's trials) follows from those words; question 1 at the end is open, built at its
-  proposed mark; question 2 is answered. §3 is the owner's addition of the same day. S1 and S2 are
-  built (2026-11-27).
+Where it stands: [status.md](../../status.md), row `start-quality-by-node-speed`.
 - **Depends on:** D568 (decode on the card), D457 (a machine too slow to convert), D257 and D381
   (the quality a playback starts on), D265 (the player's own choosing).
 

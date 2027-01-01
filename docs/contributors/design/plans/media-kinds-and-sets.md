@@ -5,10 +5,7 @@
 
 # Media Kinds and Sets: The User's Picture
 
-- **Status:** SKETCH — 2026-11-29, the owner's picture of where the product goes, from a brainstorm
-  with an agent given only a high-level view of the project, taken over by the lead and corrected by
-  the owner's answers of that day. Nothing here is decided, scheduled or built; its purpose is that
-  the architecture can take these plans. A part that is settled gets a decision.
+Where it stands: [status.md](../../status.md), row `media-kinds-and-sets`.
 - **Scope:** concepts and presentation. Films and series stay as they are; they appear here only
   as the reference the newer kinds are measured against.
 - **Not in scope:** schema, API and build order. Passages marked *Hint* suggest how something

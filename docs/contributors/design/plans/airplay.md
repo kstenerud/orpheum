@@ -5,19 +5,7 @@
 
 # AirPlay
 
-- **Status:** BUILT — 2026-11-04, findings added 2026-11-12, the spike's lab built 2026-11-12
-  (X3, below); **D473's core built 2026-11-13**: the grant is the product's (POST and DELETE
-  `/airplay/grants`, no lab setting), for a day, served to its sender's address and bound to the receiver's (D474), revoked at Stop, at
-  a device's revoke and as its sign-in ends, and a request whose receiver went away is logged as gone
-  (VQ315). The player plays on as the phone's page hides while its film is on an AirPlay receiver.
-  **Cast's menu's AirPlay built 2026-11-13** (way B, the product's): offered where Safari offers it
-  and the page reaches the core at a name a receiver can reach, its grant asked for as the menu
-  opens; the player hands its element over (`playOnAirPlay`) and back to hls.js where AirPlay left
-  the film, paused if it was, at Stop, as the target stops being wireless, or after 30 s with no
-  receiver picked, revoking the grant. The lab's way B is the same hand-over. **D523 built 2026-11-18**: WebKit's own
-  handover replaces the page's (the grant's master offered as the element's HLS alternative, hls.js
-  1.7.4 letting go by itself), the wireless flag alone saying whether AirPlay plays, AirPlay
-  controls in place of Stop, one cast at a time (VQ367, VQ368). What is open is named under "Open".
+Where it stands: [status.md](../../status.md), row `airplay`.
 - **Depends on:** [cast-to-device.md](cast-to-device.md) (casting to one's own devices, the other
   route to a TV), [lan-origin-2026-11-01.md](lan-origin-2026-11-01.md) (the LAN name the TV reaches
   at home).

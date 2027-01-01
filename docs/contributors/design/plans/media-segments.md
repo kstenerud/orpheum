@@ -4,30 +4,7 @@
 
 # Media segments
 
-- **Status:** PARTLY BUILT — designed 2026-09-19 ([D82](../../decisions/working-notes.md), [audit-2026-09-19.md](../research/audit-2026-09-19.md) §4).
-  Built for the closed beta ([b1.md](b1.md) Phase B, 2026-11-20): the table (`media_segment`, step
-  0094), the chapter-derived detector (`internal/core/library/segments.go`), and a file's segments
-  in the playback the player starts (`segments` of `POST /playback`), an episode boundary and an
-  `unknown` range left out. Built in the web player (Phase C, 2026-11-20): *Skip intro*, *Skip
-  recap*, *Skip preview* and *Skip credits* while the position is inside one (`segments.tsx`), a
-  commercial skipping itself once in a playback, and Up next from the credits' start
-  ([up-next.md](up-next.md) §9). The skip shows alone over the film for its segment's first 10 s,
-  then with the controls; on a television it takes focus as it shows where nothing else has it;
-  on an episode with a next one Up next takes the place of *Skip credits*; a Watch Together guest
-  and a cast's receiver offer none (D246 §8). Half built (Phase D, 2026-11-21): the node's side of
-  the fingerprint detector, the `findRepeats` command (protocol 67), which fingerprints each of a
-  season's videos' opening and closing with chromaprint after a stereo mix (D115) and answers the
-  stretch the others share in each (`internal/node/fingerprint`). Built for the core (Phase D,
-  2026-11-21, as proposed; the owner has not answered b1.md's questions): the `find_repeats` job
-  (`internal/core/repeats/repeats.go`), which a sweep after each identification pass and hourly
-  queues for each season of an aired ordering, on each node, with a video not measured yet: one
-  video of each episode, at most 30, the opening 10 min and the closing 6 min; the node's spans
-  become `intro` and `credits`, provider `fingerprint`, confidence the share of the videos compared
-  that a span is heard in, replacing only the fingerprint's earlier rows; and each video's bytes
-  are kept measured (`repeat_measurement`, step 0095), found, none or failed, a refused one left for
-  the next sweep. Not built: chapters on the scrub bar, settings to skip by themselves, the credits
-  cue on a cast, a person's corrections' API, the black-frame detector, derivation across sibling
-  files, and the acceptance's generated test season (b1.md Phase D §2).
+Where it stands: [status.md](../../status.md), row `media-segments`.
 - **Depends on:** library-model.md
 - **Blocks:** [library-model.md](library-model.md) — the table is schema
 

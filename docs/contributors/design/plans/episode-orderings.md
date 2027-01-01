@@ -5,11 +5,7 @@
 
 # Episode orderings
 
-- **Status:** BUILDING — 2026-10-25, at the owner's request: per-person choice of a series'
-  episode ordering, *aired, DVD, absolute, production, custom*, with every ordering the same
-  mechanism ([D160](../../decisions/working-notes.md): a sequence is what a Collection produces,
-  and Next Up is a query over any of them). The owner answered §7 the same day. Building the
-  viewing order, §6's steps 1–4; steps 1 to 6 are built (each step says so below), 6 without its cues; 7 is not.
+Where it stands: [status.md](../../status.md), row `episode-orderings`.
 - **Depends on:** [play-state.md](play-state.md) (Next Up over an ordering),
   [schema.md](schema.md) (`ordering`, `position`, `group_text`, `preference`),
   [closed-beta.md](closed-beta.md) (B2, "Episode orderings", D96 and D210, size M).

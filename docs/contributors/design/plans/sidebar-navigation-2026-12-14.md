@@ -1,7 +1,9 @@
 # Plan: the left sidebar ("design A")
 
-Status: agreed by the owner on 2026-12-14 and recorded as D722; part 3 keeps the questions as they
-were asked, with the answers after them. Being built in part 4's order. Source: the
+Where it stands: [status.md](../../status.md), row `sidebar-navigation`.
+
+Agreed by the owner on 2026-12-14 and recorded as D722; part 3 keeps the questions as they
+were asked, with the answers after them. Source: the
 handoff as the other agent remade it on 2026-12-14 after the lead's comments on the first one
 (`sidebar-nav-handoff.md`, 563 lines, its `README.md`, eighteen mockups), read against the tree at
 "docs(orders): the 12-14 batch is closed, the films' list carried to the next, and the sidebar is the

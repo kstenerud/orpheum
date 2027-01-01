@@ -5,7 +5,7 @@
 
 # Scanner
 
-- **Status:** PLANNED — designed 2026-09-17; relocated into the media node by [D33](../../decisions/working-notes.md); **shape and identification corrected 2026-09-19 by [D59](../../decisions/working-notes.md)**; spin-down and two extra observation passes added the same day ([D94](../../decisions/working-notes.md), [D83](../../decisions/working-notes.md), [D102](../../decisions/working-notes.md)); **the pipeline measured and made steerable 2026-09-20** ([D114](../../decisions/working-notes.md), [D116](../../decisions/working-notes.md), [D118](../../decisions/working-notes.md)); **the identity hash moved onto the media payload 2026-09-23** ([D179](../../decisions/working-notes.md)); **the scheduler simplified to a FIFO with "play this now", the file channel deleted, and scan-time extraction priced in disk reads, 2026-09-23** ([D193](../../decisions/working-notes.md)). In Cut A ([D178](../../decisions/working-notes.md)).
+Where it stands: [status.md](../../status.md), row `scanner`.
 - **Depends on:** library-model.md
 - **Feeds:** [identification.md](identification.md)
 

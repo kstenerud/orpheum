@@ -5,11 +5,7 @@
 
 # Retiring the whole-film prepare
 
-- **Status:** BUILT — 2026-10-26. The owner agreed to the audit's proposal (C9/N6 of
-  [audit-2026-10-25.md](../research/audit-2026-10-25.md)): check whether the on-time grid
-  ([D269](../../decisions/working-notes.md)) can carry the remaining fallbacks, then retire
-  prepare, or record why it stays. §1 is the check; every case is carried, so §3 removes it.
-  Decided as [D344](../../decisions/working-notes.md).
+Where it stands: [status.md](../../status.md), row `retire-prepare`.
 - **Governing decisions:** [D247](../../decisions/working-notes.md) §10 (chunks on the source's
   keyframes, made on request), [D260](../../decisions/working-notes.md) §1 (every film that can be
   cut plays from its ladder), [D269](../../decisions/working-notes.md) (a film with no index is

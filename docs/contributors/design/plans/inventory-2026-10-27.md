@@ -4,11 +4,7 @@
 
 # Inventory of the unbuilt and the queued (2026-10-27)
 
-- **Status:** PLANNED — written 2026-10-27 at HEAD an earlier commit, after the overlap batch reached the production NAS.
-  The owner: *"Once the overlap batch is done I'll want an inventory of unimplemented features so I
-  can decide"*, and *"Give me everything queued alongside the inventory when the time comes and I'll
-  decide what happens when."* Nothing here is scheduled until the owner says so; the "next batch"
-  marks are the lead's proposal (the standing orders' *Next batch*, filed 2026-10-27).
+Where it stands: [status.md](../../status.md), row `inventory-2026-10-27`.
 - **Depends on:** [closed-beta.md](closed-beta.md), the plans and decisions each row names.
 
 **Read from:** every Status in the decision log; the lead's standing orders (the owner's queue,

@@ -1,6 +1,8 @@
 # Plan: the playback target's tracks
 
-Status: DECIDED as D903 (the owner, 2026-12-31: "Agreed on the proposal questions"; each of §6's
+Where it stands: [status.md](../../status.md), row `playback-tracks`.
+
+Decided as D903 (the owner, 2026-12-31: "Agreed on the proposal questions"; each of §6's
 recommendations taken). Written in answer to C of
 [playback-session-2026-12-31.md](playback-session-2026-12-31.md) §5.
 

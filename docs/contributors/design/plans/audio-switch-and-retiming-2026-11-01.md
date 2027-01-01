@@ -4,6 +4,8 @@
 
 # Seamless audio switching, and re-timing a picture with no display times
 
+Where it stands: [status.md](../../status.md), row `audio-switch-and-retiming`.
+
 ## Part 1: switching the audio track without a restart
 
 The owner (2026-10-30): "When I switch audio tracks, the whole video stops and restarts. Is there a

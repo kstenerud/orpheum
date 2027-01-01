@@ -4,10 +4,7 @@
 
 # Settings and the config file
 
-- **Status:** IMPLEMENTED — see `internal/core/settings` and `cmd/orpheum` (M1). Decided by
-  [D200](../../decisions/working-notes.md), refined by [D201](../../decisions/working-notes.md)
-  and [D202](../../decisions/working-notes.md), all 2026-09-24; this page is their sum, so a
-  reader need not combine three decisions and their strike-throughs.
+Where it stands: [status.md](../../status.md), row `settings`.
 - **Depends on:** [schema.md](schema.md) (`setting`), [migrations.md](migrations.md) (files),
   [principles §15](../../principles/15-safe-visible-defaults.md).
 

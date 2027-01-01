@@ -1,10 +1,12 @@
 # Groundwork for outside systems: a proposal (2026-12-05)
 
+Where it stands: [status.md](../../status.md), row `integrations-groundwork`.
+
 The owner asked, after the research in
 [event-bus-and-integrations-2026-12-05.md](../research/event-bus-and-integrations-2026-12-05.md),
 for the direct evidence of what people hold a media server unusable without, and for a proposal
 of the groundwork to support outside systems properly, with effort against payback at different
-levels of support. Nothing here is built or decided; each level ends with what the owner would
+levels of support. Each level ends with what the owner would
 decide.
 
 Sources: two agents' reports, one of the web and one of this repository, whose main claims the

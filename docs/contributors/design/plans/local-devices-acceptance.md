@@ -3,7 +3,7 @@
 
 # Local devices: done when (D875)
 
-- **Status:** IN-PROGRESS — 2026-12-28. Part of [`local-devices.md`](local-devices.md).
+Where it stands: [status.md](../../status.md), row `local-devices`.
 - **Depends on:** local-devices.md
 
 ## Tests

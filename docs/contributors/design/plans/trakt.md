@@ -3,12 +3,7 @@
 
 # Trakt
 
-- **State against the code (2026-12-05):** built, as D610's stages a to c and the resume points (`internal/core/providers/trakt`); the Status below is from before the build.
-- **Status:** SKETCH. Decided to be built within the next few batches
-  ([D610](../../decisions/working-notes.md)); the stages and the rules are here, the questions
-  at the end are the owner's, and nothing is built. An independent audit (2026-12-02) found
-  four things that stand in the way of building: "What the audit found" lists them with the
-  change each asks, and the design is not PLANNED until the owner has answered them.
+Where it stands: [status.md](../../status.md), row `trakt`.
 - **Depends on:** [play-state.md](play-state.md) (what a play and a watched mark are),
   [identification.md](identification.md) (the ids an item is matched by)
 - **Research:** [trakt-support-2026-12-02.md](../research/trakt-support-2026-12-02.md).

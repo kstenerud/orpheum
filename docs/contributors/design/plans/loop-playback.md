@@ -3,9 +3,7 @@
 
 # Loop playback
 
-- **Status:** UNSPECIFIED — the owner, 2026-11-19: "Loop-playing videos: the video or set of videos
-  loop endlessly. This would not stop and show the 'still watching'." To do at a later time,
-  possibly after the beta.
+Where it stands: [status.md](../../status.md), row `loop-playback`.
 - **Depends on:** [up-next.md](up-next.md) (the autoplay and Still watching it sets aside),
   [play-state.md](play-state.md) (what an unattended play records)
 - **See also:** D339 §2 (Still watching after three autoplays with no press)

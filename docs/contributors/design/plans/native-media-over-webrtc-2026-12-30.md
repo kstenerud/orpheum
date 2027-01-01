@@ -5,10 +5,7 @@
 
 # Media over WebRTC on a native client (2026-12-30)
 
-- **Status:** SKETCH — 2026-12-30. Written for the owner's decisions by
-  [D895](../../decisions/working-notes.md) §2, the client audit's recommendation (f)
-  ([audit-client-2026-12-30.md](../research/audit-client-2026-12-30.md) §1.4). Nothing is built,
-  and nothing is built before the owner answers §7.
+Where it stands: [status.md](../../status.md), row `native-media-over-webrtc`.
 - **Depends on:** [webrtc-transport.md](webrtc-transport.md) (the transport this carries),
   [airplay.md](airplay.md) (the path grant a player outside the page already uses).
 

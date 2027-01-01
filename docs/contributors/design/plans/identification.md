@@ -4,7 +4,7 @@
 
 # Identification
 
-- **Status:** PLANNED — split out of [scanner.md](scanner.md) on 2026-09-19 by [D59](../../decisions/working-notes.md); the content is not new, its home is. **A library's source is asked, never defaulted, and there are no per-field source bindings** ([D183](../../decisions/working-notes.md), [D184](../../decisions/working-notes.md)); **in Cut A, providers are Go packages behind the provider interface, not WASM plugins, 2026-09-23** ([D193](../../decisions/working-notes.md) §3).
+Where it stands: [status.md](../../status.md), row `identification`.
 - **Depends on:** [scanner.md](scanner.md), library-model.md
 
 ## Why this is a separate document from the scanner

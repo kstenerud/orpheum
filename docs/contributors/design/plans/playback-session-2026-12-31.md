@@ -1,6 +1,6 @@
 # Plan: the view's playback session
 
-Status: PROPOSED (the owner's Q1, 2026-12-31). Nothing here is decided until the owner answers §5.
+Where it stands: [status.md](../../status.md), row `playback-session`.
 
 Depends on: D895 (the playback engine behind a port), D647 (a component is a view; behaviours are
 hooks). The port is `VideoElement` in `web/packages/sdk/src/media-element.ts`.

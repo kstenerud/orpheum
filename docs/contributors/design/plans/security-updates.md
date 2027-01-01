@@ -1,10 +1,11 @@
 # Security updates reaching households (draft for the owner, 2026-10-31)
 
-**Status:** agreed by the owner, 2026-10-31 ("1, 2, 3: yes, go ahead", to the lead's recommendations
+Where it stands: [status.md](../../status.md), row `security-updates`.
+
+Agreed by the owner, 2026-10-31 ("1, 2, 3: yes, go ahead", to the lead's recommendations
 on §5's questions): the banner as §3 Part B says; Part C's timer built only once signing exists,
 updates manual with the banner until then; the release record written by the release workflow, not
-by hand; Parts A and B in the next batch. Parts A and B built for the 11-01 batch (§6); the release
-workflow's step and the paid service's call are owed.
+by hand; Parts A and B in the next batch.
 
 ## 1. Why
 

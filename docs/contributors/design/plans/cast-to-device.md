@@ -5,14 +5,7 @@
 
 # Cast to another device
 
-- **Status:** SPECIFIED, BEING BUILT — 2026-10-25. The owner decided the route and its behaviour
-  ([D337](../../decisions/working-notes.md#d337--casting-starts-with-a-persons-own-signed-in-devices-one-chosen-from-those-connected-now-plays-the-film-the-one-that-cast-becomes-its-remote-and-either-may-take-control-back)),
-  then, the same day, accepted every recommendation in §9, the control channel included (§3: A,
-  through Watch Together's hub, with a presence socket for presence and the hand-off). §8's steps
-  are being built in order. After the first build the owner changed six things on 2026-10-26
-  ([D338](../../decisions/working-notes.md#d338--a-cast-goes-to-the-devices-tab-in-front-its-receiver-keeps-a-televisions-controls-and-leaves-by-back-or-a-double-ok-and-stop-casting-returns-it-to-the-page-it-was-on)): Stop casting sends the receiver back to the page it was on; the tab in front receives;
-  a member is the person, on a device per role; the receiver keeps a television's controls; and
-  Back, or OK twice, leaves controlled mode. §1, §4–§6 and §11 say it as it is now.
+Where it stands: [status.md](../../status.md), row `cast-to-device`.
 - **Depends on:** [closed-beta.md](closed-beta.md) (B5, the living room: TV sign-in by code, voice
   on a second device), [tv-device-tests.md](tv-device-tests.md) (what Silk and TV Bro let a page
   hear).

@@ -5,17 +5,7 @@
 
 # Library browsing
 
-- **Status:** BUILT, specified by the owner's answers of 2026-10-26
-  ([D349](../../decisions/working-notes.md)), which §9 sets out and which replace §5 where they
-  differ. Written 2026-10-25 at the owner's request: *"I want to have the ability to browse
-  individual libraries (so for example if I have two movie libraries, and want to look in only
-  one). This will be important when we add support for other kinds of videos, like home movies,
-  which won't fit under series or films. Come up with an early design for this and where it might
-  fit into the UI."* The schema, the API (§9.2), the identification pass, the Libraries page itself
-  (§9.1: the top bar, the chooser, the grid, the alphabet rail, folders, the TV-remote handling),
-  the same alphabet-rail filtering now on Films and Series too, and the person's own setting of
-  which libraries Films and Series gather (D349 §8) are built (2026-10-26, §7); a frame as an
-  other video's own picture is not (§9.3).
+Where it stands: [status.md](../../status.md), row `library-browsing`.
 - **Depends on:** [library-model.md](library-model.md) (titles, collections, kinds),
   [web-client.md](web-client.md) (curated home rows, folder browsing),
   [closed-beta.md](closed-beta.md) (B2's "Browse filters and more sorts").

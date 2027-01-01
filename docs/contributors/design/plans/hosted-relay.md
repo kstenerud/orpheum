@@ -4,13 +4,7 @@
 
 # The hosted relay's first step
 
-- **Status:** IN PROGRESS — begun 2026-11-26 on the owner's go ("Yes do the relay first"). §1 (the
-  credential, `discovery/relaycred`), §2 (the relay, `internal/relay` and `orpheum relay
-  --config <file>`) and §3 (orpheum-connect's `internal/hostedrelay`) have code, and §4 runs on the
-  edge VPS as `relay.orpheum.cc`.
-  §5's items 1 to 3 have code, and so has D559, which changed who asks the relay and when.
-  Production's discovery names it since 2026-11-26, for the owner's realm.
-  What the staging walk found is at the end.
+Where it stands: [status.md](../../status.md), row `hosted-relay`.
 - **Depends on:** D558; the design is
   [the research's §4](../research/official-relay-2026-11-26.md#4-the-proposed-design), and this
   file is what is being built of it.

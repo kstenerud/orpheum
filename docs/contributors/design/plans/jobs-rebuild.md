@@ -4,6 +4,8 @@
 
 # Rebuilding jobs: the D231 and D233 build
 
+Where it stands: [status.md](../../status.md), row `jobs-rebuild`.
+
 [D231](../../decisions/working-notes.md) and [D233](../../decisions/working-notes.md) replace how
 work is queued, run, retried and handed to nodes. They are built in phases so that each ends with
 `make check-pr` green and the dev loop working, and so that a phase's report can be checked before

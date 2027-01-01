@@ -4,7 +4,7 @@
 
 # Device lab
 
-- **Status:** PLANNED — designed 2026-09-18.
+Where it stands: [status.md](../../status.md), row `device-lab`.
 - **Depends on:** —
 
 ## What it produces

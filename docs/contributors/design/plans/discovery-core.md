@@ -7,18 +7,7 @@
 
 # Discovery: the core's side
 
-- **Status:** IN-PROGRESS — begun 2026-10-09 on the owner's word (*"Do the core side of the
-  discovery protocol"*); phases C1–C5 are built. Steps K1–K18 below were written 2026-10-13 from
-  [discovery-protocol.md](../discovery-protocol.md) and revised the same day for D292 and D293.
-  [Phase 1](#phase-1--the-security-floor) and [Phase 2](#phase-2--the-thin-path-end-to-end-on-staging)
-  are built (2026-10-13 and 2026-10-14), and the production NAS has been reached through the production
-  service since 2026-10-15, so Phase 4 has begun with the owner's own household. Each step's own
-  mark says what of it is built: K2, K17 and K18 but for credentials per core (which D308 met,
-  [client-from-core.md](client-from-core.md)); K1, K3a, K7 and K10 in part; K4's `configured` and
-  LAN addresses; K6's claim by the operator; K8a's fingerprint; K12's first-run form;
-  K16's count. Left is Phase 3, which the closed beta's B0 takes up (D313 §1): K3b's ICE
-  restart, K4's change events, K8a's recovery code, K12, K15 and the rest. D310 §5 replaces K6's
-  claim by the operator with an enrolment key the core's admin enters at home, in the closed beta.
+Where it stands: [status.md](../../status.md), row `discovery-core`.
 - **Depends on:** D273, D274, D275, D288, D289, D290, D291, D292, D293, D214 §4;
   [discovery-protocol.md](../discovery-protocol.md), the protocol both discoveries speak;
   [discovery-mode.md](discovery-mode.md) (`discovery/single`, the reference every core test runs

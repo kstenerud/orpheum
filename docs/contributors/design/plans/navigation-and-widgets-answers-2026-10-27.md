@@ -1,5 +1,7 @@
 # The owner's answers on navigation and widgets (2026-10-27)
 
+Where it stands: [status.md](../../status.md), row `navigation-and-widgets`.
+
 The owner's answers to the questions of two reports,
 [navigation-back-up-2026-10-27.md](../research/navigation-back-up-2026-10-27.md) and
 [ui-widgets-audit-2026-10-27.md](../research/ui-widgets-audit-2026-10-27.md), kept here until the

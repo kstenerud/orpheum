@@ -4,7 +4,7 @@
 
 # Observability
 
-- **Status:** PLANNED — designed 2026-09-19 ([D91](../../decisions/working-notes.md), [audit-2026-09-19.md](../research/audit-2026-09-19.md) §13).
+Where it stands: [status.md](../../status.md), row `observability`.
 - **Depends on:** —
 - **See also:** [bug-reports.md](bug-reports.md) — the incident surface
 

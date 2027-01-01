@@ -4,7 +4,7 @@
 
 # Offline download
 
-- **Status:** PLANNED — designed 2026-09-19 ([D87](../../decisions/working-notes.md), [audit-2026-09-19.md](../research/audit-2026-09-19.md) §9).
+Where it stands: [status.md](../../status.md), row `offline-download`.
 - **Depends on:** stream-service.md, library-model.md, [play-state.md](play-state.md)
 
 ## The demand, which is not subtle

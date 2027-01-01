@@ -4,7 +4,7 @@
 
 # Subtitle acquisition
 
-- **Status:** PLANNED — gap identified 2026-09-21 ([D140](../../decisions/working-notes.md)), specified the same day by [D147](../../decisions/working-notes.md) and [D148](../../decisions/working-notes.md) on the measurements in [subtitle-sync.md](../research/subtitle-sync.md). Provider constraints researched in [tech-licensing.md](../research/tech-licensing.md) and [tech-metadata.md](../research/tech-metadata.md). **Cut A has no verification** ([D178](../../decisions/working-notes.md) §4), so Cut A's form is acquisition on request with an unverified candidate list and the manual offset control (below); OpenSubtitles is a Go package behind the provider interface, not a WASM plugin ([D193](../../decisions/working-notes.md) §3).
+Where it stands: [status.md](../../status.md), row `subtitle-acquisition`.
 - **Depends on:** [schema.md](schema.md) (the server's OpenSubtitles login, a sealed secret, [D224](../../decisions/working-notes.md) §1), [identification.md](identification.md) (what the file *is*), [library-model.md](library-model.md) (where a fetched track lives, and the speech map), [scanner.md](scanner.md) (the pass that produces it)
 
 ## Why this exists

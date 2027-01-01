@@ -3,7 +3,7 @@
 
 # TV client
 
-- **Status:** PLANNED — designed 2026-09-17; sign-in, accessibility and the Apple licence consequence added 2026-09-19 ([D93](../../decisions/working-notes.md), [D90](../../decisions/working-notes.md), [D80](../../decisions/working-notes.md)).
+Where it stands: [status.md](../../status.md), row `tv-client`.
 - **Depends on:** web-client.md
 
 

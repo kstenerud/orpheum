@@ -4,8 +4,7 @@
 
 # Repointing a library
 
-- **Status:** SPECIFIED — 2026-11-06, from the owner's answers and the owner's three decisions on the
-  wargame ("The spec" below). Built against it; what is not built yet is said there.
+Where it stands: [status.md](../../status.md), row `repoint-library`.
 - **Depends on:** [D429](../../decisions/working-notes.md#d429--a-library-moves-by-one-operation-folder-x-on-node-a-is-now-folder-y-on-node-b-over-absolute-paths)
   (the model), [relocation-audit-2026-11-05.md](../research/relocation-audit-2026-11-05.md) (what the
   schema allows), [visibility-at-scale-2026-11-05.md](../research/visibility-at-scale-2026-11-05.md)

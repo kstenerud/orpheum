@@ -3,7 +3,7 @@
 
 # Sharing model
 
-- **Status:** PLANNED — researched 2026-09-19 ([sharing-model.md](../research/sharing-model.md), [D76](../../decisions/working-notes.md)).
+Where it stands: [status.md](../../status.md), row `sharing-model`.
 - **Depends on:** [rules-engine.md](rules-engine.md), library-model.md
 
 ## The evidence that it is unsolved

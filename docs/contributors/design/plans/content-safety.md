@@ -4,7 +4,7 @@
 
 # Content safety
 
-- **Status:** DEFERRED — researched 2026-09-19 ([threat-model.md](../research/threat-model.md) §5, [D61](../../decisions/working-notes.md)). Not for the first release. Four affordances are due **now**.
+Where it stands: [status.md](../../status.md), row `content-safety`.
 - **Depends on:** [threat-model.md](threat-model.md), [scanner.md](scanner.md)
 
 ## The position in one paragraph

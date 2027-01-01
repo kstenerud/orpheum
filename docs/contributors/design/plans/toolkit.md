@@ -1,5 +1,7 @@
 # The toolkit batch (D408)
 
+Where it stands: [status.md](../../status.md), row `toolkit`.
+
 The owner (2026-11-03) ordered the toolkit batch now, before the deferred UX rewrite: our own widget
 layer, composed from small parts, with a pop-up apart from the dialog and a list that keeps context
 ([D408](../../decisions/working-notes.md#d408--the-app-builds-its-own-widget-layer-from-small-composed-parts-a-pop-up-is-not-a-dialog-and-carries-no-close-button-and-a-list-opens-on-its-current-choice-with-a-neighbour-either-side);

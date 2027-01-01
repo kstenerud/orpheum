@@ -3,12 +3,7 @@
 
 # Playback survey
 
-- **Status:** PLANNED — designed 2026-09-17. Gates the transcoding schedule. **Narrowed for Cut
-  A** by [D178](../../decisions/working-notes.md) §4 to three clients — Chrome, Safari and a
-  Chromecast — and one question: what fraction of the owner's library direct-plays, and whether
-  the rest needs remux, audio, or video. Since [D193](../../decisions/working-notes.md) its
-  answer sizes the load on the node's **prepare** job rather than deciding whether a transcoder
-  exists. The wider survey below follows Cut A.
+Where it stands: [status.md](../../status.md), row `playback-survey`.
 - **Depends on:** — (the lab needs a Chromecast, which it does not yet own:
   [D190](../../decisions/working-notes.md) §6, [device-lab.md](device-lab.md))
 

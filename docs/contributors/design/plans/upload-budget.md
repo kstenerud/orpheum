@@ -6,9 +6,7 @@
 
 # The server's upload and its players' qualities
 
-- **Status:** IN-PROGRESS — U1 to U5 built 2026-10-12, U6 (the owner's device test, VQ36) left; written 2026-10-12 on the owner's word (*"go ahead"*); its two questions
-  answered by the owner the same day (*"To your two questions: Agreed"*): solo players count and are
-  lowered, and the server acts early, from the setting.
+Where it stands: [status.md](../../status.md), row `upload-budget`.
 - **Depends on:** D286 §4 and §5 (decided 2026-10-12, §5's details in its text), D265 (the player's
   own quality controller), D250 §6 (a node's runs kept faster than playback), D247 §10 (chunks and
   their qualities), D271 §4 (a guest's rights).

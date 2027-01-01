@@ -5,7 +5,9 @@
 
 # Data timeliness
 
-- **Status:** SKETCH. Written 2026-10-22 at the owner's request, as the first step of the queue and
+Where it stands: [status.md](../../status.md), row `data-timeliness`.
+
+- Written 2026-10-22 at the owner's request, as the first step of the queue and
   priority redesign. The owner said: *"The question ultimately comes down to the timeliness of data:
   Is the data there when the user expects it to be? … before we go into the redesign (and I don't
   care even if we have to rip all the pieces out and greenfield them), let's start with making user

@@ -3,7 +3,7 @@
 
 # Jellyfin API shim
 
-- **Status:** PLANNED — designed 2026-09-17 as an out-of-process adapter ([D18](../../decisions/working-notes.md)); identity and play-state semantics settled 2026-09-19 ([D105](../../decisions/working-notes.md), [D106](../../decisions/working-notes.md)).
+Where it stands: [status.md](../../status.md), row `jellyfin-api-shim`.
 - **Depends on:** stream-service.md
 
 ## The question

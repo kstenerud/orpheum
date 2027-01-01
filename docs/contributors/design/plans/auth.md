@@ -3,7 +3,7 @@
 
 # Authentication and identity
 
-- **Status:** PLANNED — pairing shape decided 2026-09-19 ([D93](../../decisions/working-notes.md), [audit-2026-09-19.md](../research/audit-2026-09-19.md) §15); ~~the token model remains [threat-model.md](threat-model.md)'s open question~~ **the token model settled by [D154](../../decisions/working-notes.md)** (one grant table, opaque and revocable). **In Cut A** ([D178](../../decisions/working-notes.md)): local accounts, sessions and the invite from outside; **no OIDC/LDAP, and no television pairing** — her television joins a Watch Together session as a device of her membership instead ([D191](../../decisions/working-notes.md), 2026-09-23).
+Where it stands: [status.md](../../status.md), row `auth`.
 - **Depends on:** —
 - **Blocks:** [library-model.md](library-model.md) — the user and identity tables are schema
 

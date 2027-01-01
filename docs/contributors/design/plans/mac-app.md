@@ -3,8 +3,7 @@
 
 # The Mac app
 
-- **Status:** BUILDING, from step 1. Decided in [D601](../../decisions/working-notes.md), on
-  [D600](../../decisions/working-notes.md).
+Where it stands: [status.md](../../status.md), row `mac-app`.
 - **Research:**
   [mac-hardware-encoding-2026-11-30.md](../research/mac-hardware-encoding-2026-11-30.md) (the
   trial on the M4),

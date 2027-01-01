@@ -4,10 +4,7 @@
 
 # Proposals for approval (2026-12-02)
 
-- **State against the code (2026-12-07):** parts are built since: E1, E2, E3 a to d, E4, E5 and E6 of the log proposals (E3 d on 2026-12-07). Proposal B is not. The Status below is from before.
-- **Status:** PROPOSED. Nothing here is built. Each part ends with what the owner is asked, and
-  a recommendation. A part the owner approves becomes a decision and a step
-  in its own plan file; this file then says where it went.
+Where it stands: [status.md](../../status.md), row `proposals-2026-12-02`.
 
 The parts, with the answer each wants:
 

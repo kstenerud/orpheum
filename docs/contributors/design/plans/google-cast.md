@@ -4,10 +4,7 @@
 
 # Cast to any Google Cast device
 
-- **Status:** BUILT (checked 2026-11-29: steps 1–4 below, VQ302, VQ303 and VQ305 passed, VQ304
-  open) — decided 2026-11-12. The owner answered the lead's four questions
-  ([D465](../../decisions/working-notes.md#d465--any-google-cast-device-on-the-network-receives-a-cast-under-a-grant-for-that-cast-alone-beside-the-persons-own-devices)).
-  The steps below are the lead's proposal; the owner schedules them.
+Where it stands: [status.md](../../status.md), row `google-cast`.
 - **Builds on:** [cast-to-device.md](cast-to-device.md) (D337's cast to one's own devices, which
   this keeps) and the receiver of `web/apps/cast-receiver`, which since VQ286 and VQ287 reaches its
   sender's core at home and through the discovery, joins the cast's session, leads it, follows the

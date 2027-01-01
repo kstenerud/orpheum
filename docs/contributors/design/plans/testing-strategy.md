@@ -4,7 +4,7 @@
 
 # Testing strategy
 
-- **Status:** PLANNED — researched 2026-09-20 ([testing-strategy.md](../research/testing-strategy.md), [D109](../../decisions/working-notes.md)–[D112](../../decisions/working-notes.md)).
+Where it stands: [status.md](../../status.md), row `testing-strategy`.
 - **Depends on:** —
 
 

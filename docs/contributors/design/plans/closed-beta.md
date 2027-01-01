@@ -4,11 +4,7 @@
 
 # The closed beta
 
-- **Status:** PLANNED — 2026-10-18, from [D313](../../decisions/working-notes.md#d313--the-closed-betas-milestones-joining-between-episodes-the-library-and-its-people-every-file-plays-well-the-ui-revamp-then-the-living-room),
-  the owner's marks on every feature in the
-  [milestone reassessment](../research/milestone-reassessment-2026-10-18.md), and D310–D312. Each
-  milestone is phased, as [m4.md](m4.md) was, when it starts; the acceptance lines below are the
-  agent's proposals, confirmed by the owner then.
+Where it stands: [status.md](../../status.md), row `closed-beta`.
 - **Depends on:** [cut-a.md](cut-a.md) (M0–M4, built), [discovery-core.md](discovery-core.md),
   [discovery-mode.md](discovery-mode.md), [media-segments.md](media-segments.md),
   [play-state.md](play-state.md), [m5.md](m5.md), [tv-client.md](tv-client.md)

@@ -4,21 +4,15 @@
 # Unfinished Work
 
 Every plan for work that is designed, part-built, or merely wanted is a **file in this
-directory**. An idea nobody has fleshed out yet is a plan with `**Status:** UNSPECIFIED`, not a
-bullet in this README — a backlog kept as README prose is invisible to `ls`, to `grep` and to
-every gate.
+directory**. An idea nobody has fleshed out yet is a short plan with a row in
+[status.md](../../status.md) at `proposed`, not a bullet in this README — a backlog kept as
+README prose is invisible to `ls`, to `grep` and to every gate.
 
-A plan states where it stands in a metadata list under its title:
-
-| `**Status:**` | Means | Lives in |
-| --- | --- | --- |
-| `UNSPECIFIED` | An idea. No design yet. | here |
-| `SKETCH` | An outline with its open questions named; not yet designed enough to build from. | here |
-| `PARTLY SPECIFIED` | Designed in part; the Status prose names what is still open. | here |
-| `DEFERRED` | Researched, and deliberately not being built yet. May carry affordances due now. | here |
-| `PLANNED` | Designed, not built. | here |
-| `IN-PROGRESS` | Partly built. The Status prose says what's left. | here |
-| `IMPLEMENTED` / `ABANDONED` | Done or dropped. | `archive/plans/` (does not exist yet) |
+**A plan carries no status of its own** (the owner, 2027-01-01). Where each feature stands —
+built, partly built, designed, proposed or deferred, what is left and what proves it — is said
+once, in [status.md](../../status.md); a plan names its row there in one line under its title:
+`Where it stands: [status.md](../../status.md), row` and the row's id. A plan's steps may still
+mark which of them are built, as the record of the build.
 
 `- **Depends on:**` names other live plans, or `—`. It is declared one way: "A depends on B"
 lives in A. The reverse view is a grep (`grep -l 'Depends on:.*B.md' *.md`).
@@ -40,26 +34,16 @@ of what a frozen model would foreclose.
 
 ## Finding a plan
 
-`ls` is the complete list. `head -3 <file>` gives a plan's purpose. `grep '^- \*\*Status:\*\*' *.md`
-shows where each stands.
+`ls` is the complete list. `head -3 <file>` gives a plan's purpose.
+[status.md](../../status.md) shows where each stands.
 
 ## Sequence
 
-**Now: [closed-beta.md](closed-beta.md)** ([D313](../../decisions/working-notes.md)). Cut A's M0–M4
-are built; the closed beta's milestones B0–B5 come next, in that order, and replace cut-a's M5 and
-M6 as what follows. What `cut-a.md` built is still its contract.
+What is being built now, and what waits on the owner, is in [status.md](../../status.md). The
+ordering below is the one the plans were written to, kept for its arguments.
 
-**Proposed: [profiles-pins-parental-controls.md](profiles-pins-parental-controls.md)**, the
-picker, PINs and kids profiles, for the owner to decide (2026-11-30).
-
-**Proposed: [household-discovery.md](household-discovery.md)**, a household's own discovery in
-place of the paid one, for the owner to decide (2026-11-30).
-
-**Proposed: [household-relay.md](household-relay.md)**, a household's own relay with either
-discovery, for the owner to decide (2026-11-30).
-
-**Proposed: [native-media-over-webrtc-2026-12-30.md](native-media-over-webrtc-2026-12-30.md)**,
-how a native client's player receives media over WebRTC, for the owner to decide (2026-12-30).
+**[closed-beta.md](closed-beta.md)** ([D313](../../decisions/working-notes.md)): the closed
+beta's milestones B0–B5 followed Cut A's M0–M4, in that order, in place of cut-a's M5 and M6.
 
 **Cut A: [cut-a.md](cut-a.md).** Cut A — the owner at home and one person remote,
 watching together with subtitles ([D178](../../decisions/working-notes.md)) — is the first
@@ -218,8 +202,8 @@ and the second turned out to be only half-blocked: the **client** numbers need h
 **server** numbers needed a benchmark, and the benchmark found two home-page queries that
 scale linearly and six thresholds other decisions had been guessing at.
 
-`grep '^- \*\*Status:\*\*' *.md` is the authority; besides the two `UNSPECIFIED` plans above,
-what remains is one `DEFERRED` ([content-safety.md](content-safety.md), deliberately) and one
+The authority now is [status.md](../../status.md). On 2026-09-21, besides the two `UNSPECIFIED`
+plans above, what remained was one `DEFERRED` ([content-safety.md](content-safety.md), deliberately) and one
 `PARTLY SPECIFIED` ([remote-access.md](remote-access.md), where what is left is a product
 decision rather than a design one).
 

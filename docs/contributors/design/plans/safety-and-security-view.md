@@ -4,9 +4,7 @@
 
 # Safety and Security View
 
-- **Status:** DEFERRED — 2026-12-25, by the owner, the day it was written: it needs research and much design. The page is to edit each setting on it directly, not point to where it is set; some settings are not to be editable there; and some likely want better defaults
-  (§0). Nothing decided, nothing built. Taking it up again starts from that research, not
-  from §3–§8 as written.
+Where it stands: [status.md](../../status.md), row `safety-and-security-view`.
 - **Depends on:** [D856](../../decisions/working-notes.md) (administration from away, decided and
   not yet built) for one line of §3.
 - **Decisions:** none of its own. It applies [D130](../../decisions/working-notes.md),

@@ -20,7 +20,7 @@ The lead's notes on it:
   file-and-line claims one by one; that happens before any part is built, each against the code
   as it then stands.
 
-Status: a proposal for the owner to approve. Nothing is built. Step 1 (D619, the open scan route) is out of scope except where §2 asks whether `scan` should become a scope. The decisions proposed here are five, lettered A to E here and numbered when written. Every claim about the code cites file:line, and §12 lists what I did not check.
+Where it stands: [status.md](../../status.md), row `integrations-groundwork`.
 
 ---
 

@@ -5,13 +5,7 @@
 
 # Trickplay: thumbnails on the scrub bar
 
-- **State against the code (2026-12-05):** built, but not on D329 as this plan says: its work is raised by interest (D324), sent as play-driven (D580) and paused by a bump (D582), because D329's pieces and tiers are not built.
-- **Status:** AGREED — written 2026-11-21 by the agent for [b1.md](b1.md) phase F, from the
-  owner's answer to question 17 the same day: *every file, at idle priority, with a bump on
-  interest*. The owner answered its five questions the same day (at the end). F1 is built (the
-  node, node protocol 74, 2026-11-27), F2 too (the core), and F3 (the API and the scrub bar, node
-  protocol 76, cache schema 57, VQ423, 2026-11-27). F4's walk was done on the lead's own devices on
-  staging the same day (its findings under §6); the owner's run of VQ423 is what is left.
+Where it stands: [status.md](../../status.md), row `trickplay`.
 - **Depends on:** [b1.md](b1.md), [work-scheduling.md](work-scheduling.md) (D329),
   [artwork.md](artwork.md) (D212)
 

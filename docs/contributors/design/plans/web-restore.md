@@ -6,13 +6,7 @@
 
 # Restoring from the Web
 
-- **Status:** AGREED — 2026-12-26, at the owner's request (D863: *"we start off with a plan"*).
-  Nothing built. §6's questions answered by the owner the same day (D864), and the plan as it
-  stands agreed (*"Agreed on the design. The file picker design will follow later"*). Its build
-  waits on the file picker, which the owner designs ([file-picker.md](file-picker.md)). The
-  owner's picker design (2026-12-29, D881) replaces §3, changes §4 and §5, and adds to §7: its §9
-  says what the person does and how the restore is made whole and swapped in; this plan keeps the
-  restart, the halt and the names.
+Where it stands: [status.md](../../status.md), row `web-restore`.
 - **Depends on:** [backup-restore.md](backup-restore.md) (the backups and `orpheum restore`, built),
   [file-picker.md](file-picker.md) (planned; its §9 amends this one).
 - **Decisions:** [D863](../../decisions/working-notes.md) (this) and

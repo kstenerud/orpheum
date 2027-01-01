@@ -4,9 +4,7 @@
 
 # Playback Assembled Once
 
-- **Status:** PARTLY SPECIFIED — 2026-12-07. Mapped from the code on that day; §4 and §5 wait on
-  the owner, and no phase starts before the owner's go
-  ([D636](../../decisions/working-notes.md) Consequences).
+Where it stands: [status.md](../../status.md), row `playback-assembled-once`.
 - **Depends on:** —
 - **Decisions:** [D636](../../decisions/working-notes.md) §1 (this batch), §2 to §4 (later
   batches it leaves room for); [D555](../../decisions/working-notes.md) §3 (the castee is the

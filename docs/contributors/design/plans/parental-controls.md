@@ -3,7 +3,7 @@
 
 # Parental controls
 
-- **Status:** PLANNED — designed 2026-09-19 ([D84](../../decisions/working-notes.md), [audit-2026-09-19.md](../research/audit-2026-09-19.md) §6).
+Where it stands: [status.md](../../status.md), row `parental-controls`.
 - **Depends on:** [rules-engine.md](rules-engine.md), library-model.md
 - **Blocks:** [library-model.md](library-model.md) — certifications are schema
 - **Proposed build:** [profiles-pins-parental-controls.md](profiles-pins-parental-controls.md)

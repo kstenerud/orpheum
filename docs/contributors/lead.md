@@ -288,6 +288,7 @@ part that does not change from one handoff to the next, kept here so that no han
 | What | Where |
 | --- | --- |
 | The owner's orders in force | `.claude/standing-orders.md`, shown by the prompt hook |
+| Where each feature stands: its level, what is left, what proves it | [`status.md`](status.md) |
 | The batches: what each holds, what is left, "Next batch" | [`design/plans/`](design/plans/), above all `navigation-and-widgets-answers-2026-10-27.md` |
 | What was decided, and the next free `D` number | [`decisions/index.md`](decisions/index.md) |
 | What waits on a device or the owner, and the next `VQ` number | [`verification-queue.md`](verification-queue.md) |

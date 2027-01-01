@@ -3,7 +3,7 @@
 
 # Web client
 
-- **Status:** PLANNED — designed 2026-09-17; licence, adaptation, presentation and failure handling added 2026-09-19 ([D80](../../decisions/working-notes.md), [D86](../../decisions/working-notes.md), [D90](../../decisions/working-notes.md), [D92](../../decisions/working-notes.md)). **In Cut A** ([D178](../../decisions/working-notes.md), good on a phone); **2026-09-23: plain React + TypeScript + Vite over a React-free SDK, and the cast receiver a second Vite app served from the owner's own HTTPS name** ([D193](../../decisions/working-notes.md) §6, [D192](../../decisions/working-notes.md)).
+Where it stands: [status.md](../../status.md), row `web-client`.
 - **Depends on:** stream-service.md
 
 ## Scope

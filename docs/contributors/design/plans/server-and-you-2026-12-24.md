@@ -1,7 +1,9 @@
 # Plan: Server and You, one job for each page
 
-Status: PLANNED (the owner's answers to the fit report, 2026-12-24: "take your recommendations").
-Recorded as D830–D839, one for each area (§5's table). Where it stands: §7.
+Where it stands: [status.md](../../status.md), row `server-and-you`.
+
+The owner's answers to the fit report, 2026-12-24: "take your recommendations".
+Recorded as D830–D839, one for each area (§5's table).
 
 Depends on: [ui-revamp-2026-12-19.md](ui-revamp-2026-12-19.md), whose rail, Server entry and You
 menu (D755) these pages hang from.

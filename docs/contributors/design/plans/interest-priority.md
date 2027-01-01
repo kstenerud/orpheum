@@ -4,10 +4,7 @@
 
 # Work follows interest
 
-- **State against the code (2026-12-05):** built (`internal/core/interest`), and extended by D581 and D582. It did not give way to D329's tiers, admission and pieces, which are not built.
-- **Status:** PLANNED — written 2026-10-21 on the owner's word (*"Go with your recommendations. 1:
-  next 3 eps. 2: kill only what's in the way. 3: those two are fine."*), and to build (*"Yes sounds
-  good"*), the series' place clarified the same day.
+Where it stands: [status.md](../../status.md), row `interest-priority`.
 - **Revised by D329** (2026-10-22, [work-scheduling.md](work-scheduling.md)): the interest register
   stays, as a source of wants. Raising and demoting numeric priorities, and stopping work in the
   way by them, give way to tiers, admission and pieces.

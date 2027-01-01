@@ -1,5 +1,7 @@
 # Slice: the player's way back
 
+Where it stands: [status.md](../../status.md), row `player-back`.
+
 **Goal.** The bar keeps what plays on the film's Play page with ‹ in the place of ×, full screen has
 the same way back at its bottom, an upright phone's controls stand by the thumb, and a guest stays on
 the page until they choose to leave, and is asked first.

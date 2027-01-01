@@ -3,7 +3,7 @@
 
 # Stream service
 
-- **Status:** PLANNED — designed 2026-09-17; **adaptation, audio presentation and the accessibility floor added 2026-09-19** ([D86](../../decisions/working-notes.md), [D83](../../decisions/working-notes.md), [D90](../../decisions/working-notes.md)). **Scoped to Cut A 2026-09-23** ([D178](../../decisions/working-notes.md), [D193](../../decisions/working-notes.md)): direct play relayed from the node, and **prepare** with the profiles `remux` and `h264`; every FFmpeg run is the node's. [cut-a.md](cut-a.md) §5–§6 holds Cut A's endpoints and the prepare mechanism; the rest of this plan (overlay rendition, custom libass build, served font set, adaptation) follows Cut A.
+Where it stands: [status.md](../../status.md), row `stream-service`.
 - **Depends on:** library-model.md
 
 ## Scope — direct play, plus prepare

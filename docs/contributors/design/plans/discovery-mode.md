@@ -5,17 +5,7 @@
 
 # W4b: the single-target discovery
 
-- **Status:** IN-PROGRESS — begun 2026-10-11 on the owner's word (*"let's move on with the
-  milestone"*), the next phase of [webrtc-transport.md](webrtc-transport.md) after W4a. W4b.1 and
-  the package of W4b.2 are built; the steps were revised 2026-10-13 to
-  [discovery-protocol.md](../discovery-protocol.md) as D290, D291 and D292 left it. Since then
-  W4b.7 is built but for the conformance suite (2026-10-13, Phase 1 of
-  [discovery-core.md](discovery-core.md#the-order-of-work)), W4b.4 in part and W4b.6 (2026-10-14,
-  Phase 2's thin path). W4b.3 is Phase 3. The command and its web serving (W4b.8, W4b.5) come
-  before the open beta, possibly during the closed one (D313 §7), and enrol the core as the paid
-  service does: the discovery's command line gives a key, the core is pointed at the household's
-  domain, and its admin enters the key at home (D310 §7), in place of `orpheum discovery claim
-  <code>`.
+Where it stands: [status.md](../../status.md), row `discovery-mode`.
 - **Depends on:** D273 §3 (the owner's own discovery, one core), D274 §5 (it has the paid tier's
   shape: it serves the web app, taking the files from the core; it claims its core by
   `orpheum discovery claim <code>`; it relays by TURN), D275 §1 (public building blocks, the closed

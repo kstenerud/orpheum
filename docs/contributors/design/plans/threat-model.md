@@ -4,7 +4,7 @@
 
 # Threat model
 
-- **Status:** PLANNED — **researched 2026-09-18** ([threat-model.md](../research/threat-model.md), [D26](../../decisions/working-notes.md)). The containment stance is chosen; ~~the per-platform confinement matrix and the signed-URL design remain open~~ **the credential model closed by [D154](../../decisions/working-notes.md)** (no credential in a URL); **2026-09-23: FFmpeg is confined per invocation, the node's file channel is deleted, and Cut A adds an embedded TURN listener on one public HTTPS name** ([D193](../../decisions/working-notes.md) §4–§5). The confinement matrix per platform is what remains open.
+Where it stands: [status.md](../../status.md), row `threat-model`.
 - **Depends on:** remote-access.md
 - **See also:** [auth.md](auth.md) — identity, sessions and device pairing, split out 2026-09-19 ([D93](../../decisions/working-notes.md)); [content-safety.md](content-safety.md) — proactive detection, deliberately deferred ([D61](../../decisions/working-notes.md)), with four affordances due now.
 

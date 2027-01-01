@@ -4,7 +4,7 @@
 
 # External lists
 
-- **Status:** UNSPECIFIED — gap identified 2026-09-21 ([D149](../../decisions/working-notes.md)), from [feature-sweep-2026-09-21.md](../research/feature-sweep-2026-09-21.md).
+Where it stands: [status.md](../../status.md), row `external-lists`.
 - **Depends on:** [rules-engine.md](rules-engine.md) (the sibling mechanism), [identification.md](identification.md) (matching a list entry to our library), library-model.md (where a Collection lives), [auth.md](auth.md) (whose provider credential)
 
 ## Why this exists

@@ -1,6 +1,8 @@
 # The core's LAN origin at home: the proposal for D396 (2026-11-01)
 
-For the owner's decision. It is item 2 of the 11-02 batch, and item 1 of "Reaching the core at home,
+Where it stands: [status.md](../../status.md), row `lan-origin`.
+
+It is item 2 of the 11-02 batch, and item 1 of "Reaching the core at home,
 and WebRTC's cost" in
 [navigation-and-widgets-answers-2026-10-27.md](navigation-and-widgets-answers-2026-10-27.md). The
 owner was "not against" it (2026-10-28). The evidence is

@@ -4,7 +4,7 @@
 
 # API compatibility
 
-- **Status:** PLANNED — designed 2026-09-19 ([D85](../../decisions/working-notes.md), [audit-2026-09-19.md](../research/audit-2026-09-19.md) §7).
+Where it stands: [status.md](../../status.md), row `api-compatibility`.
 - **Depends on:** —
 
 ## Why this is not premature

@@ -1,5 +1,7 @@
 # Deployment for the least technical user (the owner, 2026-11-08)
 
+Where it stands: [status.md](../../status.md), row `deployment-ease`.
+
 The owner asked for an independent audit of how a server is installed and how its parts find each
 other, aiming at *"as little technical skill as possible (without sacrificing security)"*. The audit
 is [deployment-audit-2026-11-08.md](../research/deployment-audit-2026-11-08.md). The owner adopted

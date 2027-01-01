@@ -1,6 +1,8 @@
 # Plan: casts in the device's own session, and Watch Together as opening it
 
-Status: PLANNED (the owner, 2026-12-24). Recorded as D841 and D842. It builds D771's steps 2 and 3 as
+Where it stands: [status.md](../../status.md), row `own-session-casts`.
+
+Agreed by the owner, 2026-12-24, and recorded as D841 and D842. It builds D771's steps 2 and 3 as
 one batch, with the part of step 4 that a join needs.
 
 Depends on: D829 (each device's own session, built).

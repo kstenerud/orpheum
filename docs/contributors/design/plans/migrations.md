@@ -4,8 +4,7 @@
 
 # Migrations
 
-- **Status:** PLANNED — policy decided 2026-09-23 ([D181](../../decisions/working-notes.md)) on
-  [research/migrations.md](../research/migrations.md).
+Where it stands: [status.md](../../status.md), row `migrations`.
 - **Depends on:** [library-model.md](library-model.md), [backup-restore.md](backup-restore.md)
 - **Deadline:** before the first release that stores anyone's data (Cut A).
 

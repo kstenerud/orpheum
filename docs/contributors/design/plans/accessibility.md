@@ -4,7 +4,7 @@
 
 # Accessibility
 
-- **Status:** PLANNED — designed 2026-09-19 ([D90](../../decisions/working-notes.md), [audit-2026-09-19.md](../research/audit-2026-09-19.md) §12).
+Where it stands: [status.md](../../status.md), row `accessibility`.
 - **Depends on:** stream-service.md, web-client.md, tv-client.md
 
 ## Why there is a floor, and where it is

@@ -5,9 +5,7 @@
 
 # Profiles, PINs and parental controls
 
-- **Status:** PROPOSED — written 2026-11-30 by an agent at the owner's request ("a design for
-  parental controls and profile switching and PINs"). Every choice below that no decision already
-  makes is a proposal, marked as one, with the alternatives; §9 asks the owner.
+Where it stands: [status.md](../../status.md), row `parental-controls`.
 - **Depends on:** [b2.md](b2.md) phase G (a second factor) before phase H (the picker),
   [parental-controls.md](parental-controls.md) (D84's model), [rules-engine.md](rules-engine.md)
 - **Related:** [closed-beta.md](closed-beta.md) (B2's "switching profile asks for its PIN";

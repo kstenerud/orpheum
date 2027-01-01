@@ -5,7 +5,7 @@
 
 # Setting up with fewer steps (proposal, 2026-11-19)
 
-- **Status:** SKETCH — proposed to the owner 2026-11-19; nothing here is decided or built.
+Where it stands: [status.md](../../status.md), row `setup-simplification`.
 - **Depends on:** —
 
 The input is [the first beta install](../research/beta-install-report-2026-11-19.md): the tester's

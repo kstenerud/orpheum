@@ -4,9 +4,7 @@
 
 # Local devices: the sheet (D875)
 
-- **Status:** IN-PROGRESS — 2026-12-28. The core's outcomes (§7), the one list read and the sheet are
-  built; the browser check and Look for more devices are not, by the trial's outcome (D875 §18,
-  [`local-devices-same-network.md`](local-devices-same-network.md) §3.7); the device walks are not done.
+Where it stands: [status.md](../../status.md), row `local-devices`.
 - **Depends on:** —
 
 The owner approved this design on 2026-12-28 (D875). Which devices are listed, and the browser check:

@@ -12,6 +12,7 @@ Docs for building and changing this project.
 | Understand what we are building and why | [`design/overview.md`](design/overview.md) |
 | See what exists already and how it fails | [`design/research/`](design/research/README.md) |
 | Know *why* a technology was picked | [`decisions/index.md`](decisions/index.md) |
+| Know where each feature stands: built, partly built, designed, proposed or deferred | [`status.md`](status.md) |
 | Find unbuilt work | [`design/plans/`](design/plans/README.md) |
 | Start building | [`AGENTS.md`](../../AGENTS.md), then [`design/plans/cut-a.md`](design/plans/cut-a.md) |
 | Know the coding rules | [`standards/`](standards/README.md) |
@@ -50,8 +51,10 @@ project uses as its template.
 - Every directory `README.md` **routes**; it does not inventory. `ls` plus `head -3` is the
   inventory, and it cannot be incomplete.
 - Filenames are lowercase kebab-case and name the subject, not its status.
-- A plan declares where it stands in a bolded metadata list under its title
-  (`- **Status:**`, `- **Depends on:**`), not in its ABOUTME.
+- **Where each feature stands is said once, in [status.md](status.md)**: one row per feature,
+  its level, what is left and what proves it (the owner, 2027-01-01). A plan carries no status
+  of its own; it names its row in one line under its title, and declares its other metadata in
+  a bolded list there (`- **Depends on:**`), not in its ABOUTME.
 - **Run `make check` before committing** (the Claude Code Stop hook and the pre-commit hook run
   it for you; `make check-documentation`, no test of the code, for a documentation-only change,
   which is what the hooks and check-pr run for one). The docs part is

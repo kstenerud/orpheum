@@ -1,5 +1,7 @@
 # The public release (the owner, 2026-11-08)
 
+Where it stands: [status.md](../../status.md), row `deployment-ease`.
+
 The owner is making the repository public as evidence of a product built with AI across frontend,
 backend and operations. It is not claimed ready for general use: it stays a closed beta. The owner
 also wants installation as painless as possible, and Orpheum to install on OpenMediaVault.

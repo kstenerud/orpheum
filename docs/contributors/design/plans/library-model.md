@@ -6,7 +6,7 @@
 > **The tables themselves are listed in [schema.md](schema.md)** — the Cut A sketch, as SQL that
 > runs ([D185](../../decisions/working-notes.md)). This document is the *why*.
 
-- **Status:** PLANNED — designed 2026-09-17; **reviewed and corrected 2026-09-19** ([library-model-review.md](../research/library-model-review.md), [D79](../../decisions/working-notes.md)); **nine more schema items added by the audit the same day** ([audit-2026-09-19.md](../research/audit-2026-09-19.md), [D81](../../decisions/working-notes.md)–[D84](../../decisions/working-notes.md), [D90](../../decisions/working-notes.md), [D95](../../decisions/working-notes.md)–[D97](../../decisions/working-notes.md)), plus the sidecar split ([D98](../../decisions/working-notes.md)), a device scope on the preference table ([D103](../../decisions/working-notes.md)), and **the `role` table** ([D130](../../decisions/working-notes.md), 2026-09-21); **the database backed up whole** ([D185](../../decisions/working-notes.md), 2026-09-23).
+Where it stands: [status.md](../../status.md), row `library-model`.
 - **Depends on:** —
 
 ## Scope

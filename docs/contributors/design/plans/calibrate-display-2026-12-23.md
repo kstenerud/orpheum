@@ -1,5 +1,7 @@
 # Slice: calibrate display
 
+Where it stands: [status.md](../../status.md), row `calibrate-display`.
+
 **Goal.** A person on a television fits Orpheum to what their set shows, one edge at a time, with a
 pointer or a remote, and everything the app draws stands inside it from then on.
 

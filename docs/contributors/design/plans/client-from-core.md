@@ -4,10 +4,7 @@
 
 # Each core's client, behind a loader (D308)
 
-- **Status:** BUILT — begun 2026-10-17 on the owner's word (*"agreed. Proceed."*), and built the
-  same day: §3's four steps, live on the production NAS since 2026-10-17 (`v0.2.0-nas.9`), with
-  `prod-api` repackaged and `app.orpheum-app.com` serving the loader. Two follow-ups came the same
-  night: the loader at `app.` never tries the LAN, and Forget asks first.
+Where it stands: [status.md](../../status.md), row `client-from-core`.
 - **Depends on:** D308, D273, D292, D293, D297; [discovery-core.md](discovery-core.md);
   [webrtc-transport.md](webrtc-transport.md).
 - **Blocks:** —

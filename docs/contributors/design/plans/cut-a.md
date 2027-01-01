@@ -9,9 +9,7 @@
 > [closed-beta.md](closed-beta.md): the UI revamp is B4, after the features, and the TV is B5, last.
 > Next Up, listed below as in Cut A and never built, is B1's.
 
-- **Status:** PLANNED — 2026-09-23 ([D193](../../decisions/working-notes.md) §8). **Cut A's
-  design is frozen from this document on**: a new decision is made only when code or a
-  measurement forces one.
+Where it stands: [status.md](../../status.md), row `cut-a`.
 - **The record of intent** (the owner, 2026-09-30: "agreed", [M3's closing audit](../research/audit-2026-09-29.md) §9 D): this document
   stays what was planned. Its layout, key lists, endpoint and message lists and counts are not
   kept in step with the code; where the code differs,

@@ -4,9 +4,7 @@
 
 # Chunks made on request
 
-- **Status:** BUILDING, from 2026-10-05. [D247](../../decisions/working-notes.md) is the decision;
-  [slow-links.md](../research/slow-links.md) §10 is the measured recipe; this is the mechanism.
-  It is [transcoding.md](transcoding.md) §(b), built for Cut A's two people.
+Where it stands: [status.md](../../status.md), row `chunks`.
 - **Replaces** nothing yet: direct play and prepare stay as they are. A film starts as it does
   today, from the original file or a prepared rendition; this machinery starts at a player's first
   stall (D247 §2).

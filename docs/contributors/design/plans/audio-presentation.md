@@ -4,7 +4,7 @@
 
 # Audio presentation
 
-- **Status:** PLANNED — designed 2026-09-19 ([D83](../../decisions/working-notes.md), [audit-2026-09-19.md](../research/audit-2026-09-19.md) §5). **The dialogue boost is in Cut A; loudness measurement is not** ([D178](../../decisions/working-notes.md) §3–§4). **2026-09-23: the node, not the core, does the downmix, and Cut A's boost is on or off — two audio renditions in each prepared rendition** ([D193](../../decisions/working-notes.md) §1–§2). **2026-09-28: loudness levelling is in Cut A after all** ([D226](../../decisions/working-notes.md)): a film quiet enough that the owner could not hear it at full volume.
+Where it stands: [status.md](../../status.md), row `audio-presentation`.
 - **Depends on:** library-model.md, scanner.md
 - **Blocks:** [library-model.md](library-model.md) — the per-track loudness columns are schema
 
