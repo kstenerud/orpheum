@@ -63,9 +63,14 @@ in "swaps back to the film here as the cast ends with its receiver gone, paused�
   `make test-cross-release`'s run; the same file had passed in `make check-pr` at that commit
   minutes before, and its fixture marks the castee (`isCastee`).
 
-**Next step:** the same wait F2 shows timing out under load, in another file: if either recurs,
-find what the castee tests' `settleUntil` waits on that a loaded machine delays past 12 s, the two
-taken together, the test's fake timers (`performance`, `setInterval`) first.
+**Next step:** the cause of the same wait's timeout in `play-castee-overlay.test.tsx`, the phone's
+pad drawn twice as the hand-over's code came (ended by `play-castee-pad.test.tsx`), is not this
+one's: this test is not upright, and `play.tsx`'s hand-over draws nothing in its place. It did not
+come again in about 90 runs of this file, ten at a time, shuffled, on 12 cores (2027-01-01). If it
+recurs, see what holds the swap back: `onPlayHere` waits on `useSwapsBackAtTheEnd`'s
+`takeEndAnswerOf` answer (`castee-cast-end.ts`), then the test's fake timers (`performance`,
+`setInterval`). Shuffled, the same file's "swaps back once, at the core's end, as its receiver
+refused for its version…" fails most runs on its notice, an order dependency of its own, not this.
 
 ### F45 — the browser tier, in `web/apps/web/src/locales/en.ts`'s revert-red probe, spec unknown
 
