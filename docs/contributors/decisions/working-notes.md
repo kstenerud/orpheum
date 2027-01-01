@@ -46518,4 +46518,11 @@ is refused (§1).
 
 **Direct form:** this is the direct form.
 
-**Status:** decided (2027-01-01).
+**Status:** built (2027-01-01).
+
+**Proven by:**
+
+- 1: TestRequests_WithNoLoginSetSearchAndDownloadOnTheKeyAlone; subtitle-search.test.tsx "downloads with no OpenSubtitles account, and a download past the day's few opens a pop-up"
+- 2: TestCurrentSession_ARefusedLoginIsNotTriedAgainUntilItChanges; TestCurrentSession_ALoginAnswered400IsRefused
+- 3: TestRequests_WithNoLoginSetTheDaysSpentDownloadsAreKnownUntilTheirReset; TestFetchSubtitle_TheSameSubtitleForAFileIsDownloadedOnce
+- 4: subtitle-search.test.tsx "downloads with no OpenSubtitles account, and a download past the day's few opens a pop-up"; subtitle-search.test.tsx "says when today's downloads are spent with an account, without offering one"
