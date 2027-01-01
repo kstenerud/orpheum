@@ -39,10 +39,11 @@ export function NowPlayingPlace(props: {
   useClosesThePanelOnceNothingIsOn(isHosting || isViewing);
   const idle = <IdleBar form={props.form} />;
   if (props.isBarDrawn === false) {
-    // A guest's session is held with no bar drawn, its connection kept across pages (D759).
+    // A session, the host's or a guest's, is held with no bar drawn, its connection kept across
+    // pages (D759).
     return (
       <>
-        {isViewing && !isHosting ? (
+        {isHosting || isViewing ? (
           <ScreenCodeCatch resetKey="now-playing">
             <Suspense fallback={null}>
               <NowPlaying form={props.form} isBarDrawn={false} />

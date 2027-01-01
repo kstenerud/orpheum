@@ -41,11 +41,13 @@ import { usePlayWayBack } from "./play-way-back.ts";
 import { BackArrow } from "./player-back.tsx";
 import { PlayerControls } from "./player-controls.tsx";
 import { resumes, startAtOrResume, type Route } from "./router.ts";
+import { useToken } from "./services.ts";
 import { useGuestsLeaving } from "./together-guest-held-hooks.ts";
 import type { GuestLeaving } from "./together-leaving.ts";
 import { useMembership, useViewerMembership } from "./together-membership.ts";
 import type { Membership } from "./together-storage.ts";
 import { SessionTalk } from "./together-voice.tsx";
+import { useTogether } from "./use-together.ts";
 
 /** Where the bar stands: its form (now-playing.tsx). */
 interface BarPlace {
@@ -63,13 +65,23 @@ interface BarAsked extends BarPlace {
 /**
  * What plays, for the frame: the cast's bar while a receiver has taken one, else the bar of the
  * session this tab hosts, else of the one its person joined as a guest; else the idle bar. Where the
- * frame draws no bar (isBarDrawn false), nothing, a guest's session held (GuestsSessionHeld).
+ * frame draws no bar (isBarDrawn false), nothing, the session held all the same.
  */
 export function NowPlaying(props: BarAsked): JSX.Element | null {
   const { sending } = useLive();
   const cast = sending?.isAccepted === true ? sending : undefined;
   const hosting = useMembership(tabStorage, "host");
   const viewing = useViewerMembership();
+  // The page's session, the one this tab hosts or the one its person joined as a guest, held here
+  // whatever is drawn (D759): held by the bar alone, its holder changed as a Play page, which draws
+  // none, came, the connection closing and another opening, the host's player on which the group
+  // never heard the film put on, the guest's page told afresh that nothing played (2027-01-01, nine
+  // end-to-end specs).
+  useTogether({
+    credential: hosting?.credential ?? viewing?.credential,
+    sessionToken: useToken(),
+    role: "panel",
+  });
   if (props.isBarDrawn === false) {
     return hosting === undefined && viewing !== undefined ? (
       <GuestsSessionHeld membership={viewing} />
@@ -79,11 +91,8 @@ export function NowPlaying(props: BarAsked): JSX.Element | null {
 }
 
 /**
- * A guest's session, held with no bar drawn (D913 §2): the guest's bar holds the page's one
- * connection to it, which closes as its last holder lets go (session-connection.ts), so a Play page
- * that drew none would let it close as the guest left it, and the next page open a new one, the host
- * seeing the guest leave and come back (D759). Read as the bar reads it, its end heard too
- * (useGuestPlaying); drawn nowhere.
+ * A guest's session with no bar drawn (D913 §2), its connection held by NowPlaying whatever is
+ * drawn: read as the bar reads it, its end heard too (useGuestPlaying); drawn nowhere.
  */
 function GuestsSessionHeld(props: { readonly membership: Membership }): null {
   useGuestPlaying(props.membership);
