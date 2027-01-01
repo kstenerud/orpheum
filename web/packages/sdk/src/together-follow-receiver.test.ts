@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { everyRight, noRight, type PlaybackRights } from "./together.ts";
 import { browserPauseWindowMs, checkDriftEveryMs } from "./together-follow.ts";
+import { followedTuning } from "./together-follow-options.ts";
 import { OwnMoves, personsMovesOf, receiverAnswersWithinMs } from "./together-own-moves.ts";
 import { startingTuning } from "./together-tuning.ts";
 import {
@@ -94,6 +95,14 @@ describe("a guest's sync while its film plays on an AirPlay receiver (D522 §2, 
       expect(reports.at(-1)?.leavesDriftUpToMs).toBe(leftAloneMs);
       stopEveryFollower();
     }
+  });
+
+  it("leaves a receiver alone within the server's setting, not a number of its own (D911 §2)", () => {
+    const welcomed = { ...startingTuning, receiverLeaveDriftUpToMs: 3500 };
+    const followed = followedTuning(welcomed, true);
+    expect(followed.leaveDriftUpToMs).toBe(3500);
+    expect(followed.seekOnlyLeaveDriftUpToMs).toBe(3500);
+    expect(followedTuning(welcomed, false)).toBe(welcomed);
   });
 
   it("holds a receiver 280 ms off its paused group where it is, and seeks a local player there", () => {
