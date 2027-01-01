@@ -39,6 +39,17 @@ class TheCounts(unittest.TestCase):
         found = counted({"internal/core/x.go": "func askCompat() {}\n// legacyPath stays for old clients\n"})
         self.assertEqual(found["legacy-names"], 1)
 
+    def test_a_reader_promised_to_go_after_a_release_counts(self):
+        found = counted({"internal/core/x.go": "// The older reading goes after one release.\n",
+                         "web/apps/web/src/k.ts": "/** Removed after one release (D783). */\n",
+                         "internal/core/y.go": "// a release after this one\n"})
+        self.assertEqual(found["expiring-readers"], 2)
+
+    def test_an_http_client_built_in_go_counts(self):
+        found = counted({"internal/node/a.go": "c := &http.Client{Timeout: t}\n",
+                         "internal/node/a_test.go": "c := &http.Client{}\n"})
+        self.assertEqual(found["go-http-clients"], 1)
+
     def test_a_long_file_counts_near_or_over_the_ceiling(self):
         found = counted({"internal/a.go": "x\n" * (sc.WARN_LINES + 1), "internal/b.go": "x\n" * (sc.FAIL_LINES + 1),
                          "internal/c.go": "x\n"})

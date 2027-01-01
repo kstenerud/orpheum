@@ -1,0 +1,15 @@
+{
+  "expiring-readers": 20,
+  "files-near-size-ceiling": 532,
+  "files-over-size-ceiling": 1,
+  "go-exec-no-context": 0,
+  "go-http-clients": 4,
+  "go-read-all": 20,
+  "go-tickers": 5,
+  "legacy-names": 7,
+  "views-allowed-to-act": 15,
+  "web-browser-storage": 23,
+  "web-direct-focus": 6,
+  "web-intervals": 50,
+  "web-swallowed-catch": 93
+}

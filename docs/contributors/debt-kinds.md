@@ -235,10 +235,13 @@ change together.
 **Creeps in:** a change is made soft to spare a version raise.
 
 **Cases:** D455 (no config compatibility); D895; D786; D910 (a design steering round a version raise
-shows the direct form first).
+shows the direct form first). The sweep of 2027-01-01: the readers D783 said go "after one release"
+(2026-12-22), still there six releases on, in core, the relay, the player, the sdk and the web: a
+promise of removal with nothing that keeps it (K17). A file written before the rename and never
+rewritten still holds the old key, so removing one needs a rewrite or a check that none remain.
 
 **Finds it:** Question: each `legacy`, `old`, `compat` or fallback branch: who still sends this?
-Count: such names.
+Count: such names, and the readers marked to go after a release.
 
 **Held by:** `check_docs.py` check 8 (a decision that steers round a raise shows its direct form);
 question for code.
@@ -354,6 +357,24 @@ state?
 **Held by:** gate: `check_source.py` refuses a file over its limit unless allowlisted; count for the
 warning size.
 
+### K28 — A gate that matches one spelling
+
+**What:** a gate that knows one name for the access it guards, while a wrapper, a sibling helper or
+a value taken from a context reaches the same thing under another; the gate passes and guards less
+than it says.
+
+**Creeps in:** the gate is written against the code of its day; the next helper is written beside it.
+
+**Cases:** the sweep of 2027-01-01: `storage-through-services.test.ts` sees imports of
+`browserStorage` alone, not `tabStorage`, `storageIfAllowed` or `storageThatNeverThrows`, and not the
+packages; the views lint's storage reach is the four bare globals, not the wrappers or `storage`
+from `useServices`.
+
+**Finds it:** Question: for each gate, what are all the ways to reach what it guards, and does it
+match each? Write a case of each way in its test.
+
+**Held by:** question.
+
 ## Robustness
 
 ### K19 — A swallowed failure
@@ -373,10 +394,12 @@ with no timeout, a goroutine with no owner.
 
 **Creeps in:** the input is trusted, or small, today.
 
-**Cases:** the server never goes down: a panic is caught per unit of work.
+**Cases:** the server never goes down: a panic is caught per unit of work. The sweep of 2027-01-01:
+the node's client of the core's socket has no timeout, and none of its posts a deadline.
 
 **Finds it:** Count: `io.ReadAll`, `exec.Command` without a context, `subprocess.run` without a
-timeout.
+timeout, `http.Client`s built in Go. Question: for each client, what bounds a call whose answer
+never comes?
 
 **Held by:** gate for goroutines (`TestArch_NoBareGoStatement`); count for the rest.
 

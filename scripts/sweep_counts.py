@@ -59,6 +59,11 @@ COUNTS_KEPT: tuple[Count, ...] = (
     # Not "compat": the protocol's compatibility answer is a mechanism, not a shim.
     Count("legacy-names", "K12", "legacy and deprecated marks in code", re.compile(f"{WEB_CODE.pattern}|{GO_CODE.pattern}"),
           re.compile(r"(?i)\w*legacy\w*|@deprecated|\bDeprecated:")),
+    # A reader promised to go after a release; each is a finding once that release has shipped.
+    Count("expiring-readers", "K12", "readers marked to go after a release", re.compile(f"{WEB_CODE.pattern}|{GO_CODE.pattern}"),
+          re.compile(r"(?i)(goes|removed) after (one|a|the next) release")),
+    Count("go-http-clients", "K20", "http.Clients built in Go: each asks what bounds a call", GO_CODE,
+          re.compile(r"&http\.Client\{")),
 )
 
 
