@@ -46334,6 +46334,12 @@ and touch by two definitions. The Shield's Chrome fell between them: full screen
 
 **Direct form:** this is the direct form.
 
-**Status:** decided (2027-01-01). Not validated on a Shield (VQ644,
-VQ645).
+**Status:** decided and built (2027-01-01). Not validated on a Shield (VQ644, VQ645).
+
+**Proven by:**
+
+- 1: web/apps/web/src/input-mode.test.ts "leaves what the device is, its television flag, Android, Fire TV, pointer and touch, to input-mode.ts alone (D912 §1)"; web/apps/web/src/problem-report.test.tsx "says how the person presses the device, by remote, finger or mouse"
+- 2: web/apps/web/src/input-mode.test.ts "takes a browser with no pointer and no touch for a television, though its user agent names a computer (a beta tester's Shield, Chrome sideloaded, 2027-01-01)", VQ645
+- 3: web/apps/web/src/input-pad-poll.test.ts "reads a pad with no mapping's buttons 12 to 15 as arrows on a television whose user agent names no Android", VQ645
+- 4: web/apps/web/src/input-mode.test.ts, VQ644
 
