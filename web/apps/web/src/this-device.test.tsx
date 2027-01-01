@@ -3,9 +3,11 @@
 
 import "./i18n.ts";
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act } from "react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { chooseOk, chosenOkButton, okButtonKey } from "./controller-choice.ts";
+import { keepInstallOffers } from "./install-offer.ts";
 import { chooseMagnification, postersARowKey } from "./magnification.ts";
 import {
   buttonNamed,
@@ -34,6 +36,29 @@ afterEach(() => {
 });
 
 const laptop = television({ id: 5, name: "Karl's laptop", isThisDevice: true });
+
+/** Fires event at the window, the page drawn anew for what it changes. */
+function onWindow(event: Event): void {
+  act(() => {
+    window.dispatchEvent(event);
+  });
+}
+
+/** Presses element, the page drawn anew for what the press changes; no await before the press. */
+function pressed(element: HTMLElement | undefined): void {
+  act(() => {
+    element?.click();
+  });
+}
+
+/** The browser's offer to install made (install-offer.ts), its prompt answering as given. */
+function offered(answer: () => Promise<unknown>): ReturnType<typeof vi.fn> {
+  const prompt = vi.fn(answer);
+  const offer = new Event("beforeinstallprompt", { cancelable: true });
+  Object.defineProperty(offer, "prompt", { value: prompt });
+  onWindow(offer);
+  return prompt;
+}
 
 /** Who is signed in, the device's own subtitle style as given (D658 §2), none where undefined. */
 function signedIn(subtitleStyle?: "automatic" | "simple" | "full"): Me {
@@ -297,9 +322,15 @@ describe("the This device page", () => {
       return install;
     }
 
+    beforeAll(() => {
+      keepInstallOffers(window);
+    });
+
     afterEach(() => {
       Reflect.deleteProperty(Navigator.prototype, "install");
       vi.unstubAllGlobals();
+      // Any offer kept goes, as with an install.
+      onWindow(new Event("appinstalled"));
     });
 
     /** The page drawn for a signed-in laptop, its container. */
@@ -366,6 +397,63 @@ describe("the This device page", () => {
       // Before any await: the call needs the press's activation.
       expect(install).toHaveBeenCalledTimes(1);
       expect(install.mock.calls[0]).toEqual([]);
+    });
+
+    it("offers to install once the browser offers to, after the page is drawn, where it has no call", async () => {
+      const container = await drawn();
+      expect(buttonWithText(container, "Install Orpheum web app")).toBeUndefined();
+      offered(() => Promise.resolve({ outcome: "accepted" }));
+      expect(buttonWithText(container, "Install Orpheum web app")?.parentElement?.textContent).toBe(
+        "Install Orpheum web appOrpheum gets its own window and its own icon.",
+      );
+    });
+
+    it("asks nothing as the offer comes, and shows its prompt once, in the press itself", async () => {
+      const container = await drawn();
+      const prompt = offered(() => Promise.resolve({ outcome: "accepted" }));
+      expect(prompt).not.toHaveBeenCalled();
+      pressed(buttonWithText(container, "Install Orpheum web app"));
+      expect(prompt).toHaveBeenCalledTimes(1);
+      // A prompt is shown once: the button goes until the browser offers again.
+      expect(buttonWithText(container, "Install Orpheum web app")).toBeUndefined();
+    });
+
+    it("draws no button for an offer once the client is installed by another way", async () => {
+      const container = await drawn();
+      offered(() => Promise.resolve({ outcome: "accepted" }));
+      onWindow(new Event("appinstalled"));
+      expect(buttonWithText(container, "Install Orpheum web app")).toBeUndefined();
+    });
+
+    it("draws no button for an offer where the page is already the installed app", async () => {
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: query === "(display-mode: standalone)",
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }));
+      const container = await drawn();
+      offered(() => Promise.resolve({ outcome: "accepted" }));
+      expect(buttonWithText(container, "Install Orpheum web app")).toBeUndefined();
+    });
+
+    it("installs by navigator.install where the browser has it and offers too, the offer kept", async () => {
+      const install = withInstallCall(() => Promise.resolve());
+      const container = await drawn();
+      const prompt = offered(() => Promise.resolve({ outcome: "accepted" }));
+      pressed(buttonWithText(container, "Install Orpheum web app"));
+      expect(install).toHaveBeenCalledTimes(1);
+      expect(prompt).not.toHaveBeenCalled();
+    });
+
+    it("says nothing when the person says no to the offer's prompt", async () => {
+      const logged = vi.spyOn(console, "error");
+      const container = await drawn();
+      offered(() => Promise.reject(new DOMException("Declined", "AbortError")));
+      await click(buttonWithText(container, "Install Orpheum web app"));
+      await Promise.resolve();
+      expect(container.querySelectorAll('[role="alert"]')).toHaveLength(0);
+      expect(logged).not.toHaveBeenCalled();
     });
 
     it("says nothing when the person says no", async () => {

@@ -158,7 +158,7 @@ function SubtitleStyleChoice(): JSX.Element | null {
 
 /**
  * Install Orpheum web app and what installing gives (D715 §2, §3), drawn only where installing can work here
- * (app-install.ts): nothing where the browser has no install call, where the page is already the
+ * (app-install.ts): nothing where the browser has neither an install call nor an offer to install, where the page is already the
  * installed app, or inside a frame. The press is the one thing that asks to install (D715 §4).
  */
 function InstallRow(): JSX.Element | null {

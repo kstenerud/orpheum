@@ -39236,7 +39236,11 @@ Orpheum" and "Orpheum gets its own window and its own icon." Walked by the lead 
 reduced motion, the press reaches `navigator.install()` with the press's activation, and nothing
 on the page changes; no button in Chromium 153 nor in Firefox. A headless Chrome shows no prompt,
 so the prompt, and an installed app kept the same, were the owner's to see: `VQ492`, which passed
-on the owner's Mac (2026-12-14).
+on the owner's Mac (2026-12-14). Extended 2027-01-01, the same button, words and rules: where the
+browser has no `navigator.install` but offers by `beforeinstallprompt` (Chrome and Edge on Android,
+Samsung Internet, Opera), the press shows that offer's prompt (`web/apps/web/src/install-offer.ts`;
+[install-beyond-chrome-2027-01-01.md](../design/research/install-beyond-chrome-2027-01-01.md) §5);
+its prompt on a phone is `VQ650`.
 
 ## D716 — The layout parts take a justify, an align and an element, button rows stand 12 px apart, and a check refuses a rule that repeats a part
 
