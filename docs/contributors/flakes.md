@@ -885,6 +885,14 @@ never comes: read the sheet's scroll-into-view of the link.
   picture was in step (median 43 ms, at most 68). A jitter buffer grown past its target with nothing
   lost is the receiving browser late to its audio, as the first occurrence read. The batch touches
   neither the voice nor playback.
+- 2027-01-01 08:35 UTC, the lead's `make check-pr` on main at `test(web): the hand-over's card comes
+  after the player's code, the pad in its place meanwhile`, seen as `in step within 200 ms` at
+  `acceptance.spec.ts:309`: an in-step share of 0.13 against 0.95, a median of 1182 ms apart and at
+  most 2085, as on 12-26. No revert-red probe ran beside it (revert-red's code part took 5.5 s), and
+  the gate's CPU was light (564 s over a 138 s run). The same test passed at 07:58 on a tree already
+  holding D911 (the core judges a device in step by the drift its page leaves alone), and the batch
+  since (F51's port retry, a revert-red test, a hand-over test) touches neither playback nor sync.
+  A third time without the probes beside it: the load reading weakens again.
 
 **Next step:** if it recurs, read whether it recurs only when revert-red's probes run beside the
 browser tier; if so, propose to the owner that the tier wait for them, never a wider bound without
