@@ -46308,3 +46308,32 @@ two copies F4 came from.
 - 1: together-follow-devices.test.ts "tells the core the drift its seeks leave alone once it corrects by them, the number they act on"; together-follow-receiver.test.ts "tells the core a receiver's drift left alone, and a local player's, which it judges each in step by"; together-connection-state.test.ts "tells the core, in its state, the drift its page leaves alone, which it judges it in step by"; together-leader.test.ts "corrects by seeks alone as it catches up, tells the core so, and 250 ms off is told its catch-up is over and leads"
 - 2: leader_test.go "TestHub_ASeekOnlyLeaderIsInStepWithinTheDriftItsPageLeavesAlone", "TestHub_TheHostsSeekOnlyPlayerTakesTheLeadBackWithinItsDrift", "TestHub_AReceiversLeaderIsInStepWithinTheReceiversDrift", "TestHub_ADeviceSayingMoreThanTheReceiversDriftIsHeldToIt", "TestHub_ALeaderPastItsDriftByItsRoundTripIsInStep"; together_test.go "TestTogether_ADeviceIsWelcomedWithTheSettingsDriftNumbers" (the receiver's drift a setting)
 - 3: protocol_surface_test.go "TestProtocol_TheWireChangesOnlyWithTheVersion", protocol-surface.json and protocol-oldest-surface.json re-recorded at 17 with `leavesDriftUpToMs` and `receiverLeaveDriftUpToMs`
+
+## D912 — What device this is has one source, and a browser with no pointer and no touch is a television's
+
+**Asked by the owner** (2027-01-01): "It should have one source of truth", then "Agreed" to the
+lead's account of a beta tester's NVIDIA Shield, whose Chrome, sideloaded and asking for desktop
+sites, says a desktop Linux in its user agent (idiosyncrasies.md, "Chrome sideloaded onto an NVIDIA
+Shield asks for desktop sites"). Amends D862 §2.
+
+The page read what device it runs on in several places, each its own way: the user agent for a
+television, the Android words for a pad's arrows, a window's size for the browser's own full screen,
+and touch by two definitions. The Shield's Chrome fell between them: full screen kept its address bar
+(A159), and it could be taken for a computer.
+
+1. **One source.** What the device is, a television, Android, a mouse, touch, is read in
+   `web/apps/web/src/input-mode.ts` alone; every other file asks it. A file that only passes the raw
+   user agent on, to the server or into a report, may read it.
+2. **A browser with no pointer at all and no touch is a television's**, whatever its user agent says
+   (`(any-pointer: none)` and no touch points). A computer with a keyboard and no mouse is taken for a
+   television too; the owner accepted that.
+3. **A television reads a pad with no mapping as Android's**, its buttons 12 to 15 its arrows, as
+   Android's Chromium lays out a remote's D-pad.
+4. **A browser's size says its own full screen only where its main pointer is a mouse's**
+   (`(pointer: fine)`): only a computer has a full screen of the browser's own (D862 §2).
+
+**Direct form:** this is the direct form.
+
+**Status:** decided (2027-01-01). Not validated on a Shield (VQ644,
+VQ645).
+

@@ -1,8 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { isBrowserFullscreen, isTelevision, type BrowserWindow } from "./input-mode.ts";
+import {
+  inputModeNow,
+  isBrowserFullscreen,
+  isOnTelevision,
+  isTelevision,
+  type BrowserWindow,
+} from "./input-mode.ts";
 import { sourcesHere } from "./test-sources.ts";
 
 describe("a television's browser, by its user agent", () => {
@@ -38,6 +44,42 @@ describe("a television's browser, by its user agent", () => {
         "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36",
       ),
     ).toBe(false);
+  });
+});
+
+/** A page whose media queries match those given alone, as a device with those pointers answers. */
+function stubMediaMatching(...matching: readonly string[]): void {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: matching.includes(query),
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+}
+
+describe("a television's browser, by the remote that presses it (D912)", () => {
+  const desktopLinux =
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36";
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("takes a browser with no pointer and no touch for a television, though its user agent names a computer (a beta tester's Shield, Chrome sideloaded, 2027-01-01)", () => {
+    vi.stubGlobal("navigator", { userAgent: desktopLinux, maxTouchPoints: 0 });
+    stubMediaMatching("(any-pointer: none)");
+    expect(isOnTelevision()).toBe(true);
+    expect(inputModeNow()).toBe("remote");
+  });
+
+  it("takes a browser with a pointer, or with touch, for no television", () => {
+    vi.stubGlobal("navigator", { userAgent: desktopLinux, maxTouchPoints: 0 });
+    stubMediaMatching("(pointer: fine)");
+    expect(isOnTelevision()).toBe(false);
+    expect(inputModeNow()).toBe("mouse");
+    vi.stubGlobal("navigator", { userAgent: desktopLinux, maxTouchPoints: 5 });
+    stubMediaMatching("(any-pointer: none)");
+    expect(isOnTelevision()).toBe(false);
   });
 });
 

@@ -867,7 +867,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D859](working-notes.md#d859--a-role-has-no-capability-for-watching-from-away-downloading-or-deleting-media) A role has no capability for watching from away, downloading or deleting media
 - [D860](working-notes.md#d860--whether-an-admin-administers-from-away-is-a-setting-an-admin-changes-on-network-amending-d856) Whether an admin administers from away is a setting an admin changes on Network, amending D856 — *revisited by D866*
 - [D861](working-notes.md#d861--the-servers-security-defaults-and-floors-before-the-next-release) The server's security defaults and floors before the next release — *revisited by D863*
-- [D862](working-notes.md#d862--in-a-window-that-already-fills-the-screen-the-play-page-fills-the-window-and-asks-the-browser-for-no-full-screen) In a window that already fills the screen, the Play page fills the window and asks the browser for no full screen — *revisited by D865*
+- [D862](working-notes.md#d862--in-a-window-that-already-fills-the-screen-the-play-page-fills-the-window-and-asks-the-browser-for-no-full-screen) In a window that already fills the screen, the Play page fills the window and asks the browser for no full screen — *revisited by D865, D912*
 - [D863](working-notes.md#d863--a-restore-is-offered-from-the-web-a-backup-and-its-keys-chosen-as-a-pair-on-the-server-the-password-optional-and-warned-amends-d861) A restore is offered from the web: a backup and its keys chosen as a pair on the server, the password optional and warned; amends D861 — *revisited by D864*
 - [D864](working-notes.md#d864--a-restore-from-the-web-one-file-holding-its-keys-local-time-names-an-admin-re-signing-a-first-run-restore-and-a-halt-where-nothing-restarts-the-server-amends-d863) A restore from the web: one file holding its keys, local-time names, an admin re-signing, a first-run restore, and a halt where nothing restarts the server; amends D863
 - [D865](working-notes.md#d865--in-a-window-that-fills-the-screen-esc-never-leaves-the-windows-full-screen-and-the-browsers-toolbar-is-the-browsers-setting-amends-d862) In a window that fills the screen, Esc never leaves the window's full screen, and the browser's toolbar is the browser's setting; amends D862
@@ -917,6 +917,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D909](working-notes.md#d909--d908s-word-to-the-leaders-page-is-a-field-of-its-own-and-the-protocol-goes-to-17) D908's word to the leader's page is a field of its own, and the protocol goes to 17
 - [D910](working-notes.md#d910--a-decision-that-steers-around-a-seam-shows-the-direct-form-first) A decision that steers around a seam shows the direct form first
 - [D911](working-notes.md#d911--the-core-judges-a-device-in-step-by-the-drift-its-page-says-it-leaves-alone) The core judges a device in step by the drift its page says it leaves alone
+- [D912](working-notes.md#d912--what-device-this-is-has-one-source-and-a-browser-with-no-pointer-and-no-touch-is-a-televisions) What device this is has one source, and a browser with no pointer and no touch is a television's
 
 ## Archived
 

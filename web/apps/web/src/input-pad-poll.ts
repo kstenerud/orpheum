@@ -13,7 +13,7 @@
  */
 
 import { chosenOkButton } from "./controller-choice.ts";
-import { isAndroid } from "./device.ts";
+import { isOnAndroid, isOnTelevision } from "./input-mode.ts";
 import { isSeekPadButton, type Direction, type OkButton } from "./input-buttons.ts";
 import {
   axisLean,
@@ -50,11 +50,13 @@ export interface PadState {
  * Android gives a device it has no mapping for, the TCL's Bluetooth remote among them, as a pad with
  * no mapping but its D-pad there, and takes its arrows from the page's keys while the page uses the
  * Gamepad API, so those buttons are its only arrows (idiosyncrasies.md, "Chromium on Android gives a
- * page using the Gamepad API a joystick remote's arrows as buttons"). Elsewhere a pad with no
- * mapping numbers its buttons as it likes.
+ * page using the Gamepad API a joystick remote's arrows as buttons"). So does Chromium on a
+ * television whose user agent names no Android, as Chrome sideloaded onto a Shield asks for desktop
+ * sites (D912): on a television a pad with no mapping is its remote. Elsewhere a pad with no mapping
+ * numbers its buttons as it likes.
  */
-function dpadIsStandardOf(mapping: string, userAgent: string): boolean {
-  return mapping === "standard" || (mapping === "" && isAndroid(userAgent));
+function dpadIsStandardOf(mapping: string, isAndroidOrTelevision: boolean): boolean {
+  return mapping === "standard" || (mapping === "" && isAndroidOrTelevision);
 }
 
 /** What a pad's press says of the pad. */
@@ -126,7 +128,7 @@ function readPads(chosen: OkButton | undefined): PadState[] {
         id: pad.id,
         mapping: pad.mapping,
         isStandard: pad.mapping === "standard",
-        hasStandardDpad: dpadIsStandardOf(pad.mapping, navigator.userAgent),
+        hasStandardDpad: dpadIsStandardOf(pad.mapping, isOnAndroid() || isOnTelevision()),
         layout,
         okButton: okButtonOf(layout, chosen),
         pressed: pad.buttons.flatMap((button, index) => (button.pressed ? [index] : [])),

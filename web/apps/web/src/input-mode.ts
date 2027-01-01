@@ -5,8 +5,9 @@ import { useSyncExternalStore } from "react";
 
 /*
  * The one source of how the person presses (interface rule 12, D538): a remote's d-pad, a finger or
- * a mouse. A single television flag stands for the d-pad, read from the user agent here alone; the
- * pointer's media query tells a finger from a mouse. Components ask this module, never the
+ * a mouse. A single television flag stands for the d-pad, read here alone: from the user agent, or
+ * from a device with no pointer and no touch, which only a remote drives (D912); the pointer's media
+ * query tells a finger from a mouse. Components ask this module, never the
  * user agent or the pointer's queries themselves (input-mode.test.ts holds every source to it), and
  * a stylesheet reads the answer on the document's root (device-on-root.ts).
  */
@@ -28,11 +29,45 @@ export function isTelevision(userAgent: string): boolean {
 }
 
 /**
- * Whether this device is a television's, its remote's d-pad what presses (isTelevision of this
- * browser's user agent), read as it is asked, so a test that names a television's is heard.
+ * Whether this device is a television's, its remote's d-pad what presses, read as it is asked, so a
+ * test that names a television's is heard: its user agent says so (isTelevision), or it has no
+ * pointer and no touch at all (isDrivenByARemote).
  */
 export function isOnTelevision(): boolean {
-  return isTelevision(globalThis.navigator.userAgent);
+  return isTelevision(globalThis.navigator.userAgent) || isDrivenByARemote();
+}
+
+/**
+ * The media query of a device with no pointer of any kind, pressed by keys alone, as a television's
+ * remote presses it.
+ */
+const noPointerQuery = "(any-pointer: none)";
+
+/**
+ * Whether the device has no pointer and no touch, so a remote is what presses it (D912): Chrome
+ * sideloaded onto an NVIDIA Shield, which offers no browser, is the phone's and tablet's, asks for
+ * desktop sites on a screen that large and names no television in its user agent, so the page took
+ * it for a computer: the desktop's pages, and its remote's D-pad unheard (a beta tester, 2027-01-01).
+ * A computer with a keyboard alone is taken for a television too, which the owner accepted (D912).
+ */
+function isDrivenByARemote(): boolean {
+  return matchesMedia(noPointerQuery) && !(globalThis.navigator.maxTouchPoints > 0);
+}
+
+/** The user agent's mark of Android, a Fire TV's Fire OS among them. */
+export const androidPattern: RegExp = /\bAndroid\b/;
+
+/** Whether the user agent is Android's, a Fire TV's Fire OS among them. */
+export function isAndroid(userAgent: string): boolean {
+  return androidPattern.test(userAgent);
+}
+
+/**
+ * Whether this browser runs on Android by its user agent (isAndroid): Chromium there gives a remote
+ * it has no mapping for as a gamepad, its D-pad at the standard buttons (input-pad-poll.ts).
+ */
+export function isOnAndroid(): boolean {
+  return isAndroid(globalThis.navigator.userAgent);
 }
 
 /**
@@ -57,6 +92,19 @@ export function isTouchPointer(): boolean {
 /** Tells changed as the device's main pointer becomes a finger's or stops being one. */
 function watchTouchPointer(changed: () => void): () => void {
   return watchQuery(touchPointerQuery, changed);
+}
+
+/**
+ * Tells changed as the device's pointer changes: its main one becoming a finger's or not, or the
+ * last one going, which leaves a remote (isDrivenByARemote).
+ */
+function watchPointers(changed: () => void): () => void {
+  const stopTouch = watchTouchPointer(changed);
+  const stopNone = watchQuery(noPointerQuery, changed);
+  return () => {
+    stopTouch();
+    stopNone();
+  };
 }
 
 /**
@@ -149,12 +197,12 @@ export function inputModeNow(): InputMode {
  * reads nothing that changes behind it (D650 §3).
  */
 export function useInputMode(): InputMode {
-  return useSyncExternalStore(watchTouchPointer, inputModeNow, () => "mouse");
+  return useSyncExternalStore(watchPointers, inputModeNow, () => "mouse");
 }
 
 /** Tells changed as how the person presses may have: the device's pointer changed. */
 export function watchInputMode(changed: () => void): () => void {
-  return watchTouchPointer(changed);
+  return watchPointers(changed);
 }
 
 /** Whether this browser runs on a Fire TV: the SDK's, which the player sizes its buffer by too. */

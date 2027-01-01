@@ -156,6 +156,35 @@ describe("the pads' poll", () => {
     expect(arrows).toEqual(["down"]);
   });
 
+  // Chrome sideloaded onto a beta tester's Shield (2027-01-01) asks for desktop sites, its user agent
+  // naming Linux and no Android, and a remote presses it, no pointer at all (D912).
+  it("reads a pad with no mapping's buttons 12 to 15 as arrows on a television whose user agent names no Android", () => {
+    const remote = remoteWithNoMapping();
+    pads = [remote];
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/159.0 Safari/537.36",
+    );
+    Object.defineProperty(navigator, "maxTouchPoints", { configurable: true, value: 0 });
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(any-pointer: none)",
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    const arrows: string[] = [];
+    listen({
+      onArrow: (direction) => {
+        arrows.push(direction);
+      },
+    });
+    vi.advanceTimersByTime(padPollEveryMs);
+    remote.buttons[13] = { pressed: true }; // Down, where laid out as a standard pad's D-pad
+    vi.advanceTimersByTime(padPollEveryMs);
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(navigator, "maxTouchPoints");
+    expect(arrows).toEqual(["down"]);
+  });
+
   it("reads no arrow from a pad with no mapping elsewhere, whose numbers mean nothing known", () => {
     const remote = remoteWithNoMapping();
     pads = [remote];

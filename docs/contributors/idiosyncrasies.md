@@ -153,6 +153,7 @@ User-Agent (D263; the User-Agent is logged only).
 | A guest heard no voice, tapping around the page did not bring it, and Talk did. | [A finger's pointerdown does not let a page start its sound](#a-fingers-pointerdown-does-not-let-a-page-start-its-sound) |
 | Chrome on an Android phone drew the film black, one line of it left, as soon as a subtitle came up with the overlay hidden; the overlay brought it back. | [Chrome on Android draws a playing video black under a fully opaque canvas over it](#chrome-on-android-draws-a-playing-video-black-under-a-fully-opaque-canvas-over-it) |
 | Chrome on an NVIDIA Shield kept its address bar over the film, the full-screen button no help. | [Chrome on Android TV has a window the screen's size, its address bar within, which read as the browser's full screen](#chrome-on-android-tv-has-a-window-the-screens-size-its-address-bar-within-which-read-as-the-browsers-full-screen) |
+| A television's browser was taken for a computer's, the remote's arrows perhaps unread. | [Chrome sideloaded onto an NVIDIA Shield asks for desktop sites, its user agent naming no Android and no television](#chrome-sideloaded-onto-an-nvidia-shield-asks-for-desktop-sites-its-user-agent-naming-no-android-and-no-television) |
 | Subtitles drawn by JASSUB over the video vanished in fullscreen ("they stop showing when I switch to full screen mode"). | [iPhone video fullscreen is not the Fullscreen API, and it leaves page overlays behind](#iphone-video-fullscreen-is-not-the-fullscreen-api-and-it-leaves-page-overlays-behind) |
 | An iPhone in iOS's own full screen dropped back into the page, paused, as the Play page asked again for its sound. | [iOS ends a video's full screen once it is out of the document across a task](#ios-ends-a-videos-full-screen-once-it-is-out-of-the-document-across-a-task) |
 | A Watch Together guest on Firefox for Android pressed full screen and got Android's own full screen, none of our controls. | [A video's own controls put the video itself full screen, and Firefox cannot hide that button](#a-videos-own-controls-put-the-video-itself-full-screen-and-firefox-cannot-hide-that-button) |
@@ -1405,6 +1406,21 @@ User-Agent (D263; the User-Agent is logged only).
   `web/apps/web/src/input-mode.ts`). The window's size is still read only for browsers without
   `navigator.userAgentData` (Safari, Firefox). The Shield's numbers are still unread: a problem
   report from it carries its screen, window and user agent.
+
+### Chrome sideloaded onto an NVIDIA Shield asks for desktop sites, its user agent naming no Android and no television
+
+- **Seen:** 2027-01-01, a beta tester's NVIDIA Shield: the Shield has no browser of its own and its
+  store offers none, so the tester installed Chrome for phones and tablets from its package. Chrome
+  for phones on a large screen asks for desktop sites by default, with a desktop Linux user agent.
+- **Why:** the page took a television by its user agent alone (`isTelevision`), and read a pad
+  with no mapping's buttons 12 to 15 as arrows only on Android. A user agent naming Linux and no
+  Android is a computer's on both counts. This is inferred from how Chrome asks for desktop sites;
+  the Shield's user agent has not been read.
+- **What we do:** a browser with no pointer at all (`(any-pointer: none)`) and no touch points is a
+  television's, whatever its user agent says, and a television reads a pad with no mapping as
+  Android's (D912; `isOnTelevision`, `web/apps/web/src/input-mode.ts`; `readPads`,
+  `web/apps/web/src/input-pad-poll.ts`). A computer with a keyboard and no mouse is taken for a
+  television too, which the owner accepted.
 
 ### Chrome on Android's picture-in-picture takes the whole browser out to a floating window
 

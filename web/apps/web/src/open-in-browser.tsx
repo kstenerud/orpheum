@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 
 import { CopyButton } from "./copy-button.tsx";
 import { CredentialsForm } from "./credentials-form.tsx";
+import { isAndroid } from "./input-mode.ts";
 
 /** The browser a phone opens links in: Safari on an iPhone or iPad, Chrome on Android. */
 type OwnBrowser = "safari" | "chrome" | "other";
@@ -48,15 +49,15 @@ const appsByUserAgent: readonly (readonly [RegExp, string])[] = [
  */
 export function browserPlaceOf(userAgent: string): BrowserPlace {
   const isApple = /iPhone|iPad|iPod/.test(userAgent);
-  const isAndroid = userAgent.includes("Android");
+  const isAndroidAgent = isAndroid(userAgent);
   const app = appsByUserAgent.find(([pattern]) => pattern.test(userAgent))?.[1];
   const isWebView = isApple
     ? !userAgent.includes("Safari/")
-    : isAndroid && userAgent.includes("; wv)");
+    : isAndroidAgent && userAgent.includes("; wv)");
   return {
     isInApp: app !== undefined || isWebView,
     app,
-    ownBrowser: ownBrowserOf(isApple, isAndroid),
+    ownBrowser: ownBrowserOf(isApple, isAndroidAgent),
   };
 }
 

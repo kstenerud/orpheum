@@ -2,7 +2,7 @@
 
 import type { components } from "@orpheum/sdk/gen/api";
 
-import { isFireTv } from "./input-mode.ts";
+import { androidPattern, isFireTv } from "./input-mode.ts";
 
 /**
  * How this client names itself when it signs in (D217 §8): the person can rename it later. Its
@@ -25,14 +25,6 @@ function browserOf(userAgent: string): string | undefined {
     [/\bSafari\//, "Safari"],
   ];
   return browsers.find(([pattern]) => pattern.test(userAgent))?.[1];
-}
-
-/** The user agent's mark of Android, a Fire TV's Fire OS among them. */
-const androidPattern = /\bAndroid\b/;
-
-/** Whether the user agent is Android's, a Fire TV's Fire OS among them. */
-export function isAndroid(userAgent: string): boolean {
-  return androidPattern.test(userAgent);
 }
 
 /**
