@@ -322,6 +322,20 @@ class Browser(unittest.TestCase):
             self.assertEqual(impact.browser_scope(self.map, paths=[SHEET], since=passed)[0], ["firefox unvouched"],
                              "the sheet is as it was at the pass: no rule changed since")
 
+    def test_a_map_stamped_with_a_tree_narrows_from_that_tree_alone(self):
+        # make check's whole run on a tree with uncommitted changes records a map of that tree
+        # (e2e_reached.tree_map; the owner, 2027-01-01: "go with your recommendations").
+        with self.repo.cwd():
+            self.repo.write({OTHER: "2\n"})
+            mapped = self.repo.git("write-tree").strip()
+            (self.map / browser_map.COMPLETE).write_text(mapped + "\n")
+            self.repo.write({CLIENT: "2\n"})
+            self.assertEqual(impact.browser_scope(self.map, paths=[CLIENT], since=mapped)[0],
+                             ["chromium a", "firefox unvouched"])
+            self.assertIsNone(impact.browser_scope(self.map, paths=[CLIENT], since=self.commit)[0],
+                              "from another tree, a tree's map is no commit behind HEAD")
+            self.assertIsNone(impact.browser_scope(self.map)[0], "check-pr's reading, of no since")
+
     def test_a_map_of_no_commit_behind_head_runs_every_test(self):
         (self.map / browser_map.COMPLETE).write_text("0" * 40 + "\n")
         self.assertIsNone(self.scope({CLIENT: "2\n"}))

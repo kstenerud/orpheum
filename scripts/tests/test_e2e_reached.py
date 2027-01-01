@@ -82,6 +82,22 @@ class E2EReached(unittest.TestCase):
         self.assertEqual(self.asked[1], {"paths": [CLIENT], "since": passed})
         self.assertEqual(self.ran[1], ["chromium title", "shell.spec.ts"])
 
+    def test_measured_from_the_tree_a_map_of_a_tree_was_recorded_on_that_map_places_the_changes(self) -> None:
+        with self.repo.cwd():
+            passed = check_stamp.working_tree_id()
+        self.gate()
+        self.repo.write({CLIENT: "export const a = 2;\n"})
+        of_tree = e2e_reached.tree_map(self.repo.root / ".dev" / "browser-map")
+        of_tree.mkdir(parents=True)
+        (of_tree / "complete").write_text(passed + "\n")
+        with mock.patch.object(e2e_reached.browser_map, "BROWSER_MAP", self.repo.root / ".dev" / "browser-map"):
+            self.gate(reached=["shell.spec.ts"])
+            (of_tree / "complete").write_text("another tree\n")
+            self.repo.write({CLIENT: "export const a = 3;\n"})
+            self.gate(reached=["shell.spec.ts"])
+        self.assertEqual(self.asked[1], {"paths": [CLIENT], "since": passed, "map_dir": of_tree})
+        self.assertNotIn("map_dir", self.asked[2], "another tree's map: the commit's")
+
     def test_a_change_no_test_loaded_runs_none_and_passes(self) -> None:
         self.gate()
         self.repo.write({CLIENT: "export const a = 2;\n"})
@@ -110,7 +126,7 @@ class E2EReached(unittest.TestCase):
         ran = []
 
         def run(command, env=None, check=False, **_):  # type: ignore[no-untyped-def]
-            if command[0] == "git":  # a dirty tree: the whole run records no map
+            if command[0] == "git":  # a dirty tree: the whole run records the map of that tree
                 return mock.Mock(returncode=0, stdout=" M web/apps/web/src/title.tsx\n")
             ran.append((command[-1], env.get("ORPHEUM_E2E_ONLY"), "ORPHEUM_BROWSER_MAP_DIR" in env))
             return mock.Mock(returncode=0)
@@ -120,7 +136,7 @@ class E2EReached(unittest.TestCase):
             self.assertEqual(e2e_reached.run(None), 0)
         self.assertEqual(ran, [("browsers", json.dumps(["chromium title"]), False),
                                ("browser-tier", json.dumps(["chromium title"]), False),
-                               ("browsers", None, False), ("browser-tier", None, False)])
+                               ("browsers", None, True), ("browser-tier", None, True)])
 
 
 class RecordsTheMap(unittest.TestCase):
@@ -168,8 +184,29 @@ class RecordsTheMap(unittest.TestCase):
         self.run_tier(None, status=1)
         self.run_tier(None, dirty_during=True)
         self.assertEqual(self.held(), ["complete", "modules-old.json"])
-        self.assertEqual(self.run_tier(None), [None, None], "begun on a dirty tree: no map")
-        self.assertEqual((self.map_dir / "complete").read_text(), "old\n")
+        self.run_tier(None)
+        self.assertEqual((self.map_dir / "complete").read_text(), "old\n", "begun on a dirty tree: not the commit's map")
+
+    def test_a_whole_run_that_passes_on_a_dirty_tree_records_the_map_of_that_tree_beside_the_commits(self) -> None:
+        # The gate audits of make check, 2026-12-31: a turn's new file, in no chunk the map held, ran
+        # the whole tier at every make check until its commit (the owner, 2027-01-01: "go with your
+        # recommendations").
+        self.repo.write({CLIENT: "export const a = 2;\n"})
+        with self.repo.cwd():
+            tree = check_stamp.working_tree_id()
+        of_tree = e2e_reached.tree_map(self.map_dir)
+        self.assertEqual(self.run_tier(None), [str(of_tree.with_name("browser-map-tree.next"))] * 2)
+        self.assertEqual(sorted(each.name for each in of_tree.iterdir()), ["complete", "modules-new.json"])
+        self.assertEqual((of_tree / "complete").read_text().strip(), tree)
+        self.assertEqual(self.held(), ["complete", "modules-old.json"], "the commit's map is kept")
+
+    def test_a_dirty_run_whose_tree_changed_or_that_failed_records_no_map_of_a_tree(self) -> None:
+        self.repo.write({CLIENT: "export const a = 2;\n"})
+        self.run_tier(None, status=1)
+        self.run_tier(["chromium title"])
+        self.repo.write({CLIENT: "export const a = 3;\n"})
+        self.run_tier(None, dirty_during=True)
+        self.assertFalse((e2e_reached.tree_map(self.map_dir) / "complete").exists())
 
 
 class Wiring(unittest.TestCase):

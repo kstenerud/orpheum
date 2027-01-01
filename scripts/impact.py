@@ -273,15 +273,20 @@ def browser_scope(map_dir: Path = browser_map.BROWSER_MAP, paths: list[str] | No
                   since: str | None = None) -> tuple[list[str] | None, str]:
     """The tests to run, by name or by spec file, None for every one, and why: for paths, changed since
     `since` (a commit or tree), or by default for every change since the map's own commit. The map
-    places them as it found them at its commit."""
+    places them as it found them at its commit, or at the tree it was stamped with, when that is since
+    (make check's map of a tree, e2e_reached.tree_map)."""
     map_dir = _main_checkouts_map(map_dir)
     stamp = map_dir / browser_map.COMPLETE
     if not stamp.is_file():
         return None, "no complete browser map"
     commit = stamp.read_text().strip()
-    behind = subprocess.run(["git", "merge-base", "--is-ancestor", commit, "HEAD"], capture_output=True, check=False)
-    # A commit yoloai apply copied onto main under a new hash is found by its change (branch_base.applied_as).
-    at = commit if behind.returncode == 0 else applied_as(commit, "HEAD")
+    if since is not None and commit == since:
+        at: str | None = since
+    else:
+        behind = subprocess.run(["git", "merge-base", "--is-ancestor", commit, "HEAD"], capture_output=True,
+                                check=False)
+        # A commit yoloai apply copied onto main under a new hash is found by its change (branch_base.applied_as).
+        at = commit if behind.returncode == 0 else applied_as(commit, "HEAD")
     if at is None:
         return None, f"the browser map's commit {commit[:12]} is not behind HEAD"
     loaded = browser_map.load_scripts(map_dir)
