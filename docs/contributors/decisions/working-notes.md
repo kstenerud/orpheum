@@ -46301,4 +46301,10 @@ leader follows its group for good, or the host never leads again. The SDK always
 seeks, receiver), was dropped: the core would keep its own copy of how a mode becomes a limit, the
 two copies F4 came from.
 
-**Status:** decided (2027-01-01).
+**Status:** decided and built (2027-01-01).
+
+**Proven by:**
+
+- 1: together-follow-devices.test.ts "tells the core the drift its seeks leave alone once it corrects by them, the number they act on"; together-follow-receiver.test.ts "tells the core a receiver's drift left alone, and a local player's, which it judges each in step by"; together-connection-state.test.ts "tells the core, in its state, the drift its page leaves alone, which it judges it in step by"; together-leader.test.ts "corrects by seeks alone as it catches up, tells the core so, and 250 ms off is told its catch-up is over and leads"
+- 2: leader_test.go "TestHub_ASeekOnlyLeaderIsInStepWithinTheDriftItsPageLeavesAlone", "TestHub_TheHostsSeekOnlyPlayerTakesTheLeadBackWithinItsDrift", "TestHub_AReceiversLeaderIsInStepWithinTheReceiversDrift", "TestHub_ADeviceSayingMoreThanTheReceiversDriftIsHeldToIt", "TestHub_ALeaderPastItsDriftByItsRoundTripIsInStep"; together_test.go "TestTogether_ADeviceIsWelcomedWithTheSettingsDriftNumbers" (the receiver's drift a setting)
+- 3: protocol_surface_test.go "TestProtocol_TheWireChangesOnlyWithTheVersion", protocol-surface.json and protocol-oldest-surface.json re-recorded at 17 with `leavesDriftUpToMs` and `receiverLeaveDriftUpToMs`
