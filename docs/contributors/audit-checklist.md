@@ -51,6 +51,10 @@ commit; one that reaches a migration, the API or a setting key goes to the owner
 
 ## The code
 
+The kinds of debt these items look for, and the further kinds a technical sweep reads for, are
+[debt-kinds.md](debt-kinds.md)'s cards (D918): a finding here names its kind, and a new one adds a
+case or a card there.
+
 7. **Naming:** every name added or changed since the last audit, read as someone at the use site
    who has not seen the declaration. Does it say what the value is, its quantity and its unit,
    not just its category? Includes settings keys, config keys, columns, JSON fields, query names

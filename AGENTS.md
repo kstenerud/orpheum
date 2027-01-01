@@ -109,7 +109,9 @@ done. *Standards: makefile.md §4.*
     `build`, `ci`, `chore`, `perf`, `style` for formatting alone; `!` marks a break); `feat`/`fix`/`refactor`/`perf` carry a
     prose body saying what was wrong and why this fixes it; a `feat` changes its feature's row in
     [`status.md`](docs/contributors/status.md), or names the row it leaves in a
-    `Status-Row: <row id>` trailer; AI work ends with
+    `Status-Row: <row id>` trailer; a `fix`/`refactor` names the
+    [debt kind](docs/contributors/debt-kinds.md) it removes or mends in `Debt-Kind: K<n>`, or
+    `Debt-Kind: none` (D918); AI work ends with
     `Co-Authored-By: <exact model> <noreply@anthropic.com>`. Cite a commit by its subject, never
     its hash: `yoloai apply` gives every commit a new one (agent-failures A64). *commit-msg hook;
     `make lint-commits`; `make check-docs`; `make check-status`.*

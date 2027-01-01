@@ -482,7 +482,8 @@ class CommitLint(unittest.TestCase):
         self.assertIn("bare-claude-trailer", self.lint("docs: x", "Co-Authored-By: Claude <noreply@anthropic.com>"))
 
     def test_message_file_form_drops_comments(self):
-        c = lc.commit_from_message("# Please enter\nfix(api): stop leaking tokens\n\n# comment\n")
+        # Its Debt-Kind trailer (D918) is a trailer, not the body a fix owes.
+        c = lc.commit_from_message("# Please enter\nfix(api): stop leaking tokens\n\n# comment\nDebt-Kind: none\n")
         self.assertEqual(c.subject, "fix(api): stop leaking tokens")
         self.assertEqual([p.rule for p in lc.lint([c])], ["missing-body"])
 

@@ -28,6 +28,7 @@ from pathlib import Path
 from check_media_names import REGISTRY, find, machine_library, read_registry
 from check_status import STATUS, rows_of
 from commit_hashes import candidates, problem, words
+from debt_kinds import DOC as DEBT_KINDS, NONE, kinds_at
 
 # The type set, from yoloAI's settled convention, with Conventional Commits' `style` for a change
 # of formatting alone, which `check_revert_red.py` already exempted (the owner, 2026-10-05).
@@ -53,7 +54,7 @@ REVERTS_LINE_RE = re.compile(r"^This reverts commit [0-9a-f]+\.?$", re.MULTILINE
 
 # Trailers and tool noise are not a body.
 NOISE_RE = re.compile(
-    r"^(Co-Authored-By:|Co-authored-by:|Signed-off-by:|🤖 Generated with)", re.IGNORECASE
+    r"^(Co-Authored-By:|Co-authored-by:|Signed-off-by:|Debt-Kind:|🤖 Generated with)", re.IGNORECASE
 )
 
 
@@ -66,6 +67,8 @@ class Commit:
     # not yet stand before it, the commits before the owner made it the one place (2027-01-01).
     files: frozenset[str] | None = None
     status_rows: frozenset[str] | None = None
+    # The debt kinds the catalogue has as of the commit; None where it did not yet stand (D918).
+    debt_kinds: frozenset[str] | None = None
 
 
 @dataclass(frozen=True)
@@ -207,6 +210,33 @@ def check_status_row(c: Commit) -> list[Problem]:
                     "as it is in a `Status-Row: <row id>` trailer")]
 
 
+DEBT_KIND_RE = re.compile(r"^Debt-Kind:\s*(.*?)\s*$", re.MULTILINE)
+# The types that change code's shape or fix what it did wrong: each says which kind of debt it removes or
+# mended, so the catalogue's counts of cases come from the history and not from memory (D918).
+DEBT_KIND_TYPES = ("fix", "refactor")
+
+
+def check_debt_kind(c: Commit) -> list[Problem]:
+    """A fix or refactor commit names in a `Debt-Kind:` trailer the kinds of debt (K<n>, debt-kinds.md)
+    it removes or whose harm it mends, or `none` (the owner, 2027-01-01, D918)."""
+    m = SUBJECT_RE.match(c.subject)
+    if not m or m.group(1) not in DEBT_KIND_TYPES or c.debt_kinds is None:
+        return []
+    named = [kind.strip("` ") for line in DEBT_KIND_RE.findall(c.body) for kind in line.split(",")]
+    named = [kind for kind in named if kind]
+    if not named:
+        return [Problem(c.sha, c.subject, "debt-kind",
+                        f"a {m.group(1)} commit names the kind of debt it removes or mends in a "
+                        f"`Debt-Kind: K<n>` trailer ({DEBT_KINDS}), or `Debt-Kind: {NONE}`")]
+    if NONE in named and len(named) > 1:
+        return [Problem(c.sha, c.subject, "debt-kind", f"`{NONE}` stands alone, not beside a kind")]
+    unknown = [kind for kind in named if kind != NONE and kind not in c.debt_kinds]
+    if unknown:
+        return [Problem(c.sha, c.subject, "debt-kind",
+                        f"names kind(s) {', '.join(unknown)}, which {DEBT_KINDS} has no card for")]
+    return []
+
+
 def status_rows_at(ref: str) -> frozenset[str] | None:
     """The row ids status.md has at ref; None where it has no status.md."""
     shown = subprocess.run(["git", "show", f"{ref}:{STATUS}"], capture_output=True, text=True)
@@ -236,7 +266,8 @@ def read_commits(base: str, head: str) -> list[Commit]:
             continue
         sha = parts[0]
         rows = status_rows_at(f"{sha}^")
-        commits.append(Commit(sha, parts[1], parts[2], None if rows is None else files_of(sha), rows))
+        commits.append(Commit(sha, parts[1], parts[2], None if rows is None else files_of(sha), rows,
+                              kinds_at(sha)))
     return commits
 
 
@@ -250,7 +281,8 @@ def commit_from_message(text: str) -> Commit:
     staged = subprocess.run(["git", "diff", "--cached", "--no-renames", "--name-only"],
                             capture_output=True, text=True).stdout
     files = frozenset(line for line in staged.splitlines() if line)
-    return Commit("(new commit)", subject, "\n".join(lines[1:]), None if rows is None else files, rows)
+    return Commit("(new commit)", subject, "\n".join(lines[1:]), None if rows is None else files, rows,
+                  kinds_at(":"))
 
 
 def lint(commits: list[Commit]) -> list[Problem]:
@@ -263,6 +295,7 @@ def lint(commits: list[Commit]) -> list[Problem]:
         problems.extend(check_session_line(c))
         problems.extend(check_media_names(c))
         problems.extend(check_status_row(c))
+        problems.extend(check_debt_kind(c))
     return problems
 
 

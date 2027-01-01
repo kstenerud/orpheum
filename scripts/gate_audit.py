@@ -50,6 +50,10 @@ DECISIONS_KEPT = 5000
 DUE = "audit-due"
 REMINDED = "audit-reminded"
 LOG = "docs/contributors/design/research/gate-audit-log.md"
+# The technical sweep's reminder rides the same mark, under a key no check type has (D918): owed once a
+# day, whether or not the owner orders it (the owner, 2027-01-01).
+SWEEP = "technical-sweep"
+SWEEP_DOC = "docs/contributors/technical-sweep.md"
 # How many of the slowest run's steps the report lists, and of revert-red's probed files.
 STEPS_SHOWN = 15
 PROBED_SHOWN = 10
@@ -97,6 +101,10 @@ def in_linked_worktree() -> bool:
 
 
 def reminder(target: str) -> str:
+    if target == SWEEP:
+        return (f"Technical sweep owed, once a day (D918). It is run when the owner orders it: tell the owner "
+                f"it is owed and when the last one ran ({SWEEP_DOC}, the ledger). The procedure and the "
+                "kinds it looks for are there and in docs/contributors/debt-kinds.md.")
     return (f"Gate audit due: make {target}, once a day (scripts/gate_audit.py). Run `make gate-audit "
             f"TARGET={target}` and follow {LOG}: did every step its slowest run of the day ran need to, or "
             "was a verdict, map or cache it could have trusted thrown away? Write the day's entry there, "
@@ -106,17 +114,26 @@ def reminder(target: str) -> str:
 def remind(target: str, logs: Path | None = None, day: str | None = None) -> str:
     """The day's reminder for target, left in DUE for the turn's end, the first time this is asked on a
     UTC day in the main checkout; empty after it, in an agent's worktree, or where it cannot be left."""
-    if not target or in_linked_worktree():
+    return leave(target, logs, day)
+
+
+def remind_sweep(logs: Path | None = None, day: str | None = None) -> str:
+    """The day's technical-sweep reminder, left as a check type's is and on the same terms (D918)."""
+    return leave(SWEEP, logs, day)
+
+
+def leave(key: str, logs: Path | None, day: str | None) -> str:
+    if not key or in_linked_worktree():
         return ""
     logs, day = logs or logs_dir(), day or today()
-    mark = logs / REMINDED / target
+    mark = logs / REMINDED / key
     with contextlib.suppress(OSError):
         if mark.read_text(encoding="utf-8").strip() == day:
             return ""
     try:
-        text = reminder(target)
+        text = reminder(key)
         (logs / DUE).mkdir(parents=True, exist_ok=True)
-        (logs / DUE / target).write_text(text + "\n", encoding="utf-8")
+        (logs / DUE / key).write_text(text + "\n", encoding="utf-8")
         mark.parent.mkdir(parents=True, exist_ok=True)
         mark.write_text(day + "\n", encoding="utf-8")
     except OSError:

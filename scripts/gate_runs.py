@@ -207,11 +207,14 @@ def over_budget(target: str, seconds: float) -> str:
 def record(run: dict, path: Path | None = None) -> None:
     """Appends a run, keeping the newest KEPT; a record that cannot be written is let go, never failing
     the gate it measures. Every run of a check type passes here, so here its first run of a day says
-    the day's audit is due (gate_audit.remind), whatever started it."""
+    the day's audit is due (gate_audit.remind), whatever started it, and the first of any type
+    that the day's technical sweep is owed (D918)."""
     if path is None:
         import gate_audit  # noqa: PLC0415 (it reads this module's record)
 
         if said := gate_audit.remind(str(run.get("target") or "")):
+            print(said, flush=True)
+        if said := gate_audit.remind_sweep():
             print(said, flush=True)
     path = path or record_path()
     try:

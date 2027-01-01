@@ -37,6 +37,29 @@ class TheReminder(unittest.TestCase):
             self.assertIn("TARGET=spot", gate_audit.remind("spot", logs, "2026-12-21"), "each type its own")
             self.assertIn("TARGET=check-pr", gate_audit.remind("check-pr", logs, "2026-12-22"), "the next day again")
 
+    def test_the_technical_sweep_is_owed_once_a_day_apart_from_any_check_type(self):
+        logs = Path(tempfile.mkdtemp())
+        with in_main_checkout():
+            gate_audit.remind("check-pr", logs, "2027-01-01")
+            said = gate_audit.remind_sweep(logs, "2027-01-01")
+            self.assertIn("Technical sweep owed", said, "a check type's mark does not spend the sweep's")
+            self.assertIn(gate_audit.SWEEP_DOC, said)
+            self.assertEqual(gate_audit.remind_sweep(logs, "2027-01-01"), "", "once a day")
+            self.assertIn("Technical sweep owed", gate_audit.take_due(logs), "said at the turn's end")
+            self.assertIn("Technical sweep owed", gate_audit.remind_sweep(logs, "2027-01-02"), "the next day again")
+
+    def test_every_recorded_run_asks_whether_the_sweep_is_owed_and_prints_it(self):
+        record = Path(tempfile.mkdtemp()) / "runs.jsonl"
+        with mock.patch.object(gate_runs, "record_path", lambda checkout=None: record), \
+                mock.patch.object(gate_audit, "remind", lambda target: ""), \
+                mock.patch.object(gate_audit, "remind_sweep", lambda: "Technical sweep owed"), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            gate_runs.record({"target": "spot", "seconds": 1})
+        self.assertIn("Technical sweep owed", out.getvalue())
+
+    def test_the_sweeps_procedure_the_reminder_names_is_there(self):
+        self.assertTrue((ROOT / gate_audit.SWEEP_DOC).is_file())
+
     def test_the_turns_end_takes_the_reminders_left_once(self):
         logs = Path(tempfile.mkdtemp())
         with in_main_checkout():

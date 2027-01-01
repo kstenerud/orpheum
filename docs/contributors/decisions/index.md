@@ -923,6 +923,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D915](working-notes.md#d915--this-devices-row-shows-a-film-only-while-one-is-open-here-as-the-bar-does-amending-d880) This device's row shows a film only while one is open here, as the bar does, amending D880
 - [D916](working-notes.md#d916--the-background-browser-steps-run-in-a-tree-of-their-own-holding-the-tree-the-quick-part-passed-on-amending-d681) The background browser steps run in a tree of their own, holding the tree the quick part passed on, amending D681
 - [D917](working-notes.md#d917--a-subtitle-downloads-without-an-opensubtitles-account-on-the-applications-key-alone-and-a-spent-day-opens-a-pop-up-amending-d224) A subtitle downloads without an OpenSubtitles account, on the application's key alone, and a spent day opens a pop-up, amending D224
+- [D918](working-notes.md#d918--technical-debt-is-swept-by-a-catalogue-of-its-kinds-that-grows-with-each-case-owed-once-a-day-and-run-at-the-owners-word) Technical debt is swept by a catalogue of its kinds that grows with each case, owed once a day and run at the owner's word
 
 ## Archived
 

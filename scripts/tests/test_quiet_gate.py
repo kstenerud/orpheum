@@ -171,9 +171,11 @@ class Running(unittest.TestCase):
         out = io.StringIO()
         try:
             os.chdir(root)
-            # A fresh repository's first run of the day says its audit is due; only those tests that ask hear it.
+            # A fresh repository's first run of the day says its audit is due, and the technical sweep
+            # owed (D918); only those tests that ask hear them.
             with mock.patch.dict(os.environ, env, clear=True), redirect_stdout(out), \
-                    mock.patch.object(qg.gate_audit, "remind", qg.gate_audit.remind if audit_due else lambda target: ""):
+                    mock.patch.object(qg.gate_audit, "remind", qg.gate_audit.remind if audit_due else lambda target: ""), \
+                    mock.patch.object(qg.gate_audit, "remind_sweep", qg.gate_audit.remind_sweep if audit_due else lambda: ""):
                 code = qg.main([*(["--fail-fast"] if fail_fast else []), "make gate", "gate"])
         finally:
             os.chdir(cwd)

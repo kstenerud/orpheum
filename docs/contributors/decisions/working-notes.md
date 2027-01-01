@@ -46664,3 +46664,46 @@ is refused (§1).
 - 2: TestCurrentSession_ARefusedLoginIsNotTriedAgainUntilItChanges; TestCurrentSession_ALoginAnswered400IsRefused
 - 3: TestRequests_WithNoLoginSetTheDaysSpentDownloadsAreKnownUntilTheirReset; TestFetchSubtitle_TheSameSubtitleForAFileIsDownloadedOnce
 - 4: subtitle-search.test.tsx "downloads with no OpenSubtitles account, and a download past the day's few opens a pop-up"; subtitle-search.test.tsx "says when today's downloads are spent with an account, without offering one"
+
+## D918 — Technical debt is swept by a catalogue of its kinds that grows with each case, owed once a day and run at the owner's word
+
+**Decided** (2027-01-01), by the project owner: *"Let's look at ways to keep bad design from creeping
+in. I'd like to come up with an audit methodology that not only finds technical debt and bad
+architecture, but also can grow as we discover new ways for technical debt to sneak in, much like we
+already do audits of the testing infrastructure... Let's come up with a plan that allows me to say
+from time to time: do a technical sweep of the project, and then we use our built-up expertise to make
+sure the project has healthy foundations."* On the plan: *"1: Let's mark it owed once a day. I may not
+order it, but it's nice to have the reminder. 2: yes. 3: go ahead"*. The catalogue was seeded from the
+decisions, the owner's corrections and the earlier audits, read by three agents on 2027-01-01.
+
+1. **The catalogue.** [debt-kinds.md](../debt-kinds.md) holds one card per kind of debt, `K<n>`,
+   with how it creeps in, its known cases, the owner's yardstick, how a sweep finds it and what holds
+   it now. An id is never reused.
+2. **The ratchet.** Each kind is held by a question, a count (`scripts/sweep_counts.py`) or a gate,
+   and a sweep that meets a case proposes its climb. Each owner's correction of a design, agent
+   failure caused by the design, audit finding and debt-removing commit adds a case or a kind. A
+   finding closes with a check that fails if it returns, or the reason none can exist (A130).
+3. **The sweep** is [technical-sweep.md](../technical-sweep.md)'s procedure: re-check the open
+   findings, count, read the hot spots, trace four flows, read per layer, read in hindsight, verify,
+   sort into a fix, a code-debt.md row or a proposal, and write the ledger. It runs when the owner
+   orders it.
+4. **Owed once a day.** The first gate run of a UTC day in the main checkout says it is owed
+   (`gate_audit.remind_sweep`, beside the gate audit's reminder), and the Stop hook says it at the
+   turn's end.
+5. **The trailer.** A `fix` or `refactor` commit carries `Debt-Kind: K<n>` naming the kinds it
+   removes or mends, or `Debt-Kind: none`; `make lint-commits` and the commit-msg hook refuse one
+   without it or naming no card, from the commit that adds the catalogue on. code-debt.md's rows
+   carry a Kind column.
+
+**Not chosen:** a trailer on every commit (a `docs` or `test` commit rarely touches a kind's code);
+a sweep run by the reminder itself (the owner orders it: it spends agents and the owner's attention).
+
+**Direct form:** this is the direct form.
+
+**Status:** decided (2027-01-01).
+
+**Proven by:**
+
+- 2: test_sweep_counts.py "test_the_report_says_the_change_since_the_last_sweep", "test_every_count_names_a_kind_the_catalogue_has"
+- 4: test_gate_audit.py "test_the_technical_sweep_is_owed_once_a_day_apart_from_any_check_type", "test_every_recorded_run_asks_whether_the_sweep_is_owed_and_prints_it"
+- 5: test_debt_kinds.py "test_a_fix_or_refactor_naming_no_kind_is_refused", "test_a_commit_in_a_range_is_read_with_the_kinds_of_its_own_tree", "test_every_code_debt_row_names_kinds_the_catalogue_has_or_a_dash"
