@@ -46343,3 +46343,34 @@ and touch by two definitions. The Shield's Chrome fell between them: full screen
 - 3: web/apps/web/src/input-pad-poll.test.ts "reads a pad with no mapping's buttons 12 to 15 as arrows on a television whose user agent names no Android", VQ645
 - 4: web/apps/web/src/input-mode.test.ts, VQ644
 
+## D913 — The bar shows a film only while a cast or a session holds one, and no bar is drawn on a Play page, amending D787 §1, §4 and §8 and D766 §B9
+
+**Asked by the owner** (2027-01-01): "The video info in the bottom bar is meant to be shown when a
+video is actually active in a cast or watch together session (so that you can get back to it). It
+has no actual use on the non-player pages when you're watching alone on the local device, and
+shouldn't show in that case. Also, when playing in non-fullscreen mode, the bottom bar info should be
+part of the overlay like it is in fullscreen." Then: "I also want the bottom bar fixes in before
+releasing". Amends D787 §1 (the bar shows the film this device played), D787 §4 and P1–P5 (the
+player's way back is in the bar), D787 §8 (Talk stands in the bar on the cast's remote), D787 P15
+(the castee's way back is the bar's) and D766 §B9, D752 (the bar on every page).
+
+1. **The idle bar is the pill alone.** With nothing cast and no session, the bar shows no film this
+   device played: that film is no way back to anything still going on.
+2. **No bar is drawn on a Play page**, in a window as in full screen, on every device. What the bar
+   carried there, the way back with the film named, the pill and Talk, is the player's own: over the
+   picture in the overlay, as full screen has it (P6–P8), and at the top of the panel where the
+   controls lie under the film (a phone held upright, the cast's remote held upright). The cast's
+   remote in landscape draws Talk among its menus, as the player does. A guest's Play page waiting
+   for the group's next film draws the way out, the pill and Talk above the stage, and a guest's
+   cast remote leaves as their film's does: asked, then out of the session (P17, D800). A guest's
+   session is still held there with no bar drawn, so the page's one connection lasts across pages
+   (D759).
+
+**Direct form:** this is the direct form.
+
+**Status:** decided (2027-01-01). The look not yet walked on devices (VQ646).
+
+**Proven by:**
+
+- 1: web/apps/web/src/now-playing.test.tsx "shows the pill alone on the idle bar though this device played a film, in every form, the film being no way back to anything active (D913 §1)"
+- 2: web/apps/web/src/app-shell.test.tsx "draws no bar on a Play page in a window as in full screen, the player's overlay holding what it showed (D913 §2)"; web/apps/web/src/volume-row.test.tsx "draws Talk over the cast's remote, whose Play page draws no bar"; web/apps/web/src/app-bar.test.tsx "draws none at /play/4, whose player holds what it showed"; web/apps/web/src/player-overlay-back.test.tsx "draws its ← and the pill in the bottom rows in full screen and in a window, marked for Up next, and neither where a bar is drawn under the page"; web/apps/web/src/player-overlay-signs.test.tsx "draws no pill out of full screen where a bar is drawn under the page, the bar carrying it, and draws it where none is (D913 §2)"; web/apps/web/src/play.test.tsx "draws no ← and no name above the picture held upright, the film's name its h1 for a screen reader alone, no trail and no Back of its own, its ← the panel's under the picture (P4, D367 §6, D913 §2)"; web/apps/web/src/page-controls.test.tsx "holds the way up and the pill at the pad's top, no bar being drawn on a Play page (D913 §2)"; web/apps/web/src/play-castee-controls.test.tsx; web/apps/web/src/play-group-held.test.tsx "has the remote's way back ask before it leaves, never go Home unasked (D800)"; web/apps/web/src/play-group-shell.test.tsx "has one Talk on the group's film, the guest's own voice, over the film and in no bar, no bar being drawn on a Play page (the owner, 2026-12-21; D913 §2)", "keeps Talk, the pill and the way out above the stage as the group's film stops, the guest's Play page waiting for the next (the owner, 2026-12-21; D913 §2)" and "keeps the session's one connection as another of the app's pages is opened from the group's film, the guest taken back to it"; VQ646

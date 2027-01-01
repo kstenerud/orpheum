@@ -37,6 +37,7 @@ import { TargetTimeline } from "./target-timeline.tsx";
 import { TalkingFace } from "./talking-face-shown.tsx";
 import { isOnTelevision, useIsTouchPointer } from "./input-mode.ts";
 import { NowPlayingPill } from "./now-playing-chips.tsx";
+import { NowPlayingBarDrawnContext } from "./now-playing-bar-drawn.ts";
 import { useIsFullScreen } from "./full-screen.ts";
 import { useSessionPanelOpen } from "./session-panel-open.ts";
 import { SideTapsContext } from "./side-taps.ts";
@@ -225,8 +226,8 @@ function isRowsShown(shown: OverlayState["shown"]): boolean {
 }
 
 /**
- * Where Back goes up to while the overlay draws no ← of its own, in a window off a television, with
- * nothing of the app behind the page: the page of what plays, as the ← went (D367 §6, P4).
+ * Where Back goes up to while the overlay draws no ← of its own, the bar under the page carrying it,
+ * with nothing of the app behind the page: the page of what plays, as the ← went (D367 §6, P4).
  */
 function UpByBack(): JSX.Element | null {
   const upward = use(PlayUpwardContext);
@@ -263,11 +264,11 @@ interface OverlayRowsProps {
 
 /**
  * The overlay's three rows (D407 §1): the top row, the convenience area (convenience-area.tsx) and
- * a guest's note; the way back is the bar's in the window, and in full screen, which a television's
- * player always is (D792), at the overlay's bottom, in the buttons' row or above the timeline (P4,
- * P6–P8);
+ * a guest's note; the way back is the bar's where a bar is drawn under the page, and elsewhere, on
+ * the Play page in a window too (D913 §2) and in full screen, which a television's player always is
+ * (D792), at the overlay's bottom, in the buttons' row or above the timeline (P4, P6–P8);
  * the scrub bar; the buttons, those the device shows (controlSet), the menus (player-menus.tsx)
- * and, in full screen alone, which hides the bar that carries it in the window, the bar's pill,
+ * and, where no bar is drawn that carries it, the bar's pill,
  * where the film plays and whether anyone else watches (NowPlayingPill, D766 §B9, D772 §4), before
  * full screen, in place of the Cast and Watch Together signs (D753), on a television too, where the
  * d-pad reaches it in the row (D792, amending D752 §14); and previous and next where
@@ -288,18 +289,19 @@ export function OverlayRows({
   inFullScreensPlace,
 }: OverlayRowsProps): JSX.Element {
   const shown = useControlSet({ source, isTv, moves, form: "overlay" });
-  // In the window the bar carries the pill and the way back (D766 §B9, P1, P4); full screen hides the
-  // bar, so the overlay does, the way back at its bottom (P6–P8). A television's player fills its
-  // screen, and is drawn as full screen is (D792).
+  // Where no bar is drawn under the page the overlay carries the pill and the way back, at its bottom
+  // (P6–P8): in full screen, which hides the bar, and on the Play page in a window too, which has no
+  // bar (D913 §2). A television's player fills its screen, and is drawn as full screen is (D792).
   const isFullScreen = useIsFullScreen() || isTv;
+  const isBarsOwn = use(NowPlayingBarDrawnContext) && !isFullScreen;
   const pill = <NowPlayingPill isCompact />;
   // The one way back (player-back.tsx), its film named (P9), marked by overlayUpClass, by which Up
   // next puts itself away (step 6).
   // A guest's question to leave holds the overlay shown as a menu does: its hiding would hide the
   // open question, modal still, and every touch with it (the owner, 2026-12-22).
-  const back = isFullScreen ? (
+  const back = isBarsOwn ? undefined : (
     <OverlayBack isFilmNamed onQuestionOpenChange={onMenuOpenChange} />
-  ) : undefined;
+  );
   return (
     <OverlayRowsOf
       top={
@@ -307,7 +309,7 @@ export function OverlayRows({
           {/* Its question holds the overlay shown, as a guest's question to leave does (D822). */}
           <StopCastingHere isSenderNamed onAskingChange={onMenuOpenChange} />
           <div className="player-overlay__heading">
-            {isFullScreen ? null : <UpByBack />}
+            {isBarsOwn ? <UpByBack /> : null}
             {note}
           </div>
           <ConvenienceArea {...convenience} />
@@ -320,7 +322,7 @@ export function OverlayRows({
       menus={(menusAround ?? alone)(
         <TargetMenus target={source} shown={shown} onOpenChange={onMenuOpenChange} />,
       )}
-      places={isFullScreen ? pill : null}
+      places={isBarsOwn ? null : pill}
       back={back}
       isBackAbove={isBackAbove === true}
       isOverTheFilm

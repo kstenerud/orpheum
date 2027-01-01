@@ -156,17 +156,19 @@ const castServed = {
 } as const;
 
 describe("a guest held while their device casts the group's film (the owner, staging, 2026-12-22)", () => {
-  it("has the bar's way back ask before it leaves, never go Home unasked (D800)", async () => {
+  // No bar is drawn on a Play page (D913 §2): the remote's own way back is the one that asks.
+  it("has the remote's way back ask before it leaves, never go Home unasked (D800)", async () => {
     const { services, sockets, heard, mounted } = await onTheGroupsFilm(<App />, castServed);
     await sockets.live.say(casting);
     await settleUntil(() => document.querySelector(".castee-play") !== null);
-    const bar = mounted.container.querySelector<HTMLElement>(".now-playing");
-    if (bar === null) {
-      throw new Error("no bar");
+    expect(mounted.container.querySelector(".now-playing")).toBeNull();
+    const remote = mounted.container.querySelector<HTMLElement>(".castee-play");
+    if (remote === null) {
+      throw new Error("no remote");
     }
-    const wayBack = buttonNamed(bar, "Leave");
+    const wayBack = buttonNamed(remote, "Leave");
     if (wayBack === undefined) {
-      throw new Error("the bar's way back does not leave");
+      throw new Error("the remote's way back does not leave");
     }
     await click(wayBack);
     const asked = await theQuestion();

@@ -278,9 +278,9 @@ describe("Talk among the overlay's buttons (D440 §3)", () => {
     }
   });
 
-  // D787 §8: Talk stands in the bar wherever the bar is drawn, the remote included; the remote's
-  // menus draw none of their own.
-  it("leaves Talk to the bar on the cast's remote too", async () => {
+  // D913 §2, amending D787 §8: no bar is drawn on a Play page, so the remote's menus draw Talk first,
+  // as the player's do.
+  it("draws Talk over the cast's remote, whose Play page draws no bar", async () => {
     const restore = withMicrophone(true);
     try {
       mounted = await mount(
@@ -293,7 +293,7 @@ describe("Talk among the overlay's buttons (D440 §3)", () => {
       await act(async () => {
         await Promise.resolve();
       });
-      expect(mounted.container.querySelector(".together-voice__talk")).toBeNull();
+      expect(mounted.container.querySelector(".together-voice__talk--over-video")).not.toBeNull();
     } finally {
       restore();
     }

@@ -43,7 +43,7 @@ it("turns the bar idle, its pill this device, once a page put away and shown aga
   mounted = await mount(
     withServices(
       <LiveProvider>
-        <NowPlayingPlace form="rail" hasFilm={false} />
+        <NowPlayingPlace form="rail" />
       </LiveProvider>,
       {
         ...servedBy({ "GET /me/casts": [200, { casts: [] }] }, [], "token"),

@@ -226,8 +226,8 @@ function useOffered(
 }
 
 /**
- * While a film plays on the TV, nothing above its picture (P15): the bar has the way back and the
- * film's name, the pill the screen's. The page keeps its heading, the name of what plays (P4), and
+ * While a film plays on the TV, nothing above its picture (P15): the panel's or the overlay's top has
+ * the way back, the film named, and the pill the screen's, no bar being drawn on a Play page (D913 §2). The page keeps its heading, the name of what plays (P4), and
  * the section its name, "On: ‹TV›", for a screen reader alone.
  */
 function CasteeSaid(props: { readonly receiverName: string }): JSX.Element {
@@ -245,8 +245,7 @@ function CasteeSaid(props: { readonly receiverName: string }): JSX.Element {
 }
 
 /**
- * The castee page's bar before a film plays there, the bar of what plays showing none: the way up,
- * and under it its sign, "Ready on ‹TV›".
+ * The castee page's bar before a film plays there: the way up, and under it its sign, "Ready on ‹TV›".
  */
 function CasteeTop(props: {
   readonly sign: "cast.readyOn";

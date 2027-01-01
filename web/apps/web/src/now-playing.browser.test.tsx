@@ -55,7 +55,7 @@ describe("the bar of what plays elsewhere, laid out (D722 §6)", () => {
           </main>
           <LiveProvider>
             <CastsKeptOnEveryPage />
-            <NowPlayingPlace form={form} hasFilm={false} />
+            <NowPlayingPlace form={form} />
           </LiveProvider>
         </div>,
         { ...services, openTogetherSocket: sockets.openSocket },

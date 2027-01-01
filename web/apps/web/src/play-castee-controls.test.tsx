@@ -220,15 +220,23 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
   // the top bar is hidden (the owner, 2026-11-23); the remote's page keeps the bar, its Cast sign
   // the one whose dialog holds Stop casting.
   it("holds no Stop of its own nor a Cast sign, and nothing above its picture while a film plays there (D444, P15)", async () => {
-    await casting({}, [], { castSign: () => <button type="button">Cast sign</button> });
+    await casting({}, [], {
+      castSign: () => <button type="button">Cast sign</button>,
+      upward: {
+        crumbs: [{ label: "Films", to: { screen: "home" }, isIt: () => false }],
+        here: "Metropolis",
+      },
+    });
     const page = mounted!.container;
     expect(buttonWithText(page, "Stop casting")).toBeUndefined();
     const buttons = page.querySelector<HTMLElement>(".cast-remote__buttons");
     expect(buttons).not.toBeNull();
     expect(buttons === null ? undefined : buttonWithText(buttons, "Cast sign")).toBeUndefined();
-    // Nothing stands above the picture while a film plays there (P15): no top row, no way up.
+    // Nothing stands above the picture while a film plays there (P15): no top row; the way up and
+    // the pill stand in the overlay's bottom rows, no bar being drawn on a Play page (D913 §2).
     expect(page.querySelector(".castee-play__top")).toBeNull();
-    expect(page.querySelector(".castee-play .player-overlay__up")).toBeNull();
+    expect(page.querySelector(".castee-play .player-overlay .player-overlay__up")).not.toBeNull();
+    expect(page.querySelector(".castee-play .player-overlay .session-chip")).not.toBeNull();
   });
 
   // A Fire TV's own controls are hidden while it is controlled, so its sound could only be changed

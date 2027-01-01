@@ -79,7 +79,7 @@ async function asALinkGuest(
 const theBar = (
   <>
     <CastsKeptOnEveryPage />
-    <NowPlayingPlace form="rail" hasFilm={false} />
+    <NowPlayingPlace form="rail" />
   </>
 );
 

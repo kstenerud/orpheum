@@ -12,11 +12,26 @@ import {
 import "./phone-player.css";
 
 import { ConvenienceArea, type OfferPiece } from "./convenience-area.tsx";
+import { NowPlayingPill } from "./now-playing-chips.tsx";
+import { OverlayBack } from "./play-up.tsx";
 import type { FilmParts } from "./film-parts.ts";
 import type { PlayerSource } from "./playback-target.ts";
 import { PlayerHandOver } from "./player-hand-over.tsx";
 import { PadMenus, PadTimeline, RemotePad } from "./remote-pad.tsx";
 import { TalkingFace } from "./talking-face-shown.tsx";
+
+/**
+ * The way up, the film named, and the pill, at the panel's top where the controls lie under the film:
+ * what the overlay carries over the picture, no bar being drawn on a Play page (D913 §2).
+ */
+export function PanelsWayBack(): JSX.Element {
+  return (
+    <>
+      <OverlayBack isFilmNamed />
+      <NowPlayingPill isCompact />
+    </>
+  );
+}
 
 /** The pad's own props beside its target and whether it takes a press (RemotePad). */
 type PadOf = Omit<ComponentProps<typeof RemotePad>, "source" | "isDisabled">;

@@ -146,6 +146,10 @@ with a **Seen as** naming the assertion.
   failed the job: fixed in "fix(gate): a flake's retry reads only the runs that began after it, so
   a retry that passed is not failed by the run before it". Third occurrence, the first in CI: the
   next step below is owed now.
+- 2027-01-01 about 13:06 UTC, a whole `npm --prefix web test` run in the sandbox at the D913 batch,
+  the sibling "fetches a client's file the discovery has not through the page that asked for it…"
+  at `sw.test.ts:163`: `expected undefined to be 200`, the run's only failure of 6479. Fourth
+  occurrence.
 
 **Likely cause, not yet shown:** the worker checks the kept file's hash with `sha256Of`
 (`crypto.subtle.digest`), which Node answers from its thread pool in real time. `settledOver`

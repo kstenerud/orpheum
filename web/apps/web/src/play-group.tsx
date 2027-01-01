@@ -12,15 +12,19 @@ import { useTranslation } from "react-i18next";
 
 import { AirPlayGrantsContext, sessionAirPlayGrants } from "./airplay.ts";
 import { EmptyStage } from "./film-stage.tsx";
+import { NowPlayingPill } from "./now-playing-chips.tsx";
 import { GroupFilm } from "./play-group-film.tsx";
 import { useLinkGuest, useLinkGuestsCast } from "./play-guest.ts";
 import { useNotesTheGroupsFilmShown } from "./playing-here.ts";
+import { OverlayBack } from "./play-up.tsx";
+import { guestsUpward, PlayUpwardContext } from "./play-upward.ts";
 import { resumes } from "./router.ts";
 import { useServices, useToken } from "./services.ts";
 import { SoundOnPill } from "./sound-on-pill.tsx";
 import { useToldNoFilmHereWhileCasting } from "./together-film-session.ts";
 import { useFollowsTheGroupsFilm, useOverWhenEnded } from "./together-group-plays.ts";
 import { GuestTopBar } from "./together-guest-controls.tsx";
+import { GuestsWayOut } from "./together-guest-held.tsx";
 import { TogetherDebug } from "./together-debug.tsx";
 import { CastingStage, useCastingTheGroupsFilm } from "./together-on-the-remote.tsx";
 import { NewsOfOthers } from "./together-over-the-film.tsx";
@@ -29,7 +33,7 @@ import type { Membership } from "./together-storage.ts";
 import { hasBeenPressed, useKeptVideo, type KeptVideo } from "./together-tap.ts";
 import { SessionOver } from "./together-viewer-outside.tsx";
 import { TapToContinue } from "./together-viewer-tap.tsx";
-import { GuestSessionHolder } from "./together-voice.tsx";
+import { GuestSessionHolder, TalkOverTheFilm } from "./together-voice.tsx";
 import { useGuestSession, useHasGuestSessionHolder } from "./together-voice-hold.ts";
 import { useTogether, useToldStanding } from "./use-together.ts";
 
@@ -164,8 +168,9 @@ function ViewerSession(props: {
       />
       <NewsOfOthers snapshot={snapshot} video={kept.video} />
       <TogetherDebug snapshot={snapshot} />
-      {/* Every guest works the session from the bar's pill, its sheet (D752 §4): nothing of it
-          stands on the page beside the film (R57; the owner, 2026-12-21). */}
+      {/* Every guest works the session from the pill, its sheet (D752 §4), over the film or above
+          the waiting stage (D913 §2): nothing of it stands on the page beside the film (R57; the
+          owner, 2026-12-21). */}
     </SessionVoiceContext>
   );
 }
@@ -230,7 +235,11 @@ function ViewingArea(props: {
   return (
     <section aria-label={t("together.stage")} {...stageFrameOf(props.isPlayPage === true)}>
       {fileId === 0 || connection === undefined ? (
-        <NothingPlays snapshot={props.snapshot} isVoiceWaiting={props.isVoiceWaiting} />
+        <NothingPlays
+          snapshot={props.snapshot}
+          isVoiceWaiting={props.isVoiceWaiting}
+          isPlayPage={props.isPlayPage === true}
+        />
       ) : (
         // A guest by link AirPlays by their membership's grants, whatever their controls (D519 §1).
         <AirPlayGrantsContext value={airPlayGrants ?? sessionAirPlayGrants}>
@@ -262,17 +271,20 @@ function stageFrameOf(isPlayPage: boolean): Record<string, string> {
 /**
  * The stage while no film plays here: black (D246 §6), saying, once the session says it plays
  * nothing, that it waits for the host to start a film (the owner, 2026-10-30: a guest who joined
- * "won't know what to do"), with the voices' tap asked for over it while they wait for one.
+ * "won't know what to do"), with the voices' tap asked for over it while they wait for one. On the
+ * guest's Play page, above it, their way out, the pill and Talk, no bar being drawn there (D913 §2).
  */
 function NothingPlays(props: {
   readonly snapshot: TogetherSnapshot | undefined;
   readonly isVoiceWaiting: boolean;
+  readonly isPlayPage: boolean;
 }): JSX.Element {
   const { t } = useTranslation();
   const { snapshot } = props;
   const isWaiting = snapshot?.status === "connected" && (snapshot.group?.fileId ?? 0) === 0;
   return (
     <>
+      {props.isPlayPage ? <GuestsWaitingTop /> : null}
       {isWaiting ? <p>{t("together.waitsForAFilm")}</p> : null}
       <EmptyStage>
         {props.isVoiceWaiting ? (
@@ -281,5 +293,23 @@ function NothingPlays(props: {
         ) : null}
       </EmptyStage>
     </>
+  );
+}
+
+/**
+ * The guest's way out, the pill and Talk while no film plays, as the player's overlay carries them
+ * while one does (D913 §2): the bar that held them is drawn on no Play page.
+ */
+function GuestsWaitingTop(): JSX.Element {
+  return (
+    <PlayUpwardContext value={guestsUpward}>
+      <GuestsWayOut>
+        <div className="together-viewer__waiting-top">
+          <OverlayBack />
+          <NowPlayingPill isCompact />
+          <TalkOverTheFilm />
+        </div>
+      </GuestsWayOut>
+    </PlayUpwardContext>
   );
 }

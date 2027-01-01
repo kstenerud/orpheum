@@ -29,6 +29,12 @@ export const PlayUpwardContext: Context<Upward | undefined> = createContext<Upwa
 );
 
 /**
+ * A Watch Together guest's upward where no film names it, as their waiting stage and their cast's
+ * remote have it: no page above theirs, so their ‹ asks, then leaves the session (P17, D800).
+ */
+export const guestsUpward: Upward = { crumbs: [], here: "" };
+
+/**
  * The title a Play page plays, whose poster and two lines full screen's way back draws (P9); undefined
  * where the page plays no film of its own or its playback names none.
  */

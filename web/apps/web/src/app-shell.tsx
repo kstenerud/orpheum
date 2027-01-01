@@ -39,6 +39,7 @@ import { LinkGuestsBanners, ShellBanners } from "./shell-banners.tsx";
 import { signOutQuestion } from "./sign-out-question.ts";
 import { useReadsAheadOnPress } from "./read-on-press.ts";
 import type { Route } from "./router.ts";
+import { useRoute } from "./services.ts";
 import { useIsTheJoinAsked } from "./together-viewer-address.ts";
 import { UpdateProvider } from "./update.tsx";
 import { useAdminFramed, type AppShellProps, useHousehold } from "./app-shell-hooks.ts";
@@ -139,23 +140,23 @@ export function AppShell(props: AppShellProps): JSX.Element {
 /**
  * A guest by link's frame, signed in to nothing (D246 §3): the shell's, so their Play page stands
  * where everyone's does and fills the space above the bar as theirs does (D816, D774 §9), but with no
- * navigation, of the banners only the local network's (LinkGuestsBanners), nothing of an account, and the bar with no last played, a guest by link
- * having no history of their own; never a bar on a television, whose player's overlay holds the pill,
- * the place drawing the sheet it opens; none while the page asks them to answer their link
- * (useIsTheJoinAsked). Inside their session and its cast, so the bar's sheet works them as a
+ * navigation, of the banners only the local network's (LinkGuestsBanners), nothing of an account,
+ * and the bar; never a bar on a television nor on their Play page, whose player's overlay holds the
+ * way back and the pill (D913 §2), the place drawing the sheet the pill opens; none while the page
+ * asks them to answer their link (useIsTheJoinAsked). Inside their session and its cast, so the bar's sheet works them as a
  * signed-in guest's does, and its back arrow leaves as the pop-up's Leave does (P17, D752 §4).
  */
 function LinkGuestsShell(props: { readonly children: ReactNode }): JSX.Element {
   const form = navigationFormOf[useDeviceForm()];
   const isTheJoinAsked = useIsTheJoinAsked();
+  const isOnAPlayPage = useRoute().screen === "play";
+  const isBarDrawn = form !== "television" && !isOnAPlayPage;
   return (
     <div className="app-shell">
       <ShellMain banners={<LinkGuestsBanners />} under={undefined}>
-        {props.children}
+        <NowPlayingBarDrawnContext value={isBarDrawn}>{props.children}</NowPlayingBarDrawnContext>
       </ShellMain>
-      {isTheJoinAsked ? null : (
-        <NowPlayingPlace form={form} hasFilm={false} isBarDrawn={form !== "television"} />
-      )}
+      {isTheJoinAsked ? null : <NowPlayingPlace form={form} isBarDrawn={isBarDrawn} />}
     </div>
   );
 }
@@ -206,20 +207,18 @@ function hasNavigationAround(props: Pick<AppShellProps, "currentScreen" | "isAlo
 }
 
 /**
- * Whether the bar of what plays is left out under the screen. It is drawn on every page, the Play page's and a
- * guest's own among them (D752; the revamp's slice 2), a television's too but its Play page, whose
- * overlay draws the pill in its buttons row, as full screen's does (D792, D777 §2), the place
- * drawing the sheet that pill opens, and no bar (NowPlayingPlace's isBarDrawn); never under Calibrate
- * display, which has the whole screen (D814 C7), nor a screen standing alone:
- * the page's one connection is the session's too (D759).
+ * Whether the bar of what plays is left out under the screen. It is drawn on every page, a guest's
+ * own among them (D752; the revamp's slice 2), a television's too, but the Play page in every form,
+ * whose overlay draws the way back and the pill in its buttons row, in a window as in full screen
+ * (D913 §2, D792, D777 §2), the place drawing the sheet that pill opens, and no bar
+ * (NowPlayingPlace's isBarDrawn); never under Calibrate display, which has the whole screen (D814
+ * C7), nor a screen standing alone: the page's one connection is the session's too (D759).
  */
-function isBarHiddenUnder(
-  props: Pick<AppShellProps, "currentScreen" | "isAlone"> & { readonly form: NavigationForm },
-): boolean {
+function isBarHiddenUnder(props: Pick<AppShellProps, "currentScreen" | "isAlone">): boolean {
   return (
     props.isAlone === true ||
     props.currentScreen === "calibrate-display" ||
-    (props.form === "television" && props.currentScreen === "play")
+    props.currentScreen === "play"
   );
 }
 
@@ -275,7 +274,7 @@ function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm 
         </LibraryOrderMovingContext>
       </ShellMain>
       {props.isAlone === true ? null : (
-        <NowPlayingPlace form={props.form} hasFilm isBarDrawn={isBarDrawn} />
+        <NowPlayingPlace form={props.form} isBarDrawn={isBarDrawn} />
       )}
       {own.dialogs}
     </div>

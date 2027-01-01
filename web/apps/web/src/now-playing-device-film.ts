@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The idle bar's film: the one this device played (device-film.ts, D787 §1–§2), with its title as
- * the server reads it. Dropped when drawn once the server says it was finished, here or elsewhere,
- * or that it can no longer play (D787 §1), but kept while its node is away (D787 §13); kept after a failed start, × emptying it (D787 §5). On a
- * Play page the page's way back stands in its place (P1–P3), whatever the server says of the film
- * (usePageWayBack); elsewhere ×, the film and ▶.
+ * The film this device played (device-film.ts, D787 §1–§2), with its title as the server reads it,
+ * for This device's row in Local devices (local-devices-here.ts, D880); the bar no longer shows it
+ * (D913 §1). Dropped when drawn once the server says it was finished, here or elsewhere, or that it
+ * can no longer play (D787 §1), but kept while its node is away (D787 §13); kept after a failed
+ * start. On a Play page the page's way back stands in its place (P1–P3), whatever the server says of
+ * the film (usePageWayBack).
  */
 
 import { useEffect, useState } from "react";
@@ -22,13 +23,13 @@ import { useTitleReadIfAny, type TitleDetail } from "./title-read.ts";
 import { readAgain } from "./use-resource.ts";
 import type { VideoElement } from "@orpheum/sdk/media-element";
 
-/** The film this device played, as the bar draws it. */
+/** The film this device played, as Local devices draws it. */
 export interface ShownDeviceFilm {
   readonly film: DeviceFilm;
   readonly title: TitleDetail;
 }
 
-/** The open Play page's way back, as the bar draws it, with the title it plays as where read. */
+/** The open Play page's way back, as Local devices draws it, with the title it plays as where read. */
 export interface ShownPageWayBack {
   readonly wayBack: PlayWayBack;
   /** The title as the server last answered, playable or not; undefined while unread or unreadable. */

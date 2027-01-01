@@ -1,15 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import "./cast-words.ts";
-import {
-  PlayItemContext,
-  PlayLeavingContext,
-  PlayUpwardContext,
-  PlayWayBackFilmContext,
-} from "./play-upward.ts";
-import { useGuestsLeaving } from "./together-guest-held-hooks.ts";
-import { useViewerMembership } from "./together-membership.ts";
-import type { Membership } from "./together-storage.ts";
+import { PlayItemContext, PlayUpwardContext, PlayWayBackFilmContext } from "./play-upward.ts";
+import { GuestsWayOut } from "./together-guest-held.tsx";
 import "./together-viewer.css";
 
 import type { CannotKeepUp } from "@orpheum/sdk/together";
@@ -262,27 +255,6 @@ function GuestsPage(props: {
         </PlayItemContext>
       </PlayUpwardContext>
     </IsGuestContext>
-  );
-}
-
-/** Gives children the guest's leaving (PlayLeavingContext), where this browser keeps their membership. */
-function GuestsWayOut(props: { readonly children: ReactNode }): ReactNode {
-  const membership = useViewerMembership();
-  return membership === undefined ? (
-    props.children
-  ) : (
-    <LeavingGiven membership={membership}>{props.children}</LeavingGiven>
-  );
-}
-
-function LeavingGiven(props: {
-  readonly membership: Membership;
-  readonly children: ReactNode;
-}): JSX.Element {
-  return (
-    <PlayLeavingContext value={useGuestsLeaving(props.membership)}>
-      {props.children}
-    </PlayLeavingContext>
   );
 }
 

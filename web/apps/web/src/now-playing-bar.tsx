@@ -37,7 +37,7 @@ import {
   type Playing,
 } from "./now-playing-read.ts";
 import { useLive } from "./page-live.ts";
-import { useOpenPlayWayBack, usePlayWayBack } from "./play-way-back.ts";
+import { usePlayWayBack } from "./play-way-back.ts";
 import { BackArrow } from "./player-back.tsx";
 import { PlayerControls } from "./player-controls.tsx";
 import { resumes, startAtOrResume, type Route } from "./router.ts";
@@ -46,24 +46,48 @@ import type { GuestLeaving } from "./together-leaving.ts";
 import { useMembership, useViewerMembership } from "./together-membership.ts";
 import type { Membership } from "./together-storage.ts";
 import { SessionTalk } from "./together-voice.tsx";
-import { useIsOnAPlayPage, useIsOnThePlayerOf } from "./now-playing-bar-hooks.ts";
 
-/** The bar's form, and whether its idle form may show this device's film (now-playing.tsx). */
+/** Where the bar stands: its form (now-playing.tsx). */
 interface BarPlace {
   readonly form: BarForm;
-  readonly hasFilm: boolean;
+}
+
+/**
+ * What the frame asks of this chunk where it draws no bar (now-playing.tsx): the bar's form, and
+ * isBarDrawn false on a Play page (D913 §2).
+ */
+interface BarAsked extends BarPlace {
+  readonly isBarDrawn?: boolean | undefined;
 }
 
 /**
  * What plays, for the frame: the cast's bar while a receiver has taken one, else the bar of the
- * session this tab hosts, else of the one its person joined as a guest; else the idle bar.
+ * session this tab hosts, else of the one its person joined as a guest; else the idle bar. Where the
+ * frame draws no bar (isBarDrawn false), nothing, a guest's session held (GuestsSessionHeld).
  */
-export function NowPlaying(props: BarPlace): JSX.Element {
+export function NowPlaying(props: BarAsked): JSX.Element | null {
   const { sending } = useLive();
   const cast = sending?.isAccepted === true ? sending : undefined;
   const hosting = useMembership(tabStorage, "host");
   const viewing = useViewerMembership();
-  return barOf({ cast, hosting, viewing, place: props });
+  if (props.isBarDrawn === false) {
+    return hosting === undefined && viewing !== undefined ? (
+      <GuestsSessionHeld membership={viewing} />
+    ) : null;
+  }
+  return barOf({ cast, hosting, viewing, place: { form: props.form } });
+}
+
+/**
+ * A guest's session, held with no bar drawn (D913 §2): the guest's bar holds the page's one
+ * connection to it, which closes as its last holder lets go (session-connection.ts), so a Play page
+ * that drew none would let it close as the guest left it, and the next page open a new one, the host
+ * seeing the guest leave and come back (D759). Read as the bar reads it, its end heard too
+ * (useGuestPlaying); drawn nowhere.
+ */
+function GuestsSessionHeld(props: { readonly membership: Membership }): null {
+  useGuestPlaying(props.membership);
+  return null;
 }
 
 /** The bar of what is on, the cast's first: its remote works the session too (D364 §11). */
@@ -139,7 +163,7 @@ function GuestBar(props: {
  * (B2); on a phone two, ×, the poster and the title over the transport, Talk and the pill (B3)
  * (now-playing.css); on a television the computer's, inside its safe margins, its controls in the
  * arrows as any (D777 §1, §2), and Talk only where it has a microphone (SessionTalk, D777 §3). On its
- * film's Play page, Talk and the pill alone (useIsOnThePlayerOf). The idle bar while nothing plays: a receiver ready with nothing on it, or a session before its first film,
+ * guest's, the way back, Talk and the pill (P16). Never on a Play page (D913 §2). The idle bar while nothing plays: a receiver ready with nothing on it, or a session before its first film,
  * Talk beside its pill.
  */
 function Bar(props: {
@@ -151,16 +175,13 @@ function Bar(props: {
   const { t } = useTranslation();
   const { playing, place } = props;
   // A guest's bar is always the way back's: they are held on the Play page of the group's film,
-  // which they leave only by its ‹, asked first, and have no × (P16, D787 §7).
-  const isOnItsPlayer = useIsOnThePlayerOf(playing.fileId) || props.leaving !== undefined;
-  // On another film's Play page the bar draws no ×, and that page's way back where it has handed one
-  // (D787 §4): the page's ‹ is its one way out (the owner, 2026-12-31).
-  const isOnAPlayPage = useIsOnAPlayPage();
-  const isAnotherPlayersWayBack = useOpenPlayWayBack() !== undefined && isOnAPlayPage;
+  // which they leave only by its ‹, asked first, and have no × (P16, D787 §7). No bar is drawn on a
+  // Play page (D913 §2): the player's overlay holds the way back there.
+  const isGuests = props.leaving !== undefined;
   useNotesTheBarPlays(playing.fileId, playing.source);
   // Talk the whole session, its first film not yet on too (the owner, 2026-12-20).
   const talk = playing.together === undefined ? null : <SessionTalk isOverVideo={false} isBare />;
-  if (playing.fileId === 0 || (isAnotherPlayersWayBack && !isOnItsPlayer)) {
+  if (playing.fileId === 0) {
     return <IdleBar {...place} talk={talk} />;
   }
   const isPhone = place.form === "tabs";
@@ -170,7 +191,7 @@ function Bar(props: {
       <NowPlayingPill isCompact={isPhone} film={hostsFilmOf(playing)} />
     </div>
   );
-  if (isOnItsPlayer) {
+  if (isGuests) {
     return (
       <section
         className={barClassOf(place.form, "lastPlayed")}
@@ -192,7 +213,7 @@ function Bar(props: {
     >
       <Progress playing={playing} />
       <div className="now-playing__film-row">
-        {isOnAPlayPage ? null : <CloseButton playing={playing} />}
+        <CloseButton playing={playing} />
         <Opener playing={playing} />
       </div>
       <div className="now-playing__control-row">
@@ -206,7 +227,7 @@ function Bar(props: {
 }
 
 /**
- * On its film's Play page, the way back where × stands elsewhere (P1–P3): ‹ up to the page's parent
+ * A guest's way back where × stands elsewhere (P1–P3, P16): ‹ up to the page's parent
  * (usePlayWayBack), as ← did; poster, title and where it stands, the title's page (D789).
  */
 function WayBack(props: {

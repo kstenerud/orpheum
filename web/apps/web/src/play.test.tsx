@@ -41,10 +41,10 @@ async function playedMarkup(decision: PlaybackDecision, bar?: JSX.Element): Prom
         "GET /files/2/up-next": [200, {}],
         "GET /files/2/trickplay": [404, {}],
         "GET /files/2/availability": [200, {}],
-        "GET /items/10": [200, { id: 10, playCount: 0 }],
-        "GET /items/12": [200, { id: 12, playCount: 0 }],
-        "GET /items/23": [200, { id: 23, playCount: 0 }],
-        "GET /items/30": [200, { id: 30, playCount: 0 }],
+        "GET /items/10": [200, { id: 10, playCount: 0, art: {} }],
+        "GET /items/12": [200, { id: 12, playCount: 0, art: {} }],
+        "GET /items/23": [200, { id: 23, playCount: 0, art: {} }],
+        "GET /items/30": [200, { id: 30, playCount: 0, art: {} }],
         "PUT /playback/t/wants": [204, null],
         "POST /playback/t/report": [200, {}],
         "DELETE /playback/t": [204, null],
@@ -175,7 +175,7 @@ describe("playing a file", () => {
     expect(unnamed).not.toContain("play__title");
   });
 
-  it("draws no ← and no name above the picture held upright, the film's name its h1 for a screen reader alone, no trail and no Back of its own (P4, D367 §6)", async () => {
+  it("draws no ← and no name above the picture held upright, the film's name its h1 for a screen reader alone, no trail and no Back of its own, its ← the panel's under the picture (P4, D367 §6, D913 §2)", async () => {
     const markup = await heldUpright(() =>
       playedMarkup(
         directDecision({
@@ -187,7 +187,10 @@ describe("playing a file", () => {
     expect(markup).toMatch(
       /^<div class="play-layer"><h1 class="play__title play__title--unseen">Metropolis<\/h1>/u,
     );
-    expect(markup).not.toContain("player-back");
+    const panel = markup.indexOf('class="phone-player__panel"');
+    expect(panel).toBeGreaterThan(markup.indexOf('class="film-player__stage"'));
+    expect(markup.indexOf("player-back")).toBeGreaterThan(panel);
+    expect(markup).toContain('<div class="phone-player__top"><span class="player-back');
     expect(markup).not.toContain("up-trail");
     expect(markup).not.toContain("back-button");
   });

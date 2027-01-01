@@ -20,17 +20,15 @@ import { useMembership, useViewerMembership } from "./together-membership.ts";
  * The bar of what plays (D722 §6, D752), on every page, a television's too, the computer's (D777), the Play page's
  * and a Watch Together guest's own among them, which the frame decides (app-shell.tsx, app.tsx): idle while
  * this device sends no cast a receiver has taken and is in no Watch Together session
- * (now-playing-idle.tsx), the film this device played and the chips; with any, the playing bar (now-playing-bar.tsx), its
+ * (now-playing-idle.tsx), the pill; with any, the playing bar (now-playing-bar.tsx), its
  * code loading with the idle bar in its place. This and the idle bar load in a chunk of their own,
- * after the page (now-playing-place-code.tsx), the playing bar in another. hasFilm: whether the
- * idle bar may show the film this device played (none for a guest by link, D787 §1). The frame makes its room by its class (now-playing.css).
- * isBarDrawn false (drawn unless said), on a television's Play page, draws the session sheet alone: the player's overlay
- * holds the pill that opens it there, and a pill pressed with no sheet drawn did nothing (the owner,
- * 2026-12-23).
+ * after the page (now-playing-place-code.tsx), the playing bar in another. The frame makes its room by its class (now-playing.css).
+ * isBarDrawn false (drawn unless said), on a Play page in every form (D913 §2) and on a television's
+ * guest page, draws the session sheet alone: the player's overlay holds the pill that opens it there,
+ * and a pill pressed with no sheet drawn did nothing (the owner, 2026-12-23).
  */
 export function NowPlayingPlace(props: {
   readonly form: BarForm;
-  readonly hasFilm: boolean;
   readonly isBarDrawn?: boolean | undefined;
 }): JSX.Element {
   const { sending } = useLive();
@@ -39,16 +37,28 @@ export function NowPlayingPlace(props: {
   usePrefetchedHostedDetails(); // the company chip opens the session's dialog with them at hand
   const isOn = sending?.isAccepted === true || isHosting || isViewing;
   useClosesThePanelOnceNothingIsOn(isHosting || isViewing);
-  const idle = <IdleBar form={props.form} hasFilm={props.hasFilm} />;
+  const idle = <IdleBar form={props.form} />;
   if (props.isBarDrawn === false) {
-    return <SessionPanel />;
+    // A guest's session is held with no bar drawn, its connection kept across pages (D759).
+    return (
+      <>
+        {isViewing && !isHosting ? (
+          <ScreenCodeCatch resetKey="now-playing">
+            <Suspense fallback={null}>
+              <NowPlaying form={props.form} isBarDrawn={false} />
+            </Suspense>
+          </ScreenCodeCatch>
+        ) : null}
+        <SessionPanel />
+      </>
+    );
   }
   return (
     <>
       {isOn ? (
         <ScreenCodeCatch resetKey="now-playing">
           <Suspense fallback={idle}>
-            <NowPlaying form={props.form} hasFilm={props.hasFilm} />
+            <NowPlaying form={props.form} />
           </Suspense>
         </ScreenCodeCatch>
       ) : (

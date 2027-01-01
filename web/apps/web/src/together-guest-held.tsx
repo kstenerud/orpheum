@@ -19,6 +19,7 @@ import { useLeaveQuestion } from "./together-leave.tsx";
 import { useViewerMembership } from "./together-membership.ts";
 import type { Membership } from "./together-storage.ts";
 import { useGuestsLeaving } from "./together-guest-held-hooks.ts";
+import { PlayLeavingContext } from "./play-upward.ts";
 
 /**
  * The app's pages, held to the guest's own while this browser keeps a guest's membership; drawn as
@@ -47,5 +48,26 @@ function HeldOnTheirPage(props: {
       {isTheirs ? props.children : null}
       {question}
     </>
+  );
+}
+
+/** Gives children the guest's leaving (PlayLeavingContext), where this browser keeps their membership. */
+export function GuestsWayOut(props: { readonly children: ReactNode }): ReactNode {
+  const membership = useViewerMembership();
+  return membership === undefined ? (
+    props.children
+  ) : (
+    <LeavingGiven membership={membership}>{props.children}</LeavingGiven>
+  );
+}
+
+function LeavingGiven(props: {
+  readonly membership: Membership;
+  readonly children: ReactNode;
+}): JSX.Element {
+  return (
+    <PlayLeavingContext value={useGuestsLeaving(props.membership)}>
+      {props.children}
+    </PlayLeavingContext>
   );
 }

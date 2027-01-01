@@ -24,13 +24,16 @@ const pages = [
   "/privacy",
   "/title/4",
   "/series/5",
-  "/play/4",
 ];
 
-describe("the bar of what plays draws on every page of the shell, its code come after the page's (D752 §2)", () => {
+describe("the bar of what plays draws on every page of the shell but a Play page, its code come after the page's (D752 §2, D913 §2)", () => {
   for (const path of pages) {
     it(`at ${path}`, async () => {
       expect(await signedInMarkupAt(<App />, path)).toContain('class="now-playing');
     });
   }
+
+  it("draws none at /play/4, whose player holds what it showed", async () => {
+    expect(await signedInMarkupAt(<App />, "/play/4")).not.toContain('class="now-playing');
+  });
 });

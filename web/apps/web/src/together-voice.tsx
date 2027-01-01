@@ -18,7 +18,9 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useIsFullScreen } from "./full-screen.ts";
 import { useHasMicrophone } from "./has-microphone.ts";
+import { NowPlayingBarDrawnContext } from "./now-playing-bar-drawn.ts";
 import { MicrophoneIcon } from "./icons.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
 import { useToken } from "./services.ts";
@@ -507,4 +509,15 @@ export function SessionTalk(props: {
       isBare={props.isBare}
     />
   );
+}
+
+/**
+ * The session's Talk over the film, the player's and the cast remote's alike, but where the shell's
+ * bar of what plays is drawn under it and the film is not full screen: the bar has it then, and one
+ * is enough (D782 §2). No bar is drawn on a Play page (D913 §2), so there it is the film's.
+ */
+export function TalkOverTheFilm(): JSX.Element | null {
+  const isFullScreen = useIsFullScreen();
+  const isTalkTheBars = use(NowPlayingBarDrawnContext) && !isFullScreen;
+  return isTalkTheBars ? null : <SessionTalk isOverVideo />;
 }

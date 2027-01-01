@@ -16,14 +16,13 @@ import {
   usePressesOnTheFilm,
 } from "./controls-of-the-film.ts";
 import type { OfferPiece } from "./convenience-area.tsx";
-import { OverlayBack } from "./play-up.tsx";
 import { usePlayersControls } from "./player-commands.ts";
 import { TargetMenus } from "./target-menus.tsx";
 import { useVideoTarget } from "./video-target.ts";
 import { PlayerOverlay } from "./player-overlay.tsx";
 import { useControlSet } from "./control-set-here.ts";
 import { SkippedPopUp, SkippedSign } from "./skipped-parts.tsx";
-import { UprightOverThePicture, PhonePlayer } from "./phone-player.tsx";
+import { PanelsWayBack, UprightOverThePicture, PhonePlayer } from "./phone-player.tsx";
 import { isOnTelevision } from "./input-mode.ts";
 import { useHasControlsOverThePicture } from "./upright.ts";
 import { useSkippedStretches } from "./skipped-stretches.ts";
@@ -105,8 +104,8 @@ const noMenuHeld = (): void => undefined;
  * the timeline with the time under it; the pad, its buttons those
  * the device shows (useControlSet) and can press now, no volume's row, a phone's level its own
  * (D555 §10); the buttons' row, its menus those the device shows from under back 10 s and ⤢ under
- * forward 10 s (P13); at the panel's top the note of what was skipped and a television's ‹, its one
- * way up. No sign of Cast or Watch Together, and no time the film ends (R42, R44): the
+ * forward 10 s (P13); at the panel's top the way up, the film named, and the pill, no bar being drawn
+ * on a Play page (PanelsWayBack, D913 §2), then the note of what was skipped. No sign of Cast or Watch Together, and no time the film ends (R42, R44): the
  * chip row's menus are the film's own. Always shown. The video is a
  * stop for the arrows and Tab, where Left and Right seek and OK and Space play and pause
  * (player-commands.ts), and Down goes into the pad, to play.
@@ -142,8 +141,8 @@ function ControlsBar(props: {
       fullScreenOf={shown.includes("fullScreen") ? videoRef : undefined}
       top={
         <>
+          <PanelsWayBack />
           <SkippedSign stretches={skipped} />
-          {isTv ? <OverlayBack /> : null}
         </>
       }
     />

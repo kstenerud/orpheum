@@ -13,8 +13,9 @@ import type { FilmParts } from "./film-parts.ts";
 import { GuestMovesContext, type GuestsMoves } from "./together-guest-controls-hooks.ts";
 
 /**
- * A guest's page heading, said and not shown, a guest by link's as a signed-in guest's: the bar is
- * their top bar, and its pill says the session is on (the owner, 2026-12-21; D752 §4).
+ * A guest's page heading, said and not shown, a guest by link's as a signed-in guest's: the pill
+ * says the session is on (the owner, 2026-12-21; D752 §4), over the film or above the waiting stage
+ * (D913 §2).
  */
 export function GuestTopBar(): JSX.Element {
   const { t } = useTranslation();

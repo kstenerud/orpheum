@@ -4,18 +4,16 @@
 import "./i18n.ts";
 
 import { act, type ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { tabStorage } from "./browser-storage.ts";
 import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
-import { deviceFilmReported, thisDeviceKey, putDeviceFilm, readDeviceFilm } from "./device-film.ts";
+import { putDeviceFilm, readDeviceFilm } from "./device-film.ts";
 import { hostedDetailsKey } from "./hosted-details.ts";
 import type { NavigationForm } from "./navigation-places.ts";
 import { currentNotice } from "./notice.ts";
 import { NowPlayingPlace } from "./now-playing.tsx";
 import { resumes } from "./router.ts";
-import { useFilmInTheBar } from "./play-way-back.ts";
-import { forgetTheSession } from "./session-forgetting.ts";
 import { isSessionPanelOpen, openSessionPanel } from "./session-panel-open.ts";
 import { MeContext } from "./signed-in-me.ts";
 import { sending, welcome } from "./test-castee.tsx";
@@ -25,7 +23,6 @@ import {
   click,
   refusal,
   settleUntil,
-  type Answer,
   type Answers,
   type Mounted,
 } from "./test-dom.tsx";
@@ -47,12 +44,12 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
   async function place(
     answers: Answers = {},
     form: NavigationForm = "rail",
-    { page = null, hasFilm = false }: { page?: ReactNode; hasFilm?: boolean } = {},
+    { page = null }: { page?: ReactNode } = {},
   ): Promise<PlacedBar> {
     const bar = (
       <MeContext value={localDevices.signedIn}>
         <CastsKeptOnEveryPage />
-        <NowPlayingPlace form={form} hasFilm={hasFilm} />
+        <NowPlayingPlace form={form} />
       </MeContext>
     );
     const listed = localDevices.localDevicesAnswer([localDevices.fireTvPlaying(9)]);
@@ -168,182 +165,19 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
       },
     ],
   });
-  const cannotPlay = (reason: string): Answers =>
-    titleServed({ unavailable: { nodeName: "nas", reason } });
-  /** This device played file 3 of title 10, its play count 1 as it started. */
-  const playedHere = (): void => {
-    putDeviceFilm({ fileId: 3, itemId: 10, playCountAtStart: 1 });
-  };
-  const playOfIdle = (): HTMLElement | null =>
-    within().querySelector<HTMLElement>(".now-playing__play");
-
-  it("shows the film this device played on the idle bar, with its place and ▶, an icon with no words, whatever screen is picked (D766 §2, D787 §1)", async () => {
-    playedHere();
-    const { sockets } = await place(titleServed(), "rail", { hasFilm: true });
-    await settleUntil(() => playOfIdle() !== null);
-    expect(wordsOf(within(), ".now-playing__title")).toBe("Metropolis");
-    expect(wordsOf(within(), ".now-playing__state")).toContain("8:20");
-    expect(playOfIdle()?.getAttribute("aria-label")).toBe("Play");
-    expect(playOfIdle()?.textContent).toBe("");
-    expect(playOfIdle()?.getAttribute("href")).toContain("/play/3");
-    await sockets.live.say({
-      type: "sending",
-      sending: { ...sending, fileId: 0, itemName: "", durationMs: 0 },
-    });
-    await settleUntil(() => pillSays() === "On Fire TV · Alone");
-    expect(playOfIdle()?.getAttribute("aria-label")).toBe("Play");
-    expect(isIdle()).toBe(true);
-  });
-
-  it("draws an episode on the idle bar by its series' poster, as Home's rows do, never the mark of none (staging, 2026-12-22)", async () => {
-    playedHere();
-    await place(
-      titleServed({
-        kind: "episode",
-        art: { posterSha256: "cc20" },
-        episode: {
-          seriesId: 20,
-          seriesName: "Its series",
-          seasonNumber: 6,
-          episodeNumber: 16,
-        },
-      }),
-      "rail",
-      { hasFilm: true },
-    );
-    await settleUntil(() => playOfIdle() !== null);
-    await settleUntil(() => within().querySelector(".now-playing__thumb img") !== null);
-    expect(within().querySelector(".now-playing__thumb img")?.getAttribute("src")).toContain(
-      "/bytes/art/cc20/",
-    );
-  });
-
-  // D773 §1: no picture-in-picture in any browser until it is redesigned, a computer's Chrome too.
-  it("opens the device's film's Play page by the idle bar's ▶ on a computer whose browser has a window of the page's own, opening none (D773 §1)", async () => {
-    const requestWindow = vi.fn(async () => await Promise.resolve(window));
-    Object.defineProperty(window, "documentPictureInPicture", {
-      configurable: true,
-      value: { requestWindow },
-    });
-    Object.defineProperty(document, "pictureInPictureEnabled", { value: true, configurable: true });
-    try {
-      playedHere();
-      const { services } = await place(titleServed(), "rail", { hasFilm: true });
-      await settleUntil(() => playOfIdle() !== null);
-      await click(playOfIdle() ?? undefined);
-      const route = services.navigation.route();
-      expect(route).toEqual({ screen: "play", fileId: 3, itemId: 10, start: resumes });
-      expect(requestWindow).not.toHaveBeenCalled();
-    } finally {
-      Reflect.deleteProperty(window, "documentPictureInPicture");
-      Reflect.deleteProperty(document, "pictureInPictureEnabled");
-    }
-  });
-
-  it.each([
-    ["can no longer play, its folder missing", cannotPlay("rootMissing")],
-    ["was finished since it started, here or elsewhere", titleServed({ playCount: 2 })],
-    ["is gone", { "GET /items/10": refusal(404, "notFound") }],
-  ] as const)(
-    "drops the device's film from the bar as it is next drawn where the server says it %s (D787 §1)",
-    async (_why, answers) => {
-      playedHere();
-      await place(answers, "rail", { hasFilm: true });
-      await settleUntil(() => readDeviceFilm() === undefined);
-      expect(playOfIdle()).toBeNull();
+  it("shows the pill alone on the idle bar though this device played a film, in every form, the film being no way back to anything active (D913 §1)", async () => {
+    for (const form of ["rail", "tabs", "television"] as const) {
+      putDeviceFilm({ fileId: 3, itemId: 10, playCountAtStart: 1 });
+      const { heard } = await place(titleServed(), form);
+      expect(isIdle()).toBe(true);
+      expect(pill()).not.toBeNull();
+      expect(within().querySelector(".now-playing__play")).toBeNull();
       expect(within().querySelector(".now-playing__title")).toBeNull();
-    },
-  );
-
-  it("keeps the device's film in the bar where the server says only that its node is away, as one just restarted does (D787 §13)", async () => {
-    playedHere();
-    await place(cannotPlay("nodeAway"), "rail", { hasFilm: true });
-    await settleUntil(() => playOfIdle() !== null);
-    expect(readDeviceFilm()?.fileId).toBe(3);
-  });
-
-  it("shows no film where this device played none, whatever the server played last elsewhere (D787 §1)", async () => {
-    const { heard } = await place(titleServed(), "rail", { hasFilm: true });
-    expect(playOfIdle()).toBeNull();
-    expect(heard.some((request) => request.methodAndPath === "GET /home")).toBe(false);
-  });
-
-  it("shows another tab's film as it starts it, by the storage event (D787 §2)", async () => {
-    await place(titleServed(), "rail", { hasFilm: true });
-    expect(playOfIdle()).toBeNull();
-    window.localStorage.setItem(thisDeviceKey, JSON.stringify({ fileId: 3, itemId: 10 }));
-    act(() => {
-      window.dispatchEvent(new StorageEvent("storage", { key: thisDeviceKey }));
-    });
-    await settleUntil(() => playOfIdle() !== null);
-    expect(wordsOf(within(), ".now-playing__title")).toBe("Metropolis");
-  });
-
-  it("empties the bar of the device's film as its session is forgotten, at a sign-out (D787 §2)", async () => {
-    playedHere();
-    await place(titleServed(), "rail", { hasFilm: true });
-    await settleUntil(() => playOfIdle() !== null);
-    act(forgetTheSession);
-    await settleUntil(() => playOfIdle() === null);
-    expect(readDeviceFilm()).toBeUndefined();
-  });
-
-  /** The Play page of file 3 of title 10, opened from Home, as PlayerView hands the bar its way back. */
-  function PlayPageOfFile3(): null {
-    const crumbs = [{ label: "Home", to: { screen: "home" } as const, isIt: () => false }];
-    // The bar holds the film already (playedHere): the page hands it only its way back.
-    useFilmInTheBar(
-      { fileId: 3, itemId: 10 },
-      { crumbs, here: "Metropolis" },
-      { isPlayedHere: false },
-    );
-    return null;
-  }
-
-  it("draws the device's film as its way back on its own Play page: ‹ up to its parent, poster and title the title's page, no × and no ▶ (P1–P3, D789)", async () => {
-    playedHere();
-    await place(titleServed(), "rail", { hasFilm: true, page: <PlayPageOfFile3 /> });
-    await settleUntil(() => within().querySelector(".player-back--film") !== null);
-    const wayBack = within().querySelector(".now-playing__film-row > .player-back--film");
-    const back = wayBack?.querySelector(".player-back__back");
-    expect(back?.getAttribute("href")).toBe("/");
-    expect(back?.querySelector(".player-back__poster")).toBeNull();
-    // The owner, 2026-12-22: a press on the poster and name went back, to Home, not to the film.
-    const info = wayBack?.querySelector(".player-back__info");
-    expect(info?.getAttribute("href")).toBe("/titles/10");
-    expect(info?.querySelector(".player-back__poster")).not.toBeNull();
-    expect(wordsOf(info ?? document.body, ".player-back__title")).toBe("Metropolis");
-    expect(playOfIdle()).toBeNull();
-    expect(buttonNamed(within(), "Close")).toBeUndefined();
-  });
-
-  // The owner, 2026-12-24: a server restart dropped the bar's film and the page's one way back.
-  it("keeps its way back on the Play page, ‹, poster and title, as the server says the film cannot play and the bar drops it (D787 §12)", async () => {
-    playedHere();
-    await place(cannotPlay("diskMissing"), "rail", { hasFilm: true, page: <PlayPageOfFile3 /> });
-    await settleUntil(() => readDeviceFilm() === undefined);
-    await settleUntil(() => within().querySelector(".player-back--film") !== null);
-    const wayBack = within().querySelector(".now-playing__film-row > .player-back--film");
-    expect(wayBack?.querySelector(".player-back__back")?.getAttribute("href")).toBe("/");
-    expect(wordsOf(wayBack ?? document.body, ".player-back__title")).toBe("Metropolis");
-    expect(buttonNamed(within(), "Close")).toBeUndefined();
-  });
-
-  it("keeps ‹ on the Play page while the server cannot be reached for the title, and its poster and title come back with the next read that answers (D787 §12)", async () => {
-    playedHere();
-    const answered = titleServed()["GET /items/10"] as Answer;
-    await place({ "GET /items/10": [refusal(503, "unavailable"), answered] }, "rail", {
-      hasFilm: true,
-      page: <PlayPageOfFile3 />,
-    });
-    await settleUntil(() => within().querySelector(".player-back") !== null);
-    const back = within().querySelector(".now-playing__film-row > .player-back");
-    expect(back?.getAttribute("href")).toBe("/");
-    expect(within().querySelector(".player-back__title")).toBeNull();
-    act(deviceFilmReported);
-    await settleUntil(() => within().querySelector(".player-back__title") !== null);
-    expect(wordsOf(within(), ".player-back__title")).toBe("Metropolis");
-    expect(readDeviceFilm()?.fileId).toBe(3);
+      expect(buttonNamed(within(), "Close")).toBeUndefined();
+      expect(heard.some((request) => request.methodAndPath === "GET /items/10")).toBe(false);
+      mounted?.unmount();
+      mounted = undefined;
+    }
   });
 
   /** The film row's parts in order: "×" for the bar's ×, "film" for what plays. */
@@ -354,14 +188,9 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
 
   // P11: on a phone the ×, on the left, before the poster, as on a computer.
   it.each(["tabs", "rail"] as const)(
-    "draws the ×, frame in %s, playing and idle, before the film (P11)",
+    "draws the ×, frame in %s, before the film (P11)",
     async (form) => {
       await casting({}, form);
-      expect(filmRowOrder()).toEqual(["×", "film"]);
-      mounted?.unmount();
-      playedHere();
-      await place(titleServed(), form, { hasFilm: true });
-      await settleUntil(() => playOfIdle() !== null);
       expect(filmRowOrder()).toEqual(["×", "film"]);
     },
   );
@@ -453,30 +282,6 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
     });
     expect(isIdle()).toBe(true);
     expect(pillSays()).toBe("On This device · Alone");
-  });
-
-  // The revamp's final measurement (2026-12-20): hosting on the player, the player's transport and
-  // the bar's were both on screen.
-  it("draws its way back where × stands, no transport and no progress line, on the Play page of the film it plays (P1–P3, P5), and its film and transport elsewhere", async () => {
-    const { services } = await hosting({ roster: withAGuest });
-    await settleUntil(() => opener() !== null);
-    act(() => {
-      services.navigation.go({ screen: "play", fileId: 4, start: resumes });
-    });
-    await settleUntil(() => opener() === null);
-    const wayBack = within().querySelector(".now-playing__film-row > .player-back--film");
-    expect(wayBack?.tagName).toBe("A");
-    expect(wordsOf(wayBack ?? document.body, ".player-back__title")).toBe("Metropolis");
-    expect(closer()).toBeUndefined();
-    expect(buttonNamed(within(), "Play")).toBeUndefined();
-    expect(within().querySelector("progress")).toBeNull();
-    expect(pillSays()).toBe("On This device · Together");
-    act(() => {
-      services.navigation.go({ screen: "play", fileId: 5, start: resumes });
-    });
-    await settleUntil(() => opener() !== null);
-    expect(buttonNamed(within(), "Play")).toBeDefined();
-    expect(closer()).toBeUndefined(); // the player's way out is its ‹ alone (the owner, 2026-12-31)
   });
 
   it("has the hosted session's details at hand as the bar shows, so its Invite shows them at once (the owner, 2026-10-12)", async () => {
@@ -686,21 +491,6 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
     expect(services.navigation.route()).toEqual({ screen: "play", fileId: 4, start: resumes });
   });
 
-  it("shows the device's film on a television's idle bar, with ▶, its pill in the page's arrows (D777 §2)", async () => {
-    playedHere();
-    const { sockets } = await place(titleServed(), "television", { hasFilm: true });
-    await sockets.live.say({
-      type: "sending",
-      sending: { ...sending, fileId: 0, itemName: "", durationMs: 0 },
-    });
-    await settleUntil(() => playOfIdle() !== null && pillSays() === "On Fire TV · Alone");
-    expect(within().classList.contains("now-playing--television")).toBe(true);
-    expect(within().classList.contains("now-playing--lastPlayed")).toBe(true);
-    expect(wordsOf(within(), ".now-playing__title")).toBe("Metropolis");
-    expect(playOfIdle()?.getAttribute("href")).toContain("/play/3");
-    expect(pill()?.tabIndex).toBe(0);
-  });
-
   it("keeps a computer's pill in the page's arrows, as Down from the page's last control reaches it", async () => {
     await place();
     expect(pill()?.tabIndex).toBe(0);
@@ -733,18 +523,6 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
   const closer = (): HTMLElement | undefined => buttonNamed(within(), "Close");
 
   const ended: Answers = { "DELETE /together/7": [204, undefined] };
-
-  it("empties the idle bar by its ×: the device's film out of it, asking the server nothing, the pill alone after (D787 §3)", async () => {
-    playedHere();
-    const { heard } = await place(titleServed(), "rail", { hasFilm: true });
-    await settleUntil(() => playOfIdle() !== null);
-    await click(closer());
-    await settleUntil(() => playOfIdle() === null);
-    expect(readDeviceFilm()).toBeUndefined();
-    expect(heard.some((request) => request.methodAndPath.startsWith("POST"))).toBe(false);
-    expect(within().querySelector(".now-playing__title")).toBeNull();
-    expect(pillSays()).toBe("On This device · Alone");
-  });
 
   it("stops a cast alone by the ×, asked first, its receiver too, and takes its film out of the device's bar (D766 §B11, D787 §3, D822)", async () => {
     putDeviceFilm({ fileId: 4, itemId: 2 });

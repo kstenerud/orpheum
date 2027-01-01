@@ -19,8 +19,8 @@
   padding-block-end: var(--space-3);
 }
 
-/* What stands at the panel's top, the note of a stretch skipped and a television's ‹ (P21): above
-   the timeline, taking no room while it is empty. The panel stands at the page's foot, so as it comes
+/* What stands at the panel's top, the way up and the pill (D913 §2) and the note of a stretch skipped
+   (P21): above the timeline, taking no room while it is empty. The panel stands at the page's foot, so as it comes
    the panel grows upward, into the room above it, and no button moves. */
 .phone-player__top {
   display: flex;

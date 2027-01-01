@@ -29,7 +29,7 @@ import { RemoteButtons } from "./castee-session.tsx";
 import type { CasteeStart } from "./castee-starting.ts";
 import type { CasteeTarget } from "./castee-target.ts";
 import type { FilmParts } from "./film-parts.ts";
-import { PhonePlayer, UprightOverThePicture } from "./phone-player.tsx";
+import { PanelsWayBack, PhonePlayer, UprightOverThePicture } from "./phone-player.tsx";
 import { PlayUpwardContext } from "./play-upward.ts";
 import type { PlaybackTarget } from "./playback-target.ts";
 import type { SequenceMoves } from "./player-control.ts";
@@ -85,7 +85,8 @@ export function CasteeWindow(props: {
 
 /**
  * Held upright, the phone's player over the castee (PhonePlayer, R42, P12): its stage, the talking
- * face and the offers over its picture (UprightOverThePicture, R57, P21), then the panel, the
+ * face and the offers over its picture (UprightOverThePicture, R57, P21), then the panel, at its top
+ * the way up and the pill, no bar being drawn on a Play page (PanelsWayBack, D913 §2), the
  * timeline, the pad and the menus, in ⤢'s place what the page gives there (the end of the cast,
  * D803). It draws what lies over the picture itself, so no cast page leaves it out
  * (ui-duplicates-audit-2026-12-23). It is the player's own controls for the castee's stage
@@ -116,6 +117,7 @@ export function CasteePanel(props: {
           over={<UprightOverThePicture film={notHere} offer={CasteeOffer} />}
         />
       }
+      top={<PanelsWayBack />}
       target={target}
       isDisabled={isDisabled}
       hasArrowsAsCommands={false}

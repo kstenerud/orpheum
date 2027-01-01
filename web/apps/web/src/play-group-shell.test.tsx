@@ -146,7 +146,7 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     mounted.unmount();
   });
 
-  it("has Talk in the bar on the group's film, the guest's own voice, and none of the menus' beside it (the owner, 2026-12-21)", async () => {
+  it("has one Talk on the group's film, the guest's own voice, over the film and in no bar, no bar being drawn on a Play page (the owner, 2026-12-21; D913 §2)", async () => {
     Object.defineProperty(navigator, "mediaDevices", {
       configurable: true,
       value: { enumerateDevices: () => Promise.resolve([{ kind: "audioinput" }]) },
@@ -156,7 +156,8 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
       const talks = (): Element[] => [...document.querySelectorAll(".together-voice__talk")];
       await settleUntil(() => talks().length > 0);
       expect(talks()).toHaveLength(1);
-      expect(talks()[0]?.closest(".now-playing")).not.toBeNull();
+      expect(talks()[0]?.closest(".now-playing")).toBeNull();
+      expect(document.querySelector(".now-playing")).toBeNull();
       mounted.unmount();
     } finally {
       Reflect.deleteProperty(navigator, "mediaDevices");
@@ -361,7 +362,7 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     mounted.unmount();
   });
 
-  it("keeps Talk in the bar as the group's film stops, the guest's Play page waiting for the next (the owner, 2026-12-21)", async () => {
+  it("keeps Talk, the pill and the way out above the stage as the group's film stops, the guest's Play page waiting for the next (the owner, 2026-12-21; D913 §2)", async () => {
     Object.defineProperty(navigator, "mediaDevices", {
       configurable: true,
       value: { enumerateDevices: () => Promise.resolve([{ kind: "audioinput" }]) },
@@ -387,7 +388,10 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
       );
       await settleUntil(() => talks().length > 0);
       expect(talks()).toHaveLength(1);
-      expect(talks()[0]?.closest(".now-playing")).not.toBeNull();
+      const top = mounted.container.querySelector(".together-viewer__waiting-top");
+      expect(talks()[0]?.closest(".together-viewer__waiting-top")).toBe(top);
+      expect(top?.querySelector(".session-chip")).not.toBeNull();
+      expect(top?.querySelector(".player-overlay__up")).not.toBeNull();
       mounted.unmount();
     } finally {
       Reflect.deleteProperty(navigator, "mediaDevices");

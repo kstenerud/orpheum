@@ -30,6 +30,7 @@ import { FindSubtitlesDialog } from "./find-subtitles-dialog.tsx";
 import { AudioAndSubtitlesMenu } from "./audio-and-subtitles-menu.tsx";
 import type { ReceiverChoices } from "./cast-remote-keep.ts";
 import { StatusNote } from "./status-note.tsx";
+import { TalkOverTheFilm } from "./together-voice.tsx";
 import { useLive } from "./page-live.ts";
 import type { PlayerSound, RemoteReport, TargetTracks } from "./playback-target.ts";
 
@@ -42,7 +43,8 @@ export function noOverlay(): void {
  * The cast's remote's menus, the full-screen overlay's (player-menus.tsx) over the receiver (D444,
  * amending D440 §5), drawn as the player's are wherever the receiver can do what they do (the owner,
  * 2026-11-23: "I want the interfaces to look as similar as possible, aside from things that can't be
- * done due to a device or circumstances"): no Talk, which stands in the bar (D787 §8); 🔊, the receiver's
+ * done due to a device or circumstances"): Talk first, as the player's, no bar being drawn on a Play page
+ * (TalkOverTheFilm, D913 §2, amending D787 §8); 🔊, the receiver's
  * Sound rows (the dialogue boost, Dynamic range and, under Sound timing, That device's timing, the
  * receiver having no settings page of its own; D774 §12), under the film's level on the receiver
  * wherever it says a film channel, the Voices ↔ Film slider while this page's session has others'
@@ -84,6 +86,7 @@ export function RemoteMenus(props: {
   };
   return (
     <>
+      <TalkOverTheFilm />
       {saving.dialog}
       {reporting.dialog}
       {testing.dialog}

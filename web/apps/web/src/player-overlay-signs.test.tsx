@@ -7,6 +7,7 @@ import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { fillsWindowClass } from "./film-fullscreen.ts";
+import { NowPlayingBarDrawnContext } from "./now-playing-bar-drawn.ts";
 import { PlayerOverlay } from "./player-overlay.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
@@ -19,9 +20,9 @@ const silk =
 /**
  * The bar's chips over the film (D753, R13): where the film plays and who watches, in place of the
  * Cast and Watch Together signs the overlay drew (D538 §7, struck), the same chips the bar along the
- * bottom draws; off a television at the end of the buttons row before full screen, and only in full
- * screen, the bar carrying them in the window (R13); on one in the top row after ←, which the d-pad
- * reaches (D752 §14).
+ * bottom draws; off a television at the end of the buttons row before full screen, in full screen and
+ * in a window with no bar under the page (D913 §2), the bar carrying them where one is drawn (R13); on
+ * one in the top row after ←, which the d-pad reaches (D752 §14).
  */
 describe("the player's overlay's pill over the film", () => {
   let mounted: Mounted | undefined;
@@ -31,24 +32,31 @@ describe("the player's overlay's pill over the film", () => {
     mounted = undefined;
   });
 
-  /** Draws the overlay over a stage filling the window, as full screen, or in the page. */
-  async function drawn(isFullScreen = true): Promise<void> {
+  /**
+   * Draws the overlay over a stage filling the window, as full screen, or in the page; given
+   * isBarDrawn, with the bar drawn under the page.
+   */
+  async function drawn(isFullScreen = true, isBarDrawn = false): Promise<void> {
     const video = document.createElement("video");
     const videoRef = createRef<HTMLVideoElement>();
     Reflect.set(videoRef, "current", video);
     mounted = await mount(
       withServices(
-        <div
-          className={isFullScreen ? `film-player__stage ${fillsWindowClass}` : "film-player__stage"}
-        >
-          <PlayerOverlay
-            videoRef={videoRef}
-            readLinkKbps={() => undefined}
-            failure={undefined}
-            offer={undefined}
-            moves={undefined}
-          />
-        </div>,
+        <NowPlayingBarDrawnContext value={isBarDrawn}>
+          <div
+            className={
+              isFullScreen ? `film-player__stage ${fillsWindowClass}` : "film-player__stage"
+            }
+          >
+            <PlayerOverlay
+              videoRef={videoRef}
+              readLinkKbps={() => undefined}
+              failure={undefined}
+              offer={undefined}
+              moves={undefined}
+            />
+          </div>
+        </NowPlayingBarDrawnContext>,
       ),
     );
     mounted.container.querySelector(".film-player__stage")?.prepend(video);
@@ -74,12 +82,17 @@ describe("the player's overlay's pill over the film", () => {
     expect(labels.filter((label) => /^(Playing on|Watching with): /.test(label ?? ""))).toEqual([]);
   });
 
-  // R13, D752 §2: in the window the bar along the bottom carries the pill, so the overlay draws none.
-  it("draws no pill out of full screen, the bar carrying it", async () => {
-    await drawn(false);
-    expect(
-      trailingLabels().filter((label) => label?.startsWith("Playing and watching: ") === true),
-    ).toEqual([]);
+  // R13, D752 §2: in the window a bar along the bottom carries the pill, so the overlay draws none;
+  // with no bar, as on every Play page, the overlay carries it as in full screen (D913 §2).
+  it("draws no pill out of full screen where a bar is drawn under the page, the bar carrying it, and draws it where none is (D913 §2)", async () => {
+    const pills = (): (string | null)[] =>
+      trailingLabels().filter((label) => label?.startsWith("Playing and watching: ") === true);
+    await drawn(false, true);
+    expect(pills()).toEqual([]);
+    expect(trailingLabels()).toContain("Full screen");
+    mounted?.unmount();
+    await drawn(false, false);
+    expect(pills()).toHaveLength(1);
     expect(trailingLabels()).toContain("Full screen");
   });
 

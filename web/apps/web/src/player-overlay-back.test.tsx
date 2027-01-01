@@ -7,6 +7,7 @@ import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { fillsWindowClass } from "./film-fullscreen.ts";
+import { NowPlayingBarDrawnContext } from "./now-playing-bar-drawn.ts";
 import { overlayUpClass } from "./overlay-up.ts";
 import { PlayItemContext, PlayUpwardContext } from "./play-upward.ts";
 import { PlayerOverlay } from "./player-overlay.tsx";
@@ -46,9 +47,14 @@ function titleAnswer(isEpisode: boolean): Record<string, unknown> {
 
 /**
  * The overlay over a playing video, on a stage filling the window (isFullScreen) or not, its Play
- * page playing the title 7 (title, as the server answers it; none read where undefined).
+ * page playing the title 7 (title, as the server answers it; none read where undefined), the shell
+ * drawing its bar under the page where isBarDrawn, which no Play page does (D913 §2).
  */
-async function overlayOn(isFullScreen: boolean, title?: Record<string, unknown>): Promise<Mounted> {
+async function overlayOn(
+  isFullScreen: boolean,
+  title?: Record<string, unknown>,
+  isBarDrawn = false,
+): Promise<Mounted> {
   const videoRef = createRef<HTMLVideoElement>();
   Reflect.set(videoRef, "current", playingVideo());
   const send = (request: Request): Promise<Response> =>
@@ -59,22 +65,28 @@ async function overlayOn(isFullScreen: boolean, title?: Record<string, unknown>)
     );
   return await mount(
     withInputLayer(
-      <PlayUpwardContext
-        value={{
-          crumbs: [{ label: "Film", to: { screen: "home" }, isIt: () => false }],
-          here: "Playing",
-        }}
-      >
-        <PlayItemContext value={title === undefined ? undefined : 7}>
-          <div
-            className={
-              isFullScreen ? `film-player__stage ${fillsWindowClass}` : "film-player__stage"
-            }
-          >
-            <PlayerOverlay videoRef={videoRef} readLinkKbps={() => undefined} failure={undefined} />
-          </div>
-        </PlayItemContext>
-      </PlayUpwardContext>,
+      <NowPlayingBarDrawnContext value={isBarDrawn}>
+        <PlayUpwardContext
+          value={{
+            crumbs: [{ label: "Film", to: { screen: "home" }, isIt: () => false }],
+            here: "Playing",
+          }}
+        >
+          <PlayItemContext value={title === undefined ? undefined : 7}>
+            <div
+              className={
+                isFullScreen ? `film-player__stage ${fillsWindowClass}` : "film-player__stage"
+              }
+            >
+              <PlayerOverlay
+                videoRef={videoRef}
+                readLinkKbps={() => undefined}
+                failure={undefined}
+              />
+            </div>
+          </PlayItemContext>
+        </PlayUpwardContext>
+      </NowPlayingBarDrawnContext>,
       testServices("token", "/play/4", send),
     ),
   );
@@ -117,18 +129,27 @@ describe("full screen's way back in two (D793)", () => {
   });
 });
 
-// D787, P4, P6–P8: off a television the overlay's ← is full screen's alone, at its bottom, with the
-// mark by which Up next hears a press on it to put itself away (up-next-offer.ts).
-describe("the overlay's way back on a computer (D787, P4, P6–P8)", () => {
-  it("draws its ← in the bottom rows in full screen, marked for Up next, and none in a window", async () => {
-    for (const isFullScreen of [true, false]) {
-      mounted = await overlayOn(isFullScreen);
+// D787, P4, P6–P8, D913 §2: off a television the overlay's ← stands at its bottom, with the mark by
+// which Up next hears a press on it to put itself away (up-next-offer.ts), in full screen and, no bar
+// being drawn on a Play page, in a window too; none only where a bar under the page holds it.
+describe("the overlay's way back on a computer (D787, P4, P6–P8, D913 §2)", () => {
+  it("draws its ← and the pill in the bottom rows in full screen and in a window, marked for Up next, and neither where a bar is drawn under the page", async () => {
+    for (const [isFullScreen, isBarDrawn, isDrawn] of [
+      [true, false, true],
+      [false, false, true],
+      [true, true, true],
+      [false, true, false],
+    ] as const) {
+      mounted = await overlayOn(isFullScreen, undefined, isBarDrawn);
       const ups = [...mounted.container.querySelectorAll(`.${overlayUpClass}`)];
       // Where in the bottom rows it stands is the page's measure, which happy-dom has none of: the
       // browser tests read it (player-overlay-layout.browser.test.tsx).
       expect(
         ups.map((up) => up.closest(".player-overlay__buttons, .player-overlay__scrub") !== null),
-      ).toEqual(isFullScreen ? [true] : []);
+      ).toEqual(isDrawn ? [true] : []);
+      expect(mounted.container.querySelector(".player-overlay .session-chip") !== null).toBe(
+        isDrawn,
+      );
       mounted.unmount();
       mounted = undefined;
     }

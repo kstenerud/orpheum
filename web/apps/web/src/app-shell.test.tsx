@@ -106,6 +106,27 @@ describe("AppShell", () => {
     expect(drawnAt("calibrate-display")).toContain("<p>no bar</p>");
   });
 
+  it("draws no bar on a Play page in a window as in full screen, the player's overlay holding what it showed (D913 §2)", () => {
+    function BarSaid(): JSX.Element {
+      return <p>{use(NowPlayingBarDrawnContext) ? "bar" : "no bar"}</p>;
+    }
+    const drawnAt = (screen: "home" | "play"): string =>
+      renderToStaticMarkup(
+        withServices(
+          <AppShell
+            isAdmin={false}
+            currentScreen={screen}
+            onSignOut={ignore}
+            signedInAs={undefined}
+          >
+            <BarSaid />
+          </AppShell>,
+        ),
+      );
+    expect(drawnAt("home")).toContain("<p>bar</p>");
+    expect(drawnAt("play")).toContain("<p>no bar</p>");
+  });
+
   it("draws Calibrate display in no frame, so a remote's Left reaches no unseen list under it (D814 C7)", () => {
     const drawnAt = (screen: "sound-timing" | "calibrate-display"): string =>
       renderToStaticMarkup(

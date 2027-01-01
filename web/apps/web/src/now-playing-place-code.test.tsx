@@ -10,7 +10,7 @@ import { NowPlayingPlace } from "./now-playing-place-code.tsx";
 
 describe("the bar's place while its code comes (flakes.md F20)", () => {
   it("is marked as code loading, so a page's markup is taken only once the bar has come", () => {
-    const markup = renderToString(<NowPlayingPlace form="rail" hasFilm={false} />);
+    const markup = renderToString(<NowPlayingPlace form="rail" />);
     expect(markup).toContain("data-screen-loading");
     expect(markup).not.toContain('class="now-playing');
   });

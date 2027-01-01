@@ -4,7 +4,7 @@
  * What this device knows of itself for Local devices (D875; plans/local-devices.md §1): This device's
  * row is drawn from it, not from the core's list, which can leave it out while a film is open here.
  * Its film is the one it casts, else the Play page's, else the one it takes a cast of, else the one
- * the core lists it with, else, Idle, the one the bar shows it last played (D880); and the film a
+ * the core lists it with, else, Idle, the one it last played (D880); and the film a
  * Cast to sends is the Play page's, as Play on sent it (cast-dialog.tsx).
  */
 

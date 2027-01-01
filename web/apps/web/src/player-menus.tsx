@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useIsFullScreen } from "./full-screen.ts";
-import { NowPlayingBarDrawnContext } from "./now-playing-bar-drawn.ts";
 import { useSessionVoice } from "./session-voice.ts";
 import "./play-words.ts";
 
@@ -27,7 +25,7 @@ import type { SoundRowsShown } from "./sound-menu-model.ts";
 import { MoreMenuOf, SoundMenuOf } from "./over-video-menu.tsx";
 import { FindSubtitlesDialog } from "./find-subtitles-dialog.tsx";
 import { AudioAndSubtitlesMenu } from "./audio-and-subtitles-menu.tsx";
-import { SessionTalk } from "./together-voice.tsx";
+import { TalkOverTheFilm } from "./together-voice.tsx";
 import { VolumeEntries } from "./volume-row.tsx";
 import type { TargetTracks } from "./playback-target.ts";
 import { useDialogEndedAtFullScreen, useMenuOpenTold, type OpenMenu } from "./player-menu-open.ts";
@@ -116,16 +114,6 @@ export function PlayerMenus(props: {
       />
     </>
   );
-}
-
-/**
- * The session's Talk over the film, but where the shell's bar of what plays is drawn under it and
- * the film is not full screen: the bar has it then, and one is enough (D782 §2).
- */
-function TalkOverTheFilm(): JSX.Element | null {
-  const isFullScreen = useIsFullScreen();
-  const isTalkTheBars = use(NowPlayingBarDrawnContext) && !isFullScreen;
-  return isTalkTheBars ? null : <SessionTalk isOverVideo />;
 }
 
 /** The dialog a menu opened, if one did: Find subtitles, Data saver, For testers or Report a problem. */

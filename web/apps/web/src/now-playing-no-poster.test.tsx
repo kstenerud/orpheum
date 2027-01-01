@@ -6,7 +6,6 @@ import "./i18n.ts";
 import { afterEach, expect, it } from "vitest";
 
 import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
-import { putDeviceFilm } from "./device-film.ts";
 import { NowPlayingPlace } from "./now-playing.tsx";
 import { cast, sending, welcome } from "./test-castee.tsx";
 import { settleUntil, type Answers, type Mounted } from "./test-dom.tsx";
@@ -50,18 +49,11 @@ async function stillInTheCard(): Promise<string | null | undefined> {
 // The owner, 2026-12-26: "For films with no poster, the bottom bar doesn't show the screenshot that
 // gets shown in its place". The bar drew the still's hash as a poster, asking for a portrait size a
 // still is never made in, so the blank card showed with no still in it.
-it("shows a film with no poster on the idle bar as Home's tiles do: the No poster card with its still", async () => {
-  putDeviceFilm({ fileId: 3, itemId: 10, playCountAtStart: 0 });
-  const placed = await placeBar(<NowPlayingPlace form="rail" hasFilm />, noPosterFilm(10, 3), null);
-  mounted = placed.mounted;
-  expect(await stillInTheCard()).toContain("/bytes/art/dd40/");
-});
-
 it("shows a cast film with no poster on the bar as Home's tiles do: the No poster card with its still", async () => {
   const placed = await placeBar(
     <>
       <CastsKeptOnEveryPage />
-      <NowPlayingPlace form="rail" hasFilm={false} />
+      <NowPlayingPlace form="rail" />
     </>,
     noPosterFilm(cast.itemId, cast.fileId),
     null,

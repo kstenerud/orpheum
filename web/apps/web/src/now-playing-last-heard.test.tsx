@@ -84,7 +84,7 @@ async function trayMounted(): Promise<FakeTogetherServer> {
   mounted = await mount(
     withServices(
       <LiveProvider>
-        <NowPlayingPlace form="rail" hasFilm={false} />
+        <NowPlayingPlace form="rail" />
       </LiveProvider>,
       {
         ...servedBy({ "GET /me/casts": [200, { casts: [] }] }, [], "token"),

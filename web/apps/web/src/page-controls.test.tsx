@@ -161,7 +161,14 @@ describe("the player's controls under the film outside full screen (D369 §2, D4
     const timeline = bar()?.querySelector('input[aria-label="Where the film stands"]');
     expect(timeline?.hasAttribute(arrowsAreCommandsAttribute)).toBe(true);
     expect(video.tabIndex).toBe(0);
-    expect(bar()?.querySelector(".player-overlay__up")).toBeNull(); // a computer's trail is the page's
+  });
+
+  it("holds the way up and the pill at the pad's top, no bar being drawn on a Play page (D913 §2)", async () => {
+    const { video, videoRef } = stagedVideo(() => false);
+    await drawn(video, videoRef);
+    const top = bar()?.querySelector(".phone-player__top");
+    expect(top?.querySelector(".player-overlay__up")).not.toBeNull();
+    expect(top?.querySelector(".session-chip")).not.toBeNull();
   });
 
   it("puts the hand-over's card in the pad's place while a screen is asked, and the pad back after it, the timeline and the menus' row kept (R44)", async () => {

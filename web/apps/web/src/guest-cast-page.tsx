@@ -13,6 +13,8 @@ import { useHasControlsOverThePicture } from "./upright.ts";
 import { StatusNote } from "./status-note.tsx";
 import { useShowsACasteesVolume, useVolumeShown } from "./volume-shown.ts";
 import { useGuestsCastTarget, type GuestsCast } from "./guest-cast-page-hooks.ts";
+import { guestsUpward } from "./play-upward.ts";
+import { GuestsWayOut } from "./together-guest-held.tsx";
 
 /**
  * A Watch Together guest's page while their device casts the group's film (D797 §1): the cast page
@@ -20,7 +22,9 @@ import { useGuestsCastTarget, type GuestsCast } from "./guest-cast-page-hooks.ts
  * upright the talking face and offers over it and the timeline, the pad and the menus under it, else
  * the player's overlay over it, End cast in full screen's place where the cast is the tray's. Its target
  * is the group's film as the guest's session commands it, its sound and its choices those the guest's
- * device says in that session (useGuestsCastTarget). Talk and the session are the bar's (D752 §4).
+ * device says in that session (useGuestsCastTarget). Its way back asks before the guest leaves
+ * (GuestsWayOut, D800); Talk and the pill are the remote's own, no bar being drawn on a Play page
+ * (D913 §2).
  */
 export function GuestsCastPage(
   props: GuestsCast & {
@@ -58,24 +62,28 @@ export function GuestsCastPage(
       className={props.isInPage ? "castee-play castee-play--in-page" : "castee-play"}
       aria-label={t("cast.on", { name: props.castingTo })}
     >
-      <CasteeContexts fileId={fileId} upward={undefined}>
-        {isOver ? (
-          <CasteeWindow
-            stage={stage}
-            target={target}
-            moves={{}}
-            start={{ isDisabled, pad: { playRef } }}
-            ending={props.ending}
-          />
-        ) : (
-          <CasteePanel
-            stage={stage}
-            target={target}
-            isDisabled={isDisabled}
-            pad={{ ...pad, playRef, isSoundDisabled: false }}
-            ending={props.ending}
-          />
-        )}
+      {/* The guest's way out, the remote's ‹ asking before they leave, no bar being drawn on a Play
+          page (D913 §2). */}
+      <CasteeContexts fileId={fileId} upward={guestsUpward}>
+        <GuestsWayOut>
+          {isOver ? (
+            <CasteeWindow
+              stage={stage}
+              target={target}
+              moves={{}}
+              start={{ isDisabled, pad: { playRef } }}
+              ending={props.ending}
+            />
+          ) : (
+            <CasteePanel
+              stage={stage}
+              target={target}
+              isDisabled={isDisabled}
+              pad={{ ...pad, playRef, isSoundDisabled: false }}
+              ending={props.ending}
+            />
+          )}
+        </GuestsWayOut>
       </CasteeContexts>
       {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
     </section>
