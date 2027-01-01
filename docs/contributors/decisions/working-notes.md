@@ -46207,7 +46207,14 @@ leader, and the followers followed a group a steady offset from the host, for go
 4. **A change of the group** (a seek, a pause, a stand for its only player's stall) ends the
    catch-up at both ends, as D374 says.
 
-**Status:** decided (2027-01-01).
+**Status:** decided and built (2027-01-01).
+
+**Proven by:**
+
+- 1: together-leader.test.ts "follows its group while the core says it catches up after its stall, and leads uncorrected once the core says it no longer does (D374, D908 §3)"
+- 3: together-leader.test.ts "follows its group while the core says it catches up after its stall, and leads uncorrected once the core says it no longer does (D374, D908 §3)"
+- 2: leader_test.go "TestHub_TheLeadersPageIsToldItCatchesUpUntilTheCoreHoldsItInStep", "TestHub_TheLeadPassingTellsTheCatchingUpLeadersPageItIsOver"
+- 4: leader_test.go "TestHub_AChangeOfTheGroupTellsTheLeadersPageItsCatchUpIsOver"
 
 ## D909 — D908's word to the leader's page is a field of its own, and the protocol goes to 17
 
@@ -46221,7 +46228,12 @@ D908 §2 came to promise a wire change under a released version (agent-failures 
 2. **`api.ProtocolVersion` goes to 17**, as D675 §2 requires of any change to the wire once 16 is
    released (v0.14.0). The next release carries it.
 
-**Status:** decided (2027-01-01).
+**Status:** decided and built (2027-01-01).
+
+**Proven by:**
+
+- 1: leader_test.go "TestHub_TheLeadersPageIsToldItCatchesUpUntilTheCoreHoldsItInStep"; together-connection.test.ts "reads an event, a device's status and a cast's state this client does not know as none"; protocol-oldest-surface.json lists `isCatchingUp`
+- 2: protocol_surface_test.go "TestProtocol_TheWireChangesOnlyWithTheVersion", protocol-surface.json and protocol-oldest-surface.json re-recorded at 17; together_version_test.go and compat_test.go at 17
 
 ## D910 — A decision that steers around a seam shows the direct form first
 

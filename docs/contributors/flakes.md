@@ -545,6 +545,10 @@ The same path is taken by a leader's sound switch (D906's stall ends with `catch
 fix (one judge: the core ends the catch-up on the leader's word that it caught up, or the page keeps
 following until the core says so) amends D374 and goes to the owner.
 
+**Closed (c) (2027-01-01):** D908 took the second: the core alone ends a leader's catch-up, says so
+on its roster device (`isCatchingUp`, D909), and the page follows the group until it does; the
+page's own projection is gone. (a) and (b) stand until the flake is next read.
+
 ### F47 — `problem-report.test.tsx` and `together-host-paused.test.tsx` under load in `make spot`
 
 **Seen as:** `problem-report.test.tsx`, "sends the page's own recent failures…", `clientFailures`
