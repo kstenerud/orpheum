@@ -42377,12 +42377,12 @@ on the fourteen points that made it whole: "OK, I agree with all of those."
     recommendation, the owner agreeing, 2026-12-24: "yes that's fine".
 
 **Proven by:**
-- 1: web/apps/web/src/device-film.test.tsx ("puts the player's film in the bar as it starts, with its title's play count as it started, the mark of a finish"; "puts nothing in the bar for a film played elsewhere, as by a guest following its group"), web/apps/web/src/now-playing.test.tsx ("shows the film this device played on the idle bar, with its place and ▶, an icon with no words, whatever screen is picked (D766 §2, D787 §1)"; "shows no film where this device played none, whatever the server played last elsewhere (D787 §1)"; "drops the device's film from the bar as it is next drawn where the server says it %s (D787 §1)"), web/apps/web/src/play-castee-device-film.test.tsx ("makes the film it casts this device's, as the player does the film it plays")
-- 2: web/apps/web/src/device-film.test.tsx ("keeps the film in every tab's storage, and reads none where what it holds is not of its shape"; "empties the film it is told of, leaving a newer start in another tab"), web/apps/web/src/now-playing.test.tsx ("shows another tab's film as it starts it, by the storage event (D787 §2)"; "empties the bar of the device's film as its session is forgotten, at a sign-out (D787 §2)")
+- 1: none now: the film this device played left the bar under D913 §1, and its store went on 2027-01-01 ("refactor(web): the film this device played is no longer kept, no bar reading it since D913")
+- 2: none now, as point 1
 - 3: web/apps/web/src/now-playing.test.tsx ("empties the idle bar by its ×: the device's film out of it, asking the server nothing, the pill alone after (D787 §3)"; "stops a cast alone by the ×, its receiver too, and takes its film out of the device's bar, asking nothing (D766 §B11, D787 §3)")
 - 4: web/apps/web/src/now-playing.test.tsx ("draws the device's film as its way back on its own Play page: ‹ up to its parent, poster and title the title's page, no × and no ▶ (P1–P3, D789)"; "draws its way back where × stands, no transport and no progress line, on the Play page of the film it plays (P1–P3, P5), and its film and transport elsewhere")
 - 5: web/apps/web/src/play-failed-bar.test.tsx ("goes in the bar as the title it was opened as, with the bar's way back"), web/apps/web/src/now-playing.test.tsx ("empties the idle bar by its ×: the device's film out of it, asking the server nothing, the pill alone after (D787 §3)")
-- 6: web/apps/web/src/device-film-together.test.tsx ("removes the bar's film where the host starts with nothing playing, and it does not come back as the session ends"; "keeps the bar's film where the host starts while a film plays here, and after the session"; "removes the guest's own film as they join, for good: the session's end brings it not back"; "puts the group's film, the host's, in the bar as it plays, where it stays after the guest leaves"; "never stores the group's film as this device's, so the bar is empty after they leave"), web/apps/web/src/now-playing-guest.test.tsx ("has no × on a guest's bar, off the Play page or on it, nor a link elsewhere: their ‹ alone leaves, asked first (P16, D787 §7)")
+- 6: none now, as point 1; a guest's bar with no × stays proven by web/apps/web/src/now-playing-guest.test.tsx ("has no × on a guest's bar, off the Play page or on it, nor a link elsewhere: their ‹ alone leaves, asked first (P16, D787 §7)") under point 7
 - 7: web/apps/web/src/play-group-held.test.tsx ("asks at the browser's Back, stays by Keep watching, and leaves by Leave, free to go anywhere after"; "is let go as the host removes them: home, free to go anywhere"; "is let go as their sign-in ends elsewhere: to sign in, not held as a guest by link"; "takes a guest by link alone to the group's film from another of the app's pages opened at its address"), web/apps/web/src/play-group-shell.test.tsx ("goes to the Play page of the group's film from another of the app's pages opened at its address, a member still (P16, D787 §7)"), web/apps/web/src/now-playing-guest.test.tsx ("asks a guest before their ‹ on the Play page leaves, and leaves only by the question's Leave, as the pop-up's does (P17, P18)")
 - 8: web/apps/web/src/volume-row.test.tsx ("leaves Talk to the bar of what plays where the shell draws it under the film"; "leaves Talk to the bar on the cast's remote too"), web/apps/web/src/play-group-shell.test.tsx ("has Talk in the bar on the group's film, the guest's own voice, and none of the menus' beside it (the owner, 2026-12-21)"), web/apps/web/src/player-overlay.test.tsx ("draws 🔊 before the pill and full screen, and no mute or slider of the bar's")
 - 9: internal/core/api/together_second_line_test.go (TestTogether_AGuestByLinkIsToldTheSecondLineOfWhatPlays), web/packages/sdk/src/together-second-line.test.ts ("reads the second line of what plays, an episode's show and numbers and a film's year and genres (D787 §9)"), web/apps/web/src/player-back-film.test.tsx ("is an episode's show and place"; "is a film's year and first two genres"), web/apps/web/src/play-group-way-back.test.tsx ("is a × with the poster, the session's name for the episode and its show and place")
@@ -42390,7 +42390,7 @@ on the fourteen points that made it whole: "OK, I agree with all of those."
 - 12: web/apps/web/src/play-opening.test.tsx ("names the film and its way up from the title the tab holds, not a lone Loading…"), web/apps/web/src/play.test.tsx ("draws no ← and no name above the picture on a computer, the film's name its h1 for a screen reader alone (P4)")
 - 13: web/apps/web/src/now-playing.test.tsx ("keeps the device's film in the bar where the server says only that its node is away, as one just restarted does (D787 §13)"; "drops the device's film from the bar as it is next drawn where the server says it %s (D787 §1)")
 
-**Status:** decided; **built** (2026-12-22), as one slice under the design cycle; §10 is not built, for it needs nothing built (D801 later turns a phone); §13 built 2026-12-24.
+**Status:** decided; **built** (2026-12-22), as one slice under the design cycle; §10 is not built, for it needs nothing built (D801 later turns a phone); §13 built 2026-12-24. Since 2027-01-01 §1, §2 and §6 are not built: D913 §1 took this device's film off the bar, and the store that kept it went.
 
 ## D788 — A television's bar reaches the screen's foot, what it holds inside the safe margins, amending D777 §2
 
@@ -43344,7 +43344,7 @@ release. Anything that would cause a cast to end should have a confirmation."*
 - 1: web/apps/web/src/cast-dialog.test.tsx ('asks before Stop casting ends the cast, "Stop casting?", naming the screen, focus on Keep casting, which ends nothing (D822)')
 - 1: web/apps/web/src/cast-dialog.test.tsx ("asks before a guest by link's Stop casting lets go of their Chromecast, which only its confirm does (D822)")
 - 1: web/apps/web/src/cast-ready.test.tsx ("asks before Stop casting here ends the cast, focus on Cancel, which ends nothing (D822)")
-- 1: web/apps/web/src/now-playing.test.tsx ("stops a cast alone by the ×, asked first, its receiver too, and takes its film out of the device's bar (D766 §B11, D787 §3, D822)")
+- 1: web/apps/web/src/now-playing.test.tsx ("stops a cast alone by the ×, asked first, its receiver too (D766 §B11, D822)")
 - 2: web/apps/web/src/cast-dialog.test.tsx ('asks before Stop casting ends the cast, "Stop casting?", naming the screen, focus on Keep casting, which ends nothing (D822)')
 - 2: web/apps/web/src/cast-dialog.test.tsx ("confirms Stop casting by a button in the irreversible red, Keep casting plain (D822; the owner, 2026-12-24)"); web/apps/web/src/cast-ready.test.tsx ("confirms Stop casting here by a button in the irreversible red (D822; the owner, 2026-12-24)")
 - 3: VQ547
@@ -45875,7 +45875,7 @@ was given up is let go of" for clause 1's late answer. VQ640 is the Mac's walk o
 - 1: play-start-hangs.test.tsx "says the server has not answered once the start has waited its bound, and asks again at Try again", "plays an answer that lands while it says the server has not answered, asking nothing more", "ignores the answer given up at Try again as it lands late, and plays the one asked again", "lets go of the playback given up at Try again as its answer lands late, as left", "gives up its unanswered ask as the page is left, by its ‹, never waiting on it"; VQ640
 - 2: play-start-hangs.test.tsx "uncovers the window, the page's ways out with it, once Next's start has gone unanswered a while"; VQ640
 - 3: app-shell.test.tsx "draws no bar on a Play page in a window as in full screen, the player's overlay holding what it showed (D913 §2)", no bar, so no ×, being drawn on a Play page since D913 §2
-- 4: play-start-hangs.test.tsx "puts the film being started in the bar, with the bar's way back, not the film before it"; VQ640
+- 4: play-start-hangs.test.tsx "hands the bar the way back of the film being started, while its start is unanswered"; VQ640
 - 5: app-shell.test.tsx "draws no bar on a Play page in a window as in full screen, the player's overlay holding what it showed (D913 §2)", no bar, so no cast bar's controls, being drawn on a Play page since D913 §2
 
 ## D898 — A player reports a sound gone quiet, a hole in its sound, its volume, and a moment its viewer marks
@@ -46378,7 +46378,7 @@ player's way back is in the bar), D787 §8 (Talk stands in the bar on the cast's
 
 **Proven by:**
 
-- 1: web/apps/web/src/now-playing.test.tsx "shows the pill alone on the idle bar though this device played a film, in every form, the film being no way back to anything active (D913 §1)"
+- 1: web/apps/web/src/now-playing.test.tsx "shows the pill alone on the idle bar in every form, a film this device played being no way back to anything active (D913 §1)"
 - 2: web/apps/web/src/app-shell.test.tsx "draws no bar on a Play page in a window as in full screen, the player's overlay holding what it showed (D913 §2)"; web/apps/web/src/volume-row.test.tsx "draws Talk over the cast's remote, whose Play page draws no bar"; web/apps/web/src/app-bar.test.tsx "draws none at /play/4, whose player holds what it showed"; web/apps/web/src/player-overlay-back.test.tsx "draws its ← and the pill in the bottom rows in full screen and in a window, marked for Up next, and neither where a bar is drawn under the page"; web/apps/web/src/player-overlay-signs.test.tsx "draws no pill out of full screen where a bar is drawn under the page, the bar carrying it, and draws it where none is (D913 §2)"; web/apps/web/src/play.test.tsx "draws no ← and no name above the picture held upright, the film's name its h1 for a screen reader alone, no trail and no Back of its own, its ← the panel's under the picture (P4, D367 §6, D913 §2)"; web/apps/web/src/page-controls.test.tsx "holds the way up and the pill at the pad's top, no bar being drawn on a Play page (D913 §2)"; web/apps/web/src/play-castee-controls.test.tsx; web/apps/web/src/play-group-held.test.tsx "has the remote's way back ask before it leaves, never go Home unasked (D800)"; web/apps/web/src/play-group-shell.test.tsx "has one Talk on the group's film, the guest's own voice, over the film and in no bar, no bar being drawn on a Play page (the owner, 2026-12-21; D913 §2)", "keeps Talk, the pill and the way out above the stage as the group's film stops, the guest's Play page waiting for the next (the owner, 2026-12-21; D913 §2)" and "keeps the session's one connection as another of the app's pages is opened from the group's film, the guest taken back to it"; VQ646
 
 ## D914 — What the device is is described in one place, and what the interface makes of it is decided in one, amending D912 §1, D734 §1 and D722 §1
@@ -46434,11 +46434,11 @@ plans/local-devices.md §1.
 
 **Direct form:** this is the direct form.
 
-**Status:** decided (2027-01-01).
+**Status:** decided and built (2027-01-01), in "fix(web): This device's row in Local devices shows a film only while one is open here, as the bar does"; the store of the film this device played, read by nothing after it, removed in "refactor(web): the film this device played is no longer kept, no bar reading it since D913".
 
 **Proven by:**
 
-- 1: web/apps/web/src/local-devices-sheet.test.tsx "shows no film on this device's row where none is open here, though it played one, Idle as the other idle rows (D915)"
+- 1: web/apps/web/src/local-devices-sheet.test.tsx "shows no film on this device's row where none is open here, Idle as the other idle rows (D915)"
 
 ## D916 — The background browser steps run in a tree of their own, holding the tree the quick part passed on, amending D681
 
@@ -46470,10 +46470,10 @@ refusing edits or commits while they run (a wait the agent must remember, the ow
 
 **Direct form:** this is the direct form.
 
-**Status:** decided (2027-01-01).
+**Status:** decided and built (2027-01-01), in "build(gate): the background browser steps run in a tree of their own, holding the tree the quick part passed on".
 
 **Proven by:**
 
-- 1: scripts/tests/test_browser_snapshot.py "test_it_holds_the_tree_the_quick_part_passed_on_and_an_edit_since_leaves_it_be" and "test_a_tree_git_does_not_hold_is_no_snapshot"; scripts/tests/test_stop_hook.py "test_the_browser_steps_run_in_their_own_tree_and_their_pass_is_make_checks_on_the_quick_parts_tree"
-- 2: scripts/tests/test_stop_hook.py "test_a_tree_changed_under_the_browser_steps_keeps_their_result", "test_the_browser_steps_failure_blocks_the_next_turns_end_once", "test_a_tree_that_could_not_be_set_blocks_the_next_turns_end_saying_so" and "test_no_quick_part_passed_runs_no_browser_step"
-- 3: scripts/tests/test_stop_hook.py "test_browser_steps_still_running_on_a_tree_since_changed_are_waited_for_then_the_quick_part_runs", "test_browser_steps_running_past_the_wait_put_the_quick_part_off_until_they_end" and "test_the_put_off_waiter_waits_for_the_browser_steps_then_runs_the_quick_part_and_starts_them_again"
+- 1: `test_it_holds_the_tree_the_quick_part_passed_on_and_an_edit_since_leaves_it_be` in scripts/tests/test_browser_snapshot.py, `test_a_tree_git_does_not_hold_is_no_snapshot` in scripts/tests/test_browser_snapshot.py, `test_the_browser_steps_run_in_their_own_tree_and_their_pass_is_make_checks_on_the_quick_parts_tree` in scripts/tests/test_stop_hook.py
+- 2: `test_a_tree_changed_under_the_browser_steps_keeps_their_result` in scripts/tests/test_stop_hook.py, `test_the_browser_steps_failure_blocks_the_next_turns_end_once` in scripts/tests/test_stop_hook.py, `test_a_tree_that_could_not_be_set_blocks_the_next_turns_end_saying_so` in scripts/tests/test_stop_hook.py, `test_no_quick_part_passed_runs_no_browser_step` in scripts/tests/test_stop_hook.py
+- 3: `test_browser_steps_still_running_on_a_tree_since_changed_are_waited_for_then_the_quick_part_runs` in scripts/tests/test_stop_hook.py, `test_browser_steps_running_past_the_wait_put_the_quick_part_off_until_they_end` in scripts/tests/test_stop_hook.py, `test_the_put_off_waiter_waits_for_the_browser_steps_then_runs_the_quick_part_and_starts_them_again` in scripts/tests/test_stop_hook.py
