@@ -34,6 +34,25 @@ entry's **Next step**.
 
 ## Entries
 
+### F49 — `TestCore_ServesThisMachinesPortBesideItsOwn` (`cmd/orpheum`): the core not ready in 60 s under `-race`
+
+**Seen as:** `waited 1m0s for the core to be ready`, at `this_machine_test.go:81`, in the nightly
+`everything` job's `go test -race ./...` step; the goroutine dump has the core still in
+`store.applyStep`.
+
+**Occurrences:**
+- every nightly `everything` run from 2026-12-26 to 2026-12-31 (the owner's CI logs, 2027-01-01).
+
+**Cause:** the test started a core on an empty instance, so the core migrated persistent.db from
+nothing: 1.1 s without the race detector, 32 s with it alone on this machine (SQLite is C translated
+to Go and instrumented; 20 s of it re-parsing the schema for each step's `ALTER TABLE … RENAME`),
+and past 60 s on the runner beside the rest of `./...`. Migrations 0131–0136 (from 2026-12-25)
+tipped it over.
+
+**Fixed:** the test writes `storetest.WriteMigrated`'s template into the instance before the core
+starts, as the other tests do; the template is built before the wait begins, and the core's start
+then takes 0.97 s under `-race` (2027-01-01).
+
 ### F48 — `play-castee-ends.test.tsx`: a `settleUntil` timed out under load
 
 **Seen as:** `settleUntil: this never held within about 12 s: () => onPlayHere.mock.calls.length > 0`,

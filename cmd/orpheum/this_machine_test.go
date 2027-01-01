@@ -14,6 +14,8 @@ import (
 	"testing"
 
 	"github.com/kstenerud/orpheum/internal/core/api"
+	"github.com/kstenerud/orpheum/internal/core/instancedir"
+	"github.com/kstenerud/orpheum/internal/store/storetest"
 	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
@@ -102,6 +104,13 @@ func TestCore_ServesThisMachinesPortBesideItsOwn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The core starts from the template migrated once per process: migrating from empty takes tens
+	// of seconds under -race, past the wait for ready on a loaded runner, and is not what this tests.
+	directories, err := instancedir.Open(instance.paths())
+	if err != nil {
+		t.Fatal(err)
+	}
+	storetest.WriteMigrated(t, directories.PersistentDatabasePath())
 	ready := &signalsOn{want: `"logEvent":"ready"`, seen: make(chan struct{})}
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan int, 1)
