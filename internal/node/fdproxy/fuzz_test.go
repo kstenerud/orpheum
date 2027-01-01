@@ -23,8 +23,10 @@ const mostFuzzedSteps = 200
 const largestFuzzedFilm = 16 << 10
 
 // fuzzSettleLimit bounds each wait for the node to reach the state the model says: far beyond the
-// microseconds it takes, so only a node that has parted from the model waits it out.
-const fuzzSettleLimit = 10 * time.Second
+// microseconds it takes, so only a node that has parted from the model waits it out; and well within
+// the 10 s the fuzz engine gives one input, past which it kills the worker, and the failure's message
+// with it (idiosyncrasies.md, "Go's fuzzing kills a worker whose one input runs 10 s").
+const fuzzSettleLimit = 3 * time.Second
 
 // The ways a fuzzed run is driven.
 const (

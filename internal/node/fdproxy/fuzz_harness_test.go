@@ -202,7 +202,8 @@ func (run *fuzzRun) burst(stream []byte) Account {
 	return run.end()
 }
 
-// paced writes FFmpeg's bytes a chunk at a time, waiting after each for the node to judge it.
+// paced writes FFmpeg's bytes a chunk at a time, waiting after each for the node to judge it. A
+// chunk ends where a frame does (fuzzModel.untilFrameEnd).
 func (run *fuzzRun) paced(stream []byte) Account {
 	stream = stream[:min(len(stream), mostFuzzedBytes)]
 	chunk := run.setup.chunk
@@ -210,7 +211,7 @@ func (run *fuzzRun) paced(stream []byte) Account {
 		chunk = headerBytes
 	}
 	for len(stream) > 0 && run.model.phase != phaseStopped {
-		piece := stream[:min(chunk, len(stream))]
+		piece := stream[:min(chunk, len(stream), run.model.untilFrameEnd(stream))]
 		stream = stream[len(piece):]
 		_, _ = run.writing.Write(piece) //nolint:errcheck // the node may have stopped reading
 		run.model.feed(piece)
@@ -377,21 +378,27 @@ func (run *fuzzRun) sendFrame(kind, sequence int8, body []byte) {
 }
 
 // send writes what FFmpeg sends, in chunks when the run says so; nothing once the node has stopped
-// reading, or FFmpeg has stopped reading its DATA, after which it falls silent.
+// reading, or FFmpeg has stopped reading its DATA, after which it falls silent. Where what it sends
+// completes a frame and more follows (garbage before it left part of one), it waits there for the
+// node to judge it (fuzzModel.untilFrameEnd).
 func (run *fuzzRun) send(raw []byte) {
 	if run.model.phase == phaseStopped || run.model.isStalled {
 		return
 	}
 	run.sent += len(raw)
-	for rest := raw; len(rest) > 0; {
-		piece := rest
+	for rest := raw; len(rest) > 0 && run.model.phase != phaseStopped; {
+		ends := run.model.untilFrameEnd(rest)
+		piece := rest[:min(ends, len(rest))]
 		if run.setup.chunk > 0 {
-			piece = rest[:min(run.setup.chunk, len(rest))]
+			piece = piece[:min(run.setup.chunk, len(piece))]
 		}
 		rest = rest[len(piece):]
 		_, _ = run.writing.Write(piece) //nolint:errcheck // the node may have stopped reading
+		run.model.feed(piece)
+		if len(piece) == ends && len(rest) > 0 {
+			run.settle()
+		}
 	}
-	run.model.feed(raw)
 }
 
 // beginFinish is FFmpeg exiting: Finish begins while FFmpeg's pipe still holds what it sent, and may

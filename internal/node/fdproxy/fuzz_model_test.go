@@ -112,6 +112,22 @@ func (model *fuzzModel) feed(raw []byte) {
 	}
 }
 
+// untilFrameEnd is how many of the upcoming bytes FFmpeg sends complete its next frame: all of them
+// when they complete none, and where its header breaks the rules, the header's end. The model
+// answers a READ the moment it takes it, where the node's writer takes its turn after the reader's;
+// so the fuzz waits for the node at each frame's end, or a breach in the same write could drop that
+// READ before the writer reached it, as the specification allows and the model does not say.
+func (model *fuzzModel) untilFrameEnd(upcoming []byte) int {
+	have := len(model.pending)
+	if have+len(upcoming) < headerBytes {
+		return len(upcoming)
+	}
+	header := append(append([]byte(nil), model.pending...), upcoming...)[:headerBytes]
+	length := int64(int32(binary.LittleEndian.Uint32(header[2:6]))) //nolint:gosec // G115: signed, as judged
+	ends := int64(headerBytes) + max(length, 0) - int64(have)
+	return int(max(min(ends, int64(len(upcoming))), 1))
+}
+
 // judgeNext judges the next frame in what FFmpeg sent: its header as soon as it is whole, and the
 // frame once its body is. It says whether it took a frame.
 func (model *fuzzModel) judgeNext() bool {

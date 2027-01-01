@@ -51,6 +51,7 @@ User-Agent (D263; the User-Agent is logged only).
 | A Document picture-in-picture window's X and its way back to the tab look alike to the page. | [Chrome tells a page no reason a Document picture-in-picture window went, but its way back to the tab brings the opener forward first](#chrome-tells-a-page-no-reason-a-document-picture-in-picture-window-went-but-its-way-back-to-the-tab-brings-the-opener-forward-first) |
 | On an Android phone in Chrome, the player's ← "exits chrome": the film went to a small window over the home screen, the browser gone from sight. | [Chrome on Android's picture-in-picture takes the whole browser out to a floating window](#chrome-on-androids-picture-in-picture-takes-the-whole-browser-out-to-a-floating-window) |
 | On an Android phone in Chrome, closing the film's picture-in-picture window from the home screen took the person back into the player. | [Chrome on Android tells a picture-in-picture window's close while the page is hidden, before it pauses the video](#chrome-on-android-tells-a-picture-in-picture-windows-close-while-the-page-is-hidden-before-it-pauses-the-video) |
+| A fuzz failed "fuzzing process hung or terminated unexpectedly" with no message from the test. | [Go's fuzzing kills a worker whose one input runs 10 s, and the test's own failure message with it](#gos-fuzzing-kills-a-worker-whose-one-input-runs-10-s-and-the-tests-own-failure-message-with-it) |
 | On an iPhone, in Chrome too, the Cast menu offers no Chromecast. | [No browser on iOS has Google's Cast sender](#no-browser-on-ios-has-googles-cast-sender) |
 | On an NVENC node a run failed at once with exit status 234, "OpenEncodeSessionEx failed", while other runs played. | [A consumer NVIDIA card opens only a few NVENC sessions at once](#a-consumer-nvidia-card-opens-only-a-few-nvenc-sessions-at-once) |
 | On an NVENC node a run decoded on the card took 3 s to its first picture, not half a second. | [scale_cuda compiles its kernel at every start unless CUDA_CACHE_PATH names a writable folder](#scale_cuda-compiles-its-kernel-at-every-start-unless-cuda_cache_path-names-a-writable-folder) |
@@ -6496,6 +6497,25 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
 ---
 
 ## Go standard library and toolchain
+
+
+### Go's fuzzing kills a worker whose one input runs 10 s, and the test's own failure message with it
+
+- **Technology:** `go test -fuzz`, Go 1.26.
+- **Symptom:** the nightly fuzz of `internal/node/fdproxy` failed with only "fuzzing process hung or
+  terminated unexpectedly while minimizing: EOF" (CI, 2026-12-31), or locally "…: exit status 2",
+  with a failing input written but no line from the test saying what it saw.
+- **Cause:** the fuzz worker runs each input under `time.AfterFunc(10*time.Second, func() {
+  panic("deadlocked!") })`, and that panic's message is not printed (`src/internal/fuzz/worker.go`,
+  `workerServer`'s `fuzzFn`). A test whose wait for a condition is itself 10 s or more never reaches
+  its own `t.Fatalf`: the worker dies first, and the coordinator reports a hang.
+- **What we do:** the fdproxy fuzz's waits (`fuzzSettleLimit`, 3 s) stay well within the 10 s, so a
+  disagreement reports its message; run the written input with `go test -run=<Fuzz>/<id>`, where no
+  such limit applies, to see it in any case.
+- **Evidence:** the fdproxy fuzz, 2027-01-01 [measured]: the same input failed the fuzz as "exit
+  status 2" and, run alone, printed the harness's 10 s wait.
+  **[web]** [golang/go#48591](https://golang.org/issue/48591), "testing,internal/fuzz: improve
+  detection and reporting of deadlocks during fuzzing".
 
 
 ### Go regexp's `\w`, `\d`, `\s` and `\b` are ASCII-only and fail silently on names like "Amélie"
