@@ -14,7 +14,7 @@ import "./phone-player.css";
 import { ConvenienceArea, type OfferPiece } from "./convenience-area.tsx";
 import type { FilmParts } from "./film-parts.ts";
 import type { PlayerSource } from "./playback-target.ts";
-import { PlayerHandOver } from "./player-hand-over-code.tsx";
+import { PlayerHandOver } from "./player-hand-over.tsx";
 import { PadMenus, PadTimeline, RemotePad } from "./remote-pad.tsx";
 import { TalkingFace } from "./talking-face-shown.tsx";
 

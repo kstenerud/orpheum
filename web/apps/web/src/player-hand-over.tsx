@@ -10,7 +10,7 @@
 
 import { useState, type JSX, type ReactNode } from "react";
 
-import { HandOverCard } from "./player-hand-over-card.tsx";
+import { HandOverCard } from "./player-hand-over-code.tsx";
 import { useHandOverPhase } from "./player-hand-over-phase.ts";
 import { openSessionSheet } from "./session-panel-open.ts";
 
@@ -26,7 +26,10 @@ export type HandOverPhasesShown = "every" | "waiting" | "outcomes";
  * shows names, otherwise (nothing where not given) while no hand-over is asked or just ended
  * unanswered or refused, or while it stands in a phase not shown. Try again and Pick another put the
  * card away and open the session sheet at Playing on, the one place a screen is chosen (D752 §4),
- * the film as it plays here.
+ * the film as it plays here. It decides with the player's own code, the card alone loading after
+ * it (player-hand-over-code.tsx): decided behind the import, otherwise was drawn twice, once while
+ * the code came and again after, and the phone's pad drawn first was swapped for a second, a press on
+ * the first lost (play-castee-pad.test.tsx).
  */
 export function PlayerHandOver(props: {
   readonly shows: HandOverPhasesShown;
@@ -47,6 +50,12 @@ export function PlayerHandOver(props: {
     openSessionSheet("playingOn");
   };
   return (
-    <HandOverCard key={shown.castId} castId={shown.castId} phase={shown.phase} onPick={pick} />
+    <HandOverCard
+      key={shown.castId}
+      castId={shown.castId}
+      phase={shown.phase}
+      onPick={pick}
+      whileLoading={otherwise}
+    />
   );
 }

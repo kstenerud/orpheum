@@ -10,7 +10,7 @@ import { buttonNamed, click, settleUntil, type Mounted } from "./test-dom.tsx";
 
 /**
  * The seek the session heard: its own, not the last message, which the connection's ping, every
- * 15 s, can follow on a loaded machine (flakes.md F2).
+ * 15 s, can follow on a loaded machine.
  */
 function seekHeard(heard: readonly Record<string, unknown>[]): Record<string, unknown> | undefined {
   return heard.findLast((message) => message["command"] === "seek");

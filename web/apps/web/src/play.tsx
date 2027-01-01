@@ -69,7 +69,7 @@ import { PlaysAlong } from "./cast-receiver.tsx";
 import { useReceiving } from "./cast-receiver-hooks.ts";
 import type { Receiving } from "./cast-receiver-moves.ts";
 import { PlayOrSendOn } from "./play-or-send-on.tsx";
-import { PlayerHandOver } from "./player-hand-over-code.tsx";
+import { PlayerHandOver } from "./player-hand-over.tsx";
 import { useHasControlsOverThePicture } from "./upright.ts";
 import type { PlayStart } from "./router.ts";
 import { WhoseFilm } from "./together-guest-play.tsx";

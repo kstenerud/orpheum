@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /*
- * The hand-over's card as the player draws it (player-hand-over.tsx, which the player loads after its
- * own script): the note, Cancel's end of the cast, and Try again and Pick another.
+ * The hand-over's card as the player draws it (player-hand-over.tsx, through player-hand-over-code.tsx,
+ * which loads it after the player's own script): the note, Cancel's end of the cast, and Try again
+ * and Pick another.
  */
 
 import type { JSX } from "react";

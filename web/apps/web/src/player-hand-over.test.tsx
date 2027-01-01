@@ -7,10 +7,19 @@ import { act, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PlayerHandOver } from "./player-hand-over.tsx";
+import { HandOverCard } from "./player-hand-over-code.tsx";
 import { castTakenWithinMs } from "./session-output.ts";
 import { closeSessionPanel, useSessionSheetOpen } from "./session-panel-open.ts";
 import { endHandOver, playHereFrom, readSessionOutput, startHandOver } from "./session-store.ts";
-import { buttonNamed, click, mount, servedBy, type Heard, type Mounted } from "./test-dom.tsx";
+import {
+  buttonNamed,
+  click,
+  mount,
+  servedBy,
+  settleUntil,
+  type Heard,
+  type Mounted,
+} from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 
 let mounted: Mounted | undefined;
@@ -23,13 +32,34 @@ afterEach(() => {
 });
 
 /**
+ * Lets the card's code come on the real clock: it loads after the player's (player-hand-over-code.tsx),
+ * once a file, and a load begun under the test's clock waited on it for good.
+ */
+async function cardCodeCome(): Promise<void> {
+  const drawn = await mount(
+    withServices(
+      <HandOverCard
+        castId={1}
+        phase={{ phase: "declined", screen: "Den TV" }}
+        onPick={() => undefined}
+        whileLoading={null}
+      />,
+      servedBy({}),
+    ),
+  );
+  await settleUntil(() => titleOf(drawn.container) !== undefined);
+  drawn.unmount();
+}
+
+/**
  * The card mounted in a player whose server answers a cast's end, what it hears kept in heard; the
- * clock the test's from then on, the mount having settled on the real one.
+ * clock the test's from then on, the mount having settled on the real one, the card's code come.
  */
 async function cardOf(
   heard: Heard[] = [],
   card: JSX.Element = <PlayerHandOver shows="every" />,
 ): Promise<HTMLElement> {
+  await cardCodeCome();
   vi.spyOn(performance, "now").mockImplementation(() => Date.now());
   mounted = await mount(withServices(card, servedBy({ "POST /me/casts/7/end": [200, {}] }, heard)));
   vi.useFakeTimers({

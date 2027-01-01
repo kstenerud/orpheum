@@ -338,38 +338,6 @@ import `play.tsx` up front, and this file does not.
 **Next step:** if it comes again, make `isScreenCodeLoading`'s set name each screen it waits on, so
 `stillWaitingOn` says which one.
 
-### F2 — `play-castee-overlay.test.tsx`: a `settleUntil` timed out under load
-
-**Seen as:** `settleUntil: this never held within about 12 s: () => sockets.session.heard.at(-1)?.["command"] === "seek"`,
-in "on a computer or a device on its side, draws the remote's pad under the castee's key frame…".
-
-**Occurrences:**
-- 2026-12-20, a web test run under load during the dependency graph's batch; passed alone.
-- 2026-12-22 04:09 UTC, `make spot` on the storage-key constants' rename (identifiers only, none in
-  this test's path), load average 19; the seek command was never heard within 12 s.
-- 2026-12-23 06:21 UTC, `make spot` at the commit of the talking face over the upright picture, in
-  "held upright, draws the remote's pad…", three agents' worktrees running tests beside it; the file
-  passed alone at once after, 2 tests.
-- 2026-12-24 about 09:30 UTC, `make spot` in the agent worktree of the two confirms moved onto
-  ConfirmDialog (none in this test's path), other worktrees' runs beside it; passed alone and in
-  every later spot. Four times now: the next step is owed.
-- 2026-12-28 10:01 UTC, a vitest run of `apps/web/src/play-castee*` while the D875 item 1 agent's
-  worktree ran its tests beside it, in "held upright, draws the remote's pad…"; passed alone at once
-  after, 2 tests. Five times.
-- 2026-12-30 21:24 UTC, `make check` at the end of a turn, held by the test lock behind an agent's
-  run, in "held upright, draws the remote's pad…"; passed alone after. Six times.
-- 2026-12-31 about 19:59 UTC, a vitest run of `apps/web/src/play-castee*` and `castee*` (17 files)
-  on the remote-menu fix's fixtures, in "held upright, draws the remote's pad…", a `settleUntil`
-  timing out at 12 s; passed alone at once after. Seven times, the first since the next step below:
-  that step did not end it.
-
-**Next step taken (2026-12-30):** the wait read the session's *last* message, and the fake socket
-records every message the connection sends, its ping each 15 s (`pingEveryMs`) included: on a
-loaded machine a ping can follow the seek before the wait's next look, which then never sees a seek
-last. Both waits now look for the seek itself (`seekHeard`), and assert its place as before. If it
-recurs, the seek is truly late or lost: look next at a command sent while the connection
-reconnects.
-
 ### F3 — `poster-rows.browser.test.tsx`, "goes Down from a row's 7th poster", in Firefox
 
 **Seen as:** `goes Down from a row's 7th poster`
