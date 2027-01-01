@@ -49,6 +49,7 @@ describe("a browser that is itself full screen", () => {
       readonly isFullscreenDisplay?: boolean;
       readonly isAutomated?: boolean;
       readonly isTouch?: boolean;
+      readonly isChromium?: boolean;
       readonly outer?: readonly [number, number];
       readonly top?: number;
       readonly availableHeight?: number;
@@ -56,7 +57,7 @@ describe("a browser that is itself full screen", () => {
   ): BrowserWindow => {
     const outer = more.outer ?? [inner[0], inner[1] + 80];
     const defaults = { top: 0, availableHeight: screen[1], isFullscreenDisplay: false };
-    const given = { ...defaults, isAutomated: false, isTouch: false, ...more };
+    const given = { ...defaults, isAutomated: false, isTouch: false, isChromium: false, ...more };
     return {
       width: inner[0],
       height: inner[1],
@@ -69,6 +70,7 @@ describe("a browser that is itself full screen", () => {
       isFullscreenDisplay: given.isFullscreenDisplay,
       isAutomated: given.isAutomated,
       isTouch: given.isTouch,
+      isChromium: given.isChromium,
     };
   };
 
@@ -97,6 +99,17 @@ describe("a browser that is itself full screen", () => {
     expect(isBrowserFullscreen(sized([1710, 1021], [1710, 1112], notched))).toBe(true);
     const zoomed = { top: 40, outer: [1710, 1072], availableHeight: 1072 } as const;
     expect(isBrowserFullscreen(sized([1710, 1020], [1710, 1112], zoomed))).toBe(false);
+  });
+
+  it("is not Chrome on Android TV by its window alone, the screen's size with its address bar within (a beta tester's Shield, 2027-01-01)", () => {
+    const shield = { outer: [1920, 1080], isChromium: true } as const;
+    expect(isBrowserFullscreen(sized([1920, 1008], [1920, 1080], shield))).toBe(false);
+    expect(isBrowserFullscreen(sized([1920, 1080], [1920, 1080], shield))).toBe(true);
+    expect(
+      isBrowserFullscreen(
+        sized([1920, 1008], [1920, 1080], { ...shield, isFullscreenDisplay: true }),
+      ),
+    ).toBe(true);
   });
 
   it("is not a phone's browser by its window alone, always its screen's size (the owner's S23, 2026-10-30)", () => {

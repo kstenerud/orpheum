@@ -152,6 +152,7 @@ User-Agent (D263; the User-Agent is logged only).
 | Voice goes silent after getUserMedia. | [iOS suspends the AudioContext as the microphone opens](#ios-suspends-the-audiocontext-as-the-microphone-opens) |
 | A guest heard no voice, tapping around the page did not bring it, and Talk did. | [A finger's pointerdown does not let a page start its sound](#a-fingers-pointerdown-does-not-let-a-page-start-its-sound) |
 | Chrome on an Android phone drew the film black, one line of it left, as soon as a subtitle came up with the overlay hidden; the overlay brought it back. | [Chrome on Android draws a playing video black under a fully opaque canvas over it](#chrome-on-android-draws-a-playing-video-black-under-a-fully-opaque-canvas-over-it) |
+| Chrome on an NVIDIA Shield kept its address bar over the film, the full-screen button no help. | [Chrome on Android TV has a window the screen's size, its address bar within, which read as the browser's full screen](#chrome-on-android-tv-has-a-window-the-screens-size-its-address-bar-within-which-read-as-the-browsers-full-screen) |
 | Subtitles drawn by JASSUB over the video vanished in fullscreen ("they stop showing when I switch to full screen mode"). | [iPhone video fullscreen is not the Fullscreen API, and it leaves page overlays behind](#iphone-video-fullscreen-is-not-the-fullscreen-api-and-it-leaves-page-overlays-behind) |
 | An iPhone in iOS's own full screen dropped back into the page, paused, as the Play page asked again for its sound. | [iOS ends a video's full screen once it is out of the document across a task](#ios-ends-a-videos-full-screen-once-it-is-out-of-the-document-across-a-task) |
 | A Watch Together guest on Firefox for Android pressed full screen and got Android's own full screen, none of our controls. | [A video's own controls put the video itself full screen, and Firefox cannot hide that button](#a-videos-own-controls-put-the-video-itself-full-screen-and-firefox-cannot-hide-that-button) |
@@ -1380,6 +1381,23 @@ User-Agent (D263; the User-Agent is logged only).
 ---
 
 ## Chrome and Android (getUserMedia and audio)
+
+### Chrome on Android TV has a window the screen's size, its address bar within, which read as the browser's full screen
+
+- **Seen:** 2027-01-01, a beta tester's NVIDIA Shield, Chrome installed on it, on production
+  v0.15.0: the Play page's film filled the window under Chrome's address bar, and the full-screen
+  button never hid the bar. On v0.9.0 the bar went away.
+- **Why:** Chrome on Android, a phone's or a television's, gives its window the screen's size
+  (`outerWidth`/`outerHeight`), its address bar drawn inside it. The same holds on the owner's S23,
+  2026-10-30, but there a coarse pointer kept it from being read as full screen. A Shield with a
+  remote has no coarse pointer, and Chrome's user agent there does not name a television. So from
+  D862 on, `isBrowserFullscreen` took the window's size for the browser's own full screen: the
+  player filled the window and asked the browser for no full screen. This is inferred from the code
+  and the tester's photographs. The Shield's numbers have not been read.
+- **What we do:** the window's size is read only for browsers without `navigator.userAgentData`
+  (Safari, Firefox), whose full screen it is there to find. Chromium says its own full screen by the
+  fullscreen display mode, and its page is then the screen's size (`isBrowserFullscreen`,
+  `web/apps/web/src/input-mode.ts`).
 
 ### Chrome on Android's picture-in-picture takes the whole browser out to a floating window
 

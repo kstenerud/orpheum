@@ -178,6 +178,12 @@ export interface BrowserWindow {
   readonly screenAvailableHeight: number;
   /** Whether Chromium says the fullscreen display mode. */
   readonly isFullscreenDisplay: boolean;
+  /**
+   * Whether the browser is Chromium's (it has navigator.userAgentData), which says its own full
+   * screen by the fullscreen display mode and its page then the screen's size, so its window's size
+   * tells nothing more; on Android its window is always the screen's, its toolbar within.
+   */
+  readonly isChromium: boolean;
   /** Whether automation drives the browser (navigator.webdriver), as a test's does. */
   readonly isAutomated: boolean;
   /**
@@ -201,9 +207,13 @@ export interface BrowserWindow {
 export function isBrowserFullscreen(browser: BrowserWindow): boolean {
   const isPageScreenSized =
     browser.width === browser.screenWidth && browser.height === browser.screenHeight;
+  // Safari's and Firefox's window alone: Chromium's window on Android TV is the screen's size, its
+  // address bar showing (a beta tester's Shield, 2027-01-01: the film filled the window under it).
   const isWindowScreenSized =
-    browser.outerWidth === browser.screenWidth && browser.outerHeight === browser.screenHeight;
-  const isScreenSized = isPageScreenSized || isWindowScreenSized || isBelowTheNotch(browser);
+    !browser.isChromium &&
+    ((browser.outerWidth === browser.screenWidth && browser.outerHeight === browser.screenHeight) ||
+      isBelowTheNotch(browser));
+  const isScreenSized = isPageScreenSized || isWindowScreenSized;
   return browser.isFullscreenDisplay || (isScreenSized && !browser.isAutomated && !browser.isTouch);
 }
 
@@ -234,6 +244,7 @@ export function thisBrowserWindow(): BrowserWindow {
     screenHeight: window.screen.height,
     screenAvailableHeight: window.screen.availHeight,
     isFullscreenDisplay: window.matchMedia("(display-mode: fullscreen)").matches,
+    isChromium: "userAgentData" in navigator,
     isAutomated: navigator.webdriver,
     isTouch: isTouchPointer(),
   };
