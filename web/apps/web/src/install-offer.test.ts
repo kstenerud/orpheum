@@ -24,7 +24,7 @@ describe("the browser's offer to install the client (install-offer.ts)", () => {
 
   it("is kept from the page's entry, before the page's part is loaded, which it can come before", () => {
     const entry = sources["./main.tsx"] ?? "";
-    const keeping = entry.indexOf("keepInstallOffers(window);");
+    const keeping = entry.indexOf("keepInstallOffers();");
     expect(keeping).toBeGreaterThan(-1);
     expect(keeping).toBeLessThan(entry.indexOf("loadThisPagesPart("));
     // The entry stays small: the keeping brings nothing with it.

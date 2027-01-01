@@ -10,6 +10,7 @@ import type { Api } from "@orpheum/sdk/client";
 import type { components } from "@orpheum/sdk/gen/api";
 
 import { idempotent } from "@orpheum/sdk/idempotent";
+import { useState } from "react";
 import { ApiProblem, dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.ts";
 import { useRequest, type RequestState } from "./use-request.ts";
@@ -115,4 +116,52 @@ export function useSubtitleFinding(
       });
     },
   };
+}
+
+/**
+ * A search in a language, what it offered, and a download chosen from it (subtitle-search.tsx's);
+ * a download past the day's few sets the spent pop-up, with when they start again, and turns each
+ * Download off (D917).
+ */
+export function useSubtitleOffer(
+  finding: SubtitleFinding,
+  language: string,
+  onFetched: () => void,
+): {
+  readonly offer: SubtitleOffer | undefined;
+  readonly clearOffer: () => void;
+  readonly search: () => void;
+  readonly spent: { readonly resetAtMs: number | undefined } | undefined;
+  readonly closeSpent: () => void;
+  readonly choose: (candidate: { readonly providerFileId: number }) => void;
+} {
+  const [offer, setOffer] = useState<SubtitleOffer | undefined>(undefined);
+  const [spent, setSpent] = useState<{ readonly resetAtMs: number | undefined } | undefined>(
+    undefined,
+  );
+  const choose = (candidate: { readonly providerFileId: number }): void => {
+    const chosen = { providerFileId: candidate.providerFileId, language };
+    finding.fetch(chosen, onFetched, (resetAtMs) => {
+      setSpent({ resetAtMs });
+      // None are left, as the server said: each Download is off until a search asks again.
+      setOffer((listed) =>
+        listed === undefined
+          ? undefined
+          : {
+              ...listed,
+              allowance: { ...listed.allowance, remainingDownloads: 0, isCountKnown: true },
+            },
+      );
+    });
+  };
+  const closeSpent = (): void => {
+    setSpent(undefined);
+  };
+  const clearOffer = (): void => {
+    setOffer(undefined);
+  };
+  const search = (): void => {
+    finding.search(language, setOffer);
+  };
+  return { offer, clearOffer, search, spent, closeSpent, choose };
 }

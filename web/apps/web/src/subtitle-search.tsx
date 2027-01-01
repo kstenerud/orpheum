@@ -14,7 +14,7 @@ import { ApiProblem, providerProblemText } from "./problem.ts";
 import { RequestWait } from "./request-wait.tsx";
 import { ActionChooser, currentLabelOf } from "./route-chooser.tsx";
 import type { ActionChoice } from "./route-chooser-model.ts";
-import { useSubtitleFinding, type SubtitleOffer } from "./subtitle-finding.ts";
+import { useSubtitleFinding, useSubtitleOffer, type SubtitleOffer } from "./subtitle-finding.ts";
 import { StatusNote } from "./status-note.tsx";
 
 /** A subtitle OpenSubtitles can give, unverified, as the server lists it (D224). */
@@ -153,53 +153,6 @@ function FindSubtitlesButton(props: { readonly onOpen: (isOpen: true) => void })
       {t("play.findSubtitles.open")}
     </button>
   );
-}
-
-/**
- * A search in a language, what it offered, and a download chosen from it; a download past the day's few sets the
- * spent pop-up, with when they start again, and turns each Download off (D917).
- */
-function useSubtitleOffer(
-  finding: ReturnType<typeof useSubtitleFinding>,
-  language: string,
-  onFetched: () => void,
-): {
-  readonly offer: SubtitleOffer | undefined;
-  readonly clearOffer: () => void;
-  readonly search: () => void;
-  readonly spent: { readonly resetAtMs: number | undefined } | undefined;
-  readonly closeSpent: () => void;
-  readonly choose: (candidate: SubtitleCandidate) => void;
-} {
-  const [offer, setOffer] = useState<SubtitleOffer | undefined>(undefined);
-  const [spent, setSpent] = useState<{ readonly resetAtMs: number | undefined } | undefined>(
-    undefined,
-  );
-  const choose = (candidate: SubtitleCandidate): void => {
-    const chosen = { providerFileId: candidate.providerFileId, language };
-    finding.fetch(chosen, onFetched, (resetAtMs) => {
-      setSpent({ resetAtMs });
-      // None are left, as the server said: each Download is off until a search asks again.
-      setOffer((listed) =>
-        listed === undefined
-          ? undefined
-          : {
-              ...listed,
-              allowance: { ...listed.allowance, remainingDownloads: 0, isCountKnown: true },
-            },
-      );
-    });
-  };
-  const closeSpent = (): void => {
-    setSpent(undefined);
-  };
-  const clearOffer = (): void => {
-    setOffer(undefined);
-  };
-  const search = (): void => {
-    finding.search(language, setOffer);
-  };
-  return { offer, clearOffer, search, spent, closeSpent, choose };
 }
 
 /**

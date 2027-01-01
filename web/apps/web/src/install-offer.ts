@@ -40,10 +40,11 @@ function promptOf(event: Event): InstallPrompt | undefined {
 }
 
 /**
- * Keeps each offer target's browser makes, holding back the browser's own prompt of it (its bar on
- * an Android phone's arrival), and forgets it once the client is installed by any way.
+ * Keeps each offer the browser makes at target, the page's window unless another is given, holding
+ * back the browser's own prompt of it (its bar on an Android phone's arrival), and forgets it once
+ * the client is installed by any way.
  */
-export function keepInstallOffers(target: Window): void {
+export function keepInstallOffers(target: Window = window): void {
   target.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
     kept = promptOf(event);
