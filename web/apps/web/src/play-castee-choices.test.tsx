@@ -285,7 +285,13 @@ describe("the cast's remote choosing what the receiver shows, and its ⏮ (D440 
         "GET /files/4/subtitle-candidates": [
           200,
           {
-            allowance: { remainingDownloads: 19, allowedDownloads: 20, isVip: false },
+            allowance: {
+              remainingDownloads: 19,
+              allowedDownloads: 20,
+              isVip: false,
+              hasAccount: true,
+              isCountKnown: true,
+            },
             didAskByIds: true,
             didAskByOpensubtitlesHash: true,
             candidates: [

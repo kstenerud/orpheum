@@ -49,6 +49,10 @@ type fakeProvider struct {
 	isTokenIssued map[string]bool
 	searched      []url.Values
 	remaining     int
+	// downloadCount counts the downloads made, which a download's answer says as "requests".
+	downloadCount int
+	// keyAloneCount counts the requests made with the key alone, no login's token.
+	keyAloneCount int
 	// limitedFor, when set, is a search's answer: 429, with it as the Retry-After unless "none".
 	limitedFor string
 	// searchStatus and linkStatus, when set, are what a search and the download link answer;
@@ -69,6 +73,17 @@ type fakeProvider struct {
 	server                *httptest.Server
 }
 
+// isAuthorised is a request with a token the fake issued, or one on the key alone: with no login,
+// a search and a download are answered on the key alone (counted); the user's infos are not.
+func (fake *fakeProvider) isAuthorised(request *http.Request) bool {
+	authorization := request.Header.Get("Authorization")
+	if authorization == "" && request.URL.Path != "/api/v1/infos/user" {
+		fake.keyAloneCount++
+		return true
+	}
+	return fake.isTokenIssued[strings.TrimPrefix(authorization, "Bearer ")]
+}
+
 func (fake *fakeProvider) serve(writer http.ResponseWriter, request *http.Request) {
 	fake.mutex.Lock()
 	defer fake.mutex.Unlock()
@@ -84,7 +99,7 @@ func (fake *fakeProvider) serve(writer http.ResponseWriter, request *http.Reques
 		fake.serveLogin(writer, request)
 		return
 	}
-	if !fake.isTokenIssued[strings.TrimPrefix(request.Header.Get("Authorization"), "Bearer ")] {
+	if !fake.isAuthorised(request) {
 		status := http.StatusUnauthorized
 		if fake.isDroppedTokenA500 {
 			status = http.StatusInternalServerError
@@ -153,12 +168,14 @@ func (fake *fakeProvider) serveDownload(writer http.ResponseWriter) {
 		return
 	}
 	fake.remaining--
+	fake.downloadCount++
 	link := fake.server.URL + "/files/subtitle.srt"
 	if fake.linkAddress != "" {
 		link = fake.linkAddress
 	}
-	reply(writer, fmt.Sprintf(`{"link":%q,"file_name":%s,"remaining":%d,`+
-		`"reset_time_utc":"2026-09-29T06:00:00.000Z"}`, link, cmp.Or(fake.fileName, `"Film.2020.srt"`), fake.remaining))
+	reply(writer, fmt.Sprintf(`{"link":%q,"file_name":%s,"requests":%d,"remaining":%d,`+
+		`"reset_time_utc":"2026-09-29T06:00:00.000Z"}`, link, cmp.Or(fake.fileName, `"Film.2020.srt"`),
+		fake.downloadCount, fake.remaining))
 }
 
 // serveLink answers the download link: the subtitle, or linkStatus when it is set.
@@ -268,9 +285,53 @@ func TestCurrentSession_ARefusedLoginIsNotTriedAgainUntilItChanges(t *testing.T)
 	if _, err := client.Allowance(t.Context()); err != nil {
 		t.Errorf("after the admin changed it: %v, want it tried", err)
 	}
-	_, unset, _ := newProvider(t, fakeKeys{})
-	if _, err := unset.Search(t.Context(), Query{Language: "en"}); !errors.Is(err, ErrNoLogin) {
-		t.Errorf("with no login set: %v, want ErrNoLogin", err)
+}
+
+func TestRequests_WithNoLoginSetSearchAndDownloadOnTheKeyAlone(t *testing.T) {
+	t.Parallel()
+	fake, client, _ := newProvider(t, fakeKeys{})
+	allowance, err := client.Allowance(t.Context())
+	if err != nil || allowance != (Allowance{}) || fake.keyAloneCount != 0 {
+		t.Errorf("the allowance before a download: %+v, %v, %d asked; want no account, the count unknown, "+
+			"nothing asked (only a login's /infos/user says it)", allowance, err, fake.keyAloneCount)
+	}
+	if _, err = client.Search(t.Context(), Query{Language: "en"}); err != nil {
+		t.Errorf("a search with no login set: %v, want it made on the key alone (D917)", err)
+	}
+	downloaded, err := client.Download(t.Context(), 7)
+	if err != nil || downloaded.RemainingDownloads != 1 {
+		t.Fatalf("a download with no login set: %+v, %v; want it made on the key alone (D917)", downloaded, err)
+	}
+	if fake.loginCount != 0 || fake.refusedLogins != 0 || fake.keyAloneCount != 2 {
+		t.Errorf("%d logins, %d on the key alone; want none, and the search and download on the key alone",
+			fake.loginCount+fake.refusedLogins, fake.keyAloneCount)
+	}
+	allowance, err = client.Allowance(t.Context())
+	want := Allowance{RemainingDownloads: 1, AllowedDownloads: 2, IsCountKnown: true}
+	if err != nil || allowance != want {
+		t.Errorf("the allowance after a download: %+v, %v; want %+v, as the download said", allowance, err, want)
+	}
+}
+
+func TestRequests_WithNoLoginSetTheDaysSpentDownloadsAreKnownUntilTheirReset(t *testing.T) {
+	t.Parallel()
+	_, client, now := newProvider(t, fakeKeys{})
+	for _, providerFileID := range []int64{7, 8} {
+		if _, err := client.Download(t.Context(), providerFileID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, err := client.Download(t.Context(), 9)
+	if spent, isSpent := errors.AsType[*providers.QuotaSpentError](err); !isSpent || spent.ResetAt.IsZero() {
+		t.Errorf("a download past the key alone's quota: %v, want the quota spent, with its reset", err)
+	}
+	allowance, err := client.Allowance(t.Context())
+	if err != nil || allowance.RemainingDownloads != 0 || !allowance.IsCountKnown {
+		t.Errorf("the allowance once spent: %+v, %v; want none left", allowance, err)
+	}
+	now.Advance(24 * time.Hour)
+	if allowance, err = client.Allowance(t.Context()); err != nil || allowance != (Allowance{}) {
+		t.Errorf("the allowance after its reset: %+v, %v; want the count unknown again", allowance, err)
 	}
 }
 

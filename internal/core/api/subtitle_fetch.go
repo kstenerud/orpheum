@@ -46,11 +46,14 @@ type SubtitleCandidateBody struct {
 	UploadedAtMs             int64 `doc:"Unix milliseconds; absent when unknown" json:"uploadedAtMs,omitempty"`
 }
 
-// AllowanceBody is the account's downloads, as OpenSubtitles says (D224 §4).
+// AllowanceBody is the server's downloads, as OpenSubtitles says (D224 §4): an account's, or with
+// none set the application key's alone, counted for the server's address (D917).
 type AllowanceBody struct {
-	RemainingDownloads int  `json:"remainingDownloads"`
-	AllowedDownloads   int  `json:"allowedDownloads"`
+	RemainingDownloads int  `doc:"0 when isCountKnown is false" json:"remainingDownloads"`
+	AllowedDownloads   int  `doc:"0 when isCountKnown is false" json:"allowedDownloads"`
 	IsVIP              bool `json:"isVip"`
+	HasAccount         bool `doc:"Whether an admin set an OpenSubtitles account; without one, fewer downloads a day" json:"hasAccount"` //nolint:lll // one struct tag
+	IsCountKnown       bool `doc:"Without an account, the count is known only after a download that day" json:"isCountKnown"`           //nolint:lll // one struct tag
 }
 
 // FetchSubtitleInput fetches the candidate a person chose.
@@ -67,8 +70,8 @@ type FetchSubtitleInput struct {
 type FetchSubtitleOutput struct {
 	Body struct {
 		FetchedSubtitleID  int64 `doc:"The new track; a playback started again offers it" json:"fetchedSubtitleId"`
-		RemainingDownloads int   `json:"remainingDownloads"`
-		DownloadsResetAtMs int64 `doc:"When the count starts again, Unix milliseconds" json:"downloadsResetAtMs,omitempty"` //nolint:lll // one struct tag
+		RemainingDownloads *int  `doc:"Absent when unknown: without an account, until a download that day" json:"remainingDownloads,omitempty"` //nolint:lll // one struct tag
+		DownloadsResetAtMs int64 `doc:"When the count starts again, Unix milliseconds" json:"downloadsResetAtMs,omitempty"`                     //nolint:lll // one struct tag
 	}
 }
 
@@ -112,7 +115,8 @@ func (server *Server) getSubtitleCandidates(
 	output.Body.DidAskByIDs, output.Body.DidAskByOpensubtitlesHash = offer.DidAskByIDs, offer.DidAskByOpensubtitlesHash
 	output.Body.Allowance = AllowanceBody{
 		RemainingDownloads: offer.Allowance.RemainingDownloads, AllowedDownloads: offer.Allowance.AllowedDownloads,
-		IsVIP: offer.Allowance.IsVIP,
+		IsVIP: offer.Allowance.IsVIP, HasAccount: offer.Allowance.HasAccount,
+		IsCountKnown: offer.Allowance.IsCountKnown,
 	}
 	return output, nil
 }
@@ -140,7 +144,9 @@ func (server *Server) fetchFileSubtitle(ctx context.Context, input *FetchSubtitl
 	}
 	output := &FetchSubtitleOutput{}
 	output.Body.FetchedSubtitleID = fetched.Track.FetchedSubtitleID
-	output.Body.RemainingDownloads = fetched.RemainingDownloads
+	if fetched.IsCountKnown {
+		output.Body.RemainingDownloads = &fetched.RemainingDownloads
+	}
 	output.Body.DownloadsResetAtMs = unixMillisOrZero(fetched.DownloadsResetAt)
 	return output, nil
 }

@@ -164,6 +164,9 @@ type Fetched struct {
 	Track              preferences.TrackRef
 	RemainingDownloads int
 	DownloadsResetAt   time.Time
+	// IsCountKnown is false where RemainingDownloads is unknown: an already-fetched subtitle, with
+	// no account, before a download that day (D917).
+	IsCountKnown bool
 }
 
 // Fetch downloads the subtitle a person chose, which spends one of the account's
@@ -230,6 +233,7 @@ func (service *Service) Fetch(
 	track := preferences.TrackRef{FetchedSubtitleID: id}
 	return Fetched{
 		Track: track, RemainingDownloads: downloaded.RemainingDownloads, DownloadsResetAt: downloaded.DownloadsResetAt,
+		IsCountKnown: true,
 	}, nil
 }
 
@@ -255,6 +259,7 @@ func (service *Service) alreadyFetched(
 	}
 	return Fetched{
 		Track: preferences.TrackRef{FetchedSubtitleID: id}, RemainingDownloads: allowance.RemainingDownloads,
+		IsCountKnown: allowance.IsCountKnown,
 	}, true, nil
 }
 

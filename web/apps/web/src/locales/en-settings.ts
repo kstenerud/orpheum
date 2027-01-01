@@ -40,7 +40,8 @@ export const enSettingsCatalogue = {
     dnsProviderToken:
       "The DNS provider's API token the server proves its name with, to get its HTTPS certificate.",
     opensubtitlesPassword: "The password of the OpenSubtitles account.",
-    opensubtitlesUsername: "The OpenSubtitles account everyone's subtitle downloads use.",
+    opensubtitlesUsername:
+      "The OpenSubtitles account everyone's subtitle downloads use. Optional: it raises the daily download limit.",
     tmdbApiKey: "The TMDB API key films' and series' details and artwork are fetched with.",
   },
   details: {
@@ -117,7 +118,7 @@ export const enSettingsCatalogue = {
     opensubtitlesDownloadsReservedForPeoplePercent:
       "OpenSubtitles allows an account a number of downloads a day. The server's own work never uses this share of them, so people searching for subtitles still have some.",
     opensubtitlesPassword:
-      "With an OpenSubtitles account, people can search for subtitles a film lacks. Every person's downloads use this one account, and its daily download limit is shared among them.",
+      "People can find subtitles a film lacks without an account, but OpenSubtitles then allows only a few downloads a day. A free OpenSubtitles account raises that. Every person's downloads use this one account, and its daily download limit is shared among them.",
     pairingCodesPerNetworkMost:
       "A television or other device signs in by showing a code you enter on a device already signed in. This limits how many codes one network can have waiting, so nobody can fill the server with them.",
     playLadderWaitMs:

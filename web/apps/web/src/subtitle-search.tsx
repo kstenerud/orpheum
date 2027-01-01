@@ -8,6 +8,8 @@ import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { timeText } from "./date-time-text.ts";
+import { arrivalMark } from "./focus-navigation.ts";
+import { ModalDialog } from "./modal-dialog.tsx";
 import { ApiProblem, providerProblemText } from "./problem.ts";
 import { RequestWait } from "./request-wait.tsx";
 import { ActionChooser, currentLabelOf } from "./route-chooser.tsx";
@@ -92,7 +94,6 @@ export function FindSubtitles(props: {
   const { t, i18n } = useTranslation();
   const [isOpen, setIsOpen] = useState(props.isOpenAtOnce === true);
   const [language, setLanguage] = useState(() => startingLanguage(i18n.language));
-  const [offer, setOffer] = useState<SubtitleOffer | undefined>(undefined);
   // One request at a time, and why it failed when it did (D224 §4).
   const finding = useSubtitleFinding(
     props.fileId,
@@ -101,28 +102,15 @@ export function FindSubtitles(props: {
   );
   const { requestState } = finding;
   const { isBusy, problem } = requestState;
+  const fetched = (): void => {
+    setIsOpen(false);
+    props.onFetched();
+  };
+  const offered = useSubtitleOffer(finding, language, fetched);
+  const { offer, clearOffer, search, spent, closeSpent, choose } = offered;
   if (!isOpen) {
-    return (
-      <button
-        type="button"
-        onClick={() => {
-          setIsOpen(true);
-        }}
-      >
-        {t("play.findSubtitles.open")}
-      </button>
-    );
+    return <FindSubtitlesButton onOpen={setIsOpen} />;
   }
-  const search = (): void => {
-    finding.search(language, setOffer);
-  };
-  const choose = (candidate: SubtitleCandidate): void => {
-    const chosen = { providerFileId: candidate.providerFileId, language };
-    finding.fetch(chosen, () => {
-      setIsOpen(false);
-      props.onFetched();
-    });
-  };
   return (
     <section className="subtitle-search" aria-labelledby="subtitle-search-heading">
       <h2 id="subtitle-search-heading">{t("play.findSubtitles.heading")}</h2>
@@ -130,7 +118,7 @@ export function FindSubtitles(props: {
         language={language}
         onPicked={(picked) => {
           setLanguage(picked);
-          setOffer(undefined);
+          clearOffer();
         }}
       />{" "}
       <button type="button" onClick={search} disabled={isBusy}>
@@ -141,7 +129,106 @@ export function FindSubtitles(props: {
       {offer === undefined ? null : (
         <CandidateList offer={offer} language={language} isBusy={isBusy} onChoose={choose} />
       )}
+      {spent === undefined ? null : (
+        <QuotaSpentDialog
+          resetAtMs={spent.resetAtMs}
+          hasAccount={offer?.allowance.hasAccount ?? true}
+          onClose={closeSpent}
+        />
+      )}
     </section>
+  );
+}
+
+/** The closed finder: the button that opens it. */
+function FindSubtitlesButton(props: { readonly onOpen: (isOpen: true) => void }): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        props.onOpen(true);
+      }}
+    >
+      {t("play.findSubtitles.open")}
+    </button>
+  );
+}
+
+/**
+ * A search in a language, what it offered, and a download chosen from it; a download past the day's few sets the
+ * spent pop-up, with when they start again, and turns each Download off (D917).
+ */
+function useSubtitleOffer(
+  finding: ReturnType<typeof useSubtitleFinding>,
+  language: string,
+  onFetched: () => void,
+): {
+  readonly offer: SubtitleOffer | undefined;
+  readonly clearOffer: () => void;
+  readonly search: () => void;
+  readonly spent: { readonly resetAtMs: number | undefined } | undefined;
+  readonly closeSpent: () => void;
+  readonly choose: (candidate: SubtitleCandidate) => void;
+} {
+  const [offer, setOffer] = useState<SubtitleOffer | undefined>(undefined);
+  const [spent, setSpent] = useState<{ readonly resetAtMs: number | undefined } | undefined>(
+    undefined,
+  );
+  const choose = (candidate: SubtitleCandidate): void => {
+    const chosen = { providerFileId: candidate.providerFileId, language };
+    finding.fetch(chosen, onFetched, (resetAtMs) => {
+      setSpent({ resetAtMs });
+      // None are left, as the server said: each Download is off until a search asks again.
+      setOffer((listed) =>
+        listed === undefined
+          ? undefined
+          : {
+              ...listed,
+              allowance: { ...listed.allowance, remainingDownloads: 0, isCountKnown: true },
+            },
+      );
+    });
+  };
+  const closeSpent = (): void => {
+    setSpent(undefined);
+  };
+  const clearOffer = (): void => {
+    setOffer(undefined);
+  };
+  const search = (): void => {
+    finding.search(language, setOffer);
+  };
+  return { offer, clearOffer, search, spent, closeSpent, choose };
+}
+
+/**
+ * Today's downloads are spent: a pop-up saying when they start again, and, where the server has no
+ * OpenSubtitles account, that one gives more (D917).
+ */
+function QuotaSpentDialog(props: {
+  readonly resetAtMs: number | undefined;
+  readonly hasAccount: boolean;
+  readonly onClose: () => void;
+}): JSX.Element {
+  const { t, i18n } = useTranslation();
+  const said =
+    props.resetAtMs === undefined
+      ? t("play.findSubtitles.spent.whenUnsaid")
+      : t("play.findSubtitles.spent.when", { when: timeText(props.resetAtMs, i18n.language) });
+  return (
+    <ModalDialog
+      role="alertdialog"
+      label={t("play.findSubtitles.spent.heading")}
+      heading={t("play.findSubtitles.spent.heading")}
+      onClose={props.onClose}
+    >
+      <p>{said}</p>
+      {props.hasAccount ? null : <p>{t("play.findSubtitles.spent.noAccount")}</p>}
+      <button type="button" {...arrivalMark} onClick={props.onClose}>
+        {t("notice.ok")}
+      </button>
+    </ModalDialog>
   );
 }
 
@@ -193,11 +280,14 @@ function CandidateList(props: {
   return (
     <>
       <p>
-        {t("play.findSubtitles.allowance", {
-          remaining: allowance.remainingDownloads,
-          allowed: allowance.allowedDownloads,
-        })}
+        {allowance.isCountKnown
+          ? t("play.findSubtitles.allowance", {
+              remaining: allowance.remainingDownloads,
+              allowed: allowance.allowedDownloads,
+            })
+          : t("play.findSubtitles.allowanceUnknown")}
       </p>
+      {allowance.hasAccount ? null : <p>{t("play.findSubtitles.noAccount")}</p>}
       {candidates.length === 0 ? <p>{t(noCandidatesKey, { language: languageLabel })}</p> : null}
       {didAskByIds ? null : <p>{t("play.findSubtitles.fileHashOnly")}</p>}
       <ul className="subtitle-search__candidates">
@@ -212,7 +302,9 @@ function CandidateList(props: {
             {t("play.findSubtitles.downloads", { count: candidate.downloadCount })}{" "}
             <button
               type="button"
-              disabled={props.isBusy || allowance.remainingDownloads <= 0}
+              disabled={
+                props.isBusy || (allowance.isCountKnown && allowance.remainingDownloads <= 0)
+              }
               onClick={() => {
                 props.onChoose(candidate);
               }}

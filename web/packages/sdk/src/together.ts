@@ -46,7 +46,7 @@ export { startingTuning, type SyncTuning } from "./together-tuning.ts";
  * connection (D675 §1), said as v in each socket's hello and in no later message (§4). The core
  * ends a hello of a version it does not speak, versionMismatchCode.
  */
-export const coreProtocolVersion = 17;
+export const coreProtocolVersion = 18;
 
 /**
  * The code the core rejects a message of another version than its own with: this page is older or

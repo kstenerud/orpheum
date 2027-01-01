@@ -80,7 +80,8 @@ func Registry() []Definition {
 		},
 		{
 			Name: OpenSubtitlesUsername, ShowsLastChars: false,
-			Description: "the OpenSubtitles username every person's subtitle downloads use (D224)",
+			Description: "the OpenSubtitles username every person's subtitle downloads use (D224); " +
+				"optional, it raises the day's downloads (D917)",
 		},
 		{Name: OpenSubtitlesPassword, ShowsLastChars: false, Description: "the password of that OpenSubtitles account"},
 	}

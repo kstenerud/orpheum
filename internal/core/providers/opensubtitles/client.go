@@ -56,18 +56,15 @@ const MaxSubtitleBytes = 8 << 20
 // used into its last hour (opensubtitles-api.md §3).
 const tokenLife = 23 * time.Hour
 
-// The errors a caller says in its own words.
-var (
-	// ErrNoLogin is a server whose admin has not entered an OpenSubtitles login.
-	ErrNoLogin = errors.New("no OpenSubtitles login is set")
-	// ErrLoginRefused is a login OpenSubtitles refused. It is not tried again until the admin
-	// changes it: a login is rationed, and a wrong one is not retried (opensubtitles-api.md §3).
-	ErrLoginRefused = errors.New("OpenSubtitles refused the login")
-)
+// ErrLoginRefused is a login OpenSubtitles refused. It is not tried again until the admin changes
+// it: a login is rationed, and a wrong one is not retried (opensubtitles-api.md §3). A server with no
+// login set asks with the application's key alone (D917).
+var ErrLoginRefused = errors.New("OpenSubtitles refused the login")
 
 // Service is OpenSubtitles as a provider service: its destination, the rate we keep to with it
 // (opensubtitlesRequestsPerSecond), its day of downloads with a percent of them held back for
-// people (opensubtitlesDownloadsReservedForPeoplePercent), and its login's state.
+// people (opensubtitlesDownloadsReservedForPeoplePercent), and its login's state: refused, or
+// accepted; a login not set is no failure, since it is optional (D917).
 func Service(
 	health providers.Health, clockSource clock.Clock, settingsReader providers.Settings,
 ) *providers.Service {
@@ -77,10 +74,7 @@ func Service(
 			settings.OpenSubtitlesDownloadsReservedForPeoplePercent),
 		CredentialsName: "login",
 		CredentialsFailure: func(err error) providers.CredentialsState {
-			switch {
-			case errors.Is(err, ErrNoLogin):
-				return providers.CredentialsMissing
-			case errors.Is(err, ErrLoginRefused):
+			if errors.Is(err, ErrLoginRefused) {
 				return providers.CredentialsRefused
 			}
 			return ""
@@ -94,7 +88,8 @@ type LoginSecrets interface {
 }
 
 // Client is OpenSubtitles, for fetching a subtitle on request (D224): one login, the server's,
-// shared by every request for its day.
+// shared by every request for its day; or, with none set, the application's key alone, whose
+// downloads are counted per address, the server's (D917).
 type Client struct {
 	http         *http.Client
 	base         *url.URL
@@ -109,6 +104,9 @@ type Client struct {
 	// refusedLoginFingerprint is the fingerprint of a login OpenSubtitles refused, which is not
 	// tried again (guarded by mutex).
 	refusedLoginFingerprint [sha256.Size]byte
+	// keyAloneCount is what the last download made with the key alone said is left, and when it
+	// resets: /infos/user, which says it for an account, answers only a login (guarded by mutex).
+	keyAloneCount keyAloneCount
 	// linkByProviderFileID holds each download's link while it works, so fetching the same file
 	// again spends no second download (guarded by mutex).
 	linkByProviderFileID map[int64]heldLink
@@ -118,7 +116,15 @@ type Client struct {
 	linkRetryDelays []time.Duration
 }
 
-// session is one login: its token, where its requests go and until when it is used.
+// keyAloneCount is a day's downloads made with the key alone: how many it allows, how many are left
+// and when it starts again, as the last download said.
+type keyAloneCount struct {
+	allowed, remaining int
+	resetAt            time.Time
+}
+
+// session is one login: its token, where its requests go and until when it is used. One with no
+// token is the key alone: no login is set (D917).
 type session struct {
 	token     string
 	baseURL   string
@@ -141,17 +147,22 @@ func New(
 	}, nil
 }
 
-// currentSession is the session to send a request with: the one in use, or a new login.
+// currentSession is the session to send a request with: the one in use, a new login, or, with no
+// login set, the key alone at the base (D917).
 func (client *Client) currentSession(ctx context.Context) (session, error) {
 	client.mutex.Lock()
 	defer client.mutex.Unlock()
 	if client.session.token != "" && client.clock.Now().Before(client.session.usedUntil) {
 		return client.session, nil
 	}
-	username, password, err := client.credentials(ctx)
+	account, isSet, err := client.credentials(ctx)
 	if err != nil {
 		return session{}, err
 	}
+	if !isSet {
+		return session{baseURL: client.base.String()}, nil
+	}
+	username, password := account.username, account.password
 	fingerprint := sha256.Sum256([]byte(username.Reveal() + "\x00" + password.Reveal()))
 	if fingerprint == client.refusedLoginFingerprint {
 		return session{}, ErrLoginRefused
@@ -216,19 +227,26 @@ type loginAnswer struct {
 	} `json:"user"`
 }
 
-// credentials are the server's OpenSubtitles login (D224 §1).
-func (client *Client) credentials(ctx context.Context) (username, password secrets.Value, err error) {
-	username, err = client.loginSecrets.Open(ctx, secrets.OpenSubtitlesUsername)
+// accountLogin is an OpenSubtitles account's username and password.
+type accountLogin struct {
+	username, password secrets.Value
+}
+
+// credentials are the server's OpenSubtitles login (D224 §1), and whether one is set: it is
+// optional (D917).
+func (client *Client) credentials(ctx context.Context) (accountLogin, bool, error) {
+	username, err := client.loginSecrets.Open(ctx, secrets.OpenSubtitlesUsername)
 	if err == nil {
+		var password secrets.Value
 		password, err = client.loginSecrets.Open(ctx, secrets.OpenSubtitlesPassword)
 		if err == nil && !username.IsZero() && !password.IsZero() {
-			return username, password, nil
+			return accountLogin{username: username, password: password}, true, nil
 		}
 	}
 	if err == nil || errors.Is(err, secrets.ErrNotSet) {
-		return secrets.Value{}, secrets.Value{}, ErrNoLogin
+		return accountLogin{}, false, nil
 	}
-	return secrets.Value{}, secrets.Value{}, fmt.Errorf("opensubtitles: open the login: %w", err)
+	return accountLogin{}, false, fmt.Errorf("opensubtitles: open the login: %w", err)
 }
 
 // forget drops a session OpenSubtitles no longer accepts, so the next request logs in again.
@@ -251,8 +269,9 @@ type apiRequest struct {
 	body   []byte
 }
 
-// callAuthorised makes one request with the current login, and logs in again once if OpenSubtitles
-// no longer accepts it; a token answered invalid again is OpenSubtitles failing.
+// callAuthorised makes one request with the current login, or the key alone where none is set, and
+// logs in again once if OpenSubtitles no longer accepts the login; a token answered invalid again is
+// OpenSubtitles failing.
 func (client *Client) callAuthorised(ctx context.Context, request apiRequest, into any) error {
 	for attempt := 0; ; attempt++ {
 		current, err := client.currentSession(ctx)
@@ -265,7 +284,7 @@ func (client *Client) callAuthorised(ctx context.Context, request apiRequest, in
 			address += "?" + request.query.Encode()
 		}
 		err = client.call(ctx, request, address, current.token, into)
-		isStale := errors.Is(err, errUnauthorized) || errors.Is(err, errTokenInvalid)
+		isStale := current.token != "" && (errors.Is(err, errUnauthorized) || errors.Is(err, errTokenInvalid))
 		switch {
 		case isStale && attempt > 0 && errors.Is(err, errTokenInvalid):
 			return fmt.Errorf("%w: %w", outbound.ErrUnavailable, err)

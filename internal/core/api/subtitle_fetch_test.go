@@ -91,7 +91,9 @@ func (fake *fakeSubtitler) Download(ctx context.Context, _ int64) (opensubtitles
 }
 
 func (fake *fakeSubtitler) Allowance(context.Context) (opensubtitles.Allowance, error) {
-	return opensubtitles.Allowance{RemainingDownloads: 20, AllowedDownloads: 20}, nil
+	return opensubtitles.Allowance{
+		RemainingDownloads: 20, AllowedDownloads: 20, HasAccount: true, IsCountKnown: true,
+	}, nil
 }
 
 // identifyFilm makes film 2 a version of a film TMDB and IMDb name, with its OpenSubtitles hash.
@@ -117,8 +119,10 @@ func TestSubtitleCandidates_AreFoundByTheWorksIDsAndTheFilesHashWithTheDownloads
 	first := offered.Candidates
 	if len(first) != 2 || !first[0].IsOpensubtitlesHashMatch || first[0].ProviderFileID != 7 ||
 		offered.Allowance.RemainingDownloads != 20 ||
+		!offered.Allowance.HasAccount || !offered.Allowance.IsCountKnown ||
 		!offered.DidAskByIDs || !offered.DidAskByOpensubtitlesHash {
-		t.Errorf("offered %+v; want both candidates, the hash match first, the downloads left, and that it "+
+		t.Errorf("offered %+v; want both candidates, the hash match first, the downloads left of the account's "+
+			"(D917), and that it "+
 			"asked by the ids and the hash (D224)", offered)
 	}
 	asked := harness.subtitler.queries[0]
@@ -206,8 +210,7 @@ func TestSubtitleCandidates_SayWhyInTheProvidersTerms(t *testing.T) {
 	harness.shelveFilms(t)
 	harness.identifyFilm(t)
 	for failure, want := range map[error]string{
-		opensubtitles.ErrNoLogin:      `"reason":"noLogin"`,
-		opensubtitles.ErrLoginRefused: `"reason":"loginRefused"`,
+		opensubtitles.ErrLoginRefused:                                        `"reason":"loginRefused"`,
 		fmt.Errorf("opensubtitles: %w: status 503", outbound.ErrUnavailable): `"reason":"unavailable"`,
 		&providers.QuotaSpentError{ResetAt: resetAt}:                         `"downloadsResetAtMs":1790661600000`,
 		&outbound.RateLimitedError{Provider: "OpenSubtitles", RetryAfter: 2 * time.Second}: `"message":` +

@@ -211,6 +211,10 @@ export const enPlay = {
       language: "Language",
       search: "Search OpenSubtitles",
       allowance: "{{remaining}} of {{allowed}} downloads left today.",
+      // Without an account, the count is known only once a download that day says it (D917).
+      allowanceUnknown: "OpenSubtitles limits how many subtitles can be downloaded each day.",
+      noAccount:
+        "This server has no OpenSubtitles account, so it gets only a few downloads a day. An admin can add a free account in Settings for more.",
       unverified:
         "Downloaded subtitles aren't checked against the sound, so one can run early or late, or be timed for a different cut. If it is, Subtitle timing shifts it.",
       none: "OpenSubtitles has no {{language}} subtitles for this video.",
@@ -222,10 +226,17 @@ export const enPlay = {
       downloads: "downloads: {{count}}",
       fetch: "Download",
       quotaSpent: "Today's downloads are spent; they start again at {{when}}.",
+      // The pop-up a download that finds them spent opens (D917).
+      spent: {
+        heading: "No downloads left today",
+        when: "OpenSubtitles allows no more subtitle downloads today. They start again at {{when}}.",
+        whenUnsaid: "OpenSubtitles allows no more subtitle downloads today. Try again tomorrow.",
+        noAccount:
+          "Without an OpenSubtitles account, this server gets only a few downloads a day. An admin can add a free account in Settings for more.",
+      },
       nothingToSearchBy:
         "This file is not identified yet, so there is nothing to ask OpenSubtitles by. Identify it first, or scan it again.",
       reason: {
-        noLogin: "No OpenSubtitles account is set up. An admin can add one in Settings.",
         loginRefused:
           "OpenSubtitles refused the account's login. An admin can change it in Settings.",
         notConfigured: "This server does not download subtitles.",

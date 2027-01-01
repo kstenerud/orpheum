@@ -46481,3 +46481,41 @@ refusing edits or commits while they run (a wait the agent must remember, the ow
 - 1: `test_it_holds_the_tree_the_quick_part_passed_on_and_an_edit_since_leaves_it_be` in scripts/tests/test_browser_snapshot.py, `test_a_tree_git_does_not_hold_is_no_snapshot` in scripts/tests/test_browser_snapshot.py, `test_the_browser_steps_run_in_their_own_tree_and_their_pass_is_make_checks_on_the_quick_parts_tree` in scripts/tests/test_stop_hook.py
 - 2: `test_a_tree_changed_under_the_browser_steps_keeps_their_result` in scripts/tests/test_stop_hook.py, `test_the_browser_steps_failure_blocks_the_next_turns_end_once` in scripts/tests/test_stop_hook.py, `test_a_tree_that_could_not_be_set_blocks_the_next_turns_end_saying_so` in scripts/tests/test_stop_hook.py, `test_no_quick_part_passed_runs_no_browser_step` in scripts/tests/test_stop_hook.py
 - 3: `test_browser_steps_still_running_on_a_tree_since_changed_are_waited_for_then_the_quick_part_runs` in scripts/tests/test_stop_hook.py, `test_browser_steps_running_past_the_wait_put_the_quick_part_off_until_they_end` in scripts/tests/test_stop_hook.py, `test_the_put_off_waiter_waits_for_the_browser_steps_then_runs_the_quick_part_and_starts_them_again` in scripts/tests/test_stop_hook.py
+
+## D917 — A subtitle downloads without an OpenSubtitles account, on the application's key alone, and a spent day opens a pop-up, amending D224
+
+**Decided** (2027-01-01), by the project owner: *"if a user isn't logged in with an account on
+opensubtitles, they can still do unlimited searches, and up to 5 downloads per 24h ... If what the
+agent said is true, we should allow people to download subtitles without an account, and give them
+a popup explaining when they hit their daily quota. I also want to be sure that entering their
+username and password is indeed the way to set up opensubtitles rather than setting up a user key."*
+Checked against the sources on 2027-01-01
+([opensubtitles-api.md](../design/research/opensubtitles-api.md) §6): OpenSubtitles' help pages say
+a search is not limited and a download without an account is, 5 per 24 hours per address; a
+download asked with Orpheum's key and no login was answered with its link. Amends
+[D224](#d224--a-fetched-subtitle-uses-the-servers-opensubtitles-login-finds-the-file-by-its-identity-and-its-provider-hash-shows-the-providers-own-count-and-is-converted-by-the-node)
+§1, under which nothing was fetched until an admin set a login.
+
+1. **The login is optional.** With none set, a search and a download go on the application's key
+   alone, and OpenSubtitles counts the downloads by the server's address. A login set raises the
+   day's count to its account's; a login OpenSubtitles refuses still refuses, and is not passed
+   over for the key alone, since the admin meant the account to be used.
+2. **The login stays a username and password**, as D224 §2 has it: OpenSubtitles bans an
+   application whose users enter an API key of their own (opensubtitles-api.md §1), and its
+   accounts have no key a user could give instead.
+3. **The count without an account is what the day's last download said.** `/infos/user`, which
+   says an account's, answers only a login; a download's answer says the day's downloads made and
+   left. Until one that day, the count is unknown, and the search says only that OpenSubtitles
+   limits downloads a day and that an admin can add a free account in Settings for more. The
+   allowance's body says `hasAccount` and `isCountKnown`, and the protocol goes to 18.
+4. **A download that finds the day spent opens a pop-up** (an alert dialog over the search): no
+   downloads are left today, when they start again where OpenSubtitles said, and, without an
+   account, that one gives more. The search's Download buttons are then off until it is asked
+   again.
+
+**Not chosen:** a user's own API key (§2, forbidden); falling back to the key alone when the login
+is refused (§1).
+
+**Direct form:** this is the direct form.
+
+**Status:** decided (2027-01-01).

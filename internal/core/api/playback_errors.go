@@ -54,9 +54,6 @@ func (server *Server) playbackError(ctx context.Context, action string, err erro
 	case errors.Is(err, subtitles.ErrNoSubtitler):
 		return providerRefusal(ReasonNotConfigured,
 			"this server fetches no subtitles")
-	case errors.Is(err, opensubtitles.ErrNoLogin):
-		return providerRefusal(ReasonNoLogin,
-			"no OpenSubtitles login is set; an admin can set it in Settings")
 	case errors.Is(err, opensubtitles.ErrLoginRefused):
 		return providerRefusal(ReasonLoginRefused,
 			"OpenSubtitles refused the login; an admin can change it in Settings")
@@ -65,7 +62,7 @@ func (server *Server) playbackError(ctx context.Context, action string, err erro
 			"OpenSubtitles is not answering; try again later")
 	case isSpent:
 		return newDetailedError(http.StatusTooManyRequests,
-			"the OpenSubtitles account's downloads for today are spent",
+			"today's OpenSubtitles downloads are spent",
 			QuotaExhaustedDetailBody{DownloadsResetAtMs: spent.ResetAt.UnixMilli()})
 	case isLimited:
 		return providerRateLimited(limited)

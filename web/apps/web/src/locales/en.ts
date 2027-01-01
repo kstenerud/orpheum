@@ -184,7 +184,6 @@ const enOwn = {
     providerReason: {
       noKey: "The outside service has no key set up. An admin can set it in Settings.",
       keyRefused: "The outside service refused its key. An admin can change it in Settings.",
-      noLogin: "The outside service has no account set up. An admin can add one in Settings.",
       loginRefused:
         "The outside service refused the account's login. An admin can change it in Settings.",
       notConfigured: "This server does not use that outside service.",

@@ -28,7 +28,13 @@ afterEach(() => {
 const offer: Answer = [
   200,
   {
-    allowance: { remainingDownloads: 19, allowedDownloads: 20, isVip: false },
+    allowance: {
+      remainingDownloads: 19,
+      allowedDownloads: 20,
+      isVip: false,
+      hasAccount: true,
+      isCountKnown: true,
+    },
     didAskByIds: true,
     didAskByOpensubtitlesHash: true,
     candidates: [
@@ -128,7 +134,13 @@ it("says an empty search of a file not identified yet asked only for subtitles m
     "GET /files/2/subtitle-candidates": [
       200,
       {
-        allowance: { remainingDownloads: 19, allowedDownloads: 20, isVip: false },
+        allowance: {
+          remainingDownloads: 19,
+          allowedDownloads: 20,
+          isVip: false,
+          hasAccount: true,
+          isCountKnown: true,
+        },
         didAskByIds: false,
         didAskByOpensubtitlesHash: true,
         candidates: [],
@@ -171,15 +183,30 @@ it("says when today's downloads are spent, and when they come back", async () =>
   );
 });
 
-it("tells a person when no OpenSubtitles account is set up", async () => {
+// Without an account the server downloads on OpenSubtitles' application key alone, a few a day,
+// and a download that finds them spent opens a pop-up saying so (D917).
+it("downloads with no OpenSubtitles account, and a download past the day's few opens a pop-up", async () => {
   const services = servedBy({
     "GET /files/2/subtitle-candidates": [
-      503,
+      200,
+      {
+        ...(offer[1] as object),
+        allowance: {
+          remainingDownloads: 0,
+          allowedDownloads: 0,
+          isVip: false,
+          hasAccount: false,
+          isCountKnown: false,
+        },
+      },
+    ],
+    "POST /files/2/subtitles": [
+      429,
       {
         error: {
-          code: "providerError",
-          message: "x",
-          detail: { reason: "noLogin" },
+          code: "quotaExhausted",
+          message: "a note for developers",
+          detail: { downloadsResetAtMs: 1790661600000 },
         },
       },
     ],
@@ -189,7 +216,38 @@ it("tells a person when no OpenSubtitles account is set up", async () => {
   );
   await click(buttonWithText(mounted.container, "Find subtitles…"));
   await click(buttonWithText(mounted.container, "Search OpenSubtitles"));
-  expect(mounted.container.textContent).toContain("No OpenSubtitles account is set up.");
+  const text = mounted.container.textContent;
+  expect(text).toContain("OpenSubtitles limits how many subtitles can be downloaded each day.");
+  expect(text).toContain("This server has no OpenSubtitles account");
+  expect(text).not.toContain("downloads left today");
+  const download = (): HTMLButtonElement =>
+    mounted!.container.querySelectorAll<HTMLButtonElement>(".subtitle-search li button")[0]!;
+  expect(download().disabled).toBe(false);
+  await click(download());
+  const popUp = document.querySelector<HTMLElement>('[role="alertdialog"]');
+  expect(popUp?.textContent).toMatch(/No downloads left today.*They start again at \d/su);
+  expect(popUp?.textContent).toContain("Without an OpenSubtitles account");
+  expect(mounted.container.querySelector('[role="alert"]')).toBeNull();
+  expect(download().disabled).toBe(true);
+  await click(buttonWithText(popUp!, "OK"));
+  expect(document.querySelector('[role="alertdialog"]')).toBeNull();
+});
+
+it("says when today's downloads are spent with an account, without offering one", async () => {
+  const services = servedBy({
+    "GET /files/2/subtitle-candidates": offer,
+    "POST /files/2/subtitles": [429, { error: { code: "quotaExhausted", message: "x" } }],
+  });
+  mounted = await mount(
+    withServices(<FindSubtitles fileId={2} onFetched={() => undefined} />, services),
+  );
+  await click(buttonWithText(mounted.container, "Find subtitles…"));
+  await click(buttonWithText(mounted.container, "Search OpenSubtitles"));
+  expect(mounted.container.textContent).not.toContain("no OpenSubtitles account");
+  await click(mounted.container.querySelectorAll(".subtitle-search li button")[0]);
+  const popUp = document.querySelector<HTMLElement>('[role="alertdialog"]');
+  expect(popUp?.textContent).toContain("Try again tomorrow.");
+  expect(popUp?.textContent).not.toContain("account");
 });
 
 it("tells a person when OpenSubtitles is not answering", async () => {

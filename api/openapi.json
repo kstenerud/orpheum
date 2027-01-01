@@ -200,13 +200,23 @@
       "AllowanceBody": {
         "properties": {
           "allowedDownloads": {
+            "description": "0 when isCountKnown is false",
             "format": "int64",
             "type": "integer"
+          },
+          "hasAccount": {
+            "description": "Whether an admin set an OpenSubtitles account; without one, fewer downloads a day",
+            "type": "boolean"
+          },
+          "isCountKnown": {
+            "description": "Without an account, the count is known only after a download that day",
+            "type": "boolean"
           },
           "isVip": {
             "type": "boolean"
           },
           "remainingDownloads": {
+            "description": "0 when isCountKnown is false",
             "format": "int64",
             "type": "integer"
           }
@@ -214,7 +224,9 @@
         "required": [
           "remainingDownloads",
           "allowedDownloads",
-          "isVip"
+          "isVip",
+          "hasAccount",
+          "isCountKnown"
         ],
         "type": "object"
       },
@@ -2991,13 +3003,13 @@
             "type": "integer"
           },
           "remainingDownloads": {
+            "description": "Absent when unknown: without an account, until a download that day",
             "format": "int64",
             "type": "integer"
           }
         },
         "required": [
-          "fetchedSubtitleId",
-          "remainingDownloads"
+          "fetchedSubtitleId"
         ],
         "type": "object"
       },
@@ -7970,7 +7982,6 @@
             "enum": [
               "noKey",
               "keyRefused",
-              "noLogin",
               "loginRefused",
               "notConfigured",
               "unavailable",

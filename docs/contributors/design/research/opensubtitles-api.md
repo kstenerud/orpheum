@@ -63,8 +63,8 @@ VIP. VIP for Bazarr belonged to the old opensubtitles.org API, which is being sh
 - Login returns `base_url`: `api.opensubtitles.com`, or `vip-api.opensubtitles.com` for a VIP
   account, and every later request goes there (login).
 - Every request is at most 5 a second per IP (best-practices), with `Accept: */*`, `Api-Key`,
-  `User-Agent`, and `Authorization: Bearer <JWT>` once logged in, which `/download` and
-  `/infos/user` require.
+  `User-Agent`, and `Authorization: Bearer <JWT>` once logged in, which `/infos/user` requires.
+  *(Corrected 2027-01-01: this said `/download` requires it too; measured in §6, it does not.)*
 - Follow redirects; to avoid them, send query parameters sorted, lower-case, without defaults, an
   IMDb id without `tt` or leading zeros. Retry a 5xx after a second (best-practices).
 
@@ -101,3 +101,23 @@ commercial use; it says nothing about the API.
 - The count of downloads left and the time it resets are the provider's (D224 §4 already).
 - A free account's subtitles may carry advertising lines: the owner decides what we do with them
   (asked).
+
+## 6. Without an account, measured (2027-01-01)
+
+Asked by the owner whether a server with no OpenSubtitles login can still download (D917).
+
+- **OpenSubtitles' help pages say so.** "Without an account: You can download up to 5 subtitles
+  per day" and "With a free account: You can download up to 20 subtitles per day, simply by
+  signing up with a username and password"
+  (<https://opensubtitles.tawk.help/article/about-the-api>); "Anonymous Users: 5 downloads per 24
+  hours per IP", "there is no limit on searching for subtitles, downloading is restricted", and
+  from 10 for a logged-in regular user to 1000 for a VIP
+  (<https://opensubtitles.tawk.help/article/getting-started>). The two pages disagree on the free
+  account, 20 or 10; §2's table has 20.
+- **The API answers it.** From the sandbox, with Orpheum's key, `User-Agent: Orpheum v0.15` and no
+  `Authorization`: `GET /subtitles` answered 200 with 14 results, and `POST /download` answered 200
+  with its `link`, `requests: 1`, `remaining: 99`, a `reset_time_utc` at the end of the UTC day,
+  and `uk: "app_ud_…"`. Orpheum's consumer is still marked "under development", so it has §2's 100
+  a day; once it is not, a server with no login has 5 a day for its address.
+- **A user's key is not the way to add an account.** Neither page names one, and the getting-started
+  guide forbids letting users enter their own (§1). A login, username and password, is the way.

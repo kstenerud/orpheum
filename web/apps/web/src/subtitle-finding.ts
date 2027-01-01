@@ -10,7 +10,7 @@ import type { Api } from "@orpheum/sdk/client";
 import type { components } from "@orpheum/sdk/gen/api";
 
 import { idempotent } from "@orpheum/sdk/idempotent";
-import { dataOrThrow } from "./problem.ts";
+import { ApiProblem, dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.ts";
 import { useRequest, type RequestState } from "./use-request.ts";
 
@@ -69,8 +69,15 @@ export interface SubtitleFinding {
   readonly requestState: RequestState;
   /** Lists the candidates in language, handing them to onListed. */
   readonly search: (language: string, onListed: (offer: SubtitleOffer) => void) => void;
-  /** Fetches the candidate chosen, then calls onFetched. */
-  readonly fetch: (chosen: CandidateChosen, onFetched: () => void) => void;
+  /**
+   * Fetches the candidate chosen, then calls onFetched; or, where today's downloads are spent,
+   * onSpent with when they start again, in Unix milliseconds where the server said (D917).
+   */
+  readonly fetch: (
+    chosen: CandidateChosen,
+    onFetched: () => void,
+    onSpent: (resetAtMs: number | undefined) => void,
+  ) => void;
 }
 
 /**
@@ -92,9 +99,18 @@ export function useSubtitleFinding(
         onListed(await listCandidates(api, { fileId, headers }, language));
       });
     },
-    fetch: (chosen, onFetched) => {
+    fetch: (chosen, onFetched, onSpent) => {
       runRequest(async (idempotencyKey) => {
-        await fetchCandidate(api, { fileId, headers, ...chosen }, idempotencyKey);
+        try {
+          await fetchCandidate(api, { fileId, headers, ...chosen }, idempotencyKey);
+        } catch (cause) {
+          const spent = cause instanceof ApiProblem ? cause.withCode("quotaExhausted") : undefined;
+          if (spent === undefined) {
+            throw cause;
+          }
+          onSpent(spent.detail?.downloadsResetAtMs);
+          return;
+        }
         onFetched();
       });
     },

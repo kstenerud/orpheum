@@ -43,7 +43,6 @@ type ProviderReason string
 const (
 	ReasonNoKey         ProviderReason = "noKey"
 	ReasonKeyRefused    ProviderReason = "keyRefused"
-	ReasonNoLogin       ProviderReason = "noLogin"
 	ReasonLoginRefused  ProviderReason = "loginRefused"
 	ReasonNotConfigured ProviderReason = "notConfigured"
 	ReasonUnavailable   ProviderReason = "unavailable"
@@ -61,7 +60,7 @@ const (
 // providerReasons is every ProviderReason: the one list, which the document enumerates.
 func providerReasons() []ProviderReason {
 	return []ProviderReason{
-		ReasonNoKey, ReasonKeyRefused, ReasonNoLogin, ReasonLoginRefused, ReasonNotConfigured, ReasonUnavailable,
+		ReasonNoKey, ReasonKeyRefused, ReasonLoginRefused, ReasonNotConfigured, ReasonUnavailable,
 		ReasonUnreadable, ReasonNotSupported, ReasonRefused,
 	}
 }

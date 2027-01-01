@@ -3535,10 +3535,20 @@ export interface components {
             revoked: number;
         };
         AllowanceBody: {
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description 0 when isCountKnown is false
+             */
             allowedDownloads: number;
+            /** @description Whether an admin set an OpenSubtitles account; without one, fewer downloads a day */
+            hasAccount: boolean;
+            /** @description Without an account, the count is known only after a download that day */
+            isCountKnown: boolean;
             isVip: boolean;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description 0 when isCountKnown is false
+             */
             remainingDownloads: number;
         };
         AnswerV2: {
@@ -4570,8 +4580,11 @@ export interface components {
              * @description The new track; a playback started again offers it
              */
             fetchedSubtitleId: number;
-            /** Format: int64 */
-            remainingDownloads: number;
+            /**
+             * Format: int64
+             * @description Absent when unknown: without an account, until a download that day
+             */
+            remainingDownloads?: number;
         };
         FileAvailabilityOutputBody: {
             unavailable?: components["schemas"]["UnavailableBody"];
@@ -6308,7 +6321,7 @@ export interface components {
             /** Format: int64 */
             notAnsweringAtMs?: number;
             /** @enum {string} */
-            reason: "noKey" | "keyRefused" | "noLogin" | "loginRefused" | "notConfigured" | "unavailable" | "unreadable" | "notSupported" | "refused";
+            reason: "noKey" | "keyRefused" | "loginRefused" | "notConfigured" | "unavailable" | "unreadable" | "notSupported" | "refused";
         };
         PutOverrideInputBody: {
             /** @description The value; year, runtimeMs and recordedAt (an other video's, Unix milliseconds) are whole numbers */

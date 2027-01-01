@@ -146,19 +146,10 @@ type heldLink struct {
 func (client *Client) Download(ctx context.Context, providerFileID int64) (Downloaded, error) {
 	held, isHeld := client.heldLink(providerFileID)
 	if !isHeld {
-		body, err := json.Marshal(map[string]any{"file_id": providerFileID, "sub_format": "srt"})
-		if err != nil {
-			return Downloaded{}, fmt.Errorf("opensubtitles: encode the download: %w", err)
+		var err error
+		if held, err = client.spendDownload(ctx, providerFileID); err != nil {
+			return Downloaded{}, err
 		}
-		var answer downloadAnswer
-		download := apiRequest{cost: providers.CostCounted, method: http.MethodPost, path: "/download", body: body}
-		downloadErr := client.callAuthorised(ctx, download, &answer)
-		if downloadErr != nil {
-			return Downloaded{}, downloadErr
-		}
-		client.provider.RecordQuota(answer.Remaining, answer.resetAt())
-		held = heldLink{answer: answer, usedUntil: client.clock.Now().Add(linkLife)}
-		client.holdLink(providerFileID, held)
 	}
 	text, err := client.fetchRetrying(ctx, held.answer.Link)
 	if err != nil {
@@ -172,6 +163,30 @@ func (client *Client) Download(ctx context.Context, providerFileID int64) (Downl
 		Body: text, FileName: textindex.Line(answer.FileName), RemainingDownloads: answer.Remaining,
 		DownloadsResetAt: answer.resetAt(),
 	}, nil
+}
+
+// spendDownload asks for a file's link, spending one of the day's downloads, and keeps it.
+func (client *Client) spendDownload(ctx context.Context, providerFileID int64) (heldLink, error) {
+	body, err := json.Marshal(map[string]any{"file_id": providerFileID, "sub_format": "srt"})
+	if err != nil {
+		return heldLink{}, fmt.Errorf("opensubtitles: encode the download: %w", err)
+	}
+	var answer downloadAnswer
+	download := apiRequest{cost: providers.CostCounted, method: http.MethodPost, path: "/download", body: body}
+	if err = client.callAuthorised(ctx, download, &answer); err != nil {
+		spent, isSpent := errors.AsType[*providers.QuotaSpentError](err)
+		if isSpent && !client.hasSession() {
+			client.noteKeyAloneSpent(spent.ResetAt)
+		}
+		return heldLink{}, err
+	}
+	client.provider.RecordQuota(answer.Remaining, answer.resetAt())
+	if !client.hasSession() {
+		client.noteKeyAloneCount(answer)
+	}
+	held := heldLink{answer: answer, usedUntil: client.clock.Now().Add(linkLife)}
+	client.holdLink(providerFileID, held)
+	return held, nil
 }
 
 // mayWorkLater is a link's failure that says nothing of the link: unavailable, or rate limited.
@@ -232,10 +247,39 @@ func (client *Client) fetchRetrying(ctx context.Context, link string) ([]byte, e
 //
 //nolint:tagliatelle // OpenSubtitles' field names
 type downloadAnswer struct {
-	Link         string `json:"link"`
-	FileName     string `json:"file_name"`
+	Link     string `json:"link"`
+	FileName string `json:"file_name"`
+	// Requests is the downloads made this day, this one counted, and Remaining those left:
+	// together, the day's allowance.
+	Requests     int    `json:"requests"`
 	Remaining    int    `json:"remaining"`
 	ResetTimeUTC string `json:"reset_time_utc"`
+}
+
+// noteKeyAloneCount keeps what a download made with the key alone said of the day's count, which
+// Allowance then says: without a login, nothing else answers it (D917).
+func (client *Client) noteKeyAloneCount(answer downloadAnswer) {
+	allowed := max(answer.Requests+answer.Remaining, 0)
+	client.provider.RecordAllowance(allowed)
+	client.mutex.Lock()
+	defer client.mutex.Unlock()
+	client.keyAloneCount = keyAloneCount{
+		allowed: allowed, remaining: max(answer.Remaining, 0), resetAt: answer.resetAt(),
+	}
+}
+
+// noteKeyAloneSpent keeps that the key alone's day is spent until resetAt, as a refused download said.
+func (client *Client) noteKeyAloneSpent(resetAt time.Time) {
+	client.mutex.Lock()
+	defer client.mutex.Unlock()
+	client.keyAloneCount.remaining, client.keyAloneCount.resetAt = 0, resetAt
+}
+
+// hasSession is whether a login is in use, so a request just made went with it.
+func (client *Client) hasSession() bool {
+	client.mutex.Lock()
+	defer client.mutex.Unlock()
+	return client.session.token != ""
 }
 
 // resetAt is when the account's count starts again; zero when OpenSubtitles did not say.
@@ -279,16 +323,28 @@ func (client *Client) fetchLink(ctx context.Context, link string) ([]byte, error
 	return answer.Body, nil
 }
 
-// Allowance is the account's downloads: how many are left of how many a day.
+// Allowance is the server's downloads: how many are left of how many a day, when that is known, and
+// whether they are an account's or, with no login set, the key alone's, counted for the server's
+// address (D917).
 type Allowance struct {
 	RemainingDownloads int
 	AllowedDownloads   int
 	IsVIP              bool
+	HasAccount         bool
+	// IsCountKnown is false for the key alone until a download this day, which alone says it.
+	IsCountKnown bool
 }
 
 // Allowance asks OpenSubtitles what the account has left, which a person sees before they choose
-// (D224 §4).
+// (D224 §4); with no login set it says what the last download said, asking nothing.
 func (client *Client) Allowance(ctx context.Context) (Allowance, error) {
+	current, err := client.currentSession(ctx)
+	if err != nil {
+		return Allowance{}, err
+	}
+	if current.token == "" {
+		return client.keyAloneAllowance(), nil
+	}
 	var answer allowanceAnswer
 	allowance := apiRequest{cost: providers.CostRequest, method: http.MethodGet, path: "/infos/user"}
 	if err := client.callAuthorised(ctx, allowance, &answer); err != nil {
@@ -298,8 +354,19 @@ func (client *Client) Allowance(ctx context.Context) (Allowance, error) {
 	client.provider.RecordQuota(answer.Data.RemainingDownloads, time.Time{})
 	return Allowance{
 		RemainingDownloads: answer.Data.RemainingDownloads, AllowedDownloads: answer.Data.AllowedDownloads,
-		IsVIP: answer.Data.VIP,
+		IsVIP: answer.Data.VIP, HasAccount: true, IsCountKnown: true,
 	}, nil
+}
+
+// keyAloneAllowance is the key alone's day as its last download said it; unknown once that day is over.
+func (client *Client) keyAloneAllowance() Allowance {
+	client.mutex.Lock()
+	defer client.mutex.Unlock()
+	count := client.keyAloneCount
+	if count.resetAt.IsZero() || !client.clock.Now().Before(count.resetAt) {
+		return Allowance{}
+	}
+	return Allowance{RemainingDownloads: count.remaining, AllowedDownloads: count.allowed, IsCountKnown: true}
 }
 
 // allowanceAnswer is what /infos/user answers.
