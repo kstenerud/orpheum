@@ -60,7 +60,9 @@ rests on, so the claim can be checked against them; a total goes stale with the 
   false from the release on, and not rewritten when the release changed what it meant. D908 was
   written from that note, not checked against D675 or the gate, and the owner approved it on the
   lead's word. The agent building it then met the gate, and the lead put to the owner a choice
-  between a wire change and the version staying, as if both were open.
+  between a wire change and the version staying, as if both were open. Its recommendation, to carry the
+  flag in the roster's `catchingUp` status, was shaped by the same stale rule: that status is one
+  value ranked below `buffering` and `suspended`, so it would hide the flag the page acts on.
 - **Caught by:** the gate first (the agent's commit failed it), then the owner, asking how a
   proposal came to change the wire and keep the version.
 - **Gate:** the test caught the code, not the decision. The decision gets none mechanically: a
