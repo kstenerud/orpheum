@@ -130,8 +130,11 @@ events, streams and `WebSocket`.
   `returnsBeforeSeeksOnly` returns cost it more than `leaveDriftUpToMs`, it corrects by seeks alone,
   beyond `seekOnlyLeaveDriftUpToMs`, each aimed past the group by what its seeks have learned to lose
   (D268 §2). While its film plays on a wireless receiver, AirPlay's (`isOnWirelessTarget`, the
-  player's reading), its drift is left alone, by nudges and seeks alike, up to
-  `receiverLeavesDriftUpToMs`, about 2 s (`followedTuning`, D522 §2).
+  player's reading), its drift is left alone, by nudges and seeks alike, up to the welcome's
+  `receiverLeaveDriftUpToMs`, about 2 s (`followedTuning`, D522 §2). Each state tells the core the
+  one number its corrections leave alone now, the rate's, the seeks' or the receiver's
+  (`DriftCorrector.leavesDriftUpToMs`, `leavesDriftUpToMs`), which `driftCorrection` and
+  `seekOnlyCorrection` act on, so the core judges it in step by the drift it is left at (D911 §1).
   `src/together-follow-devices.test.ts`, `src/together-drift.test.ts`,
   `src/together-follow.test.ts`, `src/together-follow-receiver.test.ts`.
 - **A player its session's roster names as its leader is never steered** (D371 §1): it plays as a
@@ -148,7 +151,9 @@ events, streams and `WebSocket`.
   back for it (D374); the core alone says when that is over, by its roster device's `isCatchingUp`,
   and the page follows while it is and leads uncorrected, at its group's rate, once it is not,
   whatever its own projection says (D908, D909 §1; `isCatchingUpOf`, `LeaderCatchUp`;
-  `src/together-leader.test.ts`, "follows its group while the core says it catches up"); and it tells its
+  `src/together-leader.test.ts`, "follows its group while the core says it catches up"), a leader
+  that corrects by seeks alone told it is over within the drift its seeks leave alone (D911 §1;
+  "250 ms off is told its catch-up is over"); and it tells its
   session how it plays the film, its delivery, the quality it began and the link it chose it on, for
   a cast's remote to show (D371 §4), in a playback apart from its state, said only as it changes
   (`setPlayback`, `reportPlayback`, D905 §4), and, where its page reads it (`readSound`), how its film sounds:

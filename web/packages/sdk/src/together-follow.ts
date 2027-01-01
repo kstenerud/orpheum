@@ -31,6 +31,7 @@ import { startGateOf, type StartGate } from "./start-gate.ts";
 import { bufferingCauseOf, bufferingNote, HoldingNotes } from "./together-buffering.ts";
 import { followedTuning, RecentEvents, type FollowOptions } from "./together-follow-options.ts";
 import { HAVE_FUTURE_DATA } from "./media-element.ts";
+import type { SyncTuning } from "./together-tuning.ts";
 
 export { browserPauseWindowMs, scrubPauseWindowMs } from "./together-lead.ts";
 export {
@@ -193,6 +194,9 @@ export class GroupFollower {
       isBuffering,
       readyOnMs: this.#refill.readyOnMs(this.#media),
       ...(loadsFaster === undefined ? {} : { loadsFaster }),
+      // What its corrections leave alone, a leader's as if it followed: the core judges it in step
+      // within it (D911 §1).
+      leavesDriftUpToMs: this.#corrector.leavesDriftUpToMs(this.#followedTuning()),
       ...(this.#options.page?.visibilityState === "hidden" ? { isPageHidden: true } : {}),
       ...remembered,
       // Its film played to its end, which its leader's stops a group with nothing next (D516).
@@ -663,8 +667,12 @@ export class GroupFollower {
       group,
       nowMs,
       expectedMs: expectedGroupPositionMs(snapshot, nowMs) ?? group.positionMs,
-      // On a wireless receiver its drift is left alone up to about 2 s (D522 §2).
-      tuning: followedTuning(snapshot.tuning, this.#isOnReceiver()),
+      tuning: this.#followedTuning(),
     };
+  }
+
+  /** The tuning it follows by: on a wireless receiver its drift is left alone up to about 2 s (D522 §2). */
+  #followedTuning(): SyncTuning {
+    return followedTuning(this.#connection.snapshot().tuning, this.#isOnReceiver());
   }
 }

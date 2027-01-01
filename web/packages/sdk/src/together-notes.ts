@@ -28,6 +28,11 @@ export interface PlayerState {
   readonly readyOnMs?: number;
   readonly loadsFaster?: number;
   /**
+   * How far off its group its page leaves its player uncorrected now, by the number its corrections
+   * act on (DriftCorrector.leavesDriftUpToMs): the core judges it in step within it (D911 §1).
+   */
+  readonly leavesDriftUpToMs?: number;
+  /**
    * Whether its page is hidden where hiding pauses its film, a handheld's, a locked phone's: such a
    * device cannot lead its session (D372 §5). Absent where hiding pauses nothing.
    */
@@ -54,11 +59,17 @@ export interface PlayerState {
 }
 
 /**
- * A state's flags as the server reads them, by their names on the wire, each sent only while it
- * holds: isPageHidden, remembersPlace, isAtTheEnd, isSwitchingSound.
+ * A state's optional parts as the server reads them, by their names on the wire, each sent only
+ * where the page knows it or while it holds: the numbers readyOnMs, loadsFaster and
+ * leavesDriftUpToMs, and the flags isPageHidden, remembersPlace, isAtTheEnd and isSwitchingSound.
  */
-export function stateFlagsOf(state: PlayerState): Readonly<Record<string, true>> {
+export function stateExtrasOf(state: PlayerState): Readonly<Record<string, number | true>> {
   return {
+    ...(state.readyOnMs === undefined ? {} : { readyOnMs: state.readyOnMs }),
+    ...(state.loadsFaster === undefined ? {} : { loadsFaster: state.loadsFaster }),
+    ...(state.leavesDriftUpToMs === undefined
+      ? {}
+      : { leavesDriftUpToMs: state.leavesDriftUpToMs }),
     ...(state.isPageHidden === true ? { isPageHidden: true } : {}),
     ...(state.isPlaceRemembered === true ? { remembersPlace: true } : {}),
     ...(state.isAtTheEnd === true ? { isAtTheEnd: true } : {}),

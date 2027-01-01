@@ -191,6 +191,7 @@ export const welcome = {
     nudgeMostPercent: 10,
     seekDriftBeyondMs: 3000,
     seekOnlyLeaveDriftUpToMs: 400,
+    receiverLeaveDriftUpToMs: 2000,
     catchUpBufferPercent: 80,
     settleAfterChangeMs: 300,
     shouldNudgeKeepPitch: true,

@@ -368,6 +368,7 @@ describe("a player following its group", () => {
       isPlaying: false,
       isBuffering: false,
       readyOnMs: 10_000,
+      leavesDriftUpToMs: startingTuning.leaveDriftUpToMs,
     };
     expect(reports.at(-1)).toEqual(ready);
   });

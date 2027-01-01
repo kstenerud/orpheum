@@ -417,6 +417,7 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
       nudgeMostPercent: 5,
       seekDriftBeyondMs: 4000,
       seekOnlyLeaveDriftUpToMs: 500,
+      receiverLeaveDriftUpToMs: 2500,
       catchUpBufferPercent: 60,
       settleAfterChangeMs: 450,
       shouldNudgeKeepPitch: false,

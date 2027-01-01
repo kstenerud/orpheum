@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   everyRight,
   noRight,
+  startingTuning,
   type GroupView,
   type RosterDevice,
   type RosterMember,
@@ -381,6 +382,71 @@ describe("a player that leads its session (D371 §1)", () => {
     expect(notes.filter((note) => note.kind === "nudged")).toHaveLength(nudges);
     expect(reports.length).toBe(caughtUp);
     expect(commands).toEqual([]);
+  });
+
+  it("corrects by seeks alone as it catches up, tells the core so, and 250 ms off is told its catch-up is over and leads (D908 §3, D911 §1)", () => {
+    const media = new FakeMedia();
+    // As an iPhone's does: 220 ms lost each time a nudge ends (the owner's tests, 2026-10-08).
+    let rate = 1;
+    Object.defineProperty(media, "playbackRate", {
+      get: () => rate,
+      set: (next: number) => {
+        if (rate !== 1 && next === 1) {
+          media.currentTime -= 0.22;
+        }
+        rate = next;
+      },
+    });
+    media.currentTime = 60;
+    media.paused = false;
+    const fake = fakeConnection({ ...paused, state: "playing", positionMs: 60_000 });
+    let isCatchingUp = true; // after its stall, 2 s behind
+    const connection: TogetherConnection = {
+      ...fake.connection,
+      snapshot: () => {
+        const leader = { ...device(thisDevice, "video", true), isCatchingUp };
+        const devices = [leader, device(9, "video")];
+        const member: RosterMember = { id: 1, name: "owner", joinOrder: 0, isHost: true, devices };
+        return { ...fake.connection.snapshot(), deviceId: thisDevice, roster: [member] };
+      },
+    };
+    followGroup(media, connection, { fileId: 5, leads: everyRight, monotonicMs });
+    const { reports, notes } = fake;
+    const groupMs = (): number => 60_000 + monotonicNowMs;
+    /** The core's judge (inStep): in step within what its page says it leaves alone, else 150 ms. */
+    const coreHearsState = (): void => {
+      connection.reportState();
+      const state = reports.at(-1)!;
+      const leftAloneMs = state.leavesDriftUpToMs ?? startingTuning.leaveDriftUpToMs;
+      if (isCatchingUp && Math.abs(groupMs() - state.positionMs) <= leftAloneMs) {
+        isCatchingUp = false;
+        fake.heardNoAnswer();
+      }
+    };
+    monotonicNowMs = 2000;
+    fake.heardNoAnswer();
+    for (
+      let second = 0;
+      second < 40 && !notes.some((note) => note.kind === "correctsBySeeks");
+      second++
+    ) {
+      monotonicNowMs += checkDriftEveryMs;
+      media.currentTime += (rate * checkDriftEveryMs) / 1000;
+      vi.advanceTimersByTime(checkDriftEveryMs);
+    }
+    expect(notes.some((note) => note.kind === "correctsBySeeks")).toBe(true);
+    media.currentTime = (groupMs() - 250) / 1000; // 250 ms behind: its seeks leave it alone
+    expect(isCatchingUp, "still catching up by the core's word").toBe(true);
+    coreHearsState();
+    expect(reports.at(-1)?.leavesDriftUpToMs).toBe(startingTuning.seekOnlyLeaveDriftUpToMs);
+    expect(isCatchingUp, "in step by the drift its page leaves alone").toBe(false);
+    const moves = notes.length;
+    monotonicNowMs += 5000; // 5 s behind by its own projection: leading, it is never steered
+    vi.advanceTimersByTime(3 * checkDriftEveryMs);
+    expect(media.playbackRate).toBe(1);
+    expect(
+      notes.slice(moves).filter((note) => note.kind === "nudged" || note.kind === "sought"),
+    ).toEqual([]);
   });
 
   it("tells its session how it plays the film: its delivery, the quality it began and the link it chose it on (D371 §4)", () => {

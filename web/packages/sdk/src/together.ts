@@ -494,6 +494,7 @@ const tuningSchema: GenericSchema<unknown, SyncTuning> = object({
   nudgeMostPercent: number(),
   seekDriftBeyondMs: number(),
   seekOnlyLeaveDriftUpToMs: number(),
+  receiverLeaveDriftUpToMs: number(),
   catchUpBufferPercent: number(),
   settleAfterChangeMs: number(),
   shouldNudgeKeepPitch: boolean(),

@@ -24,23 +24,17 @@ export const checkDriftEveryMs = 1000;
 export const returnsBeforeSeeksOnly = 2;
 
 /**
- * How far off its group's position a player whose film plays on a wireless receiver, AirPlay's, is
- * left alone, nudged or sought by nothing (D522 §2): the receiver's position reaches the page late
- * and lands its seeks short, and each seek made Safari fire a pause the guest never pressed. A local
- * player is left within the tuning's leaveDriftUpToMs.
- */
-export const receiverLeavesDriftUpToMs = 2000;
-
-/**
  * The tuning a player follows its group by (D250 §1), where isOnReceiver says its film plays on a
- * wireless receiver: left alone within receiverLeavesDriftUpToMs, by nudges and seeks alike, and
- * sought only beyond it at least (D522 §2). Else the welcome's, as it is.
+ * wireless receiver: left alone within the tuning's receiverLeaveDriftUpToMs, by nudges and seeks
+ * alike, and sought only beyond it at least (D522 §2), as the receiver's position reaches the page
+ * late and lands its seeks short, and each seek made Safari fire a pause the guest never pressed.
+ * Else the welcome's, as it is.
  */
 export function followedTuning(tuning: SyncTuning, isOnReceiver: boolean): SyncTuning {
   if (!isOnReceiver) {
     return tuning;
   }
-  const leftAloneMs = receiverLeavesDriftUpToMs;
+  const leftAloneMs = tuning.receiverLeaveDriftUpToMs;
   return {
     ...tuning,
     leaveDriftUpToMs: Math.max(tuning.leaveDriftUpToMs, leftAloneMs),

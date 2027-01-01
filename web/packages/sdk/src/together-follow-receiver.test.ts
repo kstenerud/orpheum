@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { everyRight, noRight, type PlaybackRights } from "./together.ts";
 import { browserPauseWindowMs, checkDriftEveryMs } from "./together-follow.ts";
-import { receiverLeavesDriftUpToMs } from "./together-follow-options.ts";
 import { OwnMoves, personsMovesOf, receiverAnswersWithinMs } from "./together-own-moves.ts";
+import { startingTuning } from "./together-tuning.ts";
 import {
   FakeMedia,
   fakeConnection,
@@ -81,7 +81,19 @@ describe("a guest's sync while its film plays on an AirPlay receiver (D522 §2, 
     checkBehindBy(3000);
     expect(media.playbackRate).toBeGreaterThan(1);
     expect(notes.at(-1)).toMatchObject({ kind: "nudged", driftMs: 3000 });
-    expect(receiverLeavesDriftUpToMs).toBeLessThan(3000);
+    expect(startingTuning.receiverLeaveDriftUpToMs).toBeLessThan(3000);
+  });
+
+  it("tells the core a receiver's drift left alone, and a local player's, which it judges each in step by (D911 §1)", () => {
+    for (const [isOnReceiver, leftAloneMs] of [
+      [true, startingTuning.receiverLeaveDriftUpToMs],
+      [false, startingTuning.leaveDriftUpToMs],
+    ] as const) {
+      const { connection, reports } = playingAlong(isOnReceiver);
+      connection.reportState();
+      expect(reports.at(-1)?.leavesDriftUpToMs).toBe(leftAloneMs);
+      stopEveryFollower();
+    }
   });
 
   it("holds a receiver 280 ms off its paused group where it is, and seeks a local player there", () => {

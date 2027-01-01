@@ -13,6 +13,12 @@ export interface SyncTuning {
    * whose rate's changes cost it more than leaveDriftUpToMs (D268 §2).
    */
   readonly seekOnlyLeaveDriftUpToMs: number;
+  /**
+   * How far off the group's position a player whose film plays on a wireless receiver, AirPlay's, is
+   * left alone, nudged or sought by nothing (D522 §2): the receiver's position reaches the page late
+   * and lands its seeks short. The core holds such a player in step within it too (D911 §2).
+   */
+  readonly receiverLeaveDriftUpToMs: number;
   /** How full a player catching up aims to have its buffer when the group reaches it, in percent. */
   readonly catchUpBufferPercent: number;
   /**
@@ -37,6 +43,7 @@ export const startingTuning: SyncTuning = {
   nudgeMostPercent: 10,
   seekDriftBeyondMs: 3000,
   seekOnlyLeaveDriftUpToMs: 400,
+  receiverLeaveDriftUpToMs: 2000,
   catchUpBufferPercent: 80,
   settleAfterChangeMs: 300,
   shouldNudgeKeepPitch: true,

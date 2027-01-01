@@ -96,6 +96,32 @@ describe("what a device's state tells its session of its player (cut-a §5.1)", 
     expect(lastState()).not.toHaveProperty("isPageHidden");
   });
 
+  it("tells the core, in its state, the drift its page leaves alone, which it judges it in step by (D911 §1)", () => {
+    const sockets = fakeSockets();
+    const connection = createTogetherConnection({
+      credential: "c",
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.open();
+    let leavesDriftUpToMs = 150;
+    connection.setPlayer(() => ({
+      fileId: 7,
+      positionMs: 0,
+      isPlaying: false,
+      isBuffering: false,
+      leavesDriftUpToMs,
+    }));
+    sockets.opened[0]!.onOpen();
+    sockets.opened[0]!.onMessage(JSON.stringify(welcome));
+    const lastState = (): Record<string, unknown> | undefined =>
+      sockets.sent.filter((each) => each["type"] === "state").at(-1);
+    expect(lastState()?.["leavesDriftUpToMs"]).toBe(150);
+    leavesDriftUpToMs = 400; // it corrects by seeks alone now
+    connection.reportState();
+    expect(lastState()?.["leavesDriftUpToMs"]).toBe(400);
+  });
+
   it("tells the group, in its state, that its player played its film to its end, and nothing before (D516)", () => {
     const sockets = fakeSockets();
     const connection = createTogetherConnection({

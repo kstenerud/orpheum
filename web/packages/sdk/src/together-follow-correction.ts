@@ -244,6 +244,17 @@ export class DriftCorrector {
     }
   }
 
+  /**
+   * How far off its group, following by tuning, its correction leaves its player alone now: the
+   * seeks' drift once it corrects by seeks alone (D268 §2), else its rate's; a receiver's where
+   * tuning is widened for one (followedTuning, D522 §2). Its page tells the core this number, which
+   * judges it in step within it (D911 §1), and its corrections act on this number alone, so the two
+   * cannot differ.
+   */
+  leavesDriftUpToMs(tuning: SyncTuning): number {
+    return this.#isCorrectingBySeeks ? tuning.seekOnlyLeaveDriftUpToMs : tuning.leaveDriftUpToMs;
+  }
+
   /** Corrects a playing player's drift from the group: nudged away, or sought across. */
   #correct(where: GroupNow, hasCaughtUp: boolean): void {
     const media = this.#media;
@@ -258,6 +269,7 @@ export class DriftCorrector {
         expectedMs: where.expectedMs,
         actualMs: positionMsOf(media),
         groupRate: where.group.rate,
+        leftAloneMs: this.leavesDriftUpToMs(where.tuning),
       },
       where.tuning,
       isNudging ? this.#returnCost.costMs : 0,
@@ -292,8 +304,8 @@ export class DriftCorrector {
 
   /**
    * Corrects a playing player's drift, behindMs, by seeks alone: skipped across past the group by
-   * what its skips have learned to lose, or sought across to catch up (D268 §2). Its rate is the
-   * group's, a nudge under way when it began correcting so ending.
+   * what its skips have learned to lose, or sought across to catch up (D268 §2), left alone within
+   * leavesDriftUpToMs. Its rate is the group's, a nudge under way when it began correcting so ending.
    */
   #correctBySeeks(where: GroupNow, behindMs: number, hasCaughtUp: boolean): void {
     const correction = seekOnlyCorrection(
@@ -301,6 +313,7 @@ export class DriftCorrector {
         expectedMs: where.expectedMs,
         actualMs: positionMsOf(this.#media),
         groupRate: where.group.rate,
+        leftAloneMs: this.leavesDriftUpToMs(where.tuning),
       },
       where.tuning,
       this.#seekLoss.costMs,

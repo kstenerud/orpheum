@@ -135,4 +135,34 @@ describe("a following player whose rate's returns cost it more than the drift le
     expect(aimsPastMs).toEqual([0, 200]);
     expect(Math.abs(expectedSeconds() - positionSeconds)).toBeLessThan(0.05);
   });
+
+  it("tells the core the drift its seeks leave alone once it corrects by them, the number they act on (D911 §1)", () => {
+    const media = new FakeMedia();
+    // As an iPhone's does: 220 ms lost each time a nudge ends (the owner's tests, 2026-10-08).
+    let rate = 1;
+    Object.defineProperty(media, "playbackRate", {
+      get: () => rate,
+      set: (next: number) => {
+        if (rate !== 1 && next === 1) {
+          media.currentTime -= 0.22;
+        }
+        rate = next;
+      },
+    });
+    const { connection, setGroup, notes, reports } = fakeConnection(paused);
+    followGroup(media, connection, { fileId: 5, leads: noRight, monotonicMs });
+    monotonicNowMs = 1000;
+    setGroup({ ...paused, state: "playing" }, 1000);
+    connection.reportState();
+    expect(reports.at(-1)?.leavesDriftUpToMs).toBe(startingTuning.leaveDriftUpToMs);
+    media.currentTime = 59.6; // 400 ms behind
+    for (let second = 0; second < 60; second++) {
+      monotonicNowMs += checkDriftEveryMs;
+      media.currentTime += (rate * checkDriftEveryMs) / 1000;
+      vi.advanceTimersByTime(checkDriftEveryMs);
+    }
+    expect(notes.some((note) => note.kind === "correctsBySeeks")).toBe(true);
+    connection.reportState();
+    expect(reports.at(-1)?.leavesDriftUpToMs).toBe(startingTuning.seekOnlyLeaveDriftUpToMs);
+  });
 });

@@ -28,6 +28,18 @@ export function expectedPositionMs(
     : group.positionMs;
 }
 
+/**
+ * Where a player is, actualMs, while its group is at expectedMs playing at groupRate, and how far off
+ * it its corrector leaves it alone now (DriftCorrector.leavesDriftUpToMs, D911 §1): the tuning's
+ * number for its kind of correction where absent.
+ */
+export interface PlayerDrift {
+  readonly expectedMs: number;
+  readonly actualMs: number;
+  readonly groupRate: number;
+  readonly leftAloneMs?: number;
+}
+
 /** What to do about the distance between where a player is and where the group is. */
 export type DriftCorrection =
   | { readonly kind: "none" }
@@ -36,7 +48,7 @@ export type DriftCorrection =
 
 /**
  * The correction for a player at actualMs while the group is at expectedMs playing at groupRate:
- * none within tuning's leaveDriftUpToMs, a seek beyond its seekDriftBeyondMs, else a rate that
+ * none within its leftAloneMs, else tuning's leaveDriftUpToMs, a seek beyond its seekDriftBeyondMs, else a rate that
  * closes the gap over nudgeForMs, no further from the group's than its nudgeMostPercent: a larger
  * drift is closed by the nudges that follow (D250 §1). A player being nudged loses returnCostMs as
  * its rate goes back to the group's, as Safari does, some 220 ms each time: it is judged by where it
@@ -45,7 +57,7 @@ export type DriftCorrection =
  * times in two minutes, its sound stuttering at each (the owner's tests, 2026-10-08).
  */
 export function driftCorrection(
-  drift: { readonly expectedMs: number; readonly actualMs: number; readonly groupRate: number },
+  drift: PlayerDrift,
   tuning: SyncTuning,
   returnCostMs = 0,
 ): DriftCorrection {
@@ -54,7 +66,7 @@ export function driftCorrection(
     return { kind: "seek", toMs: drift.expectedMs };
   }
   const afterReturnMs = behindMs + returnCostMs;
-  if (Math.abs(afterReturnMs) <= tuning.leaveDriftUpToMs) {
+  if (Math.abs(afterReturnMs) <= (drift.leftAloneMs ?? tuning.leaveDriftUpToMs)) {
     return { kind: "none" };
   }
   const most = tuning.nudgeMostPercent / 100;
@@ -69,13 +81,14 @@ export type SeekOnlyCorrection =
   | { readonly kind: "seek"; readonly toMs: number };
 
 /**
- * The correction for a player that corrects by seeks alone (D268 §2): none within tuning's
- * seekOnlyLeaveDriftUpToMs, a catch-up seek beyond its seekDriftBeyondMs, and between them a skip,
- * a small seek past the group by what its seeks have learned to lose, seekLossMs at groupRate, so it
- * lands on the group, as MediaSync's seek mode learns its overshoot.
+ * The correction for a player that corrects by seeks alone (D268 §2): none within its drift's
+ * leftAloneMs, else tuning's seekOnlyLeaveDriftUpToMs, a catch-up seek
+ * beyond its seekDriftBeyondMs, and between them a skip, a small seek past the group by what its
+ * seeks have learned to lose, seekLossMs at groupRate, so it lands on the group, as MediaSync's seek
+ * mode learns its overshoot.
  */
 export function seekOnlyCorrection(
-  drift: { readonly expectedMs: number; readonly actualMs: number; readonly groupRate: number },
+  drift: PlayerDrift,
   tuning: SyncTuning,
   seekLossMs: number,
 ): SeekOnlyCorrection {
@@ -83,7 +96,7 @@ export function seekOnlyCorrection(
   if (offMs > tuning.seekDriftBeyondMs) {
     return { kind: "seek", toMs: drift.expectedMs };
   }
-  return offMs <= tuning.seekOnlyLeaveDriftUpToMs
+  return offMs <= (drift.leftAloneMs ?? tuning.seekOnlyLeaveDriftUpToMs)
     ? { kind: "none" }
     : { kind: "skip", toMs: drift.expectedMs + seekLossMs * drift.groupRate };
 }

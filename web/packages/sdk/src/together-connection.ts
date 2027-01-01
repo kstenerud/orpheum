@@ -6,7 +6,7 @@ import { nextReconnect } from "./reconnect-waits.ts";
 import { ShownCheck } from "./shown-check.ts";
 import { whenPageChanges } from "./shown-page.ts";
 import { expectedPositionMs } from "./together-drift.ts";
-import { stateFlagsOf, type PlayerNote, type PlayerState } from "./together-notes.ts";
+import { stateExtrasOf, type PlayerNote, type PlayerState } from "./together-notes.ts";
 import { LinkSaying, stallSeenEveryMs, type TellsLink } from "./together-link.ts";
 import { VoiceSendingSaying, type TellsVoiceSending } from "./together-voice-hearing.ts";
 import { CastingSaying, type TellsCasting } from "./together-casting.ts";
@@ -359,9 +359,7 @@ class SessionConnection
         isPlaying: state.isPlaying,
         isBuffering: state.isBuffering,
         rttMs: this.#snapshot.minimumRttMs ?? 0,
-        ...(state.readyOnMs === undefined ? {} : { readyOnMs: state.readyOnMs }),
-        ...(state.loadsFaster === undefined ? {} : { loadsFaster: state.loadsFaster }),
-        ...stateFlagsOf(state),
+        ...stateExtrasOf(state),
         ...(this.#cannotKeepUp === undefined
           ? {}
           : {
