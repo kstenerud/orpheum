@@ -52,6 +52,9 @@ def is_unchanged(passed_tree: str, tree: str, pathspecs: list[str]) -> bool:
 # COMMAND so it can run only what they reach (py_tests.py --reach); not set where no pass is
 # recorded, so the step runs everything.
 CHANGED = "AREA_STAMP_CHANGED"
+# The tree that last passed, beside CHANGED: what a step narrowed to the changes compares them with
+# (web_cache_read.py's lint, on a cold cache, follows a changed export's type from it).
+PASSED = "AREA_STAMP_PASSED"
 
 
 def changed_paths(passed_tree: str, tree: str, pathspecs: list[str]) -> list[str]:
@@ -69,13 +72,14 @@ def main(argv: list[str]) -> int:
     step, pathspecs, command = argv[0], argv[1:split], argv[split + 1:]
     tree = working_tree_id()
     stamp = stamp_path(step)
-    env = {name: value for name, value in os.environ.items() if name != CHANGED}
+    env = {name: value for name, value in os.environ.items() if name not in (CHANGED, PASSED)}
     if stamp.exists():
         passed = stamp.read_text().strip()
         if is_unchanged(passed, tree, pathspecs):
             decided(step, "nothing it reads changed since it last passed; not run again")
             return 0
         env[CHANGED] = "\n".join(changed_paths(passed, tree, pathspecs))
+        env[PASSED] = passed
     done = subprocess.run(command, check=False, env=env)
     if done.returncode != 0:
         return done.returncode

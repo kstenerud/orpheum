@@ -1063,3 +1063,10 @@ leaves none and does not spend the day's mark.
   `make check` lints and format-checks only the web files changed since the nearest pass, and the
   files their changed exports reach. `make check-pr`'s web lint already narrows this way. A worktree's
   first run would save most of about 330 s. Wait for a day of the new counts first, to confirm.
+- **Built** (the owner's go, 2027-01-01; commit "feat(gates): a cold web lint or format check reads
+  only what changed since its last pass"). The day's counts were not waited for: the first recorded
+  runs already showed it, one eslint run skipping 5 of 2,375 files in 161 s and a warm one all of
+  them in 3 s. Where a cache holds fewer than half the web's sources unchanged, eslint lints
+  check-pr's narrowing from the step's last passed tree (`impact.web_lint_scope`) and prettier checks
+  the changed files, all of them where one of its configurations changed. Tried on the main checkout
+  with each cache set aside: the lint read 14 files in 13 s, the format check 12 in 4 s.

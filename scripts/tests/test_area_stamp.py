@@ -59,6 +59,22 @@ class AreaStampTest(unittest.TestCase):
             self.assertEqual(area_stamp.main(step), 0)  # a removed file is a change too
         self.assertEqual(told.read_text().split("--\n"), ["unset\n", "scripts/b.py\n", "scripts/a.py\n", ""])
 
+    def test_a_step_run_again_is_told_the_tree_that_last_passed(self) -> None:
+        """AREA_STAMP_PASSED names the tree the changes are from, which web_cache_read.py's cold lint
+        follows a changed export's type from; with no pass recorded it is not set either."""
+        repo = Repo({"scripts/a.py": "1"})
+        repo.commit("first")
+        told = Path(tempfile.mkdtemp()) / "told"
+        step = ["check-scripts", ".", "--", "sh", "-c", f"echo \"${{AREA_STAMP_PASSED-unset}}\" >> {told}"]
+        os.environ["AREA_STAMP_PASSED"] = "stale"
+        self.addCleanup(os.environ.pop, "AREA_STAMP_PASSED", None)
+        with repo.cwd():
+            self.assertEqual(area_stamp.main(step), 0)
+            passed = area_stamp.stamp_path("check-scripts").read_text().strip()
+            repo.write({"scripts/a.py": "2"})
+            self.assertEqual(area_stamp.main(step), 0)
+        self.assertEqual(told.read_text().splitlines(), ["unset", passed])
+
     def test_a_failure_records_nothing_and_an_exclusion_is_honoured(self) -> None:
         repo = Repo({"scripts/s.py": "1", "internal/x.go": "1"})
         repo.commit("first")
