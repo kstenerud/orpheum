@@ -33,6 +33,12 @@ func TestRestart_AReOfferRestartsItsConnectionsICEAndItsRequestsCarryOn(t *testi
 	link := rtcapitest.Connect(t, server.Answer, rtcapitest.OnLoopback())
 	firstAnswer := link.AnswerSDP()
 	underWay := link.Begin(rtcapi.RequestHead{Method: http.MethodPost, Path: "/under-way"}, false)
+	// The core counts the request from its channel's opening, before the client has the core's
+	// acknowledgement and sends the head: under way on both ends, it is begun and counted. A restart
+	// between the two lost the acknowledgement for a second, and the end overtook the head.
+	if !underWay.IsBegunWithin(10 * time.Second) {
+		t.Fatal("the client did not send the request's head before the restart")
+	}
 	giveUp := time.NewTimer(10 * time.Second)
 	defer giveUp.Stop()
 	look := time.NewTicker(10 * time.Millisecond)

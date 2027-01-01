@@ -269,7 +269,8 @@ func (client *Client) Begin(head rtcapi.RequestHead, isWhole bool) *Channel {
 		client.tb.Fatal(err)
 	}
 	begun := &Channel{
-		channel: channel, closed: make(chan struct{}), answered: make(chan struct{}), ended: make(chan struct{}),
+		channel: channel, begun: make(chan struct{}), closed: make(chan struct{}), answered: make(chan struct{}),
+		ended: make(chan struct{}),
 	}
 	sendFailed := make(chan error, 1)
 	var closeOnce, answerOnce, endOnce sync.Once
@@ -290,6 +291,7 @@ func (client *Client) Begin(head rtcapi.RequestHead, isWhole bool) *Channel {
 				sendErr = channel.SendText(string(encoded))
 			}
 		}
+		close(begun.begun)
 		// A channel past the core's limit is closed as it opens, and a send may meet it closed, by
 		// io.ErrClosedPipe or by its SCTP stream's own error (flakes.md F14): the test reads that by
 		// IsClosedWithin, so a send failed is the client's failure only on a channel never closed.
@@ -314,7 +316,10 @@ func (client *Client) Begin(head rtcapi.RequestHead, isWhole bool) *Channel {
 
 // Channel is a request Begin sent.
 type Channel struct {
-	channel                 *webrtc.DataChannel
+	channel *webrtc.DataChannel
+	// begun is closed once the client has sent the request's head, at its channel's open: pion opens a
+	// channel the client made at the core's DCEP ACK, yet takes a Send on it before.
+	begun                   chan struct{}
 	closed, answered, ended chan struct{}
 }
 
@@ -338,8 +343,26 @@ func (channel *Channel) IsEndedWithin(wait time.Duration) bool {
 	}
 }
 
-// End sends the empty message that ends the body of a request Begin sent only the head of.
+// IsBegunWithin is whether the client sent the request's head within wait: its channel opened, the
+// core having acknowledged it.
+func (channel *Channel) IsBegunWithin(wait time.Duration) bool {
+	timer := time.NewTimer(wait)
+	defer timer.Stop()
+	select {
+	case <-channel.begun:
+		return true
+	case <-timer.C:
+		return false
+	}
+}
+
+// End sends the empty message that ends the body of a request Begin sent only the head of, once the
+// head is sent: an end sent before it would reach the core as a request with no head, which the core
+// closes.
 func (channel *Channel) End() error {
+	if !channel.IsBegunWithin(waitLimit) {
+		return fmt.Errorf("end a request: its head was not sent in %s", waitLimit)
+	}
 	if err := channel.channel.Send([]byte{}); err != nil {
 		return fmt.Errorf("end a request: %w", err)
 	}
