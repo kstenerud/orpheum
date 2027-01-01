@@ -149,7 +149,13 @@ describe("Local devices while the receiver of the cast this device sends waits f
     await settleUntil(() => ownState() === "Connecting to Fire TV…");
     await sockets.session.accept();
     await sockets.session.say(welcome);
-    const receiver = { id: 6, role: "video", status: "loading", castState: "waitingForOK" };
+    const receiver = {
+      id: 6,
+      role: "video",
+      status: "loading",
+      isCastee: true,
+      castState: "waitingForOK",
+    };
     await sockets.session.say({
       type: "roster",
       roster: [
@@ -186,7 +192,13 @@ describe("Local devices while the receiver of the cast this device sends waits f
     await sockets.live.say({ type: "sending", sending });
     await sockets.session.accept();
     await sockets.session.say(welcome);
-    const receiver = { id: 6, role: "video", status: "loading", castState: "waitingForOK" };
+    const receiver = {
+      id: 6,
+      role: "video",
+      status: "loading",
+      isCastee: true,
+      castState: "waitingForOK",
+    };
     await sockets.session.say({
       type: "roster",
       roster: [

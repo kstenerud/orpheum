@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   casteePlaybackIn,
   casteeStandingIn,
+  isCasteeWaitingForOKIn,
   useCasteeTarget,
   type CasteeOf,
   type CasteeTarget,
@@ -174,6 +175,22 @@ describe("the castee as the playback target (D555 §8)", () => {
     } as unknown as TogetherSnapshot;
     expect(casteePlaybackIn(withPhone)).toBeUndefined();
     expect(casteePlaybackIn(snapshot)).toEqual(playback);
+  });
+
+  it("takes no wait for a press from another device of the member that is not a castee (D867 §12)", () => {
+    const [own] = snapshot.roster;
+    if (own === undefined) {
+      throw new Error("the snapshot has no member");
+    }
+    const waiting = (isCastee: boolean): TogetherSnapshot =>
+      ({
+        ...snapshot,
+        roster: [
+          { ...own, devices: [{ id: 9, role: "video", isCastee, castState: "waitingForOK" }] },
+        ],
+      }) as unknown as TogetherSnapshot;
+    expect(isCasteeWaitingForOKIn(waiting(false))).toBe(false);
+    expect(isCasteeWaitingForOKIn(waiting(true))).toBe(true);
   });
 
   it("shows a seek chosen at once, its reported place left where the castee said until the castee says another (the rework plan, phase 3)", async () => {

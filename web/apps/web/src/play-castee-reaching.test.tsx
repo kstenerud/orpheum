@@ -305,7 +305,7 @@ describe("the cast remote says the receiver waits for a press on its own remote 
           id: 3,
           name: "guest",
           isHost: false,
-          devices: [{ id: 7, role: "video", castState: "waitingForOK" }],
+          devices: [{ id: 7, role: "video", isCastee: true, castState: "waitingForOK" }],
         },
       ],
     });
