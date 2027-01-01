@@ -203,7 +203,8 @@
    scroll (the owner, 2026-11-28: "Ideally the page should not scroll"), the stage giving way to
    them down to its least. Where the screen is too short even with the stage at its least, the page
    scrolls, and arrives at its foot (page-controls.tsx). Their panel runs from side to side, square
-   (D825 §2), 12 px above the bar, its last buttons 24 px clear of it (P12). */
+   (D825 §2), 12 px above the window's foot, no bar being drawn on a Play page (D913 §2), its last
+   buttons 24 px clear of it (P12). */
 .app-shell:has(.play-slot .play > .film-player__stage + .page-controls)
   .play
   > .film-player__stage {
@@ -216,22 +217,6 @@
 
 .play > .film-player__stage + .page-controls .phone-player__panel {
   border-radius: 0;
-}
-
-/* The bar of what plays, drawn on this page too (D766), keeps its room at the page's foot as the
-   column's last step, not as the frame's padding (now-playing.css): content overflowing into a
-   padding the bar stands over makes no page taller than the screen, and a short phone's last row
-   of controls stayed under the pill, with no scroll to reach it. */
-.app-shell:has(.play-slot .play > .film-player__stage + .page-controls):has(> .now-playing) {
-  padding-block-end: 0;
-}
-
-.play:has(> .film-player__stage + .page-controls)::after {
-  flex: none;
-  /* The bar's room and the line over its top (now-playing.css): the controls' foot is the main's
-     step above the bar, 12 px (P12). */
-  block-size: calc(var(--now-playing-room, 0px) + 1px);
-  content: "";
 }
 
 /* What the page draws after the film and its controls, a Watch Together host's panel
@@ -250,8 +235,8 @@
   min-height: 0;
 }
 
-/* Where the controls lie over the picture, the stage reaches the bar, the bar's room the frame's
-   padding (now-playing.css), and what the page draws after the film, inside the page and after it,
+/* Where the controls lie over the picture, the stage reaches the window's foot, no bar being drawn
+   on a Play page (D913 §2), and what the page draws after the film, inside the page and after it,
    takes none of the height the stage fills, standing past the screen's foot, the page scrolling to
    it. */
 .app-shell:has(.play-slot .play > .film-player__stage):not(:has(.page-controls))

@@ -184,10 +184,11 @@ describe.each(screens.filter((screen) => !screen.isTelevision))(
     });
 
     /**
-     * The Play page's one ← (R41), once the film plays and a press has shown its controls: in a
-     * window never the overlay's, which has its own in full screen alone (P4, D787), but the page's
-     * under the picture, the bar's (D766 §B9, D789). Each label of the ←s drawn, which is one: a way
-     * back parted from its film's poster and lines (D789, D793) is its ‹ link.
+     * The Play page's one ← (R41), once the film plays and a press has shown its controls: the
+     * overlay's over the picture in a computer's window as in full screen, and the panel's where the
+     * controls lie under the picture, a phone held upright; never a bar's, none being drawn on a
+     * Play page (D913 §2). Each label of the ←s drawn, which is one: a way back parted from its
+     * film's poster and lines (D789, D793) is its ‹ link.
      */
     async function theOneBack(): Promise<HTMLAnchorElement | undefined> {
       await expect.poll(() => isDrawn("video")).toBe(true);
@@ -202,14 +203,15 @@ describe.each(screens.filter((screen) => !screen.isTelevision))(
         .poll(() => backs().map((each) => each.getAttribute("aria-label")))
         .toEqual(["Back to S2E3 Low Water"]);
       const back = backs()[0];
-      expect(back?.closest(".player-overlay")).toBeNull();
+      expect(back?.closest(width < height ? ".page-controls" : ".player-overlay")).not.toBeNull();
+      expect(back?.closest(".now-playing")).toBeNull();
       return back;
     }
 
     // The owner, 2026-10-28: "When I play a video, there's no way to go directly back to the info
     // page", then: "it always leaves a trail that goes back to the info page before going any
     // further back". The Play page's way there is now its one ← alone, no trail (R41, D753 §2):
-    // in a window, the page's under the film (P4, D789).
+    // the player's own (D913 §2).
     it("draws no trail, its one ← naming what plays' page, and goes there in its place", async () => {
       await page.viewport(width, height);
       walking = await mountApp(walkServices(episodeToPlay, "/play/230"));

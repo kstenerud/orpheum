@@ -401,24 +401,40 @@ describe("the focus ring on the overlay's controls (the owner, 2026-11-28)", () 
   }
 });
 
+/** Whether what has the focus is in part (a selector). */
+function isFocusIn(part: string): boolean {
+  return (document.activeElement?.closest(part) ?? null) !== null;
+}
+
+/** Where what has the focus is drawn. */
+function focusedBox(): DOMRect {
+  return document.activeElement!.getBoundingClientRect();
+}
+
 describe("a remote's arrows over a phone's overlay, its steps and play in the picture's middle (the owner, 2026-11-28)", () => {
-  it("go where the controls are drawn: Up from the scrub bar to the middle, Down to the menus under it", async () => {
+  // D913 §2: the way back is the overlay's in a window too, above the timeline where the row has no
+  // room, so Up from the scrub bar reaches it before the middle.
+  it("go where the controls are drawn: Up from the scrub bar to the way back above it and on to the middle, Down to the menus under it (D913 §2)", async () => {
     heldByAFinger();
     await drawnOn(phones[1]);
     const input = startInput({ goBack: () => false });
     try {
       await shown();
       await expect.poll(() => overlay().getAttribute("data-layout")).toBe("phone");
-      const scrub = overlay().querySelector<HTMLElement>(".player-overlay__scrub input");
-      scrub?.focus();
-      const scrubTop = scrub?.getBoundingClientRect().top ?? 0;
+      const scrub = overlay().querySelector<HTMLElement>(".player-overlay__scrub input")!;
+      scrub.focus();
+      const scrubTop = scrub.getBoundingClientRect().top;
       await userEvent.keyboard("{ArrowDown}");
-      expect(document.activeElement?.closest(".player-controls__trailing")).not.toBeNull();
-      expect(document.activeElement?.getBoundingClientRect().top).toBeGreaterThan(scrubTop);
-      scrub?.focus();
+      expect(isFocusIn(".player-controls__trailing")).toBe(true);
+      expect(focusedBox().top).toBeGreaterThan(scrubTop);
+      scrub.focus();
       await userEvent.keyboard("{ArrowUp}");
-      expect(document.activeElement?.closest(".player-controls__centre")).not.toBeNull();
-      expect(document.activeElement?.getBoundingClientRect().bottom).toBeLessThanOrEqual(scrubTop);
+      expect(isFocusIn(".player-overlay__up")).toBe(true);
+      const backTop = focusedBox().top;
+      expect(focusedBox().bottom).toBeLessThanOrEqual(scrubTop);
+      await userEvent.keyboard("{ArrowUp}");
+      expect(isFocusIn(".player-controls__centre")).toBe(true);
+      expect(focusedBox().bottom).toBeLessThanOrEqual(backTop);
     } finally {
       input.stop();
     }
@@ -560,10 +576,11 @@ function isNoneOver(boxes: readonly DOMRect[]): boolean {
 }
 
 describe("the overlay's way back off a television (D787, P4, P6–P8)", () => {
-  it("draws none in a window, where the page's own way back is", async () => {
+  // D913 §2: no bar is drawn on a Play page, so the way back is the overlay's in a window too.
+  it("draws it in a window as in full screen, no bar being drawn on a Play page (D913 §2)", async () => {
     await drawnOn({ width: 1440, height: 900 });
     await shown();
-    expect(overlay().querySelector(".player-overlay__up")).toBeNull();
+    expect(overlay().querySelector(".player-overlay__up")).not.toBeNull();
   });
 
   it("stands first in the buttons' row in full screen where the row has room, the transport kept at its middle", async () => {

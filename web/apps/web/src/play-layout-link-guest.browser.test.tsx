@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-// D816: a guest by link's Play page on a computer fills the space above the bar as everyone's does
-// (D774 §9), the picture edge to edge, no frame and no band. Before, their page stood outside the
+// D816: a guest by link's Play page on a computer fills the window as everyone's does (D774 §9), the
+// picture edge to edge, no frame, no band and no bar under it (D913 §2). Before, their page stood outside the
 // shell's frame, in the session's own column, the bar drawn apart beneath it, and play.css's rules
 // for a computer's player, written for the frame, did not reach it.
 
@@ -73,17 +73,15 @@ function boxOf(part: string): DOMRect {
 }
 
 describe("a guest by link's Play page on a computer (D816)", () => {
-  it("fills the space above the bar with the picture, edge to edge, no frame and no band, as everyone's does", async () => {
+  it("fills the window with the picture, edge to edge, no frame, no band and no bar under it, as everyone's does (D913 §2)", async () => {
     const stage = await aLinkGuestPlayingAt(1280, 800);
     const root = document.documentElement;
-    await expect
-      .poll(() => boxOf(".now-playing").top - stage.getBoundingClientRect().bottom)
-      .toBe(0);
+    await expect.poll(() => stage.getBoundingClientRect().bottom).toBe(root.clientHeight);
     const box = stage.getBoundingClientRect();
     expect(box.top).toBe(0);
     expect(box.left).toBe(0);
     expect(box.right).toBe(root.clientWidth);
-    expect(boxOf(".now-playing").bottom).toBe(root.clientHeight);
+    expect(document.querySelector(".now-playing")).toBeNull();
     expect(boxOf("video").toJSON()).toEqual(box.toJSON());
     expect(getComputedStyle(document.querySelector("video")!).borderRadius).toBe("0px");
     expect(document.querySelector(".navigation")).toBeNull();

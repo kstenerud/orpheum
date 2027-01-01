@@ -35,6 +35,7 @@ import { ServicesContext, type Services } from "./services.ts";
 import type { ShellBody } from "./shell-read.ts";
 import { heldUntilTakenDown } from "./test-mounts.ts";
 import { testServices } from "./test-services.tsx";
+import { directDecision } from "./test-fixtures.ts";
 import { closeSessionPanel } from "./session-panel-open.ts";
 import { resetLazyScreensOnMount } from "./screen-code-load.ts";
 
@@ -91,6 +92,18 @@ export function filmDetail(id: number, name: string): Record<string, unknown> {
     extras: [{ id: id + 1000, name: `${name} trailer`, extraType: "trailer" }],
   };
 }
+
+/** Film 3's page and its file's playback, whose media the walk does not serve. */
+export const filmToPlay: WalkAnswers = {
+  "GET /me": viewer,
+  "GET /client-settings": {},
+  "GET /items/103": filmDetail(103, "Film 3"),
+  "POST /playback": directDecision({
+    titleName: "Film 3",
+    plays: { itemId: 103, kind: "film", libraryId: 1 },
+    url: "/no-such-media",
+  }),
+};
 
 /** The client settings a core gives by default, as GET /client-settings has them. */
 const clientSettings: components["schemas"]["ClientSettingsBody"] = {

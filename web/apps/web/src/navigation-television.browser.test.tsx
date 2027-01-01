@@ -11,19 +11,22 @@ import "./tokens.css";
 import "./base.css";
 import "./i18n.ts";
 
+import { apiPrefix } from "@orpheum/sdk/client";
 import type { JSX, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { AppShell } from "./app-shell.tsx";
 import type { AppShellProps } from "./app-shell-hooks.ts";
-import { thisDeviceKey, putDeviceFilm } from "./device-film.ts";
+import { LiveProvider } from "./live.tsx";
 import { ShellReadContext, type ShellBody } from "./shell-read.ts";
-import { mount, type Mounted } from "./test-dom.tsx";
+import { cast, filmReads, sending, welcome } from "./test-castee.tsx";
+import { mount, type Answer, type Mounted } from "./test-dom.tsx";
 import { withInputLayer } from "./test-input-layer.tsx";
 import { testServices } from "./test-services.tsx";
 import { computedAs } from "./test-parts.ts";
 import { onTelevision } from "./test-television.ts";
+import { liveAndSession } from "./test-together.ts";
 
 onTelevision({ vi, beforeEach, afterEach });
 
@@ -34,40 +37,34 @@ const libraries = [
   { id: 3, name: "Documentaries", kind: "film" },
 ];
 
-/** Home as the server answers it: nothing to continue, the bar's film being this device's (D787 §1). */
-const homeWithFilmPlayedHere = { continueWatching: [] };
-
-/** Title 10 as GET /items/{id} answers it: the film this device played as file 3, partway. */
-const titlePlayedHere = {
-  id: 10,
-  kind: "film",
-  name: "Metropolis",
-  art: {},
-  extras: null,
-  identificationState: "identified",
-  runtimeMs: 1_000_000,
-  playCount: 1,
-  versions: [{ id: 1, files: [{ id: 3, streams: null, resumePositionMs: 500_000 }] }],
+/**
+ * What the server answers while this device casts film 4 to the Fire TV: the bar shows a film only
+ * while a cast or a session holds one (D913 §1).
+ */
+const castReads: Readonly<Record<string, Answer>> = {
+  "GET /me/casts": [200, { casts: [cast] }],
+  "GET /files/4/up-next": [200, {}],
+  ...(filmReads as Readonly<Record<string, Answer>>),
 };
 
 /**
- * The server of these tests: it lists reached each time the shell asks, Home as home where given,
- * and answers nothing else.
+ * The server of these tests: it lists reached each time the shell asks, what a cast reads where the
+ * device casts, and answers nothing else.
  */
 function answering(
   reached: readonly unknown[],
-  home?: object,
+  isCasting: boolean,
 ): (request: Request) => Promise<Response> {
   return (request) => {
     const path = new URL(request.url).pathname;
     if (path.endsWith("/libraries")) {
       return Promise.resolve(Response.json({ libraries: reached }));
     }
-    if (home !== undefined && path.endsWith("/home")) {
-      return Promise.resolve(Response.json(home));
-    }
-    if (home !== undefined && path.endsWith("/items/10")) {
-      return Promise.resolve(Response.json(titlePlayedHere));
+    const answer = isCasting
+      ? castReads[`${request.method} ${path.slice(apiPrefix.length)}`]
+      : undefined;
+    if (answer !== undefined) {
+      return Promise.resolve(Response.json(answer[1], { status: answer[0] }));
     }
     return Promise.reject(new TypeError("Failed to fetch: a test has no network"));
   };
@@ -79,22 +76,24 @@ const attentionCount = 1;
 let pagePresses = 0;
 
 /**
- * A television's shell at Home over reached, a button at the top left of its page: its first read
- * as read says, Home answered as home where given.
+ * A television's shell at Home over reached, a button at the top left of its page, inside the page's
+ * live connection: its first read as read says, the connections opened by sockets where given, as a
+ * cast's test does.
  */
 function shell(
   props: Partial<AppShellProps> = {},
   reached: readonly unknown[] = libraries,
   {
     read = "read",
-    home,
+    sockets,
     content = null,
   }: {
     readonly read?: "waiting" | "read";
-    readonly home?: object;
+    readonly sockets?: ReturnType<typeof liveAndSession>;
     readonly content?: ReactNode;
   } = {},
 ): JSX.Element {
+  const services = testServices("token", "/", answering(reached, sockets !== undefined));
   return withInputLayer(
     <ShellReadContext
       value={
@@ -103,28 +102,50 @@ function shell(
           : { state: "waiting" }
       }
     >
-      <AppShell
-        isAdmin={false}
-        currentScreen="home"
-        onSignOut={() => undefined}
-        signedInAs={{ name: "partner", deviceName: undefined }}
-        realm="lakehouse"
-        libraryOrder={{ libraryIds: [2, 1, 3], favoriteCount: 2 }}
-        {...props}
-      >
-        <button
-          type="button"
-          onClick={() => {
-            pagePresses += 1;
-          }}
+      <LiveProvider>
+        <AppShell
+          isAdmin={false}
+          currentScreen="home"
+          onSignOut={() => undefined}
+          signedInAs={{ name: "partner", deviceName: undefined }}
+          realm="lakehouse"
+          libraryOrder={{ libraryIds: [2, 1, 3], favoriteCount: 2 }}
+          {...props}
         >
-          On the page
-        </button>
-        {content}
-      </AppShell>
+          <button
+            type="button"
+            onClick={() => {
+              pagePresses += 1;
+            }}
+          >
+            On the page
+          </button>
+          {content}
+        </AppShell>
+      </LiveProvider>
     </ShellReadContext>,
-    testServices("token", "/", answering(reached, home)),
+    sockets === undefined ? services : { ...services, openTogetherSocket: sockets.openSocket },
   );
+}
+
+/** The bar's transport's first control: ▶ for a film. */
+const transportsFirst = ".now-playing__transport :is(button, [role=button])";
+
+/**
+ * A television's shell casting film 4 to the Fire TV, its session welcomed, content on its page: the
+ * bar holds the film and the cast's transport (D913 §1).
+ */
+async function castingShell(content: ReactNode = null): Promise<Mounted> {
+  const sockets = liveAndSession();
+  const casting = await mount(shell({}, libraries, { sockets, content }));
+  await sockets.live.accept();
+  await sockets.live.say({ type: "devices", deviceIds: [1, 2] });
+  await sockets.live.say({ type: "sending", sending });
+  await sockets.session.accept();
+  await sockets.session.say(welcome);
+  await expect.poll(() => document.querySelector(".now-playing__open")).not.toBeNull();
+  await expect.poll(() => document.querySelector(transportsFirst)).not.toBeNull();
+  return casting;
 }
 
 let mounted: Mounted | undefined;
@@ -136,7 +157,8 @@ beforeEach(() => {
 afterEach(async () => {
   mounted?.unmount();
   mounted = undefined;
-  window.localStorage.removeItem(thisDeviceKey);
+  window.localStorage.clear();
+  window.sessionStorage.clear();
   await page.viewport(1280, 720);
 });
 
@@ -268,9 +290,7 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
     "draws the bar of what plays as the computer's beside the rail out to the screen's edges, what it holds inside the safe margins, on $name, in the television's unit, the page kept clear of it (D777 §2, D788)",
     async ({ width, height }) => {
       await page.viewport(width, height);
-      putDeviceFilm({ fileId: 3, itemId: 10, playCountAtStart: 1 });
-      mounted = await mount(shell({}, libraries, { home: homeWithFilmPlayedHere }));
-      await expect.poll(() => document.querySelector(".now-playing__play")).not.toBeNull();
+      mounted = await castingShell();
       const bar = boxOf(".now-playing--television");
       // Beside the rail, its ground out to the screen's foot and right edge as the rail's is to
       // its left (D788); what it holds inside what a set may cut off, a fortieth of the width at
@@ -278,7 +298,7 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
       expect(bar.left).toBeGreaterThanOrEqual(boxOf(".navigation__rail").right - 0.5);
       expect(bar.right).toBeCloseTo(width, 0);
       expect(bar.bottom).toBeCloseTo(height, 0);
-      for (const held of [".now-playing__play", ".now-playing__end"]) {
+      for (const held of [".now-playing__transport", ".now-playing__end"]) {
         expect(boxOf(held).right, held).toBeLessThanOrEqual(width * 0.975 + 0.5);
         expect(boxOf(held).bottom, held).toBeLessThanOrEqual(height * 0.95 + 0.5);
       }
@@ -286,7 +306,7 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
       // margin.
       const share = width / 1920;
       expect(bar.height).toBeCloseTo(80 * share + height * 0.05, 0);
-      expect(boxOf(".now-playing__play").height).toBeCloseTo(55 * share, 0);
+      expect(boxOf(transportsFirst).height).toBeCloseTo(55 * share, 0);
       // The page's foot stands clear of the bar, so nothing of it ends behind the bar.
       const shellElement = document.querySelector(".app-shell--television") ?? document.body;
       const room = Number.parseFloat(getComputedStyle(shellElement).paddingBottom);
@@ -297,9 +317,7 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
   // D777 §1: the bar's controls are the arrows' as any other's, by D775's rule.
   it("reaches the bar's controls by the arrows: Down from the page into it, Right and Left along it, Up back to the page (D777 §1)", async () => {
     await page.viewport(1920, 1080);
-    putDeviceFilm({ fileId: 3, itemId: 10, playCountAtStart: 1 });
-    mounted = await mount(shell({}, libraries, { home: homeWithFilmPlayedHere }));
-    await expect.poll(() => document.querySelector(".now-playing__play")).not.toBeNull();
+    mounted = await castingShell();
     const bar = document.querySelector(".now-playing--television");
     const onThePage = [...document.querySelectorAll<HTMLElement>("main button")].find(
       (each) => each.textContent === "On the page",
@@ -323,7 +341,6 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
   // controls behind the bar in calculating the target."
   it("moves Right and Left along the bar by its own controls, never to the page's behind it", async () => {
     await page.viewport(1920, 1080);
-    putDeviceFilm({ fileId: 3, itemId: 10, playCountAtStart: 1 });
     // A row of the page's, run on under the bar, a poster of it just right of the bar's film.
     const behind = (
       <div style={{ display: "flex", gap: "8px", paddingTop: "880px", paddingLeft: "400px" }}>
@@ -334,8 +351,7 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
         ))}
       </div>
     );
-    mounted = await mount(shell({}, libraries, { home: homeWithFilmPlayedHere, content: behind }));
-    await expect.poll(() => document.querySelector(".now-playing__play")).not.toBeNull();
+    mounted = await castingShell(behind);
     const film = document.querySelector<HTMLElement>(".now-playing__open");
     film?.focus();
     expect(document.activeElement).toBe(film);
@@ -346,9 +362,9 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
     // than the bar's ▶.
     expect(boxOf(under).top).toBeLessThan(boxOf(film).bottom);
     expect(boxOf(under).left).toBeGreaterThan(boxOf(film).right);
-    expect(boxOf(under).left).toBeLessThan(boxOf(".now-playing__play").left);
+    expect(boxOf(under).left).toBeLessThan(boxOf(transportsFirst).left);
     await userEvent.keyboard("{ArrowRight}");
-    expect(document.activeElement).toBe(document.querySelector(".now-playing__play"));
+    expect(document.activeElement).toBe(document.querySelector(transportsFirst));
     await userEvent.keyboard("{ArrowLeft}");
     expect(document.activeElement).toBe(film);
   });
@@ -357,9 +373,7 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
   // don't make any special rules anymore about where focus moves on arrow key" (D775 §1, D777 §1).
   it("enters the bar by Right from the open panel's last row, level with it, the panel closing (D775 §1, D777 §1)", async () => {
     await page.viewport(1920, 1080);
-    putDeviceFilm({ fileId: 3, itemId: 10, playCountAtStart: 1 });
-    mounted = await mount(shell({}, libraries, { home: homeWithFilmPlayedHere }));
-    await expect.poll(() => document.querySelector(".now-playing__play")).not.toBeNull();
+    mounted = await castingShell();
     await openPanel();
     const last = panelRows().at(-1);
     for (let press = 1; press < panelRows().length; press += 1) {

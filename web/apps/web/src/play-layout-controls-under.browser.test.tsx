@@ -15,27 +15,7 @@ import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page } from "vitest/browser";
 
 import { uprightQuery } from "./device-description.ts";
-import { directDecision } from "./test-fixtures.ts";
-import {
-  filmDetail,
-  mountApp,
-  viewer,
-  walkServices,
-  type Walking,
-  type WalkAnswers,
-} from "./test-walk.tsx";
-
-/** Film 3's page and its file's playback, whose media the walk does not serve. */
-const filmToPlay: WalkAnswers = {
-  "GET /me": viewer,
-  "GET /client-settings": {},
-  "GET /items/103": filmDetail(103, "Film 3"),
-  "POST /playback": directDecision({
-    titleName: "Film 3",
-    plays: { itemId: 103, kind: "film", libraryId: 1 },
-    url: "/no-such-media",
-  }),
-};
+import { filmToPlay, mountApp, walkServices, type Walking } from "./test-walk.tsx";
 
 let walking: Walking | undefined;
 
@@ -46,8 +26,9 @@ afterEach(() => {
 });
 
 /**
- * Makes the device a finger's, as a phone's is: upright wherever the window is taller than wide
- * (device-description.ts isScreenUpright), a test's screen being a computer's, on its side.
+ * Makes the device a finger's, as a phone's is: upright wherever the window is taller than wide. Its
+ * screen says nothing of how it is turned, so the window's shape is asked (device-description.ts
+ * isScreenUpright): a test's screen is a computer's, on its side.
  */
 function heldByAFinger(): void {
   vi.spyOn(Screen.prototype, "orientation", "get").mockReturnValue(

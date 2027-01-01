@@ -267,26 +267,6 @@
   white-space: nowrap;
 }
 
-/* The idle bar's ▶, an icon as the transport's play is (B5). */
-.now-playing__play {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: var(--size-bar-button);
-  height: var(--size-bar-button);
-  border-radius: 50%;
-  color: var(--color-text);
-}
-
-.now-playing__play-icon {
-  width: var(--size-bar-icon);
-  height: var(--size-bar-icon);
-}
-
-:where(:root:not([data-input="touch"])) .now-playing__play:hover {
-  background: var(--color-border);
-}
-
 /* The transport, with no room kept for a previous or a next the bar does not show. */
 .now-playing__transport .player-controls__move-place {
   display: none;

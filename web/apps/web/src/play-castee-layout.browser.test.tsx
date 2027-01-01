@@ -134,9 +134,14 @@ function rowButtonsOf(container: HTMLElement): HTMLElement[] {
   ].filter((button) => button.getBoundingClientRect().width > 0);
 }
 
-/** The overlay's row's buttons as drawn, where they are. */
-function overlayButtonsOf(container: HTMLElement): DOMRect[] {
-  return [...container.querySelectorAll<HTMLElement>(`${overlayRow} :is([role=button], button)`)]
+/**
+ * The overlay's row's buttons as drawn, where they are; within, a selector of a part of the row and
+ * a space, the buttons of that part alone.
+ */
+function overlayButtonsOf(container: HTMLElement, within = ""): DOMRect[] {
+  return [
+    ...container.querySelectorAll<HTMLElement>(`${overlayRow} ${within}:is([role=button], button)`),
+  ]
     .map((button) => button.getBoundingClientRect())
     .filter((box) => box.width > 0);
 }
@@ -267,9 +272,16 @@ describe("the castee's Play page laid out as the remote (the owner, 2026-11-26)"
       expect(stage.top).toBeGreaterThanOrEqual(0);
       expect(stage.right).toBeLessThanOrEqual(width + 0.5);
       expect(stage.bottom).toBeLessThanOrEqual(height + 0.5);
-      // The row the player draws, with the castee's fewer menus: one line inside the picture.
-      const row = overlayButtonsOf(side);
-      expect(row.length).toBeGreaterThan(3);
+      // The row the player draws, with the castee's fewer menus: one line inside the picture. Where
+      // the pill it now carries (D913 §2) runs it past the picture's end, the overlay takes the
+      // phone's layout (overlay-measure.ts), its steps and play in the picture's middle above the
+      // line, the rest the line.
+      const isPhone = side.querySelector(overlay)?.getAttribute("data-layout") === "phone";
+      const row = overlayButtonsOf(side, isPhone ? ".player-controls__trailing " : "");
+      expect(row.length).toBeGreaterThan(isPhone ? 2 : 3);
+      if (isPhone) {
+        expect(boxOf(side, `${overlayRow} [aria-label="Play"]`).bottom).toBeLessThan(row[0]!.top);
+      }
       const middle = row[0]!.top + row[0]!.height / 2;
       for (const box of row) {
         expect(Math.abs(box.top + box.height / 2 - middle)).toBeLessThan(2);

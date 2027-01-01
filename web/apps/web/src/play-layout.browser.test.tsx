@@ -18,28 +18,9 @@ import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page } from "vitest/browser";
 
 import { fillsWindowClass, toggleFullScreen } from "./film-fullscreen.ts";
-import { directDecision } from "./test-fixtures.ts";
-import {
-  filmDetail,
-  mountApp,
-  viewer,
-  walkServices,
-  type Walking,
-  type WalkAnswers,
-} from "./test-walk.tsx";
+import { grantsFullScreen } from "./test-play-page.ts";
+import { filmToPlay, mountApp, walkServices, type Walking } from "./test-walk.tsx";
 import { uprightQuery } from "./device-description.ts";
-
-/** Film 3's page and its file's playback, whose media the walk does not serve. */
-const filmToPlay: WalkAnswers = {
-  "GET /me": viewer,
-  "GET /client-settings": {},
-  "GET /items/103": filmDetail(103, "Film 3"),
-  "POST /playback": directDecision({
-    titleName: "Film 3",
-    plays: { itemId: 103, kind: "film", libraryId: 1 },
-    url: "/no-such-media",
-  }),
-};
 
 let walking: Walking | undefined;
 
@@ -51,8 +32,8 @@ afterEach(() => {
 
 /**
  * Makes the device a finger's, as a phone's is: upright wherever the window is taller than wide. Its
- * screen says nothing of how it is turned, so the window's shape is asked (device-description.ts isScreenUpright):
- * a test's screen is a computer's, on its side.
+ * screen says nothing of how it is turned, so the window's shape is asked (device-description.ts
+ * isScreenUpright): a test's screen is a computer's, on its side.
  */
 function heldByAFinger(): void {
   vi.spyOn(Screen.prototype, "orientation", "get").mockReturnValue(
@@ -67,26 +48,6 @@ function heldByAFinger(): void {
     }
     return list;
   });
-}
-
-/** Grants full screen as a browser does, telling the page; returns what is full screen. */
-function grantsFullScreen(): () => Element | null {
-  let fullScreen: Element | null = null;
-  vi.spyOn(Document.prototype, "fullscreenElement", "get").mockImplementation(() => fullScreen);
-  const grant = (asked: Element): Promise<void> => {
-    fullScreen = asked;
-    document.dispatchEvent(new Event("fullscreenchange"));
-    return Promise.resolve();
-  };
-  vi.spyOn(Element.prototype, "requestFullscreen").mockImplementation(function (this: Element) {
-    return grant(this);
-  });
-  vi.spyOn(Document.prototype, "exitFullscreen").mockImplementation(() => {
-    fullScreen = null;
-    document.dispatchEvent(new Event("fullscreenchange"));
-    return Promise.resolve();
-  });
-  return () => fullScreen;
 }
 
 /**
@@ -182,9 +143,9 @@ describe("the Play page upright and on its side (D555 §8)", () => {
     expect(controls?.querySelector(':is(button, [role=button])[aria-label="Play"]')).not.toBeNull();
   });
 
-  // P10 (D787): an upright phone's player says the time the film ends once, in the bar, its length
-  // known; neither the panel nor the picture says it.
-  it("says the time the film ends once, in the bar, on a phone held upright (P10)", async () => {
+  // P10 (D787) said the time the film ends once, in the bar; D913 §2 draws no bar on a Play page, and
+  // its way back, pill and Talk are the player's, as in full screen, which says no such time.
+  it("says no time the film ends on a phone held upright, no bar being drawn, as in full screen (P10, D913 §2)", async () => {
     heldByAFinger();
     const stage = await playPageAt(390, 844);
     const video = stage.querySelector("video")!;
@@ -194,12 +155,9 @@ describe("the Play page upright and on its side (D555 §8)", () => {
     });
     await expect.poll(() => document.querySelector(".page-controls .remote-pad")).not.toBeNull();
     expect(document.querySelector(".convenience-area__ends")).toBeNull();
-    await expect.poll(() => (document.body.textContent.match(/Ends /gu) ?? []).length).toBe(1);
-    const ends = [...document.querySelectorAll("body *")].find(
-      (element) => element.children.length === 0 && element.textContent.includes("Ends "),
-    );
-    expect(ends?.closest(".now-playing")).not.toBeNull();
-    expect(ends?.closest(".page-controls")).toBeNull();
+    await expect.poll(() => document.querySelector(".page-controls .player-back")).not.toBeNull();
+    expect(document.querySelector(".now-playing")).toBeNull();
+    expect(document.body.textContent).not.toContain("Ends ");
   });
 
   // The owner, 2026-11-26: "The playback position and total time display should be directly under
@@ -219,13 +177,14 @@ describe("the Play page upright and on its side (D555 §8)", () => {
 
   // The owner, 2026-11-28: "On the playback page we don't need the full path back to the top
   // library, nor do we need a second copy of the title." D787 (P1, P4): the one way back in a window
-  // is the bar's ‹, which names the film; none stands above the picture or over it, and the page's
-  // heading is the screen reader's alone.
+  // names the film, and the page's heading is the screen reader's alone. D913 §2: it is the player's
+  // own, at the top of the panel under the picture held upright and over the picture in the overlay
+  // on a computer, no bar being drawn on a Play page.
   for (const [layout, width, height] of [
     ["a phone held upright", 390, 844],
     ["a computer", 1280, 800],
   ] as const) {
-    it(`has its one way back, the bar's ‹ up to what plays, and no trail or second name, on ${layout} (R41, P1, P4)`, async () => {
+    it(`has its one way back, the player's own ‹ up to what plays, and no trail or second name, on ${layout} (R41, P1, P4, D913 §2)`, async () => {
       if (width < height) {
         heldByAFinger();
       }
@@ -233,8 +192,8 @@ describe("the Play page upright and on its side (D555 §8)", () => {
       expect(document.querySelector(".up-trail")).toBeNull();
       await expect.poll(() => document.querySelectorAll(".player-back").length).toBe(1);
       const back = document.querySelector(".player-back")!;
-      expect(back.closest(".now-playing")).not.toBeNull();
-      expect(back.closest(".player-overlay")).toBeNull();
+      expect(back.closest(width < height ? ".page-controls" : ".player-overlay")).not.toBeNull();
+      expect(back.closest(".now-playing")).toBeNull();
       expect(back.querySelector(".player-back__back")?.getAttribute("href")).toMatch(/\/103$/u);
       const headings = [...document.querySelectorAll("h1")];
       expect(headings.map((heading) => [heading.textContent, heading.className])).toEqual([
@@ -247,9 +206,10 @@ describe("the Play page upright and on its side (D555 §8)", () => {
   // The owner, 2026-11-28: "Ideally the page should not scroll". The film's box alone gives way: on a
   // short phone the picture is drawn smaller, whole, and the pad's last row ends above the screen's
   // foot; before, the box kept the film's shape at the page's width and the page ran 35 px past it.
+  // Its height is 720 less the idle bar's room (48 and its line), which D913 §2 took off the page.
   it("fits the screen on a short phone held upright, the film's box giving way, nothing scrolled", async () => {
     heldByAFinger();
-    const stage = await playPageAt(390, 720);
+    const stage = await playPageAt(390, 671);
     const page = document.documentElement;
     await expect
       .poll(() => boxOf("video").height - (boxOf("video").width * 9) / 16)
@@ -279,15 +239,16 @@ describe("the Play page upright and on its side (D555 §8)", () => {
   // The owner, 2026-11-28: "If there really isn't enough room, the page should be scrolled to the
   // bottom so that all of the controls are present."
   it("arrives at its foot, every control in sight, where the screen is too short even so", async () => {
+    // 360 less the idle bar's room (48 and its line), which D913 §2 took off the page.
     heldByAFinger();
-    await playPageAt(390, 360);
+    await playPageAt(390, 311);
     const page = document.documentElement;
     expect(page.scrollHeight).toBeGreaterThan(page.clientHeight);
-    // Above the bar of what plays, its pill alone here, fixed over the page's foot (D766).
+    // At the window's foot, no bar being drawn on a Play page (D913 §2).
+    expect(document.querySelector(".now-playing")).toBeNull();
     await expect
       .poll(() => boxOf(".page-controls").bottom)
-      .toBeLessThanOrEqual(boxOf(".now-playing").top + 0.5);
-    expect(boxOf(".now-playing").bottom).toBeLessThanOrEqual(page.clientHeight + 0.5);
+      .toBeLessThanOrEqual(page.clientHeight + 0.5);
     expect(window.scrollY).toBeGreaterThan(0);
     expect(boxOf(".remote-pad__timeline").top).toBeGreaterThanOrEqual(0);
   });
@@ -313,7 +274,7 @@ describe("the Play page upright and on its side (D555 §8)", () => {
 // D774 §9: a computer's player fills the space above the bar, the picture and its controls together,
 // with no frame around it and no empty band between it and the bar. Before, the picture was a
 // rounded card inside the page's margins, at most 80% of the window's height, with the page's
-// ground between it and the bar.
+// ground between it and the bar. D913 §2: no bar is drawn on a Play page, so it fills the window.
 describe("the Play page on a computer (D774 §9)", () => {
   /** The Play page at a computer's window size, the notes of its failed load put away, as playing. */
   async function playingOnAComputerAt(width: number, height: number): Promise<HTMLElement> {
@@ -332,17 +293,15 @@ describe("the Play page on a computer (D774 §9)", () => {
     [1024, 1200],
     [1440, 600],
   ] as const) {
-    it(`fills the space above the bar with the picture, edge to edge, no frame and no band, at ${String(width)} × ${String(height)}`, async () => {
+    it(`fills the window with the picture, edge to edge, no frame, no band and no bar under it, at ${String(width)} × ${String(height)} (D913 §2)`, async () => {
       const stage = await playingOnAComputerAt(width, height);
       const root = document.documentElement;
-      await expect
-        .poll(() => boxOf(".now-playing").top - stage.getBoundingClientRect().bottom)
-        .toBe(0);
+      await expect.poll(() => stage.getBoundingClientRect().bottom).toBe(root.clientHeight);
+      expect(document.querySelector(".now-playing")).toBeNull();
       const box = stage.getBoundingClientRect();
       expect(box.top).toBe(0);
       expect(box.left).toBe(0);
       expect(box.right).toBe(root.clientWidth);
-      expect(boxOf(".now-playing").bottom).toBe(root.clientHeight);
       const video = document.querySelector("video")!;
       expect(video.getBoundingClientRect().toJSON()).toEqual(box.toJSON());
       const look = getComputedStyle(video);
@@ -355,14 +314,15 @@ describe("the Play page on a computer (D774 §9)", () => {
     });
   }
 
-  it("draws its controls over the picture, along its foot just above the bar", async () => {
+  it("draws its controls over the picture, along its foot at the window's, no bar under it (D913 §2)", async () => {
     const stage = await playingOnAComputerAt(1280, 800);
     overlayShown();
     await expect
       .poll(() => stage.querySelector(".player-overlay")?.getAttribute("data-shown"))
       .toBe("full");
     const overlay = stage.querySelector(".player-overlay")!.getBoundingClientRect();
-    expect(overlay.bottom).toBe(boxOf(".now-playing").top);
+    expect(overlay.bottom).toBe(document.documentElement.clientHeight);
+    expect(document.querySelector(".now-playing")).toBeNull();
     expect(overlay.left).toBe(0);
     expect(overlay.right).toBe(document.documentElement.clientWidth);
     expect(document.querySelector(".page-controls")).toBeNull();
@@ -458,9 +418,16 @@ function rowButtons(): HTMLElement[] {
   ];
 }
 
-/** Every button of the controls under the film, by name, at its place now. */
+/**
+ * Every button of the controls under the film, by name, at its place now: the pad's and its menus'
+ * row, not the panel's top, whose way up and pill the note of a stretch skipped stands beside (D913 §2).
+ */
 function buttonPlaces(): string {
-  return [...document.querySelectorAll<HTMLElement>(".page-controls :is(button, [role=button])")]
+  return [
+    ...document.querySelectorAll<HTMLElement>(
+      ".page-controls :is(button, [role=button]):not(.phone-player__top *)",
+    ),
+  ]
     .map((button) => {
       const box = button.getBoundingClientRect();
       return `${button.ariaLabel ?? ""} ${String(box.left)} ${String(box.top)}`;
@@ -491,8 +458,9 @@ describe("the controls under the film on a phone held upright (P12–P14, D787)"
     });
   }
 
-  // D825 §2 amends P12's panel, whose corners were round and which stood 16 px in from the sides.
-  it("are one grey panel at the page's foot, from side to side and square, 12 above the bar, its last buttons 24 px clear of it, on a black page (D825 §2)", async () => {
+  // D825 §2 amends P12's panel, whose corners were round and which stood 16 px in from the sides;
+  // D913 §2 draws no bar under it on a Play page.
+  it("are one grey panel at the page's foot, from side to side and square, 12 above the window's foot, its last buttons 24 px clear of it, on a black page (D825 §2, D913 §2)", async () => {
     await playingUprightAt(360, 587);
     const panel = document.querySelector<HTMLElement>(".page-controls .phone-player__panel")!;
     const box = panel.getBoundingClientRect();
@@ -506,9 +474,11 @@ describe("the controls under the film on a phone held upright (P12–P14, D787)"
     expect(panel.querySelector(".remote-pad__timeline")).not.toBeNull();
     expect(panel.querySelector(".remote-pad")).not.toBeNull();
     expect(panel.querySelector(".remote-pad__menus")).not.toBeNull();
-    await expect.poll(() => boxOf(".now-playing").top - box.bottom).toBeCloseTo(12, 0);
+    expect(document.querySelector(".now-playing")).toBeNull();
+    const foot = document.documentElement.clientHeight;
+    await expect.poll(() => foot - panel.getBoundingClientRect().bottom).toBeCloseTo(12, 0);
     const lowest = Math.max(...rowButtons().map((button) => button.getBoundingClientRect().bottom));
-    expect(boxOf(".now-playing").top - lowest).toBeCloseTo(24, 0);
+    expect(foot - lowest).toBeCloseTo(24, 0);
     expect(boxOf("video").top).toBeLessThan(box.top);
   });
 
@@ -540,11 +510,16 @@ describe("the controls under the film on a phone held upright (P12–P14, D787)"
   });
 
   it("make the picture smaller, its shape kept, on a screen shorter still, before anything scrolls (P14)", async () => {
-    await playingUprightAt(360, 480);
+    // 480 less the idle bar's room (48 and its line), which D913 §2 took off the page.
+    await playingUprightAt(360, 431);
     const page = document.documentElement;
     expect(page.scrollHeight).toBe(page.clientHeight);
     await expect
-      .poll(() => boxOf(".now-playing").top - boxOf(".page-controls .phone-player__panel").bottom)
+      .poll(
+        () =>
+          document.documentElement.clientHeight -
+          boxOf(".page-controls .phone-player__panel").bottom,
+      )
       .toBeCloseTo(12, 0);
     const video = boxOf("video");
     // Shorter than the film's shape at the screen's width, which the picture now spans (D825).
@@ -579,7 +554,10 @@ describe("the controls under the film on a phone held upright (P12–P14, D787)"
           new CustomEvent(playerSkippedEvent, { detail: { fromMs: 60_000, toMs: 62_000 } }),
         );
     });
-    const sign = document.querySelector(".phone-player__top [role=button]");
+    // The top holds the way up and the pill too (D913 §2): the note is the one named for what is wrong.
+    const sign = document.querySelector(
+      '.phone-player__top [role=button][aria-label^="What is wrong"]',
+    );
     expect(sign).not.toBeNull();
     expect(sign!.getBoundingClientRect().bottom).toBeLessThanOrEqual(
       boxOf('.page-controls input[type="range"]').top + 0.5,
@@ -625,8 +603,7 @@ function chipsShown(start: string): number {
 }
 
 /**
- * That the bar's one pill shows once in full screen, the overlay's, which hides the bar (D753,
- * D772 §4), and neither the two chips it replaced nor their old signs at all.
+ * That the one pill shows once in full screen, the overlay's (D753, D772 §4), and neither the two chips it replaced nor their old signs at all.
  */
 async function expectEachSignOnce(): Promise<void> {
   overlayShown();
@@ -637,21 +614,21 @@ async function expectEachSignOnce(): Promise<void> {
 }
 
 /**
- * That in the window the bar's one pill shows, once, where the film plays and whether anyone else
- * watches (D766 §3, replacing R13's two chips), and the overlay draws no sign of either.
+ * That in the window the overlay's one pill shows, once, where the film plays and whether anyone
+ * else watches (D766 §3, replacing R13's two chips), no bar being drawn on a Play page (D913 §2),
+ * and no chip of old.
  */
-async function expectThePillTheBars(stage: HTMLElement): Promise<void> {
+async function expectThePillTheOverlays(stage: HTMLElement): Promise<void> {
   overlayShown();
   await expect.poll(() => chipsShown("Playing and watching: ")).toBe(1);
   expect(chipsShown("Playing on: ")).toBe(0);
   expect(chipsShown("Watching with: ")).toBe(0);
   expect(signsShown("Play on")).toBe(0);
   expect(signsShown("Watch Together")).toBe(0);
+  expect(document.querySelector(".now-playing")).toBeNull();
   expect(
-    document.querySelector(".now-playing__end [aria-label^='Playing and watching: ']"),
+    stage.querySelector(".player-overlay__buttons [aria-label^='Playing and watching: ']"),
   ).not.toBeNull();
-  expect(stage.querySelector(".player-overlay")).not.toBeNull();
-  expect(stage.querySelector(".player-overlay .session-chip")).toBeNull();
 }
 
 /** That the phone's player, its pad drawn, shows neither Cast's sign nor Watch Together's (R44). */
@@ -671,14 +648,15 @@ describe("Cast's and Watch Together's signs, once each (the owner, 2026-11-26)",
     await expectNoSign();
   });
 
-  // D752 §2, D766 §3: in the window the bar, on every route, carries the pill, and the overlay none.
-  it("are the bar's one pill on a computer whose navigation is the rail, the overlay drawing none", async () => {
-    await expectThePillTheBars(await playPageAt(1280, 800));
+  // D766 §3: one pill; D913 §2: in the window as in full screen it is the overlay's, no bar being
+  // drawn on a Play page.
+  it("are the overlay's one pill on a computer whose navigation is the rail, no bar drawn (D913 §2)", async () => {
+    await expectThePillTheOverlays(await playPageAt(1280, 800));
   });
 
-  it("are the bar's one pill on a phone on its side, as wide as the rail's pages, the overlay drawing none", async () => {
+  it("are the overlay's one pill on a phone on its side, as wide as the rail's pages, no bar drawn (D913 §2)", async () => {
     heldByAFinger();
-    await expectThePillTheBars(await playPageAt(844, 390));
+    await expectThePillTheOverlays(await playPageAt(844, 390));
   });
 
   it("are not drawn on a phone held upright (R44)", async () => {
@@ -776,8 +754,8 @@ describe("a Watch Together host's Play page on a phone held upright (the owner, 
           ).length,
       )
       .toBeGreaterThan(5);
-    // The session's place is the bar's pill and Talk, its panel under the film gone (the owner,
-    // 2026-12-21).
+    // The session's place is the pill and Talk, the panel's top's (D913 §2), its panel under the film
+    // gone (the owner, 2026-12-21).
     expect(document.querySelector(".together-panel")).toBeNull();
     const controls = [
       ...document.querySelectorAll<HTMLElement>(
