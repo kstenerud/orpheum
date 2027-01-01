@@ -3,6 +3,7 @@
 import {
   deliveryOf,
   openPlaybackSession,
+  positionMs,
   type PlaybackRules,
   type PlaybackSession,
   type PlaybackState,
@@ -664,10 +665,17 @@ export class CastDevice {
         { ...ways, volume: systemVolumeOf(), askAgainAtRange },
         this.options.audio,
       ),
-      picture: new ReceiverPicturePanel(told, ways, {
-        fetch: reached.fetch,
-        authorization: `Bearer ${token}`,
-      }),
+      picture: new ReceiverPicturePanel(
+        told,
+        {
+          ...ways,
+          // Its new decision offers the subtitle, the fetch having chosen it (as the Play page asks).
+          askAgainFetched: () => {
+            this.session?.askAgainFor({ cause: "subtitleFetched", positionMs: positionMs(video) });
+          },
+        },
+        { fetch: reached.fetch, authorization: `Bearer ${token}` },
+      ),
     };
   }
 

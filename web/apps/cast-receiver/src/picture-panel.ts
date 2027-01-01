@@ -21,6 +21,12 @@ export type PictureDecision = Partial<
 >;
 
 /** How the picture panel reads a track's text: the receiver's way to its core, signed in. */
+/** What the picture panel works with besides: how the film is asked for again, a subtitle fetched. */
+export interface PictureWays extends PanelWays {
+  /** Asks for the film again where it stands, its new decision offering the subtitle just fetched. */
+  readonly askAgainFetched?: (() => void) | undefined;
+}
+
 export interface SubtitleReach {
   readonly fetch: FetchRequest;
   readonly authorization: string;
@@ -72,8 +78,10 @@ const captionMarginShare = 0.03;
  * the Full renderer, is more than a 3rd-generation Chromecast should draw over a film, so it never
  * runs here. Simple's places, windows, colours and karaoke are read from the track's ASS; where that
  * cannot be read, its cues are drawn plain at the foot. The original is never offered: the receiver
- * asks for no container of a file's own (receiverFormats). A subtitle found on the remote shows with
- * the next film the receiver is handed.
+ * asks for no container of a file's own (receiverFormats). A subtitle found on the remote is offered
+ * and shown once the film is asked for again where it stands (askAgainFetched), as the web app's
+ * Play page asks again at a fetch (the owner, 2027-01-01: a subtitle fetched over a Chromecast's
+ * film showed nothing).
  */
 export class ReceiverPicturePanel implements RemotesPanel<PictureChoice> {
   private readonly listeners = new Set<() => void>();
@@ -93,7 +101,7 @@ export class ReceiverPicturePanel implements RemotesPanel<PictureChoice> {
 
   constructor(
     decision: PictureDecision,
-    private readonly ways: PanelWays,
+    private readonly ways: PictureWays,
     private readonly reach: SubtitleReach,
   ) {
     this.tracks = (decision.subtitles ?? []).filter((each) => subtitleTrackKey(each) !== undefined);
@@ -134,6 +142,8 @@ export class ReceiverPicturePanel implements RemotesPanel<PictureChoice> {
       this.offsetMs = choice.ms;
       this.draw();
       this.told();
+    } else if (choice.kind === "subtitleFetched") {
+      this.ways.askAgainFetched?.();
     }
   };
 
