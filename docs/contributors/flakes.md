@@ -34,6 +34,18 @@ entry's **Next step**.
 
 ## Entries
 
+### F52 — `play-castee-choices.test.tsx`: "offers Find subtitles over a Chromecast's film before it says what it shows", nothing to click
+
+**Seen as:** `Error: nothing to click` at `play-castee-choices.test.tsx:326`, the Audio & subtitles
+button not yet drawn right after the roster was said.
+
+**Occurrences:**
+- 2027-01-01 15:22 UTC, `make check` at the end of a turn (the Stop hook), the test new in the commit
+  before; it passed alone at that commit and in three runs of its file after.
+
+**Fixed:** the test waits for the button with `settleUntil`, which fails after about 12 s if it never
+comes, so the old code, which never draws it, still fails it (2027-01-01).
+
 ### F49 — `TestCore_ServesThisMachinesPortBesideItsOwn` (`cmd/orpheum`): the core not ready in 60 s under `-race`
 
 **Seen as:** `waited 1m0s for the core to be ready`, at `this_machine_test.go:81`, in the nightly

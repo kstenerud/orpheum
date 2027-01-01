@@ -16,6 +16,7 @@ import {
   click,
   mount,
   servedBy,
+  settleUntil,
   type Heard,
   type Mounted,
 } from "./test-dom.tsx";
@@ -323,6 +324,8 @@ describe("the cast's remote choosing what the receiver shows, and its ⏮ (D440 
     const { session } = await casting({}, [], { isGuestReceiver: true });
     // Before the receiver says what it shows, as a Chromecast's film loading.
     await session.say(says({}));
+    // Drawn a render or more after the roster is said, later on a loaded machine (F52).
+    await settleUntil(() => opener("Audio & subtitles") !== undefined);
     await click(opener("Audio & subtitles"));
     expect(buttonWithText(document.body, "Find subtitles…")).toBeDefined();
   });
