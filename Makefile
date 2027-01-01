@@ -290,10 +290,11 @@ check-web-parallel: web-deps ## check-web but its browser-mode tests, at once: m
 # (make-check-time-2026-11-12.md option 5, the owner's go, 2026-11-13).
 web-typecheck:
 	@$(PYTHON) scripts/area_stamp.py web-typecheck web -- npm --prefix web run --silent typecheck
+# The lint and the format check say how many files their own caches let them skip (web_cache_read.py).
 web-lint:
-	@$(PYTHON) scripts/area_stamp.py web-lint web -- npm --prefix web run --silent lint
+	@$(PYTHON) scripts/area_stamp.py web-lint web -- $(PYTHON) scripts/web_cache_read.py eslint -- npm --prefix web run --silent lint
 web-format-check:
-	@$(PYTHON) scripts/area_stamp.py web-format-check web .editorconfig -- npm --prefix web run --silent format:check
+	@$(PYTHON) scripts/area_stamp.py web-format-check web .editorconfig -- $(PYTHON) scripts/web_cache_read.py prettier -- npm --prefix web run --silent format:check
 web-deps-check:
 	@$(PYTHON) scripts/area_stamp.py web-deps-check web -- npm --prefix web run --silent deps:check
 # No export nothing imports, no file nothing reaches, no dependency nothing uses (web/knip.json): an
