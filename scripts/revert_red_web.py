@@ -14,11 +14,14 @@ widening to the whole suite, so this only ever makes a red come sooner.
 
 from __future__ import annotations
 
+import functools
 import json
 import re
+import subprocess
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Mapping
 from types import ModuleType
+from typing import Any
 from pathlib import Path
 
 from revert_red_attempts import TS_SOURCE, Attempt
@@ -92,8 +95,53 @@ RUN_CONFIGURATION = ("vitest.config.ts", "vitest.browser.config.ts", "apps/web/v
                      "apps/web/tsconfig.json", "packages/sdk/package.json", "packages/sdk/tsconfig.json",
                      "packages/sdk-web/package.json", "packages/sdk-web/tsconfig.json",
                      "packages/player/package.json", "packages/player/tsconfig.json")
-# A module that reads files no import names: what it reads cannot be known from its imports.
+# A module that reads files no import names: what it reads cannot be known from its imports, unless
+# each read names its file by a literal (named_reads).
 READS_UNNAMED = re.compile(r"""["']node:fs(?:/promises)?["']|import\.meta\.glob""")
+# A module's import of node:fs's own names, the one form whose every use can be read: `import {
+# readFileSync } from "node:fs"`.
+FS_NAMED_IMPORT = re.compile(r"""\bimport\s*(type\s+)?\{([^}]*)\}\s*from\s*["']node:fs(?:/promises)?["']\s*;?""")
+FS_NAMED = re.compile(r"""["']node:fs(?:/promises)?["']""")
+# What node:fs gives that reads no file: a use of one needs no name.
+FS_WRITES = frozenset(("writeFileSync", "writeFile", "appendFileSync", "appendFile", "mkdirSync", "mkdir",
+                       "mkdtempSync", "mkdtemp", "rmSync", "rm", "unlinkSync", "unlink"))
+# A read's argument that names its file by a literal beside the module: `path.join(import.meta.dirname,
+# "../x.json")` or `new URL("./x.tsx", import.meta.url)`.
+LITERAL_BESIDE = re.compile(r"""\s*\(\s*(?:(?:path\.)?join\(\s*import\.meta\.dirname\s*,\s*((?:"[^"$`\\]*"\s*,?\s*)+)\)"""
+                            r"""|new\s+URL\(\s*"([^"$`\\]*)"\s*,\s*import\.meta\.url\s*\))""")
+
+
+def named_reads(source: Path, text: str) -> list[Path] | None:
+    """The files a module reads through node:fs, where it imports node:fs's names as they are and each
+    use of one that reads is a call naming its file by a literal beside it (LITERAL_BESIDE): 6 of the
+    9 reading modules a type check red's tests reached read the API's document or a fixture so (the
+    gate audit of 2027-01-01). None when a read cannot be placed: a glob, node:fs reached another way,
+    a name taken under another, or a reading name used otherwise."""
+    imported = list(FS_NAMED_IMPORT.finditer(text))
+    if "import.meta.glob" in text or len(FS_NAMED.findall(text)) != len(imported):
+        return None
+    names: set[str] = set()
+    for statement in imported:
+        if statement.group(1):
+            continue
+        for name in (part.strip() for part in statement.group(2).split(",")):
+            if not name or name.startswith("type "):
+                continue
+            if not re.fullmatch(r"\w+", name):
+                return None
+            names.add(name)
+    rest = FS_NAMED_IMPORT.sub("", text)
+    read: list[Path] = []
+    for name in sorted(names - FS_WRITES):
+        for use in re.finditer(rf"\b{name}\b", rest):
+            named = LITERAL_BESIDE.match(rest, use.end())
+            if named is None:
+                return None
+            if named.group(1) is not None:
+                read.append(source.parent.joinpath(*re.findall(r'"([^"]*)"', named.group(1))).resolve())
+            else:
+                read.append((source.parent / named.group(2)).resolve())
+    return read
 
 
 def _imported(web: Path, source: Path, text: str) -> list[Path]:
@@ -109,12 +157,20 @@ def _imported(web: Path, source: Path, text: str) -> list[Path]:
     return found
 
 
+@functools.cache
+def _exports(manifest: str, _changed_ns: int) -> Any:
+    """A package.json's "exports", read once for each time it was written: the type check's reads ask
+    it at every import of a workspace package, thousands."""
+    return json.loads(Path(manifest).read_text(encoding="utf-8")).get("exports")
+
+
 def workspace_module(web: Path, package: str, subpath: str) -> Path | None:
     """The module `@orpheum/<package><subpath>` names, by its package.json's "exports": the key for
     it, or a `./*` pattern's target with the rest put in; None when it exports nothing there, or
     keeps it private (a null target)."""
+    manifest = web / "packages" / package / "package.json"
     try:
-        exports = json.loads((web / "packages" / package / "package.json").read_text(encoding="utf-8")).get("exports")
+        exports = _exports(str(manifest), manifest.stat().st_mtime_ns)
     except (OSError, ValueError):
         return None
     key = "." + subpath
@@ -136,21 +192,26 @@ def workspace_module(web: Path, package: str, subpath: str) -> Path | None:
 
 
 def _closure(web: Path, roots: set[Path], refuses_unnamed: bool) -> set[Path] | None:
-    """roots and the web files they import, directly or through others; None when refuses_unnamed
-    and one of them reads files no import names, or one cannot be read."""
+    """roots and the web files they import, directly or through others, and the files they read by
+    name (named_reads), wherever in the repository; None when refuses_unnamed and one of them reads
+    files no literal names, or one cannot be read."""
     seen = set(roots)
     frontier = list(roots)
+    top = web.parent
     while frontier:
         following = []
         for current in frontier:
-            if current.suffix not in (".ts", ".tsx"):
+            if current.suffix not in (".ts", ".tsx") or not current.is_relative_to(web):
                 continue
             try:
                 text = current.read_text(encoding="utf-8", errors="replace")
             except OSError:
                 return None
             if refuses_unnamed and READS_UNNAMED.search(text):
-                return None
+                read = named_reads(current, text)
+                if read is None or not all(path.is_relative_to(top) for path in read):
+                    return None
+                seen.update(read)
             for imported in _imported(web, current, text):
                 if imported not in seen and imported.is_relative_to(web):
                     seen.add(imported)
@@ -161,10 +222,10 @@ def _closure(web: Path, roots: set[Path], refuses_unnamed: bool) -> set[Path] | 
 
 def modules_read(tree: str, tests: list[str]) -> list[str] | None:
     """Every file a vitest run of tests (relative to web/) reads, relative to the tree: the tests and
-    what they import, directly or through other files, and the runs' configurations with theirs; None
-    when one of the tests' modules reads files by a path no import names (node:fs, import.meta.glob),
-    or a test is not in the tree. The configurations' own reads (the timings they write) decide no
-    test's result. Revert-red keys a web verdict by these files (revert_red_known.py) where it once
+    what they import, directly or through other files, the files they read by a literal name
+    (named_reads), and the runs' configurations with theirs; None when one of the tests' modules reads
+    files by a path no literal names (node:fs, import.meta.glob), or a test is not in the tree. The
+    configurations' own reads (the timings they write) decide no test's result. Revert-red keys a web verdict by these files (revert_red_known.py) where it once
     took the whole web client, which any web commit changed."""
     web = (Path(tree) / "web").resolve()
     roots = {(web / test).resolve() for test in tests}
@@ -177,6 +238,71 @@ def modules_read(tree: str, tests: list[str]) -> list[str] | None:
         return None
     top = Path(tree).resolve()
     return sorted(str(path.relative_to(top)) for path in configuration | modules)
+
+
+# Every TypeScript file the type check may read: the sources, the configurations, the end-to-end
+# tests and the tools' own (tsconfig.tooling.json).
+TYPE_CHECKED = ("*.ts", "*.tsx")
+AUGMENTS = re.compile(r"^\s*declare\s+(?:global|module)\b", re.MULTILINE)
+
+
+def _tracked(web: Path, *patterns: str) -> list[Path] | None:
+    """The web's files git tracks matching patterns, its build output and installs left out; None
+    when git cannot list them."""
+    listed = subprocess.run(["git", "ls-files", "-z", "--", *patterns], cwd=web, capture_output=True, text=True,
+                            check=False)
+    if listed.returncode != 0:
+        return None
+    return sorted((web / name).resolve() for name in listed.stdout.split("\0") if name)
+
+
+def type_check_reads(tree: str, paths: list[str]) -> list[str] | None:
+    """What a red of the type check (`tsc -b`) over paths reverted (relative to the tree) rests on,
+    relative to the tree: paths, every web file importing one of them, directly or through others,
+    relatively or by a workspace package's name, what each of those imports, and the type check's and
+    runs' configurations (every tsconfig, the run configuration, with theirs), and what declares for
+    every file (a declaration file, an augmentation). The error is in a
+    reverted file or in one that uses it, and each compiles against what it imports, so a change
+    elsewhere cannot clear it. Kept by the whole web client, 122 such reds went stale at any web
+    commit (the gate audit of 2027-01-01; the owner's go the same day). None when a path is not a file
+    of the tree."""
+    web = (Path(tree) / "web").resolve()
+    targets = {(Path(tree) / path).resolve() for path in paths}
+    if not targets or not all(target.is_file() and target.is_relative_to(web) for target in targets):
+        return None
+    sources = _tracked(web, *TYPE_CHECKED)
+    configurations = _tracked(web, "tsconfig*.json", "*/tsconfig*.json")
+    if sources is None or configurations is None:
+        return None
+    imports: dict[Path, list[Path]] = {}
+    importers: dict[Path, set[Path]] = {}
+    # What declares for every file, imported or not: a declaration file, a global or module augmentation.
+    ambient: set[Path] = set()
+    for source in sources:
+        try:
+            text = source.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return None
+        if source.name.endswith(".d.ts") or AUGMENTS.search(text):
+            ambient.add(source)
+        imports[source] = [imported for imported in _imported(web, source, text) if imported.is_relative_to(web)]
+        for imported in imports[source]:
+            importers.setdefault(imported, set()).add(source)
+    using = _reached(targets, importers)
+    configured = {(web / name).resolve() for name in RUN_CONFIGURATION if (web / name).is_file()}
+    read = _reached(using | configured | ambient | set(configurations), imports)
+    top = Path(tree).resolve()
+    return sorted(str(path.relative_to(top)) for path in read if path.is_relative_to(top))
+
+
+def _reached(roots: set[Path], edges: Mapping[Path, Iterable[Path]]) -> set[Path]:
+    """roots and every file their edges lead to, directly or through others."""
+    seen = set(roots)
+    frontier = list(roots)
+    while frontier:
+        frontier = [after for current in frontier for after in edges.get(current, ()) if after not in seen]
+        seen.update(frontier)
+    return seen
 
 
 VITEST_RUN = vitest("run", first_red=False)

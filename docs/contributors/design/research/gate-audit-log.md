@@ -1031,6 +1031,17 @@ leaves none and does not spend the day's mark.
   importing tests reach (`revert_red_web.importing_tests` and their imports) and the web's
   configuration, not the whole `web` tree. About 260 s of this run's stale probes would have kept
   their verdicts. A gate change; not started.
+- **Built, narrowed to reds** (the owner's go, 2027-01-01; commit "feat(revert-red): a type check red
+  is kept by the files that use what it reverted, and a test's literal reads by name"). The three
+  stale verdicts were reds, and the record held 122 type check reds and 218 test reds kept by the
+  whole tree. A type check red now keeps the reverted files, every web file importing them, what those
+  import, every tsconfig, declaration file and augmentation, and the run configuration: for the web
+  client's `picture-panel.ts` about 1,710 of the web's 2,561 tracked files, for the cast receiver's 458.
+  A test's module that reads a file by a literal name beside it (the API's document, a fixture) no
+  longer makes its reads unknown. Greens keep the whole tree: every kept web green's runs end in the
+  whole suite, whose tests read sources by paths no literal names (`client-keys.test.ts` lists
+  directories, `ui-gallery.test.tsx` builds its paths), so narrowing them would keep a green a
+  change had made red.
 
 ### 2027-01-01: make check
 

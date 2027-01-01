@@ -232,6 +232,36 @@ class WebReads(unittest.TestCase):
             elsewhere = repo.commit("change b", {f"{src}/b.ts": "export const b = 2;\n"})
             self.assertIsNone(known.known(root, elsewhere, key))
 
+    def test_a_type_check_red_outlives_a_change_to_a_file_apart_and_not_one_to_an_importer(self):
+        # The gate audit of 2027-01-01: kept by the whole client, 122 type check reds went stale at
+        # any web commit.
+        src = "web/apps/web/src"
+        repo = Repo({f"{src}/a.ts": "export const a = 1;\n", f"{src}/uses-a.ts": 'import { a } from "./a.ts";\na;\n',
+                     f"{src}/b.ts": "export const b = 1;\n", "web/tsconfig.json": "{}\n"})
+        base = repo.commit("base")
+        head = repo.commit("change a", {f"{src}/a.ts": "export const a = 2;\n"})
+        root = str(repo.root)
+        key = known.revert_key(root, base, head, [f"{src}/a.ts"])
+        with repo.cwd():
+            known.remember(root, head, key, rr.TYPECHECK, "RED_BUILD", "the type check fails",
+                           output="src/uses-a.ts(1,10): error TS2305\n", reverted=[f"{src}/a.ts"])
+            apart = repo.commit("change b", {f"{src}/b.ts": "export const b = 2;\n"})
+            self.assertEqual(known.known(root, apart, key)["verdict"], "RED_BUILD")
+            importer = repo.commit("change uses-a", {f"{src}/uses-a.ts": 'import { a } from "./a.ts";\nvoid a;\n'})
+            self.assertIsNone(known.known(root, importer, key))
+
+    def test_a_type_check_red_told_nothing_reverted_keeps_the_whole_client(self):
+        src = "web/apps/web/src"
+        repo = Repo({f"{src}/a.ts": "export const a = 1;\n", f"{src}/b.ts": "export const b = 1;\n"})
+        base = repo.commit("base")
+        head = repo.commit("change a", {f"{src}/a.ts": "export const a = 2;\n"})
+        root = str(repo.root)
+        key = known.revert_key(root, base, head, [f"{src}/a.ts"])
+        with repo.cwd():
+            known.remember(root, head, key, rr.TYPECHECK, "RED_BUILD", "the type check fails", output="")
+            apart = repo.commit("change b", {f"{src}/b.ts": "export const b = 2;\n"})
+            self.assertIsNone(known.known(root, apart, key))
+
 
 GO_OUTPUT = """--- FAIL: TestPlayback_Stalls (0.20s)
     --- FAIL: TestPlayback_Stalls/sub (0.10s)

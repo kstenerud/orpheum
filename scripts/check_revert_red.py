@@ -436,7 +436,8 @@ def probe_unclaimed(tree: str, base: str, head: str, change: Change, timeout: in
             else:
                 red = Outcome(change.path, "RED_TEST", f"a test fails when it is reverted{attempt.label}")
             if red_is_kept(began):
-                known_red.remember(tree, head, revert, attempt.command, red.verdict, red.detail, output=combined)
+                known_red.remember(tree, head, revert, attempt.command, red.verdict, red.detail, output=combined,
+                                   reverted=[change.path, *unit])
                 known_red.remember_failed(change.path, combined, go_module(toplevel()), attempt.command)
             return red
         if deferred:

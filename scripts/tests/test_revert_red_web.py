@@ -262,3 +262,63 @@ class ModulesRead(unittest.TestCase):
         self.assertIsNone(web.modules_read(root, ["apps/web/src/reads.test.ts"]))
         self.assertIsNone(web.modules_read(root, ["apps/web/src/globs.test.ts"]))
         self.assertIsNone(web.modules_read(root, ["apps/web/src/missing.test.ts"]))
+
+    def test_a_test_reading_files_by_literal_names_beside_it_reads_them_wherever_they_are(self):
+        # The gate audit of 2027-01-01: 6 of the 9 reading modules a type check red's tests reached
+        # read the API's document or a fixture by a literal name.
+        repo = Repo({**FILES, f"{SRC}/api.test.ts":
+                     'import { readFileSync, writeFileSync } from "node:fs";\nimport path from "node:path";\n'
+                     'import "./sign.tsx";\n'
+                     'const doc = readFileSync(path.join(import.meta.dirname, "../../../../api", "openapi.json"));\n'
+                     'const page = readFileSync(new URL("./row.tsx", import.meta.url), "utf8");\n'
+                     'writeFileSync(somewhere, doc + page);\n',
+                     "api/openapi.json": "{}\n"})
+        self.assertEqual(web.modules_read(str(repo.root), ["apps/web/src/api.test.ts"]),
+                         ["api/openapi.json", f"{SRC}/api.test.ts", f"{SRC}/row.tsx", f"{SRC}/sign.tsx"])
+
+    def test_a_read_no_literal_names_leaves_what_is_read_unknown(self):
+        reads = {
+            "alias": 'import { readFileSync as read } from "node:fs";\nread(new URL("./x", import.meta.url));\n',
+            "namespace": 'import * as fs from "node:fs";\nfs.readFileSync(new URL("./x", import.meta.url));\n',
+            "actual": 'const fs = await vi.importActual("node:fs");\n',
+            "template": 'import { readFileSync } from "node:fs";\n'
+                        'readFileSync(new URL(`./${name}`, import.meta.url));\n',
+            "listing": 'import { readdirSync } from "node:fs";\nreaddirSync(path.join(web, kind));\n',
+        }
+        repo = Repo({**FILES, **{f"{SRC}/{kind}.test.ts": text for kind, text in reads.items()}})
+        for kind in reads:
+            with self.subTest(kind):
+                self.assertIsNone(web.modules_read(str(repo.root), [f"apps/web/src/{kind}.test.ts"]))
+
+
+class TypeCheckReads(unittest.TestCase):
+    """What a type check red over reverted files rests on: the files importing them, what those
+    import, the configurations and what declares for every file; not the rest of the client."""
+
+    def test_the_importers_their_imports_and_what_declares_for_every_file_and_no_other(self):
+        repo = Repo({**FILES,
+                     f"{SRC}/shapes.ts": "export const shape = 1;\n",
+                     f"{SRC}/row.tsx": 'import { Sign } from "./sign.tsx";\nimport { shape } from "./shapes.ts";\n'
+                                       "export const Row = Sign ?? shape;\n",
+                     f"{SRC}/globals.d.ts": "declare const build: string;\n",
+                     f"{SRC}/augments.ts": 'declare module "vitest" {}\n',
+                     "web/tsconfig.json": "{}\n",
+                     "web/apps/web/tsconfig.app.json": "{}\n",
+                     f"{SRC}/apart.ts": "export const apart = 1;\n"})
+        repo.commit("chore: base")
+        reads = web.type_check_reads(str(repo.root), [f"{SRC}/sign.tsx"])
+        self.assertIsNotNone(reads)
+        for read in (f"{SRC}/sign.tsx", f"{SRC}/row.tsx", f"{SRC}/list.tsx", f"{SRC}/list.test.tsx",
+                     f"{SRC}/row.test.tsx", "web/packages/sdk/src/api.test.ts", f"{SRC}/shapes.ts",
+                     f"{SRC}/globals.d.ts", f"{SRC}/augments.ts", "web/tsconfig.json",
+                     "web/apps/web/tsconfig.app.json"):
+            self.assertIn(read, reads)
+        for apart in (f"{SRC}/apart.ts", f"{SRC}/other.tsx", f"{SRC}/other.test.tsx"):
+            self.assertNotIn(apart, reads)
+
+    def test_a_path_not_a_web_file_of_the_tree_rests_on_what_is_unknown(self):
+        repo = Repo({**FILES, "internal/x.go": "package x\n"})
+        repo.commit("chore: base")
+        self.assertIsNone(web.type_check_reads(str(repo.root), [f"{SRC}/missing.tsx"]))
+        self.assertIsNone(web.type_check_reads(str(repo.root), ["internal/x.go"]))
+        self.assertIsNone(web.type_check_reads(str(repo.root), []))

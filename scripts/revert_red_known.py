@@ -25,9 +25,14 @@ they import (finding 3). A web red is kept by the modules of the tests it failed
 output, and what they import, relative and through the workspace packages, with the runs'
 configurations (revert_red_web.modules_read; the owner, 2026-10-30: the whole web client's tree,
 which every web commit changed, re-ran 140 related runs, half a 75-minute check-pr). A key missing an
-import would take a stale red, and a red passes a file: a test whose module reads files no import
-names (node:fs, import.meta.glob) keeps the whole tree, and the nightly run trusts no record. A web
-green, and a red whose output names no test, still keeps the whole tree.
+import would take a stale red, and a red passes a file: a test whose module reads files no literal
+names (node:fs, import.meta.glob; revert_red_web.named_reads) keeps the whole tree, and the nightly run
+trusts no record. A red of the web's type check is kept by the reverted files, every web file using
+them, what those import, and the type check's configurations (revert_red_web.type_check_reads): kept
+by the whole tree, 122 went stale at any web commit (the gate audit of 2027-01-01). A web green, and
+a red whose output names no test, still keeps the whole tree: a green's runs end in the whole suite,
+whose tests read sources by paths no literal names (client-keys.test.ts lists every package's), so
+a change anywhere in it may be one that notices the revert.
 
 **The test that caught it before.** A red also records which test failed, by the file's path alone,
 at any base: a Go test's name and package, a vitest file. A later probe of the same file, whose
@@ -65,6 +70,7 @@ import revert_red_commands as commands
 import revert_red_web
 from revert_red_cosmetic import same_go_code
 from revert_red_attempts import Attempt, browser_tier_command
+from revert_red_tags import TYPECHECK
 
 GATE = "revert-red"
 NAME = "known-red"
@@ -152,15 +158,28 @@ def web_modules_read(root: str, command: list[str], output: str) -> list[str] | 
     return revert_red_web.modules_read(root, failed) if failed else None
 
 
+def type_check_red_read(root: str, command: list[str], verdict: str, reverted: list[str]) -> list[str] | None:
+    """The files a type check's red over the reverted web files rests on (revert_red_web.type_check_reads),
+    or None when the run is not the web's type check, or the verdict no build red."""
+    if command != TYPECHECK or verdict != "RED_BUILD" or not all(path.startswith("web/") for path in reverted):
+        return None
+    return revert_red_web.type_check_reads(root, reverted)
+
+
 def remember(root: str, head: str, key: str, ran: list[str] | list[list[str]], verdict: str, detail: str,
-             part: str = "", output: str = "", reads: list[str] | None = None) -> None:
+             part: str = "", output: str = "", reads: list[str] | None = None,
+             reverted: list[str] | None = None) -> None:
     """Records a revert's verdict, with the trees at head of what its runs read: a red's one run, or a
     green's every run (ran, a list of commands), the part it was probed in. A red vitest run whose
     output names the tests it failed is kept by those tests' modules alone (output), so a later web
     commit elsewhere keeps it. Nothing is kept when a run read something unknown. A caller that knows
-    what its runs read better than their commands say gives it as reads, which replaces them."""
+    what its runs read better than their commands say gives it as reads, which replaces them. A red of
+    the web's type check over the reverted files is kept by the files it rests on alone
+    (type_check_red_read)."""
     runs = ran if ran and isinstance(ran[0], list) else [ran]
-    files = web_modules_read(root, runs[0], output) if len(runs) == 1 and verdict != "GREEN" and reads is None else None
+    files = None
+    if len(runs) == 1 and verdict != "GREEN" and reads is None:
+        files = type_check_red_read(root, runs[0], verdict, reverted or []) or web_modules_read(root, runs[0], output)
     dirs: list[str] = list(reads or [])
     for command in ([] if files or reads else runs):
         read = dirs_read(command, root)
