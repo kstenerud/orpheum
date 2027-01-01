@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import "./libraries-words.ts";
+import "./match-correction.css";
 
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
@@ -24,13 +25,45 @@ import { useMatchConfirming } from "./match-confirm.ts";
  */
 export function identifiedIncorrectlyAction(
   t: ReturnType<typeof useTranslation>["t"],
-  item: { readonly itemId: number; readonly isWork: boolean; readonly onCorrected: () => void },
+  item: {
+    readonly itemId: number;
+    readonly isWork: boolean;
+    readonly onCorrected: () => void;
+    /** Its files' names and their folders', which may hold clues the scanner missed (fileNamesOf). */
+    readonly files?: readonly FileNames[];
+  },
 ): MoreAction {
   return {
     key: "identified-incorrectly",
     label: t("title.identifiedIncorrectly"),
     dialog: (close) => <IdentifiedIncorrectlyDialog {...item} onClose={close} />,
   };
+}
+
+/** A file's own name and the name of the folder it is in, never the path to them. */
+export interface FileNames {
+  readonly name: string;
+  readonly folder: string | undefined;
+}
+
+/**
+ * The names of the files a title's versions hold, each its own name and its parent folder's, which
+ * may hold clues the scanner missed (the owner, 2026-10-20). The API sends a file's path to an admin
+ * at home alone (item.go's versionBodies), so a file without one is left out; only the last two
+ * parts of a path are kept, so the library's layout is not shown.
+ */
+export function fileNamesOf(
+  versions: readonly {
+    readonly files: readonly { readonly path?: string | undefined }[] | null;
+  }[],
+): FileNames[] {
+  return versions.flatMap((version) =>
+    (version.files ?? []).flatMap((file) => {
+      const parts = (file.path ?? "").split(/[/\\]/u).filter((part) => part !== "");
+      const name = parts.at(-1);
+      return name === undefined ? [] : [{ name, folder: parts.at(-2) }];
+    }),
+  );
 }
 
 /**
@@ -104,6 +137,7 @@ function IdentifiedIncorrectlyDialog(props: {
   readonly itemId: number;
   readonly isWork: boolean;
   readonly onCorrected: () => void;
+  readonly files?: readonly FileNames[] | undefined;
   readonly onClose: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
@@ -113,6 +147,17 @@ function IdentifiedIncorrectlyDialog(props: {
     // Its search and its choice of a match become a page, "Fix the match", in the pages batch
     // (dialogs-spec, ui.md rule 6); until then it keeps today's behaviour.
     <ModalDialog label={heading} heading={heading} onClose={props.onClose}>
+      {(props.files ?? []).map((file) => (
+        <p key={`${file.folder ?? ""}/${file.name}`} className="identified-files">
+          {t("title.identifiedFile", { name: file.name })}
+          {file.folder === undefined ? null : (
+            <>
+              <br />
+              {t("title.identifiedFolder", { name: file.folder })}
+            </>
+          )}
+        </p>
+      ))}
       <div className="more-actions__offers">
         {props.isWork ? (
           <button

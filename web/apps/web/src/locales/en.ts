@@ -470,6 +470,8 @@ const enOwn = {
     rescanning: "Rescanning…",
     watchedTimes: "Watched {{count}} times",
     identifiedIncorrectly: "Identified incorrectly",
+    identifiedFile: "File: {{name}}",
+    identifiedFolder: "Folder: {{name}}",
     identifiedCorrectly: "Identified correctly",
     identifiedCorrectlyExplain:
       "It was identified automatically, as the likeliest. Confirm it is right, and it stays so: no longer marked, and no later scan changes it.",

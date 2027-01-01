@@ -18,7 +18,11 @@ import { TitleCast } from "./credits.tsx";
 import { channelsText } from "./tracks-note.tsx";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { ConfirmButton } from "./confirm-button.tsx";
-import { identifiedCorrectlyAction, identifiedIncorrectlyAction } from "./match-correction.tsx";
+import {
+  fileNamesOf,
+  identifiedCorrectlyAction,
+  identifiedIncorrectlyAction,
+} from "./match-correction.tsx";
 import { rescanAction } from "./rescan-action.tsx";
 import { MoreActions } from "./more-actions.tsx";
 import type { MoreAction, MoreChoice, MoreSubmenu } from "./more-actions-model.ts";
@@ -316,7 +320,12 @@ function identificationActions(
   const isWork = title.kind === "film" && onMatchCorrected !== undefined;
   const onCorrected = onMatchCorrected ?? (() => undefined);
   return [
-    identifiedIncorrectlyAction(t, { itemId: title.id, isWork, onCorrected }),
+    identifiedIncorrectlyAction(t, {
+      itemId: title.id,
+      isWork,
+      onCorrected,
+      files: fileNamesOf(title.versions ?? []),
+    }),
     ...(title.isGuessed === true
       ? [identifiedCorrectlyAction(t, { itemId: title.id, onConfirmed: onCorrected })]
       : []),

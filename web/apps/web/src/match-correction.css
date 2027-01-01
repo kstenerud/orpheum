@@ -1,0 +1,9 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* The names of a file and its folder under "Identified incorrectly"'s heading (match-correction.tsx):
+   plain secondary text, a long name breaking where it must rather than widening the dialog. */
+.identified-files {
+  margin-block: 0 var(--space-2);
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
