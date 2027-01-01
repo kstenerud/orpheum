@@ -91,7 +91,7 @@ const narrowWindow = [599, 800] as const;
 
 describe("the Play page without the shell's navigation, and full screen (D555 §9, D722 §12)", () => {
   it("draws neither rail nor bar beside the film where the navigation is the rail, in the page as in full screen (D722 §12)", async () => {
-    grantsFullScreen();
+    grantsFullScreen(vi);
     const stage = await playPageAt(1280, 800);
     expect(hasNavigation()).toBe(false);
     expect(stage.classList.contains(fillsWindowClass)).toBe(false);
@@ -102,7 +102,7 @@ describe("the Play page without the shell's navigation, and full screen (D555 §
   });
 
   it("draws no bar of tabs under the film where the navigation is the tabs, and fills the window only in full screen", async () => {
-    const fullScreen = grantsFullScreen();
+    const fullScreen = grantsFullScreen(vi);
     const stage = await playPageAt(...narrowWindow);
     expect(stage.classList.contains(fillsWindowClass)).toBe(false);
     expect(hasNavigation()).toBe(false);
@@ -120,7 +120,7 @@ describe("the Play page without the shell's navigation, and full screen (D555 §
   });
 
   it("goes back into the page as the browser leaves full screen unasked (Escape)", async () => {
-    grantsFullScreen();
+    grantsFullScreen(vi);
     const stage = await playPageAt(...narrowWindow);
     toggleFullScreen(stage, document);
     await expect.poll(() => stage.classList.contains(fillsWindowClass)).toBe(true);
@@ -262,7 +262,7 @@ describe("the Play page upright and on its side (D555 §8)", () => {
 
   it("draws the overlay on a phone held upright once full screen", async () => {
     heldByAFinger();
-    grantsFullScreen();
+    grantsFullScreen(vi);
     const stage = await playPageAt(390, 844);
     expect(document.querySelector(".page-controls")).not.toBeNull();
     toggleFullScreen(stage, document);
@@ -666,7 +666,7 @@ describe("Cast's and Watch Together's signs, once each (the owner, 2026-11-26)",
   });
 
   it("are the overlay's bottom row's in full screen too", async () => {
-    grantsFullScreen();
+    grantsFullScreen(vi);
     const stage = await playPageAt(...narrowWindow);
     toggleFullScreen(stage, document);
     await expect.poll(() => stage.classList.contains(fillsWindowClass)).toBe(true);
@@ -678,7 +678,7 @@ describe("Cast's and Watch Together's signs, once each (the owner, 2026-11-26)",
 
   it("are the overlay's bottom row's on a phone held upright once full screen", async () => {
     heldByAFinger();
-    grantsFullScreen();
+    grantsFullScreen(vi);
     const stage = await playPageAt(390, 844);
     toggleFullScreen(stage, document);
     await expect.poll(() => stage.querySelector(".player-overlay")).not.toBeNull();
@@ -712,7 +712,7 @@ describe("the overlay's bottom row, at its end in every layout (the owner, 2026-
     [440, 800],
   ] as const) {
     it(`ends with its last button on a computer ${String(width)} wide, none wrapped to the start`, async () => {
-      grantsFullScreen();
+      grantsFullScreen(vi);
       const stage = await playPageAt(width, height);
       toggleFullScreen(stage, document);
       await expect.poll(() => stage.querySelector(".player-overlay__buttons")).not.toBeNull();

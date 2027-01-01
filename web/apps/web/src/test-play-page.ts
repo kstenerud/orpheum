@@ -5,21 +5,24 @@
  * walk's film to play (test-walk.tsx's filmToPlay): a browser granting full screen.
  */
 
-import { vi } from "vitest";
+import type { vi } from "vitest";
 
-/** Grants full screen as a browser does, telling the page; returns what is full screen. */
-export function grantsFullScreen(): () => Element | null {
+/**
+ * Grants full screen as a browser does, telling the page; returns what is full screen. The test
+ * passes vitest's own vi, which no file but a test's may import.
+ */
+export function grantsFullScreen(vitest: typeof vi): () => Element | null {
   let fullScreen: Element | null = null;
-  vi.spyOn(Document.prototype, "fullscreenElement", "get").mockImplementation(() => fullScreen);
+  vitest.spyOn(Document.prototype, "fullscreenElement", "get").mockImplementation(() => fullScreen);
   const grant = (asked: Element): Promise<void> => {
     fullScreen = asked;
     document.dispatchEvent(new Event("fullscreenchange"));
     return Promise.resolve();
   };
-  vi.spyOn(Element.prototype, "requestFullscreen").mockImplementation(function (this: Element) {
+  vitest.spyOn(Element.prototype, "requestFullscreen").mockImplementation(function (this: Element) {
     return grant(this);
   });
-  vi.spyOn(Document.prototype, "exitFullscreen").mockImplementation(() => {
+  vitest.spyOn(Document.prototype, "exitFullscreen").mockImplementation(() => {
     fullScreen = null;
     document.dispatchEvent(new Event("fullscreenchange"));
     return Promise.resolve();
