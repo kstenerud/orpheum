@@ -1010,3 +1010,24 @@ leaves none and does not spend the day's mark.
   which the player's pages and the receiver load, so 32 of the 41 tests loaded or drew what changed.
   The map narrowed the run; it did not fall back to every spec, unlike the four widenings of 12-30 and
   12-31. Nothing tossed; no new proposal.
+
+### 2027-01-01: make check-pr
+
+- **Runs:** 9 in the day, median 427 s, 1 failed. The slowest, 1400 s against a budget of 660 s
+  (2026-12-31 17:28, the main checkout, exit 2), at a load of 11.9 to 9.5: revert-red 734 s over 48
+  files (24 whose own change had no verdict, 15 stale, 8 never probed, 1 kept), the browser tier
+  run whole, and a second revert-red of 2 files, 359 s, after the fix.
+- **Needed, or tossed?** Mostly needed: the batch was D905/D906's cast and together code, and 32 of
+  48 probed files were new or never probed. Tossed: the stale web verdicts. The report now names
+  which tests read what made a verdict stale (commit "feat(gate-audit): the report names which test
+  reads what made a web verdict stale"), and for `picture-panel.ts` (104 s, RED_BUILD again) none of
+  its 231 tests read any of the 30 cast-receiver files it was stale for; `ui-gallery-session.ts`
+  (80 s) and `subtitle-label.ts` (77 s) were stale for the same list. A web verdict keeps the whole
+  `web` tree as its reads (an npm or npx run's `dirs_read` is `["web"]`), so any web change stales
+  every web verdict. The browser tier ran whole because
+  `internal/core/api/testdata/protocol-oldest-surface.json` changed and the map cannot place it;
+  a protocol surface can change what the browser sees, so that widening is defensible.
+- **Proposal, for the owner:** a web file's revert-red verdict keeps, as its reads, the files its
+  importing tests reach (`revert_red_web.importing_tests` and their imports) and the web's
+  configuration, not the whole `web` tree. About 260 s of this run's stale probes would have kept
+  their verdicts. A gate change; not started.
