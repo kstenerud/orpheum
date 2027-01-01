@@ -46369,7 +46369,7 @@ player's way back is in the bar), D787 §8 (Talk stands in the bar on the cast's
 
 **Direct form:** this is the direct form.
 
-**Status:** decided (2027-01-01). The look not yet walked on devices (VQ646).
+**Status:** decided and built (2027-01-01). The look not yet walked on devices (VQ646).
 
 **Proven by:**
 
@@ -46407,7 +46407,7 @@ parts could take one device for a television and for a phone at once.
 
 **Direct form:** this is the direct form.
 
-**Status:** decided (2027-01-01). A tablet's own look is the owner's to choose (§3).
+**Status:** decided and built (2027-01-01). A tablet's own look is the owner's to choose (§3).
 
 **Proven by:**
 
