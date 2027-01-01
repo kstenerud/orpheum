@@ -142,11 +142,10 @@ def unchecked_behavioral_files(base: str, head: str, probed: frozenset[str] = fr
                                include_tests: bool = True) -> list[tuple[str, str]]:
     """Files a feat/fix/perf commit changed that this gate did not probe, and why.
 
-    Printed with every report, and alone when nothing was probed at all, to turn a
-    reassuring silence into a named blind spot. Deliberately reports *reasons* rather than a
-    count: "no behavioral source changes" was technically true of the run that
-    missed a scheduling rewrite, and a number would have been just as true and
-    just as useless. `probed` holds the files a probe undid, companions included.
+    Printed with every report, and alone when nothing was probed at all, to turn a reassuring silence
+    into a named blind spot. Deliberately reports *reasons* rather than a count: "no behavioral source
+    changes" was technically true of the run that missed a scheduling rewrite, and a number would have
+    been just as true and just as useless. `probed` holds the files a probe undid, companions included.
     """
     out = _git("diff", "--name-status", f"{base}...{head}").stdout
     unchecked: list[tuple[str, str]] = []
