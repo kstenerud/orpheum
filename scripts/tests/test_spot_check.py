@@ -303,6 +303,48 @@ class Record(unittest.TestCase):
         self.assertEqual(ran[2:], ["eslint, 1 file(s)", "eslint, 1 file(s)"],
                          "a failed run runs again, and those that passed beside it do not")
 
+    def test_a_listed_run_runs_only_the_items_no_pass_on_the_tree_has_vouched_for(self):
+        # The owner, 2027-01-01: "go with your recommendations", the spot audits' proposal of 12-30:
+        # the same tree against another commit lists other files, and its passed ones ran again.
+        ran: list[str] = []
+
+        def vitest(*files: str) -> spot_check.Run:
+            return spot_check.listed("vitest, {} test file(s)", "vitest", list(files), lambda some: ["vitest", *some])
+        commands: list[list[str]] = []
+        original = spot_check.execute_all
+
+        def execute_all(planned, jobs):  # type: ignore[no-untyped-def]
+            commands.extend(run.command for run in planned)
+            return original(planned, jobs)
+        from unittest import mock
+        with mock.patch.object(spot_check, "execute_all", execute_all):
+            self.assertEqual(self.spot(vitest("a.test.ts", "b.test.ts", "c.test.ts"), ran), 0)
+            self.assertEqual(self.spot(vitest("b.test.ts", "a.test.ts"), ran), 0)
+            self.assertEqual(self.spot(vitest("a.test.ts", "d.test.ts"), ran), 0)
+            self.assertEqual(self.spot(vitest("a.test.ts", "d.test.ts"), ran, tree="tree-2"), 0)
+        self.assertEqual(commands, [["vitest", "a.test.ts", "b.test.ts", "c.test.ts"], ["vitest", "d.test.ts"],
+                                    ["vitest", "a.test.ts", "d.test.ts"]],
+                         "a subset of passed files runs nothing, a new file runs alone, another tree runs all")
+        self.assertEqual(ran[1], "vitest, 1 test file(s)", "the narrowed run's label counts what it runs")
+        eslint = spot_check.listed("eslint, {} file(s)", "eslint", ["a.test.ts"], lambda some: ["eslint", *some])
+        self.assertEqual(self.spot(eslint, ran), 0)
+        self.assertEqual(ran[-1], "eslint, 1 file(s)", "another tool's pass of the same file vouches for nothing")
+
+    def test_a_listed_run_that_failed_keeps_no_pass_for_its_items(self):
+        ran: list[str] = []
+        lint = spot_check.listed("golangci-lint, {} package(s)", "golangci-lint", ["./a", "./b"],
+                                 lambda some: ["golangci-lint", "run", *some])
+        self.assertEqual(self.spot(lint, ran, status=1), 1)
+        self.assertEqual(self.spot(spot_check.listed("golangci-lint, {} package(s)", "golangci-lint", ["./a"],
+                                                     lambda some: ["golangci-lint", "run", *some]), ran), 0)
+        self.assertEqual(ran, ["golangci-lint, 2 package(s)", "golangci-lint, 1 package(s)"])
+
+    def test_the_runs_made_over_files_and_packages_are_listed(self):
+        spot = spot_check.Plan(go_packages=["example.com/m/a"], go_checked=["example.com/m/b"])
+        made = spot_check.runs(spot, "example.com/m")
+        self.assertEqual([(run.tool, run.items) for run in made], [("go test", ["./a"]), ("go vet", ["./b"])])
+        self.assertEqual(made[1].over(["./c"]).command, ["go", "vet", "./c"])
+
     def test_a_failed_run_is_kept_as_no_pass_so_the_next_runs_again(self):
         ran: list[str] = []
         web = spot_check.Run("vitest, 1 test file(s)", ["vitest", "a.test.ts"])

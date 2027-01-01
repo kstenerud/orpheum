@@ -302,16 +302,32 @@ class Run:
     cwd: str | None = None
     # Why a web test run runs what it does, for the slow-test journal (slow_tests.py).
     why: Why | None = None
+    # A run over files or packages each checked apart from the others: its tool, the items, and how
+    # the run over some of them is made. A pass then vouches for each item on its tree, and a later run
+    # over other items runs only those not passed: a run's list changes with the commit compared
+    # against while the tree stays, and the whole command's key missed (the gate audits of make spot,
+    # 2026-12-30 and 2027-01-01; the owner: "go with your recommendations").
+    tool: str = ""
+    items: list[str] = field(default_factory=list)
+    over: Callable[[list[str]], Run] | None = None
+
+
+def listed(label: str, tool: str, items: list[str], command: Callable[[list[str]], list[str]],
+           cwd: str | None = None, why: Why | None = None) -> Run:
+    """The run of tool over items, which checks each apart from the others; label takes their count."""
+    return Run(label.format(len(items)), command(items), cwd=cwd, why=why, tool=tool, items=list(items),
+               over=lambda some: listed(label, tool, some, command, cwd, why))
 
 
 def runs(spot: Plan, module: str, base: str = "HEAD") -> list[Run]:
     out = []
     if spot.go_packages:
         relative = [relative_package(p, module) for p in spot.go_packages]
-        out.append(Run(f"go test, {len(relative)} package(s)", go_test_as_make_check(relative, base)))
+        out.append(listed("go test, {} package(s)", "go test", relative,
+                          lambda some: go_test_as_make_check(some, base)))
     if spot.go_checked:
         checked = [relative_package(p, module) for p in spot.go_checked]
-        out.append(Run(f"go vet, {len(checked)} importing package(s)", go_vet_as_make_check(checked)))
+        out.append(listed("go vet, {} importing package(s)", "go vet", checked, go_vet_as_make_check))
     tested = web_test_run(spot.web_changes, base)
     if isinstance(tested, Run):
         out.append(tested)
@@ -322,7 +338,8 @@ def runs(spot: Plan, module: str, base: str = "HEAD") -> list[Run]:
     linted_web = [path.removeprefix("web/") for path in spot.web_typed
                   if WEB_LINTED.search(path) and Path(path).is_file()]
     if linted_web:
-        out.append(Run(f"the web lint, {len(linted_web)} file(s)", [*WEB_LINT, *linted_web], cwd="web"))
+        out.append(listed("the web lint, {} file(s)", "eslint", linted_web, lambda some: [*WEB_LINT, *some],
+                          cwd="web"))
     if spot.python:
         some = spot.python_tests or []
         label = f"the gates' Python tests, {len(some)} module(s)" if some else "the gates' Python tests"
@@ -332,7 +349,7 @@ def runs(spot: Plan, module: str, base: str = "HEAD") -> list[Run]:
     linted = [relative_package(p, module) for p in spot.lint_packages]
     linted = [p for p in linted if any(Path(p).glob("*.go"))]  # a package the change deleted has nothing to lint
     if linted:
-        out.append(Run(f"golangci-lint, {len(linted)} package(s)", go_lint_as_make_check(linted)))
+        out.append(listed("golangci-lint, {} package(s)", "golangci-lint", linted, go_lint_as_make_check))
     if spot.named or spot.named_all:
         named = [] if spot.named_all else spot.named
         out.append(Run("the media-name gate", [sys.executable, "scripts/check_media_names.py", *named]))
@@ -391,7 +408,8 @@ def web_test_run(paths: list[str], base: str = "HEAD", reach=reached_tests) -> R
     if not command:
         return None
     if command[:len(UNIT.named)] == UNIT.named:
-        return Run(f"vitest, {len(command) - len(UNIT.named)} test file(s)", command, why=why)
+        return listed("vitest, {} test file(s)", "vitest", command[len(UNIT.named):],
+                      lambda some: [*UNIT.named, *some], why=why)
     return Run(f"vitest related, {len(command) - len(UNIT.related)} file(s)", command, why=why)
 
 
@@ -418,7 +436,8 @@ def say_choices(planned: list[Run], not_run: list[str]) -> None:
 
 # How many passes are kept, newest last: a commit's spot follows the one run while working within
 # minutes, so the last few hundred hold every repeat worth sparing.
-PASSES_KEPT = 200
+# A listed run keeps a pass for each of its items, and vitest's reach 500 files in one run.
+PASSES_KEPT = 5000
 
 
 def passes_path() -> Path:
@@ -438,6 +457,13 @@ def pass_key(tree: str | None, run: Run) -> str | None:
     if tree is None:
         return None
     return hashlib.sha256(json.dumps([tree, run.command, run.cwd]).encode()).hexdigest()
+
+
+def item_key(tree: str | None, run: Run, item: str) -> str | None:
+    """What a listed run's pass vouches for of one of its items: the tree, the tool and the item."""
+    if tree is None or run.over is None:
+        return None
+    return hashlib.sha256(json.dumps([tree, run.tool, item, run.cwd]).encode()).hexdigest()
 
 
 def passed_keys() -> set[str]:
@@ -487,11 +513,25 @@ def failed_already(tree: str | None, planned: list[Run]) -> list[tuple[Run, str]
 
 
 def not_yet_passed(tree: str | None, planned: list[Run]) -> tuple[list[Run], list[Run]]:
-    """The planned runs split into those to run and those that passed on this tree already."""
+    """The planned runs split into those to run and those that passed on this tree already; a listed
+    run with some of its items passed runs over the others alone."""
     passed = passed_keys()
-    is_done = [pass_key(tree, run) in passed for run in planned]
-    return ([run for run, was in zip(planned, is_done) if not was],
-            [run for run, was in zip(planned, is_done) if was])
+    to_run, done = [], []
+    for run in planned:
+        left = [item for item in run.items if item_key(tree, run, item) not in passed]
+        if pass_key(tree, run) in passed or (run.over is not None and tree is not None and not left):
+            done.append(run)
+        elif run.over is not None and tree is not None and len(left) < len(run.items):
+            to_run.append(run.over(left))
+        else:
+            to_run.append(run)
+    return to_run, done
+
+
+def passes_of(tree: str | None, run: Run) -> list[str]:
+    """The keys a run's pass keeps: its own, and each of its items' when it is listed."""
+    keys = [pass_key(tree, run), *(item_key(tree, run, item) for item in run.items)]
+    return [key for key in keys if key is not None]
 
 
 def is_browser_test(path: str) -> bool:
@@ -590,7 +630,7 @@ def main() -> int:
                       "steps": [[run.label, round(seconds, 1)] for run, _, seconds, _ in
                                 sorted(results, key=lambda done: -done[2])][:gate_runs.STEPS_KEPT],
                       **what_failed(results)})
-    keep_passes([key for run, status, _, _ in results if status == 0 and (key := pass_key(tree, run)) is not None])
+    keep_passes([key for run, status, _, _ in results if status == 0 for key in passes_of(tree, run)])
     keep_failures(results, tree)
     over = f", over its {BUDGET_S} s budget (D279)" if took > BUDGET_S else ""
     print(f"spot: {len(paths)} changed path(s), {'FAILED' if failed else 'passed'} in {took:.0f} s{over}. "
