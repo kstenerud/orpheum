@@ -10,12 +10,15 @@ import "./tokens.css";
 import "./base.css";
 import "./local-devices.css";
 
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import { formAttribute, keepLayoutOnRoot } from "./layout-decision.ts";
+import { keepLayoutOnRoot } from "./layout-decision.ts";
 import { computedAs } from "./test-parts.ts";
 import { animationsSettled } from "./test-at-rest";
+
+const fireTvSilk =
+  "Mozilla/5.0 (Linux; Android 9; AFTMM Build/PS7633) AppleWebKit/537.36 (KHTML, like Gecko) Silk/112.3.1 like Chrome/112.0.5615.213 Safari/537.36";
 
 const drawn: HTMLElement[] = [];
 
@@ -23,8 +26,19 @@ afterEach(() => {
   for (const each of drawn.splice(0)) {
     each.remove();
   }
+  vi.restoreAllMocks();
   keepLayoutOnRoot();
 });
+
+/**
+ * The browser named a television, the root's form written from it: the root is written again as the
+ * device changes and at each focusout (layout-decision.ts), so a form set on it by hand is lost at
+ * the first move of focus.
+ */
+function onATelevision(): void {
+  vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(fireTvSilk);
+  keepLayoutOnRoot();
+}
 
 /** A pressable row as local-devices-list.tsx draws one, this device's where isThisDevice. */
 function pressableRow(isThisDevice: boolean): HTMLButtonElement {
@@ -130,7 +144,7 @@ it("shows a pointer's hover on this device's row as on any", async () => {
 
 it("fills a television's focused row, this device's too, its State and › in the text's colour", async () => {
   await page.viewport(1024, 768);
-  document.documentElement.setAttribute(formAttribute, "television");
+  onATelevision();
   for (const row of [pressableRow(false), pressableRow(true)]) {
     // Out of the pointer's reach, so a pointer resting where it lands cannot :hover it.
     row.style.pointerEvents = "none";
@@ -154,7 +168,7 @@ it("draws the search buttons on the rows' ground, hovered and a television's foc
   await expect.poll(async () => await settledFill(search)).toBe(colourOf("--color-border"));
   await userEvent.unhover(search);
 
-  document.documentElement.setAttribute(formAttribute, "television");
+  onATelevision();
   search.style.pointerEvents = "none";
   search.focus({ focusVisible: true });
   await expect.poll(() => search.matches(":focus-visible")).toBe(true);
@@ -187,7 +201,7 @@ it("draws details' cards on the rows' grounds, their buttons edged and raised, a
 
 it("fills a television's focused details button in either card, its line in the text's colour", async () => {
   await page.viewport(1024, 768);
-  document.documentElement.setAttribute(formAttribute, "television");
+  onATelevision();
   for (const card of [detailsCard(false), detailsCard(true)]) {
     const button = card.querySelector<HTMLElement>(".local-details__button")!;
     button.style.pointerEvents = "none";
