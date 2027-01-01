@@ -43573,7 +43573,21 @@ onto it (D771's steps 2 to 4).
 **Amends** D771's status: its build comes now, before the Server and You revamp (the owner,
 2026-12-24: "D771 can come next").
 
-**Status:** decided.
+**Status:** built (2027-01-01).
+
+**Proven by:**
+
+- 1: TestLiveSocket_OpensTheDevicesOwnSessionAndSaysItsCredential; together-own.test.tsx "attaches its video by the credential the live connection was handed and puts its film on (D829 §1)"
+- 2: TestOwn_ADeviceFindsItsSessionAgainByItsRegisteredId
+- 3: TestLiveSocket_AgainFindsTheSameOwnSession; together-own.test.tsx "pauses and lets the session go once another tab of the device puts another film on in its place, telling it nothing (D829 §3)"
+- 4: TestOwn_EndsByItsIdleEndAloneAndOpensAfresh
+- 5: TestOwn_ItsDeviceGoneMidFilmHoldsItPaused
+- 6: TestOwn_AFilmPlayedToItsEndIsLeftToItsPage
+- 7: in the code, with no test of its own: TestOwn_ADeviceFindsItsSessionAgainByItsRegisteredId proves the session a signed-in device has, and no test follows a guest to another film
+- 8: in the code, with no test of its own for the own session: TestHub_TheHostChangesWhatPlaysOnlyToAFilmTheyMayPlay proves the per-film check for Watch Together
+- 9: built as D840; together-own.test.tsx "takes a pause nothing marked for its person's, the device alone in its session, and pauses its group (D840 §1)"
+- 10: in the code, with no test of the prefix; TestOwn_EndsByItsIdleEndAloneAndOpensAfresh is the session whose lines carry it
+- 11: TestOwn_IsNoPlaceOfThePerson; together-own.test.tsx "leaves the own session unused while the tab hosts Watch Together, whose session its video leads (D829 §11)"
 
 ## D830 — Server and You are two lists of pages, each page answering a question someone asks, amending D722 §9 and D138
 
@@ -43603,7 +43617,17 @@ report ("take your recommendations"). The plan is `design/plans/server-and-you-2
   a television (D836 §6) and Change password behind a row (D838 §2) each add a press, taken for a
   page that says less.
 
-**Status:** decided.
+**Status:** built (2027-01-01).
+
+**Proven by:**
+
+- 1: navigation-places.test.ts "are on a phone Server first for an admin (R81) and About before Sign out, a phone having no panel's wordmark"; listed-pages-frame.test.tsx "ends its list with Diagnostics, then the UI gallery for the developer audience"
+- 2: system.test.tsx "Checks says nothing of what works: no empty queue, no zero, each passing check folded (ruling K3, D831, K62)"; overview.test.tsx "says the server at a glance in its five lines, naming no path (K13, K15)"
+- 3: settings.test.tsx "says each of Trakt's lines once, in the page's Needs you (ruling K4)"
+- 4: unknown-failures.test.tsx "opens each kind on its failures, the error and the output in full" (no test of a Details fold)
+- 5: settings-short.test.tsx "shows the sign-in lapse in days and saves it in hours (ruling K50)"
+- 6: system-work.test.tsx "shows what each machine is doing, naming it only where there are two or more (D233 §8, ruling K7)"
+- 7: ui.md rule 16 is the rule; it has no test of its own here, and listed-pages-frame.test.tsx "ends its list with Diagnostics, then the UI gallery for the developer audience" draws the lists it governs
 
 ## D831 — Needs attention becomes Overview, one flat list over five lines at a glance, amending D538 §12, D278, D85, D509 §4, D511 §6, D583 §7, D454 §4 and D450 §1
 
@@ -43651,7 +43675,18 @@ recommendations").
 - D432 §5 is amended: the titles `/needs-attention` lists are named only while there are at most
   five of the kind, and how many more there are is never said after them (point 8).
 
-**Status:** decided.
+**Status:** built (2027-01-01).
+
+**Proven by:**
+
+- 1: overview.browser.test.tsx "says nothing needs the admin and ends above the phone's bar of tabs, unscrolled, at 390 × 844"
+- 2: cast-start-sign.test.tsx "lists what needs the admin in one flat list, the problems first and marked, each line leading to its place and naming no path (D538 §12, K11, K15)"
+- 3: listed-page.test.tsx "marks an admin's place in Manage's list while something on its page needs them, the warning icon at its end, its name saying so, no number (D538 §12)"; TestTrakt_ARefusedAppIsOneItemAndTheLinkStays
+- 4: overview.test.tsx "counts each real disk once, the media's first, then the prepared videos', then Orpheum's own (K13)"; TestServerDisks_TwoDirectoriesOnOneDiskShareAnID
+- 5: unknown-failures.test.tsx "copies the whole report as pretty-printed JSON, and says it was copied"; TestHardwareFinding_TheActionHoldsNoDevicePath
+- 6: the web draws no MPTCP note, and no test asserts its absence; overview.test.tsx "says the server at a glance in its five lines, naming no path (K13, K15)" lists the lines it has. The server still sets IsMultipathTCPOn in system.go
+- 7: overview.test.tsx "leads from a locked machine's line to that machine, where running it unconfined still asks first (D450 §1, K64)"
+- 8: cast-start-sign.test.tsx "names up to five titles of a kind, and above five says only how many (D831 §8)"
 
 ## D832 — Libraries holds everything wrong with the collection, amending D583 and D277 §2–3
 
@@ -43677,7 +43712,16 @@ recommendations").
 - D277 §2–3 is amended: what waits and what could not be read are said on the library's page and on
   Overview, not on the System page.
 
-**Status:** decided.
+**Status:** built (2027-01-01).
+
+**Proven by:**
+
+- 1: library-pages.test.tsx "lists each library at a glance, leading to its own page to manage it"; filing-report.test.tsx "lists Libraries' reports in a fold, and reads one when it is opened" (the To fix block has no test of its own)
+- 2: identify.test.tsx "says on each tab how many it holds, and shows no tabs while one kind holds none"; listed-pages-frame.test.tsx "names itself over two columns: the list of its pages in order, the one shown marked, and that page beside it"
+- 3: failed-files.test.tsx "lists each file with what failed, when, how often and on which version, the new ones marked"; failed-files.test.tsx "copies the server's text for a report, which is not the row's own words"; TestFailedFiles_AnAdminReadsTheListWithATextToCopyThatHoldsNoPathAndNoOneElseDoes
+- 4: TestLibraries_NamesAsManyOfAHeldBackScansRemovalsAsTheSettingSays; TestLibraries_SaysWhatAHeldBackScanWouldRemoveAndWhatCouldNotBeRead; library-root-states.test.tsx "names what a held-back scan would remove before its button, and removes it on the admin's word (D277 §2)"
+- 5: TestLibraries_SaysSinceWhenEachFolderAndDiskHasBeenOffline; library-root-states.test.tsx "says what could not be read, whose it is, and how to make it readable to the node (D277 §3)"; retire.test.tsx "the library's page says since when each folder and disk is offline"
+- 6: TestFilingReport_AnAdminDeletesAReportDealtWith; filing-report.test.tsx "deletes a report once the admin confirms, and its row goes with the last (D832 §6)"
 
 ## D833 — People's three sections each carry their own buttons, amending D399 §1
 
@@ -43697,7 +43741,14 @@ recommendations").
 - D399 §1 is amended: the three buttons over the page become each section's own; every other clause
   of D399 stands.
 
-**Status:** decided.
+**Status:** built (2027-01-01).
+
+**Proven by:**
+
+- 1: roles-section.test.tsx "makes Invite someone the page's main button and no other (D833, ui.md rule 9)"; roles-section.test.tsx "heads the page People, its address still /users (D833)"; people-stacked.browser.test.tsx "draws Invite someone, the page's main button, in the accent, apart from Create account (D833, ui.md rule 9)" (no test that Invitations has no button)
+- 2: people-stacked.browser.test.tsx "stacks a long note under its name in a 360 px container, with no sideways overflow" (the note only; the role is not asserted)
+- 3: roles-section.test.tsx "says on a role's row, without a press, that it reaches no library (D833, answer 7.3)"; remove-and-reach.test.tsx "marks a role that reaches no library in Roles, and its dialog says what to do"
+- 4: app-shell.test.tsx "calls the Users address People in the rail, the address unchanged (D833)" (app.test.tsx has no /users case)
 
 ## D834 — Network says in one sentence how the server is reached, its warnings outside Connection details, amending D606 §3, D302, D528 §1 and D778 §2
 
@@ -43733,7 +43784,16 @@ recommendations").
 - D778 §2 is amended: the core's count of wrong links in the last hour is in Connection details, not
   on the System page.
 
-**Status:** decided.
+**Status:** built (2027-01-01); §4 is amended in part by D856 and D860: the server's setting decides whether an admin may administer from away, not the person's own, and D866 sets its default; what stands of §4 is the switch on Network, the answer of `/me`, and the ask from away.
+
+**Proven by:**
+
+- 1: system-discovery.test.tsx "connects to the discovery the server suggests, by its name and the admin's password, and shows the code to claim the server by (D273, D391)"; system-discovery-connect.test.tsx "puts Connect under the Network page's one heading, now that it is a page of its own (D528 §1)"
+- 2: system-discovery.test.tsx "says where a claimed server is reached from, and warns of the discovery's deprecation"; network.browser.test.tsx "is no wider than the screen, its fingerprints broken inside the word"
+- 3: network.test.tsx "draws every warning on Network itself, none inside a closed fold (K42, plan answer 3.2)"; ui-gallery.test.tsx "draws Network's rare states by its own views: every warning at once, unfolded, and the upload speed unanswered (K42, plan answer 3.3)"
+- 4: TestMe_TellsAnAdminWhetherTheyAreAtHome; TestAdmin_AdministersFromAwayWhileTheServersSettingAllowsIt; network.test.tsx "asks an admin away before administering from away is turned off, and sends it only once confirmed (D860 §4)"; network.test.tsx "turns administering from away off at once for an admin at home, who can turn it on again (D860 §4)"
+- 5: settings-short.test.tsx "leaves the upload speed to Network, and the update check and the backups' schedule to Updates and backups (ruling K44, D834 §5, D835 §3)"; system-address-at-home.test.tsx "folds the form to change a known address, and opens it while none is known (D834 §5)"; TestNetwork_TheCertificateAndTheAddressAtHomeAreReadForTheNetworkPage (no test names the port-mapping row)
+- 6: TestNeedsAttention_ThirtyWrongLinkSecretsInAnHourAreNetworksProblem
 
 ## D835 — Updates and backups are one page at `/update`, amending D462 §8, D450 §2, D184 §2 and D595 §8
 
@@ -43762,7 +43822,15 @@ recommendations").
   said as advice until the server knows the disk.
 - D595 §8 is amended: the failed copy is said on Overview and this page, not on System.
 
-**Status:** decided.
+**Status:** built (2027-01-01).
+
+**Proven by:**
+
+- 1: update-page.test.tsx "is headed Updates and backups, the switch in the Updates part, the Backups part after it"; update-menu.test.tsx "is always there for an admin, marked once a read finds an update, read again when the page is shown"
+- 2: update-page.test.tsx "shows what the server found"; update-page.test.tsx "says a reading that failed, and when one last succeeded"; update-page.test.tsx "is not offered on a development build, which hears of no updates"
+- 3: update-backups.test.tsx "puts Back up now in the heading's row, the settings of how often and how many in the part, and folds the list, closed (K47)"; update-backups.test.tsx "says the newest backup is old, needing fixing, where the server says so (backupOld, D835 §3)"; TestBackups_SayWhenTheNewestBackupTheServerMadeWasMade
+- 4: TestNeedsAttention_UpdateSaysABackupsCopyFailedUntilOneIsWritten; update-backups.test.tsx "warns first that the last copy could not be written, with why, and that the backup was made (D595 §8)"
+- 5: update-backups.test.tsx "puts Back up now in the heading's row, the settings of how often and how many in the part, and folds the list, closed (K47)"
 
 ## D836 — Settings is one short page, with every setting behind a warning in Advanced settings, amending D538 §11, ui.md rule 13 and page-state.md
 
@@ -43804,7 +43872,21 @@ recommendations").
 - page-state.md is amended: the Show advanced settings key is deleted, and "Ask me each time" is a
   key of this browser.
 
-**Status:** decided.
+**Status:** built (2027-01-01).
+
+**Proven by:**
+
+- 1: settings-short.test.tsx "leaves the upload speed to Network, and the update check and the backups' schedule to Updates and backups (ruling K44, D834 §5, D835 §3)"; settings-short.test.tsx "shows what a service has left today and that TMDB has a key of Orpheum's own (ruling K50)"; TestSecrets_TheServersOwnAreListedButNeverSetOrRemoved
+- 2: settings-advanced.test.tsx "asks before Advanced settings each time until told not to, its switch asking again (ruling K51)"
+- 3: settings-advanced.test.tsx "finds every setting the registry has by its key and lets it be changed, the address in the home a link to Network (rulings K52, K54)"; settings-advanced.test.tsx "shows only those someone set, even to their default, with Only those someone set (ruling K53)"
+- 4: settings-advanced.test.tsx "finds every setting the registry has by its key and lets it be changed, the address in the home a link to Network (rulings K52, K54)"
+- 5: settings-advanced.test.tsx "lands a link to one setting on its row, focus arriving there, past the warning (ruling K55)"; settings.test.tsx "leads an address naming a setting it does not show to Advanced settings at it, and keeps one it shows (D836 §2)"
+- 6: settings-advanced.test.tsx "starts each section folded, in today's order, a search opening the one it finds in"
+- 7: settings-unread.test.tsx "keeps the settings this release does not read at Advanced settings' foot, folded, and out of Needs you (ruling K57)"
+- 8: settings-advanced.test.tsx "asks before Advanced settings each time until told not to, its switch asking again (ruling K51)"
+- 9: settings-short.test.tsx "shows the sign-in lapse in days and saves it in hours (ruling K50)" (no test that Advanced settings keeps the key's own unit)
+- 10: settings-short.test.tsx "shows a secret the server made as made by this server, never to be typed or removed (the plan's answer 2.5)"; TestSecretBody_OneTheServerMakesSaysOnlyWhetherItIsSet
+- 11: settings-advanced.test.tsx "asks before Advanced settings each time until told not to, its switch asking again (ruling K51)" (asserts the box ticked at first; no test that another confirm's option starts unticked)
 
 ## D837 — Diagnostics is an index of pages, with Copy details its one main button, amending D225 §1, §2 and §5, D755 §4 and D231 §12
 
@@ -43841,7 +43923,18 @@ recommendations").
   the rest stands.
 - D231 §12 is amended: the work and its failures are shown on Activity.
 
-**Status:** decided.
+**Status:** built (2027-01-01).
+
+**Proven by:**
+
+- 1: diagnostics.test.tsx "is an index of its pages, each with its one-line summary (K60)"; diagnostics.test.tsx "lists the UI gallery while the developer's pages are shown (K60)"
+- 2: diagnostics.test.tsx "copies the details, the shareable report of now, with its main button (K61)"; TestCopyDetails_IsTheShareableReportOfNowWithTheMachineAndKeepsNone
+- 3: system.test.tsx "Checks draws a check that warns open and before those that passed (ruling K3, D831, K62)"; TestFinding_EveryCheckSaysWhatItFoundInASentence
+- 4: jobs.test.tsx "is headed Activity, with a crumb up to Diagnostics (D837 §4)"; jobs.test.tsx "is the admin's page at /jobs"
+- 5: system.test.tsx "This machine shows a locked machine's leave to run unconfined, not that it is not connected (D450 §1)"; system.test.tsx "This machine reads its report alone: what it no longer shows, it no longer reads (K64)" (no test of "gone for good")
+- 6: debug-tools.test.tsx "are turned on by an admin on Server › Diagnostics › Debug tools, kept on this device alone" (no test named for Developer or for each device)
+- 7: system-resource-use.test.tsx "shows what the server and each node used, and each hour beside what it was doing"; system-resource-use.browser.test.tsx "draws the day's CPU line across its column's width, four times as wide as it is tall, the hours' fold straight under it" (no test that nothing is only on hover)
+- 8: TestNeedsAttention_ANewProblemReportIsCountedUntilAnAdminSeesIt; TestNeedsAttention_AMachinesStuckWorkIsDiagnosticsProblemWithoutItsPaths; TestMigrate_EveryProblemReportStandsUnseenAfterStep0129
 
 ## D838 — Each page under You has one job, amending D725 §2, D726 §2 and D288 §2
 
@@ -43878,7 +43971,17 @@ recommendations").
 - D288 §2 is amended: Activate a device is on Devices, not at the top of the account page.
 - D292 §6 stands, and K72 is narrowed to it. Point 7 adds to D696 without changing it.
 
-**Status:** decided.
+**Status:** built (2027-01-01).
+
+**Proven by:**
+
+- 1: navigation-rail.test.tsx "asks before it signs out from You's list's last row, a dangerous action no arrival lands on (D838 K70)"; dangerous-choices.browser.test.tsx "marks a list's Sign out row a dangerous action, so focus arrives on what stands with it (D838 K70)"
+- 2: account.test.tsx "is ordered by how often each part is used: who is signed in, Playing, then the password behind a row, its devices on Devices (D838 K71, K72)"; navigation-rail.test.tsx "leaves Switch household to Account (D838 K71), and lists the development pages only when asked"
+- 3: devices.test.tsx "adds a phone or computer by the link, the home address, both or neither, the section gone with neither"; device-activation.test.tsx "shows the check code with the warning, and only Yes activates it and lists it"
+- 4: devices.test.tsx "offers a session a code signed in only the home address and its devices, and says where to do the rest (D292 §4)"; account.test.tsx "offers a session that may not change the account's security only what it may do, and says where to do the rest (D292 §4)"
+- 5: device-activation.test.tsx "reads the scanned code from the account's address, and writes it back as Devices' (D838 K72)" (no test that codes already on a television's screen keep working)
+- 6: this-device.test.tsx "shows this device alone, and changes its name, asking nothing of how it makes sound (D336 §4)"; this-device.test.tsx "sets this device's Audio delay from the offset kept with it, and keeps a step with it (R62)"; your-libraries.test.tsx "shows every library by its name and its kind in words, the favorites above the line, each leading to the library"
+- 7: this-device.test.tsx "draws the whole page at the posters a row chosen at once, the device's own until chosen (the owner, 2026-12-13)"; example-posters.test.ts "are the titles their pictures print, one for each picture" (no test of the true size, the cut at the column's edge, or the screen reader hiding)
 
 ## D839 — Server and You is built in nine slices, its weakened tests approved once and its look taken once at the end
 
@@ -43956,7 +44059,7 @@ plan left (`design/plans/own-session-casts-2026-12-24.md`).
 3. **The tests of the moves and of the cast's session of one are deleted or rewritten** as the code
    goes, each replaced by a test of what replaces it, each commit naming them in `Test-Weakened:`.
 
-**Status:** decided.
+**Status:** decided; §1's second sentence is superseded by D867 §7, under which Host here moves the session to the asking device.
 
 ## D843 — Sign out is destructive: its confirm is red
 
@@ -44060,12 +44163,14 @@ pages"; on the lead's note that the posters behind the dialog would no longer re
 4. **Amends** D694 §3, which put the poster size behind a gear on every page of posters, and the
    place of D366 §5's choice, a library's Configure (the owner, 2026-10-27).
 
-**Proven by:** `web/apps/web/src/home.test.tsx` ("has no gear: its top line is its heading alone"),
-`web/apps/web/src/library-browse.test.tsx` ("offers no gear on a library's list"),
-`web/apps/web/src/input-rows.browser.test.tsx` ("stays on the poster at Up from Continue Watching,
-the top of Home …"), `web/apps/web/src/your-libraries.test.tsx`.
+**Status:** built (2027-01-01).
 
-**Status:** decided; it has code.
+**Proven by:**
+
+- 1: home.test.tsx "has no gear: its top line is its heading alone"; library-browse.test.tsx "offers no gear on a library's list"; this-device.test.tsx "draws the whole page at the posters a row chosen at once, the device's own until chosen (the owner, 2026-12-13)"
+- 2: your-libraries.test.tsx "shows each library on Home or not by the person's own choice, and changes it at once"
+- 3: input-rows.browser.test.tsx "stays on the poster at Up from Continue Watching, the top of Home, where a remote presses (D808)"
+- 4: home.test.tsx "has no gear: its top line is its heading alone"; library-browse.test.tsx "offers no gear on a library's list"
 
 ## D849 — A film its NFO identified has its provider's images
 
@@ -44090,10 +44195,15 @@ its TMDB id, kept every pass from asking TMDB.
 **Rejected:** fetching the artwork URLs an NFO names (the core fetches only the provider's image
 paths); a person's look again (asked of the owner, not decided, and the NFO's match still held).
 
-**Proven by:** `internal/core/identify/nfo_images_test.go`,
-`internal/core/artwork/frames_test.go` (TestTake_AFilmItsNFOIdentifiedGetsAFrameStillThoughItsFetchForImagesFailed).
+**Status:** built (2027-01-01).
 
-**Status:** decided; it has code.
+**Proven by:**
+
+- 1: TestMatch_AFilmItsNFOIdentifiedIsOwedItsProvidersImagesByTheNFOsID; TestMatch_AFilmItsNFOIdentifiesByIMDbHasItsProvidersImages; TestMatch_AnNFOEditedToAnotherWorkHasItsImagesAskedForAgain
+- 2: TestService_AnImageBesideTheMediaIsReadByItsNodeAndShownOverTheProviders; TestTake_AFilmItsNFOIdentifiedGetsAFrameStillThoughItsFetchForImagesFailed; TestMatch_AnNFOsIDTheProviderLacksIsTheFilmsOwnFailure
+- 3: TestPass_NoProviderImagesAreOwedWithoutAnIDOrInALibraryOfNFOFilesAlone
+- 4: TestMatch_AFilmItsNFOIdentifiedIsOwedItsProvidersImagesByTheNFOsID (its tests are of films; no test is of a series, which is not covered)
+- 5: TestMatch_AFilmItsNFOIdentifiedIsOwedItsProvidersImagesByTheNFOsID
 
 ## D850 — Each device keeps its own quality for limited networks, a cast's television its own, set from the cast's remote, amending D769 §1
 
@@ -44213,7 +44323,17 @@ about the device cast to; the film's title and poster go to Android's cast card 
    build, which is not built.
 7. No expert is consulted directly (the owner, 2026-12-25: *"no"*).
 
-**Status:** decided; to build in the next release.
+**Status:** built in part (2027-01-01), §6 not built: auto-install's pause and a shorter expiry wait for
+Part C, an opt-in host timer that needs signing first. The rest is built.
+
+**Proven by:**
+
+- 1: TestRun_WithdrawsWithTheOwnersAdviceAndRestores; TestRelease_ACoreOnAWithdrawnReleaseKnowsTheOwnersAdvice
+- 2: shell-banners.test.tsx "shows the server's version withdrawn first, above a security update pending (D852 §2)"; withdrawn-note.test.tsx "shows an admin the version withdrawn and why, a warning Banner leading to Updates and backups"; withdrawn-note.test.tsx "shows anyone but an admin nothing, and asks the server nothing for them"; withdrawn-note.test.tsx "snoozed, is hidden in this browser for a day, and then shown again"
+- 3: TestRun_WithdrawsWithTheOwnersAdviceAndRestores; withdrawn-note.test.tsx "gives the publisher's own words alone, with no canned fix"; withdrawn-note.test.tsx "says when and why, and the advice to wait with the publisher's own words after it"
+- 4: withdrawn-note.test.tsx "advises the update to the latest, whose steps follow"; TestUpdate_AnAdminOnAWithdrawnReleaseIsToldTheAdviceAndWhetherARestoreIsNeeded
+- 5: withdrawn-note.test.tsx "going back, gives a script install the command and names the copy to restore, and what is lost"; withdrawn-note.test.tsx "going back, gives a compose install the pin and no command, and no restore it does not need"
+- 7: TestRun_WithdrawsWithTheOwnersAdviceAndRestores
 
 ## D853 — A withdrawn release's way back reads each release's schema from the record, not a migrates line, amending D852 §3
 
@@ -44473,8 +44593,17 @@ restore is a command-line operation … never an endpoint".
 5. **The file picker is to be designed by the owner** (in Claude Design); this decision's build waits
    on it.
 
-**Status:** decided, §1 amended by D864 (one file, its keys inside); planned in [web-restore.md](../design/plans/web-restore.md), the picker in
-[file-picker.md](../design/plans/file-picker.md); not built.
+**Status:** built (2027-01-01), as D864 amends it: §1's pair is one file with its keys inside (D864 §2), and
+§4's names are D864 §1's; planned in [web-restore.md](../design/plans/web-restore.md), the picker in
+[file-picker.md](../design/plans/file-picker.md), built as D883 and D884 have it (§5).
+
+**Proven by:**
+
+- 1: TestRestore_AnAdminChecksABackupAndAsksForItsRestore; restore-backup.test.tsx "goes up past the backups folder, lets Use be pressed by a backup's ending alone, and checks by the path (D888)"
+- 2: restore-backup.test.tsx "refuses a sealed backup with no backups password unless the tick is set"; TestRestore_WithoutTheKeyMarksSecretsNeedingReentryAndLosesNothingElse
+- 3: TestRestore_ThePickerBrowsesAnyFolderByAnAbsolutePathAlone; restore-backup.test.tsx "goes up past the backups folder, lets Use be pressed by a backup's ending alone, and checks by the path (D888)"
+- 4: TestBackupNames_SayTheLocalMinuteAndKindAndTheOldOnesAreStillRead
+- 5: file-picker.test.tsx "lists a folder's folders, and a control character in a name as its picture"
 
 ## D864 — A restore from the web: one file holding its keys, local-time names, an admin re-signing, a first-run restore, and a halt where nothing restarts the server; amends D863
 
@@ -44498,10 +44627,17 @@ until the user restarts (with warning)."* Amends D863 §1 (a backup and its keys
    and halts, its database closed, answering only that it waits to be started again to finish the
    restore, until a person restarts it.
 
-**Status:** decided; §5's halt as web-restore.md §4 lays it out (a flag set by whatever restarts the
+**Status:** built (2027-01-01); §5's halt as web-restore.md §4 lays it out (a flag set by whatever restarts the
 server; a server without it halts) agreed by the owner (2026-12-26: *"Agreed on the design. The file
-picker design will follow later"*); planned in [web-restore.md](../design/plans/web-restore.md); not
-built. The build waits on the file picker (D863 §5).
+picker design will follow later"*); planned in [web-restore.md](../design/plans/web-restore.md).
+
+**Proven by:**
+
+- 1: TestBackupNames_SayTheLocalMinuteAndKindAndTheOldOnesAreStillRead; TestHandleBackup_NamesAScheduledBackupHourlyAndAnAdminsByAdmin
+- 2: TestBackupKeys_OpenOnlyWithThePasswordAndRefuseAFileAltered; TestRestore_TheKeysInsideABackupOpenOnlyForItsOwnDatabase; TestRestore_WithTheIncludedKeyOpensSecrets
+- 3: TestRestore_ACheckFromAwaySaysTheAdminMayBeLockedOut; TestRestore_AnAdminChecksABackupAndAsksForItsRestore
+- 4: TestSetupRestore_ANewServerRestoresABackupByTheSetupCode; set-up-restore.test.tsx "asks the setup's calls with the code in each body, and no own password"
+- 5: TestHaltForRestore_SaysWhyAndWaitsUntilStoppedWithoutExiting; TestServe_ARestoreAskedOverTheWebHaltsAServerNothingStartsAgain; TestHaltForRestore_AnswersOnlyHealthAndEverythingElseWithTheWords; restore-backup.test.tsx "says, where nothing starts the server again, that it must be started by hand"
 
 ## D865 — In a window that fills the screen, Esc never leaves the window's full screen, and the browser's toolbar is the browser's setting; amends D862
 
@@ -45202,8 +45338,8 @@ of those", 2026-12-28), with one change of words in §16:
 
 **Status:** decided (2026-12-28); §7, and §20's moves, each checked and made as one step (§5), with
 the design package's §7 items 1, 2, 6, 7, 8 and 9, and §14, §15, §16 and §17, built (2026-12-28); the web's
-sheet, the plan's §1 to §6, §8, §9 and §10, built (2026-12-28); Look for more devices and the browser
-check it needs not built, by §18's trial (VQ620); the rest not built. The design package's spec is the plan [`local-devices.md`](../design/plans/local-devices.md),
+sheet, the plan's §1 to §6, §8, §9 and §10, built (2026-12-28); Look for more devices (§8) and the browser
+check it needs (§18) not built, by §18's trial (VQ620); the rest not built. The design package's spec is the plan [`local-devices.md`](../design/plans/local-devices.md),
 with its network rule and its acceptance beside it; its mockups use film titles not all allowed here,
 so they stay out of the repository.
 
@@ -45640,11 +45776,13 @@ from the one binary. The case that prompted it was a CLI subcommand the tier nev
 (`cmd/orpheum/bugreport.go`). Put to the owner instead: only a command's file the tier's runs never
 execute reaches no spec.
 
-**Proven by:** §2: `TestLive_TheSilenceLimitIsFiveOfTheClientsPings`,
-`TestLive_ADeviceIsListedWhileItsSocketIsOpenAndGoneAfterTheSilenceLimit` (which shortens the live
-socket's own limit). §3's first change: `test_a_web_files_browser_verdict_outlives_a_server_change_and_not_a_web_one`.
+**Status:** built (2027-01-01); §3's second change, held here, is built narrower by D890 §3.
 
-**Status:** decided; building (2026-12-30).
+**Proven by:**
+
+- 1: TestExitForRestore_StopsWhereSomethingStartsItAgainAndHaltsElsewhere
+- 2: TestLive_TheSilenceLimitIsFiveOfTheClientsPings; TestLive_ADeviceIsListedWhileItsSocketIsOpenAndGoneAfterTheSilenceLimit
+- 3: `test_a_web_files_browser_verdict_outlives_a_server_change_and_not_a_web_one` in scripts/tests/test_revert_red_known.py; D890 §3's tests for the second change
 
 ## D890 — A restore keeps own links and invitations; Local devices rows take the control edge; a CLI subcommand's file reaches no browser spec; "Add a folder" says no "Can't be used"; amends plans/file-picker.md §10, D889 §3 and D887 §2
 
@@ -46015,7 +46153,7 @@ holds them until someone signs in.
 3. **The tracks part** (the note's question C) is designed before it is built, in a proposal of
    its own for the owner.
 
-**Status:** decided (2026-12-31).
+**Status:** decided (2026-12-31); §1 is in the code, §2's `hasPicture` and `loadedToMs` are not yet in it.
 
 ## D903 — The playback target's tracks part: one shape from the server's lists, one 💬, a choice made only by a person
 
