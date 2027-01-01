@@ -6,20 +6,13 @@ import {
   type HandheldSigns,
   type HiddenPage,
 } from "@orpheum/player/without-hls"; // the bar asks it on every page, which plays nothing
-
-/** This browser's signs of a handheld: its touch points and its main pointer. */
-function browserSigns(): HandheldSigns {
-  return {
-    maxTouchPoints: navigator.maxTouchPoints,
-    matchMedia: (query: string) => window.matchMedia(query),
-  };
-}
+import { handheldSignsHere } from "./input-mode.ts";
 
 /**
  * Whether this browser is a phone's or a tablet's (isHandheld), where a hidden page is the browser
  * gone to the background and its film is paused (pauseWhenHidden); a computer's hidden page plays on.
  */
-export function isThisHandheld(signs: HandheldSigns = browserSigns()): boolean {
+export function isThisHandheld(signs: HandheldSigns = handheldSignsHere()): boolean {
   return isHandheld(signs);
 }
 
@@ -32,7 +25,7 @@ export function isThisHandheld(signs: HandheldSigns = browserSigns()): boolean {
  */
 export function pageThatPausesWhenHidden(
   page: HiddenPage = document,
-  signs: HandheldSigns = browserSigns(),
+  signs: HandheldSigns = handheldSignsHere(),
 ): HiddenPage | undefined {
   return isThisHandheld(signs) ? page : undefined;
 }

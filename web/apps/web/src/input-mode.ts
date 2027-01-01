@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import type { HandheldSigns } from "@orpheum/player/without-hls";
 import { fireTvPattern, isFireTv } from "@orpheum/sdk-web";
 import { useSyncExternalStore } from "react";
 
@@ -7,9 +8,10 @@ import { useSyncExternalStore } from "react";
  * The one source of how the person presses (interface rule 12, D538): a remote's d-pad, a finger or
  * a mouse. A single television flag stands for the d-pad, read here alone: from the user agent, or
  * from a device with no pointer and no touch, which only a remote drives (D912); the pointer's media
- * query tells a finger from a mouse. Components ask this module, never the
- * user agent or the pointer's queries themselves (input-mode.test.ts holds every source to it), and
- * a stylesheet reads the answer on the document's root (device-on-root.ts).
+ * query tells a finger from a mouse. What the device is, a television, Android, a Fire TV, a mouse,
+ * touch, is read here alone (D912 §1): components ask this module, never the user agent's words for
+ * a device, the pointer's queries or the touch points themselves (input-mode.test.ts holds every
+ * source to it), and a stylesheet reads the answer on the document's root (device-on-root.ts).
  */
 
 /** How the person presses: a remote's arrows and OK, a finger, or a mouse (or a trackpad). */
@@ -51,7 +53,23 @@ const noPointerQuery = "(any-pointer: none)";
  * A computer with a keyboard alone is taken for a television too, which the owner accepted (D912).
  */
 function isDrivenByARemote(): boolean {
-  return matchesMedia(noPointerQuery) && !(globalThis.navigator.maxTouchPoints > 0);
+  return matchesMedia(noPointerQuery) && !(touchPointsHere() > 0);
+}
+
+/**
+ * How many points at once the device's screen takes touch at (the browser's maxTouchPoints), none on
+ * a computer without a touch screen and on a television.
+ */
+export function touchPointsHere(): number {
+  return globalThis.navigator.maxTouchPoints;
+}
+
+/** This device's signs of a handheld, a phone or a tablet: its touch points and its main pointer. */
+export function handheldSignsHere(): HandheldSigns {
+  return {
+    maxTouchPoints: touchPointsHere(),
+    matchMedia: (query: string) => globalThis.matchMedia(query),
+  };
 }
 
 /** The user agent's mark of Android, a Fire TV's Fire OS among them. */
@@ -205,8 +223,16 @@ export function watchInputMode(changed: () => void): () => void {
   return watchPointers(changed);
 }
 
-/** Whether this browser runs on a Fire TV: the SDK's, which the player sizes its buffer by too. */
+/**
+ * Whether a browser runs on a Fire TV by its user agent: the SDK's, which the player sizes its buffer
+ * by too.
+ */
 export { isFireTv };
+
+/** Whether this browser runs on a Fire TV (isFireTv of its user agent). */
+export function isOnFireTv(): boolean {
+  return isFireTv(globalThis.navigator.userAgent);
+}
 
 /** The words a television's or a streaming stick's user agent says of itself. */
 const televisionPattern = new RegExp(

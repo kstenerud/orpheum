@@ -3,7 +3,7 @@
 import { useTranslation } from "react-i18next";
 import { useDismissed } from "./browser-flags.ts";
 import { useServices } from "./services.ts";
-import { isFireTv } from "./input-mode.ts";
+import { isOnFireTv } from "./input-mode.ts";
 import { useIsLocalNetworkAsking } from "./local-network.ts";
 import type { BannerNotice } from "./banner-notice.ts";
 
@@ -26,7 +26,7 @@ export function useLocalNetworkNotice(): BannerNotice | undefined {
   const { onLocalNetworkAsking } = useServices();
   const isAsking = useIsLocalNetworkAsking(onLocalNetworkAsking);
   const [isDismissed, dismiss] = useDismissed(isNoteDismissedKey);
-  if (!isAsking || isDismissed || isFireTv(globalThis.navigator.userAgent)) {
+  if (!isAsking || isDismissed || isOnFireTv()) {
     return undefined;
   }
   return {

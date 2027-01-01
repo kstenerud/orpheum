@@ -171,21 +171,23 @@ describe("a browser that is itself full screen", () => {
 });
 
 /**
- * Each source but the input-mode module that asks the user agent for a television itself, or the
- * pointer's own media queries, as `file: what`.
+ * What only input-mode.ts reads (D912 §1): the user agent asked for a television, Android or a Fire
+ * TV, the SDK's Fire TV taken past it, the pointer's media queries, and the touch points.
  */
+const deviceReads =
+  /\bisTelevision\(|\bis(?:Android|FireTv)\(\s*(?:globalThis\.)?navigator\b|\bisFireTv\b[^;]*from "@orpheum\/sdk-web"|\((?:any-)?(?:pointer|hover)\s*:\s*[a-z]+\)|\bnavigator\.maxTouchPoints\b/gu;
+
+/** Each source but the input-mode module that reads what the device is itself, as `file: what`. */
 function ownInputModeReads(sources: readonly (readonly [string, string])[]): string[] {
   return sources
     .filter(([name]) => name !== "input-mode.ts")
     .flatMap(([name, text]) =>
-      [...text.matchAll(/\bisTelevision\(|\((?:pointer|hover)\s*:\s*[a-z]+\)/gu)].map(
-        (match) => `${name}: ${match[0]}`,
-      ),
+      [...text.matchAll(deviceReads)].map((match) => `${name}: ${match[0]}`),
     );
 }
 
 describe("one source for the input mode (interface rule 12, D538)", () => {
-  it("leaves the television flag and the pointer's queries to input-mode.ts alone", () => {
+  it("leaves what the device is, its television flag, Android, Fire TV, pointer and touch, to input-mode.ts alone (D912 §1)", () => {
     const sources = [...sourcesHere(".ts"), ...sourcesHere(".tsx")];
     expect(sources.map(([name]) => name)).toContain("player-overlay.tsx");
     expect(ownInputModeReads(sources)).toEqual([]);
@@ -196,8 +198,20 @@ describe("one source for the input mode (interface rule 12, D538)", () => {
       ownInputModeReads([
         ["a.tsx", "const isTv = isTelevision(navigator.userAgent);"],
         ["b.tsx", 'matchMedia("(pointer: coarse)")'],
+        ["c.ts", "const touch = navigator.maxTouchPoints;"],
+        ["d.ts", "isFireTv(globalThis.navigator.userAgent)"],
+        ["e.ts", 'import { isFireTv } from "@orpheum/sdk-web";'],
+        ["f.ts", 'matchMedia("(any-pointer: none)")'],
+        ["g.ts", "isFireTv(userAgent)"],
         ["input-mode.ts", "isTelevision(userAgent)"],
       ]),
-    ).toEqual(["a.tsx: isTelevision(", "b.tsx: (pointer: coarse)"]);
+    ).toEqual([
+      "a.tsx: isTelevision(",
+      "b.tsx: (pointer: coarse)",
+      "c.ts: navigator.maxTouchPoints",
+      "d.ts: isFireTv(globalThis.navigator",
+      'e.ts: isFireTv } from "@orpheum/sdk-web"',
+      "f.ts: (any-pointer: none)",
+    ]);
   });
 });

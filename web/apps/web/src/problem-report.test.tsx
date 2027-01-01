@@ -174,6 +174,19 @@ describe("what a report says of the device and the player", () => {
     );
   });
 
+  // so a television taken for a computer shows in its report (a beta tester's Shield, D912)
+  it("says how the person presses the device, by remote, finger or mouse", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(any-pointer: none)",
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    const facts = deviceFacts();
+    vi.unstubAllGlobals();
+    expect(facts.find((fact) => fact.name === "Pressed by")?.value).toBe("remote");
+  });
+
   // which playback, by the number the core's log lines name it by (the owner, 2026-12-01)
   it("says which playback, where the film stands, how it plays and whether it is paused", () => {
     const video = document.createElement("video");

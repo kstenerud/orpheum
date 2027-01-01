@@ -9,8 +9,8 @@
  * as it always did.
  */
 
-import { isFireTv } from "@orpheum/sdk-web";
 import { useEffect, useState } from "react";
+import { isFireTv } from "./input-mode.ts";
 
 /** Where the permission stands. */
 export type LocalNetworkState = "granted" | "denied" | "prompt" | "unknown";
