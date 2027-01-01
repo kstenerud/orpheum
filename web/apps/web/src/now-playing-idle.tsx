@@ -27,15 +27,15 @@ import { Poster } from "./poster.tsx";
 export type BarForm = NavigationForm;
 
 /**
- * What the bar shows: something playing, the last thing played (the idle bar), or the pill alone, a
- * 48 px row (D766 §B13).
+ * What the bar shows: something playing, a guest's way back to the group's film, with no progress and
+ * no × (D787 §7), or the pill alone, a 48 px row (D766 §B13).
  */
-export type BarState = "playing" | "lastPlayed" | "pill";
+export type BarState = "playing" | "wayBack" | "pill";
 
 /** The bar's class of each state, written whole so a stylesheet's rule finds its code. */
 const stateClasses: Readonly<Record<BarState, string>> = {
   playing: "now-playing--playing",
-  lastPlayed: "now-playing--lastPlayed",
+  wayBack: "now-playing--wayBack",
   pill: "now-playing--pill",
 };
 

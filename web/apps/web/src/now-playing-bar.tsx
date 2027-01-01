@@ -203,7 +203,7 @@ function Bar(props: {
   if (isGuests) {
     return (
       <section
-        className={barClassOf(place.form, "lastPlayed")}
+        className={barClassOf(place.form, "wayBack")}
         aria-label={t("nowPlaying.bar")}
         {...barCoversThePagesFoot}
       >
