@@ -179,7 +179,7 @@ it("says when today's downloads are spent, and when they come back", async () =>
   await click(buttonWithText(mounted.container, "Find subtitles…"));
   await click(buttonWithText(mounted.container, "Search OpenSubtitles"));
   expect(mounted.container.querySelector('[role="alert"]')?.textContent).toMatch(
-    /Today's downloads are spent; they start again at \d/u,
+    /Today's downloads are spent\. Quota resets at \d/u,
   );
 });
 
@@ -225,7 +225,7 @@ it("downloads with no OpenSubtitles account, and a download past the day's few o
   expect(download().disabled).toBe(false);
   await click(download());
   const popUp = document.querySelector<HTMLElement>('[role="alertdialog"]');
-  expect(popUp?.textContent).toMatch(/No downloads left today.*They start again at \d/su);
+  expect(popUp?.textContent).toMatch(/No downloads left today.*Quota resets at \d/su);
   expect(popUp?.textContent).toContain("Without an OpenSubtitles account");
   expect(mounted.container.querySelector('[role="alert"]')).toBeNull();
   expect(download().disabled).toBe(true);

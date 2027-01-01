@@ -225,11 +225,11 @@ export const enPlay = {
       machineTranslated: "machine-translated",
       downloads: "downloads: {{count}}",
       fetch: "Download",
-      quotaSpent: "Today's downloads are spent; they start again at {{when}}.",
+      quotaSpent: "Today's downloads are spent. Quota resets at {{when}}.",
       // The pop-up a download that finds them spent opens (D917).
       spent: {
         heading: "No downloads left today",
-        when: "OpenSubtitles allows no more subtitle downloads today. They start again at {{when}}.",
+        when: "OpenSubtitles allows no more subtitle downloads today. Quota resets at {{when}}.",
         whenUnsaid: "OpenSubtitles allows no more subtitle downloads today. Try again tomorrow.",
         noAccount:
           "Without an OpenSubtitles account, this server gets only a few downloads a day. An admin can add a free account in Settings for more.",
