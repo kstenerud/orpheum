@@ -619,6 +619,7 @@ describe("reading the server's messages", () => {
                 isBuffering: false,
                 status: undefined,
                 isLeader: false,
+                isCatchingUp: false,
                 isLinkPoor: false,
                 isSendingVoice: false,
                 isCastee: false,

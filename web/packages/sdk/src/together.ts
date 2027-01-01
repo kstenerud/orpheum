@@ -46,7 +46,7 @@ export { startingTuning, type SyncTuning } from "./together-tuning.ts";
  * connection (D675 §1), said as v in each socket's hello and in no later message (§4). The core
  * ends a hello of a version it does not speak, versionMismatchCode.
  */
-export const coreProtocolVersion = 16;
+export const coreProtocolVersion = 17;
 
 /**
  * The code the core rejects a message of another version than its own with: this page is older or
@@ -216,6 +216,12 @@ export interface RosterDevice {
    * debug view; absent from every other device.
    */
   readonly leadsBecause?: string | undefined;
+  /**
+   * Whether the core holds it, the leader, catching up to its group after a stall the group played
+   * on through (D374): its page follows the group while this is true and leads only once it is
+   * false; the core alone judges (D908, D909). False for every other device.
+   */
+  readonly isCatchingUp?: boolean;
   /** How it plays the film, as it said (D371 §4); undefined until it says. */
   readonly playback?: PlaybackReport | undefined;
   /** For a cast's castee, what state its cast is in (D555 §4); absent for every other device. */
@@ -549,8 +555,8 @@ const playbackSchema: GenericSchema<unknown, PlaybackReport> = object({
 });
 
 /**
- * A roster device, as the server's DeviceView sends it: id and role always; isBuffering, isLeader and
- * isLinkPoor, isCastee and isSendingVoice omitted where false, cannotKeepUp, status, leadsBecause, playback and castState where none
+ * A roster device, as the server's DeviceView sends it: id and role always; isBuffering, isLeader,
+ * isCatchingUp, isLinkPoor, isCastee and isSendingVoice omitted where false, cannotKeepUp, status, leadsBecause, playback and castState where none
  * (omitempty).
  */
 const rosterDeviceSchema: GenericSchema<unknown, RosterDevice> = object({
@@ -561,6 +567,7 @@ const rosterDeviceSchema: GenericSchema<unknown, RosterDevice> = object({
   status: optional(knownOrNone(deviceStatuses)),
   isLeader: optional(boolean(), false),
   leadsBecause: optional(string()),
+  isCatchingUp: optional(boolean(), false),
   playback: optional(playbackSchema),
   castState: optional(knownOrNone(castStates)),
   isLinkPoor: optional(boolean(), false),

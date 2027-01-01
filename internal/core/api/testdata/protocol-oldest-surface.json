@@ -1,6 +1,6 @@
 {
   "about": "The wire of api.OldestProtocolVersion, as facts a client of it relies on (TestProtocol_AClientOfTheOldestVersionLosesNothingItReliesOn, D891 §4). Written by make record-protocol.",
-  "version": 16,
+  "version": 17,
   "facts": [
     "body DELETE /airplay/grants 200 application/json:AirPlayRevokeOutputBody",
     "body DELETE /airplay/grants default application/json:Error",
