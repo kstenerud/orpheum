@@ -35,6 +35,16 @@ export function isLeaderOf(snapshot: TogetherSnapshot): boolean {
 }
 
 /**
+ * Whether the core holds this device, its session's leader, catching up to its group after a stall
+ * the group played on through, by a roster that says so (D374, D908, D909 §1): the core alone judges
+ * when that is over, and its page follows the group until it says so.
+ */
+export function isCatchingUpOf(snapshot: TogetherSnapshot): boolean {
+  const leader = leaderOf(snapshot);
+  return leader !== undefined && leader.id === snapshot.deviceId && leader.isCatchingUp === true;
+}
+
+/**
  * Whether this device follows its session: a player by its roster, which names another device its
  * leader, or none. Before its roster says it plays a device is neither leader nor follower: a cast's
  * receiver whose start gate took it for a follower before its welcome played at once, with nothing

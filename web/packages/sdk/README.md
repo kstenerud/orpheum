@@ -144,8 +144,11 @@ events, streams and `WebSocket`.
   each second while it does, so the server hands its lead on once its stall outlasts the grace, the
   group playing on, for no one's stall holds a Watch Together group (D373 §1, §2); a stall its
   group played on through that ends while it still leads, it catches up after as a follower does,
-  nudged or sought forward to the group, telling its state each second, and leads again from there
-  once in step, the group never stepping back for it (D374, `LeaderCatchUp`); and it tells its
+  nudged or sought forward to the group, telling its state each second, the group never stepping
+  back for it (D374); the core alone says when that is over, by its roster device's `isCatchingUp`,
+  and the page follows while it is and leads uncorrected, at its group's rate, once it is not,
+  whatever its own projection says (D908, D909 §1; `isCatchingUpOf`, `LeaderCatchUp`;
+  `src/together-leader.test.ts`, "follows its group while the core says it catches up"); and it tells its
   session how it plays the film, its delivery, the quality it began and the link it chose it on, for
   a cast's remote to show (D371 §4), in a playback apart from its state, said only as it changes
   (`setPlayback`, `reportPlayback`, D905 §4), and, where its page reads it (`readSound`), how its film sounds:

@@ -328,39 +328,59 @@ describe("a player that leads its session (D371 §1)", () => {
     expect(reports.length).toBe(again);
   });
 
-  it("catches up to its group after a stall the group played on through, nudged forward, then leads from there (D374)", () => {
+  it("follows its group while the core says it catches up after its stall, and leads uncorrected once the core says it no longer does (D374, D908 §3)", () => {
     const media = new FakeMedia();
     media.currentTime = 60;
     media.paused = false;
     const fake = fakeConnection({ ...paused, state: "playing", positionMs: 60_000 });
-    const withAFollower = [device(thisDevice, "video", true), device(9, "video")];
-    followGroup(media, withRoster(fake.connection, withAFollower), {
-      fileId: 5,
-      leads: everyRight,
-      monotonicMs,
-    });
-    const { connection, reports, notes, commands } = fake;
+    let isCatchingUp = false;
+    const connection: TogetherConnection = {
+      ...fake.connection,
+      snapshot: () => {
+        const leader = { ...device(thisDevice, "video", true), isCatchingUp };
+        const devices = [leader, device(9, "video")];
+        const member: RosterMember = { id: 1, name: "owner", joinOrder: 0, isHost: true, devices };
+        return { ...fake.connection.snapshot(), deviceId: thisDevice, roster: [member] };
+      },
+    };
+    followGroup(media, connection, { fileId: 5, leads: everyRight, monotonicMs });
+    const { reports, notes, commands } = fake;
     media.readyState = 2; // stalled, the group playing on
     connection.reportState();
     monotonicNowMs = 2000; // the group 2 s on
     media.readyState = 4; // plays again where it stalled, 2 s behind
     connection.reportState();
     vi.advanceTimersByTime(checkDriftEveryMs);
+    expect(media.playbackRate, "steered by no judge of its own, before the core's word").toBe(1);
+    isCatchingUp = true; // the core's word, on its roster
+    fake.heardNoAnswer();
+    vi.advanceTimersByTime(checkDriftEveryMs);
     expect(media.playbackRate, "nudged forward to its group, as a follower is").toBeGreaterThan(1);
     expect(notes.some((note) => note.kind === "nudged")).toBe(true);
     expect(commands, "the group is moved back for no stall").toEqual([]);
     const catchingUp = reports.length;
     monotonicNowMs = 3000;
-    media.currentTime = 63; // caught up
+    media.currentTime = 63; // in step by its own projection, which no longer ends it
     vi.advanceTimersByTime(checkDriftEveryMs);
-    expect(media.playbackRate, "leading again, at its group's rate").toBe(1);
-    expect(reports.length).toBeGreaterThan(catchingUp);
+    expect(reports.length, "its state told the core, which judges").toBeGreaterThan(catchingUp);
     expect(reports.at(-1)).toMatchObject({ positionMs: 63_000, isBuffering: false });
+    monotonicNowMs = 5000;
+    vi.advanceTimersByTime(checkDriftEveryMs); // 2 s behind again, still catching up by the core
+    expect(
+      media.playbackRate,
+      "still following, the core not saying it is in step",
+    ).toBeGreaterThan(1);
+    isCatchingUp = false; // the core holds it in step
+    fake.heardNoAnswer();
+    expect(media.playbackRate, "leading again, at its group's rate").toBe(1);
+    const nudges = notes.filter((note) => note.kind === "nudged").length;
     const caughtUp = reports.length;
-    monotonicNowMs = 5000; // drifting from its group as a leader may: it is never steered again
+    monotonicNowMs = 8000; // 5 s behind by its own projection: it is never steered again
     vi.advanceTimersByTime(3 * checkDriftEveryMs);
     expect(media.playbackRate).toBe(1);
+    expect(notes.filter((note) => note.kind === "nudged")).toHaveLength(nudges);
     expect(reports.length).toBe(caughtUp);
+    expect(commands).toEqual([]);
   });
 
   it("tells its session how it plays the film: its delivery, the quality it began and the link it chose it on (D371 §4)", () => {

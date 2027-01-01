@@ -11,18 +11,13 @@ import {
   isAskedByItsGroup,
   isFollowerOf,
   LeaderAwaited,
+  isCatchingUpOf,
   isLeaderOf,
   otherPlayersOf,
 } from "./together-roster.ts";
 import type { PlaybackReport } from "./together.ts";
 import { GroupJumpsTold, movedItselfByOf, type ChunkLoaded } from "./together-player-events.ts";
-import {
-  GroupLeader,
-  isCaughtUp,
-  LeaderCatchUp,
-  PlaybackTold,
-  withPlaybackId,
-} from "./together-leader.ts";
+import { GroupLeader, LeaderCatchUp, PlaybackTold, withPlaybackId } from "./together-leader.ts";
 import { commandOfEvent, mayLead, sendAfterMs, type GroupNow } from "./together-lead.ts";
 import { FollowedChanges, heldByOf, notePlayedWhileHeld } from "./together-followed.ts";
 import { OwnMoves, personsMovesOf } from "./together-own-moves.ts";
@@ -170,26 +165,23 @@ export class GroupFollower {
     return isLeaderOf(this.#connection.snapshot());
   }
 
-  /** Whether it leads, and catches up to its group after a stall the group played on through (D374). */
+  /**
+   * Whether it leads, and catches up to its group after a stall the group played on through, as the
+   * core says (D374, D908 §3).
+   */
   #isCatchingUp(): boolean {
-    return (
-      this.#isLeading() && this.#leaderCatchUp.isCatchingUp(this.#connection.snapshot().groupSeq)
-    );
+    return isCatchingUpOf(this.#connection.snapshot());
   }
 
   /**
    * The player's state as the group is told it, with the film it plays, by which it contends for its
    * session's lead (D374 §1): a leader buffers only while it cannot play on, and its stall, told while
-   * its group plays, is one it catches up after (LeaderCatchUp); and whether its film ended, a host's
+   * its group plays, is one the core has it catch up after (LeaderCatchUp); and whether its film ended, a host's
    * player's and a guest's alike, which its leader's stops a group with nothing next (D516).
    */
   readonly playerState = (): PlayerState => {
     const isLeading = this.#isLeading();
     const isBuffering = isLeading ? this.#leader.isLoading() : this.#isBuffering();
-    if (isLeading) {
-      const { group, groupSeq } = this.#connection.snapshot();
-      this.#leaderCatchUp.told(isBuffering, { group, seq: groupSeq }, this.#isAwaitingGroup);
-    }
     this.#noteBuffering(isBuffering, isLeading);
     this.#wasReportedBuffering = isBuffering;
     const remembered = this.#placeRemembered(isBuffering, isLeading);
@@ -265,8 +257,8 @@ export class GroupFollower {
   /**
    * Puts the player where the group is now, when the group plays its film; not while held (heldByOf).
    * A leader is put nowhere: it carries out what another device asked, and loads as it would alone;
-   * one catching up after a stall its group played on through follows as a follower does until in
-   * step (D374).
+   * one catching up after a stall its group played on through follows as a follower does until the
+   * core says it is in step (D374, D908 §3).
    */
   readonly apply = (): void => {
     const where = this.#whereNow();
@@ -297,26 +289,20 @@ export class GroupFollower {
 
   /**
    * Whether this leader still catches up to its group, where, after a stall the group played on
-   * through (D374), following it as a follower does, nudged or sought: once in step it leads from
-   * there, at the group's rate, and tells its state, by which the server has it place the group again.
+   * through (D374), following it as a follower does, nudged or sought, for as long as the core says
+   * it does: once the core says it no longer does, it leads from there uncorrected, at the group's
+   * rate, whatever its own projection of the group says (D908 §3).
    */
   #catchesUp(where: GroupNow): boolean {
-    if (!this.#isCatchingUp()) {
-      return false;
-    }
-    if (!isCaughtUp(this.#media, where.expectedMs, where.tuning)) {
-      this.#leaderCatchUp.followed();
-      return true;
-    }
-    if (this.#leaderCatchUp.caughtUp()) {
+    const isCatchingUp = this.#isCatchingUp();
+    if (this.#leaderCatchUp.hasEnded(isCatchingUp)) {
       this.#corrector.setRate(
         where.group.rate,
         where,
         where.expectedMs - positionMsOf(this.#media),
       );
-      this.#connection.reportState();
     }
-    return false;
+    return isCatchingUp;
   }
 
   /**
