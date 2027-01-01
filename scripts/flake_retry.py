@@ -254,7 +254,10 @@ def retried(step: str, failed: list[Failed], clean: bool, rerun: Callable[[Faile
 
 def records_since(started: float, suite: str | None = None, pass_name: str | None = None,
                   root: Path = TIMINGS_ROOT) -> list[dict]:
-    """The timing records written since started, of suite and pass when named."""
+    """The timing records of the runs that began since started, of suite and pass when named: by
+    the run's own startedAt where it says one, not by when its record was written, which for the run
+    a retry follows is a moment before the retry began (CI, 2027-01-01: F41's retry that passed was
+    taken as failed by the whole run's record)."""
     found: list[dict] = []
     for path in sorted(root.glob(f"{suite or '*'}/*.json")):
         if path.stat().st_mtime < started:
@@ -263,9 +266,23 @@ def records_since(started: float, suite: str | None = None, pass_name: str | Non
             each = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
+        began = began_at(each)
+        if began is not None and began < started:
+            continue
         if pass_name is None or each.get("pass") == pass_name:
             found.append(each)
     return found
+
+
+def began_at(record: dict) -> float | None:
+    """When the record's run began, its startedAt as a timestamp, or None where it says none."""
+    said = record.get("startedAt")
+    if not isinstance(said, str):
+        return None
+    try:
+        return datetime.datetime.fromisoformat(said.replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
 
 
 FAILED_STATES = ("failed", "timedOut", "fail")

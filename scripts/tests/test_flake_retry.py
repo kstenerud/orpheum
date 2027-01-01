@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # ABOUTME: Tests for the known-flake retry (D907): only a run failed by listed flakes alone is retried,
 # ABOUTME: each test once and alone, its pass shown in its own record, its occurrence kept.
+import datetime
 import io
 import json
 import os
@@ -213,6 +214,24 @@ class Records(unittest.TestCase):
             (root / "vitest" / "new.json").write_text(json.dumps(run_record("passed", [])))
             found = flake_retry.records_since(time.time() - 10, "vitest", root=root)
         self.assertEqual([each["status"] for each in found], ["passed"])
+
+    def test_a_run_that_began_before_is_not_the_retrys_though_its_record_was_written_just_now(self) -> None:
+        # CI, 2027-01-01: the whole run's record, written as it ended, a moment before its flake's
+        # retry began, was read as the retry's, so F41's retry that passed was taken as failed again.
+        def stamp(seconds_ago: float) -> str:
+            at = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(seconds=seconds_ago)
+            return at.isoformat().replace("+00:00", "Z")
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "vitest").mkdir()
+            whole = run_record("failed", [timing("b", "failed")], startedAt=stamp(300))
+            (root / "vitest" / "whole.json").write_text(json.dumps(whole))
+            retry = run_record("passed", [timing("b", "passed")], startedAt=stamp(0.2))
+            (root / "vitest" / "retry.json").write_text(json.dumps(retry))
+            found = flake_retry.records_since(time.time() - 1, "vitest", root=root)
+        self.assertEqual([each["status"] for each in found], ["passed"])
+        self.assertTrue(flake_retry.passed_in(found, failed("x", name="b")))
 
 
 class Playwright(unittest.TestCase):

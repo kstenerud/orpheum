@@ -139,6 +139,13 @@ with a **Seen as** naming the assertion.
 - 2026-12-30 about 19:00 UTC, the same kind of run beside `go test ./...`, in its sibling "fetches a
   client's file the discovery has not through the page that asked for it…", also through
   `settledOver`: `expected undefined to be 200`. Twice, in two tests sharing the helper.
+- 2027-01-01 11:10 UTC, CI's web job on main at "fix(web): Chrome on Android TV is not taken for
+  full screen by its window's size, so full screen hides its address bar", the v0.15.1 candidate;
+  the same assertion at `sw.test.ts:147`, the job's only failure. D907's retry ran it alone and it
+  passed, but the retry read the whole run's record too, written a moment before it began, and
+  failed the job: fixed in "fix(gate): a flake's retry reads only the runs that began after it, so
+  a retry that passed is not failed by the run before it". Third occurrence, the first in CI: the
+  next step below is owed now.
 
 **Likely cause, not yet shown:** the worker checks the kept file's hash with `sha256Of`
 (`crypto.subtle.digest`), which Node answers from its thread pool in real time. `settledOver`
