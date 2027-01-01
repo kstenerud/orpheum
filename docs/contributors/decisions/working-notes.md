@@ -46208,3 +46208,17 @@ leader, and the followers followed a group a steady offset from the host, for go
    catch-up at both ends, as D374 says.
 
 **Status:** decided (2027-01-01).
+
+## D909 — D908's word to the leader's page is a field of its own, and the protocol goes to 17
+
+**Asked by the owner** (2027-01-01): "Yes, I want the version bump", on the lead's account of how
+D908 §2 came to promise a wire change under a released version (agent-failures A158). Amends D908 §2.
+
+1. **The core's word is a field of its own** on the leader's device in the session's view,
+   `isCatchingUp`, set while the core holds the leader catching up. Not the roster's `catchingUp`
+   status: that is a follower waiting for data (D371 §2), one value ranked below `buffering` and
+   `suspended`, and it would hide the word the page acts on.
+2. **`api.ProtocolVersion` goes to 17**, as D675 §2 requires of any change to the wire once 16 is
+   released (v0.14.0). The next release carries it.
+
+**Status:** decided (2027-01-01).

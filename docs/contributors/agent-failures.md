@@ -70,6 +70,12 @@ rests on, so the claim can be checked against them; a total goes stale with the 
   prototype before it is recorded, and the handoff's release line is rewritten in the same step
   that deploys a release (lead.md §10). General lesson: a standing order scoped to a state ("until
   it ships") is written with its scope, so the state's change retires it.
+- **The lean under it (the owner, 2027-01-01):** "You seem to weigh version bumps and API and seam
+  changes as expensive, but we've built this system such that migrations are cheap. It may be that
+  your training data is causing this weighting towards shoehorning." The lead's memory already held
+  the owner's word that API and protocol breaks are fine in beta (2026-12-20) and that the correct
+  design is wanted over the cheap one (2026-12-05); both were read, and the lean won anyway. A rule
+  held in prose does not hold against it; the guard has to be a step that is run.
 
 ### A157 — Took a bar's X shown over the Play page as a way out of the player, and briefed a fix to keep it working (2026-12-31)
 
