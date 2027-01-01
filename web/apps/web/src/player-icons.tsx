@@ -172,12 +172,20 @@ export function NextIcon(): JSX.Element {
   );
 }
 
-/** Subtitles: a screen with two lines of words along its foot. */
+/**
+ * Audio & subtitles: a speech bubble, its point down to the left, two centred lines cut out of it
+ * (the owner, 2027-01-01, design A2b: easier to know than the screen with lines of words it replaced).
+ * The point is a path of its own: it overlaps the oval, and evenodd in one path would cut a hole
+ * where they meet.
+ */
 export function SubtitlesIcon(): JSX.Element {
   return (
     <Icon className="player-icons__icon">
-      <path fillRule="evenodd" d="M2 4.5h20v15H2zm2 2v11h16v-11z" />
-      <path d="M6 11.5h5v2H6zm7 0h5v2h-5zm-7 3h8v2H6zm10 0h2v2h-2z" />
+      <path
+        fillRule="evenodd"
+        d="M12 2a10 8 0 1 1 0 16 10 8 0 1 1 0-16zM6.5 6.5v2h11v-2zm2.5 4.5v2h6v-2z"
+      />
+      <path d="M4.2 13.9 4.8 22.4 10.7 17.3z" />
     </Icon>
   );
 }
