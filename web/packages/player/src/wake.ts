@@ -10,7 +10,7 @@ import type { MediaElement } from "@orpheum/sdk/media-element";
  */
 
 /** A held wake lock: whether the browser has let it go, and letting it go. */
-export type ScreenLock = Pick<WakeLockSentinel, "released" | "release">;
+export type ScreenLock = Pick<WakeLockSentinel, "released" | "release" | "addEventListener">;
 
 /** What gives screen locks: a browser's navigator.wakeLock. */
 export interface ScreenLocks {
@@ -29,13 +29,29 @@ export type AwakeMedia = Pick<
   "paused" | "ended" | "addEventListener" | "removeEventListener"
 >;
 
+/** The page's events that mark a person acting on it, after which a refused request may be granted. */
+const activationEvents = ["pointerdown", "keydown"] as const;
+
 /** The video's events after which whether it plays may have changed. */
 const playEvents = ["play", "playing", "pause", "ended", "emptied"] as const;
+
+/** Each target and event that may change whether a lock is wanted or can be had. */
+function eventsOf(
+  media: AwakeMedia,
+  page: AwakePage,
+): [Pick<Document, "addEventListener" | "removeEventListener">, string][] {
+  return [
+    ...playEvents.map((event): [AwakeMedia, string] => [media, event]),
+    ...["visibilitychange", ...activationEvents].map((event): [AwakePage, string] => [page, event]),
+  ];
+}
 
 /**
  * Holds a screen lock while media plays on page, asking locks for one; returns the stopping, which
  * lets it go. Without locks, as in a browser without the API or a page not served over HTTPS, it
- * does nothing; a refused request, as in low-power mode, is asked again at the next change.
+ * does nothing. A refused request (low-power mode, or Firefox's NotAllowedError for a page without a
+ * user activation or focus) is asked again at the next change of play or visibility and at the
+ * next click or key press; a lock the browser lets go of by itself is asked for again at once.
  */
 export function keepScreenAwake(
   media: AwakeMedia,
@@ -73,6 +89,7 @@ export function keepScreenAwake(
       (lock) => {
         isAsking = false;
         held = lock;
+        lock.addEventListener("release", look);
         if (!wants()) {
           letGo();
         }
@@ -82,17 +99,16 @@ export function keepScreenAwake(
       },
     );
   };
-  for (const event of playEvents) {
-    media.addEventListener(event, look);
+  const watched = eventsOf(media, page);
+  for (const [target, event] of watched) {
+    target.addEventListener(event, look);
   }
-  page.addEventListener("visibilitychange", look);
   look();
   return () => {
     isStopped = true;
-    for (const event of playEvents) {
-      media.removeEventListener(event, look);
+    for (const [target, event] of watched) {
+      target.removeEventListener(event, look);
     }
-    page.removeEventListener("visibilitychange", look);
     letGo();
   };
 }

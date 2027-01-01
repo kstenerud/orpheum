@@ -37,12 +37,13 @@ class FakeDocument extends Listened {
 }
 
 /** A stand-in wake lock, held until let go. */
-class FakeLock implements ScreenLock {
+class FakeLock extends Listened implements ScreenLock {
   // eslint-disable-next-line @typescript-eslint/naming-convention -- WakeLockSentinel's own name, which this stands in for
   released = false;
 
   release(): Promise<void> {
     this.released = true;
+    this.fire("release");
     return Promise.resolve();
   }
 }
@@ -73,6 +74,35 @@ async function settled(): Promise<void> {
 }
 
 describe("keeping the screen awake while a film plays (D287)", () => {
+  it("asks again at once when the browser lets the lock go without the page hiding", async () => {
+    const video = new FakeVideo();
+    const locks = new FakeLocks();
+    video.paused = false;
+    keepScreenAwake(video, new FakeDocument(), locks);
+    await settled();
+    const first = locks.given[0];
+    if (first !== undefined) {
+      first.released = true;
+      first.fire("release");
+    }
+    await settled();
+    expect(locks.released()).toEqual([true, false]);
+  });
+
+  it("asks again at a click or key press after a refusal, as Firefox refuses without an activation", async () => {
+    const video = new FakeVideo();
+    const page = new FakeDocument();
+    const locks = new FakeLocks();
+    locks.isRefusing = true;
+    video.paused = false;
+    keepScreenAwake(video, page, locks);
+    await settled();
+    locks.isRefusing = false;
+    page.fire("pointerdown");
+    await settled();
+    expect(locks.released()).toEqual([false]);
+  });
+
   it("holds a lock while the video plays, and lets it go when it pauses or ends", async () => {
     const video = new FakeVideo();
     const locks = new FakeLocks();

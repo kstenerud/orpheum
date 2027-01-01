@@ -136,6 +136,7 @@ User-Agent (D263; the User-Agent is logged only).
 | A tab throttled to "Slow 4G" in DevTools still loaded a film at full speed, and its player never stepped down. | [Chrome DevTools' network throttling does not slow a service worker's requests](#chrome-devtools-network-throttling-does-not-slow-a-service-workers-requests) |
 | With voice on, the film was turned down and the volume buttons stopped changing its volume. | [Firefox on Android makes a "call" of gain control and noise suppression, even with echo cancelling off](#firefox-on-android-makes-a-call-of-gain-control-and-noise-suppression-even-with-echo-cancelling-off) |
 | On Linux Mint with MATE, the screen blanked during a full-screen film in Firefox while the film's sound played on. | [Firefox's inhibit through the desktop portal does not stop MATE's screensaver](#firefoxs-inhibit-through-the-desktop-portal-does-not-stop-mates-screensaver) |
+| On Firefox on Linux Mint, a film played but the screen dimmed and locked; the page held no wake lock. | [Firefox refuses a screen wake lock asked for without a user activation and can drop one itself](#firefox-refuses-a-screen-wake-lock-asked-for-without-a-user-activation-and-can-drop-one-itself) |
 | A volume slider on an iPhone moves only when the touch lands on its thumb. | [iPhone Safari moves a range slider only by a touch that starts on its thumb](#iphone-safari-moves-a-range-slider-only-by-a-touch-that-starts-on-its-thumb) |
 | Turned upright, an iPhone's banner drew the laurel in the wordmark's box, the rest empty under the link's line. | [An iPhone keeps a picture's old box when its source changes as the phone turns](#an-iphone-keeps-a-pictures-old-box-when-its-source-changes-as-the-phone-turns) |
 | Chrome on an iPhone, turned sideways on the Play page, left a grey band under the film and the notch's sides empty. Safari was right. | [Chrome on iOS draws its page short of the screen, turned sideways](#chrome-on-ios-draws-its-page-short-of-the-screen-turned-sideways) |
@@ -439,6 +440,31 @@ User-Agent (D263; the User-Agent is logged only).
   landed. [Ubuntu MATE community](https://ubuntu-mate.community/t/screensaver-during-full-screen-applications/25005)
   and a [Fedora MATE thread](https://discussion.fedoraproject.org/t/automatically-inhibit-screensaver-when-video-playing/118263)
   report the screensaver starting during video. Mozilla bug 1935914 (Mint, Xfce) is a like case.
+
+### Firefox refuses a screen wake lock asked for without a user activation and can drop one itself
+
+- **Symptom:** on Firefox, Linux Mint, an old ThinkPad, a film played and the screen dimmed and
+  locked (the owner, 2026-10-17). The screen-locking part may be the MATE entry above; this one is
+  what the page can still get wrong.
+- **Cause:** the Screen Wake Lock API is on by default from Firefox 126 (124 and 125 had it behind
+  `dom.screenwakelock.enabled`), so an older or ESR build has no `navigator.wakeLock`; a page not
+  on HTTPS has none either. `request("screen")` rejects with `NotAllowedError` when the document is
+  not visible, and Firefox also refuses one asked for by a page with no user activation. The browser
+  releases a lock when the page is hidden, and fires `release` on the sentinel when it drops one for
+  any reason. On Linux Firefox passes the lock on as a desktop inhibit; when the D-Bus calls fail it
+  gives up after a few failures and stops sending them until restarted
+  ([Launchpad bug 2047262](https://www.mail-archive.com/desktop-packages@lists.launchpad.net/msg712942.html),
+  [Mozilla bug 1305288](https://bugzilla.mozilla.org/show_bug.cgi?id=1305288)). Firefox's own
+  `video-playing` inhibit, which normally covers a playing video, is the same path and fails with it.
+- **What we do:** `keepScreenAwake` asks again when the browser lets a lock go (the sentinel's
+  `release` event, not only `visibilitychange`), and after a refusal at the next click or key press
+  as well as the next play event. No NoSleep-style looping hidden video: it is what pages use where
+  the API is missing, but Firefox on Linux inhibits for any playing video through the same D-Bus
+  path, so it adds nothing where that path is the fault. The restart of Firefox is the way around
+  its giving up (VQ652).
+- **Evidence:** web search, 2027-01-01: [caniuse](https://caniuse.com/wake-lock),
+  [Phoronix on Firefox 124](https://www.phoronix.com/news/Firefox-124-Released). Not seen on the
+  ThinkPad itself yet.
 
 
 ### Firefox runs no service worker in a private window
