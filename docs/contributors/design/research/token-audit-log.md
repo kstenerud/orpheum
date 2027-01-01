@@ -47,6 +47,7 @@ A period's length differs, so the rate is what compares.
 | 12-28 10:00 to 12-29 07:00 | 21 | 34.0M | 1.6M | 66% | 1,877 | 89 | not counted | 30 | not counted over the period |
 | 12-29 07:00 to 12-30 00:15 | 17.25 | 59.3M | 3.4M | 23% | 1,157 | 66 | not counted | not counted | not counted over the period |
 | 12-30 00:15 to 12-31 04:15 | 28 | 54.9M | 2.0M | 28% | 1,369 | 49 | not counted | 21 | not counted over the period |
+| 12-31 04:15 to 01-01 02:15 | 22 | 52.2M | 2.4M | 45% | 1,884 | 86 | not counted | 34 | not counted over the period |
 
 The first period's work was uneven, 71% of it on 12-13, so its rate understates a working day's.
 
@@ -438,7 +439,22 @@ mostly cherry-picking, the turn's gate, and the night's audits and report.
 why they ran over was not looked into this period. Wave 4's briefs (launched at 04:00) give the large
 port 400 calls and the small items 120.
 
-**Seen after (2027-01-01):** to be written.
+**Seen after (2027-01-01):** wave 4's large port used 111 of its 400 calls. The over-runs moved to
+D905: §1 to §3, one brief over the core and the web together, took 451 of 300, and §4 and §5 205 of
+150; the split by side the 12-29 entry asked for was again not made.
+
+## 2027-01-01
+
+**Found:** 52.2M weighted tokens in 22 hours, 2.4M an hour. The lead took 45%, more than on any day
+since 12-28: 1,884 calls and 34 compactions, on the owner's D905 and D906 device testing (Chromecast
+language switching, boost, the overlay's buttons), the v0.14.0 release, the night's torture walks and
+the nightly CI diagnosis. Agents took 55%, 22 of them; three passed their budgets (451/300, 259/250,
+205/150). Every agent ran near the context ceiling (peak 112k to 117k).
+
+**Changed:** nothing in the gates. The lead's share rose with device testing alongside the owner, which
+an agent cannot do; the D905 over-run is the same brief-spanning-sides case as before.
+
+**Seen after:** to be written.
 
 ## Held back, to weigh against what is seen
 
