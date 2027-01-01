@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 
 import { AirPlayGrantsContext, sessionAirPlayGrants } from "./airplay.ts";
 import { EmptyStage } from "./film-stage.tsx";
+import { Cluster } from "./layout.tsx";
 import { NowPlayingPill } from "./now-playing-chips.tsx";
 import { GroupFilm } from "./play-group-film.tsx";
 import { useLinkGuest, useLinkGuestsCast } from "./play-guest.ts";
@@ -305,9 +306,11 @@ function GuestsWaitingTop(): JSX.Element {
     <PlayUpwardContext value={guestsUpward}>
       <GuestsWayOut>
         <div className="together-viewer__waiting-top">
-          <OverlayBack />
-          <NowPlayingPill isCompact />
-          <TalkOverTheFilm />
+          <Cluster space="2">
+            <OverlayBack />
+            <NowPlayingPill isCompact />
+            <TalkOverTheFilm />
+          </Cluster>
         </div>
       </GuestsWayOut>
     </PlayUpwardContext>

@@ -45869,9 +45869,9 @@ was given up is let go of" for clause 1's late answer. VQ640 is the Mac's walk o
 
 - 1: play-start-hangs.test.tsx "says the server has not answered once the start has waited its bound, and asks again at Try again", "plays an answer that lands while it says the server has not answered, asking nothing more", "ignores the answer given up at Try again as it lands late, and plays the one asked again", "lets go of the playback given up at Try again as its answer lands late, as left", "gives up its unanswered ask as the page is left, by its ‹, never waiting on it"; VQ640
 - 2: play-start-hangs.test.tsx "uncovers the window, the page's ways out with it, once Next's start has gone unanswered a while"; VQ640
-- 3: now-playing-play-page.test.tsx "draws no × and not the film before, the player's one way out being its ‹ (D787 §4)"; now-playing.test.tsx "draws its way back where × stands, no transport and no progress line, on the Play page of the film it plays (P1–P3, P5), and its film and transport elsewhere"
+- 3: its tests went with the bar on a Play page, which D913 §2 removed
 - 4: play-start-hangs.test.tsx "puts the film being started in the bar, with the bar's way back, not the film before it"; VQ640
-- 5: now-playing-play-page.test.tsx "draws a cast of another film without its controls there, the page's way back in their place (D897 §5)"
+- 5: its test went with the bar on a Play page, which D913 §2 removed
 
 ## D898 — A player reports a sound gone quiet, a hole in its sound, its volume, and a moment its viewer marks
 

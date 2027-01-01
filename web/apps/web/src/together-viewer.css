@@ -26,15 +26,6 @@
   white-space: nowrap;
 }
 
-/* The guest's way out, the pill and Talk above the stage while no film plays (D913 §2), in one row as
-   the phone's panel's top (phone-player.css). */
-.together-viewer__waiting-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
 /* A cast's receiver's stage, following the group (play-group.tsx's FollowsTheGroupHere). */
 .together-viewer__viewing {
   display: grid;
