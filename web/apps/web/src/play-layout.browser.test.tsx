@@ -206,10 +206,11 @@ describe("the Play page upright and on its side (D555 §8)", () => {
   // The owner, 2026-11-28: "Ideally the page should not scroll". The film's box alone gives way: on a
   // short phone the picture is drawn smaller, whole, and the pad's last row ends above the screen's
   // foot; before, the box kept the film's shape at the page's width and the page ran 35 px past it.
-  // Its height is 720 less the idle bar's room (48 and its line), which D913 §2 took off the page.
+  // At 390 wide the page needs about 584 px with the film at its shape, no bar being drawn (D913 §2)
+  // and a playback's failure said over the film rather than in a line under it; 560 is short of it.
   it("fits the screen on a short phone held upright, the film's box giving way, nothing scrolled", async () => {
     heldByAFinger();
-    const stage = await playPageAt(390, 671);
+    const stage = await playPageAt(390, 560);
     const page = document.documentElement;
     await expect
       .poll(() => boxOf("video").height - (boxOf("video").width * 9) / 16)
