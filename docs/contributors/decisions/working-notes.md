@@ -46271,3 +46271,34 @@ spare one of them costs more later.
 - 2: `test_a_new_decision_steering_around_a_seam_without_the_direct_form_fails`, `test_the_direct_form_paragraph_satisfies_it`, `test_decisions_before_d910_and_ones_already_recorded_are_not_read`, `test_the_branch_check_names_the_commit_and_a_later_direct_form_cures_it` in scripts/tests/test_make_check_gates.py
 - 3: `test_the_contract_and_the_leads_guide_say_it` in scripts/tests/test_make_check_gates.py
 - 4: `test_the_contract_and_the_leads_guide_say_it` in scripts/tests/test_make_check_gates.py
+
+## D911 — The core judges a device in step by the drift its page says it leaves alone
+
+**Asked by the owner** (2027-01-01): "go ahead with the plan", on the lead's account of a gap D908
+left. Amends D908 §1 and D372 §3. Designed first by a fresh agent given the problem alone (D910 §3);
+the lead's own form, a correction mode on the wire, was dropped for it (below).
+
+The core judges a device in step (`inStep`, leader.go) within `driftLeftAlone`, 150 ms. A page may
+leave more drift than that uncorrected: one that corrects by seeks alone (D268 §2) leaves up to
+`seekOnlyLeaveDriftUpToMs`, and one playing to an AirPlay receiver up to its receiver's drift (D522
+§2). A leader catching up after its stall (D908), or a host's device taking the lead back (D372 §3),
+that sits between the two is never corrected by its page and never judged in step by the core: the
+leader follows its group for good, or the host never leads again. The SDK always says
+`canSetRate: true`, and a page learns at runtime to correct by seeks, so the core cannot tell.
+
+1. **The page says the drift it leaves alone.** Each state message carries `leavesDriftUpToMs`, the
+   drift the page's corrector leaves uncorrected at that moment, taken from the one place the
+   corrector reads it (its rate, seek-only or receiver limit), so the number told and the number
+   acted on cannot differ.
+2. **The core judges against it, as the one judge still** (D908 §1). `inStep` holds a device in step
+   within its page's number, held between `driftLeftAlone` and the receiver's drift, a new setting
+   the core reads with the rest of the tuning, plus half the device's round trip, the part of its
+   reported position that is estimated. A device that says none is judged within `driftLeftAlone`.
+   Both of `inStep`'s callers, the leader's catch-up and the host's device taking the lead back, take it.
+3. **The wire changes within 17,** which is not released: the protocol recordings are redone.
+
+**Direct form:** this is the direct form. The lead's form, the page telling its correction mode (rate,
+seeks, receiver), was dropped: the core would keep its own copy of how a mode becomes a limit, the
+two copies F4 came from.
+
+**Status:** decided (2027-01-01).
