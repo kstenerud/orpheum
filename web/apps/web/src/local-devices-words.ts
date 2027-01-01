@@ -46,8 +46,7 @@ export interface StateLine {
 
 /**
  * A row's State (§1): connecting while its cast is asked, or waiting for OK on its receiver; Playing or Paused with on ‹receiver› or
- * from ‹device›; Ready on or Ready for where a cast has no film yet; else Idle, the film this device
- * last played too.
+ * from ‹device›; Ready on or Ready for where a cast has no film yet; else Idle.
  */
 export function stateLineOf(t: TFunction, row: DeviceRow): StateLine {
   const { film, link } = row;
@@ -55,7 +54,7 @@ export function stateLineOf(t: TFunction, row: DeviceRow): StateLine {
     const words = row.starting === "waitingForOK" ? "cast.waitingForOK" : "cast.connecting";
     return { state: t(words, { name: link.name }), link: undefined };
   }
-  if (film === undefined || film.isIdle === true) {
+  if (film === undefined) {
     return filmlessLineOf(t, link);
   }
   const state = t(film.isPlaying ? "localDevices.playing" : "localDevices.paused");

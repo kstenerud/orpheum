@@ -885,7 +885,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D877](working-notes.md#d877--a-watch-together-session-ends-when-the-device-that-hosts-it-signs-out-or-is-removed) A Watch Together session ends when the device that hosts it signs out or is removed — *revisited by D879*
 - [D878](working-notes.md#d878--a-guests-devices-offering-move-here-go-home-when-the-session-ends-amends-d867-14) A guest's devices offering Move here go home when the session ends; amends D867 §14
 - [D879](working-notes.md#d879--a-session-ends-when-its-host-devices-sign-in-ends-by-any-route-amends-d877-2-and-3) A session ends when its host device's sign-in ends, by any route; amends D877 §2 and §3
-- [D880](working-notes.md#d880--this-devices-row-shows-the-film-the-bar-shows-it-last-played-idle-amends-planslocal-devicesmd-1) This device's row shows the film the bar shows it last played, Idle; amends plans/local-devices.md §1
+- [D880](working-notes.md#d880--this-devices-row-shows-the-film-the-bar-shows-it-last-played-idle-amends-planslocal-devicesmd-1) This device's row shows the film the bar shows it last played, Idle; amends plans/local-devices.md §1 — *revisited by D913, D915*
 - [D881](working-notes.md#d881--the-file-picker-plansfile-pickermd-amends-d539-4-and-5-d863-3-and-the-one-machine-of-a-new-library) The file picker (plans/file-picker.md); amends D539 §4 and §5, D863 §3, and the one machine of a new library
 - [D882](working-notes.md#d882--a-hidden-file-or-folder-is-never-shown-or-scanned-except-as-a-librarys-own-root-amends-plansfile-pickermd-4-and-6) A hidden file or folder is never shown or scanned, except as a library's own root; amends plans/file-picker.md §4 and §6
 - [D883](working-notes.md#d883--the-file-pickers-buttons-stand-beside-its-path-field-and-a-path-that-wont-open-is-told-in-a-requestor-that-puts-the-last-good-path-back-amends-plansfile-pickermd-3) The file picker's buttons stand beside its path field, and a path that won't open is told in a requestor that puts the last good path back; amends plans/file-picker.md §3 — *revisited by D884*
@@ -920,6 +920,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D912](working-notes.md#d912--what-device-this-is-has-one-source-and-a-browser-with-no-pointer-and-no-touch-is-a-televisions) What device this is has one source, and a browser with no pointer and no touch is a television's — *revisited by D914*
 - [D913](working-notes.md#d913--the-bar-shows-a-film-only-while-a-cast-or-a-session-holds-one-and-no-bar-is-drawn-on-a-play-page-amending-d787-1-4-and-8-and-d766-b9) The bar shows a film only while a cast or a session holds one, and no bar is drawn on a Play page, amending D787 §1, §4 and §8 and D766 §B9
 - [D914](working-notes.md#d914--what-the-device-is-is-described-in-one-place-and-what-the-interface-makes-of-it-is-decided-in-one-amending-d912-1-d734-1-and-d722-1) What the device is is described in one place, and what the interface makes of it is decided in one, amending D912 §1, D734 §1 and D722 §1
+- [D915](working-notes.md#d915--this-devices-row-shows-a-film-only-while-one-is-open-here-as-the-bar-does-amending-d880) This device's row shows a film only while one is open here, as the bar does, amending D880
 
 ## Archived
 

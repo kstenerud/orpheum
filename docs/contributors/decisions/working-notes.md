@@ -45295,6 +45295,9 @@ can still show "Idle" if the video is not playing or paused on an actual screen 
 3. **Shown, not offered.** The film is the row's alone: no press treats this device as having a
    film on (Move here and Take over cast ask nothing for it), as nothing would stop.
 
+**Status:** superseded by D915 (2027-01-01): the bar shows the film no more (D913 §1), nor does the
+row.
+
 ## D881 — The file picker (plans/file-picker.md); amends D539 §4 and §5, D863 §3, and the one machine of a new library
 
 **Decided by the owner** (2026-12-26 and 2026-12-29): the file picker was designed with the owner
@@ -46414,3 +46417,23 @@ parts could take one device for a television and for a phone at once.
 - 1: web/apps/web/src/device-description.test.ts "leaves what the device is, its television flag, Android, Fire TV, pointer and touch, to device-description.ts alone (D912 §1)"
 - 2: web/apps/web/src/device-description.test.ts "leaves what the interface makes of the device to layout-decision.ts alone, no other file deciding from its description"; web/apps/web/src/layout-decision.test.ts "fills the stage on a television and on a phone on its side alone (R58)", "lays the player's controls under the picture held upright or at a phone's width, whatever presses it (D555 §8, R42)", "shows Manage's list alone in a window as narrow or as short as a phone's (D722 §9)" and "sizes the posters for the device's screen, not its window"
 - 3: web/apps/web/src/layout-decision.test.ts "is a television's whatever the width, a phone's at a phone's width, a tablet's on a tablet, else a desk's, a phone on its side a desk's (D722 §1)"; web/apps/web/src/navigation-places.test.ts
+
+## D915 — This device's row shows a film only while one is open here, as the bar does, amending D880
+
+**Asked by the owner** (2027-01-01), of the Local devices sheet the pill opens: "The pill popup is
+still using the old code to decide what to show in this device as currently playing. It should use
+the same code as the rest does." D880 had This device's row show the film the bar showed it last
+played, Idle; D913 §1 took that film off the bar, and the row went on showing it. Amends D880 and
+plans/local-devices.md §1.
+
+1. **This device's row shows the film open here alone**: the one it casts, the Play page's, the one
+   it takes a cast of, or the one the core lists it with. With none it shows no film, Idle, as the
+   bar shows none (D913 §1) and as another idle device's row shows none.
+
+**Direct form:** this is the direct form.
+
+**Status:** decided (2027-01-01).
+
+**Proven by:**
+
+- 1: web/apps/web/src/local-devices-sheet.test.tsx "shows no film on this device's row where none is open here, though it played one, Idle as the other idle rows (D915)"

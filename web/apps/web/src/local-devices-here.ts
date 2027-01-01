@@ -4,7 +4,7 @@
  * What this device knows of itself for Local devices (D875; plans/local-devices.md §1): This device's
  * row is drawn from it, not from the core's list, which can leave it out while a film is open here.
  * Its film is the one it casts, else the Play page's, else the one it takes a cast of, else the one
- * the core lists it with, else, Idle, the one it last played (D880); and the film a
+ * the core lists it with, else none, Idle, as the bar shows none (D915); and the film a
  * Cast to sends is the Play page's, as Play on sent it (cast-dialog.tsx).
  */
 
@@ -16,21 +16,14 @@ import type { CastFilm } from "./cast.ts";
 import { isCasteeWaitingForOKIn } from "./castee-target.ts";
 import type { Here, ShownFilm } from "./local-devices.ts";
 import type { LocalDevice } from "./my-playing.ts";
-import {
-  resumeOf,
-  usePageWayBack,
-  useShownDeviceFilm,
-  useTitleName,
-  useVideoTimes,
-  type ShownPageWayBack,
-} from "./now-playing-device-film.ts";
+import { usePageWayBack, useVideoTimes, type ShownPageWayBack } from "./now-playing-device-film.ts";
 import { useLive } from "./page-live.ts";
 import { isPausedHere, isTheGroupsFilmShown, positionPlayedHere } from "./playing-here.ts";
 import { startAtOrResume } from "./router.ts";
 import { useMyCastsRead } from "./my-casts-read.ts";
 import { useRoute, useToken } from "./services.ts";
 import { othersShown } from "./session-store.ts";
-import { useCompany, useSessionHere } from "./together-membership.ts";
+import { useSessionHere } from "./together-membership.ts";
 import { useTogether } from "./use-together.ts";
 
 /** The film a listed device has open, as a row draws it; none for none. */
@@ -115,31 +108,6 @@ function usePageFilm(isOnPlay: boolean): ShownFilm | undefined {
   };
 }
 
-/**
- * The film this device last played, as the idle bar shows it (D787 §1), where isWanted: the row
- * agrees with the bar, the film shown and Idle, until the bar's × takes it out (the owner,
- * 2026-12-29). None for a guest by link, who has no history to read, as in the bar.
- */
-function useLastPlayed(isWanted: boolean): ShownFilm | undefined {
-  const isGuestByLink = useCompany().kind === "guest";
-  const shown = useShownDeviceFilm(isWanted && !isGuestByLink);
-  const nameOf = useTitleName();
-  if (shown === undefined) {
-    return undefined;
-  }
-  const { film, title } = shown;
-  return {
-    fileId: film.fileId,
-    title: nameOf(title),
-    posterSha256: title.art.posterSha256,
-    stillSha256: title.art.noPosterStillSha256,
-    positionMs: resumeOf(title, film.fileId),
-    durationMs: title.runtimeMs ?? 0,
-    isPlaying: false,
-    isIdle: true,
-  };
-}
-
 /** Who watches with this device's person while it hosts Watch Together, joined; undefined for none. */
 function useGuestsHosted(): { readonly isGuest: boolean; readonly guests: string | undefined } {
   const { t, i18n } = useTranslation();
@@ -199,7 +167,6 @@ export function useHere(
   const fileId = route.screen === "play" ? route.fileId : undefined;
   const itemId = route.screen === "play" ? route.itemId : undefined;
   const pageFilm = usePageFilm(fileId !== undefined);
-  const lastPlayed = useLastPlayed(sending === undefined && receiving === undefined);
   const own = listed.find((each) => each.isThisDevice);
   const receiver = listed.find((each) => each.deviceId === sending?.receiverDeviceId);
   const here: Here = {
@@ -208,7 +175,6 @@ export function useHere(
       pageFilm ??
       receivedFilmOf(receiving) ??
       listedFilmOf(own),
-    lastPlayed,
     sending,
     isReceiverWaitingForOK,
     receiving,

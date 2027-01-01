@@ -24,11 +24,6 @@ export interface ShownFilm {
   /** 0 where not known. */
   readonly durationMs: number;
   readonly isPlaying: boolean;
-  /**
-   * The film this device last played, on no screen: the idle bar's (D787 §1), which the row shows
-   * as the bar does, Idle, until the bar's × takes it out (the owner, 2026-12-29).
-   */
-  readonly isIdle?: true | undefined;
 }
 
 /** Where a device's film goes beyond it: on the receiver it casts to, or from the sender casting to it. */
@@ -48,8 +43,6 @@ interface Receiving {
 export interface Here {
   /** The film open here: one it plays, casts or takes a cast of. */
   readonly film: ShownFilm | undefined;
-  /** The film this device last played, where it has no other: shown on its row alone, Idle. */
-  readonly lastPlayed: ShownFilm | undefined;
   readonly sending: CastSending | undefined;
   /** The receiver of sending waits for a press on its own remote, taken or not (D468 §2). */
   readonly isReceiverWaitingForOK: boolean;
@@ -156,7 +149,7 @@ function hereRow(here: Here): DeviceRow {
     kind: "orpheum",
     name: "",
     isThisDevice: true,
-    film: here.film ?? here.lastPlayed,
+    film: here.film,
     link: hereLink(here),
     starting: startingOf(here),
     device: undefined,
