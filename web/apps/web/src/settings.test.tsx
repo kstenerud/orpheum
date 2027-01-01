@@ -711,4 +711,29 @@ describe("settings' words", () => {
     expect(said.at(-1)).toContain("dnsProviderToken");
     expect(mounted.container.querySelector("dialog")?.textContent).not.toContain("The default is");
   });
+
+  // Subtitles download on the app's key alone, an account only raising the day's few (D917).
+  it("says an OpenSubtitles account is optional, raising the day's downloads, and that subtitles are found without one", async () => {
+    const saidOf = async (name: string, label: string): Promise<string> => {
+      mounted?.unmount();
+      mounted = await mount(
+        withInputLayer(
+          <KeysView
+            problems={new Map()}
+            onSave={ignore}
+            onRemove={ignore}
+            secrets={[secret({ name, description: "Short." })]}
+          />,
+        ),
+      );
+      await click(buttonNamed(mounted.container, `What ${label} is for`));
+      return mounted.container.querySelector("dialog .setting-info")?.textContent ?? "";
+    };
+    expect(await saidOf("opensubtitlesUsername", "OpenSubtitles username")).toContain(
+      "Optional: it raises the daily download limit.",
+    );
+    expect(await saidOf("opensubtitlesPassword", "OpenSubtitles password")).toContain(
+      "People can find subtitles a film lacks without an account",
+    );
+  });
 });
