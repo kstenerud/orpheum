@@ -299,8 +299,16 @@ picker drew: Films was not a `.file-picker__row`, or not first. The earlier fail
 Locked) fit the same cause, with Films missing from the list the layer moved within. The suspect is a
 redraw of the list while the walk ran (a second listing, or the rows keyed afresh), not the input.
 
+- 2027-01-01, `make check-browser` at a turn's end (run 20:27–20:30 UTC, in the background), on
+  main at `docs(flakes): F16 again, a near-second voice round trip under the home profile`, nothing of
+  the picker changed in the batch; beside it `make check-pr`'s tree and revert-red's probe worktrees.
+  The one failure of 917, in Firefox, in a second test of the file, `leaves the list by Right to the
+  main button and by Up from the first row to the path field`, seen as `expected 'Folder path' to be
+  'Films'` at line 277: the Up from Locked went past Films, as on 12-31. The file alone then passed
+  three runs of three in Firefox, 46 of 46 each.
+
 **Next step:** add the rows' names to the trace at each command, and find what redraws the list after
-the first row is focused.
+the first row is focused. It now shows in two of the file's tests, both walking Up to Films in Firefox.
 
 ### F33 — `scripts/tests/test_gate_lock.py`, `test_a_wrapper_asked_to_end_ends_its_whole_run_and_lets_the_lock_go`
 
