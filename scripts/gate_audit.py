@@ -36,10 +36,11 @@ import subprocess
 import sys
 from pathlib import Path
 from statistics import median
-from typing import Any, TextIO
+from typing import Any, Callable, TextIO
 
 import gate_runs
 import last_run
+import revert_red_web
 
 # The run a decision is part of, "<target> <start>", set by the runner for every step under it.
 RUN = "ORPHEUM_GATE_RUN"
@@ -52,6 +53,8 @@ LOG = "docs/contributors/design/research/gate-audit-log.md"
 # How many of the slowest run's steps the report lists, and of revert-red's probed files.
 STEPS_SHOWN = 15
 PROBED_SHOWN = 10
+# The repository the audit reads the web's imports from.
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def run_id(target: str, start: str) -> str:
@@ -151,9 +154,12 @@ def when(stamp: str) -> datetime.datetime:
     return datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00"))
 
 
-def probing(lookups: list[dict[str, Any]], run: dict[str, Any]) -> list[str]:
+def probing(lookups: list[dict[str, Any]], run: dict[str, Any],
+            readers: Callable[[str, str], list[str]] | None = None) -> list[str]:
     """What revert-red's lookups say of a check-pr run: the journal's entries made inside it, not the
-    background probe's, as counts by what each file's lookup found and the files probed longest."""
+    background probe's, as counts by what each file's lookup found and the files probed longest. For
+    the first web file probed because its verdict was stale, which test reads what made it stale
+    (read_by)."""
     began = when(run["start"])
     ended = began + datetime.timedelta(seconds=float(run.get("seconds") or 0) + 60)
     inside = [entry for entry in lookups if not entry.get("background") and began <= when(entry["at"]) <= ended]
@@ -169,11 +175,45 @@ def probing(lookups: list[dict[str, Any]], run: dict[str, Any]) -> list[str]:
         counts = ", ".join(f"{kind} {count}" for kind, count in sorted(found.items(), key=lambda kv: -kv[1]))
         lines.append(f"revert-red at {entry['at']}: {len(files)} files in {entry.get('wallSeconds')} s: {counts}")
         probed = sorted((each for each in files if each.get("found") != "kept"), key=lambda each: -each.get("seconds", 0))
+        traced = next((each for each in probed[:PROBED_SHOWN] if each.get("found") == "stale"
+                       and each["path"].startswith("web/") and each.get("changed")), None)
         for each in probed[:PROBED_SHOWN]:
             lines.append(f"  probed {each['path']}: {each.get('seconds')} s, {each.get('verdict', '?')}; {why_probed(each)}")
+            if each is traced:
+                lines += read_by(each, readers or revert_red_web.importing_tests)
             lines += [f"    changed by: {subject}" for subject in each.get("changedBy") or []]
             lines += [f"    {run.get('seconds')} s  {run.get('kind')}" + ("" if run.get("passed", True) else "  failed")
                       for run in each.get("runs") or []]
+    return lines
+
+
+# How many of the tests reading a changed file the audit names.
+READERS_NAMED = 3
+
+
+def read_by(each: dict[str, Any], readers: Callable[[str, str], list[str]]) -> list[str]:
+    """Of what made a web file's verdict stale, which the tests reaching that file read, and by which,
+    and which none of them reads: a file none reads says the verdict was kept by a set wider than its
+    tests (the gate audit of 2026-12-25). Read from the tree as it is now, through relative imports
+    alone (revert_red_web.importing_tests), so a file reached through a package's name shows as unread."""
+    reach = set(readers(str(ROOT), each["path"]))
+    if not reach:
+        return ["    which test reads what changed: none imports it by a relative path, so it cannot be told"]
+    read, unread = [], []
+    for changed in each["changed"]:
+        if not changed.startswith("web/"):
+            unread.append(changed)
+            continue
+        own = changed.removeprefix("web/")
+        by = sorted(({own} & reach) | (set(readers(str(ROOT), changed)) & reach))
+        if by:
+            read.append(f"{changed} (by {', '.join(by[:READERS_NAMED])}"
+                        + (f", and {len(by) - READERS_NAMED} more" if len(by) > READERS_NAMED else "") + ")")
+        else:
+            unread.append(changed)
+    lines = [f"    of what changed, read by its {len(reach)} tests: {'; '.join(read)}"] if read else []
+    if unread:
+        lines.append(f"    read by none of its {len(reach)} tests: {unread}")
     return lines
 
 

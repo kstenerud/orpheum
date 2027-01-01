@@ -157,6 +157,30 @@ class TheReport(unittest.TestCase):
                       "    changed by: feat(web): e\n    30.0 s  web type check", page, "what changed it and what its probe ran")
         self.assertNotIn("d.ts", page, "the background probe's lookups are not the run's")
 
+    def test_it_names_which_test_reads_what_made_the_first_stale_web_verdict_stale(self):
+        # The gate audit of 2026-12-25: a web-client file's verdict went stale for cast-receiver files,
+        # and whether its tests read them the record could not say (the owner, 2027-01-01: "go with your
+        # recommendations").
+        importers = {"web/apps/web/src/dialog.tsx": ["apps/web/src/dialog.test.tsx", "apps/web/src/page.test.tsx"],
+                     "web/packages/sdk/src/api.ts": ["apps/web/src/page.test.tsx", "packages/sdk/src/api.test.ts"],
+                     "web/apps/cast-receiver/src/device.ts": ["apps/cast-receiver/src/device.test.ts"]}
+        runs = [run("2026-12-21T03:00:00Z", 900, [("revert-red", 800.0)])]
+        lookups = [{"at": "2026-12-21T03:10:00+00:00", "wallSeconds": 700, "files": [
+            {"path": "scripts/a.py", "found": "stale", "changed": ["scripts/b.py"], "seconds": 400.0},
+            {"path": "web/apps/web/src/dialog.tsx", "found": "stale", "seconds": 300.0, "verdict": "GREEN",
+             "changed": ["web/apps/cast-receiver/src/device.ts", "web/apps/web/src/page.test.tsx",
+                         "web/packages/sdk/src/api.ts", "go.mod"]},
+            {"path": "web/apps/web/src/other.tsx", "found": "stale", "changed": ["web/x.ts"], "seconds": 200.0}]}]
+        with mock.patch.object(gate_audit.revert_red_web, "importing_tests",
+                               lambda _root, path: importers.get(path, [])):
+            page = gate_audit.report("check-pr", runs, [], lookups, NOW)
+        self.assertIn("probed web/apps/web/src/dialog.tsx: 300.0 s, GREEN; its verdict was stale, changed since: [",
+                      page)
+        self.assertIn("    of what changed, read by its 2 tests: web/apps/web/src/page.test.tsx "
+                      "(by apps/web/src/page.test.tsx); web/packages/sdk/src/api.ts (by apps/web/src/page.test.tsx)\n"
+                      "    read by none of its 2 tests: ['web/apps/cast-receiver/src/device.ts', 'go.mod']", page)
+        self.assertEqual(page.count("read by none"), 1, "the first stale web file alone: the rest are counted")
+
     def test_it_counts_the_runs_on_a_tree_an_earlier_run_had_passed(self):
         runs = [{**run(f"2026-12-21T0{hour}:00:00Z", 30, []), "target": "spot", "tree": tree, "exit": code}
                 for hour, tree, code in ((1, "a", 1), (2, "a", 0), (3, "a", 0), (4, "b", 0), (5, "a", 0))]
