@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -34,5 +35,19 @@ func TestRegistry_TheSecretsAPersonSetsAreTheSharedFiles(t *testing.T) {
 	slices.Sort(shown)
 	if !slices.Equal(shown, shared.Secrets) {
 		t.Errorf("the secrets a person sets are %v, shown-secrets.json's %v", shown, shared.Secrets)
+	}
+}
+
+// Subtitles download on the app's key alone, an OpenSubtitles account only raising the day's
+// downloads (D917), so what GET /secrets says of the account's username says it may be left unset.
+func TestRegistry_TheOpenSubtitlesAccountIsSaidToBeOptional(t *testing.T) {
+	t.Parallel()
+	definition, known := Lookup(OpenSubtitlesUsername)
+	if !known {
+		t.Fatal("the OpenSubtitles username is not in the registry")
+	}
+	if !strings.Contains(definition.Description, "optional") {
+		t.Errorf("the OpenSubtitles username is described as %q, which does not say it is optional",
+			definition.Description)
 	}
 }
