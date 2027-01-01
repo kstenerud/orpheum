@@ -256,8 +256,11 @@ export function matchesMedia(query: string): boolean {
   return typeof globalThis.matchMedia === "function" && globalThis.matchMedia(query).matches;
 }
 
-/** A finger's pointer, a coarse one: a justified constant, a media query. */
-const touchPointerQuery = "(pointer: coarse)";
+/**
+ * A finger's pointer, a coarse one: a justified constant, a media query; exported for a test's fake
+ * of a finger's device (test-play-page.ts heldByAFinger), which must not write it itself.
+ */
+export const touchPointerQuery = "(pointer: coarse)";
 
 /** A mouse's or a trackpad's pointer, a fine one: a justified constant, a media query. */
 const mousePointerQuery = "(pointer: fine)";

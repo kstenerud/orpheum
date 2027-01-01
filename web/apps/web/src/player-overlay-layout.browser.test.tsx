@@ -23,6 +23,7 @@ import { testServices } from "./test-services.tsx";
 import { focusedName, isRingShown } from "./test-parts.ts";
 import { withInputLayer } from "./test-input-layer.tsx";
 import type { Upward } from "./upward.ts";
+import { heldByAFinger } from "./test-play-page.ts";
 
 /** An episode's place, for the overlay's way up, which draws the menus a receiver's has not. */
 const episodeUpward: Upward = {
@@ -54,18 +55,6 @@ afterEach(() => {
   mounted = undefined;
   vi.restoreAllMocks();
 });
-
-/** Makes the device's pointer a finger, as a phone's is, for what asks (pointer: coarse). */
-function heldByAFinger(): void {
-  const own = window.matchMedia.bind(window);
-  vi.spyOn(window, "matchMedia").mockImplementation((query) => {
-    const list = own(query);
-    if (query === "(pointer: coarse)") {
-      Object.defineProperty(list, "matches", { get: () => true });
-    }
-    return list;
-  });
-}
 
 /**
  * Puts the film full screen, where alone the overlay draws its way back off a television: in a window
@@ -217,7 +206,7 @@ describe("the player's overlay on a touch phone (D538 §6, player-spec)", () => 
     const at = `${String(screen.width)}×${String(screen.height)}`;
 
     it(`stands previous, the steps, play and next in the picture's middle, the rest in one row, at ${at}`, async () => {
-      heldByAFinger();
+      heldByAFinger(vi);
       await drawnOn(screen);
       await shown();
       await expect.poll(() => overlay().getAttribute("data-layout")).toBe("phone");
@@ -251,7 +240,7 @@ describe("the player's overlay on a touch phone (D538 §6, player-spec)", () => 
     });
 
     it(`waits a moment on a tap of next before it moves, and makes two quick taps a seek, at ${at}`, async () => {
-      heldByAFinger();
+      heldByAFinger(vi);
       const film = await drawnOn(screen);
       await shown();
       await expect.poll(() => overlay().getAttribute("data-layout")).toBe("phone");
@@ -269,7 +258,7 @@ describe("the player's overlay on a touch phone (D538 §6, player-spec)", () => 
   }
 
   it("moves at once on a mouse's click of next, on a phone too", async () => {
-    heldByAFinger();
+    heldByAFinger(vi);
     const film = await drawnOn(phones[0]);
     await shown();
     await userEvent.click(button("Next episode"));
@@ -283,7 +272,7 @@ const silk =
 
 describe("the player's overlay on a television whose browser says a finger points (the owner, 2026-11-28)", () => {
   it("keeps every button in one row along the film's bottom, as a television's, never a phone's middle", async () => {
-    heldByAFinger();
+    heldByAFinger(vi);
     vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(silk);
     await drawnOn({ width: 960, height: 540 });
     await shown();
@@ -415,7 +404,7 @@ describe("a remote's arrows over a phone's overlay, its steps and play in the pi
   // D913 §2: the way back is the overlay's in a window too, above the timeline where the row has no
   // room, so Up from the scrub bar reaches it before the middle.
   it("go where the controls are drawn: Up from the scrub bar to the way back above it and on to the middle, Down to the menus under it (D913 §2)", async () => {
-    heldByAFinger();
+    heldByAFinger(vi);
     await drawnOn(phones[1]);
     const input = startInput({ goBack: () => false });
     try {

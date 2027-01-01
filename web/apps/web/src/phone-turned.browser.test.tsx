@@ -16,6 +16,7 @@ import { fillsWindowClass, toggleFullScreen } from "./film-fullscreen.ts";
 import { uprightQuery } from "./device-description.ts";
 import { directDecision } from "./test-fixtures.ts";
 import { filmDetail, mountApp, viewer, walkServices, type Walking } from "./test-walk.tsx";
+import { grantsFullScreen } from "./test-play-page.ts";
 
 let walking: Walking | undefined;
 
@@ -41,26 +42,6 @@ function aPhone(): void {
     }
     return query === "(pointer: coarse)" ? own("all") : own(query);
   });
-}
-
-/** Grants full screen as a browser does, telling the page; returns what is full screen. */
-function grantsFullScreen(): () => Element | null {
-  let fullScreen: Element | null = null;
-  vi.spyOn(Document.prototype, "fullscreenElement", "get").mockImplementation(() => fullScreen);
-  const grant = (asked: Element): Promise<void> => {
-    fullScreen = asked;
-    document.dispatchEvent(new Event("fullscreenchange"));
-    return Promise.resolve();
-  };
-  vi.spyOn(Element.prototype, "requestFullscreen").mockImplementation(function (this: Element) {
-    return grant(this);
-  });
-  vi.spyOn(Document.prototype, "exitFullscreen").mockImplementation(() => {
-    fullScreen = null;
-    document.dispatchEvent(new Event("fullscreenchange"));
-    return Promise.resolve();
-  });
-  return () => fullScreen;
 }
 
 /** Film 3's Play page opened at a screen's size, once its film's load has failed; its stage. */
@@ -105,7 +86,7 @@ describe("a phone's player as the phone is turned (R58)", () => {
 
   it("leaves full screen as it is turned upright", async () => {
     aPhone();
-    const fullScreen = grantsFullScreen();
+    const fullScreen = grantsFullScreen(vi);
     const stage = await playPageAt(844, 390);
     toggleFullScreen(stage, document);
     await expect.poll(fullScreen).not.toBeNull();
@@ -116,7 +97,7 @@ describe("a phone's player as the phone is turned (R58)", () => {
 
   it("keeps full screen asked upright by its button, the phone not turned", async () => {
     aPhone();
-    const fullScreen = grantsFullScreen();
+    const fullScreen = grantsFullScreen(vi);
     const stage = await playPageAt(390, 844);
     toggleFullScreen(stage, document);
     await expect.poll(fullScreen).not.toBeNull();

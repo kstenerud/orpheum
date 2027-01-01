@@ -11,6 +11,7 @@ import { i18n } from "./i18n.ts";
 import type { PlayerSource } from "./playback-target.ts";
 import { TargetTimeline } from "./target-timeline.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
+import { heldByAFinger } from "./test-play-page.ts";
 
 let mounted: Mounted | undefined;
 
@@ -41,19 +42,6 @@ function endsOf(): string | null {
 /** The whole line of times under the timeline. */
 function timesOf(): string | null {
   return mounted?.container.querySelector(".timeline__times--under")?.textContent ?? null;
-}
-
-/** That the device's pointer is a finger's, as a phone's or a tablet's is. */
-function heldByAFinger(): void {
-  vi.spyOn(window, "matchMedia").mockImplementation(
-    (query: string) =>
-      ({
-        matches: query === "(pointer: coarse)",
-        media: query,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-      }) as unknown as MediaQueryList,
-  );
 }
 
 /** That the browser shows something full screen, as the player's stage is in full screen. */
@@ -100,7 +88,7 @@ describe("when the film ends, by the timeline's position where no bar says it (P
   });
 
   it("says it for a finger in full screen as for a mouse, needing no hover or focus", async () => {
-    heldByAFinger();
+    heldByAFinger(vi);
     inFullScreen();
     mounted = await mount(<TargetTimeline target={filmAt(0)} timesClassName="x" />);
     expect(endsOf()).toMatch(/^ · Ends /u);

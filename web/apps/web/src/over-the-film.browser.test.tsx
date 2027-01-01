@@ -30,6 +30,7 @@ import { withInputLayer } from "./test-input-layer.tsx";
 import type { Upward } from "./upward.ts";
 import { useTellsOffered } from "./offer-place.ts";
 import { UpNextCard } from "./up-next-card.tsx";
+import { heldByAFinger } from "./test-play-page.ts";
 
 /** An episode's place, for the overlay's way up. */
 const episodeUpward: Upward = {
@@ -162,18 +163,6 @@ async function hidden(): Promise<void> {
   await expect.poll(() => overlay().getAttribute("data-shown")).not.toBe("full");
 }
 
-/** Makes the device's pointer a finger, as a phone's is, for what asks (pointer: coarse). */
-function heldByAFinger(): void {
-  const own = window.matchMedia.bind(window);
-  vi.spyOn(window, "matchMedia").mockImplementation((query) => {
-    const list = own(query);
-    if (query === "(pointer: coarse)") {
-      Object.defineProperty(list, "matches", { get: () => true });
-    }
-    return list;
-  });
-}
-
 /** Each control drawn and seen in container, outside the notes, by its name and box. */
 function controlsIn(container: Element): { readonly name: string; readonly box: DOMRect }[] {
   return [...container.querySelectorAll<HTMLElement>("button, [role=button], a[href], input")]
@@ -225,7 +214,7 @@ describe("the notes at the film's bottom-left (D538 §1, player-spec's three pla
 
     it(`stack above the overlay's rows as they show and at the film's foot as they hide, covering nothing, at ${at}`, async () => {
       if (screen.width < 600) {
-        heldByAFinger();
+        heldByAFinger(vi);
       }
       await drawnOn(screen, { over: <CornerNotes notes={threeNotes} onGone={() => undefined} /> });
       await shown();
