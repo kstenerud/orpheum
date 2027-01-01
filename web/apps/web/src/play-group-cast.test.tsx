@@ -328,7 +328,7 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
       sound,
       ...(picture === undefined ? {} : { picture }),
     };
-    const chromecast = { id: 20, role: "video", playback };
+    const chromecast = { id: 20, role: "video", isCastee: true, playback };
     await sockets.session.say({
       ...welcome,
       roster: [

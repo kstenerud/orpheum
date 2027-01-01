@@ -86,41 +86,15 @@ function ownCasteeIn(snapshot: TogetherSnapshot | undefined): RosterDevice | und
   return own?.devices.find((each) => each.id !== snapshot?.deviceId && each.isCastee === true);
 }
 
-/** How the castee plays, as it says in the cast's session (ownCasteeIn). */
-function casteePlaybackIn(snapshot: TogetherSnapshot | undefined): PlaybackReport | undefined {
-  return ownCasteeIn(snapshot)?.playback;
-}
-
 /**
- * How a Watch Together guest's castee plays the group's film (D797 §1), as it says in the guest's
- * session: the playback of a device of this remote's member besides this one; undefined where none
- * says one, its menus then waiting for it.
+ * How the castee plays, as it says in the session (ownCasteeIn): the cast's own, or a Watch Together
+ * guest's castee playing the group's film (D797 §1). Undefined where the roster shows no castee or it
+ * says none, its menus then waiting for it.
  */
-export function ownCasteePlaybackIn(
+export function casteePlaybackIn(
   snapshot: TogetherSnapshot | undefined,
 ): PlaybackReport | undefined {
-  return ownCasteeSays(snapshot, (playback) => playback);
-}
-
-/** What read finds in the playback of a device of this remote's member besides this one, the first that says it. */
-function ownCasteeSays<Said>(
-  snapshot: TogetherSnapshot | undefined,
-  read: (playback: PlaybackReport) => Said | undefined,
-): Said | undefined {
-  if (snapshot === undefined) {
-    return undefined;
-  }
-  const own = snapshot.roster.find((member) => member.id === snapshot.memberId);
-  for (const each of own?.devices ?? []) {
-    const said =
-      each.id === snapshot.deviceId || each.playback === undefined
-        ? undefined
-        : read(each.playback);
-    if (said !== undefined) {
-      return said;
-    }
-  }
-  return undefined;
+  return ownCasteeIn(snapshot)?.playback;
 }
 
 /**

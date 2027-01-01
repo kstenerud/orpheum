@@ -9,6 +9,7 @@ import { act, useState, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  casteePlaybackIn,
   casteeStandingIn,
   useCasteeTarget,
   type CasteeOf,
@@ -159,6 +160,20 @@ describe("the castee as the playback target (D555 §8)", () => {
       [{ command: "seek", positionMs: 420_000 }],
       [{ command: "pause" }],
     ]);
+  });
+
+  it("takes no playback from another device of the member that is not a castee (D867 §12)", () => {
+    const [own] = snapshot.roster;
+    if (own === undefined) {
+      throw new Error("the snapshot has no member");
+    }
+    const phone = { id: 9, role: "video", isBuffering: false, isCastee: false, playback };
+    const withPhone = {
+      ...snapshot,
+      roster: [{ ...own, devices: [phone] }],
+    } as unknown as TogetherSnapshot;
+    expect(casteePlaybackIn(withPhone)).toBeUndefined();
+    expect(casteePlaybackIn(snapshot)).toEqual(playback);
   });
 
   it("shows a seek chosen at once, its reported place left where the castee said until the castee says another (the rework plan, phase 3)", async () => {
