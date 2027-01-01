@@ -99,8 +99,11 @@ export function RemoteMenus(props: {
       />
       <AudioAndSubtitlesMenu
         tracks={tracks}
+        // Offered for any film cast, before the receiver says what it shows: the search is of the
+        // file, and the receiver is only told one was fetched (the owner, 2027-01-01: a Chromecast's
+        // cast left the person no Find subtitles).
         onFind={
-          fileId === 0 || tracks.subtitles === undefined
+          fileId === 0 || connection === undefined
             ? undefined
             : () => {
                 setIsFinding(true);

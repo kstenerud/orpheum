@@ -117,9 +117,9 @@ describe("the cast's remote choosing what the receiver shows, and its ⏮ (D440 
   async function casting(
     answers: Parameters<typeof servedBy>[0],
     heard: Heard[] = [],
-    person: { readonly showsDebugTools?: boolean } = {},
+    person: { readonly showsDebugTools?: boolean; readonly isGuestReceiver?: boolean } = {},
   ): Promise<ReturnType<typeof liveAndSession>> {
-    const { showsDebugTools = false } = person;
+    const { showsDebugTools = false, isGuestReceiver = false } = person;
     const services = servedBy(
       {
         "GET /me/casts": [200, { casts: [cast] }],
@@ -147,7 +147,7 @@ describe("the cast's remote choosing what the receiver shows, and its ⏮ (D440 
       ),
     );
     await sockets.live.accept();
-    await sockets.live.say({ type: "sending", sending });
+    await sockets.live.say({ type: "sending", sending: { ...sending, isGuestReceiver } });
     await sockets.session.accept();
     await sockets.session.say(welcome);
     return sockets;
@@ -317,6 +317,14 @@ describe("the cast's remote choosing what the receiver shows, and its ⏮ (D440 
     expect(session.heard.filter((each) => each["type"] === "picture")).toEqual([
       { type: "picture", picture: { kind: "subtitleFetched" } },
     ]);
+  });
+
+  it("offers Find subtitles over a Chromecast's film before it says what it shows (the owner, 2027-01-01)", async () => {
+    const { session } = await casting({}, [], { isGuestReceiver: true });
+    // Before the receiver says what it shows, as a Chromecast's film loading.
+    await session.say(says({}));
+    await click(opener("Audio & subtitles"));
+    expect(buttonWithText(document.body, "Find subtitles…")).toBeDefined();
   });
 
   it("plays the episode before on the receiver at ⏮, from 0:00 where its person left it partway", async () => {
