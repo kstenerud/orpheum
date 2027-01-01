@@ -26,6 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from check_media_names import REGISTRY, find, machine_library, read_registry
+from check_status import STATUS, rows_of
 from commit_hashes import candidates, problem, words
 
 # The type set, from yoloAI's settled convention, with Conventional Commits' `style` for a change
@@ -61,6 +62,10 @@ class Commit:
     sha: str
     subject: str
     body: str
+    # The paths it changes, and the row ids status.md had before it; both None where status.md did
+    # not yet stand before it, the commits before the owner made it the one place (2027-01-01).
+    files: frozenset[str] | None = None
+    status_rows: frozenset[str] | None = None
 
 
 @dataclass(frozen=True)
@@ -180,6 +185,42 @@ def check_media_names(c: Commit) -> list[Problem]:
             for f in find(c.subject + "\n" + c.body, registry, None, machine_library(registry))]
 
 
+STATUS_ROW_RE = re.compile(r"^Status-Row:\s*(.*?)\s*$", re.MULTILINE)
+
+
+def check_status_row(c: Commit) -> list[Problem]:
+    """A feat commit keeps status.md current: it changes the file, or names in a `Status-Row:`
+    trailer the row it leaves as it is (the owner, 2027-01-01; check_status.py keeps the rows)."""
+    m = SUBJECT_RE.match(c.subject)
+    if not m or m.group(1) != "feat" or c.files is None or c.status_rows is None:
+        return []
+    named = [row.strip("` ") for line in STATUS_ROW_RE.findall(c.body) for row in line.split(",")]
+    named = [row for row in named if row]
+    unknown = [row for row in named if row not in c.status_rows]
+    if unknown:
+        return [Problem(c.sha, c.subject, "status-row",
+                        f"names row(s) {', '.join(unknown)}, which {STATUS} has not")]
+    if str(STATUS) in c.files or named:
+        return []
+    return [Problem(c.sha, c.subject, "status-row",
+                    f"a feat commit changes its feature's row in {STATUS}, or names the row it leaves "
+                    "as it is in a `Status-Row: <row id>` trailer")]
+
+
+def status_rows_at(ref: str) -> frozenset[str] | None:
+    """The row ids status.md has at ref; None where it has no status.md."""
+    shown = subprocess.run(["git", "show", f"{ref}:{STATUS}"], capture_output=True, text=True)
+    if shown.returncode != 0:
+        return None
+    return frozenset(row.id for row in rows_of(shown.stdout)[0])
+
+
+def files_of(sha: str) -> frozenset[str]:
+    out = subprocess.run(["git", "show", "--no-renames", "--name-only", "--format=", sha],
+                         capture_output=True, text=True, check=True).stdout
+    return frozenset(line for line in out.splitlines() if line)
+
+
 def read_commits(base: str, head: str) -> list[Commit]:
     sep, rec = "\x1f", "\x1e"
     out = subprocess.run(
@@ -193,7 +234,9 @@ def read_commits(base: str, head: str) -> list[Commit]:
         parts = chunk.lstrip("\n").split(sep)
         if len(parts) < 3:
             continue
-        commits.append(Commit(parts[0], parts[1], parts[2]))
+        sha = parts[0]
+        rows = status_rows_at(f"{sha}^")
+        commits.append(Commit(sha, parts[1], parts[2], None if rows is None else files_of(sha), rows))
     return commits
 
 
@@ -203,7 +246,11 @@ def commit_from_message(text: str) -> Commit:
     while lines and not lines[0].strip():
         lines.pop(0)
     subject = lines[0].strip() if lines else ""
-    return Commit("(new commit)", subject, "\n".join(lines[1:]))
+    rows = status_rows_at("HEAD")
+    staged = subprocess.run(["git", "diff", "--cached", "--no-renames", "--name-only"],
+                            capture_output=True, text=True).stdout
+    files = frozenset(line for line in staged.splitlines() if line)
+    return Commit("(new commit)", subject, "\n".join(lines[1:]), None if rows is None else files, rows)
 
 
 def lint(commits: list[Commit]) -> list[Problem]:
@@ -215,6 +262,7 @@ def lint(commits: list[Commit]) -> list[Problem]:
         problems.extend(check_hashes(c))
         problems.extend(check_session_line(c))
         problems.extend(check_media_names(c))
+        problems.extend(check_status_row(c))
     return problems
 
 

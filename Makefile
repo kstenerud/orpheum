@@ -134,7 +134,7 @@ check-tools: ## Fetch the pinned golangci-lint and sqlc if missing; fail if anot
 	@command -v shellcheck >/dev/null || { echo "shellcheck is not installed"; exit 1; }
 
 .PHONY: check-documentation
-check-documentation: check-docs check-claims check-media-names check-architecture ## The gate for a change of documentation alone (scripts/documentation_only.py): what reads the docs, and no test of the code
+check-documentation: check-docs check-status check-claims check-media-names check-architecture ## The gate for a change of documentation alone (scripts/documentation_only.py): what reads the docs, and no test of the code
 	@# The one Go test that reads a document, schema.md's owners table (the M4 closing audit).
 	@$(HERMETIC) go test -run '^TestArch_EachTableHasOneWritingPackage$$' ./internal/archtest/
 
@@ -145,6 +145,10 @@ DOCUMENTATION_ONLY = [ -n '$(BASE)' ] && $(PYTHON) scripts/documentation_only.py
 .PHONY: check-docs
 check-docs: ## Links, anchors, decision citations and the decision index
 	@$(PYTHON) scripts/check_docs.py
+
+.PHONY: check-status
+check-status: ## status.md, where each feature stands: rows well formed, a built row's proof real, every plan pointing to its row (the owner, 2027-01-01)
+	@$(PYTHON) scripts/check_status.py
 
 .PHONY: check-scripts
 check-scripts: ## The gate scripts' own tests, and shellcheck on every shell script; not again while only Go, TypeScript or docs changed since they passed, and only the tests a Python change reaches
