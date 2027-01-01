@@ -916,6 +916,16 @@ never comes: read the sheet's scroll-into-view of the link.
   holding D911 (the core judges a device in step by the drift its page leaves alone), and the batch
   since (F51's port retry, a revert-red test, a hand-over test) touches neither playback nor sync.
   A third time without the probes beside it: the load reading weakens again.
+- 2027-01-01 20:07 UTC, the lead's `make check-pr` on main at `refactor(web): the subtitle offer's
+  hook and the install offers' window are behaviours' own`, seen as `Error: the host's one-way delay`
+  at `together-pages.ts:424`: 648 ms against a bound under 300, from a round trip of 949 ms and a
+  jitter buffer of 174 ms, with no packet lost or late, 0.034 concealed and the path direct. The
+  picture was in step (median 41 ms, at most 164). A round trip near a second between two browsers
+  on one machine, with nothing lost, is a browser not scheduled in time; the background revert-red
+  probe had been asked to stop at 20:05:06, before the test ran (20:06:30–20:07:23). The batch (D917's
+  subtitle downloads, a hook moved, a window defaulted) touches neither the voice nor playback. Run
+  again alone (`make test-acceptance-home`), it passed in 48 s: a round trip of 44 ms, nothing
+  concealed, a median of 20 ms apart.
 
 **Next step:** if it recurs, read whether it recurs only when revert-red's probes run beside the
 browser tier; if so, propose to the owner that the tier wait for them, never a wider bound without
