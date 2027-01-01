@@ -42,6 +42,7 @@ func (current *session) roster() []MemberView {
 				Playback: playback, LeadsBecause: leadsBecause, CastState: attached.castState(),
 				IsLinkPoor: attached.isLinkPoor, IsCastee: isCastee,
 				IsSendingVoice: attached.isSendingVoice,
+				IsCatchingUp:   isLeader && !attached.catchingUpSince.IsZero(),
 			})
 		}
 		slices.SortFunc(view.Devices, func(one, other DeviceView) int { return cmp.Compare(one.ID, other.ID) })

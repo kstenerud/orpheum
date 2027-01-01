@@ -3884,6 +3884,7 @@
     "message together.Outbound.roster/slice.devices/slice.id int64",
     "message together.Outbound.roster/slice.devices/slice.isBuffering bool",
     "message together.Outbound.roster/slice.devices/slice.isCastee bool",
+    "message together.Outbound.roster/slice.devices/slice.isCatchingUp bool",
     "message together.Outbound.roster/slice.devices/slice.isLeader bool",
     "message together.Outbound.roster/slice.devices/slice.isLinkPoor bool",
     "message together.Outbound.roster/slice.devices/slice.isSendingVoice bool",

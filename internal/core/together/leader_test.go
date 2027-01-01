@@ -396,6 +396,106 @@ func TestHub_ALeadersStallWithinItsGraceKeepsTheLead(t *testing.T) {
 	}
 }
 
+// rosterCatchingUp is whether the last roster box was told holds the device catching up, the leader,
+// to its group after its stall (DeviceView.IsCatchingUp, D908 §2).
+func rosterCatchingUp(box *inbox, deviceID int64) bool {
+	for _, each := range box.last(MessageRoster).Roster {
+		for _, attached := range each.Devices {
+			if attached.ID == deviceID {
+				return attached.IsCatchingUp
+			}
+		}
+	}
+	return false
+}
+
+// catchingUpAfterItsStall is withGuests' host's player, the leader, playing again 3 s behind its
+// group after a stall within its grace, the group played on through it: caught up by the core's word
+// only once in step (D374).
+func catchingUpAfterItsStall(t *testing.T) guestsStage {
+	t.Helper()
+	stage := withGuests(t, 1)
+	stage.clock.Advance(10 * time.Second)
+	stage.stall(t, stage.host)
+	stage.clock.Advance(stalledLeaderGrace - time.Millisecond)
+	stage.report(t, stage.host, 11_000, true, false)
+	if !rosterCatchingUp(stage.hostBox, stage.host.DeviceID) {
+		t.Fatal("the leader's page was not told the core holds it catching up, its player playing again 3 s " +
+			"behind its group after its stall; want isCatchingUp (D908 §2)")
+	}
+	return stage
+}
+
+// The core alone judges when a leader's catch-up after its stall is over, and tells the leader's
+// page (D908 §1, §2): from the stall's end, the leader behind the group, its roster device says it
+// catches up, the others' never, and still as it waits ahead, paused, for the group; once the core's
+// inStep says it is in step, it says so no longer.
+func TestHub_TheLeadersPageIsToldItCatchesUpUntilTheCoreHoldsItInStep(t *testing.T) {
+	t.Parallel()
+	stage := catchingUpAfterItsStall(t)
+	_, watchBox := stage.attach(t, stage.opened.MembershipCredential, RolePanel)
+	if !rosterCatchingUp(watchBox, stage.host.DeviceID) || rosterCatchingUp(watchBox, stage.guests[0].DeviceID) {
+		t.Error("the roster says a follower catches up, or not the leader; want the leader alone to")
+	}
+	stage.report(t, stage.host, 14_000, false, false) // waiting ahead, paused, for the group
+	if !rosterCatchingUp(stage.hostBox, stage.host.DeviceID) {
+		t.Error("the leader waiting ahead of its group is told it caught up; want it still catching up: " +
+			"the core's inStep has not said so")
+	}
+	stage.clock.Advance(time.Millisecond)
+	stage.report(t, stage.host, 14_100, true, false) // in step
+	if rosterCatchingUp(stage.hostBox, stage.host.DeviceID) {
+		t.Error("the leader in step with its group is still told it catches up; want it told it leads")
+	}
+	if rosterCatchingUp(watchBox, stage.host.DeviceID) {
+		t.Error("the host's panel is still told the leader catches up, the leader in step")
+	}
+}
+
+// A change of the group ends a leader's catch-up at both ends (D374, D908 §4): a seek or a pause
+// tells the leader's page it no longer catches up.
+func TestHub_AChangeOfTheGroupTellsTheLeadersPageItsCatchUpIsOver(t *testing.T) {
+	t.Parallel()
+	for _, command := range []CommandKind{CommandSeek, CommandPause} {
+		t.Run(string(command), func(t *testing.T) {
+			t.Parallel()
+			stage := catchingUpAfterItsStall(t)
+			stage.hub.Handle(t.Context(), stage.host, Inbound{
+				Type: MessageCommand, Command: command, PositionMs: 600_000,
+				BasedOnSeq: stage.hostBox.last(MessageGroup).Seq,
+			})
+			if group := stage.hostBox.last(MessageGroup).Group; group.Event != EventSeeked &&
+				group.Event != EventPaused {
+				t.Fatalf("the group after the host's %s: %+v; want it changed", command, group)
+			}
+			if rosterCatchingUp(stage.hostBox, stage.host.DeviceID) {
+				t.Errorf("the leader's page is still told it catches up after the host's %s; want it over", command)
+			}
+		})
+	}
+}
+
+// A leader catching up that is no longer the leader is told it catches up no longer: the lead passed
+// from its stall past its grace, and the one it passed to never is (D908 §2).
+func TestHub_TheLeadPassingTellsTheCatchingUpLeadersPageItIsOver(t *testing.T) {
+	t.Parallel()
+	stage := catchingUpAfterItsStall(t)
+	stage.clock.Advance(time.Second)
+	stage.stall(t, stage.host)
+	stage.clock.Advance(stalledLeaderGrace)
+	stage.stall(t, stage.host)
+	if leader := rosterLeader(stage.hostBox); leader != stage.guests[0].DeviceID {
+		t.Fatalf("device %d leads, the host's player stalled past its grace; want the guest's, %d",
+			leader, stage.guests[0].DeviceID)
+	}
+	if rosterCatchingUp(stage.hostBox, stage.host.DeviceID) {
+		t.Error("the former leader's page is still told it catches up, the lead passed on; want it over")
+	}
+	if rosterCatchingUp(stage.hostBox, stage.guests[0].DeviceID) {
+		t.Error("the new leader is told it catches up; want it leading")
+	}
+}
+
 // Starting still waits (D373 §4): a host's seek stands the group for its leader, however long the
 // leader loads the new place, and hands on no lead; the group plays as the leader plays.
 func TestHub_AHostsSeekStillWaitsForItsLeaderAndPassesNoLead(t *testing.T) {

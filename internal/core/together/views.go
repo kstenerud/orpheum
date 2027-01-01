@@ -131,6 +131,10 @@ type DeviceView struct {
 	// leader's goneBecause after a colon ("leaderGone:hidden"); empty for every other device. A
 	// person's debug view shows it (plans: Show debug tools).
 	LeadsBecause string `json:"leadsBecause,omitempty"`
+	// IsCatchingUp is whether the core holds the device, the leader, catching up to its group after
+	// a stall the group played on through (D374): its page follows the group until the core says it
+	// is in step, and leads only then; the core alone judges (D908). False for every other device.
+	IsCatchingUp bool `json:"isCatchingUp,omitempty"`
 	// Playback is how the device's player says it plays the film, which a cast's remote shows
 	// (D371 §4); nil until it says.
 	Playback *Playback `json:"playback,omitempty"`

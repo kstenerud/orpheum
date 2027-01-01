@@ -60,12 +60,18 @@
 //     contender that plays on, the log saying goneBecause=stalled and how long (D373 §2). A shorter
 //     stall keeps the lead, and the leader, playing again behind its group, catches up to it as a
 //     follower does, its states placing the group only once in step, so the group never steps back
-//     for it (D374; leaderCaughtUp). The host's player stalled follows, and takes the lead back once
+//     for it (D374; leaderCaughtUp). The core alone judges when it is in step (inStep), and its
+//     roster device says it catches up (isCatchingUp) from its stall's end until then, or until a
+//     change of the group or the lead passing ends it, so its page follows the group until the core
+//     says it leads (D908). The host's player stalled follows, and takes the lead back once
 //     in step; a guest's just follows (D373 §3). Leading carries the clock only: every right stays
 //     the host's or the link's (D372 §4). Enforced by
 //     TestHub_ALeaderHiddenOrSilentIsGoneAndAStalledOneIsNot,
 //     TestHub_ALeaderStalledPastItsGracePassesTheLeadAndTheGroupPlaysOn,
 //     TestHub_ALeadersStallWithinItsGraceKeepsTheLead,
+//     TestHub_TheLeadersPageIsToldItCatchesUpUntilTheCoreHoldsItInStep,
+//     TestHub_AChangeOfTheGroupTellsTheLeadersPageItsCatchUpIsOver,
+//     TestHub_TheLeadPassingTellsTheCatchingUpLeadersPageItIsOver,
 //     TestHub_TheHostsStalledPlayerTakesTheLeadBackInStepAndAGuestsFollows,
 //     TestHub_ASoundSwitchsRefillKeepsTheLeadUntilItsOwnGrace (a stall its player says is its refill
 //     after a seek it made to switch its sound has soundSwitchGrace in place of stalledLeaderGrace,
@@ -546,6 +552,8 @@
 //   - D374: only a device playing the film contends for the lead, a cast's sender never; a lone
 //     contender's stall is waited for (amending D373 §1); a leader recovered within the grace catches
 //     up to its group.
+//   - D908: the core alone judges when a leader's catch-up after its stall is over, and tells the
+//     leader's page (amending D374).
 //   - D375: a session left with no player keeps its playing state, and goes on as it was when a
 //     leader returns (amending D372 §7).
 //   - D377: who leads and from where, one procedure: contenders, the line by run, a device's own
