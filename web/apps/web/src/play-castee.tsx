@@ -197,7 +197,7 @@ function CasteePlaying(props: {
     ),
   };
   return (
-    <CasteeContexts fileId={sent.fileId} upward={title.upward}>
+    <CasteeContexts fileId={sent.fileId} itemId={title.itemId} upward={title.upward}>
       <CasteeOfferContext value={offered}>
         <CasteeSaid receiverName={sent.receiverName} />
         {isOver ? (

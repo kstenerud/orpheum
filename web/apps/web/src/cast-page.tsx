@@ -30,7 +30,7 @@ import type { CasteeStart } from "./castee-starting.ts";
 import type { CasteeTarget } from "./castee-target.ts";
 import type { FilmParts } from "./film-parts.ts";
 import { PanelsWayBack, PhonePlayer, UprightOverThePicture } from "./phone-player.tsx";
-import { PlayUpwardContext } from "./play-upward.ts";
+import { PlayItemContext, PlayUpwardContext } from "./play-upward.ts";
 import type { PlaybackTarget } from "./playback-target.ts";
 import type { SequenceMoves } from "./player-control.ts";
 import { usePlayersControls } from "./player-commands.ts";
@@ -175,19 +175,25 @@ function CasteeOffer(): JSX.Element | null {
 }
 
 /**
- * The page's way up, and the film's scrub-bar pictures (scrub-pictures.tsx), read once for the page:
- * the stage's picture and the timeline's (D571 §1), loaded at once, as the film plays on the
- * television, not here.
+ * The page's way up, the title it casts, whose poster and lines the way back shows as the Play
+ * page's does (P9; OverlayBack, PanelsWayBack), and the film's scrub-bar pictures
+ * (scrub-pictures.tsx), read once for the page: the stage's picture and the timeline's (D571 §1),
+ * loaded at once, as the film plays on the television, not here. Before, the title went untold, and
+ * the way back was the bare ‹ and the name of the page above (the owner, 2027-01-01).
  */
 export function CasteeContexts(props: {
   readonly fileId: number;
+  /** The title cast, undefined while unknown. */
+  readonly itemId: number | undefined;
   readonly upward: ContextType<typeof PlayUpwardContext>;
   readonly children: ReactNode;
 }): JSX.Element {
   const pictures = useScrubPictures(props.fileId, "elsewhere");
   return (
     <PlayUpwardContext value={props.upward}>
-      <ScrubPicturesContext value={pictures}>{props.children}</ScrubPicturesContext>
+      <PlayItemContext value={props.itemId}>
+        <ScrubPicturesContext value={pictures}>{props.children}</ScrubPicturesContext>
+      </PlayItemContext>
     </PlayUpwardContext>
   );
 }

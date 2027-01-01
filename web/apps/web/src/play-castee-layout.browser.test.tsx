@@ -33,6 +33,7 @@ const pad = ".castee-play__page .phone-player__panel > .remote-pad";
 const buttons = ".castee-play__page .phone-player__panel > .remote-pad__menus";
 const overlay = ".castee-play__stage > .player-overlay";
 const overlayRow = `${overlay} .player-overlay__buttons`;
+const picture = ".castee-play__picture";
 
 /** The castee's Play page on film 4 in a window width × height, its receiver saying the film's level, muted. */
 async function casteeAt(width: number, height: number): Promise<HTMLElement> {
@@ -115,10 +116,29 @@ function expectFits(container: HTMLElement, height: number): void {
   expect(boxOf(container, offer).height).toBeGreaterThanOrEqual(144 - 0.5);
 }
 
-/** That the offer area is drawn 16:9. */
-function expectSixteenByNine(container: HTMLElement): void {
-  const box = boxOf(container, offer);
+/** That the offer area, or the part of it given, is drawn 16:9. */
+function expectSixteenByNine(container: HTMLElement, part = offer): void {
+  const box = boxOf(container, part);
   expect(box.width / box.height).toBeCloseTo(16 / 9, 1);
+}
+
+/**
+ * That the stage is the window's whole, as the player's is in a window (play.css, D774 §9), square,
+ * and the castee's picture 16:9 in its middle, as large as the window lets it, the overlay's row at
+ * the window's foot: before, the stage was a rounded card inside the page's margins, the overlay's
+ * row lying over the card's foot (the owner, 2027-01-01).
+ */
+function expectStageIsTheWindow(container: HTMLElement, width: number, height: number): void {
+  const stage = boxOf(container, offer);
+  expect([stage.left, stage.top, stage.right, stage.bottom]).toEqual([0, 0, width, height]);
+  const stageElement = container.querySelector(offer);
+  expect(stageElement === null ? "" : getComputedStyle(stageElement).borderRadius).toBe("0px");
+  expectSixteenByNine(container, picture);
+  const drawn = boxOf(container, picture);
+  expect(Math.max(drawn.width - width, drawn.height - height)).toBeCloseTo(0, 0);
+  expect(Math.abs(drawn.left - (width - drawn.right))).toBeLessThan(1);
+  expect(Math.abs(drawn.top - (height - drawn.bottom))).toBeLessThan(1);
+  expect(height - boxOf(container, overlayRow).bottom).toBeLessThan(48);
 }
 
 /** A pad button's icon's colour, by its name: the pad's buttons are bare icons (R43). */
@@ -259,19 +279,15 @@ describe("the castee's Play page laid out as the remote (the owner, 2026-11-26)"
     [1024, 768, "a tablet"],
     [1280, 800, "a computer"],
   ] as const) {
-    it(`draws the player's own overlay and its row over the castee's picture on ${what}, shown, 16:9 within the window, no panel and no ⤢ (P20)`, async () => {
+    it(`draws the player's own overlay and its row over the castee's picture on ${what}, shown, the stage the window's whole, no panel and no ⤢ (P20)`, async () => {
       const side = await casteeAt(width, height);
       expect(side.querySelector(bar)).toBeNull();
       expect(side.querySelector(".phone-player__panel")).toBeNull();
       expect(side.querySelector(".remote-pad")).toBeNull();
       expect(side.querySelector(`${overlay}[data-shown="full"]`)).not.toBeNull();
       expect(side.querySelector('[aria-label="Full screen"]')).toBeNull();
-      expectSixteenByNine(side);
+      expectStageIsTheWindow(side, width, height);
       const stage = boxOf(side, offer);
-      expect(stage.left).toBeGreaterThanOrEqual(0);
-      expect(stage.top).toBeGreaterThanOrEqual(0);
-      expect(stage.right).toBeLessThanOrEqual(width + 0.5);
-      expect(stage.bottom).toBeLessThanOrEqual(height + 0.5);
       // The row the player draws, with the castee's fewer menus: one line inside the picture. Where
       // the pill it now carries (D913 §2) runs it past the picture's end, the overlay takes the
       // phone's layout (overlay-measure.ts), its steps and play in the picture's middle above the
@@ -304,13 +320,22 @@ describe("the castee's Play page laid out as the remote (the owner, 2026-11-26)"
     }
   });
 
-  it("keeps the card a third or more of the width on a short phone on its side, as a browser's bars leave it", async () => {
+  it("keeps the picture a third or more of the width on a short phone on its side, as a browser's bars leave it", async () => {
     const short = await casteeAt(740, 300);
-    expectSixteenByNine(short);
-    const offerBox = boxOf(short, offer);
-    expect(offerBox.height).toBeGreaterThanOrEqual(144 - 0.5);
+    expectStageIsTheWindow(short, 740, 300);
+    const pictureBox = boxOf(short, picture);
+    expect(pictureBox.height).toBeGreaterThanOrEqual(144 - 0.5);
     expect(boxOf(short, overlayRow).bottom).toBeLessThanOrEqual(300 + 0.5);
-    expect(offerBox.width).toBeGreaterThanOrEqual(740 * 0.3);
+    expect(pictureBox.width).toBeGreaterThanOrEqual(740 * 0.3);
+  });
+
+  it("names the film cast in the overlay's way back as the player does, its poster and its title, not the bare ‹ and the page above (P9)", async () => {
+    const wide = await casteeAt(1280, 800);
+    const way = overlay;
+    await expect
+      .poll(() => wide.querySelector(`${way} .player-back__title`)?.textContent)
+      .toBe("Metropolis");
+    expect(wide.querySelector(`${way} .player-back__poster`)).not.toBeNull();
   });
 
   it("fits a phone upright with its browser's bars, nothing to scroll to", async () => {

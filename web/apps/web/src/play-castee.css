@@ -2,8 +2,10 @@
 
 /* The Play page while its device casts (play-castee.tsx, D555 §8): held upright, the remote's pad
    under the castee's picture (D548 §1, §7, §8; the owner, 2026-11-26); else the player's own overlay
-   over it (P20). The window, its size what the page's rows fit to, scrolling where they cannot. It ends above the bar of what plays and a phone's tabs, as the frame keeps any
-   page clear of them (now-playing.css), so the menus' row at its foot is never behind the bar. */
+   over it (P20), laid out as the Play page's player is in a window (play.css): the two differ only
+   in the overlay's never hiding, End cast in full screen's place and the castee's picture in the
+   video's. The window, its size what the page's rows fit to, scrolling where they cannot. It ends
+   above a phone's tabs where the frame draws them (now-playing.css). */
 .castee-play {
   position: fixed;
   container: castee-play / size;
@@ -82,18 +84,29 @@ html:has(.castee-play:not(.castee-play--in-page)) {
   margin: 0 var(--space-4) var(--space-3);
 }
 
-/* Off an upright phone, the player's own overlay over the castee's picture (P20): the picture in
-   the page's centre, as large as the page lets it, the overlay's rows over it (player-overlay.css). */
+/* Off an upright phone, the Play page's own look over the castee's picture (P20): the stage fills the
+   window as the player's does in a window (play.css, D774 §9), black, square, with no margin, the
+   picture 16:9 in its middle, as large as the window lets it, and the overlay over the whole stage,
+   its rows at the window's foot (player-overlay.css). Before, the stage was the picture's card inside
+   the page's margins, and the overlay's rows lay over the card's foot (the owner, 2027-01-01). */
 .castee-play__window {
   display: grid;
   grid-template-rows: minmax(0, 1fr);
-  box-sizing: border-box;
   block-size: 100%;
-  padding-block: var(--space-4);
 }
 
-.castee-play__window > .castee-play__offer-cell {
-  place-items: center;
+.castee-play__window .castee-play__stage {
+  container: castee-play-offer / size;
+  inline-size: 100%;
+  block-size: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+
+.castee-play__window .castee-play__picture {
+  margin: auto;
+  inline-size: min(100cqw, 100cqh * 16 / 9);
+  block-size: min(100cqh, 100cqw * 9 / 16);
 }
 
 /* The offer area (D548 §2): the castee's picture 16:9, as large as its cell lets it; upright at the

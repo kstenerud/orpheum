@@ -5,6 +5,7 @@
 import "./cast-words.ts";
 import type { WayBackFilm } from "./play-upward.ts";
 import { wayBackLine } from "./player-back-model.ts";
+import type { GroupView } from "@orpheum/sdk/together";
 import type { TogetherConnection } from "@orpheum/sdk/together-connection";
 import type { PlayerSeen } from "@orpheum/player";
 import type { OwnAskCause } from "@orpheum/sdk/playback-request";
@@ -54,8 +55,17 @@ export function useKeptGuestFilm(film: GuestFilm): GuestFilm {
  * its poster and its second line; undefined while nothing plays.
  */
 export function useSessionsWayBackFilm(connection: TogetherConnection): WayBackFilm | undefined {
+  return useGroupsWayBackFilm(
+    useSyncExternalStore(connection.subscribe, () => connection.snapshot().group),
+  );
+}
+
+/**
+ * The film the way back names as the session's group tells it (useSessionsWayBackFilm), for a page
+ * that holds the group already, a guest's cast page (guest-cast-page.tsx).
+ */
+export function useGroupsWayBackFilm(group: GroupView | undefined): WayBackFilm | undefined {
   const { t } = useTranslation();
-  const group = useSyncExternalStore(connection.subscribe, () => connection.snapshot().group);
   return useMemo(
     () =>
       group === undefined || group.fileId === 0
