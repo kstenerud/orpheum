@@ -2,7 +2,7 @@
 
 import type { SubtitleStyle } from "@orpheum/player";
 
-import { isOnTelevision } from "./input-mode.ts";
+import { layoutNow } from "./layout-decision.ts";
 
 /**
  * The style subtitles are drawn in when the person chose none, for the film or series nor as the
@@ -20,7 +20,7 @@ function builtInSubtitleStyle(isTelevision: boolean): SubtitleStyle {
  */
 export function subtitleStyleInEffect(
   chosen: SubtitleStyle | undefined,
-  isTelevision: boolean = isOnTelevision(),
+  isTelevision: boolean = layoutNow().form === "television",
 ): SubtitleStyle {
   return chosen ?? builtInSubtitleStyle(isTelevision);
 }

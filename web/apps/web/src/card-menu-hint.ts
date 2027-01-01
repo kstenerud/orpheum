@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 
 import { tabStorage, type StringStorage } from "./browser-storage.ts";
 import { linkOf, useCardHold } from "./card-hold.ts";
-import { useInputMode } from "./input-mode.ts";
+import { useLayout } from "./layout-decision.ts";
 import { useServices } from "./services.ts";
 
 /*
@@ -86,7 +86,7 @@ export interface CardMenu {
  */
 export function useCardMenu(cardRef: RefObject<HTMLLIElement | null>, hasMore: boolean): CardMenu {
   const [isHintDue, setIsHintDue] = useState(false);
-  const isRemote = useInputMode() === "remote";
+  const isRemote = useLayout().input === "remote";
   const isHinting = hasMore && isRemote;
   const { storage } = useServices();
   useCardHold(cardRef, hasMore, () => {

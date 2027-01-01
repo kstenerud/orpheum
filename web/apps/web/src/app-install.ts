@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { matchesMedia } from "./input-mode.ts";
+import { matchesMedia } from "./device-description.ts";
 
 /**
  * Installing the client as an app of its own, from This device (D715 §2–§4): by the browser's

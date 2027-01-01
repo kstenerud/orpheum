@@ -15,7 +15,7 @@ import { Cluster, Stack } from "./layout.tsx";
 import { useDeviceSubtitleStyle } from "./device-subtitle-style.ts";
 import { DeviceAudioDelay } from "./sound-offset-input.tsx";
 import { askThisPageFullScreen } from "./film-fullscreen.ts";
-import { isOnTelevision } from "./input-mode.ts";
+import { layoutNow } from "./layout-decision.ts";
 import { arrivalMark } from "./focus-navigation.ts";
 import { Link } from "./link.tsx";
 import { useMyDeviceChanges, useMyDevices } from "./my-devices.ts";
@@ -93,7 +93,7 @@ function MagnificationSection(): JSX.Element {
 function ScreenEdgesSection(): JSX.Element | null {
   const { t } = useTranslation();
   const { navigation } = useServices();
-  if (!isOnTelevision()) {
+  if (layoutNow().form !== "television") {
     return null;
   }
   return (

@@ -9,8 +9,8 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 
 import { grownPlace, listPlace, type ScreenBox } from "./drop-down-place.ts";
+import { layoutNow } from "./layout-decision.ts";
 import { useLatest } from "./latest.ts";
-import { isPhoneWidth } from "./phone-width.ts";
 
 /** The DOM event telling a pop-up what it holds changed in its place (tellPopoverContentChanged). */
 const contentChangedEvent = "orpheum-popover-content-changed";
@@ -166,7 +166,7 @@ function layAtOpener(
   at: { readonly opener: HTMLElement } & Placing,
 ): void {
   const openerBox = at.opener.getBoundingClientRect();
-  const isPhone = isPhoneWidth();
+  const isPhone = layoutNow().form === "phone";
   dialog.style.setProperty("--popover-opener-width", `${String(openerBox.width)}px`);
   dialog.style.setProperty("--popover-opener-height", `${String(openerBox.height)}px`);
   dialog.style.removeProperty("max-height");

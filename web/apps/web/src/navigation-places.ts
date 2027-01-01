@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { DeviceForm } from "./device-on-root.ts";
+import type { LayoutForm } from "./layout-decision.ts";
 import type { Route } from "./router.ts";
 
 /*
  * What the navigation holds (D722): its form, the places in it and which of them the person is at,
  * each a plain function of what it is given, so the rail, the tabs and a television's rail are
  * drawings of one answer and none works it out for itself. Nothing here reads the window or the
- * user agent: the form's caller asks input-mode.ts and phone-width.ts.
+ * user agent: the form's caller asks layout-decision.ts.
  */
 
 /**
@@ -27,13 +27,14 @@ export const shellClassOf: Readonly<Record<NavigationForm, string>> = {
 };
 
 /**
- * The navigation's form on each form of device (device-on-root.ts's deviceForm): a television's
+ * The navigation's form on each of the interface's forms (layout-decision.ts): a television's
  * whatever its width, else tabs at a phone's width and the rail at any wider (D722 §1), so a phone
- * on its side has the rail.
+ * on its side has the rail, as a tablet has.
  */
-export const navigationFormOf: Readonly<Record<DeviceForm, NavigationForm>> = {
+export const navigationFormOf: Readonly<Record<LayoutForm, NavigationForm>> = {
   television: "television",
   phone: "tabs",
+  tablet: "rail",
   desk: "rail",
 };
 

@@ -5,7 +5,7 @@
 import { useEffect, useRef } from "react";
 
 import { leaveFullScreenAsked } from "./film-fullscreen.ts";
-import { useIsUpright } from "./input-mode.ts";
+import { useLayout } from "./layout-decision.ts";
 
 /**
  * Leaves the browser's full screen as the device turns upright (R58), at the turn alone: one put
@@ -13,7 +13,7 @@ import { useIsUpright } from "./input-mode.ts";
  * not a cast's receiver, which keeps its screen as it has it.
  */
 export function useUprightLeavesFullScreen(isPlayingHere: boolean): void {
-  const isUpright = useIsUpright();
+  const { isUpright } = useLayout();
   const wasUprightRef = useRef(isUpright);
   useEffect(() => {
     const hasTurnedUpright = isUpright && !wasUprightRef.current;

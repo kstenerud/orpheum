@@ -11,7 +11,7 @@ import { camelKey } from "./catalogue-key.ts";
 import { ConfirmDialog } from "./confirm-button.tsx";
 import { Field } from "./field.tsx";
 import { arrivalMark } from "./focus-navigation.ts";
-import { isOnTelevision } from "./input-mode.ts";
+import { layoutNow } from "./layout-decision.ts";
 import { Link } from "./link.tsx";
 import { Loaded } from "./loaded.tsx";
 import { Page } from "./page.tsx";
@@ -131,7 +131,7 @@ function ChangingAdvanced(props: {
   const changes = useSettingChanges(props.loaded);
   const [search, setSearch] = useState("");
   const [isOnlySet, setIsOnlySet] = useState(false);
-  const [isFoldedAtFirst] = useState(isOnTelevision);
+  const [isFoldedAtFirst] = useState(() => layoutNow().form === "television");
   return (
     <AdvancedView
       settings={changes.settings}

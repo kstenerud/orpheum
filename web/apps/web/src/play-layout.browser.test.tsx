@@ -27,7 +27,7 @@ import {
   type Walking,
   type WalkAnswers,
 } from "./test-walk.tsx";
-import { uprightQuery } from "./input-mode.ts";
+import { uprightQuery } from "./device-description.ts";
 
 /** Film 3's page and its file's playback, whose media the walk does not serve. */
 const filmToPlay: WalkAnswers = {
@@ -51,7 +51,7 @@ afterEach(() => {
 
 /**
  * Makes the device a finger's, as a phone's is: upright wherever the window is taller than wide. Its
- * screen says nothing of how it is turned, so the window's shape is asked (input-mode.ts isUpright):
+ * screen says nothing of how it is turned, so the window's shape is asked (device-description.ts isScreenUpright):
  * a test's screen is a computer's, on its side.
  */
 function heldByAFinger(): void {

@@ -20,7 +20,7 @@ import type { PickerMoves } from "./file-picker-model.ts";
 import type { PickerRows } from "./file-picker-rows.ts";
 import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 import type { Command } from "./input-buttons.ts";
-import { isOnTelevision } from "./input-mode.ts";
+import { layoutNow } from "./layout-decision.ts";
 import { useCommandAnswered } from "./input-told.ts";
 import { useLatest } from "./latest.ts";
 
@@ -145,7 +145,7 @@ export function useRowPressed(
         return;
       case "file":
         moves.mark(row.name);
-        if (isOnTelevision()) {
+        if (layoutNow().form === "television") {
           setMainWanted((count) => count + 1);
         }
     }

@@ -2,7 +2,8 @@
 
 import { describe, expect, it } from "vitest";
 
-import { deviceForm } from "./device-on-root.ts";
+import { layoutOf } from "./layout-decision.ts";
+
 import {
   accountRows,
   currentPlace,
@@ -50,8 +51,18 @@ const four: LibraryOrder = { libraryIds: [4, 2, 9, 1], favoriteCount: 3 };
 const none: LibraryOrder = { libraryIds: [], favoriteCount: 0 };
 
 /** The navigation's form for a device that is or is not a television, at a phone's width or wider. */
-function formFor(device: Parameters<typeof deviceForm>[0]): string {
-  return navigationFormOf[deviceForm(device)];
+function formFor(device: {
+  readonly isTelevision: boolean;
+  readonly isPhoneWidth: boolean;
+}): string {
+  const layout = layoutOf({
+    kind: device.isTelevision ? "television" : "computer",
+    input: device.isTelevision ? "remote" : "mouse",
+    isUpright: false,
+    isNarrow: device.isPhoneWidth,
+    isShort: false,
+  });
+  return navigationFormOf[layout.form];
 }
 
 describe("the navigation's form", () => {

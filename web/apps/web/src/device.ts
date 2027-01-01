@@ -2,7 +2,7 @@
 
 import type { components } from "@orpheum/sdk/gen/api";
 
-import { androidPattern, isFireTv } from "./input-mode.ts";
+import { androidPattern, isFireTv } from "./device-description.ts";
 
 /**
  * How this client names itself when it signs in (D217 §8): the person can rename it later. Its

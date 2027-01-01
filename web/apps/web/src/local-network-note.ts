@@ -3,7 +3,7 @@
 import { useTranslation } from "react-i18next";
 import { useDismissed } from "./browser-flags.ts";
 import { useServices } from "./services.ts";
-import { isOnFireTv } from "./input-mode.ts";
+import { isOnFireTv } from "./device-description.ts";
 import { useIsLocalNetworkAsking } from "./local-network.ts";
 import type { BannerNotice } from "./banner-notice.ts";
 

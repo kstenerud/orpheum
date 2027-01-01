@@ -19,12 +19,11 @@ import {
 } from "./film-fullscreen.ts";
 import type { MovedDown } from "./film-parts.ts";
 import { useReadHomeAgain } from "./home-read.ts";
-import { isOnTelevision } from "./input-mode.ts";
+import { layoutNow, useLayout } from "./layout-decision.ts";
 import { useFullScreenLeftAsBack } from "./input-told.ts";
 import { useLatest } from "./latest.ts";
 import { OriginalTriesContext } from "./original-waits.ts";
 import { useUprightLeavesFullScreen } from "./phone-turned.ts";
-import { usePhoneOnItsSide } from "./phone-width.ts";
 import type { DecideAgain, DecideAgainCause } from "./play-opened.ts";
 import { useNotesPlayingHere } from "./playing-here.ts";
 import { deviceFilmReported } from "./device-film.ts";
@@ -75,9 +74,9 @@ export function useMovedToLowerQuality(
  */
 export function useStageAsTheDeviceHasIt(video: HTMLVideoElement | null, isOwn: boolean): void {
   useFullscreenAsTheBrowserIs(video);
-  const isOnItsSide = usePhoneOnItsSide();
-  useStageFillingAsTheDeviceHasIt(isOwn ? video : null, isOnTelevision() || isOnItsSide);
-  useFullScreenLeftAsBack(isOwn && isOnTelevision());
+  const { isStageFilled } = useLayout();
+  useStageFillingAsTheDeviceHasIt(isOwn ? video : null, isStageFilled);
+  useFullScreenLeftAsBack(isOwn && layoutNow().form === "television");
   useUprightLeavesFullScreen(isOwn);
 }
 

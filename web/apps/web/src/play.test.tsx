@@ -5,7 +5,7 @@ import { playbackFailures } from "@orpheum/player";
 import { act, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { uprightQuery } from "./input-mode.ts";
+import { uprightQuery } from "./device-description.ts";
 import { cancelHandOver, playHereFrom, startHandOver } from "./session-store.ts";
 
 import { i18n } from "./i18n.ts";

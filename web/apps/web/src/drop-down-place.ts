@@ -45,7 +45,7 @@ export interface ListPlacing {
    * small) margin at the edge of the screen that popups aren't allowed to cover").
    */
   readonly room: ScreenBox;
-  /** Whether the screen is a phone's (phone-width.ts): the list's top at the button's. */
+  /** Whether the screen is a phone's (layout-decision.ts's phone form): the list's top at the button's. */
   readonly isPhone: boolean;
 }
 

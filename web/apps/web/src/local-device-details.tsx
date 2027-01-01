@@ -13,7 +13,7 @@ import { DeviceName, FilmPicture, StateShown } from "./local-devices-list.tsx";
 import type { Action, DeviceRow } from "./local-devices.ts";
 import type { LocalDevicesShown } from "./local-devices-sheet.ts";
 import { buttonWordsOf, rowNameOf, timedStateLineOf } from "./local-devices-words.ts";
-import { isOnTelevision } from "./input-mode.ts";
+import { layoutNow } from "./layout-decision.ts";
 import { Stack } from "./layout.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
 import { StatusNote } from "./status-note.tsx";
@@ -36,7 +36,7 @@ export function LocalDeviceDetails(props: {
   const { t } = useTranslation();
   const { row, shown } = props;
   const details = useDetails(row, shown, props.onClose);
-  const name = rowNameOf(t, row, isOnTelevision());
+  const name = rowNameOf(t, row, layoutNow().form === "television");
   const back = (): void => {
     shown.pick(undefined);
   };
@@ -99,7 +99,10 @@ function DeviceCard(props: {
     ? "local-details__card local-details__card--this-device"
     : "local-details__card";
   return (
-    <section className={className} aria-label={rowNameOf(t, row, isOnTelevision())}>
+    <section
+      className={className}
+      aria-label={rowNameOf(t, row, layoutNow().form === "television")}
+    >
       <div className="local-details__head">
         <FilmPicture row={row} />
         <div className="local-devices__words">

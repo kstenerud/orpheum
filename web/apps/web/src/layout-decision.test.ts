@@ -2,15 +2,68 @@
 
 import { describe, expect, it } from "vitest";
 
-import { deviceForm } from "./device-on-root.ts";
+import type { DeviceDescription } from "./device-description.ts";
+import { layoutOf } from "./layout-decision.ts";
 import { declarationsOf, sourcesHere } from "./test-sources.ts";
 
-describe("a device's form", () => {
-  it("is a television's whatever the width, a phone's at a phone's width, else a desk's", () => {
-    expect(deviceForm({ isTelevision: true, isPhoneWidth: false })).toBe("television");
-    expect(deviceForm({ isTelevision: true, isPhoneWidth: true })).toBe("television");
-    expect(deviceForm({ isTelevision: false, isPhoneWidth: true })).toBe("phone");
-    expect(deviceForm({ isTelevision: false, isPhoneWidth: false })).toBe("desk");
+/** A device described (D914 §1): a computer's wide window unless named otherwise. */
+function described(device: Partial<DeviceDescription>): DeviceDescription {
+  return {
+    kind: "computer",
+    input: "mouse",
+    isUpright: false,
+    isNarrow: false,
+    isShort: false,
+    ...device,
+  };
+}
+
+/** A phone pressed by a finger, upright or on its side, in a window that is so. */
+const phoneUpright = described({ kind: "phone", input: "touch", isUpright: true, isNarrow: true });
+const phoneOnItsSide = described({ kind: "phone", input: "touch", isShort: true });
+
+describe("the layout (D914 §2)", () => {
+  it("is a television's whatever the width, a phone's at a phone's width, a tablet's on a tablet, else a desk's, a phone on its side a desk's (D722 §1)", () => {
+    const television = described({ kind: "television", input: "remote" });
+    expect(layoutOf(television).form).toBe("television");
+    expect(layoutOf({ ...television, isNarrow: true }).form).toBe("television");
+    expect(layoutOf(described({ isNarrow: true })).form).toBe("phone");
+    expect(layoutOf(described({})).form).toBe("desk");
+    expect(layoutOf(phoneUpright).form).toBe("phone");
+    expect(layoutOf(phoneOnItsSide).form).toBe("desk");
+    expect(layoutOf(described({ kind: "tablet", input: "touch" })).form).toBe("tablet");
+    expect(layoutOf(described({ kind: "tablet", input: "touch", isNarrow: true })).form).toBe(
+      "phone",
+    );
+  });
+
+  it("fills the stage on a television and on a phone on its side alone (R58)", () => {
+    expect(layoutOf(described({ kind: "television", input: "remote" })).isStageFilled).toBe(true);
+    expect(layoutOf(phoneOnItsSide).isStageFilled).toBe(true);
+    expect(layoutOf(phoneUpright).isStageFilled).toBe(false);
+    expect(layoutOf(described({ isShort: true })).isStageFilled).toBe(false);
+    expect(layoutOf(described({ kind: "tablet", input: "touch" })).isStageFilled).toBe(false);
+  });
+
+  it("lays the player's controls under the picture held upright or at a phone's width, whatever presses it (D555 §8, R42)", () => {
+    expect(layoutOf(phoneUpright).hasControlsUnderThePicture).toBe(true);
+    expect(layoutOf(described({ isNarrow: true })).hasControlsUnderThePicture).toBe(true);
+    expect(layoutOf(phoneOnItsSide).hasControlsUnderThePicture).toBe(false);
+    expect(layoutOf(described({})).hasControlsUnderThePicture).toBe(false);
+  });
+
+  it("shows Manage's list alone in a window as narrow or as short as a phone's (D722 §9)", () => {
+    expect(layoutOf(phoneUpright).isListAlone).toBe(true);
+    expect(layoutOf(phoneOnItsSide).isListAlone).toBe(true);
+    expect(layoutOf(described({ isShort: true })).isListAlone).toBe(true);
+    expect(layoutOf(described({})).isListAlone).toBe(false);
+  });
+
+  it("sizes the posters for the device's screen, not its window", () => {
+    expect(layoutOf(described({ isNarrow: true })).posters).toBe("desktop");
+    expect(layoutOf(phoneOnItsSide).posters).toBe("phone");
+    expect(layoutOf(described({ kind: "tablet", input: "touch" })).posters).toBe("tablet");
+    expect(layoutOf(described({ kind: "television", input: "remote" })).posters).toBe("television");
   });
 });
 

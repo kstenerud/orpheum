@@ -14,7 +14,7 @@ import "./i18n.ts";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page } from "vitest/browser";
 
-import { uprightQuery } from "./input-mode.ts";
+import { uprightQuery } from "./device-description.ts";
 import { directDecision } from "./test-fixtures.ts";
 import {
   filmDetail,
@@ -47,7 +47,7 @@ afterEach(() => {
 
 /**
  * Makes the device a finger's, as a phone's is: upright wherever the window is taller than wide
- * (input-mode.ts isUpright), a test's screen being a computer's, on its side.
+ * (device-description.ts isScreenUpright), a test's screen being a computer's, on its side.
  */
 function heldByAFinger(): void {
   vi.spyOn(Screen.prototype, "orientation", "get").mockReturnValue(

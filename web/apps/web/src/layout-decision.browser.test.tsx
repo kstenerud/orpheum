@@ -8,8 +8,7 @@ import "./list-box.css";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import { formAttribute, inputAttribute, keepDeviceOnRoot } from "./device-on-root.ts";
-import { inputModeNow } from "./input-mode.ts";
+import { formAttribute, inputAttribute, keepLayoutOnRoot, layoutNow } from "./layout-decision.ts";
 import { computedAs } from "./test-parts.ts";
 import { animationsSettled } from "./test-at-rest";
 
@@ -32,13 +31,13 @@ describe("the device on the document's root (D734)", () => {
 
   it("says how the person presses and a desk's form in a wide window", async () => {
     await page.viewport(1024, 768);
-    keepDeviceOnRoot();
-    expect(onRoot()).toEqual({ input: inputModeNow(), form: "desk" });
+    keepLayoutOnRoot();
+    expect(onRoot()).toEqual({ input: layoutNow().input, form: "desk" });
   });
 
   it("follows the window across a phone's width without being asked again", async () => {
     await page.viewport(1024, 768);
-    keepDeviceOnRoot();
+    keepLayoutOnRoot();
     await page.viewport(599, 768);
     await expect.poll(() => onRoot().form).toBe("phone");
     await page.viewport(600, 768);
@@ -48,7 +47,7 @@ describe("the device on the document's root (D734)", () => {
   it("is a television's at a phone's width too, pressed by its remote", async () => {
     await page.viewport(500, 768);
     vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(televisionAgent);
-    keepDeviceOnRoot();
+    keepLayoutOnRoot();
     expect(onRoot()).toEqual({ input: "remote", form: "television" });
   });
 
@@ -81,7 +80,7 @@ describe("the device on the document's root (D734)", () => {
     };
     try {
       await page.viewport(1024, 768);
-      keepDeviceOnRoot();
+      keepLayoutOnRoot();
       const atRest = [fillOf(plain), fillOf(overFilm), fillOf(main), fillOf(choice)];
       expect([
         await focusedFill(plain),
@@ -91,7 +90,7 @@ describe("the device on the document's root (D734)", () => {
       ]).toEqual(atRest);
 
       vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(televisionAgent);
-      keepDeviceOnRoot();
+      keepLayoutOnRoot();
       const colourOf = (token: string): string => computedAs("background-color", `var(${token})`);
       const focused = [
         await focusedFill(plain),
@@ -105,7 +104,7 @@ describe("the device on the document's root (D734)", () => {
     } finally {
       outOfReach.remove();
       vi.restoreAllMocks();
-      keepDeviceOnRoot();
+      keepLayoutOnRoot();
     }
   });
 
@@ -115,7 +114,7 @@ describe("the device on the document's root (D734)", () => {
     document.body.append(button);
     try {
       await page.viewport(1024, 768);
-      keepDeviceOnRoot();
+      keepLayoutOnRoot();
       const atRest = getComputedStyle(button).backgroundColor;
       await userEvent.hover(button);
       await expect.poll(() => getComputedStyle(button).backgroundColor).not.toBe(atRest);
@@ -126,7 +125,7 @@ describe("the device on the document's root (D734)", () => {
       vi.stubGlobal("matchMedia", (text: string) =>
         text === "(pointer: coarse)" ? { matches: true } : ownMatchMedia(text),
       );
-      keepDeviceOnRoot();
+      keepLayoutOnRoot();
       expect(onRoot().input).toBe("touch");
       await userEvent.hover(button);
       // eslint-disable-next-line no-restricted-syntax -- proves no look appears in the frames after
@@ -135,7 +134,7 @@ describe("the device on the document's root (D734)", () => {
     } finally {
       vi.unstubAllGlobals();
       button.remove();
-      keepDeviceOnRoot();
+      keepLayoutOnRoot();
     }
   });
 });

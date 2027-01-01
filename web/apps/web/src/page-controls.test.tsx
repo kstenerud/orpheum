@@ -16,7 +16,7 @@ import {
   commandReleaseEventName,
   type CommandRelease,
 } from "./input-commands.ts";
-import { uprightQuery } from "./input-mode.ts";
+import { uprightQuery } from "./device-description.ts";
 import { startChromecastConnecting } from "./google-cast-connecting.ts";
 import { OverTheFilm, PageControls } from "./page-controls.tsx";
 import {

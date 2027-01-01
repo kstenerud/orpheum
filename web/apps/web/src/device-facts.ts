@@ -3,7 +3,7 @@
 import type { components } from "@orpheum/sdk/gen/api";
 
 import { connectionOf } from "./data-cap.ts";
-import { inputModeNow, touchPointsHere } from "./input-mode.ts";
+import { deviceNow, touchPointsHere } from "./device-description.ts";
 
 /** One of the device's facts, as a report carries it: "Screen", "1920×1080". */
 export type Fact = components["schemas"]["ProblemReportFactBody"];
@@ -28,7 +28,7 @@ function networkOf(connection: EventTarget | undefined): string {
 
 /**
  * What the device says of itself for a report (D524 §2): its screen and window, how dense its
- * pixels are, its language and time zone, its touch, how the person presses it (inputModeNow: a
+ * pixels are, its language and time zone, its touch, how the person presses it (deviceNow's input: a
  * television by its remote, D912), and its network where the browser says. The
  * server adds the browser's own words for itself (its user agent). The names are the report's, in
  * English, for whoever reads it, not the person's language.
@@ -41,7 +41,7 @@ export function deviceFacts(): Fact[] {
     { name: "Language", value: navigator.language },
     { name: "Time zone", value: Intl.DateTimeFormat().resolvedOptions().timeZone },
     { name: "Touch points", value: String(touchPointsHere()) },
-    { name: "Pressed by", value: inputModeNow() },
+    { name: "Pressed by", value: deviceNow().input },
   ];
   const network = networkOf(connectionOf(navigator));
   return network === "" ? facts : [...facts, { name: "Network", value: network }];

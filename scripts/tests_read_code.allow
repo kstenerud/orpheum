@@ -36,20 +36,20 @@ internal/deployment/omv_test.go | the compose file as shipped
 internal/store/migrate_test.go | the migrations as shipped: goldens and checksums
 
 # Web: a claim over the client's sources as a whole.
-# device-on-root, navigation-duplications, page-duplications, page-heads and poster-duplications:
+# layout-decision (device-on-root before D914), navigation-duplications, page-duplications, page-heads and poster-duplications:
 # confirmed by the owner (2026-12-20).
 web/apps/cast-receiver/src/main.test.ts | the order of main.ts's imports
 web/apps/web/src/client-keys.test.ts | every stored key the client's sources name is kept
 web/apps/web/src/colour-tokens.test.ts | colours are written in tokens.css alone
 web/apps/web/src/dangerous-actions.test.ts | every dangerous action asks first, over every source
-web/apps/web/src/device-on-root.test.ts | which device it is is asked of the root's attributes alone, over every sheet (D734)
+web/apps/web/src/layout-decision.test.ts | which device it is is asked of the root's attributes alone, over every sheet (D734)
 web/apps/web/src/focus-ring-contrast.test.ts | no sheet removes the focus ring
 web/apps/web/src/form-rules.test.ts | a form is made of the parts, over every source
 web/apps/web/src/glob-cache.test.ts | a glob is written so vitest's kept transforms leave its file alone
 web/apps/web/src/home-imports.test.ts | what the home page loads before it draws
 web/apps/web/src/icon.test.tsx | every icon is drawn by Icon
 web/apps/web/src/idempotent.test.ts | a request a click sends carries its key, over every source
-web/apps/web/src/input-mode.test.ts | a television is told by its user agent in one source
+web/apps/web/src/device-description.test.ts | what the device is is read in one source, and what the interface makes of it decided in one (D912 §1, D914)
 web/apps/web/src/layer-tokens.test.ts | layers and durations are tokens, over every sheet
 web/apps/web/src/locales/catalogue.test.ts | every word used is in the catalogue, and every one there is used
 web/apps/web/src/navigation-duplications.test.ts | the navigation's behaviour and drawing are written once, over its sources and sheets

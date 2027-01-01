@@ -10,7 +10,7 @@
  */
 
 import { useEffect, useState } from "react";
-import { isFireTv } from "./input-mode.ts";
+import { isFireTv } from "./device-description.ts";
 
 /** Where the permission stands. */
 export type LocalNetworkState = "granted" | "denied" | "prompt" | "unknown";

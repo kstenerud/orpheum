@@ -27,7 +27,7 @@ import {
   type PickerState,
   openHostName,
 } from "./file-picker-state.ts";
-import { isOnTelevision } from "./input-mode.ts";
+import { layoutNow } from "./layout-decision.ts";
 import { useLatest } from "./latest.ts";
 import { folderInside } from "./node-folders.ts";
 import { problemText } from "./problem.ts";
@@ -241,7 +241,7 @@ export function useSuggestions(
   hosts: readonly PickerHost[],
 ): readonly Suggestion[] {
   const typed =
-    draft === undefined || isOnTelevision()
+    draft === undefined || layoutNow().form === "television"
       ? ({ kind: "none" } as const)
       : typedFolder(draft, state.hosts, openHostName(state.view));
   const place = typed.kind === "list" ? typed.place : undefined;

@@ -41,7 +41,7 @@ import {
   menuRowOf,
   pageBesideMenuOf,
 } from "./listed-pages-focus.ts";
-import { isOnTelevision } from "./input-mode.ts";
+import { layoutNow } from "./layout-decision.ts";
 import { scrollIntoViewGently, shownToThePx } from "./scroll-into-view.ts";
 
 /**
@@ -379,7 +379,7 @@ function isFreeToTake(
  */
 export function focusAfterNoPress(element: HTMLElement, options: FocusOptions = {}): void {
   holdTheKeyboard(element);
-  element.focus({ ...options, focusVisible: isOnTelevision() });
+  element.focus({ ...options, focusVisible: layoutNow().form === "television" });
 }
 
 /**
@@ -435,7 +435,7 @@ export function focusAPlace(place: HTMLElement | null | undefined): void {
 export function focusAndShow(element: HTMLElement, isShownAsAKeys: boolean): void {
   holdTheKeyboard(element);
   element.focus(
-    isShownAsAKeys || isOnTelevision()
+    isShownAsAKeys || layoutNow().form === "television"
       ? { preventScroll: true, focusVisible: true }
       : { preventScroll: true },
   );

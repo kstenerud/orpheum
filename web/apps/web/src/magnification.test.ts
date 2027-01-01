@@ -7,7 +7,7 @@ import {
   applyMagnificationHere,
   automaticMagnification,
   chooseMagnification,
-  deviceKindHere,
+  postersKindHere,
   magnificationChoice,
   magnificationInEffect,
   postersARowKey,
@@ -75,20 +75,20 @@ afterEach(() => {
 describe("a device's posters a row (the owner, 2026-12-13)", () => {
   it("knows a television by its browser, a computer by its pointer, and a phone from a tablet by its screen's short side", () => {
     device({ screen: [1920, 1080], isTelevision: true });
-    expect(deviceKindHere()).toBe("television");
+    expect(postersKindHere()).toBe("television");
     vi.restoreAllMocks();
     device({ screen: [390, 844] });
-    expect(deviceKindHere()).toBe("desktop");
+    expect(postersKindHere()).toBe("desktop");
     device({ screen: [390, 844], isCoarse: true });
-    expect(deviceKindHere()).toBe("phone");
+    expect(postersKindHere()).toBe("phone");
     device({ screen: [844, 390], isCoarse: true });
-    expect(deviceKindHere()).toBe("phone");
+    expect(postersKindHere()).toBe("phone");
     device({ screen: [599, 900], isCoarse: true });
-    expect(deviceKindHere()).toBe("phone");
+    expect(postersKindHere()).toBe("phone");
     device({ screen: [600, 900], isCoarse: true });
-    expect(deviceKindHere()).toBe("tablet");
+    expect(postersKindHere()).toBe("tablet");
     device({ screen: [1280, 800], isCoarse: true });
-    expect(deviceKindHere()).toBe("tablet");
+    expect(postersKindHere()).toBe("tablet");
   });
 
   it("offers each kind of device its own range, and its own count until its person chooses", () => {

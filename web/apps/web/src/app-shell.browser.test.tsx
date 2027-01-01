@@ -24,7 +24,7 @@ import { testServices } from "./test-services.tsx";
 import { UiGallery } from "./ui-gallery.tsx";
 import type { Entry } from "./items-pages.ts";
 
-/** A Fire TV's Silk, a television's browser, which input-mode.ts knows by this. */
+/** A Fire TV's Silk, a television's browser, which device-description.ts knows by this. */
 const fireTvSilk =
   "Mozilla/5.0 (Linux; Android 9; AFTMM Build/PS7633) AppleWebKit/537.36 (KHTML, like Gecko) Silk/112.3.1 like Chrome/112.0.5615.213 Safari/537.36";
 

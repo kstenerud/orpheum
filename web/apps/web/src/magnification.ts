@@ -21,10 +21,7 @@ import {
   marginsPx,
   type Edge,
 } from "./display-calibration.ts";
-import { isOnTelevision, isTouchPointer } from "./input-mode.ts";
-
-/** The kinds of device whose posters a row differ. */
-export type DeviceKind = "phone" | "tablet" | "television" | "desktop";
+import { layoutNow, type PostersKind } from "./layout-decision.ts";
 
 /** The fewest, the device's own and the most posters a row of one kind of device. */
 export interface PostersARowRange {
@@ -37,7 +34,7 @@ export interface PostersARowRange {
  * The posters a row of each kind of device, across its whole screen (the owner, 2026-12-13, from
  * looking at each; a tablet's is the lead's guess, the owner having none).
  */
-export const postersARowOf: Readonly<Record<DeviceKind, PostersARowRange>> = {
+export const postersARowOf: Readonly<Record<PostersKind, PostersARowRange>> = {
   phone: { fewest: 2, own: 3, most: 5 },
   tablet: { fewest: 3, own: 5, most: 8 },
   television: { fewest: 4, own: 7, most: 11 },
@@ -53,24 +50,14 @@ export type MagnificationChoice = Magnification | "automatic";
 /** The storage key the choice is kept under (client-keys.ts); none kept is automatic. */
 export const postersARowKey = "orpheum.magnification.postersARow";
 
-/** The short side under which a device pressed by finger is a phone, in CSS px. */
-const tabletShortSide = 600;
-
-/** The kind of device this browser runs on. */
-export function deviceKindHere(): DeviceKind {
-  if (isOnTelevision()) {
-    return "television";
-  }
-  if (!isTouchPointer()) {
-    return "desktop";
-  }
-  const { width, height } = globalThis.screen;
-  return Math.min(width, height) < tabletShortSide ? "phone" : "tablet";
+/** The kind of screen this device's posters are sized for (layout-decision.ts). */
+export function postersKindHere(): PostersKind {
+  return layoutNow().posters;
 }
 
 /** The range of posters a row on this device. */
 export function postersARowHere(): PostersARowRange {
-  return postersARowOf[deviceKindHere()];
+  return postersARowOf[postersKindHere()];
 }
 
 /** The count automatic stands for on this device. */
@@ -127,7 +114,7 @@ type SideMargins = Readonly<Pick<Record<Edge, number>, "left" | "right">>;
  * rail are shares of its width (televisionShares), so none in rem here.
  */
 const rowRoomOf: Readonly<
-  Record<DeviceKind, { margin: number; gutter: number; gap: number; rail: number }>
+  Record<PostersKind, { margin: number; gutter: number; gap: number; rail: number }>
 > = {
   phone: { margin: 1, gutter: 3.5, gap: 0.5, rail: 0 },
   tablet: { margin: 1.5, gutter: 4, gap: 0.75, rail: 4.75 },
@@ -140,7 +127,7 @@ const rowRoomOf: Readonly<
  * or a phone turned keeps its posters' size (the owner, 2026-12-13): a phone's or a tablet's short
  * side, a television's page, a desktop's screen.
  */
-function referenceWidth(kind: DeviceKind): number {
+function referenceWidth(kind: PostersKind): number {
   const { width, height } = globalThis.screen;
   if (kind === "television") {
     return document.documentElement.clientWidth;
@@ -165,7 +152,7 @@ function televisionTaken(across: number, margins: SideMargins, rem: number): num
  * A poster's width in CSS px where count of them cross a listing on the whole screen of kind, a
  * television's inside this device's margins.
  */
-export function posterWidth(count: number, kind: DeviceKind, rem: number): number {
+export function posterWidth(count: number, kind: PostersKind, rem: number): number {
   const across = referenceWidth(kind);
   const room = rowRoomOf[kind];
   const sides =
@@ -207,7 +194,7 @@ export function applyMagnificationHere(
   root: HTMLElement = document.documentElement,
   storage: () => StringStorage = browserStorage,
 ): void {
-  const kind = deviceKindHere();
+  const kind = postersKindHere();
   const fontSize = Number.parseFloat(getComputedStyle(root).fontSize);
   // 16 px where the page has no size yet to read: none drawn, as in a test's document.
   const rem = Number.isNaN(fontSize) || fontSize === 0 ? 16 : fontSize;

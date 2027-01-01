@@ -13,7 +13,8 @@
  */
 
 import { chosenOkButton } from "./controller-choice.ts";
-import { isOnAndroid, isOnTelevision } from "./input-mode.ts";
+import { isOnAndroid } from "./device-description.ts";
+import { layoutNow } from "./layout-decision.ts";
 import { isSeekPadButton, type Direction, type OkButton } from "./input-buttons.ts";
 import {
   axisLean,
@@ -128,7 +129,10 @@ function readPads(chosen: OkButton | undefined): PadState[] {
         id: pad.id,
         mapping: pad.mapping,
         isStandard: pad.mapping === "standard",
-        hasStandardDpad: dpadIsStandardOf(pad.mapping, isOnAndroid() || isOnTelevision()),
+        hasStandardDpad: dpadIsStandardOf(
+          pad.mapping,
+          isOnAndroid() || layoutNow().form === "television",
+        ),
         layout,
         okButton: okButtonOf(layout, chosen),
         pressed: pad.buttons.flatMap((button, index) => (button.pressed ? [index] : [])),

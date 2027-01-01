@@ -18,7 +18,7 @@ import {
   withNewFinds,
 } from "./file-picker-search.ts";
 import type { FoundFolders, PickerHost } from "./file-picker-state.ts";
-import { isOnTelevision } from "./input-mode.ts";
+import { layoutNow } from "./layout-decision.ts";
 import { useLatest } from "./latest.ts";
 
 /**
@@ -174,7 +174,7 @@ export function useFolderSearch(hosts: readonly SearchedHost[]): FolderSearch {
     text,
     edit: (edited) => {
       setText(edited);
-      if (!isOnTelevision()) {
+      if (layoutNow().form !== "television") {
         setMatched(edited);
       }
     },

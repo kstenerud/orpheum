@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import { Cluster } from "./layout.tsx";
 import { CopyButton } from "./copy-button.tsx";
-import { useDeviceForm } from "./device-on-root.ts";
+import { useLayout } from "./layout-decision.ts";
 import { QrCode } from "./qr-code.tsx";
 import { useInviteFocused } from "./together-invite-focus.ts";
 import { useServices } from "./services.ts";
@@ -86,7 +86,7 @@ export function IssuedLink(props: {
   const { navigation } = useServices();
   const [isShown, setIsShown] = useState(false);
   // A phone is held out to the person beside it, or sends from where it is (the boards' PhoneFlowLink).
-  const form = useDeviceForm();
+  const form = useLayout().form;
   const { note } = props.issued;
   const url = togetherUrl(navigation.origin(), props.issued);
   const heading = t("watchTogether.issued", { note });

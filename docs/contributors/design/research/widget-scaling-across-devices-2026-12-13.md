@@ -24,7 +24,7 @@ theirs. This document gathers the evidence for it and proposes no final design.
 
 The current mechanism: [tokens.css](../../../../web/apps/web/src/tokens.css),
 [magnification.ts](../../../../web/apps/web/src/magnification.ts),
-[input-mode.ts](../../../../web/apps/web/src/input-mode.ts) and the browse grid in
+`input-mode.ts` (now [device-description.ts](../../../../web/apps/web/src/device-description.ts), D914) and the browse grid in
 [browse.css](../../../../web/apps/web/src/browse.css). The decisions are D688, D692, D694, D695 and
 D696 in [working-notes.md](../../decisions/working-notes.md).
 
@@ -334,7 +334,7 @@ and a factor between classes that the browser cannot measure (panel size and dis
   `(hover: hover)`, `prefers-reduced-motion`, and the user agent string.
 - **User agent** [P]: Jellyfin and we both match TV markers in the UA (ours: Fire TV, Android TV,
   Google TV, CrKey, Tizen, Web0S/webOS, BRAVIA, SmartTV, HbbTV, AppleTV, in
-  [input-mode.ts](../../../../web/apps/web/src/input-mode.ts)). Jellyfin treats `silk` as mobile,
+  `input-mode.ts` (now [device-description.ts](../../../../web/apps/web/src/device-description.ts), D914)). Jellyfin treats `silk` as mobile,
   so it does not see a Fire TV's Silk as a TV unless the UA carries "tv" [P].
 - **Client hints:** `Sec-CH-UA-Form-Factors` lists "Desktop", "Automotive", "Mobile", "Tablet",
   "XR", "EInk" and "Watch". There is no TV value [V]. Source:

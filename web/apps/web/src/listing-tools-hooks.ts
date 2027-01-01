@@ -3,7 +3,7 @@
 /** The behaviour hooks of listing-tools.tsx, kept apart from its view so that another view layer can take them (D895). */
 
 import { useTranslation } from "react-i18next";
-import { useDeviceForm } from "./device-on-root.ts";
+import { useLayout } from "./layout-decision.ts";
 import type { ShownCriteria } from "./list-criteria.ts";
 import { criteriaSummary } from "./list-filters.ts";
 
@@ -13,7 +13,7 @@ import { criteriaSummary } from "./list-filters.ts";
  * every device.
  */
 export function useIsOpenerNamed(): boolean {
-  return useDeviceForm() !== "phone";
+  return useLayout().form !== "phone";
 }
 
 /** A list's criteria's few words (criteriaSummary), the chosen genre named once its name is read. */

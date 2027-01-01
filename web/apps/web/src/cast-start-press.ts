@@ -13,7 +13,7 @@ import { useEffect, type RefObject } from "react";
 import { useCastStateTold } from "./cast-state-told.ts";
 import { askPageFullScreen, leaveFullScreenAsked } from "./film-fullscreen.ts";
 import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
-import { inputModeNow } from "./input-mode.ts";
+import { layoutNow } from "./layout-decision.ts";
 import { useLatest } from "./latest.ts";
 import { useToken } from "./services.ts";
 import { useTogether } from "./use-together.ts";
@@ -80,7 +80,7 @@ export interface PressWords {
  * screen's tap, or a pointer's click.
  */
 export function inThisDevicesWords(words: PressWords): string {
-  const mode = inputModeNow();
+  const mode = layoutNow().input;
   if (mode === "remote") {
     return words.television;
   }

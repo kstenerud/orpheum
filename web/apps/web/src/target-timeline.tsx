@@ -10,7 +10,7 @@ import type { PlayerSource } from "./playback-target.ts";
 import { ScrubPicturesContext } from "./scrub-pictures.tsx";
 import { useEndsAt } from "./ends-at.ts";
 import { useIsFullScreen } from "./full-screen.ts";
-import { isOnTelevision } from "./input-mode.ts";
+import { layoutNow } from "./layout-decision.ts";
 import { ClockTimes, shownPositionMsOf, Timeline } from "./timeline.tsx";
 
 /**
@@ -39,7 +39,7 @@ export function TargetTimeline(props: {
   const isApart = timesClassName !== undefined;
   const pictures = use(ScrubPicturesContext);
   // Where no bar is drawn, which says it otherwise (P10).
-  const hasNoBar = useIsFullScreen() || isOnTelevision();
+  const hasNoBar = useIsFullScreen() || layoutNow().form === "television";
   const ends = useEndsAt(
     target.durationMs === 0 ? undefined : target.durationMs - target.positionMs,
     i18n.language,

@@ -35,7 +35,7 @@ import { StopCastingHere } from "./stop-casting-here.tsx";
 import { TargetMenus } from "./target-menus.tsx";
 import { TargetTimeline } from "./target-timeline.tsx";
 import { TalkingFace } from "./talking-face-shown.tsx";
-import { isOnTelevision, useIsTouchPointer } from "./input-mode.ts";
+import { layoutNow, useLayout } from "./layout-decision.ts";
 import { NowPlayingPill } from "./now-playing-chips.tsx";
 import { NowPlayingBarDrawnContext } from "./now-playing-bar-drawn.ts";
 import { useIsFullScreen } from "./full-screen.ts";
@@ -180,7 +180,7 @@ function OverlayOver(props: {
   });
   const { state, source, isTv } = overlay;
   const { isPhone, isBackAbove } = useOverlayMeasured(overlayRef, state.shown);
-  const isTouch = useIsTouchPointer();
+  const isTouch = useLayout().input === "touch";
   const convenience = {
     hasOffer,
     isOverlayFull: state.shown === "full",
@@ -406,7 +406,7 @@ function OverlayRowsOf(props: RowsOfProps): JSX.Element {
           isOverVideo
           isOverlayRow
           // Larger off a television (D555 §8); a television's keeps its size.
-          isPlayLarger={!isOnTelevision()}
+          isPlayLarger={layoutNow().form !== "television"}
           playRef={playRef}
           moves={props.moves}
           menus={props.menus}

@@ -30,7 +30,7 @@ export interface OverlayState {
 
 /** What the overlay knows as a press comes. */
 export interface PressContext {
-  /** Whether a remote drives this device: a television's (input-mode.ts). */
+  /** Whether a remote drives this device: a television's (layout-decision.ts's television form). */
   readonly isTelevision: boolean;
   /** Whether focus is on the scrub bar. */
   readonly isOnScrub: boolean;

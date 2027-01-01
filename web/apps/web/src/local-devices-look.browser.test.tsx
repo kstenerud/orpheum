@@ -13,7 +13,7 @@ import "./local-devices.css";
 import { afterEach, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import { formAttribute, keepDeviceOnRoot } from "./device-on-root.ts";
+import { formAttribute, keepLayoutOnRoot } from "./layout-decision.ts";
 import { computedAs } from "./test-parts.ts";
 import { animationsSettled } from "./test-at-rest";
 
@@ -23,7 +23,7 @@ afterEach(() => {
   for (const each of drawn.splice(0)) {
     each.remove();
   }
-  keepDeviceOnRoot();
+  keepLayoutOnRoot();
 });
 
 /** A pressable row as local-devices-list.tsx draws one, this device's where isThisDevice. */
@@ -94,7 +94,7 @@ async function settledFill(row: HTMLElement): Promise<string> {
 
 it("draws each row darker than the sheet, and this device's darker still with its name strong", async () => {
   await page.viewport(1024, 768);
-  keepDeviceOnRoot();
+  keepLayoutOnRoot();
   const other = pressableRow(false);
   const mine = pressableRow(true);
   expect([fillOf(other), fillOf(mine)]).toEqual([
@@ -111,7 +111,7 @@ it("draws each row darker than the sheet, and this device's darker still with it
 
 it("edges each pressable row in the control's edge colour, its only boundary (D890 §2)", async () => {
   await page.viewport(1024, 768);
-  keepDeviceOnRoot();
+  keepLayoutOnRoot();
   const edgeOf = (row: Element): string => getComputedStyle(row).borderTopColor;
   expect([edgeOf(pressableRow(false)), edgeOf(pressableRow(true))]).toEqual([
     colourOf("--color-control-edge"),
@@ -121,7 +121,7 @@ it("edges each pressable row in the control's edge colour, its only boundary (D8
 
 it("shows a pointer's hover on this device's row as on any", async () => {
   await page.viewport(1024, 768);
-  keepDeviceOnRoot();
+  keepLayoutOnRoot();
   const mine = pressableRow(true);
   await userEvent.hover(mine);
   await expect.poll(async () => await settledFill(mine)).toBe(colourOf("--color-border"));
@@ -147,7 +147,7 @@ it("fills a television's focused row, this device's too, its State and › in th
 
 it("draws the search buttons on the rows' ground, hovered and a television's focus filled as any", async () => {
   await page.viewport(1024, 768);
-  keepDeviceOnRoot();
+  keepLayoutOnRoot();
   const search = searchButton();
   expect(fillOf(search)).toBe(colourOf("--color-surface"));
   await userEvent.hover(search);
@@ -163,7 +163,7 @@ it("draws the search buttons on the rows' ground, hovered and a television's foc
 
 it("draws details' cards on the rows' grounds, their buttons edged and raised, a line lighter than its label", async () => {
   await page.viewport(1024, 768);
-  keepDeviceOnRoot();
+  keepLayoutOnRoot();
   const other = detailsCard(false);
   const mine = detailsCard(true);
   expect([fillOf(other), fillOf(mine)]).toEqual([

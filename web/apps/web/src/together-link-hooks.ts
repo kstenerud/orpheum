@@ -2,8 +2,7 @@
 
 /** The behaviour hooks of together-link.tsx, kept apart from its view so that another view layer can take them (D895). */
 
-import { useDeviceForm } from "./device-on-root.ts";
-import { useInputMode } from "./input-mode.ts";
+import { useLayout } from "./layout-decision.ts";
 import { canShareLinks } from "./web-share.ts";
 
 /** How a link's Copy link and Share… stand (together-link.tsx's LinkActions) on this device. */
@@ -22,7 +21,7 @@ export interface LinkActionsLayout {
 /** How a link's actions stand on this device, kept as its pointer or its width changes. */
 export function useLinkActionsLayout(): LinkActionsLayout {
   const canShare = canShareLinks();
-  const isTouch = useInputMode() === "touch";
-  const isStacked = useDeviceForm() === "phone";
+  const isTouch = useLayout().input === "touch";
+  const isStacked = useLayout().form === "phone";
   return { canShare, isShareFirst: canShare && isTouch, isStacked };
 }

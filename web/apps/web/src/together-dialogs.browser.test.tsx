@@ -15,7 +15,7 @@ import "./i18n.ts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import { keepDeviceOnRoot } from "./device-on-root.ts";
+import { keepLayoutOnRoot } from "./layout-decision.ts";
 import { startInput, type Input } from "./input-commands.ts";
 import { mount, servedBy, settleAnswers, type Mounted } from "./test-dom.tsx";
 import { focusedName, isRingShown, partWidths, tapOn } from "./test-parts.ts";
@@ -151,7 +151,7 @@ describe("Watch Together's invite on a television (D740's slice 12, board 46)", 
   afterEach(() => {
     // Run after the television's agent is restored (the last registered runs first), so the root
     // names this machine again for the next file.
-    keepDeviceOnRoot();
+    keepLayoutOnRoot();
   });
   onTelevision({ vi, beforeEach, afterEach });
 
@@ -184,7 +184,7 @@ describe("Watch Together's invite on a television (D740's slice 12, board 46)", 
 
   it("is slice 5's invite whole on 960×540: who it is for, then the QR, its until line, Copy and the foot", async () => {
     mounted?.unmount();
-    keepDeviceOnRoot();
+    keepLayoutOnRoot();
     await page.viewport(960, 540);
     const services = servedBy(
       {

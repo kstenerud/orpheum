@@ -10,7 +10,7 @@ import { BackArrow } from "./player-back.tsx";
 
 import { titlePageOf } from "./play-way-back.ts";
 import type { Route } from "./router.ts";
-import { isOnTelevision } from "./input-mode.ts";
+import { layoutNow } from "./layout-decision.ts";
 import { useHasControlsOverThePicture } from "./upright.ts";
 import { parentOf, type Upward } from "./upward.ts";
 
@@ -34,7 +34,7 @@ function PlayBack(props: {
 }): JSX.Element | null {
   useEpisodePlayed(props.plays);
   const parent = parentOf(props.upward);
-  const isTelevision = isOnTelevision();
+  const isTelevision = layoutNow().form === "television";
   if (props.isOpening && !isTelevision) {
     return <BackArrow parent={parent} heading={props.heading} />;
   }
@@ -67,7 +67,7 @@ export function PlayTop(props: {
   const isOpening = props.isOpening === true;
   const isOverlaid = useHasControlsOverThePicture() && !isOpening;
   // A television's name gives way to its overlay; elsewhere it is for a screen reader alone (P4).
-  const heading = isOverlaid && isOnTelevision() ? undefined : titleName;
+  const heading = isOverlaid && layoutNow().form === "television" ? undefined : titleName;
   const top = isOwn ? (
     <PlayBack upward={upward} plays={plays} heading={heading} isOpening={isOpening} />
   ) : null;
@@ -104,7 +104,7 @@ function PlayContexts(props: {
 
 /** Whether a named top is drawn as a row above the picture: a television's, or the ← while opening. */
 function isATopRow(isNamed: boolean, isOpening: boolean): boolean {
-  return isNamed && (isOnTelevision() || isOpening);
+  return isNamed && (layoutNow().form === "television" || isOpening);
 }
 
 /**

@@ -21,7 +21,7 @@ import { usePanel } from "./for-testers-panel.ts";
 import { useStageFillingFromTheVideo } from "./film-fullscreen.ts";
 import { useHasControlsOverThePicture } from "./upright.ts";
 import { useShowsAFilm } from "./film-showing.ts";
-import { isOnTelevision } from "./input-mode.ts";
+import { layoutNow } from "./layout-decision.ts";
 import { ownTrackPlaying } from "./ladder-sound.ts";
 import { Loaded } from "./loaded.tsx";
 import { OverTheFilm, PageControls } from "./page-controls.tsx";
@@ -365,7 +365,7 @@ function FollowingGroup(props: FilmParts): JSX.Element {
   const film = useGuestFilm();
   const { isVoiceWaiting, keptVideo } = film;
   const muted = useFollowing(props.videoRef, film);
-  const isTv = isOnTelevision();
+  const isTv = layoutNow().form === "television";
   useStageFillingFromTheVideo(props.videoRef, isTv);
   const { canPlayPause } = use(CommandRightsContext);
   const moves = useGuestsMoves();

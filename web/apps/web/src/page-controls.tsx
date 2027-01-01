@@ -23,7 +23,7 @@ import { PlayerOverlay } from "./player-overlay.tsx";
 import { useControlSet } from "./control-set-here.ts";
 import { SkippedPopUp, SkippedSign } from "./skipped-parts.tsx";
 import { PanelsWayBack, UprightOverThePicture, PhonePlayer } from "./phone-player.tsx";
-import { isOnTelevision } from "./input-mode.ts";
+import { layoutNow } from "./layout-decision.ts";
 import { useHasControlsOverThePicture } from "./upright.ts";
 import { useSkippedStretches } from "./skipped-stretches.ts";
 import type { FilmParts } from "./film-parts.ts";
@@ -121,7 +121,7 @@ function ControlsBar(props: {
   const { videoRef } = film;
   const barRef = useRef<HTMLDivElement>(null);
   const source = useVideoTarget(videoRef);
-  const isTv = isOnTelevision();
+  const isTv = layoutNow().form === "television";
   // The overlay's set holds the menus and full screen the pad's row draws; the pad, its own (R43).
   const shown = useControlSet({ source, isTv, moves, form: "overlay" });
   const padShown = useControlSet({ source, isTv, moves, form: "pad" });

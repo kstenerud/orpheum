@@ -106,7 +106,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     await drawn('.page a[href*="sound-timing"]');
     // Back retraces the pages: to the list, focus on the row chosen there, then to the library's
     // page, focus on the rail's You. The list stands beside Account, You's first page, but
-    // alone in a window under 500 px tall, as a phone's on its side is (phone-width.ts; the owner,
+    // alone in a window under 500 px tall, as a phone's on its side is (layout-decision.ts's isListAlone; the owner,
     // 2026-12-16).
     await press("{Escape}");
     await expect

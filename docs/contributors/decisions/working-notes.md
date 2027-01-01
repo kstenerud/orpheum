@@ -46322,7 +46322,8 @@ and touch by two definitions. The Shield's Chrome fell between them: full screen
 (A159), and it could be taken for a computer.
 
 1. **One source.** What the device is, a television, Android, a mouse, touch, is read in
-   `web/apps/web/src/input-mode.ts` alone; every other file asks it. A file that only passes the raw
+   `web/apps/web/src/input-mode.ts` alone (`device-description.ts` since D914); every other file
+   asks it. A file that only passes the raw
    user agent on, to the server or into a report, may read it.
 2. **A browser with no pointer at all and no touch is a television's**, whatever its user agent says
    (`(any-pointer: none)` and no touch points). A computer with a keyboard and no mouse is taken for a
@@ -46338,10 +46339,10 @@ and touch by two definitions. The Shield's Chrome fell between them: full screen
 
 **Proven by:**
 
-- 1: web/apps/web/src/input-mode.test.ts "leaves what the device is, its television flag, Android, Fire TV, pointer and touch, to input-mode.ts alone (D912 §1)"; web/apps/web/src/problem-report.test.tsx "says how the person presses the device, by remote, finger or mouse"
-- 2: web/apps/web/src/input-mode.test.ts "takes a browser with no pointer and no touch for a television, though its user agent names a computer (a beta tester's Shield, Chrome sideloaded, 2027-01-01)", VQ645
+- 1: web/apps/web/src/device-description.test.ts "leaves what the device is, its television flag, Android, Fire TV, pointer and touch, to device-description.ts alone (D912 §1)"; web/apps/web/src/problem-report.test.tsx "says how the person presses the device, by remote, finger or mouse"
+- 2: web/apps/web/src/device-description.test.ts "takes a browser with no pointer and no touch for a television, though its user agent names a computer (a beta tester's Shield, Chrome sideloaded, 2027-01-01)", VQ645
 - 3: web/apps/web/src/input-pad-poll.test.ts "reads a pad with no mapping's buttons 12 to 15 as arrows on a television whose user agent names no Android", VQ645
-- 4: web/apps/web/src/input-mode.test.ts, VQ644
+- 4: web/apps/web/src/device-description.test.ts, VQ644
 
 ## D913 — The bar shows a film only while a cast or a session holds one, and no bar is drawn on a Play page, amending D787 §1, §4 and §8 and D766 §B9
 
@@ -46374,3 +46375,42 @@ player's way back is in the bar), D787 §8 (Talk stands in the bar on the cast's
 
 - 1: web/apps/web/src/now-playing.test.tsx "shows the pill alone on the idle bar though this device played a film, in every form, the film being no way back to anything active (D913 §1)"
 - 2: web/apps/web/src/app-shell.test.tsx "draws no bar on a Play page in a window as in full screen, the player's overlay holding what it showed (D913 §2)"; web/apps/web/src/volume-row.test.tsx "draws Talk over the cast's remote, whose Play page draws no bar"; web/apps/web/src/app-bar.test.tsx "draws none at /play/4, whose player holds what it showed"; web/apps/web/src/player-overlay-back.test.tsx "draws its ← and the pill in the bottom rows in full screen and in a window, marked for Up next, and neither where a bar is drawn under the page"; web/apps/web/src/player-overlay-signs.test.tsx "draws no pill out of full screen where a bar is drawn under the page, the bar carrying it, and draws it where none is (D913 §2)"; web/apps/web/src/play.test.tsx "draws no ← and no name above the picture held upright, the film's name its h1 for a screen reader alone, no trail and no Back of its own, its ← the panel's under the picture (P4, D367 §6, D913 §2)"; web/apps/web/src/page-controls.test.tsx "holds the way up and the pill at the pad's top, no bar being drawn on a Play page (D913 §2)"; web/apps/web/src/play-castee-controls.test.tsx; web/apps/web/src/play-group-held.test.tsx "has the remote's way back ask before it leaves, never go Home unasked (D800)"; web/apps/web/src/play-group-shell.test.tsx "has one Talk on the group's film, the guest's own voice, over the film and in no bar, no bar being drawn on a Play page (the owner, 2026-12-21; D913 §2)", "keeps Talk, the pill and the way out above the stage as the group's film stops, the guest's Play page waiting for the next (the owner, 2026-12-21; D913 §2)" and "keeps the session's one connection as another of the app's pages is opened from the group's film, the guest taken back to it"; VQ646
+
+## D914 — What the device is is described in one place, and what the interface makes of it is decided in one, amending D912 §1, D734 §1 and D722 §1
+
+**Asked by the owner** (2027-01-01): "For deciding how to render, do we have a bunch of "is this a
+phone" and "is this a tv" checks? Or is it an enumeration like "paradigm = tv" or "paradigm =
+desktop"? It feels like an enum that is managed in one central place (which could change its
+decision e.g. when a desktop browser's screen gets narrow enough) would help avoid conflicting
+decisions", then "It sounds like we should actually have a UI decision maker that takes the device
+description to decide which layout style should be used. One is a description of reality, the other
+is the UI's decisions based on that, in one place", and "go ahead". Amends D912 §1 (its one source
+is now the description, `input-mode.ts` renamed), D734 §1 (the root's form, now written by the
+decider, gains a tablet's) and D722 §1 (the forms).
+
+The page asked "is this a television", "is it upright", "is the window a phone's" and "is it touch"
+each by its own function, in three files, and each part of the page combined them for itself: two
+parts could take one device for a television and for a phone at once.
+
+1. **The description is reality.** `web/apps/web/src/device-description.ts` alone reads the browser
+   (D912 §1) and says what the device is, one value: its kind (a television, a phone, a tablet, a
+   computer; a tablet by a screen whose short side is 600 pixels or more), how it is pressed (a
+   remote, a finger, a mouse), whether it is held upright, and whether its window is as narrow or as
+   short as a phone's. It decides nothing about the page.
+2. **The layout is the interface's one decision.** `web/apps/web/src/layout-decision.ts` alone reads
+   the description and makes of it, as a plain function of it, everything the page lays out by: the
+   form (a television's, a phone's, a tablet's, a desk's), whether the player's controls lie under
+   the picture, whether the stage fills the screen, whether Manage's list stands alone, and what the
+   posters are sized for. Every component asks the layout; none asks the description; the
+   stylesheets read the form and the input the decider writes on the root (D734).
+3. **A tablet is its own form, laid out as a desk's** until the owner chooses its look.
+
+**Direct form:** this is the direct form.
+
+**Status:** decided (2027-01-01). A tablet's own look is the owner's to choose (§3).
+
+**Proven by:**
+
+- 1: web/apps/web/src/device-description.test.ts "leaves what the device is, its television flag, Android, Fire TV, pointer and touch, to device-description.ts alone (D912 §1)"
+- 2: web/apps/web/src/device-description.test.ts "leaves what the interface makes of the device to layout-decision.ts alone, no other file deciding from its description"; web/apps/web/src/layout-decision.test.ts "fills the stage on a television and on a phone on its side alone (R58)", "lays the player's controls under the picture held upright or at a phone's width, whatever presses it (D555 §8, R42)", "shows Manage's list alone in a window as narrow or as short as a phone's (D722 §9)" and "sizes the posters for the device's screen, not its window"
+- 3: web/apps/web/src/layout-decision.test.ts "is a television's whatever the width, a phone's at a phone's width, a tablet's on a tablet, else a desk's, a phone on its side a desk's (D722 §1)"; web/apps/web/src/navigation-places.test.ts

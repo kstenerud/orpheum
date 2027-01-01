@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { isOnTelevision as isThisATelevision } from "./input-mode.ts";
+import { layoutNow } from "./layout-decision.ts";
 import { adderTo, HeldEntries, type Place } from "./navigation-held-entries.ts";
 import { movedPath, parseRoute, routeHref, routeOfHref, type Route } from "./router.ts";
 import { noteStartEntered } from "./start-marks.ts";
@@ -188,7 +188,7 @@ function noteOf(state: unknown): unknown {
  */
 export function createNavigation(
   place: Place,
-  isOnTelevision: boolean = isThisATelevision(),
+  isOnTelevision: boolean = layoutNow().form === "television",
   isLoadedByBack: boolean = isLoadedByHistory(),
 ): Navigation {
   if (isLoadedByBack) {

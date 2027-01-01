@@ -1403,7 +1403,7 @@ User-Agent (D263; the User-Agent is logged only).
   mouse's (`(pointer: fine)`): only a computer has a full screen of the browser's own, F11's or a
   Mac's. A phone, a tablet and a television are judged by the fullscreen display mode alone, and
   their full-screen button asks the browser for full screen (`isBrowserFullscreen`,
-  `web/apps/web/src/input-mode.ts`). The window's size is still read only for browsers without
+  `web/apps/web/src/device-description.ts`). The window's size is still read only for browsers without
   `navigator.userAgentData` (Safari, Firefox). The Shield's numbers are still unread: a problem
   report from it carries its screen, window and user agent.
 
@@ -1418,7 +1418,7 @@ User-Agent (D263; the User-Agent is logged only).
   the Shield's user agent has not been read.
 - **What we do:** a browser with no pointer at all (`(any-pointer: none)`) and no touch points is a
   television's, whatever its user agent says, and a television reads a pad with no mapping as
-  Android's (D912; `isOnTelevision`, `web/apps/web/src/input-mode.ts`; `readPads`,
+  Android's (D912, D914; `deviceOf`, `web/apps/web/src/device-description.ts`; `readPads`,
   `web/apps/web/src/input-pad-poll.ts`). A computer with a keyboard and no mouse is taken for a
   television too, which the owner accepted.
 
@@ -3335,12 +3335,12 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
 - **What we do:** whether the device is held upright is read from the screen
   (`screen.orientation.type`, the Screen Orientation API), on a finger's pointer; the window's query
   only where the browser has no `screen.orientation` (Safari before 16.4)
-  (`web/apps/web/src/input-mode.ts`, `isUpright`). The same shrink met the window's height: TV Bro
+  (`web/apps/web/src/device-description.ts`, `isScreenUpright`). The same shrink met the window's height: TV Bro
   on the owner's TCL, its window some 540 px tall, went under the 500 px of a phone on its side as a
   clicked field's keyboard came up; You's frame laid its pages out again, the field lost focus and
   its keyboard closed at once, and Advanced settings asked its warning again (the owner,
   2026-12-25). While a text field has focus the height reading from before it holds
-  (`web/apps/web/src/phone-width.ts`, `isShortWindow`; `keyboard-window.browser.test.tsx`).
+  (`web/apps/web/src/device-description.ts`, `isShortWindow`; `keyboard-window.browser.test.tsx`).
 - **Evidence:** **[measured]** the Pixel 3a's Chrome 159 through its DevTools (2026-12-11): the
   textarea focused, `resize` to 392×383, then React removed the dialog and the Settings button was a
   new element; no `cancel`, no Back; `upright.test.tsx` fails on the window's query alone. **[web]**
@@ -3640,7 +3640,7 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
 ### A Mac browser's window full screen is left by an Esc the page does not take
 
 - **Technology:** a desktop browser on macOS in the Mac's own full screen (the green button, Ctrl-Cmd-F),
-  which is not the Fullscreen API: the page is told nothing (`isBrowserFullscreen`, `input-mode.ts`).
+  which is not the Fullscreen API: the page is told nothing (`isBrowserFullscreen`, `device-description.ts`).
 - **Symptom:** Esc was Back on every page, but on the home page, where Back has nowhere to go, it
   left the window's full screen (the owner's walk of VQ577, 2026-12-26).
 - **Cause:** the input layer calls `preventDefault` on a key only where something took its command,
@@ -3670,8 +3670,8 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   Safari's full-screen window is the screen's size was wrong on this Mac, so a film opened there did
   not fill the window by itself either (D862) until the fix.
 - **What we do:** a window the screen's whole width, down to its bottom, and taller than the part a
-  window is given counts as full screen (`isBelowTheNotch`, `input-mode.ts`; its test in
-  `input-mode.test.ts` holds the owner's readings both ways).
+  window is given counts as full screen (`isBelowTheNotch`, `device-description.ts`; its test in
+  `device-description.test.ts` holds the owner's readings both ways).
 - **Evidence:** [device] the owner's Mac, staging, 2026-12-26: `outerWidth/outerHeight`, `screenY`,
   `screen.width/height` and `screen.availHeight` read in Safari's console, full screen and zoomed.
 

@@ -4,10 +4,10 @@ import { useEffect, type RefObject } from "react";
 
 import {
   isBrowserFullscreen,
-  isOnTelevision,
   screenOrientationOf,
   thisBrowserWindow,
-} from "./input-mode.ts";
+} from "./device-description.ts";
+import { layoutNow } from "./layout-decision.ts";
 
 /** The class that has a player's stage fill the browser's window where full screen was refused. */
 export const fillsWindowClass = "film-player__stage--fills-window";
@@ -221,7 +221,7 @@ export function toggleFullScreen(stage: Element | null | undefined, page: Docume
  * television (isBrowserFullscreen), where the Play page fills the window and asks no full screen (D862).
  */
 export function isTheWindowTheScreen(): boolean {
-  return !isOnTelevision() && isBrowserFullscreen(thisBrowserWindow());
+  return layoutNow().form !== "television" && isBrowserFullscreen(thisBrowserWindow());
 }
 
 /** A video that has its own full screen, as an iPhone's alone does where requestFullscreen is missing. */

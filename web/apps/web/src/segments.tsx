@@ -5,7 +5,7 @@ import "./play-words.ts";
 import { createContext, useMemo, useRef, type Context, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
-import { isOnTelevision } from "./input-mode.ts";
+import { layoutNow } from "./layout-decision.ts";
 import { OfferCard } from "./offer-card.tsx";
 import { useVideoStanding, type StandingTaken } from "./video-standing.ts";
 import {
@@ -111,7 +111,7 @@ export function SkipOffer(
   const isShown = segment !== undefined;
   useTellsOffered(isShown && isAlone, props.onOffered);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  useFocusAsItIsDrawn(isShown && isOnTelevision(), buttonRef);
+  useFocusAsItIsDrawn(isShown && layoutNow().form === "television", buttonRef);
   if (segment === undefined) {
     return null;
   }

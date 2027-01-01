@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { beforeArrivalMark } from "./focus-navigation.ts";
 import { useBackTarget } from "./input-told.ts";
 import { routeHref } from "./router.ts";
-import { isOnTelevision } from "./input-mode.ts";
+import { layoutNow } from "./layout-decision.ts";
 import { UpLink, UpToParent } from "./up-link.tsx";
 import { parentOf, type Crumb, type Upward } from "./upward.ts";
 
@@ -26,7 +26,11 @@ export function UpTrail(props: { readonly upward: Upward }): JSX.Element | null 
 
 /** The trail of a page that has a parent; each form of it sets where Back goes for itself. */
 function ShownTrail(props: { readonly upward: Upward; readonly parent: Crumb }): JSX.Element {
-  return isOnTelevision() ? <UpToParent parent={props.parent} /> : <CrumbTrail {...props} />;
+  return layoutNow().form === "television" ? (
+    <UpToParent parent={props.parent} />
+  ) : (
+    <CrumbTrail {...props} />
+  );
 }
 
 /** The trail as a computer and a phone draw it: every ancestor a link, then the page itself. */

@@ -13,7 +13,7 @@
  */
 
 import { caretOf } from "./focus-own-arrows.ts";
-import { isOnTelevision } from "./input-mode.ts";
+import { layoutNow } from "./layout-decision.ts";
 
 /** The fields whose keyboard is held, each with the inputmode it had before, null for none. */
 const heldInputModes = new WeakMap<HTMLElement, string | null>();
@@ -27,7 +27,7 @@ let isListening = false;
  */
 export function holdTheKeyboard(element: HTMLElement): void {
   if (
-    isOnTelevision() ||
+    layoutNow().form === "television" ||
     caretOf(element) === undefined ||
     heldInputModes.has(element) ||
     document.activeElement === element

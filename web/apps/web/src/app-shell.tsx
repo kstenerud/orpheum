@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
 import { ProblemReportDialog } from "./problem-report.tsx";
 import { ConfirmDialog } from "./confirm-button.tsx";
-import { useDeviceForm } from "./device-on-root.ts";
+import { useLayout } from "./layout-decision.ts";
 import { ListedPagesFrame } from "./listed-pages-frame.tsx";
 import { ListedPage } from "./listed-page.tsx";
 import { OwnFrame } from "./own-frame.tsx";
@@ -34,7 +34,6 @@ import { NavigationTabs } from "./navigation-tabs.tsx";
 import { NavigationTelevision } from "./navigation-television.tsx";
 import { NowPlayingPlace } from "./now-playing-place-code.tsx";
 import { NoticeNote } from "./notice-note.tsx";
-import { usePhoneWindow } from "./phone-width.ts";
 import { LinkGuestsBanners, ShellBanners } from "./shell-banners.tsx";
 import { signOutQuestion } from "./sign-out-question.ts";
 import { useReadsAheadOnPress } from "./read-on-press.ts";
@@ -127,7 +126,7 @@ function keepNoChange(): Promise<void> {
  * panel (NavigationFrame). The server refuses a place to whoever it is not for, whatever shows here.
  */
 export function AppShell(props: AppShellProps): JSX.Element {
-  const form = navigationFormOf[useDeviceForm()];
+  const form = navigationFormOf[useLayout().form];
   return (
     <UpdateProvider isAdmin={props.isAdmin}>
       <SharesLibrariesReached isNeeded={props.isBrowsingMasked !== true}>
@@ -147,7 +146,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
  * signed-in guest's does, and its back arrow leaves as the pop-up's Leave does (P17, D752 §4).
  */
 function LinkGuestsShell(props: { readonly children: ReactNode }): JSX.Element {
-  const form = navigationFormOf[useDeviceForm()];
+  const form = navigationFormOf[useLayout().form];
   const isTheJoinAsked = useIsTheJoinAsked();
   const isOnAPlayPage = useRoute().screen === "play";
   const isBarDrawn = form !== "television" && !isOnAPlayPage;
@@ -302,7 +301,7 @@ function FramedScreen(
   },
 ): JSX.Element {
   const { t } = useTranslation();
-  const isListAlone = usePhoneWindow();
+  const { isListAlone } = useLayout();
   const isFramed = useAdminFramed(props, isListAlone);
   if (!hasNavigationAround(props)) {
     return <>{props.children}</>;

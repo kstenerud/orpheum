@@ -5,7 +5,7 @@ import type { afterEach, beforeEach, vi } from "vitest";
 import { applyDisplayCalibrationHere } from "./display-calibration.ts";
 
 /**
- * An LG television's user agent, webOS's: a television's (input-mode.ts) and no Fire TV's, which
+ * An LG television's user agent, webOS's: a television's (device-description.ts) and no Fire TV's, which
  * differs from the rest in what its Silk asks (local-network-note.ts).
  */
 const televisionAgent =
@@ -17,7 +17,7 @@ function onTelevisionNow(mock: typeof vi): { mockRestore: () => void } {
 }
 
 /**
- * Makes each test of the file it is called in run on a television (input-mode.ts's isOnTelevision
+ * Makes each test of the file it is called in run on a television (layout-decision.ts's television form
  * answered yes), where the shell draws a television's navigation (D722 §11), at the margins a
  * television's start sets (D814 §1). The test file passes vitest's own, which no file but a test's
  * may import.

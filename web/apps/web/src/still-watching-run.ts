@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { commandEventName } from "./input-commands.ts";
-import { isOnTelevision } from "./input-mode.ts";
+import { layoutNow } from "./layout-decision.ts";
 
 // The run of episodes autoplay plays with no press between, and when it asks "Still watching?"
 // (D339): what the "Still watching?" card (still-watching.tsx) and Up next (up-next.tsx) go by.
@@ -51,7 +51,10 @@ export function isStillWatchingDue(): boolean {
   if (autoplayedInARow < stillWatchingAfterAutoplays) {
     return false;
   }
-  return !isOnTelevision() || performance.now() - lastPressMonoMs >= stillWatchingOnATvAfterMs;
+  return (
+    layoutNow().form !== "television" ||
+    performance.now() - lastPressMonoMs >= stillWatchingOnATvAfterMs
+  );
 }
 
 /** The presses that say someone is watching: a remote's or a key's command, a key, a tap or a click. */

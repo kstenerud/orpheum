@@ -22,7 +22,7 @@
 import { useEffect, useState } from "react";
 
 import { browserStorage, type StringStorage } from "./browser-storage.ts";
-import { isOnTelevision } from "./input-mode.ts";
+import { layoutNow } from "./layout-decision.ts";
 
 /** An edge of the screen. */
 export type Edge = "left" | "right" | "top" | "bottom";
@@ -190,7 +190,7 @@ function displayMarginsPxHere(
  * none elsewhere, where no margin is set: a page's caption over a film stands above it (D814 C14).
  */
 export function displayMarginBelowHere(): number {
-  return isOnTelevision() ? displayMarginsPxHere().bottom : 0;
+  return layoutNow().form === "television" ? displayMarginsPxHere().bottom : 0;
 }
 
 /** Whether the window's resizing and full screen's changing are listened to yet. */
@@ -204,7 +204,7 @@ export function applyDisplayCalibrationHere(
   root: HTMLElement = document.documentElement,
   storage: () => StringStorage = browserStorage,
 ): void {
-  const isTelevision = isOnTelevision();
+  const isTelevision = layoutNow().form === "television";
   const px = isTelevision ? displayMarginsPxHere(displayMargins(storage), storage) : undefined;
   for (const edge of edges) {
     const name = `--display-margin-${edge}`;

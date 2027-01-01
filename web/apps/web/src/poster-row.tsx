@@ -9,7 +9,7 @@ import { posterRowAttribute } from "./focus-containers.ts";
 import { rowHeadingAttribute } from "./focus-engine.ts";
 import { arrivalMark } from "./focus-navigation.ts";
 import { IconButton } from "./icon-button.tsx";
-import { useInputMode } from "./input-mode.ts";
+import { useLayout } from "./layout-decision.ts";
 import { RowArrowIcon } from "./icons.tsx";
 import {
   noEnds,
@@ -49,7 +49,7 @@ export function PosterRow(props: {
   const ownRef = useRef<HTMLUListElement>(null);
   const listRef = props.listRef ?? ownRef;
   const ends = useRowEnds(listRef);
-  const arrows = useInputMode() === "mouse" ? ends : noEnds;
+  const arrows = useLayout().input === "mouse" ? ends : noEnds;
   useRovingTabStop(listRef);
   const scroll = (direction: RowDirection): void => {
     scrollRowAPage(listRef, direction);

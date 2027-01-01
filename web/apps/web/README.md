@@ -93,8 +93,8 @@ The web client: the browser and phone interface, served embedded by the core. MP
 - **A drawing reads only props, state and context** (D650 §3): the React Compiler keeps a read
   made as a component draws until its inputs change, so what changes behind the page (the
   pointer's media queries, storage, the window, an image, the address) is state read by an updater
-  or an effect, or a `useSyncExternalStore` store (`useIsTouchPointer`, `useInputMode` and
-  `useIsMousePointer` in `src/input-mode.ts`). `src/player-overlay-pointer.test.tsx`,
+  or an effect, or a `useSyncExternalStore` store (`useDevice` in
+  `src/device-description.ts`, `useLayout` in `src/layout-decision.ts`). `src/player-overlay-pointer.test.tsx`,
   `src/card-menu-hint.test.tsx`, `src/cast-to-live.test.tsx`; the audit,
   `docs/contributors/design/research/compiler-stale-reads-2026-12-09.md`.
 - **Every focusable element has an accessible name** (D188). `jsx-a11y-x` strict plus
@@ -163,7 +163,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   gallery at its end, the one shown `aria-current="page"`; and the page beside it, unchanged.
   `/admin` there is replaced in the history by the list's first page (`src/listed-pages-start.ts`), as
   it is on a television, which has no Admin, and for whoever has none. On a phone, upright or on
-  its side (`phone-width.ts`'s `usePhoneWindow`: a phone's width, or a window under 500 px high),
+  its side (`layout-decision.ts`'s `isListAlone`: a phone's width, or a window under 500 px high),
   `/admin` is the list alone under Admin as the heading, and a page the list names
   (`isListedByAdmin`) stands whole under "‹ Admin"; a page beneath one keeps its own trail,
   one way up. The rail and the panel lead to it by Server, one link, marked on any of its pages,

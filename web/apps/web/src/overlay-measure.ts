@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 
-import { isOnTelevision, isTouchPointer } from "./input-mode.ts";
+import { layoutNow } from "./layout-decision.ts";
 
 /**
  * The shorter side under which an overlay's stage is laid out as a phone's, in CSS px, where the
@@ -20,7 +20,7 @@ const phoneOverlaySidePx = 600;
  * order (the owner, 2026-11-28: "it moves to unexpected positions when pressing directions").
  */
 function isHeldByAFinger(): boolean {
-  return isTouchPointer() && !isOnTelevision();
+  return layoutNow().input === "touch";
 }
 
 /**

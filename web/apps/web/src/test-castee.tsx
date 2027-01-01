@@ -5,7 +5,7 @@
 
 import type { ReactNode } from "react";
 import { PlayUpwardContext } from "./play-upward.ts";
-import { uprightQuery } from "./input-mode.ts";
+import { uprightQuery } from "./device-description.ts";
 import type { CasteePlay } from "./play-castee.tsx";
 import { LiveProvider } from "./live.tsx";
 import { click, mount, servedBy, type Answers, type Heard, type Mounted } from "./test-dom.tsx";

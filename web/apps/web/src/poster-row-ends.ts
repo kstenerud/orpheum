@@ -19,7 +19,7 @@ const slackPixels = 1;
 
 /**
  * No more either way: a row that fits, and the arrows on a device they show on none of, which is
- * any but a mouse's (input-mode.ts's useInputMode, and the root's data-input in poster-row.css).
+ * any but a mouse's (layout-decision.ts's useLayout, and the root's data-input in poster-row.css).
  */
 export const noEnds: RowEnds = { hasMoreBack: false, hasMoreOn: false };
 

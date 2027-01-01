@@ -12,7 +12,7 @@ import { useFolderSearch, type FolderSearch, type SearchedHost } from "./file-pi
 import { useSearchFocus } from "./file-picker-focus.ts";
 import type { PathDraft, PickerMoves } from "./file-picker-model.ts";
 import type { PickerPlace } from "./file-picker-path.ts";
-import { isOnTelevision } from "./input-mode.ts";
+import { layoutNow } from "./layout-decision.ts";
 
 /** The search as the view draws it, with what its parts do (§2, §6). */
 export interface PickerSearch extends FolderSearch {
@@ -63,7 +63,7 @@ export function usePickerSearch(
       return false;
     },
     onLeave: () => {
-      if (isOnTelevision()) {
+      if (layoutNow().form === "television") {
         search.match();
       }
     },

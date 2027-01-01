@@ -3,12 +3,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
-  inputModeNow,
-  isBrowserFullscreen,
-  isOnTelevision,
-  isTelevision,
   type BrowserWindow,
-} from "./input-mode.ts";
+  deviceNow,
+  isBrowserFullscreen,
+  isTelevision,
+} from "./device-description.ts";
 import { sourcesHere } from "./test-sources.ts";
 
 describe("a television's browser, by its user agent", () => {
@@ -68,18 +67,18 @@ describe("a television's browser, by the remote that presses it (D912)", () => {
   it("takes a browser with no pointer and no touch for a television, though its user agent names a computer (a beta tester's Shield, Chrome sideloaded, 2027-01-01)", () => {
     vi.stubGlobal("navigator", { userAgent: desktopLinux, maxTouchPoints: 0 });
     stubMediaMatching("(any-pointer: none)");
-    expect(isOnTelevision()).toBe(true);
-    expect(inputModeNow()).toBe("remote");
+    expect(deviceNow().kind === "television").toBe(true);
+    expect(deviceNow().input).toBe("remote");
   });
 
   it("takes a browser with a pointer, or with touch, for no television", () => {
     vi.stubGlobal("navigator", { userAgent: desktopLinux, maxTouchPoints: 0 });
     stubMediaMatching("(pointer: fine)");
-    expect(isOnTelevision()).toBe(false);
-    expect(inputModeNow()).toBe("mouse");
+    expect(deviceNow().kind === "television").toBe(false);
+    expect(deviceNow().input).toBe("mouse");
     vi.stubGlobal("navigator", { userAgent: desktopLinux, maxTouchPoints: 5 });
     stubMediaMatching("(any-pointer: none)");
-    expect(isOnTelevision()).toBe(false);
+    expect(deviceNow().kind === "television").toBe(false);
   });
 });
 
@@ -171,31 +170,31 @@ describe("a browser that is itself full screen", () => {
 });
 
 /**
- * What only input-mode.ts reads (D912 §1): the user agent asked for a television, Android or a Fire
+ * What only device-description.ts reads (D912 §1, D914 §1): the user agent asked for a television, Android or a Fire
  * TV, the SDK's Fire TV taken past it, the pointer's media queries, and the touch points.
  */
 const deviceReads =
   /\bisTelevision\(|\bis(?:Android|FireTv)\(\s*(?:globalThis\.)?navigator\b|\bisFireTv\b[^;]*from "@orpheum\/sdk-web"|\((?:any-)?(?:pointer|hover)\s*:\s*[a-z]+\)|\bnavigator\.maxTouchPoints\b/gu;
 
-/** Each source but the input-mode module that reads what the device is itself, as `file: what`. */
-function ownInputModeReads(sources: readonly (readonly [string, string])[]): string[] {
+/** Each source but the description's that reads what the device is itself, as `file: what`. */
+function ownDeviceReads(sources: readonly (readonly [string, string])[]): string[] {
   return sources
-    .filter(([name]) => name !== "input-mode.ts")
+    .filter(([name]) => name !== "device-description.ts")
     .flatMap(([name, text]) =>
       [...text.matchAll(deviceReads)].map((match) => `${name}: ${match[0]}`),
     );
 }
 
-describe("one source for the input mode (interface rule 12, D538)", () => {
-  it("leaves what the device is, its television flag, Android, Fire TV, pointer and touch, to input-mode.ts alone (D912 §1)", () => {
+describe("one source for what the device is (interface rule 12, D538, D914 §1)", () => {
+  it("leaves what the device is, its television flag, Android, Fire TV, pointer and touch, to device-description.ts alone (D912 §1)", () => {
     const sources = [...sourcesHere(".ts"), ...sourcesHere(".tsx")];
     expect(sources.map(([name]) => name)).toContain("player-overlay.tsx");
-    expect(ownInputModeReads(sources)).toEqual([]);
+    expect(ownDeviceReads(sources)).toEqual([]);
   });
 
   it("finds a component asking for itself, so the check above can fail", () => {
     expect(
-      ownInputModeReads([
+      ownDeviceReads([
         ["a.tsx", "const isTv = isTelevision(navigator.userAgent);"],
         ["b.tsx", 'matchMedia("(pointer: coarse)")'],
         ["c.ts", "const touch = navigator.maxTouchPoints;"],
@@ -203,7 +202,7 @@ describe("one source for the input mode (interface rule 12, D538)", () => {
         ["e.ts", 'import { isFireTv } from "@orpheum/sdk-web";'],
         ["f.ts", 'matchMedia("(any-pointer: none)")'],
         ["g.ts", "isFireTv(userAgent)"],
-        ["input-mode.ts", "isTelevision(userAgent)"],
+        ["device-description.ts", "isTelevision(userAgent)"],
       ]),
     ).toEqual([
       "a.tsx: isTelevision(",
@@ -213,5 +212,44 @@ describe("one source for the input mode (interface rule 12, D538)", () => {
       'e.ts: isFireTv } from "@orpheum/sdk-web"',
       "f.ts: (any-pointer: none)",
     ]);
+  });
+});
+
+/**
+ * The description's readers (D914 §2): the layout's decider, and the problem report's facts, which
+ * say what the device is and decide nothing from it.
+ */
+const descriptionReaders: ReadonlySet<string> = new Set(["layout-decision.ts", "device-facts.ts"]);
+
+/** The description itself, as a file takes it from device-description.ts. */
+const descriptionTaken =
+  /import\s*(?:type\s*)?\{[^}]*\b(?:deviceNow|useDevice|watchDevice|deviceOf|DeviceDescription)\b[^}]*\}\s*from\s*"\.\/device-description\.ts"/gu;
+
+/** Each source but the description's readers that takes the description, as `file: what`. */
+function ownLayoutDecisions(sources: readonly (readonly [string, string])[]): string[] {
+  return sources
+    .filter(([name]) => name !== "device-description.ts" && !descriptionReaders.has(name))
+    .flatMap(([name, text]) =>
+      [...text.matchAll(descriptionTaken)].map((match) => `${name}: ${match[0]}`),
+    );
+}
+
+describe("one decider of the layout (D914 §2)", () => {
+  it("leaves what the interface makes of the device to layout-decision.ts alone, no other file deciding from its description", () => {
+    const sources = [...sourcesHere(".ts"), ...sourcesHere(".tsx")];
+    expect(sources.map(([name]) => name)).toContain("layout-decision.ts");
+    expect(ownLayoutDecisions(sources)).toEqual([]);
+  });
+
+  it("finds a component deciding from the description for itself, so the check above can fail", () => {
+    expect(
+      ownLayoutDecisions([
+        ["a.tsx", 'import { useDevice } from "./device-description.ts";'],
+        ["b.ts", 'import {\n  deviceNow,\n  isOnAndroid,\n} from "./device-description.ts";'],
+        ["c.ts", 'import type { DeviceDescription } from "./device-description.ts";'],
+        ["d.ts", 'import { isOnAndroid } from "./device-description.ts";'],
+        ["layout-decision.ts", 'import { useDevice } from "./device-description.ts";'],
+      ]).map((found) => found.split(":")[0]),
+    ).toEqual(["a.tsx", "b.ts", "c.ts"]);
   });
 });

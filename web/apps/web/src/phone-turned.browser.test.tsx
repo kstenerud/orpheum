@@ -13,7 +13,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 
 import { fillsWindowClass, toggleFullScreen } from "./film-fullscreen.ts";
-import { uprightQuery } from "./input-mode.ts";
+import { uprightQuery } from "./device-description.ts";
 import { directDecision } from "./test-fixtures.ts";
 import { filmDetail, mountApp, viewer, walkServices, type Walking } from "./test-walk.tsx";
 
@@ -28,7 +28,7 @@ afterEach(() => {
 /**
  * Makes the device a phone's: a finger its pointer, upright wherever the window is taller than wide,
  * and turned as the window's shape changes. Its screen says nothing of how it is turned, so the
- * window's shape is asked (input-mode.ts isUpright).
+ * window's shape is asked (device-description.ts isScreenUpright).
  */
 function aPhone(): void {
   vi.spyOn(Screen.prototype, "orientation", "get").mockReturnValue(

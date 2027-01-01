@@ -14,7 +14,7 @@ import "./i18n.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 
-import { uprightQuery } from "./input-mode.ts";
+import { uprightQuery } from "./device-description.ts";
 import {
   forgetAutoplays,
   noteAutoplayed,
@@ -73,7 +73,7 @@ afterEach(() => {
 
 /**
  * Makes the device a finger's, as a phone's is: upright wherever the window is taller than wide. Its
- * screen says nothing of how it is turned, so the window's shape is asked (input-mode.ts isUpright):
+ * screen says nothing of how it is turned, so the window's shape is asked (device-description.ts isScreenUpright):
  * a test's screen is a computer's, on its side.
  */
 function heldByAFinger(): void {

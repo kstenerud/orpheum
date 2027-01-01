@@ -17,7 +17,8 @@ import { caretOf, isArrowTheElements } from "./focus-own-arrows.ts";
 import { guardFormsOk } from "./form-ok.ts";
 import { moveFocus } from "./focus-navigation.ts";
 import { pressFocused } from "./focus-press.ts";
-import { isBrowserFullscreen, isOnTelevision, thisBrowserWindow } from "./input-mode.ts";
+import { isBrowserFullscreen, thisBrowserWindow } from "./device-description.ts";
+import { layoutNow } from "./layout-decision.ts";
 import {
   commandOf,
   isDirection,
@@ -313,7 +314,7 @@ function isRangesVertical(command: Command): boolean {
  * The layer scrolls a page itself (focus-navigation.ts), so nothing of the browser's is missed.
  */
 function isTelevisionsDeadEnd(command: Command): boolean {
-  return isDirection(command) && isOnTelevision();
+  return isDirection(command) && layoutNow().form === "television";
 }
 
 /**
@@ -323,7 +324,11 @@ function isTelevisionsDeadEnd(command: Command): boolean {
  * "esc behaves like a back button, but exits fullscreen if you're on the home page"; D865).
  */
 function isFullWindowsDeadEnd(command: Command): boolean {
-  return command === "back" && !isOnTelevision() && isBrowserFullscreen(thisBrowserWindow());
+  return (
+    command === "back" &&
+    layoutNow().form !== "television" &&
+    isBrowserFullscreen(thisBrowserWindow())
+  );
 }
 
 /** Offers detail at what has focus; whether something acted on it, the layer by default included. */

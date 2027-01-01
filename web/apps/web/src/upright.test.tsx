@@ -28,7 +28,7 @@ function phone(): {
   vi.stubGlobal("screen", { orientation });
   const queryListeners = new Set<() => void>();
   vi.stubGlobal("matchMedia", (query: string) => ({
-    // Asked afresh at each read (input-mode.ts matches), so a value, not a getter.
+    // Asked afresh at each read (device-description.ts matchesMedia), so a value, not a getter.
     matches:
       query === "(pointer: coarse)" || (query.includes("orientation: portrait") && isWindowTall),
     media: query,

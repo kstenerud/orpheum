@@ -47,7 +47,7 @@ import {
 } from "./play-handover.ts";
 import { useVideosPressedForPlay, type PressedVideos } from "./video-pressed-for-play.ts";
 import type { Resource } from "./use-resource.ts";
-import { isOnTelevision } from "./input-mode.ts";
+import { layoutNow } from "./layout-decision.ts";
 import { BarePlayer } from "./bare-player.tsx";
 import { useWhenTheCapFallsUnder } from "./quality-choices.ts";
 import { OriginalTries, OriginalTriesContext, useMovesUpToTheOriginal } from "./original-waits.ts";
@@ -281,7 +281,7 @@ function pageComposition(
   // finger: the browser's own were in a shadow the arrows could not reach (the owner, 2026-10-27).
   // A cast's receiver, on any device, has a television's controls alone, over the film filling the
   // window (D338 §5).
-  const hasTelevisionControls = isOnTelevision() || props.receiving !== undefined;
+  const hasTelevisionControls = layoutNow().form === "television" || props.receiving !== undefined;
   return {
     hasControls: false,
     // The person's own player, whatever draws its controls (D473): not a cast's receiver, which

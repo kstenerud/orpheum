@@ -3,8 +3,8 @@
 import type { afterEach, beforeEach, vi } from "vitest";
 
 /**
- * Makes each test of the file it is called in run in a window of a phone's width (phone-width.ts's
- * query answered yes, every other no), where the shell draws its bar of tabs (D722 §1). The test
+ * Makes each test of the file it is called in run in a window of a phone's width (device-description.ts's
+ * narrow query answered yes, every other no), where the shell draws its bar of tabs (D722 §1). The test
  * file passes vitest's own, which no file but a test's may import.
  */
 export function atPhoneWidth(vitest: {

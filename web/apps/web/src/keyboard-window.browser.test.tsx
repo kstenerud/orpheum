@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * A keyboard that shrinks the window leaves the page as it was (phone-width.ts): TV Bro's on the
+ * A keyboard that shrinks the window leaves the page as it was (device-description.ts's isShort): TV Bro's on the
  * owner's TCL took its 540-pixel window under a phone's on its side, You's frame laid its pages out
  * again, and the field chosen lost its focus and its keyboard, and Advanced settings its warning's
  * answer (the owner, 2026-12-25). The window shrunk as the keyboard shrinks it, in a real browser.

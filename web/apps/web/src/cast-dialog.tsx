@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 
 import { useAirPlayHere, useIsOnAirPlay } from "./airplay-here.ts";
 import { BrowserCastEntry } from "./browser-cast-entry.tsx";
-import { isOnTelevision } from "./input-mode.ts";
+import { layoutNow } from "./layout-decision.ts";
 import { useRoute } from "./services.ts";
 import { StatusNote } from "./status-note.tsx";
 import { stopCastingQuestion } from "./cast-ending.ts";
@@ -49,12 +49,12 @@ function ThisDevice(props: {
           onClick={props.onPick}
         >
           <span className="cast-picker__name">
-            {t(isOnTelevision() ? "cast.thisTelevision" : "cast.thisDevice")}
+            {t(layoutNow().form === "television" ? "cast.thisTelevision" : "cast.thisDevice")}
           </span>
           <span className="cast-picker__what">
             {props.isPlayingHere
               ? t("cast.playingHere")
-              : t(isOnTelevision() ? "cast.playsOnTelevision" : "cast.playsHere")}
+              : t(layoutNow().form === "television" ? "cast.playsOnTelevision" : "cast.playsHere")}
           </span>
           <span className="cast-picker__mark" aria-hidden="true">
             ✓

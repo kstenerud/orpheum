@@ -43,7 +43,7 @@ function withTextTrack(): void {
   });
 }
 
-/** A Fire TV's browser: a television's (input-mode.ts). */
+/** A Fire TV's browser: a television's (device-description.ts). */
 const fireTv =
   "Mozilla/5.0 (Linux; Android 9; AFTMM Build/PS7633) AppleWebKit/537.36 (KHTML, like Gecko) Silk/112.3.1 like Chrome/112.0.5615.213 Safari/537.36";
 

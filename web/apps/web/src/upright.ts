@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { useIsFullScreen } from "./full-screen.ts";
-import { useIsUpright } from "./input-mode.ts";
-import { usePhoneWidth } from "./phone-width.ts";
+import { useLayout } from "./layout-decision.ts";
 
 /**
  * Whether the player's controls lie over the picture, the overlay (D555 §8): in full screen, on a
@@ -12,7 +11,6 @@ import { usePhoneWidth } from "./phone-width.ts";
  */
 export function useHasControlsOverThePicture(): boolean {
   const isFullScreen = useIsFullScreen();
-  const isUprightNow = useIsUpright();
-  const isPhoneWide = usePhoneWidth();
-  return isFullScreen || !(isUprightNow || isPhoneWide);
+  const { hasControlsUnderThePicture } = useLayout();
+  return isFullScreen || !hasControlsUnderThePicture;
 }

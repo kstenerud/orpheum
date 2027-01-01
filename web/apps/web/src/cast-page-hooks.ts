@@ -6,7 +6,7 @@ import { useRef, type RefObject } from "react";
 import type { CasteeTarget } from "./castee-target.ts";
 import type { Control } from "./control-set.ts";
 import { useControlSet } from "./control-set-here.ts";
-import { isOnTelevision } from "./input-mode.ts";
+import { layoutNow } from "./layout-decision.ts";
 import { useStageNow } from "./overlay-stage.ts";
 import type { PlaybackTarget } from "./playback-target.ts";
 import type { SequenceMoves } from "./player-control.ts";
@@ -56,7 +56,7 @@ export function useCasteePad(
 } {
   const shown = useControlSet({
     source: target,
-    isTv: isOnTelevision(),
+    isTv: layoutNow().form === "television",
     moves,
     form: "pad",
     hasLevel: target.sound !== undefined,

@@ -12,7 +12,7 @@ import { BusyGroup } from "./busy-group.tsx";
 import { AskingNow, chromecastOf, unansweredOf } from "./cast-to.tsx";
 import { CastKindMark } from "./cast-kind.tsx";
 import { AirPlayIcon, ThisDeviceIcon } from "./icons.tsx";
-import { isOnTelevision } from "./input-mode.ts";
+import { layoutNow } from "./layout-decision.ts";
 import { isPressable, type DeviceKind, type DeviceRow } from "./local-devices.ts";
 import type { LocalDevicesShown } from "./local-devices-sheet.ts";
 import { rowNameOf, stateLineOf, type StateLine } from "./local-devices-words.ts";
@@ -184,7 +184,7 @@ export function DeviceName(props: { readonly row: DeviceRow }): JSX.Element {
         <KindIcon kind={row.kind} />
         <span className="local-devices__kind-name">{t(`localDevices.kind.${row.kind}`)}</span>
       </span>
-      {rowNameOf(t, row, isOnTelevision())}
+      {rowNameOf(t, row, layoutNow().form === "television")}
     </span>
   );
 }

@@ -3,7 +3,7 @@
 import { use, useState } from "react";
 
 import { useHeldDown } from "./held-down.ts";
-import { isOnTelevision } from "./input-mode.ts";
+import { layoutNow } from "./layout-decision.ts";
 import { useLatest } from "./latest.ts";
 import { useOverlayHiding } from "./overlay-hiding.ts";
 import { useOverlayPresses, type OverlayRefs } from "./overlay-presses.ts";
@@ -50,7 +50,7 @@ export function useOverlay(
   readonly sideTaps: SideTaps;
 } {
   const { hasOffer, isMenuOpen, target } = told;
-  const isTv = isOnTelevision();
+  const isTv = layoutNow().form === "television";
   const [held, setState] = useState<OverlayState>(() => openedWith(isTv));
   // Over another target, a castee, the remote's controls never hide (P20): nothing plays here to
   // be seen, and they are what the page is for.

@@ -6,7 +6,7 @@ import {
   type HandheldSigns,
   type HiddenPage,
 } from "@orpheum/player/without-hls"; // the bar asks it on every page, which plays nothing
-import { handheldSignsHere } from "./input-mode.ts";
+import { handheldSignsHere } from "./device-description.ts";
 
 /**
  * Whether this browser is a phone's or a tablet's (isHandheld), where a hidden page is the browser

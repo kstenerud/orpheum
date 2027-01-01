@@ -12,7 +12,7 @@ import { useTranslation } from "react-i18next";
 
 import { CopyButton } from "./copy-button.tsx";
 import { CredentialsForm } from "./credentials-form.tsx";
-import { isAndroid } from "./input-mode.ts";
+import { isAndroid } from "./device-description.ts";
 
 /** The browser a phone opens links in: Safari on an iPhone or iPad, Chrome on Android. */
 type OwnBrowser = "safari" | "chrome" | "other";
