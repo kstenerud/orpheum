@@ -984,3 +984,18 @@ leaves none and does not spend the day's mark.
   138 s, the 12-30 entry's proposal (the pre-commit spot keeps a pass for the same staged tree),
   still the owner's to decide. The 14 reruns on a failed tree (407 s) are agents re-running after
   fixes elsewhere in the tree, not a verdict the gate could keep. No new proposal.
+
+### 2027-01-01: make check-turn
+
+- **Runs:** 16 in the day, median 142 s, 3 failed. The slowest, 261 s against a budget of 90 s
+  (2026-12-31 18:20, the main checkout, passed), at a load of 12.4 to 6.5: `web-lint` 250 s,
+  `web-test` 137 s (only the tests the changes reach), `go-test` 130 s and `web-format-check` 105 s,
+  side by side.
+- **Needed, or tossed?** The turn changed web and Go code (D905/D906 follow-ups), so the web and Go
+  steps had to run; six steps trusted their last pass. `web-lint` and `web-format-check` are stamped
+  on the whole `web` area and hand the rest to eslint's and prettier's own caches, so how many files
+  they actually re-read is in neither the record nor the report: whether 250 s was a cold cache or
+  the load is not answerable from here.
+- **Proposal, for the owner:** `web-lint` and `web-format-check` record, through `gate_audit.decided`,
+  how many files their cache let them skip. A report change, saving nothing until it shows a cache
+  thrown away.
