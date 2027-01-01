@@ -19,6 +19,7 @@ import {
   type NetworkProfile,
 } from "./acceptance-server.ts";
 import { firefoxUserPrefs } from "./browsers.ts";
+import { loadSince, markLoad } from "./machine-load.ts";
 import { playerVideo, signIn } from "./pages.ts";
 import {
   endSession,
@@ -26,11 +27,14 @@ import {
   expectVoiceWithinBounds,
   hostPlays,
   inStepWithinMs,
+  isTimingMiss,
   join,
   offsetMs,
   pageWithMicrophone,
   startSessionWithLink,
   talkBothWays,
+  timingBound,
+  timingBoundWaited,
   voiceMeasureBetween,
   voiceReports,
 } from "./together-pages.ts";
@@ -204,7 +208,7 @@ for (const profile of chosenProfiles()) {
       try {
         await hostPlays(host, acceptanceFilm(profile.name));
         await talkBothWays(host, guest, { connectsWithinMs: voiceConnectsWithinMs });
-        await runAndMeasure(profile, host, guest);
+        await measuredAgainOnceOnATimingMiss(profile, { host, guest });
       } catch (error) {
         await keepPages([
           ["the host", host],
@@ -252,33 +256,117 @@ for (const profile of chosenProfiles()) {
   }
 }
 
+/** The two pages a run compares: the session's host and its guest. */
+interface PagePair {
+  readonly host: Page;
+  readonly guest: Page;
+}
+
+/** Both pages' voice statistics as a window starts (voiceReports). */
+type VoiceReadings = readonly [Record<string, unknown>[], Record<string, unknown>[]];
+
+/**
+ * Runs and measures once (runAndMeasure), and once more where the first missed a timing bound alone,
+ * the miss said and kept with the machine's load: a browser this machine did not give the CPU in
+ * time missed one seven times in 12 days, each passing when run again, a bound a regression misses
+ * twice (F16; the owner, 2027-01-01). The second measures the voice over its own window, so the
+ * first's late audio is not counted in it.
+ */
+async function measuredAgainOnceOnATimingMiss(
+  profile: NetworkProfile,
+  pages: PagePair,
+): Promise<void> {
+  try {
+    await runAndMeasure(profile, pages);
+  } catch (error) {
+    if (!isTimingMiss(error)) {
+      throw error;
+    }
+    const missed = (error instanceof Error ? error.message : String(error)).split("\n")[0] ?? "";
+    process.stdout.write(
+      `${profile.name}: missed a timing bound, measuring again once (F16): ${missed}\n`,
+    );
+    test
+      .info()
+      .annotations.push({ type: `${profile.name}: measured again (F16)`, description: missed });
+    const voiceBefore = await Promise.all([voiceReports(pages.host), voiceReports(pages.guest)]);
+    await runAndMeasure(profile, pages, voiceBefore);
+  }
+}
+
 /**
  * Plays for the run's minutes, comparing the two players every second from the first moment the
- * guest is in step, and holds the share in step and the voice to D243 §9.
+ * guest is in step, and holds the share in step and the voice to D243 §9: the voice since the call
+ * began, or since voiceBefore's readings where they are given. Prints the machine's load over the
+ * window beside what it measured (F16).
  */
 async function runAndMeasure(
   { name: profile, isVoiceBestEffortWithFirefox }: NetworkProfile,
-  host: Page,
-  guest: Page,
+  pages: PagePair,
+  voiceBefore?: VoiceReadings,
 ): Promise<void> {
-  // Counted from the first moment the guest is in step: joining and loading hold no one up
-  // (D246 §6), and are not what the bound is about. Both are to play by then (offsetMs).
-  await expect
-    .poll(
-      async () => {
-        const offset = await offsetMs(host, guest);
-        if (offset === undefined) {
-          process.stdout.write(`${profile}: waiting for both to play\n`);
-          return Number.POSITIVE_INFINITY;
-        }
-        process.stdout.write(
-          `${profile}: waiting for the guest to be in step, ${Math.abs(offset).toFixed(0)} ms apart\n`,
-        );
-        return Math.abs(offset);
-      },
-      { timeout: 120_000, intervals: [5000] },
-    )
-    .toBeLessThanOrEqual(inStepWithinMs);
+  const loadMark = markLoad();
+  await untilInStep(profile, pages);
+  const inStepShare = await sampledInStepShare(profile, pages);
+  const load = JSON.stringify(loadSince(loadMark));
+  process.stdout.write(`${profile}: the machine's load ${load}\n`);
+  test.info().annotations.push({ type: `${profile}: the machine's load`, description: load });
+  timingBound(() => {
+    expect(inStepShare, `in step within ${String(inStepWithinMs)} ms`).toBeGreaterThanOrEqual(
+      inStepAtLeastShare,
+    );
+  });
+  const { host, guest } = pages;
+  if (voiceBefore === undefined) {
+    await expectVoiceWithinBounds(
+      [
+        ["the host", host],
+        ["the guest", guest],
+      ],
+      isVoiceBestEffortWithFirefox,
+    );
+    return;
+  }
+  const voiceAfter = await Promise.all([voiceReports(host), voiceReports(guest)]);
+  expectVoiceMeasureWithinBounds(
+    "the host",
+    voiceMeasureBetween(voiceBefore[0], voiceAfter[0]),
+    isVoiceBestEffortWithFirefox,
+  );
+  expectVoiceMeasureWithinBounds(
+    "the guest",
+    voiceMeasureBetween(voiceBefore[1], voiceAfter[1]),
+    isVoiceBestEffortWithFirefox,
+  );
+}
+
+/**
+ * Waits for the guest to be in step. Counted from that first moment: joining and loading hold no
+ * one up (D246 §6), and are not what the bound is about. Both are to play by then (offsetMs).
+ */
+async function untilInStep(profile: string, { host, guest }: PagePair): Promise<void> {
+  await timingBoundWaited(async () => {
+    await expect
+      .poll(
+        async () => {
+          const offset = await offsetMs(host, guest);
+          if (offset === undefined) {
+            process.stdout.write(`${profile}: waiting for both to play\n`);
+            return Number.POSITIVE_INFINITY;
+          }
+          process.stdout.write(
+            `${profile}: waiting for the guest to be in step, ${Math.abs(offset).toFixed(0)} ms apart\n`,
+          );
+          return Math.abs(offset);
+        },
+        { timeout: 120_000, intervals: [5000] },
+      )
+      .toBeLessThanOrEqual(inStepWithinMs);
+  });
+}
+
+/** Samples the two players every second for the run's minutes: the share of moments in step. */
+async function sampledInStepShare(profile: string, { host, guest }: PagePair): Promise<number> {
   // A moment either player does not play, paused or stalled, is a moment out of step (the owner,
   // 2026-12-20); the offsets are those of the moments both played.
   const offsets: number[] = [];
@@ -306,14 +394,5 @@ async function runAndMeasure(
   // Printed as well as kept: an hour and a half's run is read from its output.
   process.stdout.write(`${profile}: in step ${measured}\n`);
   test.info().annotations.push({ type: `${profile}: in step`, description: measured });
-  expect(inStepShare, `in step within ${String(inStepWithinMs)} ms`).toBeGreaterThanOrEqual(
-    inStepAtLeastShare,
-  );
-  await expectVoiceWithinBounds(
-    [
-      ["the host", host],
-      ["the guest", guest],
-    ],
-    isVoiceBestEffortWithFirefox,
-  );
+  return inStepShare;
 }

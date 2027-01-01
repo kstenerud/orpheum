@@ -305,7 +305,8 @@ redraw of the list while the walk ran (a second listing, or the rows keyed afres
   The one failure of 917, in Firefox, in a second test of the file, `leaves the list by Right to the
   main button and by Up from the first row to the path field`, seen as `expected 'Folder path' to be
   'Films'` at line 277: the Up from Locked went past Films, as on 12-31. The file alone then passed
-  three runs of three in Firefox, 46 of 46 each.
+  three runs of three in Firefox, 46 of 46 each. The owner was playing a game on nv3090, the
+  sandbox's host, through this evening's runs (the owner, 2027-01-01): a load no gate job shows.
 
 **Next step:** add the rows' names to the trace at each command, and find what redraws the list after
 the first row is focused. It now shows in two of the file's tests, both walking Up to Films in Firefox.
@@ -933,11 +934,22 @@ never comes: read the sheet's scroll-into-view of the link.
   probe had been asked to stop at 20:05:06, before the test ran (20:06:30–20:07:23). The batch (D917's
   subtitle downloads, a hook moved, a window defaulted) touches neither the voice nor playback. Run
   again alone (`make test-acceptance-home`), it passed in 48 s: a round trip of 44 ms, nothing
-  concealed, a median of 20 ms apart.
+  concealed, a median of 20 ms apart. The owner was playing a game on nv3090, the sandbox's host,
+  through this evening's runs, and named it as the likely cause (the owner, 2027-01-01): a load no
+  gate job shows, which fits the three occurrences with no probe beside them.
 
-**Next step:** if it recurs, read whether it recurs only when revert-red's probes run beside the
-browser tier; if so, propose to the owner that the tier wait for them, never a wider bound without
-their say.
+**Built (2027-01-01, the owner's go):** the test prints and keeps the machine's load over each
+measured window (`machine-load.ts`: the share of it some task waited for a CPU, from
+`/proc/pressure/cpu`, and the load average), and a miss of a timing bound alone (in step, one-way
+delay, concealed share; `timingBound` in `together-pages.ts`) is said, kept as an annotation and
+measured once more, the voice over the second window only; the test passes only if the second
+passes. A failure to load, join or hear is not measured again. A forced miss (a 1 ms bound) failed
+both, as a regression would; the second window read 0.40 of its time stalled at a load of 13.8,
+beside the game.
+
+**Next step:** at the next "measured again" line or failure, read the load it printed beside the
+miss against the passing runs' (0.08 and 0.11 stalled, loads of 3.7 and 6.1, with the game); a
+miss at a load no heavier than theirs points at the code, not the machine.
 
 ### F15 — `through-discovery.spec.ts:277`, "a guest signed in here joins Watch Together by its link on the discovery's page…", in Firefox
 

@@ -421,10 +421,50 @@ export function expectVoiceMeasureWithinBounds(
     return;
   }
   const oneWayMs = measured.roundTripMs / 2 + measured.jitterBufferMs;
-  expect(oneWayMs, `${who}'s one-way delay`).toBeLessThan(voiceOneWayAtMostMs);
-  expect(measured.concealedShare, `${who}'s concealed share`).toBeLessThan(
-    voiceConcealedAtMostShare,
-  );
+  timingBound(() => {
+    expect(oneWayMs, `${who}'s one-way delay`).toBeLessThan(voiceOneWayAtMostMs);
+    expect(measured.concealedShare, `${who}'s concealed share`).toBeLessThan(
+      voiceConcealedAtMostShare,
+    );
+  });
+}
+
+/** The failures timingBound marked: a bound a starved machine can miss (F16). */
+const timingMisses = new WeakSet<object>();
+
+/** Marks error as a timing miss (timingBound) and rethrows it as it was. */
+function markedTimingMiss(error: unknown): never {
+  if (typeof error === "object" && error !== null) {
+    timingMisses.add(error);
+  }
+  throw error;
+}
+
+/**
+ * Runs checks of a timing bound (how far apart, how late, how much concealed), marking the failure
+ * they throw as a timing miss, rethrown as it was: what a browser not given the CPU in time misses,
+ * where a failure to load, join or hear at all is not (F16).
+ */
+export function timingBound(checks: () => void): void {
+  try {
+    checks();
+  } catch (error) {
+    markedTimingMiss(error);
+  }
+}
+
+/** timingBound, for checks that wait (a poll). */
+export async function timingBoundWaited(checks: () => Promise<void>): Promise<void> {
+  try {
+    await checks();
+  } catch (error) {
+    markedTimingMiss(error);
+  }
+}
+
+/** Whether error is a timing bound's miss (timingBound). */
+export function isTimingMiss(error: unknown): boolean {
+  return typeof error === "object" && error !== null && timingMisses.has(error);
 }
 
 /**
