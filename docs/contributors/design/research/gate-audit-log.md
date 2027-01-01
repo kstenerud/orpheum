@@ -1021,7 +1021,7 @@ leaves none and does not spend the day's mark.
   48 probed files were new or never probed. Tossed: the stale web verdicts. The report now names
   which tests read what made a verdict stale (commit "feat(gate-audit): the report names which test
   reads what made a web verdict stale"), and for `picture-panel.ts` (104 s, RED_BUILD again) none of
-  its 231 tests read any of the 30 cast-receiver files it was stale for; `ui-gallery-session.ts`
+  its 231 tests read 30 of the 40 files it was stale for (the cast receiver's among them); `ui-gallery-session.ts`
   (80 s) and `subtitle-label.ts` (77 s) were stale for the same list. A web verdict keeps the whole
   `web` tree as its reads (an npm or npx run's `dirs_read` is `["web"]`), so any web change stales
   every web verdict. The browser tier ran whole because
