@@ -101,7 +101,7 @@ func (all *Exchanges) holdBack(nodeID int64, until time.Time, reason holdReason)
 	all.mutex.Lock()
 	holds := all.heldUntil[nodeID]
 	if holds == nil {
-		holds = map[holdReason]time.Time{}
+		holds = make(map[holdReason]time.Time, 1) // filled a reason at a time, not a literal of every reason
 		all.heldUntil[nodeID] = holds
 	}
 	if until.After(holds[reason]) {
