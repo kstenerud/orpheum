@@ -22,7 +22,8 @@ import {
   openFilm,
   playFromTheStart,
   shownOverTheFilm,
-  barPill,
+  pillName,
+  thePill,
   sessionSheet,
   signIn,
   shownOverTheCastee,
@@ -147,12 +148,12 @@ async function castFromOneToTheOther(
   await openFilm(sender, film);
   await playFromTheStart(sender).click();
   await expect.poll(async () => await isPlaying(sender), { timeout: 30_000 }).toBe(true);
-  // Cast's sign is the bar's pill in the window (D752 §2, D766 §3), which opens the session sheet
-  // at Local devices over the Play page, which stays where it is (D752 §4, D875; the owner,
-  // 2026-11-04): the receiver's row opens its details, whose Cast to casts (D875 §3).
+  // Cast's sign is the pill, the overlay's on the Play page (D766 §3, D913 §2), which opens the
+  // session sheet at Local devices over the Play page, which stays where it is (D752 §4, D875; the
+  // owner, 2026-11-04): the receiver's row opens its details, whose Cast to casts (D875 §3).
   const playAddress = sender.url();
-  await expect(barPill(sender)).not.toHaveClass(/session-chip--lit/u, { timeout: 30_000 });
-  await barPill(sender).click();
+  await expect(thePill(sender)).not.toHaveClass(/session-chip--lit/u, { timeout: 30_000 });
+  await (await shownOverTheFilm(sender, pillName)).click();
   await otherDeviceRow(sender).click();
   await detailsButton(sender, /^Cast to /u).click();
   // The receiver asks nothing (D468): it takes the cast as it is handed, so the sender hands off at
@@ -173,7 +174,7 @@ async function castFromOneToTheOther(
   await expect(receiver.getByRole("button", { name: "Press OK to start" })).toHaveCount(0);
   expect(sender.url()).toBe(playAddress);
   await expect(sender.locator("video")).toHaveCount(0);
-  await expect(barPill(sender)).toHaveClass(/session-chip--lit/u);
+  await expect(thePill(sender)).toHaveClass(/session-chip--lit/u);
   // The device that cast, named beside Stop casting here in the overlay, shown or not (D740's board 45).
   await expect(receiver.locator(".stop-casting-here__from")).toHaveText(/^From \S/u, {
     timeout: 10_000,
@@ -238,7 +239,7 @@ test(
       await receiver.waitForTimeout(1_000); // the end it once caused came within this
       expect(receiver.url()).toBe(receiverAddress);
       await expect.poll(async () => await isPlaying(receiver), { timeout: 10_000 }).toBe(true);
-      await expect(barPill(sender)).toHaveClass(/session-chip--lit/u);
+      await expect(thePill(sender)).toHaveClass(/session-chip--lit/u);
       await expect(castRemote(sender)).toBeVisible();
     });
   },
@@ -260,7 +261,7 @@ test(
           const third = await thirdContext.newPage();
           await signIn(third);
           await openFilm(third, minuteFilm);
-          await barPill(third).click();
+          await thePill(third).click();
           // Local devices lists itself first, then the two (D875 §1).
           const listed = sessionSheet(third).locator(".local-devices li");
           await expect(listed).toHaveCount(3, { timeout: 10_000 });
@@ -274,7 +275,7 @@ test(
             sender.getByRole("button", { name: "Play on this device instead" }),
           ).toHaveCount(0);
           const playAddress = sender.url();
-          await barPill(sender).click();
+          await (await shownOverTheCastee(sender, pillName)).click();
           await thisDeviceRow(sender).click();
           const stop = detailsButton(sender, /^Stop casting/u);
           await expect(stop).toBeVisible();
@@ -289,7 +290,7 @@ test(
             .getByRole("alertdialog")
             .getByRole("button", { name: "Stop casting" })
             .click();
-          await expect(barPill(sender)).not.toHaveClass(/session-chip--lit/u, {
+          await expect(thePill(sender)).not.toHaveClass(/session-chip--lit/u, {
             timeout: 10_000,
           });
           await expect.poll(() => new URL(receiver.url()).pathname, { timeout: 10_000 }).toBe("/");
@@ -329,7 +330,7 @@ test(
           .getByRole("button", { name: "Stop casting here" })
           .click();
         await expect.poll(() => new URL(receiver.url()).pathname, { timeout: 10_000 }).toBe("/");
-        await expect(barPill(sender)).not.toHaveClass(/session-chip--lit/u, {
+        await expect(thePill(sender)).not.toHaveClass(/session-chip--lit/u, {
           timeout: 10_000,
         });
         // The sender's page swaps the film back to the video here, paused, the person alone, with no

@@ -171,13 +171,18 @@ export async function shownOverTheFilm(
   return await shownOver(page, "video", name); // the film's box, once the player has drawn it
 }
 
+/** The pill's name, its words after it: "On ‹screen› · Alone" or "· Together" (D766 §3). */
+export const pillName: RegExp = /^Playing and watching: /u;
+
 /**
- * The bar's one pill (D766 §3), "On ‹screen› · Alone" or "· Together", which opens the session sheet
- * at its top. In the window the bar carries it on every route, the Play page's too (R13, D752 §2);
- * the overlay draws the chips only in full screen, which hides the bar.
+ * The page's one pill (D766 §3), which opens the session sheet at its top: the bar's, or on a Play
+ * page, which draws no bar in any form, the player's overlay's (D913 §2), found while the overlay is
+ * hidden too, for what it says. Pressed there, it is shown first (shownOverTheFilm).
  */
-export function barPill(page: Page): ReturnType<Page["locator"]> {
-  return page.locator(".now-playing").getByRole("button", { name: /^Playing and watching: /u });
+export function thePill(page: Page): ReturnType<Page["locator"]> {
+  return page
+    .locator(".now-playing, .player-overlay")
+    .getByRole("button", { name: pillName, includeHidden: true });
 }
 
 /** The session sheet the pill opens, Local devices above Watching with (D752 §4, D766 §3, D875). */
@@ -190,7 +195,7 @@ export function sessionSheet(page: Page): ReturnType<Page["getByRole"]> {
  * §3).
  */
 export async function litPill(page: Page, timeout = 30_000): Promise<ReturnType<Page["locator"]>> {
-  const pill = barPill(page);
+  const pill = thePill(page);
   await expect(pill).toHaveClass(/session-chip--lit/u, { timeout });
   return pill;
 }

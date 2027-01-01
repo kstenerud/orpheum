@@ -9,7 +9,7 @@ import { expect, type Browser, type BrowserContext, type Page } from "@playwrigh
 
 import { test } from "./browser-map.ts";
 import {
-  barPill,
+  thePill,
   litPill,
   openAnyFilm,
   openFilm,
@@ -116,13 +116,13 @@ export function inviteDialog(page: Page): ReturnType<Page["locator"]> {
 }
 
 /**
- * Opens the session sheet over a film's page by the bar's pill, Play having no picker (D752 §4,
+ * Opens the session sheet over a film's page by the pill, Play having no picker (D752 §4,
  * D755 §3, D766 §3): its Watching with holds the session where one is on, and where none is, its
  * Invite someone, pressed here, draws the invite in its place.
  */
 export async function openTogetherHere(host: Page): Promise<void> {
-  await expect(barPill(host)).toBeVisible({ timeout: 30_000 });
-  await barPill(host).click();
+  await expect(thePill(host)).toBeVisible({ timeout: 30_000 });
+  await thePill(host).click();
   const sheet = sessionSheet(host);
   const end = sheet.getByRole("button", { name: "End session for everyone" });
   const invite = sheet.getByRole("button", { name: "Invite someone", exact: true });
@@ -151,7 +151,7 @@ async function endFromTheDialog(host: Page): Promise<void> {
   await host.getByRole("button", { name: "End session for everyone" }).click();
   await host.getByRole("button", { name: "End it" }).click();
   await expect(sessionSheet(host)).toHaveCount(0);
-  await expect(barPill(host)).not.toHaveClass(/session-chip--lit/u);
+  await expect(thePill(host)).not.toHaveClass(/session-chip--lit/u);
 }
 
 /**
@@ -183,7 +183,7 @@ export async function join(guest: Page, link: string): Promise<void> {
   await guest.getByRole("button", { name: "Join" }).click();
   // Joined, on the revamped page with the bar, whose sheet works the session, as a signed-in
   // guest's is (the link guest's page, D782 §2).
-  await expect(barPill(guest)).toBeVisible();
+  await expect(thePill(guest)).toBeVisible();
   expect(guest.url()).not.toContain(link.slice(link.indexOf("#") + 1));
 }
 
@@ -199,7 +199,7 @@ export async function joinSignedIn(guest: Page, link: string): Promise<void> {
   await expect(guest.getByLabel("Your name")).toHaveCount(0);
   await guest.getByRole("button", { name: "Join" }).click();
   // Joined, in the shell with the bar, no panel of the session's own (D782 §2).
-  await expect(barPill(guest)).toBeVisible();
+  await expect(thePill(guest)).toBeVisible();
   expect(guest.url()).not.toContain(link.slice(link.indexOf("#") + 1));
 }
 
