@@ -49,6 +49,26 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A158 — Recorded D908 as a wire field under an unchanged protocol version, which D675 §2 and its gate forbid once the version is released (2027-01-01)
+
+- **What happened:** D908 §2 said the core's new "catching up" flag is "a wire field, not a new
+  protocol version (api.ProtocolVersion stays 16; the recordings are re-recorded)". D675 §2 says
+  any change to what goes over the wire raises the version, and
+  `TestProtocol_TheWireChangesOnlyWithTheVersion` refuses to re-record a version a release
+  carries; v0.14.0 shipped 16 on 2026-12-31. The belief came from the lead's handoff note, which
+  still read "never raise past 16; a wire change only re-records": true while 16 was unreleased,
+  false from the release on, and not rewritten when the release changed what it meant. D908 was
+  written from that note, not checked against D675 or the gate, and the owner approved it on the
+  lead's word. The agent building it then met the gate, and the lead put to the owner a choice
+  between a wire change and the version staying, as if both were open.
+- **Caught by:** the gate first (the agent's commit failed it), then the owner, asking how a
+  proposal came to change the wire and keep the version.
+- **Gate:** the test caught the code, not the decision. The decision gets none mechanically: a
+  decision that touches the wire now runs `go test -run TestProtocol ./internal/core/api/` on a
+  prototype before it is recorded, and the handoff's release line is rewritten in the same step
+  that deploys a release (lead.md §10). General lesson: a standing order scoped to a state ("until
+  it ships") is written with its scope, so the state's change retires it.
+
 ### A157 — Took a bar's X shown over the Play page as a way out of the player, and briefed a fix to keep it working (2026-12-31)
 
 - **What happened:** the owner was stuck on the Play page when a playback never started, and the

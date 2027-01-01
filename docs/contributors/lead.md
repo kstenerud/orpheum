@@ -265,6 +265,9 @@ nothing outside the sandbox need enforce it):
    loader is not the tag's, and signs. Where no security key is seen it ends before the signing, so
    it may be run on a machine with Docker first and again on the one with the key. Then their own
    core, `make prod-deploy`; and which verification queue items wait on the release.
+8. **Once it is deployed, rewrite the handoff's release line** (§10): the versions it shipped are
+   now released, so a change to the wire raises `api.ProtocolVersion` (D675 §2) and any order
+   kept as "stay at N" or "only re-record" is retired or re-scoped with the owner (A158).
 
 The lead makes no Connect package for a release (the owner, 2026-11-29): one made in the sandbox
 names commits the owner's checkout never has (A105), and `make release` makes its own.
