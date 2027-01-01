@@ -14,8 +14,13 @@ runs:
     - name: Name the retried flakes
       id: flakes
       shell: bash
+      # A job that retried none has no directory; bash runs this with pipefail, so an ls of it would
+      # fail the job (scripts/tests/test_keep_flake_retries.py).
       run: |
-        ids=$(ls .dev/flake-retries 2>/dev/null | sed 's/-.*//' | sort -u | paste -sd_ -)
+        ids=""
+        if [ -d .dev/flake-retries ]; then
+          ids=$(ls .dev/flake-retries | sed 's/-.*//' | sort -u | paste -sd_ -)
+        fi
         echo "ids=$ids" >> "$GITHUB_OUTPUT"
     - name: Keep the retried flakes
       if: steps.flakes.outputs.ids != ''
