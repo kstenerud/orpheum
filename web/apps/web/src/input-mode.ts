@@ -46,6 +46,9 @@ export function matchesMedia(query: string): boolean {
 /** A finger's pointer, a coarse one: a justified constant, a media query. */
 const touchPointerQuery = "(pointer: coarse)";
 
+/** A mouse's or a trackpad's pointer, a fine one: a justified constant, a media query. */
+const mousePointerQuery = "(pointer: fine)";
+
 /** Whether the device's main pointer is a finger, a phone's or a tablet's: a coarse one. */
 export function isTouchPointer(): boolean {
   return matchesMedia(touchPointerQuery);
@@ -187,10 +190,11 @@ export interface BrowserWindow {
   /** Whether automation drives the browser (navigator.webdriver), as a test's does. */
   readonly isAutomated: boolean;
   /**
-   * Whether its main pointer is a finger (a phone's, a tablet's): its browser's window is always its
-   * screen's size, full screen or not.
+   * Whether its main pointer is a mouse's or a trackpad's (a fine one), as a computer's is. A phone's
+   * or a tablet's is a finger, and a television's is a remote, no pointer at all: their browser's
+   * window, and its page with its toolbar scrolled away, can be the screen's size full screen or not.
    */
-  readonly isTouch: boolean;
+  readonly isMouse: boolean;
 }
 
 /**
@@ -199,8 +203,11 @@ export interface BrowserWindow {
  * exactly its screen's size, its page so too in Chromium and Firefox; or Safari's window is below the
  * camera's notch of a Mac that has one (isBelowTheNotch). A maximised window is not: a menu bar or a
  * taskbar keeps part of the screen. A test's browser, whose screen is whatever its window was made,
- * is judged by the display mode alone, as is a phone's or a tablet's, whose browser's window is always
- * its screen's size (the owner's S23, 2026-10-30: every Play page filled the window over the banner).
+ * is judged by the display mode alone, as is any browser without a mouse: a phone's or a tablet's,
+ * whose browser's window is always its screen's size (the owner's S23, 2026-10-30: every Play page
+ * filled the window over the banner), and a television's, whose size said full screen with Chrome's
+ * address bar showing (a beta tester's Shield on v0.15.1, 2027-01-01, after its window's size alone
+ * was left out for Chromium). Only a computer has a browser full screen of its own, F11's or a Mac's.
  * A film there plays full screen at once, as on a television (the owner, 2026-10-25: "Is there a way
  * to detect if a desktop browser is in fullscreen mode? If so, we should auto-fullscreen").
  */
@@ -214,7 +221,7 @@ export function isBrowserFullscreen(browser: BrowserWindow): boolean {
     ((browser.outerWidth === browser.screenWidth && browser.outerHeight === browser.screenHeight) ||
       isBelowTheNotch(browser));
   const isScreenSized = isPageScreenSized || isWindowScreenSized;
-  return browser.isFullscreenDisplay || (isScreenSized && !browser.isAutomated && !browser.isTouch);
+  return browser.isFullscreenDisplay || (isScreenSized && !browser.isAutomated && browser.isMouse);
 }
 
 /**
@@ -246,6 +253,6 @@ export function thisBrowserWindow(): BrowserWindow {
     isFullscreenDisplay: window.matchMedia("(display-mode: fullscreen)").matches,
     isChromium: "userAgentData" in navigator,
     isAutomated: navigator.webdriver,
-    isTouch: isTouchPointer(),
+    isMouse: matchesMedia(mousePointerQuery),
   };
 }

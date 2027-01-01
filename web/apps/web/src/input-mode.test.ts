@@ -48,7 +48,7 @@ describe("a browser that is itself full screen", () => {
     more: {
       readonly isFullscreenDisplay?: boolean;
       readonly isAutomated?: boolean;
-      readonly isTouch?: boolean;
+      readonly isMouse?: boolean;
       readonly isChromium?: boolean;
       readonly outer?: readonly [number, number];
       readonly top?: number;
@@ -57,7 +57,7 @@ describe("a browser that is itself full screen", () => {
   ): BrowserWindow => {
     const outer = more.outer ?? [inner[0], inner[1] + 80];
     const defaults = { top: 0, availableHeight: screen[1], isFullscreenDisplay: false };
-    const given = { ...defaults, isAutomated: false, isTouch: false, isChromium: false, ...more };
+    const given = { ...defaults, isAutomated: false, isMouse: true, isChromium: false, ...more };
     return {
       width: inner[0],
       height: inner[1],
@@ -69,7 +69,7 @@ describe("a browser that is itself full screen", () => {
       screenAvailableHeight: given.availableHeight,
       isFullscreenDisplay: given.isFullscreenDisplay,
       isAutomated: given.isAutomated,
-      isTouch: given.isTouch,
+      isMouse: given.isMouse,
       isChromium: given.isChromium,
     };
   };
@@ -101,24 +101,28 @@ describe("a browser that is itself full screen", () => {
     expect(isBrowserFullscreen(sized([1710, 1020], [1710, 1112], zoomed))).toBe(false);
   });
 
-  it("is not Chrome on Android TV by its window alone, the screen's size with its address bar within (a beta tester's Shield, 2027-01-01)", () => {
-    const shield = { outer: [1920, 1080], isChromium: true } as const;
+  it("is not Chrome on Android TV by its size, its window's or its page's, a remote and no mouse (a beta tester's Shield, 2027-01-01, on v0.15.0 and again on v0.15.1)", () => {
+    const shield = { outer: [1920, 1080], isChromium: true, isMouse: false } as const;
     expect(isBrowserFullscreen(sized([1920, 1008], [1920, 1080], shield))).toBe(false);
-    expect(isBrowserFullscreen(sized([1920, 1080], [1920, 1080], shield))).toBe(true);
+    // Its address bar scrolled away, the page too is the screen's size.
+    expect(isBrowserFullscreen(sized([1920, 1080], [1920, 1080], shield))).toBe(false);
     expect(
       isBrowserFullscreen(
         sized([1920, 1008], [1920, 1080], { ...shield, isFullscreenDisplay: true }),
       ),
     ).toBe(true);
+    // A computer's Chromium whose page is the screen's size is full screen, as F11 leaves it.
+    const computer = { outer: [1920, 1080], isChromium: true } as const;
+    expect(isBrowserFullscreen(sized([1920, 1080], [1920, 1080], computer))).toBe(true);
   });
 
   it("is not a phone's browser by its window alone, always its screen's size (the owner's S23, 2026-10-30)", () => {
     expect(
-      isBrowserFullscreen(sized([412, 780], [412, 915], { outer: [412, 915], isTouch: true })),
+      isBrowserFullscreen(sized([412, 780], [412, 915], { outer: [412, 915], isMouse: false })),
     ).toBe(false);
     expect(
       isBrowserFullscreen(
-        sized([412, 915], [412, 915], { isTouch: true, isFullscreenDisplay: true }),
+        sized([412, 915], [412, 915], { isMouse: false, isFullscreenDisplay: true }),
       ),
     ).toBe(true);
   });

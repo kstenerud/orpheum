@@ -49,6 +49,23 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A159 — Shipped the Shield's full-screen fix on one of two readings the code allowed, and said it fixed the bar (2027-01-01)
+
+- **What happened:** the tester's Shield kept Chrome's address bar over the Play page on v0.15.0.
+  From the code and two photographs the lead judged that the window's size (`outerWidth`,
+  `outerHeight`) made `isBrowserFullscreen` take Chrome for full screen, left that reading out for
+  Chromium, and released v0.15.1 saying the bar went away. The same function also reads the page's
+  size (`innerWidth`, `innerHeight`), which the lead's own test kept counting as full screen for
+  Chromium, and which Chrome on Android makes the screen's once its address bar scrolls away. No
+  number from the Shield was read; the entry in idiosyncrasies.md said so, and the release note did
+  not. On v0.15.1 the bar still showed (the owner, 2027-01-01).
+- **Caught by:** the tester, on the released build.
+- **Gate:** none mechanical: no gate knows which device a fix was reasoned for. The fix now rests on
+  a signal that holds whichever size the Shield reports (a browser with no mouse has no full screen
+  of its own), and a device fix inferred without the device's numbers asks the reporter for a
+  problem report from that device (its screen, window and user agent) before the release note
+  claims it, or says it is unconfirmed.
+
 ### A158 — Recorded D908 as a wire field under an unchanged protocol version, which D675 §2 and its gate forbid once the version is released (2027-01-01)
 
 - **What happened:** D908 §2 said the core's new "catching up" flag is "a wire field, not a new

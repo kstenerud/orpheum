@@ -1394,10 +1394,17 @@ User-Agent (D263; the User-Agent is logged only).
   D862 on, `isBrowserFullscreen` took the window's size for the browser's own full screen: the
   player filled the window and asked the browser for no full screen. This is inferred from the code
   and the tester's photographs. The Shield's numbers have not been read.
-- **What we do:** the window's size is read only for browsers without `navigator.userAgentData`
-  (Safari, Firefox), whose full screen it is there to find. Chromium says its own full screen by the
-  fullscreen display mode, and its page is then the screen's size (`isBrowserFullscreen`,
-  `web/apps/web/src/input-mode.ts`).
+- **Seen again:** on v0.15.1, which left the window's size out for Chromium: the bar still showed
+  (the owner, 2027-01-01). The page's own size (`innerWidth`/`innerHeight`) is the screen's too once
+  Chrome on Android scrolls its address bar away, and the Shield's Chrome was still taken for full
+  screen by it (inferred; A159).
+- **What we do:** a browser's size says its own full screen only where its main pointer is a
+  mouse's (`(pointer: fine)`): only a computer has a full screen of the browser's own, F11's or a
+  Mac's. A phone, a tablet and a television are judged by the fullscreen display mode alone, and
+  their full-screen button asks the browser for full screen (`isBrowserFullscreen`,
+  `web/apps/web/src/input-mode.ts`). The window's size is still read only for browsers without
+  `navigator.userAgentData` (Safari, Firefox). The Shield's numbers are still unread: a problem
+  report from it carries its screen, window and user agent.
 
 ### Chrome on Android's picture-in-picture takes the whole browser out to a floating window
 
