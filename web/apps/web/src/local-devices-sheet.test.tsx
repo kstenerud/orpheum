@@ -15,7 +15,6 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { CastSending } from "@orpheum/sdk/live-messages";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
-import { putDeviceFilm } from "./device-film.ts";
 import { LiveProvider } from "./live.tsx";
 import type { LocalDevice } from "./my-playing.ts";
 import { resumes, type Route } from "./router.ts";
@@ -289,8 +288,7 @@ it("sets this device's row apart from the others, a button while it casts and pl
 
 // The owner, 2027-01-01: the pill's sheet showed the film this device last played, Idle, as the bar
 // showed it before D913 §1; the row, as the bar and the other rows, shows a film only where one is open.
-it("shows no film on this device's row where none is open here, though it played one, Idle as the other idle rows (D915)", async () => {
-  putDeviceFilm({ fileId: 3, itemId: 10, playCountAtStart: 0 });
+it("shows no film on this device's row where none is open here, Idle as the other idle rows (D915)", async () => {
   const title = {
     "GET /items/10": [
       200,

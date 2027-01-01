@@ -9,7 +9,6 @@ import type { JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { OpenedAsContext } from "./around-file.ts";
-import { emptyDeviceFilm, readDeviceFilm } from "./device-film.ts";
 import { Play } from "./play.tsx";
 import { usePlayWayBack } from "./play-way-back.ts";
 import { resumes } from "./router.ts";
@@ -21,7 +20,6 @@ let mounted: Mounted | undefined;
 afterEach(() => {
   mounted?.unmount();
   mounted = undefined;
-  emptyDeviceFilm();
 });
 
 /** Says whether the bar would have the Play page's way back for file 2, and the page its poster opens. */
@@ -50,9 +48,8 @@ describe("a film that fails to start (D787 §5)", () => {
         services,
       ),
     );
-    await settleUntil(() => readDeviceFilm()?.fileId === 2);
-    expect(readDeviceFilm()?.itemId).toBe(10);
     const probe = mounted.container.querySelector("output");
+    await settleUntil(() => probe?.dataset["wayBack"] === "held");
     expect(probe?.dataset["wayBack"]).toBe("held");
     // Its poster opens the title's page, the title's read not yet held as the page opened (D789).
     expect(JSON.parse(probe?.dataset["info"] ?? "null")).toEqual({ screen: "title", itemId: 10 });

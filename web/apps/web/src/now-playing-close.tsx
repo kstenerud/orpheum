@@ -4,8 +4,7 @@
  * The bar's × (D766 §B11–B12): it closes what plays and empties the bar, by what is on. A cast
  * alone stops, its receiver too, asked first (D822); a host ends the session, asked first while
  * anyone else is in it (B12), its cast stopped with it. A guest's bar has none: they leave by its ‹ alone, asked first (P16,
- * D787 §7). Each also takes the film out of this device's bar
- * (device-film.ts, D787 §3), so the bar is empty after. Each by the one way its own control does it
+ * D787 §7). Each by the one way its own control does it
  * already: Watch Together's End (useHostRequests), Stop casting (useCastEnding).
  */
 

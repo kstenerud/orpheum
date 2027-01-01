@@ -3,10 +3,9 @@
 
 import "./i18n.ts";
 
-import { act, type JSX } from "react";
+import { act } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { useDeviceFilm } from "./device-film.ts";
 import { Play } from "./play.tsx";
 import { resumes } from "./router.ts";
 import { mount, servedBy, settleUntil, type Heard, type Mounted } from "./test-dom.tsx";
@@ -55,11 +54,6 @@ async function playing(heard: Heard[]): Promise<Mounted> {
   return mounted;
 }
 
-/** The bar's count of the last reports landed here (useDeviceFilm), drawn where a test reads it. */
-function ReportsLanded(): JSX.Element {
-  return <output>{useDeviceFilm().reportsLanded}</output>;
-}
-
 describe("leaving a film's Play page", () => {
   it("reads Home again once the report of where the film was left is answered, for the bar's last thing played (D763)", async () => {
     const heard: Heard[] = [];
@@ -74,17 +68,5 @@ describe("leaving a film's Play page", () => {
     expect(asked().lastIndexOf("POST /playback/t/report")).toBeLessThan(
       asked().indexOf("GET /home"),
     );
-  });
-
-  it("tells the bar the film's last report landed, so it asks the server's verdict on its film again (D787 §1)", async () => {
-    const bar = await mount(<ReportsLanded />);
-    const landed = (): number => Number(bar.container.querySelector("output")?.textContent);
-    const heard: Heard[] = [];
-    const mounted = await playing(heard);
-    const before = landed();
-    mounted.unmount();
-    await settleUntil(() => landed() > before);
-    expect(landed()).toBe(before + 1);
-    bar.unmount();
   });
 });

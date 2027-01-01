@@ -6,7 +6,6 @@ import "./cast-words.ts";
 import "./now-playing-words.ts";
 import { useTranslation } from "react-i18next";
 import { useCastEnding } from "./cast-ending.ts";
-import { emptyDeviceFilm } from "./device-film.ts";
 import type { Playing } from "./now-playing-read.ts";
 import { ApiProblem, problemText } from "./problem.ts";
 import { useHostRequests } from "./together-hosting.ts";
@@ -32,8 +31,6 @@ export function useClose(playing: Playing): Closing {
   const isBusy = castEnding.isBusy || ending.isBusy;
   const problem = castEnding.problem ?? ending.problem;
   const close = (): void => {
-    // Closing empties the bar: the film it played is not offered back as this device's (D787 §3).
-    emptyDeviceFilm(playing.fileId);
     if (together?.isHost === true) {
       const id = together.membership.sessionId;
       ending.runRequest(async () => {

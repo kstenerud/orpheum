@@ -5,7 +5,6 @@ import "./i18n.ts";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { readDeviceFilm } from "./device-film.ts";
 import { CasteePlay } from "./play-castee.tsx";
 import { usePlayWayBack, type PlayWayBack } from "./play-way-back.ts";
 import { castingRemote, heldUpright } from "./test-castee.tsx";
@@ -19,15 +18,6 @@ describe("the cast's remote puts its film in the bar (D787 §1)", () => {
     window.sessionStorage.clear();
     window.localStorage.clear();
     vi.unstubAllGlobals();
-  });
-
-  it("makes the film it casts this device's, as the player does the film it plays", async () => {
-    vi.stubGlobal("matchMedia", heldUpright);
-    expect(readDeviceFilm()).toBeUndefined();
-    const drawn = await castingRemote({}, [], { remote: CasteePlay, onPlayHere: vi.fn() });
-    mounted = drawn.mounted;
-    await settleUntil(() => readDeviceFilm() !== undefined);
-    expect(readDeviceFilm()).toMatchObject({ fileId: 4, itemId: 2 });
   });
 
   // The owner, 2026-12-23: the bar's poster on the cast's page went back, to Home, not to the film.

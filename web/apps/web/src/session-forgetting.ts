@@ -14,7 +14,6 @@
  */
 
 import { tabStorage } from "./browser-storage.ts";
-import { emptyDeviceFilm } from "./device-film.ts";
 import { forgetKeptImages } from "./kept-images.ts";
 import { forgetCastMemberships } from "./together-storage.ts";
 
@@ -29,7 +28,7 @@ export function forgottenWithTheSession(forget: () => void): void {
 /**
  * Forgets everything the tab holds of the session: what every loaded module gave, the images its
  * worker kept (D485), the credentials it keeps for its casts, which go with the sign-in (the
- * owner, 2026-12-03), and the bar's film, another account's bar starting empty (D787 §2).
+ * owner, 2026-12-03).
  */
 export function forgetTheSession(): void {
   for (const forget of forgetters) {
@@ -37,5 +36,4 @@ export function forgetTheSession(): void {
   }
   void forgetKeptImages();
   forgetCastMemberships(tabStorage());
-  emptyDeviceFilm();
 }

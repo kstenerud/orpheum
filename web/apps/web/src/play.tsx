@@ -207,9 +207,8 @@ function PlayerView(
   // A cast's receiver shows the film and nothing else (D337 §3).
   const isOwn = receiving === undefined;
   usePlayedMediaMetadata(isOwn ? plays?.itemId : undefined, isOwn ? titleName : undefined);
-  // The bar's film is the one this device plays, each episode as it comes (D787 §1).
   const upward = usePlayUpward(plays, titleName);
-  useFilmInTheBar({ fileId, itemId: plays?.itemId }, upward, { video, isPlayedHere: isOwn });
+  useFilmInTheBar({ fileId, itemId: plays?.itemId }, upward, video);
   return (
     <PlaysOffered offered={offered} segments={decision.segments} video={video}>
       <PlayTop plays={decision.plays} titleName={titleName} isOwn={isOwn}>
@@ -697,9 +696,6 @@ function StartInTheBar(props: { readonly fileId: number }): null {
   useFilmInTheBar(
     { fileId: props.fileId, itemId: useOpenedAs() },
     usePlayUpward(plays, title?.name),
-    {
-      isPlayedHere: true,
-    },
   );
   return null;
 }

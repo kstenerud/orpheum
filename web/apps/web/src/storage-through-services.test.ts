@@ -23,7 +23,6 @@ const allowed: Readonly<Record<string, string>> = {
   "client-origin-run.ts": "not yet moved: the run before React, heldAt and holdingsOf",
   "controller-choice.ts": "not yet moved: the OK button read by the input layer",
   "data-cap.ts": "not yet moved: the page's one set of data caps, deviceDataCaps",
-  "device-film.ts": "not yet moved: the film played here, read and written by many plain callers",
   "display-calibration.ts": "not yet moved: applied before React and from the loader",
   "failure-reports.ts": "not yet moved: the guest's credential of a report sent outside React",
   "home-rows-shown.ts": "not yet moved: the rows kept, read by plain functions the tests call",

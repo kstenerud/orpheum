@@ -8,7 +8,6 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { tabStorage } from "./browser-storage.ts";
 import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
-import { putDeviceFilm, readDeviceFilm } from "./device-film.ts";
 import { hostedDetailsKey } from "./hosted-details.ts";
 import type { NavigationForm } from "./navigation-places.ts";
 import { currentNotice } from "./notice.ts";
@@ -165,9 +164,8 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
       },
     ],
   });
-  it("shows the pill alone on the idle bar though this device played a film, in every form, the film being no way back to anything active (D913 §1)", async () => {
+  it("shows the pill alone on the idle bar in every form, a film this device played being no way back to anything active (D913 §1)", async () => {
     for (const form of ["rail", "tabs", "television"] as const) {
-      putDeviceFilm({ fileId: 3, itemId: 10, playCountAtStart: 1 });
       const { heard } = await place(titleServed(), form);
       expect(isIdle()).toBe(true);
       expect(pill()).not.toBeNull();
@@ -524,8 +522,7 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
 
   const ended: Answers = { "DELETE /together/7": [204, undefined] };
 
-  it("stops a cast alone by the ×, asked first, its receiver too, and takes its film out of the device's bar (D766 §B11, D787 §3, D822)", async () => {
-    putDeviceFilm({ fileId: 4, itemId: 2 });
+  it("stops a cast alone by the ×, asked first, its receiver too (D766 §B11, D822)", async () => {
     const { heard } = await casting({
       "POST /me/casts/9/end": [200, { positionMs: 61_000, isPlaying: false }],
     });
@@ -545,7 +542,6 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
     expect(heard.find((each) => each.methodAndPath === "POST /me/casts/9/end")?.body).toEqual({
       reason: "stopped",
     });
-    expect(readDeviceFilm()).toBeUndefined();
     expect(document.querySelector("dialog[open]")).toBeNull();
   });
 

@@ -227,9 +227,7 @@ function GuestsPage(props: {
     () => (isOnAReceiver ? undefined : { crumbs: [], here: titleName ?? "" }),
     [isOnAReceiver, titleName],
   );
-  useFilmInTheBar({ fileId: props.fileId, itemId: props.decision.plays?.itemId }, upward, {
-    isPlayedHere: true,
-  });
+  useFilmInTheBar({ fileId: props.fileId, itemId: props.decision.plays?.itemId }, upward);
   const panel = usePanel("for-testers");
   // A receiver, a television, keeps the film's name above its picture, as the own Play page does on
   // one (play-up.tsx's PlayBack).

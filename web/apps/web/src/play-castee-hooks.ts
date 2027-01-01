@@ -18,18 +18,14 @@ export function useIsInASession(): boolean {
 }
 
 /**
- * The cast's title (useRemoteTitle), put in the bar as this device's film, each episode as the cast
- * moves on, as the player puts its own (D787 §1); not a signed-in guest's, whose bar has the host's
- * (D787 §6); with it the bar's way back, as where the film plays here (useFilmInTheBar).
+ * The cast's title (useRemoteTitle), each episode as the cast moves on, with the bar's way back, as
+ * where the film plays here (useFilmInTheBar).
  */
 export function useCastTitlePlayed(
   casts: Resource<readonly Cast[]>,
   sent: CastOn,
 ): ReturnType<typeof useRemoteTitle> {
   const title = useRemoteTitle(casts, sent);
-  const isAGuest = useViewerMembership() !== undefined;
-  useFilmInTheBar({ fileId: sent.fileId, itemId: title.itemId }, title.upward, {
-    isPlayedHere: !isAGuest,
-  });
+  useFilmInTheBar({ fileId: sent.fileId, itemId: title.itemId }, title.upward);
   return title;
 }

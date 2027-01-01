@@ -10,7 +10,6 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 
-import { useDeviceFilmPlayed } from "./device-film-played.ts";
 import type { Route } from "./router.ts";
 import { parentOf, type Crumb, type Upward } from "./upward.ts";
 import type { VideoElement } from "@orpheum/sdk/media-element";
@@ -43,20 +42,17 @@ export interface FilmOfThePage {
 }
 
 /**
- * Puts the Play page's film in the bar, both things the bar takes from the page at once, so no page
- * hands one without the other (the owner, 2026-12-23: a cast's page handed only its film, and the
- * bar's poster went back instead of to the title's page): this device's film, where isPlayedHere
- * (useDeviceFilmPlayed, D787 §1), and the way back the bar draws while the page is open
+ * Puts the Play page's film in the bar: the way back drawn while the page is open
  * (useWayBackForTheBar, D789), its ‹ to upward's parent, its second line following video's times.
- * Every Play page calls it: the player's, a failed start's, a cast's and a guest's.
+ * Every Play page calls it: the player's, a failed start's, a cast's and a guest's. The film this
+ * device last played is kept for no bar since D913 §1: the idle bar is the pill alone.
  */
 export function useFilmInTheBar(
   film: FilmOfThePage,
   upward: Upward | undefined,
-  shown: { readonly video?: VideoElement | null | undefined; readonly isPlayedHere: boolean },
+  video?: VideoElement | null,
 ): void {
-  useDeviceFilmPlayed(film.fileId, film.itemId, shown.isPlayedHere);
-  useWayBackForTheBar(film, upward, shown.video);
+  useWayBackForTheBar(film, upward, video);
 }
 
 /**

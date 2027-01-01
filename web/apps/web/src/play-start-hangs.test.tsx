@@ -11,7 +11,6 @@ import type { JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { OpenedAsContext } from "./around-file.ts";
-import { emptyDeviceFilm, putDeviceFilm, readDeviceFilm } from "./device-film.ts";
 import { fillsWindowClass } from "./film-fullscreen.ts";
 import { Play } from "./play.tsx";
 import { playbackStartSlowAfterMs } from "./play-start-timing.ts";
@@ -40,7 +39,6 @@ let mounted: Mounted | undefined;
 afterEach(() => {
   mounted?.unmount();
   mounted = undefined;
-  emptyDeviceFilm();
   vi.useRealTimers();
 });
 
@@ -93,8 +91,7 @@ async function passMs(ms: number): Promise<void> {
 }
 
 describe("a Play page whose playback start is not answered (the owner's Chrome, 2026-12-31)", () => {
-  it("puts the film being started in the bar, with the bar's way back, not the film before it", async () => {
-    putDeviceFilm({ fileId: 7, itemId: 70 });
+  it("hands the bar the way back of the film being started, while its start is unanswered", async () => {
     const services = servedBy({
       "POST /playback": [unanswered],
       "GET /items/10": [200, { id: 10, name: "A film", playCount: 0 }],
@@ -108,8 +105,11 @@ describe("a Play page whose playback start is not answered (the owner's Chrome, 
         services,
       ),
     );
-    await settleUntil(() => readDeviceFilm()?.fileId === 2);
-    expect(readDeviceFilm()?.itemId).toBe(10);
+    await settleUntil(
+      () =>
+        mounted?.container.querySelector("output[data-way-back]")?.getAttribute("data-way-back") ===
+        "held",
+    );
     expect(
       mounted.container.querySelector("output[data-way-back]")?.getAttribute("data-way-back"),
     ).toBe("held");
