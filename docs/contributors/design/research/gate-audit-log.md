@@ -999,3 +999,14 @@ leaves none and does not spend the day's mark.
 - **Proposal, for the owner:** `web-lint` and `web-format-check` record, through `gate_audit.decided`,
   how many files their cache let them skip. A report change, saving nothing until it shows a cache
   thrown away.
+
+### 2027-01-01: make check-browser
+
+- **Runs:** 13 in the day, median 190 s, 2 failed. The slowest, 358 s (2026-12-31 16:45, the main
+  checkout, passed), at a load of 25.8 to 8.8: `web-test-browser` 184 s (only the tests the changes
+  reach), `test-e2e-reached` 174 s, 32 of 41 end-to-end tests in both passes.
+- **Needed, or tossed?** Needed: the batch since the last pass changed the player's menus
+  (`player-menus.tsx`, `target-tracks.ts`) and the cast receiver's panels and device code (D905/D906),
+  which the player's pages and the receiver load, so 32 of the 41 tests loaded or drew what changed.
+  The map narrowed the run; it did not fall back to every spec, unlike the four widenings of 12-30 and
+  12-31. Nothing tossed; no new proposal.
