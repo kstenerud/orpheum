@@ -100,9 +100,39 @@ describe("a playback that fails (D241 §7)", () => {
       ),
     );
     await fire(mounted.container.querySelector("video"), new Event("error"));
-    expect(mounted.container.querySelector('[role="alert"]')?.textContent).toContain(
+    expect(mounted.container.querySelector(".film-failed")?.textContent).toContain(
       "This cannot be played now: the folder /media/films on devnas is missing.",
     );
+  });
+
+  // The owner, 2026-10-21: the failure showed as text under the film while the spinner kept turning.
+  it("is said over the picture, in the stage, with no waiting sign drawn and none under the film", async () => {
+    const services = servedBy({
+      "POST /playback": [200, directDecision()],
+      "GET /files/2/waits": [200, {}],
+      "GET /files/2/up-next": [200, {}],
+      "GET /files/2/trickplay": [404, {}],
+      "GET /files/2/availability": [
+        200,
+        { unavailable: { reason: "rootMissing", nodeName: "devnas", path: "/media/films" } },
+      ],
+      "POST /playback/t/report": [200, {}],
+      "DELETE /playback/t": [204, null],
+    });
+    mounted = await mount(
+      withServices(
+        <IsAdminContext value={true}>
+          <Play fileId={2} start={resumes} />
+        </IsAdminContext>,
+        services,
+      ),
+    );
+    await fire(mounted.container.querySelector("video"), new Event("error"));
+    const stage = mounted.container.querySelector(".film-player__stage");
+    const note = stage?.querySelector(".film-failed");
+    expect(note?.textContent).toContain("the folder /media/films on devnas is missing");
+    expect(stage?.querySelector(".film-waits")?.hasAttribute("hidden")).toBe(true);
+    expect(mounted.container.querySelector('[role="alert"]')).toBeNull();
   });
 
   it("says the film could not play, not a prepared copy, for a film on its ladder (the owner's test, 2026-10-18)", async () => {
@@ -130,7 +160,7 @@ describe("a playback that fails (D241 §7)", () => {
     });
     mounted = await mount(withServices(<Play fileId={2} start={resumes} />, services));
     await fire(mounted.container.querySelector("video"), new Event("error"));
-    const alert = mounted.container.querySelector('[role="alert"]')?.textContent ?? "";
+    const alert = mounted.container.querySelector(".film-failed")?.textContent ?? "";
     expect(alert).toMatch(/^The film could not play: /u);
     expect(alert).not.toContain("prepared copy");
   });
@@ -247,7 +277,7 @@ describe("a playback that fails (D241 §7)", () => {
     });
     mounted = await mount(withServices(<Play fileId={2} start={resumes} />, services));
     await fire(mounted.container.querySelector("video"), new Event("error"));
-    const alert = mounted.container.querySelector('[role="alert"]')?.textContent ?? "";
+    const alert = mounted.container.querySelector(".film-failed")?.textContent ?? "";
     expect(alert).not.toContain("cannot be played now");
     expect(alert).not.toBe("");
   });
@@ -305,7 +335,7 @@ describe("a playback its film's being unreachable stopped (the owner, 2026-10-21
       mounted = await mount(withServices(<Play fileId={2} start={resumes} />, services));
       await fire(mounted.container.querySelector("video"), new Event("error"));
       // A viewer's words: plain, naming no folder (R70).
-      expect(mounted.container.querySelector('[role="alert"]')?.textContent).toContain(
+      expect(mounted.container.querySelector(".film-failed")?.textContent).toContain(
         "This cannot be played now.",
       );
       const asks = (): Heard[] =>
@@ -446,7 +476,7 @@ describe("a load that failed for good while its film can be read (the backstop, 
       let turns = 0;
       await settleUntil(() => (turns += 1) > 20); // what a fourth ask would send, answered
       expect(playbackCauses(heard)).toHaveLength(1 + loadFailedAsksAtMost);
-      expect(mounted.container.querySelector('[role="alert"]')?.textContent ?? "").not.toBe("");
+      expect(mounted.container.querySelector(".film-failed")?.textContent ?? "").not.toBe("");
     } finally {
       vi.useRealTimers();
     }
@@ -528,7 +558,7 @@ describe("a page that failed reports no stalls (D533 §3)", () => {
     try {
       const { heard, video } = await mountWaitingToLoad();
       await fire(video, new Event("error"));
-      expect(mounted?.container.querySelector('[role="alert"]')).not.toBeNull();
+      expect(mounted?.container.querySelector(".film-failed")).not.toBeNull();
       for (let wait = 0; wait < 3; wait += 1) {
         act(() => {
           vi.advanceTimersByTime(slowLoadMs);

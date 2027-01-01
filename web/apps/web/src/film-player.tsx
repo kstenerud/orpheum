@@ -19,6 +19,8 @@ import { usePlaybackFailure } from "./playback-failure.ts";
 import { useTellsTooSlowAtLowest } from "./too-slow-at-lowest.ts";
 import { playingPicture, TracksNote } from "./tracks-note.tsx";
 import { isStartThePages, playsOwnFile, type PlaybackDecision } from "./watching.ts";
+import { CentreNote } from "./centre-note.tsx";
+import { Pill } from "./pill.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { startingAudioTrack } from "./audio-track.ts";
 import type { FilmParts, MovedDown } from "./film-parts.ts";
@@ -160,6 +162,8 @@ export function Stage(
     > &
     Partial<Pick<FilmComposition, "askAbout" | "playbackId">> & {
       readonly src?: string;
+      /** Why the playback failed, in the viewer's words, drawn over the picture; none while it has not. */
+      readonly told?: string | undefined;
       readonly onError?: (error: MediaError | null) => void;
     },
 ): JSX.Element {
@@ -204,12 +208,22 @@ export function Stage(
           isFailed={failure !== undefined}
           watchLinkWait={ladder?.watchLinkWait}
         />
+        <FilmFailedNote told={props.told} />
         {Over === undefined ? null : <Over {...parts} />}
       </FilmStage>
       {Under === undefined ? null : <Under {...parts} />}
     </>
   );
   return Around === undefined ? drawn : <Around {...parts}>{drawn}</Around>;
+}
+
+/** Why the playback failed, a Pill in the picture's centre where the spinner would be (ui.md rule 15). */
+function FilmFailedNote(props: { readonly told: string | undefined }): JSX.Element | null {
+  return props.told === undefined ? null : (
+    <CentreNote className="film-failed">
+      <Pill>{props.told}</Pill>
+    </CentreNote>
+  );
 }
 
 /**
@@ -245,23 +259,19 @@ function DirectFilm(props: {
   const readLinkKbps = useBufferMeter(videoRef, props.decision.fileBitRateKbps);
   const told = useFailureTold("play.directFailed", failure, props.composition.onFailed);
   return (
-    <>
-      <Stage
-        {...props.composition}
-        videoRef={videoRef}
-        readLinkKbps={readLinkKbps}
-        failure={failure}
-        src={props.decision.url}
-        onError={(error) => {
-          const seen = mediaErrorFailure(error);
-          const said = error?.message; // the browser's own words, for the log alone (D590 §2)
-          setFailure(playbackFailureText(t, seen), seen, said === "" ? undefined : said);
-        }}
-      />
-      {told === undefined || props.composition.isFailureHidden === true ? null : (
-        <StatusNote told={{ kind: "problem", text: told }} />
-      )}
-    </>
+    <Stage
+      {...props.composition}
+      videoRef={videoRef}
+      readLinkKbps={readLinkKbps}
+      failure={failure}
+      told={props.composition.isFailureHidden === true ? undefined : told}
+      src={props.decision.url}
+      onError={(error) => {
+        const seen = mediaErrorFailure(error);
+        const said = error?.message; // the browser's own words, for the log alone (D590 §2)
+        setFailure(playbackFailureText(t, seen), seen, said === "" ? undefined : said);
+      }}
+    />
   );
 }
 
@@ -313,6 +323,7 @@ function ChunkedFilm(props: {
         videoRef={videoRef}
         readLinkKbps={ladderLinkKbpsOf(playbackRef)}
         failure={failure}
+        told={props.composition.isFailureHidden === true ? undefined : told}
         ladder={{
           offer,
           positionMs,
@@ -335,10 +346,6 @@ function ChunkedFilm(props: {
         isOnLadder={props.isOnLadder === true}
         hasTracks={hasTracks}
       />
-      {/* Its qualities are cut as it plays, no copy prepared (the owner's test, 2026-10-18). */}
-      {told === undefined || props.composition.isFailureHidden === true ? null : (
-        <StatusNote told={{ kind: "problem", text: told }} />
-      )}
     </>
   );
 }
