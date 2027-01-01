@@ -34,6 +34,19 @@ entry's **Next step**.
 
 ## Entries
 
+### F50 — `TestRestart_AReOfferRestartsItsConnectionsICEAndItsRequestsCarryOn` (`internal/core/rtcapi`): a request begun before the restart unanswered after it
+
+**Seen as:** `the request begun before the restart was not answered after it`.
+
+**Occurrences:**
+- 2027-01-01, in a D908 agent's worktree, in a full `go test ./internal/core/...` run beside other
+  agents' gate runs; it passed three times alone. The change was to the together hub and the SDK,
+  which this test does not reach. The failed log was not kept.
+
+**Next step:** at the next occurrence, keep the failed log and the load, and read whether the
+request's answer was sent before the restart's new connection was ready to carry it (a wait on a
+real timer under load).
+
 ### F49 — `TestCore_ServesThisMachinesPortBesideItsOwn` (`cmd/orpheum`): the core not ready in 60 s under `-race`
 
 **Seen as:** `waited 1m0s for the core to be ready`, at `this_machine_test.go:81`, in the nightly
