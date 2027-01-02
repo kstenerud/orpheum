@@ -46757,3 +46757,46 @@ whole paths (each file repeats its folders, the cause of the size).
 - 2: TestString_WritesAValueOnlyWhereItDiffersFromTheOneAbove
 - 3: TestFilingReport_IsMarkdownOnTheServersDiskThatTheAdminReadsBack, TestNamesApart_NamesEachByWhatItDoesNotShare
 - 4: TestMarkdownWithin_ListsFewerFilesToKeepWithinTheBound, TestReport_PastItsBoundIsRefusedNeverCut
+
+## D920 — An admin may send any problem report to the project, shown first and confirmed, to a bounded queue on Connect that an owed gate drains
+
+**Decided** (2027-01-02), by the project owner, after a beta tester asked for a checkbox that sends a
+report to the owner rather than finding the file and sending it himself: *"This should be an option on
+all problem reporting functionality (filed incorrectly, report a problem, etc), but only offered to an
+admin account. The tester is shown what will be sent and confirms. We only disguise information where
+it would be of no use anyway. We don't disguise information that is important, because the munging
+process could erase the very information we need. It goes to orpheum.dev, with per-ip rate limiting,
+total rate limiting, and a max queue size on orpheum.dev. On our side, we make another owed gate to go
+through the list, so you'd need a deterministic way to fetch them locally, deleting them from the
+orpheum.dev queue in the process."* Asked where the queue lives, what is disguised, how it is fetched
+and its limits, the owner chose each recommendation. Amends D306 §3 ("nothing leaves the server by
+itself") and D524 §4 (a report is downloaded): a report still leaves only when an admin sends it.
+
+1. **Every kind of problem report can be sent**: a filing report (D306 §3, D919), a problem report
+   (D524, the cast remote's among them) and `orpheum bugreport`'s (D524 §5). Only an admin is
+   offered it; a report a member made is sent by the admin from the list of reports.
+2. **The admin sees exactly what will be sent, and confirms.** The text shown is the text sent; no
+   switch sends on its own.
+3. **The sent form hides only what is of no use**: household people's names and email addresses,
+   and public IP addresses, become tags. Titles, paths, file names, LAN addresses, logs and probes go
+   as they are: hiding them could hide the fault. Secrets, tokens and guest links are in no report.
+4. **It goes to the project's Connect**: production's connectd at `api.orpheum-app.com` keeps the
+   real queue; staging's at `orpheum.dev` runs the same endpoint, for testing. A core sends to the
+   Connect it is built for, whether or not the household uses Connect.
+5. **Connect bounds the queue**: per IP, 5 an hour and 20 a day; from everyone, 200 a day; at most
+   500 reports and 512 MiB queued; a report at most 4 MiB (D919 §4). A full queue refuses with
+   "try again later" and never drops a report already queued. The numbers are configuration.
+6. **An owed gate drains it.** A script reaches connectd's operator endpoint on its host's loopback
+   over SSH, as the operator panel is reached: no credential on the internet. It fetches the queue
+   oldest first, writes each report to a private folder in orpheum-ops, and deletes one from the
+   queue only once it is written, so a fetch cut short loses nothing and a second fetch writes nothing
+   twice. The session's start says when reports wait, as the morning CI look does (D907 §5).
+
+**Not chosen:** the shareable form as the sent one (its tags hide the titles and paths a fault is
+in); a standing "always send" switch (a report would leave with no person acting); an HTTPS drain
+with an operator token (a credential on the internet that empties the queue); the queue on staging
+alone (staging is redeployed and its database may be reset).
+
+**Direct form:** this is the direct form.
+
+**Status:** decided (2027-01-02).
