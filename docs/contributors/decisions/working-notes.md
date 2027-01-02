@@ -46707,3 +46707,49 @@ a sweep run by the reminder itself (the owner orders it: it spends agents and th
 - 2: test_sweep_counts.py "test_the_report_says_the_change_since_the_last_sweep", "test_every_count_names_a_kind_the_catalogue_has"
 - 4: test_gate_audit.py "test_the_technical_sweep_is_owed_once_a_day_apart_from_any_check_type", "test_every_recorded_run_asks_whether_the_sweep_is_owed_and_prints_it"
 - 5: test_debt_kinds.py "test_a_fix_or_refactor_naming_no_kind_is_refused", "test_a_commit_in_a_range_is_read_with_the_kinds_of_its_own_tree", "test_every_code_debt_row_names_kinds_the_catalogue_has_or_a_dash"
+
+## D919 — A report lists paths as a tree with facts in bracketed dimensions, and the filing report so draws its files within its bound
+
+**Decided** (2027-01-02), by the project owner, after the sweep's L1 (a report read past 4 MiB cut
+short): *"before that I want to know what causes a report to grow to over 4mb and why that becomes a
+problem."* On the file list: *"Another thing that could defuse the size potential bomb would be to
+generate the files list similar to how the tree command does, which would deduplicate much of the path
+section of each file."* On the facts: *"we could just come up with a standardized way to represent
+them, such as perhaps enclosing in [] and () and {} or other such delimiters (with a legend at the top
+so that it's clear)."* And: *"ok that notation sounds good, and yes we should include the sidecars.
+Also, I think that this notation would be useful in general when reporting things, so we should keep
+the code generic. Perhaps include a larger series of delimiters the code can choose from (higher in
+unicode but still visually distinct) so that you can pass as many dimensions in as you want and it
+handles it. The only one we have to avoid is <> since they'll be interpreted as HTML."* Amends D306
+§3's table of a report's files.
+
+1. **The notation** is `internal/platform/facttree`, the one way a report lists paths with facts.
+   Paths are drawn as the tree command draws them, each folder once, in name order. Each of any
+   number of dimensions has its own pair of single-column brackets, in order `[] () {} «» ⟦⟧ ⦃⦄ ⦅⦆
+   ⟬⟭ ⁅⁆ ⦇⦈ ⌈⌉ ⌊⌋`, repeated doubled past the list, then tripled; never `<>` nor anything like it.
+   A legend above the tree names them.
+2. **A value is written only where it differs.** A value two or more entries in a folder share is
+   written once, beside the folder; beneath, an entry writes a value only where it differs from the
+   nearest one above, and "—" for none beneath a folder that has one. A folder may carry notes: lines
+   without facts, after its entries.
+3. **The filing report draws its files with it**, in three dimensions: what the path was read as,
+   how and why it was filed and as what, and its identification. Its files' sidecars (NFO files,
+   subtitles, images) are notes, one line per folder and kind, naming each by what it does not share
+   with the others, the first 30 and how many more.
+4. **A report keeps within its bound** (4 MiB). Written, it lists fewer of its files until it fits,
+   and says how many it lists; a report past the bound is refused, on write and on read, never cut,
+   and the Libraries page says it is too large to show and is on the server's disk.
+
+**Not chosen:** a report cut where the bound falls (it hides the end without saying so); a table of
+whole paths (each file repeats its folders, the cause of the size).
+
+**Direct form:** this is the direct form.
+
+**Status:** decided (2027-01-02).
+
+**Proven by:**
+
+- 1: TestPairs_AreDistinctNarrowAndNeverAngleBrackets, TestString_DrawsEachFolderOnceInNameOrder, TestString_KeepsEachEntryOnOneLine, TestString_LinesUpTheFactsButALongNameOnlyPushesItsOwn
+- 2: TestString_WritesAValueOnlyWhereItDiffersFromTheOneAbove
+- 3: TestFilingReport_IsMarkdownOnTheServersDiskThatTheAdminReadsBack, TestNamesApart_NamesEachByWhatItDoesNotShare
+- 4: TestMarkdownWithin_ListsFewerFilesToKeepWithinTheBound, TestReport_PastItsBoundIsRefusedNeverCut

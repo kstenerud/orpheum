@@ -519,8 +519,8 @@ func (q *Queries) ListFileWorks(ctx context.Context, libraryID int64) ([]ListFil
 }
 
 const listFilesOfWork = `-- name: ListFilesOfWork :many
-SELECT file.id, place.path, file_filing.filing, file_filing.filing_reason, file.size_bytes, place.node_id,
-  work.id AS work_id, work.kind AS work_kind, item.identification_state,
+SELECT file.id, place.id AS place_id, place.path, file_filing.filing, file_filing.filing_reason, file.size_bytes,
+  place.node_id, work.id AS work_id, work.kind AS work_kind, item.identification_state,
   CAST(coalesce(work_text.name, '') AS TEXT) AS work_name, item.year,
   grp.number AS group_number, position.number_in_group
 FROM work
@@ -548,6 +548,7 @@ type ListFilesOfWorkParams struct {
 
 type ListFilesOfWorkRow struct {
 	ID                  int64
+	PlaceID             int64
 	Path                string
 	Filing              string
 	FilingReason        *string
@@ -575,6 +576,7 @@ func (q *Queries) ListFilesOfWork(ctx context.Context, arg ListFilesOfWorkParams
 		var i ListFilesOfWorkRow
 		if err := rows.Scan(
 			&i.ID,
+			&i.PlaceID,
 			&i.Path,
 			&i.Filing,
 			&i.FilingReason,
@@ -1966,11 +1968,17 @@ const listSidecarsBesidePlaces = `-- name: ListSidecarsBesidePlaces :many
 SELECT CAST(beside.file_id AS INTEGER) AS id, CAST(beside.attached_to_place AS INTEGER) AS place_id, beside.path,
   CAST(file.sidecar_kind AS TEXT) AS sidecar_kind, file.size_bytes, beside.modified_at_ms
 FROM place AS beside
-CROSS JOIN file ON file.id = beside.file_id AND file.sidecar_kind IN ('nfo', 'image')
-WHERE beside.attached_to_place IN (SELECT value FROM json_each(CAST(?1 AS TEXT)))
+CROSS JOIN file ON file.id = beside.file_id
+  AND file.sidecar_kind IN (SELECT value FROM json_each(CAST(?1 AS TEXT)))
+WHERE beside.attached_to_place IN (SELECT value FROM json_each(CAST(?2 AS TEXT)))
   AND beside.removed_at_ms IS NULL
 ORDER BY beside.path
 `
+
+type ListSidecarsBesidePlacesParams struct {
+	SidecarKindsJSON string
+	PlaceIdsJSON     string
+}
 
 type ListSidecarsBesidePlacesRow struct {
 	ID           int64
@@ -1981,11 +1989,12 @@ type ListSidecarsBesidePlacesRow struct {
 	ModifiedAtMs *int64
 }
 
-// The NFO files and images attached to the places named (a JSON array of ids), in whatever library's
-// folder: what each place of a copied file says on disk, which scores it and fills in what the place
-// that speaks for the file lacks (D664 sections 1, 3).
-func (q *Queries) ListSidecarsBesidePlaces(ctx context.Context, placeIdsJson string) ([]ListSidecarsBesidePlacesRow, error) {
-	rows, err := q.db.QueryContext(ctx, listSidecarsBesidePlaces, placeIdsJson)
+// The sidecars of the kinds named (a JSON array) attached to the places named (a JSON array of ids),
+// in whatever library's folder: the NFO files and images of each place of a copied file, which score
+// it and fill in what the place that speaks for the file lacks (D664 sections 1, 3); and every kind,
+// for a report of how a work was filed (D919).
+func (q *Queries) ListSidecarsBesidePlaces(ctx context.Context, arg ListSidecarsBesidePlacesParams) ([]ListSidecarsBesidePlacesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listSidecarsBesidePlaces, arg.SidecarKindsJSON, arg.PlaceIdsJSON)
 	if err != nil {
 		return nil, err
 	}

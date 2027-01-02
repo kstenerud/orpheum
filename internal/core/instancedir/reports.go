@@ -6,7 +6,6 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -14,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kstenerud/orpheum/internal/platform/bounded"
 	"github.com/kstenerud/orpheum/internal/platform/errs"
 	"github.com/kstenerud/orpheum/internal/platform/readonly"
 	"github.com/kstenerud/orpheum/pkg/atomics"
@@ -30,8 +30,12 @@ var reportNamePattern = regexp.MustCompile(`^[a-z-]+-\d+-\d{8}T\d{6}Z\.md$`)
 // ErrBadReportName is a report's name that is not one this server makes.
 var ErrBadReportName = errors.New("not a report's name")
 
-// reportMostBytes bounds a report read back: a report lists a title's or a series' files.
-const reportMostBytes = 4 << 20
+// ReportMostBytes bounds a report, written and read back: a report lists a title's or a series'
+// files, and one past it is refused, never cut, so what is read back is what was written (D919).
+const ReportMostBytes = 4 << 20
+
+// ErrReportTooLarge is a report past ReportMostBytes.
+var ErrReportTooLarge = errors.New("the report is larger than a report may be")
 
 // ReportFile is one report in the reports directory.
 type ReportFile struct {
@@ -45,7 +49,8 @@ func (directories *Directories) ReportPath(name string) string {
 	return filepath.Join(directories.backupsDirectory, reportsDirectoryName, name)
 }
 
-// WriteReport keeps a report, atomically, mode 0600, and returns where it is.
+// WriteReport keeps a report, atomically, mode 0600, and returns where it is; ErrReportTooLarge past
+// ReportMostBytes.
 func (directories *Directories) WriteReport(name string, contents []byte) (path string, err error) {
 	reports, err := directories.openReports(true)
 	if err != nil {
@@ -54,6 +59,9 @@ func (directories *Directories) WriteReport(name string, contents []byte) (path 
 	defer func() { err = errors.Join(err, errs.WrapIf("close the reports directory", reports.Close())) }()
 	if !reportNamePattern.MatchString(name) {
 		return "", fmt.Errorf("%q: %w", name, ErrBadReportName)
+	}
+	if len(contents) > ReportMostBytes {
+		return "", fmt.Errorf("report %s of %d bytes: %w", name, len(contents), ErrReportTooLarge)
 	}
 	if err = atomics.WriteFile(reports, name, contents, fileMode); err != nil {
 		return "", fmt.Errorf("write report %s: %w", name, err)
@@ -88,7 +96,8 @@ func (directories *Directories) ListReports() ([]ReportFile, error) {
 	return files, nil
 }
 
-// ReadReport reads a report back; ErrNotFound when there is none of that name.
+// ReadReport reads a report back; ErrNotFound when there is none of that name, and ErrReportTooLarge
+// when one on the disk is past ReportMostBytes, as a hand's edit can make it.
 func (directories *Directories) ReadReport(name string) (contents []byte, err error) {
 	if !reportNamePattern.MatchString(name) {
 		return nil, fmt.Errorf("%q: %w", name, ErrBadReportName)
@@ -109,7 +118,10 @@ func (directories *Directories) ReadReport(name string) (contents []byte, err er
 		return nil, fmt.Errorf("open report %s: %w", name, err)
 	}
 	defer readonly.Close(file)
-	contents, err = io.ReadAll(io.LimitReader(file, reportMostBytes))
+	contents, err = bounded.ReadAll(file, ReportMostBytes)
+	if errors.Is(err, bounded.ErrTooLarge) {
+		return nil, fmt.Errorf("report %s: %w", name, ErrReportTooLarge)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("read report %s: %w", name, err)
 	}

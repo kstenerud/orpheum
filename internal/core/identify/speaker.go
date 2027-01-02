@@ -12,6 +12,8 @@ import (
 	"maps"
 	"path"
 	"slices"
+	"strconv"
+	"strings"
 
 	"github.com/kstenerud/orpheum/internal/core/library"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
@@ -128,6 +130,15 @@ func compareSpeakers(first, second scoredPlace) int {
 	)
 }
 
+// sidecarKindsJSON is the kinds of sidecar a query asks for, as the JSON array it takes.
+func sidecarKindsJSON(kinds ...nodeproto.SidecarKind) string {
+	quoted := make([]string, len(kinds))
+	for index, kind := range kinds {
+		quoted[index] = strconv.Quote(string(kind))
+	}
+	return "[" + strings.Join(quoted, ",") + "]"
+}
+
 // readBeside reads the NFO files and images attached to the places, each place's last NFO in its
 // path's order being the one it has, as a library's pass reads its own.
 func readBeside(
@@ -137,7 +148,9 @@ func readBeside(
 	if err != nil {
 		return fmt.Errorf("encode %d place ids: %w", len(byPlace), err)
 	}
-	sidecars, err := queries.ListSidecarsBesidePlaces(ctx, string(encoded))
+	sidecars, err := queries.ListSidecarsBesidePlaces(ctx, sqlcgen.ListSidecarsBesidePlacesParams{
+		SidecarKindsJSON: sidecarKindsJSON(nodeproto.SidecarNFO, nodeproto.SidecarImage), PlaceIdsJSON: string(encoded),
+	})
 	if err != nil {
 		return fmt.Errorf("list what lies beside %d places: %w", len(byPlace), err)
 	}

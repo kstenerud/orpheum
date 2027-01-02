@@ -4,15 +4,21 @@ package identify
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"path"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/kstenerud/orpheum/internal/core/instancedir"
 	"github.com/kstenerud/orpheum/internal/core/library"
+	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/platform/facttree"
 	"github.com/kstenerud/orpheum/internal/platform/ptr"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
@@ -54,6 +60,9 @@ type FilingReport struct {
 // filesReported bounds how many files a report lists: a series of many seasons.
 const filesReported = 2000
 
+// sidecarNamesListed bounds how many names a folder's line of sidecars of one kind lists.
+const sidecarNamesListed = 30
+
 // Report writes a report of how a film, an episode or a series was filed, and returns it.
 func (reports *FilingReports) Report(ctx context.Context, itemID int64) (FilingReport, error) {
 	queries := reports.database.Read()
@@ -72,14 +81,40 @@ func (reports *FilingReports) Report(ctx context.Context, itemID int64) (FilingR
 	if err != nil {
 		return FilingReport{}, err
 	}
+	sidecars, err := sidecarsOf(ctx, queries, files)
+	if err != nil {
+		return FilingReport{}, err
+	}
 	now := reports.clock.Now().UTC()
-	text := work.markdown(reports.version, now, files)
+	text := work.markdownWithin(instancedir.ReportMostBytes, reports.version, now, files, sidecars)
 	name := "filed-wrongly-" + strconv.FormatInt(itemID, 10) + "-" + now.Format(instancedir.TimeLayout) + ".md"
-	path, err := reports.reports.WriteReport(name, []byte(text))
+	kept, err := reports.reports.WriteReport(name, []byte(text))
 	if err != nil {
 		return FilingReport{}, fmt.Errorf("keep the report of item %d: %w", itemID, err)
 	}
-	return FilingReport{Name: name, Path: path, Markdown: text}, nil
+	return FilingReport{Name: name, Path: kept, Markdown: text}, nil
+}
+
+// sidecarsOf is every sidecar attached to the files' places: their NFO files, subtitles and images.
+func sidecarsOf(
+	ctx context.Context, queries *sqlcgen.Queries, files []sqlcgen.ListFilesOfWorkRow,
+) ([]sqlcgen.ListSidecarsBesidePlacesRow, error) {
+	places := make([]int64, len(files))
+	for index, file := range files {
+		places[index] = file.PlaceID
+	}
+	encoded, err := json.Marshal(places)
+	if err != nil {
+		return nil, fmt.Errorf("encode %d place ids: %w", len(places), err)
+	}
+	sidecars, err := queries.ListSidecarsBesidePlaces(ctx, sqlcgen.ListSidecarsBesidePlacesParams{
+		SidecarKindsJSON: sidecarKindsJSON(nodeproto.SidecarNFO, nodeproto.SidecarSubtitle, nodeproto.SidecarImage),
+		PlaceIdsJSON:     string(encoded),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list the sidecars of %d places: %w", len(places), err)
+	}
+	return sidecars, nil
 }
 
 // List lists the reports, newest first.
@@ -159,9 +194,31 @@ func (reports *FilingReports) workOf(
 	return work, nil
 }
 
-// markdown is the report's text. Each file is named by its path below its library's folder, which
-// is what the parser reads; the folder itself, the server's own, is left out.
-func (work reportedWork) markdown(version string, at time.Time, files []sqlcgen.ListFilesOfWorkRow) string {
+// markdownWithin is the report's text, listing as many of its files as keep it within most bytes:
+// all of them, unless so many have names so long that it would not fit (D919).
+func (work reportedWork) markdownWithin(
+	most int, version string, at time.Time, files []sqlcgen.ListFilesOfWorkRow,
+	sidecars []sqlcgen.ListSidecarsBesidePlacesRow,
+) string {
+	listed := len(files)
+	for {
+		text := work.markdown(version, at, files[:listed], sidecars, listed < len(files))
+		if len(text) <= most || listed == 1 {
+			return text
+		}
+		listed /= 2
+	}
+}
+
+// markdown is the report's text. Its files are drawn as a tree of the folders below their
+// library's folder, which is what the parser reads; the folder itself, the server's own, is left
+// out. Beside each file is what its path was read as, how it was filed and how it is identified,
+// each written only where it differs from the one above it; beneath, its sidecars, one line for each
+// kind in each folder (D919).
+func (work reportedWork) markdown(
+	version string, at time.Time, files []sqlcgen.ListFilesOfWorkRow, sidecars []sqlcgen.ListSidecarsBesidePlacesRow,
+	isCut bool,
+) string {
 	var text strings.Builder
 	fmt.Fprintf(&text, "# Filed wrongly: %s\n\n", markdownText(work.name))
 	fmt.Fprintf(&text, "- Orpheum %s, %s\n", version, at.Format(time.RFC3339))
@@ -177,60 +234,156 @@ func (work reportedWork) markdown(version string, at time.Time, files []sqlcgen.
 	fmt.Fprintf(&text, "- Filed as the %s %q%s, %s (%s%s)\n\n", work.kind, work.name, yearText(work.year),
 		work.identification, matched, guess)
 	text.WriteString("Edit anything here you would rather not post, such as names of your own, before posting " +
-		"it as an issue.\n\n## Its files\n\n" +
-		"| Path in the library | Read from the path as | Filed as |\n| --- | --- | --- |\n")
+		"it as an issue.\n\n## Its files\n\n")
+	tree := facttree.New("read from the path", "filed as: how, why → where", "identification")
+	reported := map[int64]bool{}
 	for _, file := range files {
 		relative := work.relative(file.Path)
-		fmt.Fprintf(&text, "| `%s` | %s | %s |\n", strings.ReplaceAll(relative, "`", "'"),
-			markdownText(work.readAs(relative)), markdownText(filedAs(file)))
+		tree.Add(relative, work.readAs(relative), work.filedAs(file), ptr.ValueOrZero(file.IdentificationState))
+		reported[file.PlaceID] = true
 	}
-	if len(files) == filesReported {
-		fmt.Fprintf(&text, "\nOnly the first %d files are listed.\n", filesReported)
+	work.addSidecars(tree, sidecars, reported)
+	drawn := tree.String()
+	fence := "```"
+	for strings.Contains(drawn, fence) {
+		fence += "`"
+	}
+	text.WriteString(fence + "text\n" + drawn + fence + "\n")
+	if isCut || len(files) == filesReported {
+		fmt.Fprintf(&text, "\nOnly the first %d files are listed.\n", len(files))
 	}
 	text.WriteString("\n## What it should have been\n\n(Say here what you expected.)\n")
 	return text.String()
 }
 
+// sidecarKindName is the words a line of several sidecars of a kind says.
+func sidecarKindName(kind string) string {
+	switch nodeproto.SidecarKind(kind) {
+	case nodeproto.SidecarNFO:
+		return "NFO files"
+	case nodeproto.SidecarSubtitle:
+		return "subtitles"
+	case nodeproto.SidecarImage:
+		return "images"
+	}
+	return kind + " files"
+}
+
+// addSidecars adds the sidecars of the files reported: one alone in its folder by its name, several
+// of a kind in a folder as one line that counts them and names them by what they do not share.
+func (work reportedWork) addSidecars(
+	tree *facttree.Tree, sidecars []sqlcgen.ListSidecarsBesidePlacesRow, reported map[int64]bool,
+) {
+	type folderKind struct{ folder, kind string }
+	names := map[folderKind][]string{}
+	for _, sidecar := range sidecars {
+		if !reported[sidecar.PlaceID] {
+			continue
+		}
+		relative := work.relative(sidecar.Path)
+		group := folderKind{folder: path.Dir(relative), kind: sidecar.SidecarKind}
+		if group.folder == "." {
+			group.folder = ""
+		}
+		names[group] = append(names[group], path.Base(relative))
+	}
+	for group, named := range names {
+		slices.Sort(named)
+		named = slices.Compact(named)
+		if len(named) == 1 {
+			tree.Note(group.folder, named[0])
+			continue
+		}
+		tree.Note(group.folder, fmt.Sprintf("%d %s: %s", len(named), sidecarKindName(group.kind), namesApart(named)))
+	}
+}
+
+// namesApart is names, sorted, each shown by what follows the start they all share, the first
+// sidecarNamesListed of them.
+func namesApart(names []string) string {
+	shared := names[0]
+	for _, name := range names[1:] {
+		for !strings.HasPrefix(name, shared) {
+			_, size := utf8.DecodeLastRuneInString(shared)
+			shared = shared[:len(shared)-size]
+		}
+	}
+	shown := make([]string, 0, min(len(names), sidecarNamesListed))
+	for _, name := range names[:min(len(names), sidecarNamesListed)] {
+		if shared == "" {
+			shown = append(shown, name)
+		} else {
+			shown = append(shown, "…"+strings.TrimPrefix(name, shared))
+		}
+	}
+	listed := strings.Join(shown, ", ")
+	if len(names) > sidecarNamesListed {
+		listed += fmt.Sprintf(" and %d more", len(names)-sidecarNamesListed)
+	}
+	return listed
+}
+
 // relative is a path below the library's folder that holds it, or the path as it is under none.
-func (work reportedWork) relative(path string) string {
-	relative, _ := belowRoots(path, work.roots)
+func (work reportedWork) relative(reported string) string {
+	relative, _ := belowRoots(reported, work.roots)
 	return relative
 }
 
-// readAs is what the parser reads from a path in the work's library, as the pass would.
+// readAs is what the parser reads from a path in the work's library, as the pass would: the name
+// only where it is not the work's.
 func (work reportedWork) readAs(relative string) string {
 	parsed := ParsePath(relative)
 	if work.libraryKind == library.LibraryKindSeries {
 		parsed = ParseEpisodePath(relative)
 	}
+	named := ""
+	if parsed.Name != work.name {
+		named = fmt.Sprintf("%q ", parsed.Name)
+	}
 	if parsed.Kind != library.TitleKindEpisode {
-		return fmt.Sprintf("%s %q%s", parsed.Kind, parsed.Name, yearText(int64(parsed.Year)))
+		year := strings.TrimSpace(yearText(int64(parsed.Year)))
+		return strings.TrimSpace(fmt.Sprintf("%s %s%s", parsed.Kind, named, year))
 	}
 	if parsed.IsUnnumbered {
-		return fmt.Sprintf("an episode of %q with no number, named %q", parsed.Name, parsed.EpisodeName)
+		return fmt.Sprintf("%sno number, %q", named, parsed.EpisodeName)
 	}
 	place := fmt.Sprintf("S%02dE%02d", parsed.Season, parsed.Episode)
 	if parsed.EpisodeEnd > parsed.Episode {
 		place += fmt.Sprintf("-E%02d", parsed.EpisodeEnd)
 	}
-	return fmt.Sprintf("an episode of %q, %s", parsed.Name, place)
+	return named + place
 }
 
-// filedAs is how a file was filed: its filing and why, and the title it is in.
-func filedAs(file sqlcgen.ListFilesOfWorkRow) string {
+// filedAs is how a file was filed: its filing, why, and the title it is in.
+func (work reportedWork) filedAs(file sqlcgen.ListFilesOfWorkRow) string {
 	filed := file.Filing
 	if reason := ptr.ValueOrZero(file.FilingReason); reason != "" {
-		filed += " (" + reason + ")"
+		filed += ", " + reason
 	}
-	title := fmt.Sprintf("%s %q%s", file.WorkKind, file.WorkName, yearText(ptr.ValueOrZero(file.Year)))
-	if file.WorkKind == library.TitleKindEpisode {
-		if file.NumberInGroup == nil {
-			title += fmt.Sprintf(", season %d, no number", ptr.ValueOrZero(file.GroupNumber))
-		} else {
-			title += fmt.Sprintf(", S%02dE%02d", ptr.ValueOrZero(file.GroupNumber), *file.NumberInGroup)
+	return filed + " → " + work.titleOf(file)
+}
+
+// titleOf is the title a file was filed in: an episode by its place and name, another title by its
+// kind, and its name and year where they are not the work's.
+func (work reportedWork) titleOf(file sqlcgen.ListFilesOfWorkRow) string {
+	if file.WorkKind != library.TitleKindEpisode {
+		title := file.WorkKind
+		if file.WorkName != work.name {
+			title += fmt.Sprintf(" %q", file.WorkName)
 		}
+		if year := ptr.ValueOrZero(file.Year); year != work.year {
+			title += yearText(year)
+		}
+		return title
 	}
-	return filed + ": " + title + ", " + ptr.ValueOrZero(file.IdentificationState)
+	title := fmt.Sprintf("season %d, no number", ptr.ValueOrZero(file.GroupNumber))
+	if file.NumberInGroup != nil {
+		title = fmt.Sprintf("S%02dE%02d", ptr.ValueOrZero(file.GroupNumber), *file.NumberInGroup)
+	}
+	if file.WorkName != "" {
+		title += fmt.Sprintf(" %q", file.WorkName)
+	}
+	return title
 }
 
 // yearText is " (1995)", or nothing for no year.

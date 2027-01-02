@@ -4,6 +4,7 @@ package api_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"os"
 	"strings"
@@ -11,12 +12,14 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/auth"
+	"github.com/kstenerud/orpheum/internal/core/instancedir"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
 
-// An admin's report of a work filed wrongly is a Markdown file on the server's disk, naming each of
-// its files by its path in the library, what the path was read as and how it was filed, and the
-// Libraries page reads it back; nothing leaves the server, and no one else may ask (D306 §3).
+// An admin's report of a work filed wrongly is a Markdown file on the server's disk, drawing its
+// files and their sidecars as a tree of their folders in the library, with what each path was read
+// as and how it was filed (D919), and the Libraries page reads it back, or says it is too large to
+// rather than cut it; nothing leaves the server, and no one else may ask (D306 §3).
 func TestFilingReport_IsMarkdownOnTheServersDiskThatTheAdminReadsBack(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
@@ -24,14 +27,31 @@ func TestFilingReport_IsMarkdownOnTheServersDiskThatTheAdminReadsBack(t *testing
 	harness.shelve(t)
 	storetest.ExecRaw(t, harness.databasePath,
 		"UPDATE place SET path = '/m/Brass Arena/Brass Arena - S01E01 - Pilot.mkv' WHERE id = 2")
+	for index, sidecar := range []struct{ kind, path string }{
+		{"subtitle", "subs/a.srt"}, {"subtitle", "subs/b.srt"}, {"nfo", "Brass Arena - S01E01 - Pilot.nfo"},
+	} {
+		id := 900 + index
+		storetest.ExecRaw(t, harness.databasePath, fmt.Sprintf(
+			"INSERT INTO file (id, size_bytes, sidecar_kind) VALUES (%d, 20, '%s')", id, sidecar.kind))
+		storetest.ExecRaw(t, harness.databasePath, fmt.Sprintf(
+			"INSERT INTO place (id, file_id, node_id, path, reported_path_raw, read_outcome, attached_to_place, "+
+				"first_seen_at_ms, last_seen_at_ms) "+
+				"VALUES (%d, %d, 1, '/m/Brass Arena/%s', CAST('%s' AS BLOB), 'read', 2, 1, 1)",
+			id, id, sidecar.path, sidecar.path))
+	}
 	made := harness.do(t, http.MethodPost, "/items/20/filing-report", admin, nil)
 	var report api.FilingReportBody
 	if err := json.Unmarshal([]byte(made.body), &report); err != nil || made.status != http.StatusCreated {
 		t.Fatalf("POST /items/20/filing-report = %d %s", made.status, made.body)
 	}
 	for _, want := range []string{
-		"# Filed wrongly: Brass Arena", "Orpheum test", "| `Brass Arena/Brass Arena - S01E01 - Pilot.mkv` |",
-		`an episode of "Brass Arena", S01E01`, `episode "Pilot"`, "## What it should have been",
+		"# Filed wrongly: Brass Arena", "Orpheum test",
+		"Legend: [read from the path]  (filed as: how, why → where)  {identification}",
+		"└── Brass Arena/\n",
+		`    ├── Brass Arena - S01E01 - Pilot.mkv  [S01E01]  (listed → S01E01 "Pilot")  {identified}`,
+		"    ├── subs/\n    │   └── 2 subtitles: a.srt, b.srt\n",
+		"    └── Brass Arena - S01E01 - Pilot.nfo\n",
+		"## What it should have been",
 	} {
 		if !strings.Contains(report.Markdown, want) {
 			t.Errorf("the report says:\n%s\nwant %q in it", report.Markdown, want)
@@ -54,6 +74,11 @@ func TestFilingReport_IsMarkdownOnTheServersDiskThatTheAdminReadsBack(t *testing
 	}
 	wantError(t, harness.do(t, http.MethodGet, "/filing-reports/..%2Fsecret.key", admin, nil),
 		http.StatusUnprocessableEntity, api.CodeInvalidRequest)
+	if err = os.WriteFile(report.Path, []byte(strings.Repeat("x", instancedir.ReportMostBytes+1)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	wantError(t, harness.do(t, http.MethodGet, "/filing-reports/"+report.Name, admin, nil),
+		http.StatusUnprocessableEntity, api.CodeUnreadable)
 	wantError(t, harness.do(t, http.MethodPost, "/items/99/filing-report", admin, nil), http.StatusNotFound,
 		api.CodeNotFound)
 	if _, err = harness.authService.CreateUser(t.Context(),

@@ -3,8 +3,11 @@
 package instancedir
 
 import (
+	"errors"
 	"os"
+	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -40,5 +43,31 @@ func TestListReports_ReportsWrittenTogetherListByNameBackwards(t *testing.T) {
 	slices.Reverse(want)
 	if !slices.Equal(got, want) {
 		t.Errorf("ListReports = %v, want %v", got, want)
+	}
+}
+
+// A report past its bound is refused, written or read back, never cut: what is read back is what
+// was written, whole, or an error saying why not (D919).
+func TestReport_PastItsBoundIsRefusedNeverCut(t *testing.T) {
+	t.Parallel()
+	directories := prepareTemporaryDirectories(t)
+	const name = "filed-wrongly-1-20270102T120000Z.md"
+	whole := []byte(strings.Repeat("x", ReportMostBytes))
+	if _, err := directories.WriteReport(name, whole); err != nil {
+		t.Fatalf("WriteReport at the bound: %v; want it kept", err)
+	}
+	if read, err := directories.ReadReport(name); err != nil || len(read) != ReportMostBytes {
+		t.Fatalf("ReadReport at the bound = %d bytes, %v; want it whole", len(read), err)
+	}
+	if _, err := directories.WriteReport(name, append(whole, 'x')); !errors.Is(err, ErrReportTooLarge) {
+		t.Errorf("WriteReport past the bound: %v; want ErrReportTooLarge", err)
+	}
+	path := directories.ReportPath(name)
+	if err := os.WriteFile(filepath.Clean(path), append(whole, "edited by hand"...), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if read, err := directories.ReadReport(name); !errors.Is(err, ErrReportTooLarge) {
+		t.Errorf("ReadReport of a report grown past the bound on the disk = %d bytes, %v; want ErrReportTooLarge",
+			len(read), err)
 	}
 }

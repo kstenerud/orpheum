@@ -465,6 +465,11 @@
 //     TestPass_AFilmAndASeriesAreDatedByTheirSourcesDayElseTheirYear,
 //     TestMatch_AFilmIsDatedByItsProvidersReleaseDate.
 //
+//   - A filing report draws its files and their sidecars with facttree, and lists fewer of its files,
+//     saying so, rather than pass its bound (D919 §3–4). Enforced by
+//     TestMarkdownWithin_ListsFewerFilesToKeepWithinTheBound and
+//     TestNamesApart_NamesEachByWhatItDoesNotShare.
+//
 // # Read before changing
 //
 //   - D170: one source per title, fetched once; a refetch is a person's act or, since D213, the

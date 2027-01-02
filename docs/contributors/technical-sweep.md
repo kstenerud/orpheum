@@ -64,12 +64,13 @@ measuring, counting with grep, and having a finding verified by someone else.
 
 | Date       | Report                                                     | Base                                                                                                                          | Findings | Open |
 | ---------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------: | ---: |
-| 2027-01-01 | [sweep-2027-01-01.md](design/research/sweep-2027-01-01.md) | "build(gates): the technical sweep: a catalogue of debt kinds, its counts, a daily reminder and the Debt-Kind trailer (D918)" |       27 |   27 |
+| 2027-01-01 | [sweep-2027-01-01.md](design/research/sweep-2027-01-01.md) | "build(gates): the technical sweep: a catalogue of debt kinds, its counts, a daily reminder and the Debt-Kind trailer (D918)" |       27 |   26 |
 
 ### Open findings
 
 From the sweep of 2027-01-01, by its report's ids. Proposed to the owner: H1 and H2 (a cast's and a
 seat's owners), M1 (cast policy in one place), M5 (the connection's lifetime out of the views), M6
 and M7 (K28: the storage gate and the views lint to match what they guard), M8 (a gate on readers
-marked to go after a release), M14 (one end for a cast), L1 (a report past its bound). Open until a
-batch takes them: M2–M4, M9–M13, L2–L11.
+marked to go after a release), M14 (one end for a cast). Open until a batch takes them: M2–M4,
+M9–M13, L2–L11. Closed: L1, by "fix(identify): the filing report draws its files as a tree with their
+facts and sidecars, within its bound (D919)".

@@ -155,6 +155,9 @@ func (server *Server) getFilingReport(ctx context.Context, input *FilingReportIn
 	switch {
 	case errors.Is(err, instancedir.ErrNotFound):
 		return nil, newError(http.StatusNotFound, CodeNotFound, "no such report")
+	case errors.Is(err, instancedir.ErrReportTooLarge):
+		return nil, newError(http.StatusUnprocessableEntity, CodeUnreadable,
+			"the report is too large to show; it is on the server's disk")
 	case errors.Is(err, instancedir.ErrBadReportName):
 		return nil, invalidRequestAt(http.StatusUnprocessableEntity, "path.name", "not a report's name")
 	case err != nil:

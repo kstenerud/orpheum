@@ -32,6 +32,8 @@
 //     TestCheckAbsolutePath_RefusesARelativePathAndAnyStepOut,
 //     TestSplitChosenFile_RefusesAHiddenFileAndABackupBeingMade and
 //     TestListFolder_ListsAnyFolderAndCountsWhatItLeavesOut.
+//   - A filing report is bounded at ReportMostBytes: one past it is refused on write and on read,
+//     never cut (D919 §4). Enforced by TestReport_PastItsBoundIsRefusedNeverCut.
 //   - A running server holds the instance's lock, so restore cannot replace its database.
 //     Enforced by TestLockInstance_RefusesASecondHolder.
 //   - A backup is a gzipped tar of the persistent directory's files, its database a snapshot rather

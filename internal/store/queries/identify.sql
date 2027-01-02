@@ -58,13 +58,15 @@ WHERE place.file_id IN (SELECT value FROM json_each(CAST(sqlc.arg(file_ids_json)
 ORDER BY place.file_id, place.id;
 
 -- name: ListSidecarsBesidePlaces :many
--- The NFO files and images attached to the places named (a JSON array of ids), in whatever library's
--- folder: what each place of a copied file says on disk, which scores it and fills in what the place
--- that speaks for the file lacks (D664 sections 1, 3).
+-- The sidecars of the kinds named (a JSON array) attached to the places named (a JSON array of ids),
+-- in whatever library's folder: the NFO files and images of each place of a copied file, which score
+-- it and fill in what the place that speaks for the file lacks (D664 sections 1, 3); and every kind,
+-- for a report of how a work was filed (D919).
 SELECT CAST(beside.file_id AS INTEGER) AS id, CAST(beside.attached_to_place AS INTEGER) AS place_id, beside.path,
   CAST(file.sidecar_kind AS TEXT) AS sidecar_kind, file.size_bytes, beside.modified_at_ms
 FROM place AS beside
-CROSS JOIN file ON file.id = beside.file_id AND file.sidecar_kind IN ('nfo', 'image')
+CROSS JOIN file ON file.id = beside.file_id
+  AND file.sidecar_kind IN (SELECT value FROM json_each(CAST(sqlc.arg(sidecar_kinds_json) AS TEXT)))
 WHERE beside.attached_to_place IN (SELECT value FROM json_each(CAST(sqlc.arg(place_ids_json) AS TEXT)))
   AND beside.removed_at_ms IS NULL
 ORDER BY beside.path;
@@ -591,8 +593,8 @@ WHERE work.kind = 'movie'
 -- name: ListFilesOfWork :many
 -- The live videos a film, an episode or a series holds, a series' through its episodes, each with
 -- how it was filed and its title: what a report of its filing lists (D306 section 3).
-SELECT file.id, place.path, file_filing.filing, file_filing.filing_reason, file.size_bytes, place.node_id,
-  work.id AS work_id, work.kind AS work_kind, item.identification_state,
+SELECT file.id, place.id AS place_id, place.path, file_filing.filing, file_filing.filing_reason, file.size_bytes,
+  place.node_id, work.id AS work_id, work.kind AS work_kind, item.identification_state,
   CAST(coalesce(work_text.name, '') AS TEXT) AS work_name, item.year,
   grp.number AS group_number, position.number_in_group
 FROM work
