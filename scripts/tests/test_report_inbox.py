@@ -22,6 +22,9 @@ names = sorted(name for name in os.listdir(queue) if name.endswith(".json"))
 if action == ["list"]:
     for name in names:
         print(f"{name}\t{os.path.getsize(os.path.join(queue, name))}")
+elif action[0] == "show" and action[1] in os.environ.get("VANISH", ""):
+    os.remove(os.path.join(queue, action[1]))  # a full queue dropped it as the drain reached it
+    sys.exit("no such report")
 elif action[0] == "show" and action[1] in names:
     print(open(os.path.join(queue, action[1])).read())
 elif action[0] == "delete" and action[1] in names and action[1] not in os.environ.get("FAIL_DELETE", ""):
@@ -90,6 +93,15 @@ class Drain(unittest.TestCase):
         self.assertEqual(self.deleted(), [FIRST])
         with self.assertRaises(report_inbox.DrainError):
             report_inbox.queued("../../etc/passwd\t12\n")
+
+    def test_fetch_CountsAReportTheFullQueueDroppedMidwayAndGoesOn(self) -> None:
+        with mock.patch.dict(os.environ, {"VANISH": FIRST}):
+            said = report_inbox.fetch(self.place, self.command, self.kept, NOW)
+        self.assertIn("1 report(s) fetched", said)
+        self.assertIn("1 dropped by the full queue", said)
+        self.assertTrue((self.place / "inbox" / SECOND).is_file())
+        self.assertEqual(self.deleted(), [SECOND])
+        self.assertEqual(report_inbox.last_fetch(self.kept), NOW)
 
     def test_done_MovesAReadReportOutOfTheInboxAndAFetchDoesNotBringItBack(self) -> None:
         with mock.patch.dict(os.environ, {"FAIL_DELETE": FIRST}):

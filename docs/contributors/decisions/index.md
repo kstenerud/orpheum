@@ -925,7 +925,8 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D917](working-notes.md#d917--a-subtitle-downloads-without-an-opensubtitles-account-on-the-applications-key-alone-and-a-spent-day-opens-a-pop-up-amending-d224) A subtitle downloads without an OpenSubtitles account, on the application's key alone, and a spent day opens a pop-up, amending D224
 - [D918](working-notes.md#d918--technical-debt-is-swept-by-a-catalogue-of-its-kinds-that-grows-with-each-case-owed-once-a-day-and-run-at-the-owners-word) Technical debt is swept by a catalogue of its kinds that grows with each case, owed once a day and run at the owner's word
 - [D919](working-notes.md#d919--a-report-lists-paths-as-a-tree-with-facts-in-bracketed-dimensions-and-the-filing-report-so-draws-its-files-within-its-bound) A report lists paths as a tree with facts in bracketed dimensions, and the filing report so draws its files within its bound
-- [D920](working-notes.md#d920--an-admin-may-send-any-problem-report-to-the-project-shown-first-and-confirmed-to-a-bounded-queue-on-connect-that-an-owed-gate-drains) An admin may send any problem report to the project, shown first and confirmed, to a bounded queue on Connect that an owed gate drains
+- [D920](working-notes.md#d920--an-admin-may-send-any-problem-report-to-the-project-shown-first-and-confirmed-to-a-bounded-queue-on-connect-that-an-owed-gate-drains) An admin may send any problem report to the project, shown first and confirmed, to a bounded queue on Connect that an owed gate drains — *revisited by D921*
+- [D921](working-notes.md#d921--a-full-report-queue-drops-its-oldest-and-productions-is-drained-over-ssh-by-a-key-that-can-run-only-the-drain-amending-d920-5-and-6) A full report queue drops its oldest, and production's is drained over SSH by a key that can run only the drain, amending D920 §5 and §6
 
 ## Archived
 

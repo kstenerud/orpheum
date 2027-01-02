@@ -84,7 +84,7 @@ func TestSend_SaysWhatEachOfConnectsAnswersMeans(t *testing.T) {
 			waitFor: 2 * time.Minute,
 		},
 		{
-			name: "queue full", fake: fakeConnect{status: http.StatusServiceUnavailable, header: http.Header{
+			name: "not kept", fake: fakeConnect{status: http.StatusServiceUnavailable, header: http.Header{
 				"Retry-After": {"30"},
 			}},
 			waitFor: 30 * time.Second,

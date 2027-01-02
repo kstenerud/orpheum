@@ -16,7 +16,8 @@ arguments, to which `reports …` is added.
 
 A report is written whole, a temporary file renamed and synced, before its delete is asked for, so a
 fetch cut short loses nothing, and a second fetch writes nothing twice: a report already held is
-deleted without being written again. The last fetch's time is kept under the git directory, as the
+deleted without being written again. A full queue drops its oldest report for a newer one (D921),
+so one that vanishes between the listing and its show or delete is counted as dropped, not an error. The last fetch's time is kept under the git directory, as the
 morning CI look's is.
 """
 
@@ -139,19 +140,26 @@ def fetch(place: Path, command: list[str], kept: Path, now: datetime.datetime) -
     """Every queued report written into the inbox and then deleted from the queue: what it did."""
     inbox, read = place / INBOX, place / READ
     inbox.mkdir(parents=True, exist_ok=True)
-    written = held = 0
+    written = held = dropped = 0
     for name in queued(reports(command, "list")):
-        if (inbox / name).exists() or (read / name).exists():
-            held += 1  # a fetch before this one wrote it and stopped before the delete
-        else:
-            write_whole(inbox / name, checked(name, reports(command, "show", name)))
-            written += 1
-        reports(command, "delete", name)
+        try:
+            if (inbox / name).exists() or (read / name).exists():
+                held += 1  # a fetch before this one wrote it and stopped before the delete
+            else:
+                write_whole(inbox / name, checked(name, reports(command, "show", name)))
+                written += 1
+            reports(command, "delete", name)
+        except DrainError:
+            if name in queued(reports(command, "list")):
+                raise
+            dropped += 1  # a full queue dropped it, its oldest, for a newer one (D921)
     kept.parent.mkdir(parents=True, exist_ok=True)
     kept.write_text(now.isoformat() + "\n", encoding="utf-8")
     said = f"report-inbox: {written} report(s) fetched into {inbox}"
     if held:
         said += f"; {held} already held, deleted from the queue"
+    if dropped:
+        said += f"; {dropped} dropped by the full queue as it was fetched (D921)"
     return said + "\n" + (unread(place) or "report-inbox: nothing waits unread")
 
 

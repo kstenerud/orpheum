@@ -59,8 +59,8 @@ var (
 	ErrFailed = errors.New("the report could not be sent")
 )
 
-// TryLaterError is Connect asking to be sent the report later: 429, its limit on reports, or 503, its
-// queue full (D920 §5). A person is told the same of both.
+// TryLaterError is Connect asking to be sent the report later: 429, its limit on reports, or 503, a
+// report it could not keep (D920 §5, D921 §1). A person is told the same of both.
 type TryLaterError struct {
 	// RetryAfter is how long Connect asked to be left, its Retry-After, or a minute when it named none.
 	RetryAfter time.Duration

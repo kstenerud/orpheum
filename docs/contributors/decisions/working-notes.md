@@ -46799,4 +46799,37 @@ alone (staging is redeployed and its database may be reset).
 
 **Direct form:** this is the direct form.
 
+**Status:** built (2027-01-02), on staging; production's Connect not yet deployed. §5's full queue and
+§6's drain are amended by D921.
+
+## D921 — A full report queue drops its oldest, and production's is drained over SSH by a key that can run only the drain, amending D920 §5 and §6
+
+**Decided** (2027-01-02), by the project owner, answering the questions D920's build left open. Asked
+how production's queue is drained when the sandbox may hold no credential able to touch production
+(Connect rule 1), whether the IPv4 limits stand, whether Connect's lint may allow the queue's deletes,
+and whether §6's wording should follow the build, the owner took each recommendation: *"Agreed, but
+the queue should throw out the oldest reports when it fills."*
+
+1. **A full queue takes the new report and drops its oldest** (amends D920 §5): past 500 reports or
+   512 MiB, connectd deletes the oldest until the new one fits, answers 201, and logs the names it
+   dropped. A report it cannot write answers 503 `notKept`. The drain counts a report dropped while
+   it fetched and goes on.
+2. **The drain is a command, not an endpoint** (amends D920 §6's wording): `connectd reports
+   list|show|delete`, run on its host over SSH, as `up.sh connectd` runs the operator panel's work.
+3. **Production's drain key can run only the drain** (a narrow exception to Connect rule 1): an SSH
+   key whose `authorized_keys` line on prod-api is `restrict` with a forced command, a wrapper that
+   runs `connectd reports list`, `show <name>` or `delete <name>`, a name being a queue file's, and
+   refuses everything else. It reads and empties the report queue and touches nothing else.
+4. **The per-address limits stand**: an IPv4 address gets ten times an IPv6 /48's, as every site's
+   limits do (the owner, 2026-11-21).
+5. **Connect's lint allows the queue's deletes**: its rename of a written file and its delete of a
+   drained or dropped report, in that package alone.
+6. **Production's Connect is deployed with the queue once the key is in place.**
+
+**Not chosen:** refusing when full (D920 §5 as first decided: a burst would turn away the newest
+reports, usually the ones that matter); the owner running the fetch and sending the folder (a step
+each day on the owner's machine); an HTTPS drain with a token (D920's reason stands).
+
+**Direct form:** this is the direct form.
+
 **Status:** decided (2027-01-02).
