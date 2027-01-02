@@ -88,7 +88,8 @@ func TestString_WritesAValueOnlyWhereItDiffersFromTheOneAbove(t *testing.T) {
 	tree.Note("Show/S2/subs", "24 subtitles")
 	got := tree.String()
 	for _, want := range []string{
-		"Legend: [read]  (filed)  {identified}\n",
+		"Legend: - [read] - (filed) - {identified} A fact beside a folder applies to everything inside it, " +
+			"unless an entry shows its own; — means none.",
 		"└── Show/   (main)\n",
 		"├── S1/   {confirmed}\n",
 		"├── e1   [one-one]\n",
@@ -134,7 +135,7 @@ func TestString_KeepsEachEntryOnOneLine(t *testing.T) {
 	tree := facttree.New("read\nas")
 	tree.Add("a\nb", "one\r\ntwo")
 	got := tree.String()
-	if want := "Legend: [read as]"; !strings.Contains(got, want) {
+	if want := "Legend:\n  - [read as]\n"; !strings.Contains(got, want) {
 		t.Errorf("the tree is:\n%s\nwant %q", got, want)
 	}
 	if want := "└── a b  [one two]\n"; !strings.HasSuffix(got, want) {

@@ -4657,6 +4657,8 @@ export interface components {
         };
         FilingReportEntryBody: {
             name: string;
+            /** @description Where it is on the core's filesystem */
+            path: string;
             /** Format: int64 */
             sizeBytes: number;
             /**

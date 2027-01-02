@@ -16,7 +16,7 @@ import {
 } from "./filing-reports.ts";
 import { i18n } from "./i18n.ts";
 import { WarningIcon } from "./icons.tsx";
-import { problemText } from "./problem.ts";
+import { ApiProblem, problemText } from "./problem.ts";
 import type { Resource } from "./resource.ts";
 import { StatusNote } from "./status-note.tsx";
 import { IsAdminContext } from "./is-admin.ts";
@@ -124,7 +124,10 @@ function ReportEntryView(props: {
   readonly onDeleted: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const describe = (cause: unknown): string => problemText(t, cause);
+  const describe = (cause: unknown): string =>
+    cause instanceof ApiProblem && cause.code === "unreadable"
+      ? t("filingReport.tooLarge", { path: props.entry.path })
+      : problemText(t, cause);
   const { report, ask: open, problem } = useFilingReportRead(props.entry.name, describe);
   const deleting = useFilingReportDeleting(describe);
   return (

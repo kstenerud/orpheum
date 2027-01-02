@@ -46,7 +46,7 @@ func TestFilingReport_IsMarkdownOnTheServersDiskThatTheAdminReadsBack(t *testing
 	}
 	for _, want := range []string{
 		"# Filed wrongly: Brass Arena", "Orpheum test",
-		"Legend: [read from the path]  (filed as: how, why → where)  {identification}",
+		"Legend:\n  - [extracted from the path]\n  - (filed as: how, why → where)\n  - {identification}\n",
 		"└── Brass Arena/\n",
 		`    ├── Brass Arena - S01E01 - Pilot.mkv  [S01E01]  (listed → S01E01 "Pilot")  {identified}`,
 		"    ├── subs/\n    │   └── 2 subtitles: a.srt, b.srt\n",
@@ -77,8 +77,11 @@ func TestFilingReport_IsMarkdownOnTheServersDiskThatTheAdminReadsBack(t *testing
 	if err = os.WriteFile(report.Path, []byte(strings.Repeat("x", instancedir.ReportMostBytes+1)), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	wantError(t, harness.do(t, http.MethodGet, "/filing-reports/"+report.Name, admin, nil),
-		http.StatusUnprocessableEntity, api.CodeUnreadable)
+	tooLarge := harness.do(t, http.MethodGet, "/filing-reports/"+report.Name, admin, nil)
+	wantError(t, tooLarge, http.StatusUnprocessableEntity, api.CodeUnreadable)
+	if want := "It's on the core's filesystem at " + report.Path; !strings.Contains(tooLarge.body, want) {
+		t.Errorf("a report too large to show says %s; want it to say where the report is: %q", tooLarge.body, want)
+	}
 	wantError(t, harness.do(t, http.MethodPost, "/items/99/filing-report", admin, nil), http.StatusNotFound,
 		api.CodeNotFound)
 	if _, err = harness.authService.CreateUser(t.Context(),

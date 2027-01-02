@@ -159,6 +159,7 @@ is the evidence. The first column names each package by its path; the check read
 | `internal/platform/pacing` | R4 support (a film's download giving way to live voice, D262 §2) | — (the core's api paces media requests by the player's header; built 2026-10-07) |
 | `internal/platform/build`, `internal/platform/host`, `internal/platform/diskspace` | OPS | — |
 | `internal/platform/clock`, `internal/platform/localtime`, `internal/platform/slogx`, `internal/platform/errs`, `internal/platform/ptr`, `internal/platform/pathtree`, `internal/platform/randbytes`, `internal/platform/readonly`, `internal/platform/backoff`, `internal/platform/httpgzip`, `pkg/atomics` | PRIM | — |
+| `internal/platform/facttree` | OPS support (a report's paths drawn as a tree, with facts in bracketed dimensions under a legend, D919) | — (built 2027-01-02; the filing report is its first user) |
 | `internal/platform/selfuse` | PRIM (what this process, or its cgroup, uses of its machine) | — |
 | `internal/platform/turnserver` | R1 support (what the two TURN servers share: UDP and TCP on one port, pion's log on slog) | — (moved from internal/core/turn on 2026-11-26, for the hosted relay, D558) |
 | `pkg/tokenbucket` | PRIM (the one token bucket: a provider's request rate, the hosted relay's household rate, D558 §1; strangers' reports, D591 §1) | — (moved from internal/core/providers on 2026-11-26, to pkg/ on 2026-11-29 for discovery/strangerreport) |

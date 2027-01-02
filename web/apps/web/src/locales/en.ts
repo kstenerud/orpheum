@@ -455,6 +455,7 @@ const enOwn = {
     deleteConsequence:
       "Its file goes from the server's disk. What it says of the files is not changed.",
     deleteConfirm: "Delete the report",
+    tooLarge: "The report is too large to show. It's on the core's filesystem at {{path}}",
   },
   title: {
     runtime: "{{minutes}} min",

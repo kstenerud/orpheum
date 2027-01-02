@@ -86,15 +86,18 @@ func (tree *Tree) entryAt(path string) *entry {
 	return current
 }
 
-// Legend is the line naming each dimension in its brackets, and the line saying how a value holds.
+// Legend is the dimensions' names, each in its brackets on a line of its own, and how a value beside
+// a folder holds.
 func (tree *Tree) Legend() string {
-	names := make([]string, len(tree.dimensions))
+	var legend strings.Builder
+	legend.WriteString("Legend:\n")
 	for index, name := range tree.dimensions {
 		opening, closing := Pair(index)
-		names[index] = opening + oneLine(name) + closing
+		legend.WriteString("  - " + opening + oneLine(name) + closing + "\n")
 	}
-	return "Legend: " + strings.Join(names, "  ") + "\n" +
-		"A value beside a folder holds for everything in it that says no other; " + none + " is none.\n"
+	legend.WriteString("A fact beside a folder applies to everything inside it, unless an entry shows its own; " +
+		none + " means none.\n")
+	return legend.String()
 }
 
 // String is the legend, a blank line and the tree, each entry on a line of its own.

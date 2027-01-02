@@ -3234,6 +3234,10 @@
           "name": {
             "type": "string"
           },
+          "path": {
+            "description": "Where it is on the core's filesystem",
+            "type": "string"
+          },
           "sizeBytes": {
             "format": "int64",
             "type": "integer"
@@ -3246,6 +3250,7 @@
         },
         "required": [
           "name",
+          "path",
           "sizeBytes",
           "writtenAtMs"
         ],

@@ -49,6 +49,7 @@ type FilingReportsOutputBody struct {
 // FilingReportEntryBody is one report in the list.
 type FilingReportEntryBody struct {
 	Name        string `json:"name"`
+	Path        string `doc:"Where it is on the core's filesystem" json:"path"`
 	SizeBytes   int64  `json:"sizeBytes"`
 	WrittenAtMs int64  `doc:"Unix milliseconds" json:"writtenAtMs"`
 }
@@ -140,7 +141,8 @@ func (server *Server) filingReportsPage(
 	output.Body.Reports = make([]FilingReportEntryBody, 0, len(listed))
 	for _, report := range listed {
 		output.Body.Reports = append(output.Body.Reports, FilingReportEntryBody{
-			Name: report.Name, SizeBytes: report.SizeBytes, WrittenAtMs: report.WrittenAt.UnixMilli(),
+			Name: report.Name, Path: dependencies.FilingReports.Path(report.Name), SizeBytes: report.SizeBytes,
+			WrittenAtMs: report.WrittenAt.UnixMilli(),
 		})
 	}
 	return output, nil
@@ -157,7 +159,8 @@ func (server *Server) getFilingReport(ctx context.Context, input *FilingReportIn
 		return nil, newError(http.StatusNotFound, CodeNotFound, "no such report")
 	case errors.Is(err, instancedir.ErrReportTooLarge):
 		return nil, newError(http.StatusUnprocessableEntity, CodeUnreadable,
-			"the report is too large to show; it is on the server's disk")
+			"The report is too large to show. It's on the core's filesystem at "+
+				dependencies.FilingReports.Path(input.Name))
 	case errors.Is(err, instancedir.ErrBadReportName):
 		return nil, invalidRequestAt(http.StatusUnprocessableEntity, "path.name", "not a report's name")
 	case err != nil:

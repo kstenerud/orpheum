@@ -46720,25 +46720,29 @@ so that it's clear)."* And: *"ok that notation sounds good, and yes we should in
 Also, I think that this notation would be useful in general when reporting things, so we should keep
 the code generic. Perhaps include a larger series of delimiters the code can choose from (higher in
 unicode but still visually distinct) so that you can pass as many dimensions in as you want and it
-handles it. The only one we have to avoid is <> since they'll be interpreted as HTML."* Amends D306
-§3's table of a report's files.
+handles it. The only one we have to avoid is <> since they'll be interpreted as HTML."* On the
+wording: *"'extracted from the path'"*; *"'The report is too large to show. It's on the core's
+filesystem at /path/to/report'"*; *"For the legend, show the entries one per line in bullet form."*
+Amends D306 §3's table of a report's files.
 
 1. **The notation** is `internal/platform/facttree`, the one way a report lists paths with facts.
    Paths are drawn as the tree command draws them, each folder once, in name order. Each of any
    number of dimensions has its own pair of single-column brackets, in order `[] () {} «» ⟦⟧ ⦃⦄ ⦅⦆
    ⟬⟭ ⁅⁆ ⦇⦈ ⌈⌉ ⌊⌋`, repeated doubled past the list, then tripled; never `<>` nor anything like it.
-   A legend above the tree names them.
+   A legend above the tree names them, one bullet per dimension, and says in a line how a value
+   beside a folder holds (that line's wording awaits the owner).
 2. **A value is written only where it differs.** A value two or more entries in a folder share is
    written once, beside the folder; beneath, an entry writes a value only where it differs from the
    nearest one above, and "—" for none beneath a folder that has one. A folder may carry notes: lines
    without facts, after its entries.
-3. **The filing report draws its files with it**, in three dimensions: what the path was read as,
-   how and why it was filed and as what, and its identification. Its files' sidecars (NFO files,
+3. **The filing report draws its files with it**, in three dimensions: what was extracted from the
+   path, how and why it was filed and as what, and its identification. Its files' sidecars (NFO files,
    subtitles, images) are notes, one line per folder and kind, naming each by what it does not share
    with the others, the first 30 and how many more.
 4. **A report keeps within its bound** (4 MiB). Written, it lists fewer of its files until it fits,
    and says how many it lists; a report past the bound is refused, on write and on read, never cut,
-   and the Libraries page says it is too large to show and is on the server's disk.
+   and the Libraries page says "The report is too large to show. It's on the core's filesystem at"
+   and its path.
 
 **Not chosen:** a report cut where the bound falls (it hides the end without saying so); a table of
 whole paths (each file repeats its folders, the cause of the size).

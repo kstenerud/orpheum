@@ -90,6 +90,44 @@ it("lists Libraries' reports in a fold, and reads one when it is opened", async 
   expect(mounted.container.querySelector("textarea")?.value).toBe(report.markdown);
 });
 
+it("says where a report too large to show is, on the core's filesystem (D919)", async () => {
+  mounted = await mount(
+    withServices(
+      <Reports />,
+      servedBy({
+        "GET /filing-reports": [
+          200,
+          {
+            reports: [
+              {
+                name: report.name,
+                path: report.path,
+                sizeBytes: 5_000_000,
+                writtenAtMs: 1_792_190_000_000,
+              },
+            ],
+          },
+        ],
+        [`GET /filing-reports/${report.name}`]: [
+          422,
+          { error: { code: "unreadable", message: "too large" } },
+        ],
+      }),
+    ),
+  );
+  const details = mounted.container.querySelectorAll("details")[1];
+  await act(async () => {
+    if (details !== undefined) {
+      details.open = true;
+      details.dispatchEvent(new Event("toggle"));
+    }
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(mounted.container.textContent).toContain(
+    `The report is too large to show. It's on the core's filesystem at ${report.path}`,
+  );
+});
+
 it("deletes a report once the admin confirms, and its row goes with the last (D832 §6)", async () => {
   const heard: Heard[] = [];
   mounted = await mount(

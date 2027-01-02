@@ -30,6 +30,7 @@ type ReportStore interface {
 	ListReports() ([]instancedir.ReportFile, error)
 	ReadReport(name string) ([]byte, error)
 	DeleteReport(name string) error
+	ReportPath(name string) string
 }
 
 // FilingReports are the reports an admin asks for of a work filed wrongly (D306 §3): a Markdown file
@@ -135,6 +136,11 @@ func (reports *FilingReports) Read(name string) (string, error) {
 	return string(contents), nil
 }
 
+// Path is where a report is on the core's filesystem, for the admin to find it there.
+func (reports *FilingReports) Path(name string) string {
+	return reports.reports.ReportPath(name)
+}
+
 // Delete removes a report the admin has dealt with; instancedir.ErrNotFound when there is none of
 // that name.
 func (reports *FilingReports) Delete(name string) error {
@@ -235,7 +241,7 @@ func (work reportedWork) markdown(
 		work.identification, matched, guess)
 	text.WriteString("Edit anything here you would rather not post, such as names of your own, before posting " +
 		"it as an issue.\n\n## Its files\n\n")
-	tree := facttree.New("read from the path", "filed as: how, why → where", "identification")
+	tree := facttree.New("extracted from the path", "filed as: how, why → where", "identification")
 	reported := map[int64]bool{}
 	for _, file := range files {
 		relative := work.relative(file.Path)
