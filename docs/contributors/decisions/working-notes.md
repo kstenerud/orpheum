@@ -46802,6 +46802,15 @@ alone (staging is redeployed and its database may be reset).
 **Status:** built (2027-01-02), on staging; production's Connect not yet deployed. §5's full queue and
 §6's drain are amended by D921.
 
+**Proven by:**
+
+- 1: internal/core/api/report_send_test.go (TestReportSend_AnAdminSendsAFilingReportExactlyAsShown, TestReportSend_AnAdminSendsAProblemReportExactlyAsShown), cmd/orpheum/bugreport_test.go (TestBugreport_SendPrintsTheSentFormAndSendsItOnlyWhenTheAnswerIsYes), web/apps/web/src/report-send.test.tsx ("sends a problem report by its id, the cast remote's among them (D920)")
+- 2: web/apps/web/src/report-send.test.tsx ("shows a filing report exactly as it will be sent, and sends it only once confirmed (D920)", "says the report changed when what would be sent is no longer what was shown"), TestBugreport_SendPrintsTheSentFormAndSendsItOnlyWhenTheAnswerIsYes
+- 3: internal/core/problemreport/sent_test.go (TestRender_TheSentFormTagsOnlyPeopleEmailsAndPublicAddresses, TestSentText_TagsOnlyPeopleEmailsAndPublicAddresses)
+- 4: TestSuggested_SendsReportsToProductionsConnect, TestReportsConfig_SendsToProductionUnlessItNamesAWebAddress, TestWrite_TheCoreSendsReportsWhereTheValuesFileSays
+- 5: TestRender_TheSentFormFitsWhatTheProjectTakes, TestReportSend_EachOfConnectsRefusalsIsAProblemThePageSays, and orpheum-connect's tests of its queue and limits (internal/sentreports)
+- 6: scripts/tests/test_report_inbox.py (test_fetch_WritesEachReportWholeThenDeletesItOldestFirst, test_fetch_CutShortLosesNothingAndASecondWritesNothingTwice, test_fetch_CountsAReportTheFullQueueDroppedMidwayAndGoesOn), `test_the_days_fetch_of_sent_reports_and_the_reports_unread_are_said_at_a_sessions_start` in scripts/tests/test_session_hooks.py
+
 ## D921 — A full report queue drops its oldest, and production's is drained over SSH by a key that can run only the drain, amending D920 §5 and §6
 
 **Decided** (2027-01-02), by the project owner, answering the questions D920's build left open. Asked
