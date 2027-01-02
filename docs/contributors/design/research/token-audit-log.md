@@ -48,6 +48,7 @@ A period's length differs, so the rate is what compares.
 | 12-29 07:00 to 12-30 00:15 | 17.25 | 59.3M | 3.4M | 23% | 1,157 | 66 | not counted | not counted | not counted over the period |
 | 12-30 00:15 to 12-31 04:15 | 28 | 54.9M | 2.0M | 28% | 1,369 | 49 | not counted | 21 | not counted over the period |
 | 12-31 04:15 to 01-01 02:15 | 22 | 52.2M | 2.4M | 45% | 1,884 | 86 | not counted | 34 | not counted over the period |
+| 01-01 02:15 to 01-02 06:30 | 28.25 | 47.7M | 1.7M | 70% | 2,482 | 88 | not counted | 48 | not counted over the period |
 
 The first period's work was uneven, 71% of it on 12-13, so its rate understates a working day's.
 
@@ -453,6 +454,25 @@ the nightly CI diagnosis. Agents took 55%, 22 of them; three passed their budget
 
 **Changed:** nothing in the gates. The lead's share rose with device testing alongside the owner, which
 an agent cannot do; the D905 over-run is the same brief-spanning-sides case as before.
+
+**Seen after (2027-01-02):** no agent passed its budget, 0 of 28, the first such period since the
+budgets were counted. The largest, D911's build, used 120 of 200. D920's core and web half is
+again one brief over both sides (400 calls, 115 used when this was written), so the split by side
+is still not made; this time it has not run over.
+
+## 2027-01-02
+
+**Found:** 47.7M weighted tokens in 28.25 hours (01-01 02:15 to 01-02 06:30), 1.7M an hour, the
+lowest rate since 12-28. The lead took 70%: 2,482 calls, 88 an hour, and 48 compactions, the most in
+a period. It spent them on D907 to D920's reviews and merges, the first technical sweep (D918) and
+its report, the v0.15.2 release, the filing report (D919), and building Connect's half of D920
+itself. Agents took 30%, 28 of them, all within their budgets. Every long agent ran near the context
+ceiling (peak 113k to 118k); seven ran on Sonnet.
+
+**Changed:** nothing in the gates. Nearly twice as many compactions for the same number of calls
+means the lead's context filled faster. Its own work was larger files: the sweep's report, Connect's
+queue and its lint round. Building Connect's half in the lead, not in an agent, was a choice: that
+repository has no worktree gate of its own.
 
 **Seen after:** to be written.
 
