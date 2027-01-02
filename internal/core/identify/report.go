@@ -35,7 +35,8 @@ type ReportStore interface {
 
 // FilingReports are the reports an admin asks for of a work filed wrongly (D306 §3): a Markdown file
 // on the server's disk, which says how each of its files was read and filed, for the admin to read,
-// edit where it names what is theirs, and post as an issue. Nothing leaves the server by itself.
+// edit where it names what is theirs, and post as an issue or send to the project (D920). Nothing
+// leaves the server by itself.
 type FilingReports struct {
 	database *store.Database
 	reports  ReportStore

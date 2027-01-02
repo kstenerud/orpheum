@@ -426,6 +426,14 @@
 //     candidates, chooses a match or sets an override. Enforced by
 //     TestIdentification_OnlyARoleThatEditsMetadataMayChange.
 //
+//   - Only an admin reads a filing or problem report as it would be sent to the project and sends
+//     it, and a send names the digest of the text shown: the text sent is made again and sent only
+//     when its digest is that one, else 409 stale and nothing is sent; each of Connect's refusals is
+//     a problem a page has words for (D920 §2, §5). Enforced by
+//     TestReportSend_AnAdminSendsAFilingReportExactlyAsShown,
+//     TestReportSend_AnAdminSendsAProblemReportExactlyAsShown and
+//     TestReportSend_EachOfConnectsRefusalsIsAProblemThePageSays.
+//
 //   - An admin creates a library only over roots its node configured, lists roots and filings,
 //     asks for scans and pages the scanner's view; a user sees only the libraries. Enforced by
 //     TestLibraries_AnAdminCreatesOneOverTheNodesRoots,

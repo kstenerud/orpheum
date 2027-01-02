@@ -62,7 +62,10 @@ type Values struct {
 	Deployment Kind   `toml:"deployment"`
 	Domain     string `toml:"domain"`
 	Contact    string `toml:"contact"`
-	VPS        struct {
+	// ReportsTo is the base address of the Connect the core sends its admin's reports to, the core
+	// config's [reports] send_to: empty, production's; staging names its own (D920 §4).
+	ReportsTo string `toml:"reports_to"`
+	VPS       struct {
 		// Endpoint is the VPS's address and WireGuard port: "[IPv6]:port" or "IPv4:port".
 		Endpoint   string `toml:"endpoint"`
 		PublicIPv4 string `toml:"public_ipv4"`

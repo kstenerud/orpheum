@@ -98,11 +98,14 @@ type Keeper struct {
 	parts Parts
 	// own are the household's own relay and discovery, asked beside the nodes once handed over.
 	own atomic.Pointer[OwnServices]
+	// textSalt tags the sent form of a text the keeper did not make, a filing report (SentText): one
+	// salt for the process, so a text sent is the text shown until the server restarts (D920 §3).
+	textSalt []byte
 }
 
 // NewKeeper is a keeper of parts.
 func NewKeeper(parts Parts) *Keeper {
-	return &Keeper{parts: parts}
+	return &Keeper{parts: parts, textSalt: NewSalt()}
 }
 
 // Request is what the person's device sends for a report.
@@ -528,6 +531,37 @@ func (keeper *Keeper) Download(ctx context.Context, reportID int64, options Opti
 		reporter = *row.UserID
 	}
 	return keeper.render(ctx, report, reporter, options)
+}
+
+// Sent is one kept report's sent form (D920 §3), what an admin is shown and sends: at most SentLimit
+// bytes, every other library's names left as their tags.
+func (keeper *Keeper) Sent(ctx context.Context, reportID int64) (string, error) {
+	rendered, err := keeper.Download(ctx, reportID, Options{Form: FormSent})
+	return rendered.Whole, err
+}
+
+// SentText is markdown, a text the keeper did not make, as it is sent (D920 §3): every household
+// person's name the database holds, every e-mail address and every public IP address replaced by its
+// tag, and all else as it is, a file's own tags too.
+func (keeper *Keeper) SentText(ctx context.Context, markdown string) (string, error) {
+	var report Report
+	if err := AddKnown(ctx, keeper.parts.Database, "", &report); err != nil {
+		return "", err
+	}
+	return SentText(keeper.textSalt, markdown, report.Known), nil
+}
+
+// SentText is markdown as it is sent (D920 §3), tagged with salt: of known, only the people's names
+// and e-mail addresses are looked for; every e-mail address and public IP address is tagged too; a
+// URL's sign-in, query and fragment are dropped, as from every form.
+func SentText(salt []byte, markdown string, known []Known) string {
+	scrubber := newScrubber(newNames(salt, nil))
+	for _, each := range known {
+		if each.Kind == KindUser || each.Kind == KindEmail {
+			scrubber.know(each.Kind, each.Value, false)
+		}
+	}
+	return scrubber.scrubKeepingFileTags(markdown).read(Options{Form: FormSent})
 }
 
 // render is report in the form options name, the names the database holds now looked for in its free

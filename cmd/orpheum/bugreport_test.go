@@ -3,7 +3,12 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
+	"io"
 	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -94,6 +99,75 @@ func TestBugreport_SafeHidesTheNamesTheDatabaseHoldsAndUnsafeNamesThemWithTheirT
 		if !regexp.MustCompile(row).MatchString(unsafe.stdout) {
 			t.Errorf("the unsafe report's table has no row %s:\n%s", row, unsafe.stdout)
 		}
+	}
+}
+
+// runCommandAnswering is runCommand with answer on standard input, as a person types it.
+func runCommandAnswering(t *testing.T, answer string, arguments ...string) commandOutput {
+	t.Helper()
+	var stdout, stderr bytes.Buffer
+	status := dispatch(t.Context(), arguments, noEnvironment, strings.NewReader(answer), &stdout, &stderr)
+	return commandOutput{status: status, stdout: stdout.String(), stderr: stderr.String()}
+}
+
+// connectAt is a fake of the project's Connect, which takes every report as r-7, and the reports it
+// was sent, each with its method and path at "at".
+func connectAt(t *testing.T) (string, *[]map[string]string) {
+	t.Helper()
+	var sent []map[string]string
+	connect := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		raw, _ := io.ReadAll(request.Body) //nolint:errcheck // a test's fake
+		var body map[string]string
+		_ = json.Unmarshal(raw, &body) //nolint:errcheck // a test's fake
+		body["at"] = request.Method + " " + request.URL.Path
+		sent = append(sent, body)
+		writer.WriteHeader(http.StatusCreated)
+		_, _ = writer.Write([]byte(`{"id":"r-7"}`)) //nolint:errcheck // a test's fake
+	}))
+	t.Cleanup(connect.Close)
+	return connect.URL, &sent
+}
+
+// sendingTo has the instance config sends its reports to the Connect at base.
+func sendingTo(t *testing.T, config Config, base string) {
+	t.Helper()
+	text, err := os.ReadFile(config.Instance.fullConfigPath())
+	if err != nil || !strings.Contains(string(text), `send_to = ""`) {
+		t.Fatalf("the instance's config has no [reports] send_to (%v)", err)
+	}
+	written := strings.Replace(string(text), `send_to = ""`, `send_to = "`+base+`"`, 1)
+	//nolint:gosec // G703: the test's own file
+	if err = os.WriteFile(config.Instance.fullConfigPath(), []byte(written), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// `orpheum bugreport --send` prints the report as it is sent, people's names tagged and the rest as
+// it is, asks, and sends exactly that text to the Connect the config names, only on y or yes (D920 §2).
+func TestBugreport_SendPrintsTheSentFormAndSendsItOnlyWhenTheAnswerIsYes(t *testing.T) {
+	t.Parallel()
+	base, reports := connectAt(t)
+	config, configPath := bugreportInstance(t, "")
+	sendingTo(t, config, base)
+	send := []string{"bugreport", "--send", "--instance", configPath, "--words", bugreportWords}
+	for _, answer := range []string{"", "\n", "n\n", "yess\n"} {
+		kept := runCommandAnswering(t, answer, send...)
+		if kept.status != exitSuccess || !strings.Contains(kept.stderr, sendQuestion) ||
+			!strings.Contains(kept.stderr, "Not sent.") || len(*reports) != 0 {
+			t.Fatalf("answered %q: %d, %d sent:\n%s", answer, kept.status, len(*reports), kept.stderr)
+		}
+	}
+	shown := runCommandAnswering(t, " Yes\n", send...)
+	if shown.status != exitSuccess || !strings.Contains(shown.stderr, "as report r-7") {
+		t.Fatalf("answered yes: %d:\n%s", shown.status, shown.stderr)
+	}
+	if strings.Contains(shown.stdout, "danielle") || !strings.Contains(shown.stdout, "grandmas shelf") ||
+		!strings.Contains(shown.stdout, "Sent to the Orpheum project") {
+		t.Errorf("the report shown is not its sent form:\n%s", shown.stdout)
+	}
+	if sent := *reports; len(sent) != 1 || sent[0]["kind"] != "bugreport" || sent[0]["markdown"] != shown.stdout ||
+		sent[0]["at"] != "POST /reports/v1" {
+		t.Fatalf("Connect was sent %v; want the text shown, once, as a bugreport", sent)
 	}
 }
 

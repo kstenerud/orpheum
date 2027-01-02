@@ -478,7 +478,7 @@ func wireCore(
 		Build:       thisBuild(),
 		TMDBBaseURL: outside.tmdbBaseURL, TMDBImagesBaseURL: outside.tmdbImagesBaseURL,
 		OpenSubtitlesBaseURL: outside.openSubtitlesBaseURL, TraktBaseURL: outside.traktBaseURL,
-		TraktSignInBaseURL: outside.traktSignInBaseURL,
+		TraktSignInBaseURL: outside.traktSignInBaseURL, ReportsTo: config.Reports.sendTo(),
 	})
 	if err != nil {
 		return opened, api.Dependencies{}, err

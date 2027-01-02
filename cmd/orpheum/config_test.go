@@ -223,6 +223,9 @@ udp_port = 0
 stun_servers = []
 max_connections = 64
 
+[reports]
+send_to = ""
+
 [database]
 read_connections_minimum = 4
 migrate_free_space_db_multiple = 3
@@ -491,6 +494,25 @@ func TestWebRTCConfig_STUNServersAreSTUNURLs(t *testing.T) {
 		webrtc.STUNServers = []string{wrong}
 		if err := webrtc.check(); err == nil || !strings.Contains(err.Error(), "webrtc.stun_servers") {
 			t.Errorf("STUN server %q = %v; want refused by webrtc.stun_servers", wrong, err)
+		}
+	}
+}
+
+// An admin's reports go to production's Connect unless the config names another, which must be a
+// web address (D920 §4).
+func TestReportsConfig_SendsToProductionUnlessItNamesAWebAddress(t *testing.T) {
+	t.Parallel()
+	if got := (ReportsConfig{}).sendTo(); got != "https://api.orpheum-app.com" {
+		t.Errorf("an empty send_to sends to %q, not production's", got)
+	}
+	staging := ReportsConfig{SendTo: "https://api.staging.example"}
+	if err := staging.check(); err != nil || staging.sendTo() != staging.SendTo {
+		t.Errorf("send_to %q: %v, sends to %q", staging.SendTo, err, staging.sendTo())
+	}
+	for _, wrong := range []string{"api.staging.example", "ftp://api.staging.example"} {
+		err := ReportsConfig{SendTo: wrong}.check()
+		if err == nil || !strings.Contains(err.Error(), "reports.send_to") {
+			t.Errorf("send_to %q = %v; want refused by reports.send_to", wrong, err)
 		}
 	}
 }

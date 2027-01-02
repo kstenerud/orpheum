@@ -19,6 +19,10 @@ type Suggestion struct {
 	// Watch Together link, and a guest by link whose session ended (D807 §1). A core's start hands it
 	// to the client; empty for a build that suggests none, whose dead ends go nowhere.
 	Website string
+	// ReportsTo is the project's Connect, the base an admin's report is sent to (D920 §4): POST
+	// <ReportsTo>/reports/v1. A config's [reports] send_to names another, staging's; empty for a
+	// build that suggests none, which sends no report.
+	ReportsTo string
 }
 
 // Suggested is the paid service's suggestion (D390 §1, D391 §7).
@@ -29,6 +33,8 @@ func Suggested() Suggestion {
 	return Suggestion{
 		Issuer:  "https://orpheum.cc",
 		Website: "https://orpheum-app.com/",
+		// Production's connectd (D920 §4).
+		ReportsTo: "https://api.orpheum-app.com",
 		//nolint:lll // a signed statement, verbatim: its key lines cannot be wrapped
 		Genesis: trust.Signed{
 			Payload: `orpheum-signed root 1

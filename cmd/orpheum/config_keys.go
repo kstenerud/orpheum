@@ -22,6 +22,7 @@ const (
 	tableDatabase  = "database"
 	tableNode      = "node"
 	tableLog       = "log"
+	tableReports   = "reports"
 )
 
 // configKey is one key of the file. A key with a starting value runs on it when the file lacks it
@@ -127,7 +128,7 @@ func coreConfigKeys() []configKey {
 		{tableTURN, keyListen, `":3478"`, "the UDP address and port the voice relay is served on (D243 §8)"},
 		{tableTURN, "relay_port_min", "49160", "the least UDP port relayed voice flows through (D243 §8)"},
 		{tableTURN, "relay_port_max", "49199", "the greatest UDP port relayed voice flows through (D243 §8)"},
-	}...), append(discoveryConfigKeys(), webRTCConfigKeys()...)...), []configKey{
+	}...), append(append(discoveryConfigKeys(), webRTCConfigKeys()...), reportsConfigKeys()...)...), []configKey{
 		{
 			tableDatabase, "read_connections_minimum", "4",
 			"the smallest pool of read connections; a machine with more CPUs gets one per CPU",

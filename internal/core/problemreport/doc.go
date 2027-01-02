@@ -124,6 +124,13 @@
 //     TestDownload_TheFullFormLeavesOutAnotherPersonsLinesAndSaysHowMany.
 //   - The form has no default: an empty or unknown one is an error. Enforced by
 //     TestRender_TheFormIsRequired.
+//   - The sent form, what an admin sends the project (D920 §3), and SentText, a filing report as it
+//     is sent, tag only people's names, e-mail addresses and public IP addresses, through the same
+//     tags as the shareable form; titles, paths, private and LAN addresses, logs and probes are kept,
+//     and the sent form fits SentLimit, saying what it left out. Enforced by
+//     TestRender_TheSentFormTagsOnlyPeopleEmailsAndPublicAddresses,
+//     TestRender_TheSentFormFitsWhatTheProjectTakes and
+//     TestSentText_TagsOnlyPeopleEmailsAndPublicAddresses.
 //   - Free text looks a known value up by its first two words, so a common first word ("the")
 //     does not compare every title it starts at each of its uses: a download of a day's log with a
 //     household's titles takes a fraction of a second. Enforced by

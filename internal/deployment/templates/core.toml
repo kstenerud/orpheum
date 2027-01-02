@@ -100,6 +100,10 @@ stun_servers = ["stun:stun.cloudflare.com:3478"]
 # 64 holds 16 remote devices, Watch Together guests among them (D348).
 max_connections = 64
 
+[reports]
+# Where a report the admin chooses to send goes: empty, the Orpheum project's Connect (D920 §4).
+send_to = {{toml .Values.ReportsTo}}
+
 [database]
 read_connections_minimum = 4
 migrate_free_space_db_multiple = 3

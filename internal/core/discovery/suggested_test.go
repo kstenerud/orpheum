@@ -154,6 +154,14 @@ func TestSuggested_IsAnIssuerAndItsRootKeysAreKeys(t *testing.T) {
 	}
 }
 
+// An admin's reports go to production's Connect unless a config names another (D920 §4).
+func TestSuggested_SendsReportsToProductionsConnect(t *testing.T) {
+	t.Parallel()
+	if got := Suggested().ReportsTo; got != "https://api.orpheum-app.com" {
+		t.Fatalf("the suggested Connect is %q, not production's", got)
+	}
+}
+
 // isShippedSource is whether name is a source a build ships, not a test's.
 func isShippedSource(name string) bool {
 	if strings.HasSuffix(name, "_test.go") || strings.Contains(name, ".test.") || strings.Contains(name, ".spec.") {

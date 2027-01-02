@@ -55,13 +55,16 @@ const (
 	// ReasonRefused is a provider that refused what was asked of it: a discovery refusing a change of
 	// the core's key (D618 §1).
 	ReasonRefused ProviderReason = "refused"
+	// ReasonTooLarge is what was to be sent, larger than the provider takes: a report past what the
+	// project's Connect takes (D920 §5).
+	ReasonTooLarge ProviderReason = "tooLarge"
 )
 
 // providerReasons is every ProviderReason: the one list, which the document enumerates.
 func providerReasons() []ProviderReason {
 	return []ProviderReason{
 		ReasonNoKey, ReasonKeyRefused, ReasonLoginRefused, ReasonNotConfigured, ReasonUnavailable,
-		ReasonUnreadable, ReasonNotSupported, ReasonRefused,
+		ReasonUnreadable, ReasonNotSupported, ReasonRefused, ReasonTooLarge,
 	}
 }
 

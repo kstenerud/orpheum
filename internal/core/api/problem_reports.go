@@ -183,6 +183,7 @@ type CopyDetailsOutput struct {
 const copyDetailsPage = "/diagnostics"
 
 func (server *Server) registerProblemReports() {
+	server.registerReportSending()
 	tags := []string{tagRunningIt}
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "makeProblemReport", Method: http.MethodPost, Path: "/problem-reports",

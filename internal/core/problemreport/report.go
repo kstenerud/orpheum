@@ -10,10 +10,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kstenerud/orpheum/internal/core/instancedir"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
-// Form is which of a report's two downloads to render (D74, D524 §4). There is no default.
+// Form is which of a report's forms to render: its two downloads (D74, D524 §4), or the one sent to
+// the project (D920). There is no default.
 type Form string
 
 const (
@@ -22,6 +24,10 @@ const (
 	// FormFull names everything as gathered, with the table of what each tag stands for, for the
 	// household's admin alone.
 	FormFull Form = "full"
+	// FormSent is what an admin sends the project's Connect (D920 §3): everything as gathered but
+	// people's names, e-mail addresses and public IP addresses, each replaced by its tag, and an
+	// other library's names, which stay tags as in the full form; at most SentLimit bytes.
+	FormSent Form = "sent"
 )
 
 // Options are one download's choices.
@@ -188,12 +194,16 @@ type Rendered struct {
 // for the person's own text (D74).
 const SummaryLimit = 64000
 
+// SentLimit is the most bytes the sent form has: Connect's bound on a report, the filing report's own
+// (D920 §5).
+const SentLimit = instancedir.ReportMostBytes
+
 // ErrNoForm is a download that named no form, or one there is not.
-var ErrNoForm = errors.New("problem report: the form must be shareable or full")
+var ErrNoForm = errors.New("problem report: the form must be shareable, full or sent")
 
 // Render is report in the form options name.
 func Render(report Report, options Options) (Rendered, error) {
-	if options.Form != FormShareable && options.Form != FormFull {
+	if options.Form != FormShareable && options.Form != FormFull && options.Form != FormSent {
 		return Rendered{}, fmt.Errorf("%w, not %q", ErrNoForm, options.Form)
 	}
 	if len(report.Salt) == 0 {
@@ -289,6 +299,8 @@ type model struct {
 	devicesLeftOut int
 	table          []*entry
 	summaryNote    string
+	// fitted is the bound the report is being cut to, nil before within cuts it.
+	fitted *fit
 }
 
 type factRow struct {

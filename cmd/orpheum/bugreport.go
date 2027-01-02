@@ -5,6 +5,7 @@ package main
 import (
 	"bufio"
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -12,11 +13,14 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/problemreport"
+	"github.com/kstenerud/orpheum/internal/core/reportsend"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/host"
+	"github.com/kstenerud/orpheum/internal/platform/outbound"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 )
@@ -38,11 +42,13 @@ const coreComponent = string(kindCore)
 
 // bugreportUsage is what `orpheum bugreport` says when its form word is missing or wrong.
 const bugreportUsage = `Usage: orpheum bugreport safe|unsafe --instance <directory> [--words "..."] [--include-other]
+       orpheum bugreport --send --instance <directory> [--words "..."]
 
 Prints a problem report in Markdown, made on this machine for a core that does not start (D524 §5):
 safe hides every title, path, name and address it finds behind a tag, to post where others read;
 unsafe names everything, with the table of what each tag stands for, for you alone. Say which: there
-is no default.
+is no default. --send prints the report as it would be sent to the Orpheum project, people's names,
+e-mail addresses and public IP addresses tagged, and sends it only when you answer yes (D920).
 `
 
 // coreLogTailBytes is the most of the core's log file a report reads, its end: the recent log a core
@@ -59,7 +65,11 @@ func commandBugreport(ctx context.Context, call invocation) int {
 		return write(call.stderr, bugreportUsage, exitUsageError)
 	}
 	formWord := call.arguments[0]
+	sending := formWord == sendWord
 	form, ok := bugreportForm(formWord)
+	if sending {
+		form, ok = problemreport.FormSent, true
+	}
 	if !ok {
 		return write(call.stderr, fmt.Sprintf("orpheum bugreport: %q is not a form\n\n", formWord)+bugreportUsage,
 			exitUsageError)
@@ -79,11 +89,68 @@ func commandBugreport(ctx context.Context, call invocation) int {
 	}
 	report := gatherBugreport(ctx, call, *instanceDir, clock.System{}.Now())
 	report.Command, report.Words = "orpheum bugreport "+formWord, *words
-	rendered, err := problemreport.Render(report, problemreport.Options{Form: form, IncludeOther: *includeOther})
+	// What is sent never names an other library's videos (D349 §10, D920 §3).
+	options := problemreport.Options{Form: form, IncludeOther: *includeOther && !sending}
+	rendered, err := problemreport.Render(report, options)
 	if err != nil {
 		return call.fail(err)
 	}
+	if sending {
+		return sendBugreport(ctx, call, *instanceDir, rendered.Whole)
+	}
 	return write(call.stdout, rendered.Whole, exitSuccess)
+}
+
+// sendWord is the word of `orpheum bugreport` that sends the report, in place of a form's.
+const sendWord = "--send"
+
+// sendQuestion is what `orpheum bugreport --send` asks before it sends the report it printed.
+const sendQuestion = "Send this to the developer? [y/N] "
+
+// sendBugreport prints sent, the report as it is sent, asks whether to send it, and sends it to the
+// Connect the instance's config names, or production's, only when the answer is y or yes (D920 §2).
+// The report goes to standard output; the question and the outcome to standard error.
+func sendBugreport(ctx context.Context, call invocation, instanceDir, sent string) int {
+	if _, err := io.WriteString(call.stdout, sent); err != nil {
+		return call.fail(err)
+	}
+	if _, err := io.WriteString(call.stderr, "\n"+sendQuestion); err != nil {
+		return call.fail(err)
+	}
+	if !answeredYes(call.stdin) {
+		return write(call.stderr, "Not sent.\n", exitSuccess)
+	}
+	reports := ReportsConfig{}
+	if config, _, err := loadInstanceConfig(instanceDir, kindCore); err == nil {
+		reports = config.Reports
+	}
+	built := thisBuild()
+	client, err := outbound.NewClient(reportsend.SendWithin, built.String())
+	if err != nil {
+		return call.fail(err)
+	}
+	sender, err := reportsend.New(client, reports.sendTo(), built.Version)
+	if err != nil {
+		return call.fail(err)
+	}
+	id, err := sender.Send(ctx, reportsend.KindBugreport, sent)
+	if later, isLater := errors.AsType[*reportsend.TryLaterError](err); isLater {
+		return call.fail(fmt.Errorf("not sent: the project asks for reports again in %s", later.RetryAfter))
+	}
+	if err != nil {
+		return call.fail(fmt.Errorf("not sent: %w", err))
+	}
+	return write(call.stderr, "Sent to "+sender.To()+" as report "+id+".\n", exitSuccess)
+}
+
+// answeredYes is whether the first line of answer is y or yes, in any case; no answer is no.
+func answeredYes(answer io.Reader) bool {
+	if answer == nil {
+		return false
+	}
+	line, _ := bufio.NewReader(answer).ReadString('\n') //nolint:errcheck // a line cut short is still an answer
+	word := strings.ToLower(strings.TrimSpace(line))
+	return word == "y" || word == "yes"
 }
 
 // gatherBugreport is the report of the core whose instance is instanceDir, as of now: what of it

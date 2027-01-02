@@ -123,6 +123,8 @@ type testHarness struct {
 	// traktFake the Trakt they talk to (D610).
 	trakt     *trakt.Links
 	traktFake *fakeTrakt
+	// connect is the project's Connect an admin's reports are sent to (D920).
+	connect *fakeConnect
 }
 
 // fakeFileReads records the files a play asks to have read before what else waits.
@@ -202,6 +204,7 @@ func newHarnessRaising(t *testing.T, wanted raises.Set) testHarness {
 	}
 	reads := &fakeFileReads{}
 	traktFake := newFakeTrakt(t)
+	connect := newFakeConnect(t)
 	core, err := assembly.Build(t.Context(), assembly.Parts{
 		Database: database, Cache: cache, Directories: directories, Settings: seeded, SecretKey: key,
 		KeySalt:    []byte("a core's own 16b"),
@@ -209,7 +212,7 @@ func newHarnessRaising(t *testing.T, wanted raises.Set) testHarness {
 		Build: build.Provenance{Version: "test"}, StartID: "a-test-start",
 		Nodes: nodes, NodeBytes: nodeBytes, ScanRequests: nodes, FileReads: reads, Subtitler: subtitler,
 		Metadata: identify.Providers{"tmdb": provider}, ReadOwnUse: readOwnUse(), TraktBaseURL: traktFake.URL,
-		TraktSignInBaseURL: traktFake.URL, Raises: wanted,
+		TraktSignInBaseURL: traktFake.URL, Raises: wanted, ReportsTo: connect.URL,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -292,7 +295,7 @@ func newHarnessRaising(t *testing.T, wanted raises.Set) testHarness {
 		resourceUse:     dependencies.ResourceUse,
 		subtitler:       subtitler, readThrough: core.ReadThrough, subtitles: dependencies.Subtitles,
 		chunks: dependencies.Chunks, reads: reads, settings: seeded, trickplay: core.Trickplay,
-		trakt: dependencies.Trakt, traktFake: traktFake,
+		trakt: dependencies.Trakt, traktFake: traktFake, connect: connect,
 	}
 }
 

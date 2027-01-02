@@ -13,6 +13,10 @@ deployment = "{{.Deployment}}"
 domain = ""
 # The e-mail address Let's Encrypt writes to about the certificate: needed only with a domain.
 contact = ""
+# Where the core sends a report its admin chooses to send to the Orpheum project: the base address of
+# the project's Connect. Empty, as for every household, sends to the project's own (D920 §4); staging
+# names the staging Connect.
+reports_to = ""
 
 # A WireGuard tunnel to a VPS, for a household that has one (D243 §7). Leave every value here empty,
 # as most households do: the core is then reached through its discovery over WebRTC and at home by

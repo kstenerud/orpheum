@@ -42,6 +42,7 @@ type Config struct {
 	Database  DatabaseConfig  `toml:"database"`
 	Node      NodeConfig      `toml:"node"`
 	Log       LogConfig       `toml:"log"`
+	Reports   ReportsConfig   `toml:"reports"`
 
 	// Instance is the instance directory's top-level config: its kind and its directories.
 	Instance Instance `toml:"-"`
@@ -401,7 +402,8 @@ func (config *Config) check(kind instanceKind) error {
 		problems = append(problems, config.Node.check())
 	} else {
 		problems = append(problems, config.Server.check(), config.HTTPS.check(), config.checkAwayListen(),
-			config.TURN.check(), config.Discovery.check(), config.WebRTC.check(), config.Database.check())
+			config.TURN.check(), config.Discovery.check(), config.WebRTC.check(), config.Database.check(),
+			config.Reports.check())
 	}
 	return errors.Join(problems...)
 }

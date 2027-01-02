@@ -63,6 +63,9 @@ udp_port = 0
 stun_servers = []
 max_connections = 64
 
+[reports]
+send_to = ""
+
 [database]
 read_connections_minimum = 4
 migrate_free_space_db_multiple = 3

@@ -7992,7 +7992,8 @@
               "unavailable",
               "unreadable",
               "notSupported",
-              "refused"
+              "refused",
+              "tooLarge"
             ],
             "type": "string"
           }
@@ -9859,6 +9860,55 @@
           "type",
           "startMs",
           "endMs"
+        ],
+        "type": "object"
+      },
+      "SendReportBody": {
+        "additionalProperties": false,
+        "properties": {
+          "digest": {
+            "description": "The digest the report's sent text was shown with",
+            "maxLength": 64,
+            "minLength": 64,
+            "type": "string"
+          }
+        },
+        "required": [
+          "digest"
+        ],
+        "type": "object"
+      },
+      "SentReportBody": {
+        "properties": {
+          "digest": {
+            "description": "The text's SHA-256 in hex, which a send names",
+            "type": "string"
+          },
+          "markdown": {
+            "description": "The report exactly as it would be sent, in Markdown",
+            "type": "string"
+          },
+          "sendsTo": {
+            "description": "Where it would be sent",
+            "type": "string"
+          }
+        },
+        "required": [
+          "markdown",
+          "digest",
+          "sendsTo"
+        ],
+        "type": "object"
+      },
+      "SentReportIDOutputBody": {
+        "properties": {
+          "id": {
+            "description": "The id the project gave the report",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
         ],
         "type": "object"
       },
@@ -16417,6 +16467,110 @@
         "x-orpheum-capability": "admin"
       }
     },
+    "/filing-reports/{name}/send": {
+      "post": {
+        "operationId": "sendFilingReport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendReportBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentReportIDOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Send a filing report to the project, as it was shown by its digest (D920 §2)",
+        "tags": [
+          "Running it"
+        ],
+        "x-orpheum-capability": "admin"
+      }
+    },
+    "/filing-reports/{name}/sent": {
+      "get": {
+        "operationId": "sentFilingReport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentReportBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "A filing report as it would be sent to the project: people's names, e-mail addresses and public IP addresses tagged, all else as it is (D920 §3)",
+        "tags": [
+          "Running it"
+        ],
+        "x-orpheum-capability": "admin"
+      }
+    },
     "/genres": {
       "get": {
         "operationId": "listGenres",
@@ -22100,6 +22254,114 @@
           }
         ],
         "summary": "One problem report, shareable or full, as Markdown (D524 §4)",
+        "tags": [
+          "Running it"
+        ],
+        "x-orpheum-capability": "admin"
+      }
+    },
+    "/problem-reports/{id}/send": {
+      "post": {
+        "operationId": "sendProblemReport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendReportBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentReportIDOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Send a problem report to the project, as it was shown by its digest (D920 §2)",
+        "tags": [
+          "Running it"
+        ],
+        "x-orpheum-capability": "admin"
+      }
+    },
+    "/problem-reports/{id}/sent": {
+      "get": {
+        "operationId": "sentProblemReport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentReportBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "A problem report as it would be sent to the project: people's names, e-mail addresses and public IP addresses tagged, all else as it is (D920 §3)",
         "tags": [
           "Running it"
         ],

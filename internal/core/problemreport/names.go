@@ -6,7 +6,9 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"net/netip"
 	"path"
+	"regexp"
 	"strings"
 )
 
@@ -62,6 +64,9 @@ type entry struct {
 	// other is true when the value names an other video (D349 §10): the full form leaves its tag
 	// unless the download asks for other libraries.
 	other bool
+	// sentHidden is true when the sent form tags the value: a person's name or an e-mail address,
+	// a public IP address, or any value holding an e-mail or a public IP address (D920 §3).
+	sentHidden bool
 }
 
 // names are a report's tags: one salt, one tag a value, no tag two values'.
@@ -111,6 +116,7 @@ func (names *names) name(kind Kind, value string, other bool) *entry {
 	} else {
 		made.tag = string(kind) + ":" + names.hex(string(kind), value)
 	}
+	made.sentHidden = hiddenWhenSent(kind, value)
 	names.entries[key] = made
 	names.order = append(names.order, made)
 	return made
@@ -189,10 +195,53 @@ func (names *names) hex(space, value string) string {
 }
 
 // visible is how an entry reads in a form: the full form names it, except an other video's when the
-// download did not ask for them; the shareable form gives its tag.
+// download did not ask for them; the sent form names it too, but for what it hides (D920 §3); the
+// shareable form gives its tag.
 func (options Options) visible(named *entry) string {
-	if options.Form == FormFull && (!named.other || options.IncludeOther) {
+	withheld := named.other && !options.IncludeOther
+	switch {
+	case options.Form == FormFull && !withheld, options.Form == FormSent && !withheld && !named.sentHidden:
 		return named.value
 	}
 	return named.tag
+}
+
+// hiddenWhenSent is whether the sent form tags a value of kind (D920 §3): a household person's name
+// and an e-mail address always; an address when it is a public IP address, a host's name or a LAN's
+// address being kept; and a value of any other kind that holds an e-mail or a public IP address, a
+// field's whole words being one value.
+func hiddenWhenSent(kind Kind, value string) bool {
+	if kind == KindUser || kind == KindEmail {
+		return true
+	}
+	if kind == KindAddress {
+		address, err := netip.ParseAddr(value)
+		return err == nil && isPublicAddress(address)
+	}
+	return emailPattern.MatchString(value) || holdsPublicAddress(value)
+}
+
+// sharedAddressSpace is the carrier-grade NAT's and a tailnet's 100.64.0.0/10 (RFC 6598): no one's
+// public address.
+func sharedAddressSpace() netip.Prefix {
+	return netip.PrefixFrom(netip.AddrFrom4([4]byte{100, 64, 0, 0}), 10)
+}
+
+// isPublicAddress is whether address is reached from the internet: a global unicast address outside
+// the private ranges and the shared address space.
+func isPublicAddress(address netip.Addr) bool {
+	address = address.Unmap()
+	return address.IsGlobalUnicast() && !address.IsPrivate() && !sharedAddressSpace().Contains(address)
+}
+
+// holdsPublicAddress is whether words hold a public IP address where the scrubber would see one.
+func holdsPublicAddress(words string) bool {
+	for _, pattern := range []*regexp.Regexp{ipv4Pattern, ipv6Pattern} {
+		for _, match := range pattern.FindAllString(words, -1) {
+			if address, ok := addressIn(match); ok && isPublicAddress(address) {
+				return true
+			}
+		}
+	}
+	return false
 }

@@ -30,6 +30,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/providers/trakt"
 	"github.com/kstenerud/orpheum/internal/core/readthrough"
 	"github.com/kstenerud/orpheum/internal/core/repeats"
+	"github.com/kstenerud/orpheum/internal/core/reportsend"
 	"github.com/kstenerud/orpheum/internal/core/resourceuse"
 	"github.com/kstenerud/orpheum/internal/core/secrets"
 	"github.com/kstenerud/orpheum/internal/core/settings"
@@ -89,6 +90,9 @@ type Parts struct {
 	// OpenSubtitles answers; TraktBaseURL is where Trakt does (trakt.BaseURL, or a test's fake) and
 	// TraktSignInBaseURL where its OAuth routes are (trakt.SignInBaseURL, or the fake).
 	TMDBBaseURL, TMDBImagesBaseURL, OpenSubtitlesBaseURL, TraktBaseURL, TraktSignInBaseURL string
+	// ReportsTo is the base address of the Connect an admin's reports are sent to (D920 §4): the
+	// config's, or discovery.Suggested's; empty, a test's, sends none, and a send says so.
+	ReportsTo string
 
 	// Nodes is a test's fake of the node channel; nil is the core's own, nodes.Service, which a node
 	// dials (NodeChannel).
@@ -550,6 +554,9 @@ func (services *Services) openJobs(ctx context.Context, parts Parts) error {
 			return err
 		}
 	}
+	if services.API.ReportSender, err = reportSender(parts); err != nil {
+		return err
+	}
 	traktClient, err := trakt.New(services.OutboundClient, parts.TraktBaseURL, parts.TraktSignInBaseURL)
 	if err != nil {
 		return err
@@ -727,4 +734,18 @@ func foldersThrough(libraries *library.Admin, nodeBytes any) {
 	if namer, isNamer := nodeBytes.(library.FolderNamer); isNamer {
 		libraries.NameFoldersThrough(namer)
 	}
+}
+
+// reportSender is the sender of an admin's reports to the Connect at parts.ReportsTo, with a client
+// of its own: a report's upload is bounded by reportsend.SendWithin, not a provider's call's
+// providerTimeout (D920 §4). None when parts names no Connect.
+func reportSender(parts Parts) (*reportsend.Sender, error) {
+	if parts.ReportsTo == "" {
+		return nil, nil //nolint:nilnil // no Connect named: reports are not sent, and a send says so
+	}
+	client, err := outbound.NewClient(reportsend.SendWithin, parts.Build.String())
+	if err != nil {
+		return nil, err
+	}
+	return reportsend.New(client, parts.ReportsTo, parts.Build.Version)
 }

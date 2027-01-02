@@ -36,6 +36,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/providers"
 	"github.com/kstenerud/orpheum/internal/core/providers/trakt"
 	"github.com/kstenerud/orpheum/internal/core/reachability"
+	"github.com/kstenerud/orpheum/internal/core/reportsend"
 	"github.com/kstenerud/orpheum/internal/core/resourceuse"
 	"github.com/kstenerud/orpheum/internal/core/rtcapi"
 	"github.com/kstenerud/orpheum/internal/core/secrets"
@@ -91,6 +92,8 @@ type Dependencies struct {
 	FailedFiles *failedfiles.Lister
 	// ProblemReports keep the problem reports people make, for the admin to download (D524).
 	ProblemReports *problemreport.Keeper
+	// ReportSender sends the reports an admin chooses to the project's Connect (D920); nil sends none.
+	ReportSender *reportsend.Sender
 	// Rescans are an admin's rescans of every library of films or series, of one, or of one film or
 	// series (D357).
 	Rescans *identify.Rescans

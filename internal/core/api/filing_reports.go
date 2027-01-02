@@ -66,7 +66,7 @@ func (server *Server) registerFilingReports() {
 		OperationID: "writeFilingReport", Method: http.MethodPost, Path: "/items/{id}/filing-report", Tags: tags,
 		DefaultStatus: http.StatusCreated,
 		Summary: "Write a report of how a film, episode or series was filed, as Markdown on the server's disk, for " +
-			"an admin to edit and post as an issue; nothing leaves the server (D306 §3)",
+			"an admin to edit and post as an issue; it leaves the server only when an admin sends it (D306 §3, D920)",
 		Extensions: callableBy(capabilityAdmin),
 	}, server.writeFilingReport)
 	huma.Register(server.humaAPI, huma.Operation{

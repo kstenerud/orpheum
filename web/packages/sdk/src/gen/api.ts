@@ -724,6 +724,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/filing-reports/{name}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a filing report to the project, as it was shown by its digest (D920 §2) */
+        post: operations["sendFilingReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/filing-reports/{name}/sent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A filing report as it would be sent to the project: people's names, e-mail addresses and public IP addresses tagged, all else as it is (D920 §3) */
+        get: operations["sentFilingReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/genres": {
         parameters: {
             query?: never;
@@ -2274,6 +2308,40 @@ export interface paths {
         post?: never;
         /** Delete one problem report */
         delete: operations["deleteProblemReport"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/problem-reports/{id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a problem report to the project, as it was shown by its digest (D920 §2) */
+        post: operations["sendProblemReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/problem-reports/{id}/sent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A problem report as it would be sent to the project: people's names, e-mail addresses and public IP addresses tagged, all else as it is (D920 §3) */
+        get: operations["sentProblemReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -6323,7 +6391,7 @@ export interface components {
             /** Format: int64 */
             notAnsweringAtMs?: number;
             /** @enum {string} */
-            reason: "noKey" | "keyRefused" | "loginRefused" | "notConfigured" | "unavailable" | "unreadable" | "notSupported" | "refused";
+            reason: "noKey" | "keyRefused" | "loginRefused" | "notConfigured" | "unavailable" | "unreadable" | "notSupported" | "refused" | "tooLarge";
         };
         PutOverrideInputBody: {
             /** @description The value; year, runtimeMs and recordedAt (an other video's, Unix milliseconds) are whole numbers */
@@ -6933,6 +7001,22 @@ export interface components {
             startMs: number;
             /** @enum {string} */
             type: "intro" | "recap" | "preview" | "credits" | "commercial";
+        };
+        SendReportBody: {
+            /** @description The digest the report's sent text was shown with */
+            digest: string;
+        };
+        SentReportBody: {
+            /** @description The text's SHA-256 in hex, which a send names */
+            digest: string;
+            /** @description The report exactly as it would be sent, in Markdown */
+            markdown: string;
+            /** @description Where it would be sent */
+            sendsTo: string;
+        };
+        SentReportIDOutputBody: {
+            /** @description The id the project gave the report */
+            id: string;
         };
         SeriesBody: {
             art: components["schemas"]["ArtBody"];
@@ -10003,6 +10087,72 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    sendFilingReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendReportBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SentReportIDOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    sentFilingReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SentReportBody"];
+                };
             };
             /** @description Error */
             default: {
@@ -13467,6 +13617,72 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    sendProblemReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendReportBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SentReportIDOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    sentProblemReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SentReportBody"];
+                };
             };
             /** @description Error */
             default: {

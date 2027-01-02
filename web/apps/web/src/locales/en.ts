@@ -192,6 +192,7 @@ const enOwn = {
       unreadable: "The outside service sent something that could not be read. Choose another.",
       notSupported: "The outside service doesn't support that yet.",
       refused: "The outside service refused it.",
+      tooLarge: "It is too large for the outside service to take.",
     },
   },
   codeSignIn: {

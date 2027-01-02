@@ -150,8 +150,14 @@ func (scrubber *scrubber) sort() {
 // loopback or unspecified one; then every other known value and every value the report named
 // elsewhere, the longest first, each as a whole word.
 func (scrubber *scrubber) scrub(words string) text {
+	return scrubber.scrubKeepingFileTags(withoutFileTags(words))
+}
+
+// scrubKeepingFileTags is scrub without first dropping a file's own tags: for a filing report, whose
+// files' facts are what it is for (D919, D920 §3).
+func (scrubber *scrubber) scrubKeepingFileTags(words string) text {
 	scrubber.sort()
-	scrubbed := literal(withoutFileTags(words))
+	scrubbed := literal(words)
 	scrubbed = eachLiteral(scrubbed, scrubber.urls)
 	scrubbed = eachLiteral(scrubbed, scrubber.emails)
 	scrubbed = eachLiteral(scrubbed, func(words string) text {
@@ -305,15 +311,24 @@ var (
 	ipv6Pattern = regexp.MustCompile(`[0-9A-Fa-f]{0,4}(?::[0-9A-Fa-f]{0,4}){2,7}`)
 )
 
+// addressIn is the IP address a match of ipv4Pattern or ipv6Pattern is, and whether it is one that
+// names someone: not a loopback or unspecified one.
+func addressIn(match string) (netip.Addr, bool) {
+	parsed, err := netip.ParseAddr(match)
+	if err != nil || parsed.IsLoopback() || parsed.IsUnspecified() {
+		return netip.Addr{}, false
+	}
+	// A clock's 10:30:45 or a MAC's colons parse as no address; an IPv6 one has all eight groups or
+	// a "::".
+	if parsed.Is6() && !strings.Contains(match, "::") && strings.Count(match, ":") != 7 {
+		return netip.Addr{}, false
+	}
+	return parsed, true
+}
+
 func (scrubber *scrubber) addresses(words string) text {
 	address := func(match string) text {
-		parsed, err := netip.ParseAddr(match)
-		if err != nil || parsed.IsLoopback() || parsed.IsUnspecified() {
-			return literal(match)
-		}
-		// A clock's 10:30:45 or a MAC's colons parse as no address; an IPv6 one has all eight
-		// groups or a "::".
-		if parsed.Is6() && !strings.Contains(match, "::") && strings.Count(match, ":") != 7 {
+		if _, ok := addressIn(match); !ok {
 			return literal(match)
 		}
 		return named(scrubber.names.name(KindAddress, match, false))
