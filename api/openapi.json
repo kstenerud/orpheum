@@ -17604,7 +17604,7 @@
             "session": []
           }
         ],
-        "summary": "Write a report of how a film, episode or series was filed, as Markdown on the server's disk, for an admin to edit and post as an issue; nothing leaves the server (D306 §3)",
+        "summary": "Write a report of how a film, episode or series was filed, as Markdown on the server's disk, for an admin to edit and post as an issue; it leaves the server only when an admin sends it (D306 §3, D920)",
         "tags": [
           "Running it"
         ],

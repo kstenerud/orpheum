@@ -16,7 +16,7 @@ import { useServices } from "./services.ts";
 import { useRequest, type RequestState } from "./use-request.ts";
 
 /** A report as it would be sent: its Markdown, the digest a send names, and where it goes. */
-export type SentReport = components["schemas"]["SentReportBody"];
+type SentReport = components["schemas"]["SentReportBody"];
 
 /** Which report to send: a filing report by its name, or a problem report by its id. */
 export type ReportToSend =

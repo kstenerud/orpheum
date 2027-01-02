@@ -997,7 +997,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Write a report of how a film, episode or series was filed, as Markdown on the server's disk, for an admin to edit and post as an issue; nothing leaves the server (D306 §3) */
+        /** Write a report of how a film, episode or series was filed, as Markdown on the server's disk, for an admin to edit and post as an issue; it leaves the server only when an admin sends it (D306 §3, D920) */
         post: operations["writeFilingReport"];
         delete?: never;
         options?: never;
