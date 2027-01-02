@@ -1070,3 +1070,30 @@ leaves none and does not spend the day's mark.
   check-pr's narrowing from the step's last passed tree (`impact.web_lint_scope`) and prettier checks
   the changed files, all of them where one of its configurations changed. Tried on the main checkout
   with each cache set aside: the lint read 14 files in 13 s, the format check 12 in 4 s.
+
+### 2027-01-02: make spot
+
+- **Runs:** 98 in the day, median 28 s, 31 failed; 12 ran on a tree an earlier run had passed
+  (88 s), 12 again on one that had failed (152 s). The slowest, 156 s (2027-01-01 18:55, the main
+  checkout, failed), at a load of 1.7 to 17.3: vitest over 517 files 117 s, `go test` over 7
+  packages 78 s in parallel, the gates' Python tests over 44 modules 29 s, the web lint 19 s.
+- **Needed, or tossed?** Needed as far as the record shows: the run carried the sweep's gate work
+  (scripts/ and the web files its counts touched), so the 44 Python modules and the web tests were
+  what the change reached; its steps recorded no decision, so why vitest reached 517 is not in this
+  run's record. Tossed: the 12 runs on a passed tree, about 88 s, the 12-30 entry's proposal (keep a
+  pass for the same staged tree), still the owner's to decide. The 12 reruns on a failed tree are
+  fixes elsewhere in the tree, not a verdict the gate could keep. No new proposal.
+
+### 2027-01-02: make check-turn
+
+- **Runs:** 21 in the day, median 115 s, 9 failed; 1 ran on a tree an earlier run had passed
+  (112 s). The slowest, 270 s against a budget of 90 s (2027-01-01 14:45, the main checkout,
+  passed), at a load of 8.5 to 7.2: `web-lint` 266 s, `web-test` 158 s (only the tests the changes
+  reach), `go-test` 137 s, side by side.
+- **Needed, or tossed?** Tossed, and now on the record: the run changed 2 web files, but eslint's
+  cache skipped only 6 of 2378 and linted 2372, and prettier's held none of 2373. Both caches were
+  cold, so `web-lint`'s 266 s was a whole-tree lint for a two-file change. This answers the
+  2027-01-01 entry's question (cold cache, not load). Five steps trusted their last pass.
+- **Proposal, for the owner:** find what empties eslint's and prettier's caches between turns (a
+  cache location a sweep or a fresh worktree clears, or a key that changes with the config or the
+  tool version) and keep them where the gate's other stamps live. A gate change: the owner's.
