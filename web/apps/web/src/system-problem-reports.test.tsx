@@ -111,6 +111,24 @@ describe("Diagnostics' Problem reports (D524 §2, §4)", () => {
     ]);
   });
 
+  it("sends a report to the developer as it is shown, at the confirmed press (D920)", async () => {
+    const heard: Heard[] = [];
+    const sent = { markdown: "# Report\n", digest: "ab12", sendsTo: "https://api.orpheum.dev" };
+    const container = await section(
+      {
+        "GET /problem-reports": [200, { reports: [report] }],
+        "GET /problem-reports/4/sent": [200, sent],
+        "POST /problem-reports/4/send": [200, { id: "r-9" }],
+      },
+      heard,
+    );
+    await click(buttonWithText(container, "Send to the developer"));
+    await click(buttonWithText(container, "Send"));
+    await click(buttonWithText(container, "Send it"));
+    expect(heard.map((each) => each.methodAndPath)).toContain("POST /problem-reports/4/send");
+    expect(container.textContent).toContain("Sent. The developer has it as report r-9.");
+  });
+
   it("deletes a report only at the confirmed press, then lists the reports again", async () => {
     const heard: Heard[] = [];
     const container = await section(

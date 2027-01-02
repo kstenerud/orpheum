@@ -40,6 +40,8 @@ it("writes an admin's report on the server and shows it, with where it is, to co
   expect(mounted.container.querySelector("textarea")?.value).toBe("# Filed wrongly: Greywolf\n");
   expect(mounted.container.textContent).toContain(`Saved on the server as ${report.path}.`);
   expect(buttonWithText(mounted.container, "Copy")).not.toBeNull();
+  // Beside Copy, the report's sending to the developer (D920).
+  expect(buttonWithText(mounted.container, "Send to the developer")).toBeDefined();
 });
 
 it("offers no report to someone who is not an admin", async () => {

@@ -17,6 +17,7 @@ import {
 import { i18n } from "./i18n.ts";
 import { WarningIcon } from "./icons.tsx";
 import { ApiProblem, problemText } from "./problem.ts";
+import { SendReportButton } from "./report-send.tsx";
 import type { Resource } from "./resource.ts";
 import { StatusNote } from "./status-note.tsx";
 import { IsAdminContext } from "./is-admin.ts";
@@ -25,7 +26,8 @@ import { IsAdminContext } from "./is-admin.ts";
  * An admin's "Report this", in "Identified incorrectly" on a film's, episode's or series' page
  * (match-correction.tsx; D306 §3): the server
  * writes a Markdown report of how its files were read and filed to its own disk, and shows it here,
- * to copy, edit and post as an issue. Nothing leaves the server by itself. Nothing for anyone else.
+ * to copy, edit and post as an issue, or send to the developer exactly as shown (D920). Nothing leaves
+ * the server by itself. Nothing for anyone else.
  */
 export function FilingReportButton(props: { readonly itemId: number }): JSX.Element | null {
   const { t } = useTranslation();
@@ -50,7 +52,7 @@ export function FilingReportButton(props: { readonly itemId: number }): JSX.Elem
   );
 }
 
-/** A report's text, where it is on the server's disk, and a way to copy it. */
+/** A report's text, where it is on the server's disk, a way to copy it, and its sending (D920). */
 function ReportText(props: { readonly report: Report }): JSX.Element {
   const { t } = useTranslation();
   const textRef = useRef<HTMLTextAreaElement>(null);
@@ -74,6 +76,10 @@ function ReportText(props: { readonly report: Report }): JSX.Element {
         onRefused={() => {
           selectToCopy(textRef);
         }}
+      />
+      <SendReportButton
+        report={{ kind: "filing", name: props.report.name }}
+        labelForReader={t("reportSend.openFor", { name: props.report.name })}
       />
     </div>
   );

@@ -24,6 +24,7 @@ import {
   useReportDownloading,
   type ReportForm,
 } from "./problem-reports.ts";
+import { SendReportButton } from "./report-send.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { useRequest } from "./use-request.ts";
 
@@ -43,7 +44,8 @@ interface Downloaded {
  * Diagnostics' Problem reports (D524 §2, §4): what the household's people reported from the
  * rows of their own or the player's ⚙, newest first, each with who, when, from which version and their
  * words, kept 60 days. Each downloads shareable or full, the admin choosing which every time, as
- * no form is the default, and is deleted at a confirmed press.
+ * no form is the default, is sent to the developer exactly as shown at a confirmed press (D920),
+ * and is deleted at a confirmed press.
  */
 export function SystemProblemReports(): JSX.Element {
   const { t } = useTranslation();
@@ -99,6 +101,7 @@ function ReportEntry(props: {
           <SuggestedSoundOffset suggested={report.soundOffset} />
         )}
         <ReportDownload reportId={report.id} />
+        <SendReportButton report={{ kind: "problem", id: report.id }} />
         {deleting.problem === undefined ? null : (
           <StatusNote told={{ kind: "problem", text: deleting.problem }} />
         )}

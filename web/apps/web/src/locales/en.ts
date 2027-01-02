@@ -449,7 +449,7 @@ const enOwn = {
     copy: "Copy",
     copied: "Copied.",
     count: "Reports of what was filed wrongly: {{count}}",
-    what: "Each is a Markdown file on the server, written when an admin asked on a film's or series' page. Nothing is sent anywhere: read one, edit what you would rather not post, and post it as an issue. Delete it once it is dealt with.",
+    what: "Each is a Markdown file on the server, written when an admin asked on a film's or series' page. Nothing is sent unless you send it: read one, then post it as an issue or send it to the developer. Delete it once it is dealt with.",
     delete: "Delete",
     deleteFor: "Delete the report {{name}}",
     deleteQuestion: "Delete this report?",
@@ -457,6 +457,26 @@ const enOwn = {
       "Its file goes from the server's disk. What it says of the files is not changed.",
     deleteConfirm: "Delete the report",
     tooLarge: "The report is too large to show. It's on the core's filesystem at {{path}}",
+  },
+  /** Sending a filing or problem report to the project (report-send.tsx, D920). */
+  reportSend: {
+    open: "Send to the developer",
+    openFor: "Send the report {{name}} to the developer",
+    heading: "Send to the developer",
+    reading: "Getting the report ready…",
+    what: "This is exactly what will be sent to {{to}}. People's names, email addresses and public IP addresses are replaced with tags. Everything else is sent as it is.",
+    text: "The report as it will be sent, in Markdown",
+    send: "Send",
+    question: "Send this report to the developer?",
+    consequence: "It goes to {{to}} exactly as shown. A report that is sent cannot be taken back.",
+    confirm: "Send it",
+    provider: "Orpheum's developer",
+    sentAs: "Sent. The developer has it as report {{id}}.",
+    changed:
+      "The report changed since it was shown. Close this and open it again to see what will be sent.",
+    providerReason: {
+      unknown: "The developer's server did not take the report. Try again later.",
+    },
   },
   title: {
     runtime: "{{minutes}} min",

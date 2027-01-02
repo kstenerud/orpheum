@@ -1,0 +1,6 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* The text to be sent takes the dialog's width, as a downloaded report's summary does. */
+.report-send__text {
+  width: 100%;
+}

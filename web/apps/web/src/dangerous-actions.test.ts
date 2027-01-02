@@ -45,6 +45,8 @@ const dangerousActions: readonly (readonly [file: string, confirmKey: string])[]
   ["./now-playing-close.tsx", "nowPlaying.stopConfirm"],
   ["./own-relay.tsx", "system.ownRelay.unpairConfirm"],
   ["./repoint-root.tsx", "libraries.repointConfirm"],
+  // A report sent to the project cannot be taken back (D920).
+  ["./report-send.tsx", "reportSend.confirm"],
   ["./rescan-action.tsx", "libraries.rescanConfirm"],
   ["./restore-question.tsx", "restore.restore"],
   ["./roles-section.tsx", "roles.deleteConfirm"],
