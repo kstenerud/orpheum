@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # ABOUTME: Tests for what a session is told without asking: the standing orders, an owed check-pr, the
-# ABOUTME: daily token audit, the morning CI look and the monthly provider review. Split from test_hooks.py.
+# ABOUTME: daily token audit, the morning CI look, the sent reports and the provider review. Split from test_hooks.py.
 import json
 import os
 import subprocess
@@ -139,6 +139,24 @@ class StandingOrdersAndDebts(unittest.TestCase):
         stamp.write_text("2027-01-01T06:30:00+00:00\n")
         self.assertEqual(said("2027-01-01"), "", "today's look is made")
         self.assertIn("The last was 2027-01-01.", said("2027-01-02"))
+
+    def test_the_days_fetch_of_sent_reports_and_the_reports_unread_are_said_at_a_sessions_start(self):
+        project = self.project()
+        ops = project / "ops"
+        def said(day: str) -> str:
+            result = run_hook("on_session_start.py", {}, CLAUDE_PROJECT_DIR=str(project), ORPHEUM_TODAY=day,
+                              ORPHEUM_OPS_DIR=str(ops))
+            return result.get("hookSpecificOutput", {}).get("additionalContext", "")
+        self.assertEqual(said("2027-01-02"), "", "no queue named, nothing to fetch")
+        (ops / "sent-reports" / "inbox").mkdir(parents=True)
+        (ops / "sent-reports" / "remote").write_text("ssh host connectd\n")
+        self.assertIn("fetch of sent reports is owed", said("2027-01-02"))
+        stamp = project / ".git" / "gate-logs" / "report-inbox-fetched"
+        stamp.parent.mkdir(parents=True)
+        stamp.write_text("2027-01-02T06:30:00+00:00\n")
+        self.assertEqual(said("2027-01-02"), "", "today's fetch is made and nothing waits")
+        (ops / "sent-reports" / "inbox" / "20270102T120000Z-000000001.json").write_text("{}")
+        self.assertIn("1 sent report(s) wait unread", said("2027-01-02"))
 
     def test_the_settings_register_both(self):
         hooks = json.loads((ROOT / ".claude" / "settings.json").read_text())["hooks"]

@@ -72,8 +72,11 @@ def main() -> None:
     # The morning CI look (D907 §5): owed when the last was before today, where a register is.
     look = subprocess.run([sys.executable, str(hooklib.ROOT / "scripts" / "ci_evidence.py"), "show"],
                           cwd=hooklib.ROOT, capture_output=True, text=True, check=False)
-    said = "\n\n".join(part for part in (done.stdout.strip(), look.stdout.strip(), audit_due(),
-                                           providers_review_due()) if part)
+    # The sent reports' drain (D920 §6): the day's fetch owed, and the reports fetched not yet read.
+    inbox = subprocess.run([sys.executable, str(hooklib.ROOT / "scripts" / "report_inbox.py"), "show"],
+                           cwd=hooklib.ROOT, capture_output=True, text=True, check=False)
+    said = "\n\n".join(part for part in (done.stdout.strip(), look.stdout.strip(), inbox.stdout.strip(),
+                                           audit_due(), providers_review_due()) if part)
     if said:
         json.dump({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": said}}, sys.stdout)
 
